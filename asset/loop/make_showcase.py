@@ -1,22 +1,22 @@
-"""Erzeugt Beispiel-Loops fuer das, was in S123 dazukam: Instrumente aus Formen, aus
-mitgelieferten Samples (`lib:`), die neuen Drums (Wunsch Patrik S123).
+"""Creates example loops for what was added in S123: instruments from shapes, from
+bundled samples (`lib:`), the new drums (Patrik's request S123).
 
     python asset/loop/make_showcase.py
 
-Schreibt nach `asset/loop/genres/*.lvloop` (zehn Loops; Brush Swing seit S124, Stufe 21d) — dort prueft der Test jede Datei
-von selbst mit. Danach `python asset/loop/instrument_catalog.py`: die Genres der Instrumente
-werden aus den Loops gezaehlt. Kein Zufall: zwei Laeufe ergeben dieselben Dateien.
+Writes to `asset/loop/genres/*.lvloop` (ten loops; Brush Swing since S124, stage 21d) — the test checks every file
+there automatically. Afterwards `python asset/loop/instrument_catalog.py`: the genres of the instruments
+are counted from the loops. No randomness: two runs give the same files.
 
-Alles nach Rechnung gesetzt, nicht nach Gehoer — ob es so klingt, muss ein Mensch hoeren.
-Drum-Spuren nennen ein mitgeliefertes Sample (`lib:<name>`), einen Klang des Kits oder ein
-Instrument der Art Drums (Fassung 4: `instrument`, Note C2, Laenge 250 ms; `sound` bleibt
-daneben stehen fuer ein aelteres Programm).
+Everything is set by calculation, not by ear — whether it sounds like it has to be heard by a human.
+Drum tracks name a bundled sample (`lib:<name>`), a sound of the kit or an
+instrument of the kind Drums (version 4: `instrument`, note C2, length 250 ms; `sound` stays
+beside it for an older program).
 """
 
 from make_examples import als_text
 from make_genres import HERE, Build, run_name, strike
 
-# --- Akkorde als MIDI-Tupel
+# --- Chords as MIDI tuples
 def dur(reason):
     return (reason, reason + 4, reason + 7)
 
@@ -29,7 +29,7 @@ EMPTY = "................"
 
 
 def drums(b, name, lane_list):
-    """Wie `Bau.drums`, dazu Spuren mit Instrument: (Name, Klang, Laut, Pan, Takte[, Instrument])."""
+    """Like `Build.drums`, plus tracks with an instrument: (name, sound, volume, pan, bars[, instrument])."""
     b.drums(name, [s[:5] for s in lane_list])
     pattern = b.patterns[-1]
     for lane, entry in zip(pattern["tracks"], lane_list):
@@ -39,7 +39,7 @@ def drums(b, name, lane_list):
 
 
 def effects(loop, per_channel):
-    """Fassung 5 und Effekte am Clip: je Kanal eine Reihe (`path`) fuer alle seine Clips."""
+    """Version 5 and effects on the clip: one chain (`path`) per channel for all its clips."""
     loop["version"] = 5
     for channel in loop["channels"]:
         series = per_channel.get(channel["name"])
@@ -57,7 +57,7 @@ def echo(time="1/8d", mix=0.3, feedback=0.4):
     return {"type": "echo", "on": True, "time": time, "feedback": feedback, "damping": 0.4, "mix": mix}
 
 
-# --- Stimmen ---------------------------------------------------------------
+# --- Voices ----------------------------------------------------------------
 
 def vocal_house():
     b = Build("Vocal House", "House", 124, 0.24)
@@ -143,7 +143,7 @@ def desert_caravan():
 
 def zen_garden():
     b = Build("Zen Garden", "Ambient", 70, 0.62)
-    penta = (62, 64, 67, 69, 71, 74, 76)  # D-Dur-Pentatonik
+    penta = (62, 64, 67, 69, 71, 74, 76)  # D major pentatonic
     beat = drums(b, "Beat", [("Rim", "lib:rim", 0.35, 0.3, "x.......x......."),
                              ("Tom", "kit:tom", 0.4, -0.3, ["................", "............x...", "................",
                                                            "........x...x..."], "drum_tom_low")])
@@ -208,9 +208,9 @@ def sax_after_dark():
 
 
 def brush_swing():
-    """S124, Stufe 21d (K6c a): das Kit Jazz Brushes. Swing in Triolen: zwoelf Schritte je Takt.
-    Ride „ding, ding-a", Fuss-Hi-Hat auf 2 und 4, der Besen kreist auf 1 und 3, Taps und im
-    vierten Takt ein Slap als Akzent, die Kick gefedert."""
+    """S124, stage 21d (K6c a): the kit Jazz Brushes. Swing in triplets: twelve steps per bar.
+    Ride "ding, ding-a", foot hi-hat on 2 and 4, the brush circles on 1 and 3, taps and in the
+    fourth bar a slap as an accent, the kick feathered."""
     b = Build("Brush Swing", "Jazz", 132, 0.4, beats=4, per_beat=3)
     akk = [(50, 53, 57, 60), (55, 59, 62, 65), (48, 52, 55, 59), (57, 61, 64, 67)]  # Dm7 G7 Cmaj7 A7
     t = "...o.-...o.-"
@@ -222,10 +222,10 @@ def brush_swing():
         ("Hat", "lib:drs_hat_foot", 0.7, 0.0, "...x.....x.."),
         ("Ride", "lib:drs_ride_soft", 0.6, 0.0, "x..o.-x..o.-")])
     pattern = b.patterns[-1]
-    pattern["kit"] = "jazz_brushes"  # Entscheid K4 a: das Kit, nach dem die Spuren gesetzt sind
+    pattern["kit"] = "jazz_brushes"  # decision K4 a: the kit the tracks are set by
     for lane, role in zip(pattern["tracks"], ("kick", "snare", "snare 2", "perc 1", "hat", "ride")):
         lane["role"] = role
-    pattern["tracks"][3]["length"] = 500  # der Besen kreist einen halben Takt, wie im Kit
+    pattern["tracks"][3]["length"] = 500  # the brush circles for half a bar, as in the kit
     bass = b.notes("Bass", "upright_bass", b.bars(akk, lambda t, a: run_name((0, 3, 6, 9), 3, (a[0] - 12, a[1] - 12, a[2] - 12,
                                                                                           a[3] - 24), 0.8)), 0.85)
     b.channel("Drums", (beat, 0, 4))
@@ -233,7 +233,7 @@ def brush_swing():
     return b.done()
 
 
-# --- Formen ----------------------------------------------------------------
+# --- Shapes ----------------------------------------------------------------
 
 def shape_synthwave():
     b = Build("Shape Synthwave", "Synthwave", 110, 0.24)
@@ -303,7 +303,7 @@ def main():
         (HERE / "genres" / (name + ".lvloop")).write_text(als_text(loop), encoding="utf-8", newline="\n")
         bars = max(c["start"] + 4 * c["repeat"] for k in loop["channels"] for c in k["clips"])
         print(f"{name}.lvloop: {len(loop['patterns'])} patterns, {bars} bars")
-    # die Genres der Instrumente werden aus den Loops gezaehlt
+    # the genres of the instruments are counted from the loops
     from instrument_catalog import main as catalog
     catalog()
 

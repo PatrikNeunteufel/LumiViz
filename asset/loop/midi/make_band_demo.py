@@ -1,30 +1,30 @@
-"""Schreibt `band_demo.mid`: sechzehn Takte fuer Band als Beispiel fuer den MIDI-Import
-(S301, Stufe 35e; docs/audio/Loop_Konzept.md §4r).
+"""Writes `band_demo.mid`: sixteen bars for a band as an example for the MIDI import
+(S301, stage 35e; docs/audio/Loop_Konzept.md §4r).
 
     python asset/loop/midi/make_band_demo.py
 
-Eigene Komposition, fuer LumiViz geschrieben: keine fremde Melodie, keine fremde Aufnahme, keine
-fremde Datei. Nach Rechnung gesetzt, nicht nach Gehoer. Kein Zufall: zwei Laeufe ergeben dieselben
-Bytes. Die Datei traegt, was der Import zeigen soll:
+Our own composition, written for LumiViz: no third-party melody, no third-party recording, no
+third-party file. Set by calculation, not by ear. No randomness: two runs give the same
+bytes. The file carries what the import is meant to show:
 
-  - fuenf Spuren mit Programmnummern (General MIDI), Schlagzeug auf Kanal 10
-  - Zeiten wie gespielt: die meisten Noten liegen ein paar Millisekunden neben dem Raster
-  - Sustain (E-Piano), Pitch Bend und Expression (Saxophon), Volume und Pan
-  - ein Ritardando am Ende (Tempowechsel), der letzte Takt im 2/4 (Wechsel der Taktart)
-  - eine Triole der Toms (liegt nicht auf den Sechzehnteln) und ein Crash-Becken
+  - five tracks with program numbers (General MIDI), drums on channel 10
+  - times as played: most notes lie a few milliseconds off the grid
+  - Sustain (e-piano), Pitch Bend and Expression (saxophone), Volume and Pan
+  - a ritardando at the end (tempo change), the last bar in 2/4 (change of time signature)
+  - a triplet of the toms (does not lie on the sixteenths) and a crash cymbal
 """
 
 from pathlib import Path
 
-TICKS = 480          # je Viertel
+TICKS = 480          # per quarter
 BAR = 4 * TICKS
 EP, BASS, SAX, STRINGS, DRUMS = 0, 1, 2, 3, 9
 
-# D-Moll, G, C, A7 — Grundton des Basses und der Griff des E-Pianos
+# D minor, G, C, A7 — root of the bass and the grip of the e-piano
 SEQUENCE = [(38, (53, 57, 60, 64)), (31, (53, 57, 59, 64)), (36, (52, 55, 59, 62)), (33, (55, 61, 65))]
 STRINGS_GRIPS = [(62, 69), (62, 67), (64, 67), (61, 67)]
 
-# Saxophon: Takt (ab 0), Schlag, Dauer in Schlaegen, Tonhoehe
+# Saxophone: bar (from 0), beat, duration in beats, pitch
 MELODY = [
     (4, 0.5, 0.5, 69), (4, 1, 0.5, 72), (4, 1.5, 1.25, 74), (4, 3, 0.5, 72), (4, 3.5, 0.5, 69),
     (5, 0, 1.75, 71), (5, 2, 0.5, 69), (5, 2.5, 1.25, 67),
@@ -42,7 +42,7 @@ MELODY = [
 
 
 def playing(i, extent, offset=0):
-    """Ein paar Ticks neben dem Schlag, bei jedem Lauf dieselben."""
+    """A few ticks off the beat, the same ones on every run."""
     return offset + (i * 7919 % (2 * extent + 1)) - extent
 
 
@@ -65,7 +65,7 @@ class Lane:
         name = self.name.encode("ascii")
         result = bytearray(b"\x00\xff\x03" + bytes([len(name)]) + name)
         now = 0
-        # bei gleicher Zeit zuerst, was endet: eine wiederholte Taste beginnt sonst, bevor sie losgelassen ist
+        # at equal times first what ends: otherwise a repeated key starts before it is released
         for tick, data in sorted(self.events, key=lambda e: (e[0], e[1][0] & 0xF0 != 0x80)):
             result += length(tick - now) + data
             now = tick
@@ -133,16 +133,16 @@ def bass():
 def saxophone():
     s = Lane("Saxophone")
     s.add(0, 0xC0 | SAX, 66)
-    s.add(0, 0xB0 | SAX, 7, 127)  # die Melodie steht vorn (gemessen S301, rund 5 dB ueber dem Bass)
+    s.add(0, 0xB0 | SAX, 7, 127)  # the melody is in front (measured S301, about 5 dB above the bass)
     s.add(0, 0xB0 | SAX, 10, 74)
     s.add(0, 0xB0 | SAX, 11, 100)
     for i, (bar, strike, duration, rise) in enumerate(MELODY):
-        # etwas hinter dem Schlag, wie ein Solist
+        # a little behind the beat, like a soloist
         t0 = bar * BAR + strike * TICKS + playing(i, 6, 14)
         s.note(SAX, t0, duration * TICKS - 24, rise, 96 + 9 * (duration >= 1) + (i * 5) % 7)
         if duration < 1.2:
             continue
-        # lange Toene: von unten hineingeschliffen (die Vorgabe des Bends sind zwei Halbtoene), dann ein Schweller
+        # long tones: slurred in from below (the default of the bend is two semitones), then a swell
         for k in range(9):
             s.bend(SAX, t0 + k * 10, -4096 + 512 * k)
         for k in range(17):
@@ -177,7 +177,7 @@ def drums():
             strike(bar, beat, kick, 104 if beat == 0 else 88)
         for beat in (1, 3):
             if bar == 11 and beat == 3:
-                continue  # dort die Triole
+                continue  # the triplet there
             strike(bar, beat, rim if bar < 4 else snare, 96)
         for eighth in range(8):
             if bar == 11 and eighth >= 6:

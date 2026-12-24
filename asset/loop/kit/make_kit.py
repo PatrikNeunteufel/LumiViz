@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Rechnet das mitgelieferte Drum-Kit des Loops (docs/audio/Loop_Konzept.md, L5 a).
+"""Computes the bundled drum kit of the loop (docs/audio/Loop_Konzept.md, L5 a).
 
-Aufruf:  python make_kit.py [zielordner]      (Vorgabe: der Ordner dieses Skripts)
+Usage:  python make_kit.py [target folder]      (default: the folder of this script)
 
-Schreibt je Klang eine WAV-Datei (44100 Hz, 16 Bit, Mono) und gibt Laenge und
-SHA-256 aus. Kein Zufall von aussen: das Rauschen kommt aus einem eigenen
-Zaehlwerk mit fester Saat, jeder Lauf ergibt dieselben Dateien. Die Klaenge
-sind gerechnet, nicht aufgenommen — es gibt keine fremden Rechte daran.
+Writes one WAV file per sound (44100 Hz, 16 bit, mono) and prints length and
+SHA-256. No randomness from outside: the noise comes from a counter
+of its own with a fixed seed, every run yields the same files. The sounds
+are computed, not recorded — there are no third-party rights in them.
 
-Der Name der Datei ist der Name im Loop: `kick.wav` ist `kit:kick`.
+The name of the file is the name in the loop: `kick.wav` is `kit:kick`.
 """
 
 import hashlib
@@ -20,8 +20,8 @@ from pathlib import Path
 import numpy as np
 
 RATE = 44100
-PEAK = 0.9          # groesster Betrag nach dem Angleichen
-FADE_OUT_S = 0.003   # die letzten Millisekunden laufen auf null
+PEAK = 0.9          # largest magnitude after leveling
+FADE_OUT_S = 0.003   # the last milliseconds run to zero
 
 
 def time(seconds):
@@ -29,7 +29,7 @@ def time(seconds):
 
 
 def white_noise(count, seed):
-    """Gleichverteiltes Rauschen in [-1, 1) aus einem festen Zaehlwerk (LCG)."""
+    """Uniformly distributed noise in [-1, 1) from a fixed counter (LCG)."""
     value_list = np.empty(count)
     x = seed & 0xFFFFFFFF
     for i in range(count):
@@ -66,7 +66,7 @@ def bandpass(x, frequency, q_factor):
 
 
 def gliding_tone(t, from_hz, to_hz, tau):
-    """Sinus, dessen Frequenz von `von_hz` auf `bis_hz` faellt."""
+    """Sine whose frequency falls from `from_hz` to `to_hz`."""
     frequency = to_hz + (from_hz - to_hz) * np.exp(-t / tau)
     phase = 2.0 * math.pi * np.cumsum(frequency) / RATE
     return np.sin(phase)
@@ -88,7 +88,7 @@ def snare():
 
 
 def cymbal(seconds, tau, seed):
-    """Hi-Hat: sechs Rechteck-Toene in unharmonischem Abstand und Rauschen, nur die Hoehen."""
+    """Hi-hat: six square tones at inharmonic distances and noise, only the high frequencies."""
     t = time(seconds)
     metal = np.zeros(len(t))
     for frequency in (205.3, 304.4, 369.6, 522.7, 540.0, 800.0):
@@ -109,7 +109,7 @@ def clap():
     t = time(0.35)
     sound = bandpass(high_pass(white_noise(len(t), 44), 600.0), 1200.0, 1.2)
     envelope_curve = np.zeros(len(t))
-    for start in (0.0, 0.010, 0.020):  # drei kurze Schlaege, dann der Ausklang
+    for start in (0.0, 0.010, 0.020):  # three short strikes, then the release tail
         to_value = t - start
         envelope_curve = np.maximum(envelope_curve, np.where(to_value >= 0, np.exp(-np.maximum(to_value, 0) / 0.004), 0.0))
     to_value = t - 0.030
@@ -135,7 +135,7 @@ SOUNDS = {
 
 
 def done(sound):
-    """Auf die Spitze angleichen, das Ende ausblenden, auf 16 Bit runden."""
+    """Level to the peak, fade out the end, round to 16 bit."""
     sound = sound * (PEAK / np.max(np.abs(sound)))
     n = int(FADE_OUT_S * RATE)
     sound[-n:] *= np.linspace(1.0, 0.0, n)

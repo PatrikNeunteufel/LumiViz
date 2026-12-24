@@ -1,24 +1,24 @@
-"""Maple Leaf Rag (Scott Joplin, 1899) als Daten (Teilplan GS-3, S255; Spielweisen_Konzept §5, GS1 a, GS6 a).
+"""Maple Leaf Rag (Scott Joplin, 1899) as data (subplan GS-3, S255; Spielweisen_Konzept §5, GS1 a, GS6 a).
 
-Tonhoehen und Dauern aus dem Mutopia-Satz (piece-info 23, „Public Domain“, Quelle „Reproduction of original edition
-(1899)“, Chris Sawer 2011), gelesen aus dessen MIDI mit `midi_bars.py <maple.mid> 4 0.5` (Wiederholungen ausgeschrieben:
-A A B B A C C D D). Abgelegt unter `…\\cmake\\quellen\\ganze-stuecke\\` (SHA256SUMS). Takt fuer Takt gegen die
-Erstausgabe (John Stark & Son, Sedalia 1899, IMSLP #270188, ebenda) geprueft in S261: Tonhoehen und Dauern stimmen,
-abweichend nur die Schreibweise (Ces, Fes im Druck; Befund GS-3 im Konzept). Dynamik (`dyn`) aus der Erstausgabe:
-f am Anfang von A, p Takt 7, mf mit Gabel Takt 9, B *f stacc.*, Trio und D ohne Zeichen; *stacc.* ist nicht umgesetzt.
-Das Pedal setzt der Schreiber nach GS10 a (die Ausgabe traegt kein *Ped.*).
+Pitches and durations from the Mutopia typeset (piece-info 23, "Public Domain", source "Reproduction of original edition
+(1899)", Chris Sawer 2011), read from its MIDI with `midi_bars.py <maple.mid> 4 0.5` (repeats written out:
+A A B B A C C D D). Stored at `…\\cmake\\sources\\ganze-stuecke\\` (SHA256SUMS). Checked bar by bar against the
+first edition (John Stark & Son, Sedalia 1899, IMSLP #270188, same place) in S261: pitches and durations agree,
+only the spelling differs (Cb, Fb in the print; finding GS-3 in the concept). Dynamics (`dyn`) from the first edition:
+f at the start of A, p bar 7, mf with hairpin bar 9, B *f stacc.*, trio and D without marks; *stacc.* is not implemented.
+The writer sets the pedal according to GS10 a (the edition carries no *Ped.*).
 
-Einheiten: Schritte zu je einem Sechzehntel; ein 2/4-Takt hat 8 Schritte. Takt 0 ist der Auftakt (ein Achtel,
-Schritt 6). Je Takt `rh`, `lh` = Liste (Anfang, Dauer, [Tonnamen klingend]); das MIDI kennt keine Schreibweise, die
-Namen stehen mit b. `ped`, `dyn` wie in `nocturne_op9_2.py`.
+Units: steps of one sixteenth each; a 2/4 bar has 8 steps. Bar 0 is the pickup (one eighth,
+step 6). Per bar `rh`, `lh` = list (start, duration, [tone names as sounding]); the MIDI knows no spelling, the
+names are written with b. `ped`, `dyn` as in `nocturne_op9_2.py`.
 
-Tempo nach GS9-2 a (S260): fest `TEMPO` = ♩ 122, das Rollentempo von Joplins Uni-Record 202705 (Juni 1916, Rollentempo
-55, Scan der BluesTone-Nachpressung) in Lesart 400 Ticks je Zoll (Bericht 48; ganzes Stueck A → A ueber 64 Takte 122,3).
-Je Strain steht der an der Rolle gemessene Wert als `bpm` am ersten Takt des Strains (Bericht 46 Tab. 1.4, Mitte
-der Spanne: A 120,5–121,5, B 124,7–126,0, D 120,8–122,6); seit SPT-6a (S267) ist er die Tempo-Spur des Loops, `TEMPO`
-bleibt das Feld BPM. Das Trio (C) ist an der Rolle nicht gemessen und traegt keinen Wert: es spielt im Tempo des
-A davor. Vorbehalte: das Rollentempo stammt von der
-Nachpressung und ist die Absicht des Herstellers, nicht das gespielte Tempo.
+Tempo according to GS9-2 a (S260): fixed `TEMPO` = ♩ 122, the roll tempo of Joplin's Uni-Record 202705 (June 1916, roll tempo
+55, scan of the BluesTone recut) in the reading 400 ticks per inch (report 48; whole piece A → A over 64 bars 122.3).
+Per strain the value measured on the roll is given as `bpm` at the first bar of the strain (report 46 Tab. 1.4, middle
+of the span: A 120.5–121.5, B 124.7–126.0, D 120.8–122.6); since SPT-6a (S267) it is the tempo lane of the loop, `TEMPO`
+stays the field BPM. The trio (C) is not measured on the roll and carries no value: it plays in the tempo of the
+A before it. Reservations: the roll tempo comes from the
+recut and is the intention of the manufacturer, not the tempo played.
 """
 
 TEMPO = 122

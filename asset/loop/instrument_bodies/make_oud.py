@@ -1,46 +1,46 @@
-"""Schreibt den Bauplan der Oud `oud.lvinstbodyplan` (Stufe 34k-5; S196: KQ5 a, KQ6 a, KQ10 a; neu gesucht in S209:
+"""Writes the build plan of the oud `oud.lvinstbodyplan` (stage 34k-5; S196: KQ5 a, KQ6 a, KQ10 a; searched anew in S209:
 KQ38 a, KQ41 a, KQ42 a–KQ45 a).
 
-Aufruf (vom Projekt-Root):
-    python -I -B asset/loop/instrument_bodies/make_oud.py [--umriss <oud_umriss.json>] [--ziel <ordner>]
+Usage (from the project root):
+    python -I -B asset/loop/instrument_bodies/make_oud.py [--umriss <oud_umriss.json>] [--ziel <folder>]
 
-**Massgebend ist die Datei im Repo, nicht ein neuer Lauf** — zuerst mit `--ziel` in eine Kopie schreiben und
-vergleichen. Danach den Koerper neu rechnen (README.md hier).
+**The file in the repo is authoritative, not a new run** — first write to a copy with `--ziel` and
+compare. Then recompute the body (README.md here).
 
-Quelle: M. Abdallah, E. Dreik, A. Sassi, M. Paurobally, S. Sassi, „Vibroacoustic sensitivity of an oud soundboard
-to bracing geometry“, Meccanica 61:89 (2026), CC BY 4.0. Ein **Ersatz-Bauplan** (KQ6 a): belegte Masse gehen ein,
-jedes fehlende Mass steht als Annahme mit Vermerk im Bauplan. Die Annahmen sind so gesetzt, dass die ersten fuenf
-Moden die fuenf Spitzen der gemessenen Kurve (Abb. 6: 139 / 203 / 280 / 362 / 385 Hz) treffen, **wenn der
-Aufnehmer der Messung (5,8 g am Antwortpunkt 3) mitgerechnet wird** (KQ43 a). Der Bauplan beschreibt das Instrument
-ohne Aufnehmer: seine Moden liegen bei 141 / 214 / 275 / 373 / 389 Hz (mit Aufnehmer 139 / 203 / 275 / 351 / 389 Hz:
-+0,3 / +0,2 / −1,9 / −3,0 / +1,1 %).
-Lesart (KQ42 a): 139 Hz ist die Mode der Luft, 203 Hz die erste Deckenmode; die Spitze bei 101 Hz hat kein
-Gegenstueck (vermutlich Hals oder Schale, die hier starr sind).
-Herleitung: `projects/apps/LumiViz/docs/modellierung/gezupfte-saite/2026-11-19_S207_spruenge_je_taste.md` §12;
-Suchgeruest `…/proben/2026-11-19_S209_oud_*`; der erste Stand `…/2026-11-13_S196_oud_zweiter_fall.md`.
+Source: M. Abdallah, E. Dreik, A. Sassi, M. Paurobally, S. Sassi, "Vibroacoustic sensitivity of an oud soundboard
+to bracing geometry", Meccanica 61:89 (2026), CC BY 4.0. A **substitute build plan** (KQ6 a): sourced dimensions go in,
+every missing dimension stands as an assumption with a remark in the build plan. The assumptions are set such that the first five
+modes hit the five peaks of the measured curve (Fig. 6: 139 / 203 / 280 / 362 / 385 Hz) **if the
+accelerometer of the measurement (5.8 g at response point 3) is included in the calculation** (KQ43 a). The build plan describes
+the instrument without the accelerometer: its modes are at 141 / 214 / 275 / 373 / 389 Hz (with accelerometer
+139 / 203 / 275 / 351 / 389 Hz: +0.3 / +0.2 / −1.9 / −3.0 / +1.1 %).
+Reading (KQ42 a): 139 Hz is the mode of the air, 203 Hz the first top-plate mode; the peak at 101 Hz has no
+counterpart (presumably neck or shell, which are rigid here).
+Derivation: `projects/apps/LumiViz/docs/modellierung/gezupfte-saite/2026-11-19_S207_spruenge_je_taste.md` §12;
+search scaffold `…/proben/2026-11-19_S209_oud_*`; the first state `…/2026-11-13_S196_oud_zweiter_fall.md`.
 
-Was woher kommt:
-  Umriss            aus Abb. 3 gelesen (S195, `…/proben/2026-11-12_S195_oud_umriss.json`; Breite 37, Laenge 50 cm)
-  Holz              Tab. 1 (Sitka-Fichte, orthotrop; die Quelle rechnet alles aus einem Werkstoff)
-  Balken            Lage aus Abb. 3 gelesen, Masse Tab. 2. **Enden 2 mm vor dem Rand — Annahme (KQ42 a):** Abb. 3
-                    zeichnet sie 1,0–1,65 cm davor; so gebaut liegt der Bauch der strahlenden Mode im Lochfeld
-                    statt am Steg. Die inneren Enden der Balken 4 und 5 am grossen Loch wie gezeichnet
-  Loecher           Radien nach den Masszahlen in Abb. 3 (R 5,3 und R 2,0 cm), Lage aus Abb. 3 gelesen
-  Rosetten          Abb. 4 und 5 a zeigen Rosetten in allen drei Loechern; ihre Masse ist nicht belegt.
-                    **Annahme (KQ44 a):** Masse am Lochrand, 11,4 g am grossen und je 1 g an den kleinen Loechern,
-                    als weicher Ring (5 mm breit, Mitte 3 mm ausserhalb des Lochrands, 10 mm hoch, E 10 MPa, die
-                    Dichte aus der Masse) — traegt Masse und fast keine Steife
-  Schale            21 cm tief (Masszahl in Abb. 3); Annahme: jeder Querschnitt eine halbe Ellipse, ihre Tiefe
-                    proportional zur Breite der Decke an der Stelle
-  Deckendicke       Annahme 2,23 mm (nicht in der Quelle; angepasst)
-  Steg              Lage 41 cm unter dem oberen Ende des Korpus (Masszahl in Abb. 3), Laenge 17 cm aus Abb. 3
-                    gelesen; Querschnitt 25,8 x 8,6 mm bei 650 kg/m3 und E 10 GPa (24,5 g) — Annahme, angepasst
-  Stegpunkte        je Chor einer, Taste = die leere Saite in arabischer Stimmung C2 F2 A2 D3 G3 C4 (D'Addario
-                    EJ95A, KQ5 a); Abstand der Choere 11 mm — Annahme
-  Daempfung         aus den Halbwertsbreiten der frei stehenden Spitzen in Abb. 6 (139 / 280 / 362 / 385 Hz:
-                    η 3,4 / 3,3 / 1,6 / 1,5 %; `…/proben/2026-11-13_S196_oud_abb6_daempfung.py`), kleinste Quadrate
-                    fuer α = b·f + c; ueber 400 Hz fortgeschrieben
-  Luft im Hohlraum  Muendungskorrektur 1,52 Radien (angepasst; mit den Rosetten in den Loechern), Guete 30 gesetzt
+What comes from where:
+  Outline           read from Fig. 3 (S195, `…/proben/2026-11-12_S195_oud_umriss.json`; width 37, length 50 cm)
+  Wood              Tab. 1 (Sitka spruce, orthotropic; the source computes everything from one material)
+  Beams             position read from Fig. 3, dimensions Tab. 2. **Ends 2 mm before the rim — assumption (KQ42 a):** Fig. 3
+                    draws them 1.0–1.65 cm before it; built that way the antinode of the radiating mode lies in the hole area
+                    instead of at the bridge. The inner ends of beams 4 and 5 at the large hole as drawn
+  Holes             radii after the dimensions in Fig. 3 (R 5.3 and R 2.0 cm), position read from Fig. 3
+  Rosettes          Fig. 4 and 5 a show rosettes in all three holes; their mass is not sourced.
+                    **Assumption (KQ44 a):** mass at the hole rim, 11.4 g at the large and 1 g each at the small holes,
+                    as a soft ring (5 mm wide, center 3 mm outside the hole rim, 10 mm high, E 10 MPa, the
+                    density from the mass) — carries mass and almost no stiffness
+  Shell             21 cm deep (dimension in Fig. 3); assumption: every cross-section is half an ellipse, its depth
+                    proportional to the width of the top plate at that position
+  Top-plate thickness  assumption 2.23 mm (not in the source; fitted)
+  Bridge            position 41 cm below the upper end of the body (dimension in Fig. 3), length 17 cm read from Fig. 3;
+                    cross-section 25.8 x 8.6 mm at 650 kg/m3 and E 10 GPa (24.5 g) — assumption, fitted
+  Bridge points     one per course, key = the open string in Arabic tuning C2 F2 A2 D3 G3 C4 (D'Addario
+                    EJ95A, KQ5 a); distance of the courses 11 mm — assumption
+  Damping           from the half-power widths of the isolated peaks in Fig. 6 (139 / 280 / 362 / 385 Hz:
+                    η 3.4 / 3.3 / 1.6 / 1.5 %; `…/proben/2026-11-13_S196_oud_abb6_daempfung.py`), least squares
+                    for α = b·f + c; extrapolated above 400 Hz
+  Air in the cavity end correction 1.52 radii (fitted; with the rosettes in the holes), Q factor set to 30
 """
 import json
 import math
@@ -51,18 +51,18 @@ OUTLINE = "projects/apps/LumiViz/docs/modellierung/gezupfte-saite/proben/2026-11
 SOURCE = ("M. Abdallah, E. Dreik, A. Sassi, M. Paurobally, S. Sassi, Vibroacoustic sensitivity of an oud soundboard "
           "to bracing geometry, Meccanica 61:89 (2026), CC BY 4.0")
 
-THICKNESS = 0.00223       # m, Annahme (KQ45 a; angepasst)
-DEPTH = 0.21          # m, Schale (Abb. 3)
-BRIDGE_Y = 0.09         # m vom unteren Ende: 50 − 41 cm (Abb. 3)
-BRIDGE = (0.17, 0.0258, 0.0086)  # m: Laenge (Abb. 3), Breite, Hoehe (Annahme, angepasst)
-BRIDGE_DENSITY = 650.0   # kg/m3, Annahme
-BRIDGE_E = 10.0e9       # Pa, Annahme
-MOUTH_OPENING = 1.52       # Radien, angepasst
-RIM_DISTANCE = 0.002  # m, Balkenenden vor dem Rand (KQ42 a, Annahme)
-COURSE_SPACING = 0.011  # m, Annahme
+THICKNESS = 0.00223       # m, assumption (KQ45 a; fitted)
+DEPTH = 0.21          # m, shell (Fig. 3)
+BRIDGE_Y = 0.09         # m from the lower end: 50 − 41 cm (Fig. 3)
+BRIDGE = (0.17, 0.0258, 0.0086)  # m: length (Fig. 3), width, height (assumption, fitted)
+BRIDGE_DENSITY = 650.0   # kg/m3, assumption
+BRIDGE_E = 10.0e9       # Pa, assumption
+MOUTH_OPENING = 1.52       # Radii, fitted
+RIM_DISTANCE = 0.002  # m, beam ends before the rim (KQ42 a, assumption)
+COURSE_SPACING = 0.011  # m, assumption
 OPEN_STRINGS = [(36, "C2"), (41, "F2"), (45, "A2"), (50, "D3"), (55, "G3"), (60, "C4")]
 
-BEAMS = [  # Name, y cm, x von, x bis (cm; None = bis RAND_ABSTAND vor den Rand), c mm, Breite mm (Tab. 2)
+BEAMS = [  # Name, y cm, x from, x to (cm; None = up to RIM_DISTANCE before the rim), c mm, width mm (Tab. 2)
     ("brace 1", 4.11, None, None, 10.0, 4.2),
     ("brace 2", 17.53, None, None, 8.0, 4.2),
     ("brace 3", 23.68, None, None, 7.0, 5.0),
@@ -71,19 +71,19 @@ BEAMS = [  # Name, y cm, x von, x bis (cm; None = bis RAND_ABSTAND vor den Rand)
     ("brace 6", 36.38, None, None, 10.0, 4.2),
     ("brace 7", 39.82, None, None, 10.0, 4.2),
 ]
-BEAM_CENTER = 16.5  # mm, Hoehe b in der Mitte (Tab. 2)
+BEAM_CENTER = 16.5  # mm, height b in the center (Tab. 2)
 
-HOLES = [  # x cm, y cm, Radius cm, Ecken
+HOLES = [  # x cm, y cm, radius cm, corners
     (0.0, 30.0, 5.3, 48),
     (-10.3, 20.4, 2.0, 24),
     (10.3, 20.4, 2.0, 24),
 ]
-ROSETTES = [("rosette", 11.4), ("rosette left", 1.0), ("rosette right", 1.0)]  # Name, Masse g (KQ44 a), je Loch
-RING = (0.003, 0.005, 0.010, 1.0e7, 48)  # m ausserhalb des Lochrands, Breite, Hoehe, E in Pa, Ecken
+ROSETTES = [("rosette", 11.4), ("rosette left", 1.0), ("rosette right", 1.0)]  # Name, mass g (KQ44 a), per hole
+RING = (0.003, 0.005, 0.010, 1.0e7, 48)  # m outside the hole rim, width, height, E in Pa, corners
 
 
 def half_width(contour, y):
-    """Halbe Breite der Decke auf der Hoehe y (m), aus dem Umriss."""
+    """Half width of the top plate at the height y (m), from the outline."""
     xs = []
     for a, b in zip(contour, contour[1:] + contour[:1]):
         if (a[1] - y) * (b[1] - y) <= 0 and a[1] != b[1]:
@@ -102,7 +102,7 @@ def rib(contour, name, y, x0, x1, c, breadth):
 
 
 def hole(x, y, r, corners):
-    # Vieleck mit der Flaeche des Kreises: R² · n/2 · sin(2π/n) = π r²
+    # Polygon with the area of the circle: R² · n/2 · sin(2π/n) = π r²
     radius = r / 100.0 * math.sqrt(2.0 * math.pi / (corners * math.sin(2.0 * math.pi / corners)))
     return [[round(x / 100.0 + radius * math.cos(2.0 * math.pi * k / corners), 6),
              round(y / 100.0 + radius * math.sin(2.0 * math.pi * k / corners), 6)] for k in range(corners)]
@@ -131,12 +131,12 @@ def rosette_rib(name, x, y, r):
 
 
 def build(mass):
-    # Umriss: rechts hinauf, links herunter; x quer (Mitte 0), y laengs vom unteren Ende, Meter
+    # Outline: up on the right, down on the left; x transverse (center 0), y longitudinal from the lower end, meters
     right = [(u[2] / 100.0, u[0] / 100.0) for u in mass["umriss"]]
     left = [(u[1] / 100.0, u[0] / 100.0) for u in reversed(mass["umriss"])]
     contour = [[round(x, 5), round(y, 5)] for x, y in right + left]
 
-    # Volumen der Schale: V = (π/2) · (Tiefe / halbe groesste Breite) · ∫ b(y)² dy, b = halbe Breite
+    # Volume of the shell: V = (π/2) · (depth / half the largest width) · ∫ b(y)² dy, b = half width
     half = [(u[0] / 100.0, (u[2] - u[1]) / 200.0) for u in mass["umriss"]]
     largest = max(b for _, b in half)
     integral = sum((half[k + 1][0] - half[k][0]) * (half[k][1] ** 2 + half[k + 1][1] ** 2) / 2.0 for k in range(len(half) - 1))

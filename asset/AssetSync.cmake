@@ -1,15 +1,15 @@
 # ==============================================================================
-# AssetSync.cmake — fuehrt asset/Asset.cmake aus (cmake -P, bei jedem Bau)
+# AssetSync.cmake — executes asset/Asset.cmake (cmake -P, on every build)
 # ==============================================================================
 #
-#   cmake -DLUMI_ASSET_QUELLE=<Repo>/asset -DLUMI_ASSET_ZIEL=<Ordner der Exe>
+#   cmake -DLUMI_ASSET_QUELLE=<repo>/asset -DLUMI_ASSET_ZIEL=<folder of the exe>
 #         -P asset/AssetSync.cmake
 #
-# Je Eintrag der Liste: kopieren, was fehlt oder sich geaendert hat; am Ziel
-# entfernen, was nicht dazugehoert; leere Ordner aufraeumen. Angelegt und
-# geloescht wird nur in den Zielordnern der Eintraege.
+# Per entry of the list: copy what is missing or has changed; remove from the
+# target what does not belong; clean up empty folders. Files are created and
+# deleted only in the target folders of the entries.
 #
-# WAS mitkommt, steht in Asset.cmake — nicht hier.
+# WHAT goes along is listed in Asset.cmake — not here.
 # ==============================================================================
 
 cmake_minimum_required(VERSION 3.25)
@@ -42,7 +42,7 @@ function(lumi_asset range)
         set(target "${LUMI_ASSET_TARGET}/asset/${range}")
     endif()
 
-    # --- was dazugehoert (Pfade relativ zum Bereich)
+    # --- what belongs (paths relative to the area)
     set(expected "")
     if(A_ONLY)
         foreach(pattern IN LISTS A_ONLY)
@@ -68,7 +68,7 @@ function(lumi_asset range)
         message(WARNING "[Asset] ${range}: no match — check the patterns in asset/Asset.cmake")
     endif()
 
-    # --- kopieren, was fehlt oder anders ist
+    # --- copy what is missing or different
     set(copied 0)
     foreach(rel IN LISTS files)
         set(fresh TRUE)
@@ -87,11 +87,11 @@ function(lumi_asset range)
         endif()
     endforeach()
 
-    # --- entfernen, was am Ziel liegt und nicht dazugehoert
+    # --- remove what is in the target and does not belong
     set(removed 0)
     if(IS_DIRECTORY "${target}")
-        # die Differenz in einem Zug: `IN_LIST` je Datei waere quadratisch — bei den
-        # Akkorden (S137, ueber 6000 Dateien) rund 30 s je Bau
+        # the difference in one go: `IN_LIST` per file would be quadratic — for the
+        # chords (S137, over 6000 files) about 30 s per build
         file(GLOB_RECURSE foreign RELATIVE "${target}" "${target}/*")
         if(files)
             list(REMOVE_ITEM foreign ${files})
@@ -100,7 +100,7 @@ function(lumi_asset range)
             file(REMOVE "${target}/${rel}")
             math(EXPR removed "${removed} + 1")
         endforeach()
-        # leere Ordner, die tiefsten zuerst
+        # empty folders, deepest first
         file(GLOB_RECURSE folderList LIST_DIRECTORIES true RELATIVE "${target}" "${target}/*")
         list(SORT folderList ORDER DESCENDING)
         foreach(rel IN LISTS folderList)

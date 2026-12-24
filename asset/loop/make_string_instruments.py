@@ -1,39 +1,39 @@
-"""Stellt die mitgelieferten Saiteninstrumente auf die Saiten aus Stufe 23 um
-(S133, Entscheid Patrik S-G1 a: alle acht umstellen, die alten als "old"
-behalten; docs/audio/Saiten_Konzept.md §5l).
+"""Switches the bundled string instruments to the strings from stage 23
+(S133, decision Patrik S-G1 a: switch all eight, keep the old ones as "old";
+docs/audio/Saiten_Konzept.md §5l).
 
     python asset/loop/make_string_instruments.py
 
-Je Instrument in `UMSTELLUNG`:
+Per instrument in `CONVERSION`:
 
-- `<name>_old.lvinst` ist die Fassung davor, mit "(old)" im Titel. Sie wird nur
-  beim ersten Lauf aus der heutigen Datei angelegt und danach nie wieder
-  geschrieben.
-- `<name>.lvinst` entsteht immer aus `<name>_old.lvinst`: dazu die Tuning
-  (`strings`), und jede Schicht *Plucked string* bekommt das Verfahren und die
-  Regler aus der Tabelle; die anderen Schichten bleiben. `level` wird mit dem
-  Faktor `pegel` angeglichen, damit die Spur im Loop so laut bleibt wie vorher
-  (gemessen an den Hoerproben, +-1 dB).
+- `<name>_old.lvinst` is the version before, with "(old)" in the title. It is created
+  only on the first run from the file of that day and never written
+  again.
+- `<name>.lvinst` is always made from `<name>_old.lvinst`: with the tuning
+  (`strings`) added, and every layer *Plucked string* gets the method and the
+  controls from the table; the other layers stay. `level` is matched with the
+  factor `loudness_level`, so that the track in the loop stays as loud as before
+  (measured on the audio probes, +-1 dB).
 
-Dazu sechs neue (S-G3 a): Jazz Guitar, Finger Bass, Ukulele, Drop D Guitar,
-Pizzicato Violin, Piezo Guitar — gebaut aus `make_examples.schicht`, Werte in
-`NEU`.
+Plus six new ones (S-G3 a): Jazz Guitar, Finger Bass, Ukulele, Drop D Guitar,
+Pizzicato Violin, Piezo Guitar — built from `make_examples.layer`, values in
+`NEW_INSTRUMENTS`.
 
-Seit S136 (Stufe 24f, S-W16 a bis S-W21 a) schreibt es die Instrumente mit Tuning in
-Fassung 11 mit den Vorgaben fuer Strum und *Playing* (`SPREAD_MS`, `MUTE`) und gibt zum
-Schluss jedem Muster der mitgelieferten Loops mit einem Saiteninstrument dessen Strum
+Since S136 (stage 24f, S-W16 a to S-W21 a) it writes the instruments with a tuning in
+version 11 with the defaults for Strum and *Playing* (`SPREAD_MS`, `MUTE`) and at the
+end gives every pattern of the bundled loops that has a string instrument that instrument's Strum
 (`strum_in_loops`).
 
-**Reihenfolge:** zuerst `make_string_loops.py` und `make_articulation_loops.py` (die
-Beispiel-Loops, aus denen die Genres gezaehlt werden), dann dieses Skript.
+**Order:** first `make_string_loops.py` and `make_articulation_loops.py` (the
+example loops from which the genres are counted), then this script.
 
-Zwei Laeufe ergeben dieselben Dateien. **Wer `make_examples.py` oder
-`make_genres.py` neu laufen laesst, laesst danach dieses Skript laufen** —
-jene schreiben die acht als Classic.
+Two runs give the same files. **Whoever runs `make_examples.py` or
+`make_genres.py` again runs this script afterwards** —
+those write the eight as Classic.
 
-Die Werte je Instrument sind von Claude gesetzt, nicht gemessen (die Korpusse
-dagegen sind belegt, §6/§6b); der Kontrabass hat noch keinen Korpus und
-spielt ohne Body mit der Mensur der Vorlage Bass 4.
+The values per instrument were set by Claude, not measured (the bodies, by
+contrast, are sourced, §6/§6b); the double bass has no body yet and
+plays without Body with the scale length of the preset Bass 4.
 """
 
 import copy
@@ -53,8 +53,8 @@ def pickup(art, mm):
     return {"type": art, "position": mm}
 
 
-# Name -> (Tuning oder None, was jede Saiten-Schicht bekommt, Faktor fuer `level`)
-# und, wo noetig, was eine andere Schicht bekommt (nach ihrem Namen): `ANDERE`
+# Name -> (tuning or None, what every string layer gets, factor for `level`)
+# and, where needed, what another layer gets (by its name): `OTHERS`
 CONVERSION = {
     "guitar": (GUITAR, dict(stringModel="extendedKS", body="parlor", bodyAmount=0.6), 1.0),
     "nylon_guitar": (NYLON, dict(stringModel="extendedKS", body="classical", bodyAmount=0.6, pluck=0.35,
@@ -62,8 +62,8 @@ CONVERSION = {
     "clean_guitar": (GUITAR, dict(stringModel="waveguide", body="none", ringTime=2.5,
                                    pickupNeck=pickup("singleCoil", 160), pickupBridge=pickup("singleCoil", 41),
                                    pickupSelect="both", cable=500), 0.569),
-    # an der Grenze `level` 1,0 waere es rund 3,7 dB leiser als vorher (Ring time, Pluck, Both und
-    # Extended KS aendern daran nichts — S133 gemessen); S-G2 a: die Schicht Thud von 0,4 auf 0,6
+    # at the limit `level` 1.0 it would be about 3.7 dB softer than before (Ring time, Pluck, Both and
+    # Extended KS change nothing about that — measured S133); S-G2 a: the layer Thud from 0.4 to 0.6
     "muted_guitar": (GUITAR, dict(stringModel="waveguide", body="none", ringTime=0.25, highDamping=0.8,
                                    pickupNeck=pickup("none", 160), pickupBridge=pickup("singleCoil", 41),
                                    pickupSelect="bridge", cable=500), 1.25),
@@ -72,12 +72,12 @@ CONVERSION = {
                                        pickupSelect="bridge", cable=500), 1.135),
     "upright_bass": (BASS4, dict(stringModel="extendedKS", body="none", pluck=0.3, pluckPosition=0.25, ringTime=2.0,
                                  highDamping=0.6), 1.122),
-    # Pegel 1,25 statt 1,349: so bleibt A4 unter der Spitze 0,75, die jedes mitgelieferte Instrument
-    # einhaelt (test_LoopInstrument); die Spur ist dafuer rund 0,5 dB leiser als vorher
+    # Level 1.25 instead of 1.349: this keeps A4 below the peak 0.75 that every bundled instrument
+    # respects (test_LoopInstrument); in return the track is about 0.5 dB softer than before
     "slap_bass": (BASS4, dict(stringModel="waveguide", body="none", pluck=1.0, pluckPosition=0.35, ringTime=1.2,
                               pickupNeck=pickup("none", 160), pickupBridge=pickup("singleCoil", 40),
                               pickupSelect="bridge", cable=500), 1.25),
-    # ein Tasteninstrument: eine Saite je Taste, keine Tuning
+    # a keyboard instrument: one string per key, no tuning
     "clavinet": (None, dict(stringModel="waveguide", body="none", pluck=0.9, pluckPosition=0.1, ringTime=0.8,
                             pickupNeck=pickup("singleCoil", 120), pickupBridge=pickup("singleCoil", 30),
                             pickupSelect="both", cable=500), 1.175),
@@ -88,13 +88,13 @@ OTHERS = {
     "muted_guitar": {"Thud": {"level": 0.6}},  # S-G2 a (Patrik S133)
 }
 
-# --- neue Saiteninstrumente (S-G3 a, Patrik S133) ------------------------------
-# Name -> (Titel, Tuning, Saite, Huelle der Schicht, level). Der Pegel ist so gestellt, dass die Spur
-# auf einem Muster so laut ist wie die eines vergleichbaren mitgelieferten Instruments (gemessen S133):
-# Jazz und Piezo wie die Nylon, Drop D wie die Overdrive, Ukulele wie die Guitar. Finger Bass (wie der
-# Upright, mit dessen Sinus-Schicht) und Pizzicato Violin (wie die Guitar) erreichen ihren Bezug an der
-# Grenze 1,0 nicht: −2,6 dB und −4,6 dB — so belassen (S-G4 a, Patrik S133), nachgestellt nach Gehoer
-# an den Beispiel-Loops (§5l).
+# --- new string instruments (S-G3 a, Patrik S133) -----------------------------
+# Name -> (title, tuning, string, envelope of the layer, level). The level is set so that the track
+# on a pattern is as loud as that of a comparable bundled instrument (measured S133):
+# Jazz and Piezo like the Nylon, Drop D like the Overdrive, Ukulele like the Guitar. Finger Bass (like the
+# Upright, with its sine layer) and Pizzicato Violin (like the Guitar) do not reach their reference at the
+# limit 1.0: −2.6 dB and −4.6 dB — left as they are (S-G4 a, Patrik S133), to be readjusted by ear
+# on the example loops (§5l).
 UKULELE = {"open": [67, 60, 64, 69], "capo": 0, "stringChoice": "perChord", "scale": 381}
 VIOLIN = {"open": [55, 62, 69, 76], "capo": 0, "stringChoice": "perChord", "scale": 327}
 DROP_D = dict(GUITAR, open=[38, 45, 50, 55, 59, 64])
@@ -130,35 +130,35 @@ NEW_INSTRUMENTS = {
 }
 
 
-# --- Spielweisen, Stufe 24f (S136; docs/audio/Saiten_Konzept.md S-W16 a bis S-W20 a, §6c) -----------
-# Spread = 8 ms x Saitenabstand am Anschlagort / 11,17 mm (Freire 2018 an der Yamaha CG182S), je
-# Bauart; welche Bauart je Instrument gilt, hat Claude nach Koerper und Tonabnehmern zugeordnet.
+# --- Articulations, stage 24f (S136; docs/audio/Saiten_Konzept.md S-W16 a to S-W20 a, §6c) ----------
+# Spread = 8 ms x string spacing at the pluck point / 11.17 mm (Freire 2018 on the Yamaha CG182S), per
+# construction; Claude assigned which construction applies per instrument, by body and pickups.
 SPREAD_MS = {
-    "nylon_guitar": 8.0,                                    # Klassik
-    "guitar": 7.5, "piezo_guitar": 7.5,                     # Steelstring (Martin)
-    "clean_guitar": 7.0, "muted_guitar": 7.0,               # Strat, 2-Punkt-Tremolo (S-W20 a)
+    "nylon_guitar": 8.0,                                    # Classical
+    "guitar": 7.5, "piezo_guitar": 7.5,                     # Steel string (Martin)
+    "clean_guitar": 7.0, "muted_guitar": 7.0,               # Strat, 2-point tremolo (S-W20 a)
     "overdrive_guitar": 7.0, "drop_d_guitar": 7.0,          # Les Paul
     "jazz_guitar": 7.0,                                     # Archtop
     "finger_bass": 12.5, "slap_bass": 12.5,                 # E-Bass
-    "upright_bass": 17.5,                                   # Kontrabass (Blog, S-W19 a)
-    "ukulele": 9.5,                                         # Konzert
+    "upright_bass": 17.5,                                   # Double bass (blog, S-W19 a)
+    "ukulele": 9.5,                                         # Concert
     "pizzicato_violin": 7.0,                                # Violine (Forum, S-W19 a)
 }
-# Mute: die Baesse nach IDMT-SMT-Bass (S-W17 a; der Upright uebertragen), sonst die Vorgabe
+# Mute: the basses after IDMT-SMT-Bass (S-W17 a; transferred for the Upright), otherwise the default
 MUTE = {"finger_bass": 0.37, "slap_bass": 0.37, "upright_bass": 0.37}
-# die Vorgaben des Programms (include/loop/Instrument.hpp, Spielweise.hpp) — S-W11 a: immer schreiben;
-# seit S136 (Stufe 25c, Fassung 12) dazu Slide time und Legato level (S-L10 a, S-L11 a)
+# the defaults of the program (include/loop/Instrument.hpp, Articulation.hpp) — S-W11 a: always write;
+# since S136 (stage 25c, version 12) also Slide time and Legato level (S-L10 a, S-L11 a)
 PLAYING = {"upLevel": 1.0, "mute": 0.6, "tapLevel": 0.75, "touch": 0.3, "slideTime": 20.0, "legatoLevel": 0.38}
 STRUM = {"spread": 8.0, "hand": "halfBeat"}
-# ohne Buende (S-L9 a): ein Slide gleitet stetig
+# without frets (S-L9 a): a slide glides continuously
 FRETLESS = ("upright_bass", "pizzicato_violin")
-# die Beispiele der Spielweisen (S-W22 a, `make_articulation_loops.py`) setzen ihr Strum selbst
+# the examples of the articulations (S-W22 a, `make_articulation_loops.py`) set their Strum themselves
 OWN_STRUM = ("strum_demo", "palm_mute_demo", "harmonics_demo", "tapping_demo")
 
 
 def articulations(name, data):
-    """Fassung 12: `strum` und `fretless` unter `strings`, `playing` an jeder Saite Extended KS /
-    Waveguide, `inALegato` an jeder anderen Schicht."""
+    """Version 12: `strum` and `fretless` under `strings`, `playing` on every string Extended KS /
+    Waveguide, `inALegato` on every other layer."""
     data["version"] = max(12, int(data.get("version", 1)))
     if "strings" in data:
         data["strings"] = dict(data["strings"], strum=dict(STRUM, spread=SPREAD_MS[name]), fretless=name in FRETLESS)
@@ -166,15 +166,15 @@ def articulations(name, data):
         if layer.get("waveform") == "string" and layer.get("stringModel") in ("extendedKS", "waveguide"):
             layer["playing"] = dict(PLAYING, mute=MUTE.get(name, PLAYING["mute"]))
         else:
-            # seit S137 (Stufe 25c-4, S-L12 a): jede andere Schicht spielt im Legato ihre Note
+            # since S137 (stage 25c-4, S-L12 a): every other layer plays its note in legato
             layer["inALegato"] = layer.get("inALegato", "ownNote")
     return data
 
 
 def strum_in_loops():
-    """S-W21 a: jedes Muster eines mitgelieferten Loops mit Saiteninstrument bekommt dessen Vorgaben
-    (String choice und Strum) wie ein neues Muster im Programm (`uebernimmVorgaben`); der Loop dann in
-    Fassung 9. Mitgeliefert ist, was `asset/Asset.cmake` nennt: `*_demo`, `genres/`, `vergleich/`."""
+    """S-W21 a: every pattern of a bundled loop with a string instrument gets that instrument's defaults
+    (String choice and Strum) like a new pattern in the program (`applyDefaults`); the loop is then
+    version 9. Bundled is what `asset/Asset.cmake` names: `*_demo`, `genres/`, `vergleich/`."""
     defaults = {}
     for file in INSTRUMENTS.glob("*.lvinst"):
         strings = read_in(file).get("strings")
@@ -204,7 +204,7 @@ def build_new(name, title, tuning, string_index, envelope_curve, level):
     layers = [layer("String", "string", **envelope_curve)]
     layers[0].update(copy.deepcopy(string_index))
     if name == "finger_bass":
-        # wie Upright und Slap Bass: eine Sinus-Schicht unter der Saite — die des Upright
+        # like Upright and Slap Bass: a sine layer below the string — that of the Upright
         upright = read_in(INSTRUMENTS / "upright_bass_old.lvinst")
         layers.append(copy.deepcopy([s for s in upright["layers"] if s.get("waveform") == "sine"][0]))
     data = instrument(title, level, *layers)
@@ -242,7 +242,7 @@ def main():
             elif layer.get("name") in OTHERS.get(name, {}):
                 layer.update(copy.deepcopy(OTHERS[name][layer["name"]]))
         if tuning is not None:
-            articulations(name, fresh)  # das Clavinet hat keine Tuning: es bleibt in Fassung 10
+            articulations(name, fresh)  # the clavinet has no tuning: it stays in version 10
         write(INSTRUMENTS / f"{name}.lvinst", complete(name, fresh, genres))
         print(f"{name}: level {old.get('level', 1.0)} -> {fresh['level']}")
     for name, (title, tuning, string_index, envelope_curve, level) in NEW_INSTRUMENTS.items():

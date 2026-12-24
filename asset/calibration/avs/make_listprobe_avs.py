@@ -1,40 +1,40 @@
 # -*- coding: utf-8 -*-
-"""Prüfstand für Effektlisten: Blend In/Out, Buffer und Reihenfolge (S74).
+"""Test bench for effect lists: blend in/out, buffers and order (S74).
 
-Aufruf:
-  python make_listprobe_avs.py <zielordner> --raster raster.avs --knoten <preset.avs>#<index>
+Usage:
+  python make_listprobe_avs.py <target folder> --raster raster.avs --knoten <preset.avs>#<index>
 
-Warum eigens
-------------
-Der Einzelknoten-Lauf (`bisect_avs.py --solo`) beantwortet „stimmt dieser
-Effekt". Er beantwortet NICHT, ob er richtig AUFGETRAGEN wird. Genau daran
-hing in S74 der erste Raster-Anlauf: das Raster vor eine Liste gesetzt war im
-Ergebnis verschwunden, weil die Liste mit `blendin = 1` (Replace) die Fläche
-unter sich überschreibt — beide Renderer lieferten schwarz, gemessen wurde
-nichts. Der Listen-Kopf ist also kein Beiwerk, er entscheidet, ob überhaupt
-etwas zu sehen ist.
+Why a separate one
+------------------
+The single-node run (`bisect_avs.py --solo`) answers "is this effect
+correct". It does NOT answer whether it is APPLIED correctly. Exactly that
+tripped up the first grid attempt in S74: the grid placed before a list had
+vanished from the result, because the list with `blendin = 1` (Replace) overwrites
+the surface beneath it — both renderers delivered black, nothing was
+measured. So the list header is no trimming, it decides whether anything
+is visible at all.
 
-`02_color extasy` und `07_movin wall` sind die Fälle, die das brauchen: kein
-einziger Knoten für sich auffällig, das ganze Preset aber deutlich daneben.
+`02_color extasy` and `07_movin wall` are the cases that need this: no
+single node conspicuous on its own, but the whole preset clearly off.
 
-Was geprüft wird
-----------------
-Aufbau je Probe: **Raster auf Wurzelebene**, darüber eine Liste, die den
-Prüf-Knoten enthält. Variiert wird der Listen-Kopf. Weicht eine Probe ab,
-liegt es am Auftragen, nicht am Effekt.
+What is checked
+---------------
+Structure per probe: **grid at root level**, above it a list containing the
+node under test. The list header is varied. If a probe deviates,
+the cause is the application, not the effect.
 
-Listen-Kopf (r_list.cpp load_config):
-  mode-Byte; Bit 0x80 gesetzt -> zusaetzliches int32, das mit mode verodert wird
-  danach inblendval, outblendval, bufferin, bufferout, ininvert, outinvert,
-  beat_render, beat_render_frames (je int32)
+List header (r_list.cpp load_config):
+  mode byte; bit 0x80 set -> additional int32 that is ORed with mode
+  then inblendval, outblendval, bufferin, bufferout, ininvert, outinvert,
+  beat_render, beat_render_frames (one int32 each)
   blendin  = (mode >> 8)  & 31
   blendout = ((mode >> 16) & 31) ^ 1
 
-Blend-Modi (switch use_blendin, r_list.cpp):
-  1 Replace · 2 50/50 · 3 Maximum · 4 Additiv · 5 Subtraktiv 1 ·
-  6 Subtraktiv 2 · 7 Multiplikativ-Kette · 8 Adjustable-Variante ·
-  9 XOR · 10 Adjustable (nutzt inblendval) · 11 Multiply ·
-  12 Buffer (nutzt bufferin/ininvert) · 13 Minimum
+Blend modes (switch use_blendin, r_list.cpp):
+  1 Replace · 2 50/50 · 3 Maximum · 4 Additive · 5 Subtractive 1 ·
+  6 Subtractive 2 · 7 multiplicative chain · 8 adjustable variant ·
+  9 XOR · 10 Adjustable (uses inblendval) · 11 Multiply ·
+  12 Buffer (uses bufferin/ininvert) · 13 Minimum
 """
 import argparse
 import struct
@@ -54,25 +54,25 @@ def list_entry(blendin: int, blendout: int = 1, inblendval: int = 128,
                outblendval: int = 128, bufferin: int = 0, bufferout: int = 0,
                ininvert: int = 0, outinvert: int = 0,
                child_nodes: bytes = b"") -> bytes:
-    """Listen-Entry mit ausgeschriebenem Kopf (immer erweitertes Format).
+    """List entry with a written-out header (always the extended format).
 
-    **Das obere Byte von `mode` traegt die Groesse der erweiterten Daten** —
-    `set_extended_datasize(36)` im Original, und `load_config` liest die acht
-    Kopf-Werte NUR, solange `pos < get_extended_datasize()+5`. Ohne dieses Byte
-    ist `ext = 5`, kein einziger Wert wird gelesen, und der Parser laeuft
-    mitten in die Kinder (Symptom S74: „abgeschnittener Config-Blob, deklariert
-    128, vorhanden 52" — beide Renderer verwarfen die Liste stillschweigend und
-    lieferten deshalb identische, nichtssagende Messwerte).
+    **The upper byte of `mode` carries the size of the extended data** —
+    `set_extended_datasize(36)` in the original, and `load_config` reads the eight
+    header values ONLY while `pos < get_extended_datasize()+5`. Without this byte
+    `ext = 5`, not a single value is read, and the parser runs
+    right into the children (symptom S74: "truncated config blob, declared
+    128, present 52" — both renderers silently discarded the list and
+    therefore delivered identical, meaningless measured values).
 
-    36 ist die Groesse der erweiterten Daten „+4 cause we fucked up"
-    (Originalkommentar); der Kopf ist damit 1 + 4 + 8*4 = 37 Bytes.
+    36 is the size of the extended data "+4 cause we fucked up"
+    (original comment); the header is thus 1 + 4 + 8*4 = 37 bytes.
 
-    **`blendout` ist im Feld invertiert abgelegt** (`blendout() = ((mode>>16)&31)^1`)
-    und die Vorgabe hier ist 1 = Replace. Mit 0 rendert die Liste zwar intern,
-    ihr Ergebnis wird aber nie zurueckgeschrieben — sichtbar bleibt nur, was
-    vorher da war. Zweite Falle derselben Sorte wie die fehlende
-    Datengroesse: die Probe misst dann brav ueber alle Blend-Modi hinweg immer
-    denselben Wert und sieht dabei aus wie ein bestandener Test.
+    **`blendout` is stored inverted in the field** (`blendout() = ((mode>>16)&31)^1`)
+    and the default here is 1 = Replace. With 0 the list does render internally,
+    but its result is never written back — only what was there before stays
+    visible. A second pitfall of the same kind as the missing
+    data size: the probe then dutifully measures the same value across all
+    blend modes and looks like a passed test.
     """
     mode = (((blendin & 31) << 8) | (((blendout ^ 1) & 31) << 16)
             | (36 << 24))
@@ -91,7 +91,7 @@ def list_entry(blendin: int, blendout: int = 1, inblendval: int = 128,
 
 
 def parse_entries(data: bytes, pos: int, end: int):
-    """Wie bisect_avs.parse_entries — hier nur zum Herausschneiden eines Knotens."""
+    """Like bisect_avs.parse_entries — here only for cutting out one node."""
     entries = []
     while pos + 8 <= end:
         eid = struct.unpack_from("<i", data, pos)[0]
@@ -108,7 +108,7 @@ def parse_entries(data: bytes, pos: int, end: int):
 
 
 def get_node(spec: str) -> bytes:
-    """`<preset.avs>#<index>` -> Rohbytes des Top-Level-Entries."""
+    """`<preset.avs>#<index>` -> raw bytes of the top-level entry."""
     file_path, _, idx = spec.rpartition("#")
     data = Path(file_path).read_bytes()
     assert data.startswith(SIG), f"kein .avs: {file_path}"
@@ -128,31 +128,31 @@ def main() -> int:
 
     rdata = args.raster.read_bytes()
     assert rdata.startswith(SIG), "Raster ist kein .avs"
-    raster = rdata[len(SIG) + 1:]          # Signatur + Wurzel-Modus-Byte weg
+    raster = rdata[len(SIG) + 1:]          # Strip signature + root mode byte
     knoten = get_node(args.knoten)
     args.ziel.mkdir(parents=True, exist_ok=True)
 
     built = []
-    # --- Blend In: Raster auf Wurzelebene, Liste mit dem Knoten darüber -----------
+    # --- Blend in: grid at root level, list with the node above it ----------------
     for bi, name in sorted(BLEND_NAMES.items()):
         file = args.ziel / f"blendin_{bi:02d}_{name}.avs"
         file.write_bytes(SIG + b"\x00" + raster
                           + list_entry(blendin=bi, child_nodes=knoten))
         built.append(file.name)
 
-    # --- Adjustable über die ganze Skala: derselbe Modus, andere Staerke ----------
+    # --- Adjustable over the whole scale: same mode, different strength -----------
     for val in (0, 64, 128, 192, 255):
         file = args.ziel / f"adjustable_{val:03d}.avs"
         file.write_bytes(SIG + b"\x00" + raster
                           + list_entry(blendin=10, inblendval=val, child_nodes=knoten))
         built.append(file.name)
 
-    # --- Buffer: blendin 12 zieht die Maske aus globalem Buffer N -----------------
-    # Der Buffer ist hier UNBESCHRIEBEN. Das ist Absicht: was ein ungesetzter
-    # Buffer liefert, ist selbst ein Vertrag (Original: genullt), und genau
-    # solche Startzustaende laufen zwischen Nachbau und Original gern
-    # auseinander. Buffer-Kreislaeufe mit Save/Restore kommen als eigener
-    # Pruefstand, sobald dieser hier gruen ist.
+    # --- Buffer: blendin 12 takes the mask from global buffer N -------------------
+    # The buffer is UNWRITTEN here. That is intentional: what an unset
+    # buffer delivers is itself a contract (original: zeroed), and exactly
+    # such initial states tend to diverge between replica and original.
+    # Buffer cycles with save/restore come as a separate
+    # test bench as soon as this one is green.
     for buf in (0, 1, 2):
         for inv in (0, 1):
             file = args.ziel / f"buffer_{buf}_inv{inv}.avs"
@@ -161,7 +161,7 @@ def main() -> int:
                                            ininvert=inv, child_nodes=knoten))
             built.append(file.name)
 
-    # --- Reihenfolge: beide Anordnungen im SELBEN Listen-Kontext ------------------
+    # --- Order: both arrangements in the SAME list context ------------------------
     if args.reihenfolge:
         for bi in (1, 2, 4):
             for tag, child_nodes in (("raster_dann_knoten", raster + knoten),

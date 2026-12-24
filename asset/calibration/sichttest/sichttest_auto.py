@@ -1,22 +1,22 @@
 # -*- coding: utf-8 -*-
-"""Automatische Stichproben zum Sichttest-Protokoll S79/S80 (Teile B und D).
+"""Automatic spot checks for the sichttest protocol S79/S80 (parts B and D).
 
-Was ein Mensch im Protokoll mit „Skript eintragen, hinsehen" prueft, rechnet
-dieses Skript nach: es baut je Stichprobe eine kleine `.lvfx`-Kette, rendert
-sie mit `AvsStandalone` (deterministisches Audio, fester Beat alle 30 Frames)
-als Bildserie und urteilt an Zahlen. Zu jeder Stichprobe entsteht ein
-Kontaktbogen (Bildserie nebeneinander, bei Vergleichen Variante ueber
-Kontrolle) — das Urteil faellt an den Zahlen, der Bogen ist zum Ansehen.
+What a person checks in the protocol with "enter the script, look at it" this
+script recomputes: for each spot check it builds a small `.lvfx` chain, renders
+it with `AvsStandalone` (deterministic audio, fixed beat every 30 frames)
+as an image series and judges by numbers. For every spot check a
+contact sheet is made (image series side by side, for comparisons the variant above
+the control) — the verdict is given on the numbers, the sheet is for looking at.
 
-Die UI-Seite (Palette, Drag & Drop, Editor-Farben — Teile A und C) pruefen die
-Unit-Tests `test_PaletteUi.cpp`; dieses Skript deckt nur, was ein Bild braucht.
+The UI side (palette, drag & drop, editor colors — parts A and C) is checked by the
+unit tests `test_PaletteUi.cpp`; this script only covers what needs an image.
 
-Aufruf:   python sichttest_auto.py [kennung ...]     # Vorgabe: alle
-Ausgabe:  out/sichttest_auto/  (Ketten, Bilder, Kontaktboegen, report.md)
+Usage:    python sichttest_auto.py [id ...]     # default: all
+Output:   out/sichttest_auto/  (chains, images, contact sheets, report.md)
 
-Grenze: das synthetische Signal ist kein Musikstueck. „Reagiert auf Bass"
-heisst hier: das Bild aendert sich mit dem Signal, gegen eine Kontrolle ohne
-Skript. Ob es SCHOEN reagiert, bleibt ein Urteil am Kontaktbogen.
+Limit: the synthetic signal is not a piece of music. "Reacts to bass"
+here means: the image changes with the signal, against a control without a
+script. Whether it reacts NICELY remains a verdict on the contact sheet.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ for _s in (sys.stdout, sys.stderr):
 HERE = Path(__file__).parent
 REPO = (HERE / "../../..").resolve()
 sys.path.insert(0, str(HERE.parent / "fields"))
-sys.path.insert(0, str(HERE.parent))  # messlauf: Start ohne Konsole (S81)
+sys.path.insert(0, str(HERE.parent))  # messlauf: start without a console (S81)
 import measurement_run  # noqa: E402
 import lvfx_lib as L  # noqa: E402
 
@@ -48,10 +48,10 @@ TESTS = (REPO / "out/build/windows-ninja-release-clang/exec/LumiViz.IntegrationT
          "Release/LumiViz.IntegrationTests.exe")
 OUT = REPO / "out/sichttest_auto"
 SIZE = "320x240"
-BEAT = 30  # Beat-Periode in Frames (wie die Feld-Sonden)
+BEAT = 30  # Beat period in frames (like the field probes)
 
-# Milkdrop-Knoten der blanken Pipeline — aus Patriks Kette S80 (`202609_g_milk`)
-# ohne Shape: genau das, was „New Effect Chain + Milkdrop einfuegen" erzeugt.
+# Milkdrop node of the bare pipeline — from Patrik's chain S80 (`202609_g_milk`)
+# without the shape: exactly what "New Effect Chain + insert Milkdrop" creates.
 _MILK_TEMPLATE = REPO / "asset/effectchain/202609_g_milk.lvfx"
 
 
@@ -63,7 +63,7 @@ def milk_node(**preset_changes) -> dict:
     return n
 
 
-# --------------------------------------------------------------------- Messen
+# --------------------------------------------------------------------- Measuring
 def load(p: Path) -> np.ndarray:
     return np.asarray(Image.open(p).convert("RGB"), dtype=np.float64) / 255.0
 
@@ -76,9 +76,9 @@ def mae(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.abs(a - b).mean())
 
 
-# --------------------------------------------------------------------- Rendern
+# --------------------------------------------------------------------- Rendering
 def render(name: str, doc: dict, frames: int, every: int) -> list[Path]:
-    """Kette schreiben, rendern, Bildserie (aufsteigend) zurueckgeben."""
+    """Write the chain, render it, return the image series (ascending)."""
     folder = OUT / name
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.glob("*.png"):
@@ -102,7 +102,7 @@ def frame_number(p: Path) -> int:
 
 
 def contact_sheet(rows: list[tuple[str, list[Path]]], target_path: Path) -> None:
-    """Je Zeile eine Bildserie; links der Zeilenname, oben die Framenummern."""
+    """One image series per row; the row name on the left, the frame numbers at the top."""
     if not rows:
         return
     w, h = Image.open(rows[0][1][0]).size
@@ -124,7 +124,7 @@ def contact_sheet(rows: list[tuple[str, list[Path]]], target_path: Path) -> None
     bow.save(target_path)
 
 
-# ------------------------------------------------------------------ Stichproben
+# ------------------------------------------------------------------ Spot checks
 @dataclass
 class Result:
     id_: str
@@ -144,7 +144,7 @@ class SpotCheck:
 
 def comparison(id_: str, was: str, variant: dict, control: dict,
               frames: int = 91, every: int = 15, threshold: float = 0.01) -> Result:
-    """Variante gegen Kontrolle: wirkt das Skript? (MAE in mindestens einem Frame)"""
+    """Variant against control: does the script have an effect? (MAE in at least one frame)"""
     bv = render(f"{id_}_variante", variant, frames, every)
     bk = render(f"{id_}_kontrolle", control, frames, every)
     value_list = [mae(load(a), load(b)) for a, b in zip(bv, bk)]
@@ -199,9 +199,9 @@ def b4(_: SpotCheck) -> Result:
 
 
 def b5(_: SpotCheck) -> Result:
-    # `octaves` ist ganzzahlig. Das synthetische Signal liefert bass ≈ 0,16–0,27;
-    # mit der Protokoll-Formel `2+bass*6` bleibt das stets unter 3, also bei 2
-    # wie die Kontrolle (erster Lauf S80: MAE 0). Mit *20 landet es bei 5–7.
+    # `octaves` is an integer. The synthetic signal gives bass ≈ 0.16–0.27;
+    # with the protocol formula `2+bass*6` that always stays below 3, i.e. at 2
+    # like the control (first run S80: MAE 0). With *20 it lands at 5–7.
     return comparison("B5", "Domain Warp: octaves folgt dem Bass",
                      L.chain(L.node("domainWarp", frameCode="octaves=2+bass*20")),
                      L.chain(L.node("domainWarp", frameCode="octaves=2")))
@@ -217,7 +217,7 @@ def b6(_: SpotCheck) -> Result:
     r = comparison("B6", "Shadertoy: eigenes Uniform zoom folgt dem Bass",
                   L.chain(L.node("shadertoy", code=_SHADER, frameCode="zoom=1+bass*2")),
                   L.chain(L.node("shadertoy", code=_SHADER, frameCode="zoom=1")))
-    # Ohne Skript steht zoom auf 0: uv = 0 -> das ganze Bild eine Farbe
+    # Without a script zoom is 0: uv = 0 -> the whole image is one color
     without = render("B6_ohne_skript", L.chain(L.node("shadertoy", code=_SHADER)), 31, 30)
     spread = float(load(without[-1]).reshape(-1, 3).std(axis=0).max())
     r.ok = r.ok and spread < 0.01
@@ -230,10 +230,10 @@ def _hostgroup(**script) -> dict:
                   pointCode="x=cos(i*6.28)*0.5; y=sin(i*6.28)*0.5; "
                             "red=1; green=1; blue=1", renderMode=1, lineWidth=6)
     return L.chain(L.node("clear", "Grund", color=0, blend=0),
-                   # crossfadeSeconds=0: eine Gruppe blendet beim Laden sonst
-                   # 2 s ein und mischt solange mit EIGENER Deckkraft —
-                   # `outadjustalpha` greift erst danach (erster Lauf S80:
-                   # Variante und Kontrolle bitgleich, beide nur Einblendung)
+                   # crossfadeSeconds=0: otherwise a group fades in for 2 s on
+                   # loading and mixes with its OWN opacity during that time —
+                   # `outadjustalpha` only takes effect after that (first run S80:
+                   # variant and control bit-identical, both only the fade-in)
                    L.node("hostgroup", "Host Group", children=[kind],
                           blendOut=10, outAdjustAlpha=128, crossfadeSeconds=0,
                           **script))
@@ -285,7 +285,7 @@ def d3(_: SpotCheck) -> Result:
 
 
 def d4(_: SpotCheck) -> Result:
-    # Duenne Linien: der Bildmittelwert sagt wenig (MAE ~0,003), die Spitze alles.
+    # Thin lines: the image mean says little (MAE ~0.003), the peak everything.
     an = milk_node()
     an["debugMotionVectors"] = True
     bv = render("D4_an", L.chain(an), 31, 15)
@@ -299,13 +299,13 @@ def d4(_: SpotCheck) -> Result:
 
 
 def d7(_: SpotCheck) -> Result:
-    """Keine Drift, kein Weichzeichnen — die Drift-Sonde als Kette (S80).
+    """No drift, no blurring — the drift probe as a chain (S80).
 
-    Patriks Kette selbst taugt nicht als Messung: ihre Shape wandert gewollt
-    mit dem Audio. Deshalb derselbe Knoten mit einer weissen Shape, die nur in
-    den Frames 1-3 leuchtet (Zaehler ueber q1). Danach muss ihr Nachbild
-    stehen: Schwerpunkt fest, Energie erhalten (vor dem Fix: 0,5 px je Frame
-    nach oben links, -29 % bis Frame 120). Patriks Kette laeuft als Bogen mit.
+    Patrik's chain itself is not suitable as a measurement: its shape moves on
+    purpose with the audio. Hence the same node with a white shape that lights up
+    only in frames 1-3 (counter via q1). After that its afterimage must
+    stand still: centroid fixed, energy preserved (before the fix: 0.5 px per frame
+    to the top left, -29 % by frame 120). Patrik's chain runs along as a sheet.
     """
     nodes = milk_node(perFrame="cnt=cnt+1;\nq1=cnt;")
     template_value = json.loads(_MILK_TEMPLATE.read_text(encoding="utf-8"))
@@ -321,7 +321,7 @@ def d7(_: SpotCheck) -> Result:
         ys, xs = np.mgrid[0:lum.shape[0], 0:lum.shape[1]]
         return s, float((lum * xs).sum() / s), float((lum * ys).sum() / s)
 
-    s0, x0, y0 = mass(images[1])   # f31: Blitz vorbei
+    s0, x0, y0 = mass(images[1])   # f31: flash over
     s1, x1, y1 = mass(images[-1])  # f121
     way = float(np.hypot(x1 - x0, y1 - y0))
     loss = 1.0 - s1 / s0 if s0 > 0 else 1.0
@@ -335,11 +335,11 @@ def d7(_: SpotCheck) -> Result:
 
 
 def g1(_: SpotCheck) -> Result:
-    """Gestaltung (S80): Richtungen von Linear-/Radial-Drift und Skript-Steuerung.
+    """Layout (S80): directions of linear/radial drift and script control.
 
-    Eine Shape blitzt rechts der Mitte auf (Frames 1-3); danach wandert ihr
-    Nachbild je Einstellung 30 Frames lang. Gemessen am Schwerpunkt (Bild-y
-    waechst nach unten).
+    A shape flashes to the right of the center (frames 1-3); after that its
+    afterimage moves for 30 frames per setting. Measured at the centroid (image y
+    grows downward).
     """
     template_value = json.loads(_MILK_TEMPLATE.read_text(encoding="utf-8"))
     shape0 = template_value["root"]["children"][0]["preset"]["preset"]["shapes"][0]
@@ -364,7 +364,7 @@ def g1(_: SpotCheck) -> Result:
 
     lin = dict(gestaltLinAn=True, gestaltLinStaerke=1.0)
     rad = dict(gestaltRadAn=True, gestaltRadStaerke=1.0)
-    # (Name, Einstellung, per_frame, Pruefung auf (dx, dy_bild))
+    # (name, setting, per_frame, check on (dx, dy_bild))
     cases = [
         ("aus", {}, "", lambda dx, dy: abs(dx) < 0.5 and abs(dy) < 0.5),
         ("lin 0°", dict(lin, gestaltLinRichtung=0.0), "", lambda dx, dy: dx > 25 and abs(dy) < 1),
@@ -399,9 +399,9 @@ SPOT_CHECKS = [
 
 
 def ui_tests() -> list[Result]:
-    """Die UI-Tests der Teile A und C (`test_PaletteUi`) — damit der Bericht
-    den GANZEN automatischen Stand zeigt, nicht nur die Bild-Stichproben.
-    Screenshots der Widgets landen dabei in `OUT/ui/`."""
+    """The UI tests of parts A and C (`test_PaletteUi`) — so that the report
+    shows the WHOLE automatic status, not only the image spot checks.
+    Screenshots of the widgets end up in `OUT/ui/`."""
     import re
     import xml.etree.ElementTree as ET
     if not TESTS.exists():
@@ -416,8 +416,8 @@ def ui_tests() -> list[Result]:
     out = []
     for tc in ET.parse(xml).getroot().iter("testcase"):
         name = tc.get("name", "")
-        # „PaletteUi A12: …" = Kettenbaum allein, „PaletteUi Panel A12: …" =
-        # echtes Panel mit Host (zaehlt an der Kette) — beide behalten ihr Etikett
+        # "PaletteUi A12: …" = chain tree alone, "PaletteUi Panel A12: …" =
+        # real panel with host (counts on the chain) — both keep their label
         m = re.match(r"PaletteUi ([^:]*):\s*(.*)", name)
         point, was = (m.group(1), m.group(2)) if m else (name, "")
         if not point.startswith("Panel") and point[:3] in ("A12", "A13", "A14", "A16"):
@@ -443,7 +443,7 @@ def main() -> int:
             continue
         try:
             e = s.check(s)
-        except Exception as ex:  # noqa: BLE001 — je Stichprobe weiter
+        except Exception as ex:  # noqa: BLE001 — go on with the next spot check
             e = Result(s.id_, "(Fehler)", False, str(ex).splitlines()[0])
         results.append(e)
         print(f"  {'OK  ' if e.ok else 'FAIL'} {e.id_:6s} {e.was} — {e.numbers}", flush=True)

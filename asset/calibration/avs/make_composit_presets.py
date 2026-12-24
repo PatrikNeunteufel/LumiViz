@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
-"""Komposit-Presets (S61): 200 GANZE Presets in asset/composits/, 10 Themen.
+"""Composite presets (S61): 200 WHOLE presets in asset/composits/, 10 themes.
 
-Komplexe Kompositionen im Geist von el-vis/UnConeD (Whacko): Buffer-Tunnel,
-Feedback-Schleifen, Beat-Physik (ti-Abkling-Idiom), 3D-Projektionen in purem
-EEL. Acht Themen als .avs (Original-EEL-konform: above/below statt </>, kein
-mod()), zwei als .lvfx (Host-Module: Fraktale, Bloom, DomainWarp ...).
+Complex compositions in the spirit of el-vis/UnConeD (Whacko): buffer tunnels,
+feedback loops, beat physics (ti decay idiom), 3D projections in pure
+EEL. Eight themes as .avs (conforming to original EEL: above/below instead of </>, no
+mod()), two as .lvfx (host modules: fractals, bloom, DomainWarp ...).
 
-Je Thema ein Unterordner mit Hauptthema und 20 Varianten; die Variation ist
-seeded (random.Random(name)) — der Lauf ist reproduzierbar.
+One subfolder per theme with the main theme and 20 variants; the variation is
+seeded (random.Random(name)) — the run is reproducible.
 
-Aufruf:  python make_composit_presets.py       # schreibt asset/composits/*
+Usage:  python make_composit_presets.py       # writes asset/composits/*
 """
 import json
 import random
@@ -36,8 +36,8 @@ OUT = (ROOT / "../../composits").resolve()
 
 
 def col(c):
-    """AVS-Preset-Farben sind BEREITS 0x00RRGGBB (avsColor = No-op, S46) —
-    der fruehere R/B-Tausch hier verdrehte alle Palettenfarben (S61)."""
+    """AVS preset colors are ALREADY 0x00RRGGBB (avsColor = no-op, S46) —
+    the former R/B swap here scrambled all palette colors (S61)."""
     return c & 0xFFFFFF
 
 
@@ -45,7 +45,7 @@ def chanshift(mode=1023, onbeat=1):
     return ape("Channel Shift", ints(mode, onbeat))
 
 
-# Paletten (RGB) — je Thema eine Grundstimmung, Varianten mischen.
+# Palettes (RGB) — one basic mood per theme, variants mix them.
 PAL = {
     "glut": [0xFF4000, 0xFFB000, 0xFFE080, 0x802000],
     "eis": [0x40C0FF, 0x80FFFF, 0xC0E8FF, 0x2040A0],
@@ -59,18 +59,18 @@ PAL = {
 PALS = list(PAL.values())
 
 
-# ---------------------------------------------------------------- Bausteine
-# Beat-Physik-Idiom (UnConeD): ti springt am Beat, klingt je Frame ab.
+# ---------------------------------------------------------------- building blocks
+# Beat physics idiom (UnConeD): ti jumps on the beat, decays every frame.
 
 def camera_frame(sp):
-    """Wandernde Kamera: ox/oy als verschraenkte Sinuspfade + Beat-Schub."""
+    """Wandering camera: ox/oy as interleaved sine paths + beat thrust."""
     return (f"t=t+{sp}+ti*0.02;ti=ti*0.86;"
             "ox=0.4*sin(t*0.71)*cos(t*0.343);"
             "oy=0.3*cos(t*0.53)*sin(t*0.271);")
 
 
 def scope3d_frame(s1, s2):
-    """Rotationsmatrix fuer 3D-Scopes (zwei Achsen + Beat-Schub)."""
+    """Rotation matrix for 3D scopes (two axes + beat thrust)."""
     return (f"rx=rx+{s1}+ti*0.03;ry=ry+{s2}+ti*0.02;ti=ti*0.88;"
             "cx=cos(rx);sx=sin(rx);cy=cos(ry);sy=sin(ry);")
 
@@ -81,12 +81,12 @@ PROJECT_3D = (
     "dd=1.6/(z2+2.4);x=x1*dd;y=y1*dd;")
 
 
-# ---------------------------------------------------------------- 8 AVS-Themen
+# ---------------------------------------------------------------- 8 AVS themes
 
 
 def theme_wormholes():
-    """Buffer-Tunnel: Band-Liste rendert in Slot 0, eine Dynamic Movement
-    raytraced daraus den Flug — die Tie-Tunnel-Architektur, frei variiert."""
+    """Buffer tunnel: a band list renders into slot 0, a Dynamic Movement
+    raytraces the flight from it — the tie tunnel architecture, freely varied."""
     out = []
     for k in range(20):
         rng = random.Random(f"wurm{k}")
@@ -95,9 +95,9 @@ def theme_wormholes():
         twist = round(rng.uniform(-0.6, 0.6), 2)
         zoom = round(rng.uniform(0.18, 0.34), 2)
         mos = rng.choice([0, 8, 12, 18])
-        # Bandquelle: breite Balken (SRM width 3) + wandernde Sprossenleiter.
-        # Ein Fadeout IN der Schleife haelt das Energie-Gleichgewicht — ohne
-        # ihn saettigt der Blitter-Kreis nach Weiss, mit Nachbrenner erst recht.
+        # Band source: wide bars (SRM width 3) + wandering rung ladder.
+        # A fadeout INSIDE the loop keeps the energy balance — without it
+        # the blitter cycle saturates to white, all the more with an afterburner.
         bands = fadeout(fadelen=10)
         bands += set_render_mode(mode=1, width=3)
         bands += superscope(
@@ -132,7 +132,7 @@ def theme_wormholes():
 
 
 def theme_plasma_nebula():
-    """Organische Nebel: Punktwolken + Water + gekreuzte Sinus-Verwerfung."""
+    """Organic nebulae: point clouds + water + crossed sine warping."""
     out = []
     for k in range(20):
         rng = random.Random(f"nebel{k}")
@@ -164,7 +164,7 @@ def theme_plasma_nebula():
 
 
 def theme_kaleidoscope():
-    """Spiegelwelten: asymmetrische Quelle -> Drall -> Mehrfach-Symmetrie."""
+    """Mirror worlds: asymmetric source -> swirl -> multiple symmetry."""
     out = []
     for k in range(20):
         rng = random.Random(f"kaleido{k}")
@@ -177,13 +177,13 @@ def theme_kaleidoscope():
                    "blue=0.7+0.3*sin(t*1.3-pp);"),
             frame="t=t+0.02+ti*0.06;ti=ti*0.85;", beat="ti=1;",
             init=f"n={rng.choice([220, 300, 420])};t=0;ti=0;")
-        # Schleifen-Hygiene: Das Echo laeuft als REPLACE (die Kopien ersetzen
-        # das Bild — additiv auf dem Feedback saettigte nach Weiss, ein /2-
-        # Halbierer konvergierte auf Mittelgrau), der Fadeout ist kraeftig.
-        # Reihenfolge = Schleifen-Hygiene: Echo (REPLACE, Verstaerkung < 1)
-        # und Spiegel verarbeiten NUR die Historie; die frische Bluete kommt
-        # ZULETZT und bleibt voll hell. Additiv-Echo auf dem Feedback
-        # saettigte nach Weiss, ein /2-Halbierer konvergierte auf Grau.
+        # Loop hygiene: the echo runs as REPLACE (the copies replace the
+        # image — additive on the feedback saturated to white, a /2
+        # halver converged to medium gray), the fadeout is strong.
+        # Order = loop hygiene: echo (REPLACE, gain < 1)
+        # and mirror process ONLY the history; the fresh bloom comes
+        # LAST and stays fully bright. An additive echo on the feedback
+        # saturated to white, a /2 halver converged to gray.
         copies = arms + 1
         chain_items = fadeout(fadelen=rng.choice([16, 22, 28]),
                         color=col(rng.choice([0x000000, 0x000818])))
@@ -204,7 +204,7 @@ def theme_kaleidoscope():
 
 
 def theme_stardust():
-    """Weltraum: Sternenfeld + rotierende Ebenen + Beat-Warp."""
+    """Space: star field + rotating planes + beat warp."""
     out = []
     for k in range(20):
         rng = random.Random(f"stern{k}")
@@ -219,7 +219,7 @@ def theme_stardust():
                                + (col(pal[0]),),
                                angle=rng.choice([-30, -18, 24]))
         else:
-            # Fontaene traegt die Flaeche, die Sternchen sind der Akzent.
+            # The fountain carries the area, the little stars are the accent.
             chain_items += dot_fountain(rotvel=rng.choice([-20, 14, 24]),
                                   colors=tuple(col(c) for c in pal[:4])
                                   + (col(pal[1]),),
@@ -235,7 +235,7 @@ def theme_stardust():
 
 
 def theme_engine_room():
-    """Industrie: harte Gitter, Mosaik-Stanzen, Faltungs-Kanten, Takt-Filter."""
+    """Industry: hard grids, mosaic punches, convolution edges, bar filters."""
     EDGE = [0] * 49
     EDGE[17], EDGE[23], EDGE[25], EDGE[31] = -1, -1, -1, -1
     EDGE[24] = 5
@@ -246,10 +246,10 @@ def theme_engine_room():
         chain_items = custom_bpm(skip=1, skipval=rng.choice([0, 1]))
         chain_items += onbeat_clear(color=col(rng.choice(pal)), nf=rng.choice([1, 2]))
         chain_items += fadeout(fadelen=rng.choice([10, 14, 18]))
-        # Dauerlicht: Spektral-Vorhang als Werkshalle im Hintergrund.
+        # Constant light: spectral curtain as a factory hall in the background.
         chain_items += timescope(color=col(pal[1]), which_ch=2, nbands=288, blend=1)
         chain_items += set_render_mode(mode=1, width=3)
-        # Kolben: springende Rechteck-Balken im Takt.
+        # Pistons: rectangular bars jumping in time.
         chain_items += superscope(
             point=("sp=floor(i*8);lok=i*8-sp;"
                    "x=-0.9+sp*0.257+0.02*sin(lok*6.28);"
@@ -260,8 +260,8 @@ def theme_engine_room():
             colors=(col(pal[0]), col(pal[1])))
         chain_items += interleave(x=rng.choice([0, 2, 4]), y=rng.choice([1, 2, 3]),
                             color=col(0x000000), blend=0)
-        # Stanze mittelgrob halten: bei quality2 unter ~25 kollabiert die
-        # Referenz auf schwarze Block-Anker (Beobachtung S61, unvermessen).
+        # Keep the punch medium-coarse: with quality2 below ~25 the
+        # reference collapses to black block anchors (observation S61, not measured).
         chain_items += mosaic(quality=rng.choice([100, 100, 60]),
                         quality2=rng.choice([28, 36, 44]), onbeat=1,
                         dur_frames=8)
@@ -275,17 +275,17 @@ def theme_engine_room():
 
 
 def theme_wire_ghosts():
-    """3D-Skulpturen aus purem EEL: Torusknoten, Lissajous-Kaefige, Spindeln."""
+    """3D sculptures in pure EEL: torus knots, Lissajous cages, spindles."""
     out = []
     shapes = [
-        # Torusknoten (p,q variieren)
+        # Torus knot (p,q vary)
         lambda p, q: (f"u=i*6.2832*{p};px=cos(u)*(1+0.38*cos(u*{q}/{p}));"
                       f"py=sin(u)*(1+0.38*cos(u*{q}/{p}));"
                       f"pz=0.5*sin(u*{q}/{p});"),
-        # Lissajous-Kaefig
+        # Lissajous cage
         lambda p, q: (f"u=i*6.2832;px=sin(u*{p}+t);"
                       f"py=sin(u*{q});pz=cos(u*{p+1});"),
-        # Spindel (Rotationskoerper mit Hüllkurve)
+        # Spindle (solid of revolution with an envelope)
         lambda p, q: (f"u=i*6.2832*{p};hh=i*2-1;"
                       f"rr=0.55*(1-hh*hh)*(1+0.3*sin(hh*{q * 3}+t));"
                       "px=cos(u)*rr;py=hh;pz=sin(u)*rr;"),
@@ -315,14 +315,14 @@ def theme_wire_ghosts():
 
 
 def theme_deep_sea():
-    """Biolumineszenz: treibende Leuchtpartikel, Wasserbrechung, Abgrund."""
+    """Bioluminescence: drifting luminous particles, water refraction, abyss."""
     out = []
     for k in range(20):
         rng = random.Random(f"tiefsee{k}")
         pal = PAL["abgrund"] if k % 3 else PAL["gift"]
         chain_items = fadeout(fadelen=rng.choice([12, 18, 26]),
                         color=col(0x000410))
-        # Planktonschwarm: Punkte treiben auf Stroemungsfeldern.
+        # Plankton swarm: points drift on flow fields.
         chain_items += superscope(
             point=("pp=i*97.41;x=sin(pp+dx+t*0.31)*0.85;"
                    "y=cos(pp*1.7+dy-t*0.23)*0.75;"
@@ -349,7 +349,7 @@ def theme_deep_sea():
 
 
 def theme_color_frenzy():
-    """Farbzyklen: Swirl-Feedback durch wandernde Paletten gejagt."""
+    """Color cycles: swirl feedback chased through wandering palettes."""
     out = []
     for k in range(20):
         rng = random.Random(f"farbe{k}")
@@ -383,7 +383,7 @@ def theme_color_frenzy():
     return out
 
 
-# ---------------------------------------------------------------- 2 LVFX-Themen
+# ---------------------------------------------------------------- 2 LVFX themes
 
 
 def lvfx(children, clear, desc):
@@ -402,7 +402,7 @@ def nodes(type_, name, **field_list):
 
 
 def theme_fractal_dreams():
-    """Host-Fraktale in Feedback-Ketten mit Bloom — geht nur in LumiViz."""
+    """Host fractals in feedback chains with bloom — only possible in LumiViz."""
     out = []
     grads = ["Neon", "Fire", "Ocean", "Galaxy", "Ice", "Lava", "Sunset",
              "Rainbow", "Forest", "Monochrome"]
@@ -411,7 +411,7 @@ def theme_fractal_dreams():
         degree = grads[k % len(grads)]
         art = k % 4
         child_nodes = []
-        if art == 0:      # Julia-Puls mit Warp-Trail
+        if art == 0:      # Julia pulse with warp trail
             child_nodes.append(nodes(
                 "dynamicMovement", "Trail-Sog",
                 pointCode=f"d=d*{round(rng.uniform(0.96, 0.99), 3)};"
@@ -424,13 +424,13 @@ def theme_fractal_dreams():
                 initCode="z0=1.1", beatCode="z0=1.5",
                 frameCode="z0=z0+(1.1-z0)*0.07;zoom=z0;"
                           "rot=rot+0.002+bass*0.004;"))
-        elif art == 1:    # Mandelbulb-Kamera am Bass
+        elif art == 1:    # Mandelbulb camera on the bass
             child_nodes.append(nodes(
                 "fractal3D", "Bulb", ftype=rng.choice([0, 0, 2, 4]),
                 power=rng.choice([6.0, 8.0, 10.0]), gradientPreset=degree,
                 frameCode="yaw=yaw+0.004;dist=3.1-bass*0.6;"
                           "pitch=0.3+0.15*sin(time*0.19);"))
-        elif art == 2:    # Endlos-Zoom + Kleinian-Overlay
+        elif art == 2:    # Endless zoom + Kleinian overlay
             child_nodes.append(nodes(
                 "fractalZoomer", "Zoom", ftype=rng.choice([0, 1]),
                 centerX=-0.743643887, centerY=0.131825904,
@@ -443,7 +443,7 @@ def theme_fractal_dreams():
                 "kleinian", "Kachel", p=rng.choice([5, 7]), q=rng.choice([3, 4]),
                 colorScale=0.17, blend=1, gradientPreset=degree,
                 frameCode="rot=rot+0.0015;", beatCode="morph=morph+0.3;"))
-        else:             # Attraktor-Wolke ueber Reaktions-Diffusion
+        else:             # Attractor cloud over reaction-diffusion
             child_nodes.append(nodes(
                 "reactionDiffusion", "Grund",
                 feed=rng.choice([0.0545, 0.0367, 0.03]),
@@ -467,7 +467,7 @@ def theme_fractal_dreams():
 
 
 def theme_city_of_lights():
-    """Lights-Aesthetik: Plasma-Grund, tanzende Formen, Bloom + Vignette."""
+    """Lights aesthetics: plasma ground, dancing shapes, bloom + vignette."""
     out = []
     grads = ["Neon", "Galaxy", "Sunset", "Ice", "Lava"]
     for k in range(20):
@@ -514,7 +514,7 @@ def theme_city_of_lights():
     return out
 
 
-# ---------------------------------------------------------------- Hauptlauf
+# ---------------------------------------------------------------- main run
 
 THEMES = [
     ("01_wurmloecher", theme_wormholes, "avs"),

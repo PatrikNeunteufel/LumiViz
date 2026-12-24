@@ -1,58 +1,58 @@
-"""*Kühreihen der Appenzeller* (Nr. 9, „Wänder i hä … Loba“) mit der Begleitung für Gitarre und Klavier von Ferdinand
-Huber — die Singstimme fuer das Alphorn, Gitarre und Klavier als Daten (Teilschritt 34m-10b, GSB4 a, GSB4-1 a, KH1 a,
-KH2 a; docs/audio/Instrumente_IC_Konzept.md §6), fuer `alphorn`, `classical_guitar` und `grand_piano` (Regel „Ganze
-Stuecke mit Begleitung“, S276).
+"""*Kühreihen der Appenzeller* (No. 9, "Wänder i hä … Loba") with the accompaniment for guitar and piano by Ferdinand
+Huber — the vocal part for the alphorn, guitar and piano as data (substage 34m-10b, GSB4 a, GSB4-1 a, KH1 a,
+KH2 a; docs/audio/Instrumente_IC_Konzept.md §6), for `alphorn`, `classical_guitar` and `grand_piano` (rule "whole
+pieces with accompaniment", S276).
 
-Quelle: Wyss / Kuhn / Huber, *Sammlung von Schweizer-Kühreihen und Volksliedern*, 4. Aufl., Bern: J. J. Burgdorfer
-1826, Nr. 9, S. 13–18 (PDF-Seiten 27–32), IMSLP #833163, unter
-`…\\cmake\\quellen\\ganze-stuecke\\Wyss_Kuhn_Huber_1826_Schweizer_Kuehreihen_Burgdorfer_IMSLP833163.pdf` (SHA256SUMS).
-Gemeinfrei (Huber † 1863). Vorwort S. 1 (PDF-Seite 9): Huber „a revu toute la musique … En composant les
-accompagnements pour le piano et la guitare …“. Jedes System hat vier Zeilen: Gitarre (Violinschluessel, klingt eine
-Oktave tiefer), Singstimme, Klavier rechts, Klavier links. Uebertragen von LumiViz (S277).
+Source: Wyss / Kuhn / Huber, *Sammlung von Schweizer-Kühreihen und Volksliedern*, 4th ed., Bern: J. J. Burgdorfer
+1826, No. 9, pp. 13–18 (PDF pages 27–32), IMSLP #833163, at
+`…\\cmake\\sources\\ganze-stuecke\\Wyss_Kuhn_Huber_1826_Schweizer_Kuehreihen_Burgdorfer_IMSLP833163.pdf` (SHA256SUMS).
+Public domain (Huber † 1863). Preface p. 1 (PDF page 9): Huber "a revu toute la musique … En composant les
+accompagnements pour le piano et la guitare …". Every system has four staves: guitar (treble clef, sounds an
+octave lower), voice, piano right, piano left. Transcribed by LumiViz (S277).
 
-Gelesen (S277): die Singstimme von LumiViz, Takt fuer Takt an Lupen in 300 dpi, unsichere Koepfe an Lupen mit
-eingezeichneten Lagen der Linien (die Linien je Ausschnitt gemessen); Gitarre und Klavier von drei Agenten je zwei
-Seiten (KH2 a; Berichte unverändert unter
-`docs/modellierung/lippe-rohr/proben/2026-12-15_S277_kuehreihen_t1…t3_agent.md`). Danach unabhaengig geprueft: beide
-Lesungen zaehlen dieselben 124 Takte mit denselben Laengen und Fermaten, jede Stimme geht in jedem Takt auf
-(`pruefe()`), Abgleich der Harmonie je Viertel gegen die Singstimme (uebrig nur Vorhalte, Durchgaenge, Wechselnoten und
-Akkorde ohne gedruckten Grundton), Stichproben der Begleitung am Bild (Takte 5, 76, 118).
+Read (S277): the vocal part by LumiViz, bar by bar on magnified views at 300 dpi, uncertain note heads on magnified
+views with the positions of the staff lines drawn in (the lines measured per excerpt); guitar and piano by three agents,
+two pages each (KH2 a; reports unchanged at
+`docs/modellierung/lippe-rohr/proben/2026-12-15_S277_kuehreihen_t1…t3_agent.md`). Then checked independently: both
+readings count the same 124 bars with the same lengths and fermatas, every voice adds up in every bar
+(`check()`), the harmony matched per quarter against the vocal part (what remains are only suspensions, passing notes,
+neighbor notes and chords without a printed root), spot checks of the accompaniment on the image (bars 5, 76, 118).
 
-Einheiten: Schritte zu je einem Sechzehntel; `takte` = Laenge in Vierteltakten zu 16 (2/4: 1/2, C: 1, 12/8: 3/2).
-Triolen in Dritteln. Je Takt `st` (Singstimme), `git` / `git2` (Gitarre, notiert), `rh` / `rh2` / `lh` / `lh2`
-(Klavier) = Liste (Anfang, Dauer, [Tonname wie gedruckt]); jede Stimme lueckenlos, Pause = leere Tonliste; `fermate` =
-Schritt der Fermate in der Singstimme; `quelle` = Seite-System-Takt im Druck; `anm` Lesarten. Alles steht in G-Dur wie
-gedruckt; die Versetzung einen Halbton tiefer (GSB4-1 a) und auf die Naturtoene des Alphorns macht der Loop.
+Units: steps of one sixteenth each; `bars` = length in 4/4 bars of 16 (2/4: 1/2, C: 1, 12/8: 3/2).
+Triplets in thirds. Per bar `st` (voice), `git` / `git2` (guitar, as notated), `rh` / `rh2` / `lh` / `lh2`
+(piano) = list (start, duration, [tone name as printed]); every voice without gaps, rest = empty tone list; `fermate` =
+step of the fermata in the vocal part; `source` = page-system-bar in the print; `anm` variant readings. Everything is in
+G major as printed; the loop does the shift a semitone down (GSB4-1 a) and onto the natural tones of the alphorn.
 
-Form: 2/4 (Takte 1–100), 12/8 (101–102), 2/4 (103–116), C (117–122), 12/8 (123–124); Fermaten in den Takten 6, 22,
-28, 36, 49, 59, 78, 102, 116, 122, 124. Takte ueber einen Zeilenumbruch geteilt: 52, 84, 94, 101 (als ein Takt).
+Form: 2/4 (bars 1–100), 12/8 (101–102), 2/4 (103–116), C (117–122), 12/8 (123–124); fermatas in bars 6, 22,
+28, 36, 49, 59, 78, 102, 116, 122, 124. Bars split across a line break: 52, 84, 94, 101 (as one bar).
 
-Die Singstimme nimmt nur die Naturtoene 6 und 8–16 ueber G: D4, G4, A4, H4, C5 / Cis5 (beide der 11.), D5, E5, F5
-(nur als Vorschlag), Fis5, G5 — kein F4 / Fis4, kein Ton ausser der Reihe (GSB4-1 a haelt).
+The vocal part takes only the natural tones 6 and 8–16 above G: D4, G4, A4, B4, C5 / C#5 (both the 11th), D5, E5, F5
+(only as a grace note), F#5, G5 — no F4 / F#4, no tone outside the series (GSB4-1 a holds).
 
-Lesarten der Singstimme (S277):
-- Takte 20, 44, 45–47: Triolen nicht bezeichnet, die Balken wie im Takt davor (Achtel + drei Sechzehntel je Viertel).
-- Takt 39: ein Punkt am ersten Hals ist ein Fleck (punktiert ginge der Takt nicht auf).
-- Takt 84: das erste D5 punktiert (der Punkt ist klein; nur so geht der geteilte Takt auf).
-- Takte 22, 49, 78, 100, 116: Vorschlag F5 vor G5 (weggelassen wie im Arban; der Sprung G4 → G5 bleibt).
-- ♮ vor C5 (Takte 43, 44, 52, 106, 107): Warnung, die Vorzeichnung hat kein Cis.
+Readings of the vocal part (S277):
+- Bars 20, 44, 45–47: triplets not marked, the beams as in the bar before (eighth + three sixteenths per quarter).
+- Bar 39: a dot at the first stem is a stain (dotted, the bar would not add up).
+- Bar 84: the first D5 dotted (the dot is small; only this way does the split bar add up).
+- Bars 22, 49, 78, 100, 116: grace note F5 before G5 (left out as in the Arban; the leap G4 → G5 stays).
+- ♮ before C5 (bars 43, 44, 52, 106, 107): a reminder, the key signature has no C#.
 
-- Berichtigt in S297: der erste Ton der Takte 5, 25 und 76 ist Fis5 (oberste Linie, wie Takt 58 und wie die Begleitung);
-  S277 hatte G5 / E5 / E5 gelesen.
+- Corrected in S297: the first tone of bars 5, 25 and 76 is F#5 (top line, like bar 58 and like the accompaniment);
+  S277 had read G5 / E5 / E5.
 
-Lesarten der Begleitung (Agenten, wie gelesen genommen):
-- Takte 8, 12, 19 Gitarre Schritt 2: nur G5 gedruckt (die Nachbartakte G4 H4 G5) — eine Druckauslassung moeglich.
-- Takte 43–44 Gitarre und rechte Hand: Ais4 als chromatische Nebennote, das Kreuz nur beim 2. Achtel, bis Taktende.
-- Takt 45 Gitarre und rechte Hand: Ais4 (das Kreuz deutlich).
-- Takte 36 rechte Hand G4 H4 (A4 C5 moeglich), 35 linke Hand G3 H3, 27 rechte Hand H4 unter D5 klein gedruckt.
-- Gitarre: zwei Halbe (Bass und Akkord) mit einem Balken als Achtel im Wechsel ausgeschrieben (Takte 60–71, 86–87,
-  91–92, 95, 111–114); Wiederholungszeichen ausgeschrieben (Takte 61–63, 65–67, 119–120).
-- Takte 119–121 rechte Hand: punktierte Viertel mit Schraegstrich als drei Achtel (Tremolo) gelesen.
-- Takt 122 rechte Hand Schritt 4: D4 und D5 an einem Hals als Oktave; Takt 123 rechte Hand E4 C5 und D4 als tiefster
-  Ton wie gedruckt; Takt 124 Schlussakkord D4 G4 H4 (E4 knapp).
-- Takt 102: F♮ in Gitarre und rechter Hand (G7); Takte 103–106 Gitarre Cis5.
+Readings of the accompaniment (agents, taken as read):
+- Bars 8, 12, 19 guitar step 2: only G5 printed (the neighboring bars G4 B4 G5) — possibly an omission in the print.
+- Bars 43–44 guitar and right hand: A#4 as a chromatic neighbor note, the sharp only at the 2nd eighth, to the end of the bar.
+- Bar 45 guitar and right hand: A#4 (the sharp is clear).
+- Bars 36 right hand G4 B4 (A4 C5 possible), 35 left hand G3 B3, 27 right hand B4 below D5 in small print.
+- Guitar: two half notes (bass and chord) with one beam written out as alternating eighths (bars 60–71, 86–87,
+  91–92, 95, 111–114); repeat signs written out (bars 61–63, 65–67, 119–120).
+- Bars 119–121 right hand: dotted quarters with a slash read as three eighths (tremolo).
+- Bar 122 right hand step 4: D4 and D5 on one stem as an octave; bar 123 right hand E4 C5 and D4 as the lowest
+  tone as printed; bar 124 final chord D4 G4 B4 (E4 borderline).
+- Bar 102: F♮ in the guitar and the right hand (G7); bars 103–106 guitar C#5.
 
-Tempo: die Ausgabe nennt keine Zahl; `make_whole_pieces.py` (`KUEH_TEMPO`).
+Tempo: the edition gives no number; `make_whole_pieces.py` (`KUEH_TEMPO`).
 """
 
 BARS = {1: {'quelle': 'S27-1-1',
@@ -2559,13 +2559,13 @@ BARS = {1: {'quelle': 'S27-1-1',
               'Viertel), LH Schritt 18 (punktierte Viertel).'}}
 
 
-# Silben der Singstimme (34m-10h-5, S297; S. 13–18 am Seitenbild): je Takt (Anfang, Ende[, so viele Takte weiter]) jeder
-# Silbe, die auf mehreren Noten steht — vom Beginn der ersten bis zum Beginn der letzten Note. Der Druck zeigt sie doppelt:
-# einzeln gefaehnte Noten tragen je eine Silbe, Balken eine gemeinsame, und die Striche nach „Lo“ laufen bis zum „ba“. „ba“
-# gilt ab der Note, unter der es steht (Takte 15 und 71: die letzte des Balkens). Ein „Lo“ am Anfang einer Seite (Takte 45,
-# 70, 106, 116) wiederholt nur die laufende Silbe. Die kleinen Bogen mit „3“ sind Triolenklammern; der eine Bogen ohne
-# Ziffer (Takt 31) deckt sich mit seiner Silbe. Ob das Alphorn so bindet, steht nicht in der Quelle: Annahme KH7 a (S297) —
-# Noten auf einer Silbe sind gebunden, jede neue Silbe wird angestossen.
+# Syllables of the vocal part (34m-10h-5, S297; pp. 13–18 on the page image): per bar (start, end[, so many bars further])
+# of every syllable that spans several notes — from the start of the first to the start of the last note. The print shows
+# them twice: notes with single flags carry one syllable each, beams a common one, and the dashes after "Lo" run up to
+# "ba". "ba" applies from the note it stands under (bars 15 and 71: the last one of the beam). A "Lo" at the start of a
+# page (bars 45, 70, 106, 116) only repeats the running syllable. The small arcs with "3" are triplet brackets; the one arc
+# without a digit (bar 31) coincides with its syllable. Whether the alphorn slurs this way is not in the source: assumption
+# KH7 a (S297) — notes on one syllable are slurred, every new syllable is tongued.
 SLURS = {
     2: [(2, 3), (6, 7)], 3: [(2, 3), (6, 7)], 4: [(2, 3), (6, 7)], 5: [(0, 2, 1)], 15: [(0, 4)], 16: [(4, 2, 6)],
     25: [(0, 0, 1)], 27: [(0, 3, 1)], 31: [(4, 5)], 32: [(0, 1)], 36: [(0, 2)], 43: [(0, 2, 6)], 58: [(0, 2, 1)],
@@ -2576,8 +2576,8 @@ for _t, _v in BARS.items():
 
 
 def check():
-    """Jede Stimme jedes Takts schliesst lueckenlos an und fuellt den Takt; die Singstimme bleibt in den Naturtoenen
-    6 und 8–16 ueber G (D4, G4 … G5 ohne F4 / Fis4)."""
+    """Every voice of every bar joins without gaps and fills the bar; the vocal part stays within the natural tones
+    6 and 8–16 above G (D4, G4 … G5 without F4 / F#4)."""
     allowed = {"D4", "G4", "A4", "B4", "C5", "C#5", "D5", "E5", "F5", "F#5", "G5"}
     error_text = []
     for t, bar in BARS.items():

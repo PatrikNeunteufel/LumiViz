@@ -1,57 +1,58 @@
-"""Schreibt den Bauplan der Konzertharfe `concert_harp.lvinstbodyplan` (Stufe 34k-5, S198; KQ1 a, KQ17 a, KQ18 a, KQ19 a, KQ20 a,
+"""Writes the build plan of the concert harp `concert_harp.lvinstbodyplan` (stage 34k-5, S198; KQ1 a, KQ17 a, KQ18 a, KQ19 a, KQ20 a,
 KQ21 a; S199: KQ22 a; S211: KQ46 a, KQ49 a, KQ50 a, KQ51 a, KQ52 a).
 
-Aufruf (vom Projekt-Root):
-    python -I -B asset/loop/instrument_bodies/make_harp.py [--saiten <saitenorte.json>] [--ziel <ordner>]
+Usage (from the project root):
+    python -I -B asset/loop/instrument_bodies/make_harp.py [--saiten <saitenorte.json>] [--ziel <folder>]
 
-**Massgebend ist die Datei im Repo, nicht ein neuer Lauf** — zuerst mit `--ziel` in eine Kopie schreiben und
-vergleichen. Danach den Koerper neu rechnen (README.md hier).
+**The file in the repo is authoritative, not a new run** — first write to a copy with `--ziel` and
+compare. Then recompute the body (README.md here).
 
-Quelle: A. J. Bell, „An Acoustical Investigation of the Concert Harp“, PhD, University of St Andrews 1988 — die Salvi
-„Orchestra“ (46 Saiten). Alle Zahlen am Bild gelesen (die Textebene der Datei ist OCR). Herleitung:
+Source: A. J. Bell, "An Acoustical Investigation of the Concert Harp", PhD, University of St Andrews 1988 — the Salvi
+"Orchestra" (46 strings). All numbers read from the image (the text layer of the file is OCR). Derivation:
 `projects/apps/LumiViz/docs/modellierung/gezupfte-saite/2026-11-13_S197_harfe_gelesen.md`.
 
-Koordinaten: x quer (Mitte 0), y laengs vom Bassende (0) zum Diskant (1,31 m). Faser des Bodens quer (x).
+Coordinates: x transverse (center 0), y longitudinal from the bass end (0) to the treble (1.31 m). Grain of the soundboard transverse (x).
 
-Was woher kommt:
-  Boden             Abb. 2.4 a: 131 cm, 41 -> 10 cm breit, 10 -> 3 mm dick, Faser quer; vorn 1 mm Furnier (Zuschlag)
-  Holz des Bodens   am freien Boden ohne Leisten geeicht (Tab. 3.1 / 3.2, elf Moden innerhalb 3 %): 500 kg/m3,
-                    E 7,3 GPa quer zum Boden, 0,855 GPa laengs, G 0,45 GPa; Masse 1,371 kg (gemessen 1,28-1,51)
-  Deckleiste        Abb. 2.4 b: Buche, aussen in der Mitte, 33 -> 18 mm breit, 5 -> 3 mm hoch
-  Zugleiste         Abb. 2.4 d: Buche, innen in der Mitte, aus der Zeichnung abgegriffen (+-1 mm Hoehe, +-2 mm Breite)
-  zwei Leisten      Abb. 2.4 c: Fichte, 105 cm, 15 -> 7 mm hoch, 11,5 -> 5 mm breit, auf halbem Weg zum Rand
-  Buche             Chabassier, Joly & Chaigne 2013 Tab. I — Annahme
-  Hohlraum          Tab. 4.1: 27 l, sechs Oeffnungen in der Rueckseite der Schale (Flaeche, Lippe); Lage laengs aus
-                    Abb. 2.8 (grob). S215 (KQ59 a, KQ61 a, KQ63 a): die Luft als Rohr laengs y — Querschnitt halbrund,
-                    Tiefe gleich halbe Breite (Abb. 2.7, Halbkegel), also S ~ Breite^2, auf das Volumen gestellt;
-                    Muendungskorrektur so, dass die Helmholtz-Mode mit allen Oeffnungen bei 190 Hz liegt (Kap. 4,
-                    KQ60 a); Guete der Luft in den Oeffnungen 4,4 und laengs 28 aus Bells zwoelf Gueten der Luftmoden
-                    (Abb. 4.8, 4.11-4.15; Bericht Par. 23)
-  Rand              gestuetzt (elastisch mit Feder 0): die Auslenkung gehalten, die Drehung frei — an der Lage der
-                    Baeuche laengs der Deckleiste geprueft (Abb. 7.8-7.16; Bericht Par. 11)
-  Bassseiten        KQ50 a, KQ51 a: die beiden Seiten vom Bassende bis y = 0,6 m als eigene Abschnitte des Rands mit
-                    Drehfeder 7000 N, die Auslenkung gehalten (Wegfeder 1e12 N/m2, wie in der Feinsuche) — angepasst,
-                    ohne Quelle: der Boden ist im Bassteil sonst zu weich (S(1,1)- ohne Luft 146 Hz; Bericht Par. 19-20)
-  Saiten            KQ46 a, KQ49 a, KQ52 a: je Saite eine Feder an ihrer Oese, k = 0,3 E A / L, ohne Verlust;
-                    Durchmesser und Laengen Bell Tab. 2.1 / 2.2, E Nylon 4, Darm 5,5, Stahlkern 200 GPa (Annahmen);
-                    0,3 gibt die fuenf Verschiebungen beim Besaiten (Abb. 7.8-7.16) mit der kleinsten Summe der
-                    Quadrate wieder (Bericht Par. 20.6)
-  Diskantkante      ein Abschnitt des Rands (KQ20 a, KQ21 a): die Auslenkung nicht gehalten, Wegfeder 3e6 N/m2 —
-                    angepasst, nicht gemessen: damit liegt S(1,7) an den Oesen in der Schwelle (-5,4 statt
-                    -7,4 dB), der Pegel an Bells Messort 2 steigt um 5-10 dB (Abb. 6.6; Bericht Par. 12)
-  Daempfung         alpha = a f^2 + c aus den Gueten des Kastens G in der Harfe ohne Saiten (Abb. 7.10-7.16:
-                    249 / 316 / 432 / 545 / 757 / 905 Hz mit Q 39 / 45 / 43 / 31 / 33 / 18; ohne S(1,6), Q 10);
-                    eta = alpha / (2 pi f); ueber 1 kHz fortgeschrieben
-  Stegpunkte        je Saite einer, an ihrer Oese in der Mitte der Deckleiste (Abb. 2.9, von Hand am Bild, +-0,5 cm);
-                    Taste = die Saite mit dem Pedal in der Mitte (Bell Tab. 2.1 / 2.2 nennt die Saiten in der
-                    Grundstellung, einen Halbton tiefer) — Annahme: D1 ... G7, die weissen Tasten 26 ... 103
-  Tasten            KQ22 a: je chromatischer Taste 25 ... 104 ein Stegpunkt, 80 Punkte an 46 Orten — die schwarze
-                    Taste an der Oese der Saite darunter (Pedal unten), die Taste 25 an der tiefsten Saite (Pedal
-                    oben); der Koerper gibt damit jeder Taste, die eine der 46 Saiten erreicht, eine Antwort.
-                    Benachbarte Oesen unterscheiden sich im Mittel um 1,5 dB je Terzband, 0,4 dB breitbandig
-Zielgroessen nach KQ40 a und KQ31-2 a (ohne Saiten, Kasten G in der Harfe): beide Moden mit Luft und S(1,2) ... S(1,6)
-in der Lage <= 7 %, Ort des staerksten Bauchs <= 2 Messorte, Hoehe der Baeuche <= 6 dB; die bekannten Abweichungen
-haelt der Test „Luftraum die mitgelieferte Harfe“ mit Wert. Messorte nach Abb. 6.3: y = 0,035 (40 - Ort) - 0,057 m.
+What comes from where:
+  Soundboard        Fig. 2.4 a: 131 cm, 41 -> 10 cm wide, 10 -> 3 mm thick, grain transverse; 1 mm veneer in front (extra)
+  Soundboard wood   calibrated on the free soundboard without ribs (Tab. 3.1 / 3.2, eleven modes within 3 %): 500 kg/m3,
+                    E 7.3 GPa across the soundboard, 0.855 GPa longitudinal, G 0.45 GPa; mass 1.371 kg (measured 1.28-1.51)
+  Cover strip       Fig. 2.4 b: beech, outside in the center, 33 -> 18 mm wide, 5 -> 3 mm high
+  Tension strip     Fig. 2.4 d: beech, inside in the center, taken off the drawing (+-1 mm height, +-2 mm width)
+  two ribs          Fig. 2.4 c: spruce, 105 cm, 15 -> 7 mm high, 11.5 -> 5 mm wide, halfway to the rim
+  Beech             Chabassier, Joly & Chaigne 2013 Tab. I — assumption
+  Cavity            Tab. 4.1: 27 l, six openings in the back of the shell (area, lip); longitudinal position from
+                    Fig. 2.8 (coarse). S215 (KQ59 a, KQ61 a, KQ63 a): the air as a tube along y — cross-section semicircular,
+                    depth equal to half the width (Fig. 2.7, half cone), hence S ~ width^2, set to the volume;
+                    end correction such that the Helmholtz mode with all openings is at 190 Hz (ch. 4,
+                    KQ60 a); Q factor of the air in the openings 4.4 and longitudinally 28 from Bell's twelve Q factors of the
+                    air modes (Fig. 4.8, 4.11-4.15; report sec. 23)
+  Rim               supported (elastic with spring 0): the displacement held, the rotation free — checked on the position
+                    of the antinodes along the cover strip (Fig. 7.8-7.16; report sec. 11)
+  Bass sides        KQ50 a, KQ51 a: the two sides from the bass end to y = 0.6 m as separate sections of the rim with a
+                    torsion spring 7000 N, the displacement held (translational spring 1e12 N/m2, as in the fine search) —
+                    fitted, without a source: otherwise the soundboard is too soft in the bass part (S(1,1)- without air
+                    146 Hz; report sec. 19-20)
+  Strings           KQ46 a, KQ49 a, KQ52 a: per string one spring at its eyelet, k = 0.3 E A / L, without loss;
+                    diameters and lengths Bell Tab. 2.1 / 2.2, E nylon 4, gut 5.5, steel core 200 GPa (assumptions);
+                    0.3 reproduces the five shifts on stringing (Fig. 7.8-7.16) with the smallest sum of
+                    squares (report sec. 20.6)
+  Treble edge       a section of the rim (KQ20 a, KQ21 a): the displacement not held, translational spring 3e6 N/m2 —
+                    fitted, not measured: with it S(1,7) at the eyelets is within the threshold (-5.4 instead of
+                    -7.4 dB), the level at Bell's measuring point 2 rises by 5-10 dB (Fig. 6.6; report sec. 12)
+  Damping           alpha = a f^2 + c from the Q factors of box G in the harp without strings (Fig. 7.10-7.16:
+                    249 / 316 / 432 / 545 / 757 / 905 Hz with Q 39 / 45 / 43 / 31 / 33 / 18; without S(1,6), Q 10);
+                    eta = alpha / (2 pi f); extrapolated above 1 kHz
+  Bridge points     one per string, at its eyelet in the center of the cover strip (Fig. 2.9, by hand on the image, +-0.5 cm);
+                    key = the string with the pedal in the middle (Bell Tab. 2.1 / 2.2 gives the strings in the
+                    basic setting, a semitone lower) — assumption: D1 ... G7, the white keys 26 ... 103
+  Keys              KQ22 a: per chromatic key 25 ... 104 one bridge point, 80 points at 46 places — the black
+                    key at the eyelet of the string below it (pedal down), key 25 at the lowest string (pedal
+                    up); the body thus gives a response for every key that one of the 46 strings reaches.
+                    Neighboring eyelets differ on average by 1.5 dB per third-octave band, 0.4 dB broadband
+Target quantities after KQ40 a and KQ31-2 a (without strings, box G in the harp): both modes with air and S(1,2) ... S(1,6)
+in position <= 7 %, place of the strongest antinode <= 2 measuring points, height of the antinodes <= 6 dB; the known
+deviations are held with their value by the test "air cavity the bundled harp". Measuring points after Fig. 6.3: y = 0.035 (40 - place) - 0.057 m.
 """
 import json
 import math
@@ -67,23 +68,23 @@ WIDTH_BASS, WIDTH_TREBLE = 0.41, 0.10
 THICKNESS_BASS, THICKNESS_TREBLE = 0.010, 0.003
 VENEER = 0.001
 STEP = 0.01
-# Oeffnungen (Tab. 4.1): Nr., Flaeche m2, Lippe m; Lage laengs (Anteil der Laenge vom Bassende, Abb. 2.8); Laenge laengs
-# des Kastens m (Abb. 2.8, Mass A; Nr. 6 oval im Bodenblock)
+# Openings (Tab. 4.1): no., area m2, lip m; longitudinal position (share of the length from the bass end, Fig. 2.8);
+# length along the box m (Fig. 2.8, dimension A; no. 6 oval in the bottom block)
 OPENINGS = [(1, 91e-4, 0.016, 0.19, 0.165), (2, 93e-4, 0.015, 0.356, 0.180), (3, 77e-4, 0.015, 0.524, 0.184),
               (4, 68e-4, 0.013, 0.694, 0.184), (5, 58e-4, 0.012, 0.87, 0.172), (6, 67e-4, 0.021, 0.03, 0.115)]
-# S218 (KQ71 a): der innere Verlust der Luft aus Bells Gueten mit nur Oeffnung 6 offen (Abb. 4.8, 4.11-4.15 i, Kasten A im
-# Sand): Helmholtz und A1-A5, Hz und Q
+# S218 (KQ71 a): the inner loss of the air from Bell's Q factors with only opening 6 open (Fig. 4.8, 4.11-4.15 i, box A in
+# sand): Helmholtz and A1-A5, Hz and Q
 INNER_ONLY_6 = [(75.0, 10.0), (168.0, 10.0), (283.0, 12.0), (414.0, 23.0), (545.0, 30.0), (680.0, 36.0)]
-# Zugleiste (Abb. 2.4 d): y vom Bassende m, Hoehe m, Breite m
+# Tension strip (Fig. 2.4 d): y from the bass end m, height m, width m
 PULL_RIB = [(0.0, 0.020, 0.032), (0.29, 0.025, 0.036), (0.55, 0.019, 0.039), (0.80, 0.013, 0.034), (1.05, 0.0072, 0.027),
              (1.28, 0.0056, 0.020)]
-# Frequenzen der 46 Saiten in der Grundstellung (Tab. 2.1 / 2.2), Saite 00 ... 44
+# Frequencies of the 46 strings in the basic setting (Tab. 2.1 / 2.2), string 00 ... 44
 STRINGS_HZ = [2960, 2637, 2489, 2218, 1976, 1864, 1661, 1480, 1318, 1244, 1109, 988, 932, 830, 740, 659, 622, 554, 494, 466,
              415, 370, 330, 311, 277, 247, 233, 207, 185, 165, 155, 139, 123, 116, 104, 92, 82, 77, 69, 61, 58, 52, 46, 41, 39,
              35]
 NAMES = ["00", "0"] + [str(k) for k in range(1, 45)]
-# Saiten (Tab. 2.1 / 2.2, am Bild gelesen, S198), Saite 00 ... 34: Durchmesser mm, Laenge m (00 ... 8 Nylon, ab 9 Darm);
-# Saite 35 ... 44: Durchmesser des Stahlkerns mm, Laenge m
+# Strings (Tab. 2.1 / 2.2, read from the image, S198), string 00 ... 34: diameter mm, length m (00 ... 8 nylon, from 9 gut);
+# string 35 ... 44: diameter of the steel core mm, length m
 DARM_AB = 10
 STRINGS_MONO = [(0.52, 0.071), (0.52, 0.082), (0.56, 0.088), (0.56, 0.095), (0.61, 0.105), (0.62, 0.113), (0.65, 0.123),
                (0.69, 0.132), (0.70, 0.143), (0.69, 0.154), (0.70, 0.164), (0.73, 0.177), (0.76, 0.192), (0.80, 0.208),
@@ -94,14 +95,14 @@ STRINGS_METAL = [(0.80, 1.150), (0.80, 1.180), (0.80, 1.222), (0.85, 1.257), (0.
                  (1.10, 1.397), (1.10, 1.421), (1.25, 1.445), (1.30, 1.475)]
 E_NYLON, E_DARM, E_STEEL = 4.0e9, 5.5e9, 200.0e9
 FACTOR_STRINGS = 0.3
-# Bassseiten (KQ50 a, KQ51 a)
+# Bass sides (KQ50 a, KQ51 a)
 BASS_SIDES_TO = 0.6
 BASS_SIDES_TORSION_SPRING = 7000.0
 HELD = 1.0e12
 
 
 def string_springs():
-    """E A / L in N/m je Saite 00 ... 44 und der Werkstoff."""
+    """E A / L in N/m per string 00 ... 44 and the material."""
     result = []
     for i, (d, L) in enumerate(STRINGS_MONO):
         e, art = (E_NYLON, "nylon, E 4 GPa") if i < DARM_AB else (E_DARM, "gut, E 5.5 GPa")
@@ -117,18 +118,18 @@ def breadth(y):
     return WIDTH_BASS + (WIDTH_TREBLE - WIDTH_BASS) * y / LENGTH
 
 
-# S215 (KQ59 a, KQ61 a, KQ63 a, KQ60 a): die Luft als Rohr laengs y
+# S215 (KQ59 a, KQ61 a, KQ63 a, KQ60 a): the air as a tube along y
 VOLUME_M3 = 0.027              # Bell Tab. 4.1
-TUBE_STEP = 0.05          # m zwischen zwei Querschnitten (S ~ w^2 ist zwischen ihnen fast linear)
-# S218 (KQ71 a): die Oeffnungen aus ihrer Geometrie - Muendungskorrektur und Gueten gelten dann nicht; geschrieben werden
-# die Vorgaben der Bibliothek
+TUBE_STEP = 0.05          # m between two cross-sections (S ~ w^2 is almost linear between them)
+# S218 (KQ71 a): the openings from their geometry - end correction and Q factors then do not apply; written are
+# the defaults of the library
 MOUTH_OPENING = 1.7
 Q_FACTOR_OPENINGS = 30.0
 Q_FACTOR_LONGITUDINAL = 30.0
 
 
 def cross_sections():
-    """Halbkreis mit dem Radius der halben Breite (Abb. 2.7), auf das Volumen gestellt (Trapez wie die Bibliothek)."""
+    """Semicircle with the radius of half the width (Fig. 2.7), set to the volume (trapezoid like the library)."""
     ys = [round(i * TUBE_STEP, 4) for i in range(int(LENGTH / TUBE_STEP) + 1)]
     if ys[-1] < LENGTH:
         ys.append(LENGTH)
@@ -139,7 +140,7 @@ def cross_sections():
 
 
 def keys():
-    """Taste je Saite: die Grundstellung (Bell) plus ein Halbton — das Pedal in der Mitte."""
+    """Key per string: the basic setting (Bell) plus one semitone — the pedal in the middle."""
     result = []
     for hz in STRINGS_HZ:
         reason = int(round(69.0 + 12.0 * math.log2(hz / 440.0)))
@@ -152,7 +153,7 @@ def keys():
 
 def build(strings):
     assert [s["name"] for s in strings] == NAMES
-    # Kanten: 0 Bassende, 1 rechte Bassseite, 2 rechte Seite, 3 Diskantkante, 4 linke Seite, 5 linke Bassseite
+    # Edges: 0 bass end, 1 right bass side, 2 right side, 3 treble edge, 4 left side, 5 left bass side
     xb = round(breadth(BASS_SIDES_TO) / 2, 5)
     contour = [[-WIDTH_BASS / 2, 0.0], [WIDTH_BASS / 2, 0.0], [xb, BASS_SIDES_TO], [WIDTH_TREBLE / 2, LENGTH],
               [-WIDTH_TREBLE / 2, LENGTH], [-xb, BASS_SIDES_TO]]
@@ -169,8 +170,8 @@ def build(strings):
         ribs.append({"name": "harmonic bar " + name, "material": "spruce",
                        "line": [[round(side_name * breadth(y0) / 4, 5), y0], [round(side_name * breadth(y1) / 4, 5), y1]],
                        "height": [0.015, 0.007], "width": [0.0115, 0.005]})
-    # KQ22 a: je chromatischer Taste ein Stegpunkt — die weisse Taste an der Oese ihrer Saite (Pedal in der Mitte),
-    # die schwarze an der Oese der Saite darunter (Pedal unten), die Taste 25 an der tiefsten Saite (Pedal oben)
+    # KQ22 a: one bridge point per chromatic key — the white key at the eyelet of its string (pedal in the middle),
+    # the black one at the eyelet of the string below it (pedal down), key 25 at the lowest string (pedal up)
     points = []
     for s, hz, piano_key in zip(strings, STRINGS_HZ, keys()):
         string_index = f"string {s['name']} (Bell 1988 Table 2.1 / 2.2: {hz} Hz with the pedal up)"
@@ -248,7 +249,7 @@ def build(strings):
                                            "from Fig. 2.8, a rectangle of that length; depth assumed as half the width "
                                            "of the board)"}
                                 for nr, area, lip, share, length in OPENINGS],
-                   # S218 (KQ71 a, Harfenbericht 24.2, 25.6): the apertures as pistons in a wall from their geometry
+                   # S218 (KQ71 a, harp report 24.2, 25.6): the apertures as pistons in a wall from their geometry
                    "openingModel": "geometry",
                    "surroundings": "wall",
                    "innerLoss": {"openings": [5], "points": [{"f": f, "q": q} for f, q in INNER_ONLY_6],

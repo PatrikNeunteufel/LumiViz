@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
-"""Modul-Matrix-Lauf (S47): alle matrix/-Presets durch den AvsRef-Vergleich,
-IMMER in mindestens zwei Groessen (Vorgabe 320x240 + 740x460),
-deterministischer Beat.
+"""Module matrix run (S47): all matrix/ presets through the AvsRef comparison,
+ALWAYS in at least two sizes (default 320x240 + 740x460),
+deterministic beat.
 
-Aufruf:
-  python run_matrix.py                 # ganze Matrix
-  python run_matrix.py 29 43           # nur Effekt-Ordner, die so beginnen
+Usage:
+  python run_matrix.py                 # whole matrix
+  python run_matrix.py 29 43           # only effect folders starting with these
   python run_matrix.py --frames 120
-  python run_matrix.py --formate aspekt,monitor   # Formate statt der zwei Groessen (S81)
+  python run_matrix.py --formate aspekt,monitor   # formats instead of the two sizes (S81)
 
-Ergebnis: out/matrix_compare/report.md — eine Zeile je Preset mit den
-Metriken ALLER Groessen/Formate; Urteil = schlechtestes Format, dazu das
-Format-Urteil (FORMATABHAENGIG wie in compare_avsref.py). Montagen liegen je
-Groesse unter out/matrix_compare/<size>/montage/.
+Result: out/matrix_compare/report.md — one line per preset with the
+metrics of ALL sizes/formats; verdict = worst format, plus the
+format verdict (FORMATABHAENGIG as in compare_avsref.py). Montages are stored
+per size under out/matrix_compare/<size>/montage/.
 """
 import argparse
 import sys
@@ -21,7 +21,7 @@ from pathlib import Path
 import compare_avsref as ca
 
 ROOT = Path(__file__).parent
-SIZES = ("320x240", "740x460")   # Merkregel S46: IMMER zwei Groessen
+SIZES = ("320x240", "740x460")   # Rule S46: ALWAYS two sizes
 
 
 def main() -> int:
@@ -70,23 +70,23 @@ def main() -> int:
             (sdir / "lumi").mkdir(exist_ok=True)
             (sdir / "montage").mkdir(exist_ok=True)
             try:
-                # Rendern ueber den ASCII-sicheren Pfad (AvsRef ist ANSI, s.
-                # compare_avsref.ascii_safe); Originalname bleibt im Bericht.
+                # Render via the ASCII-safe path (AvsRef is ANSI, see
+                # compare_avsref.ascii_safe); the original name stays in the report.
                 src = ca.ascii_safe(avs, out / "_ascii")
                 ref = ca.load_rgb(ca.run_ref(src, args.frames, size,
                                              sdir / "ref", args.beat_period))
                 lumi = ca.load_rgb(ca.run_lumi(src, args.frames, size,
                                                sdir / "lumi", args.beat_period))
-                # S81: beide Seiten muessen GENAU das Format liefern
+                # S81: both sides must deliver EXACTLY the format
                 ca.check_size(ref, size, "AvsRef")
                 ca.check_size(lumi, size, "AvsStandalone")
                 d = ca.compare(ref, lumi)
-                # Flaechen-Urteil (S59): die Mittelwert-Metrik luegt bei
-                # duennen Inhalten — der nie portierte Dot Fountain mass 0,002,
-                # weil beide Bilder ueberwiegend schwarz waren (S53/S57).
-                # Deshalb zusaetzlich: Wie unterscheiden sich die LEUCHTENDEN
-                # Flaechen? `menge` = relative Abweichung der Pixelzahl,
-                # `deckung` = Schnitt/Vereinigung (0 = voellig woanders).
+                # Area verdict (S59): the mean metric lies for thin
+                # content — the never-ported Dot Fountain measured 0.002,
+                # because both images were predominantly black (S53/S57).
+                # Therefore additionally: how do the LUMINOUS areas
+                # differ? `amount` = relative deviation of the pixel count,
+                # `coverage` = intersection/union (0 = somewhere else entirely).
                 ref_an = ca.luma(ref) > (8.0 / 255.0)
                 lumi_an = ca.luma(lumi) > (8.0 / 255.0)
                 n_ref = int(ref_an.sum())
@@ -98,14 +98,14 @@ def main() -> int:
                                 if union_count > 0 else 1.0)
                 ca.montage(ref, lumi, sdir / "montage" / f"{avs.stem}_{avs.parent.name}.png")
                 per_size[size] = d
-            except Exception as e:  # noqa: BLE001 — je Preset weitermachen
+            except Exception as e:  # noqa: BLE001 — carry on per preset
                 per_size[size] = None
                 print(f"  ERROR  {rel} @{size}: {e}")
         if any(v is None for v in per_size.values()):
             failures += 1
             rows.append((rel, per_size, "FEHLER", "–"))
             continue
-        # Format-Urteil (S81), gleiche Logik wie compare_avsref.formatbericht
+        # Format verdict (S81), same logic as compare_avsref.formatbericht
         maes = [v["mae"] for v in per_size.values()]
         if min(maes) <= ca.OK_MAE and max(maes) > ca.FINDING_MAE:
             format_verdict = "FORMATABHAENGIG"
@@ -116,10 +116,10 @@ def main() -> int:
         worst_dml = max(v["d_maxluma"] for v in per_size.values())
         worst_amount = max(v["menge"] for v in per_size.values())
         worst_coverage = min(v["deckung"] for v in per_size.values())
-        # Schwellen der Flaechen-Pruefung bewusst grob (rand()-Effekte
-        # verschieben einzelne Pixel): Menge ±25 %, Deckung >= 0,5. Der
-        # unportierte Dot Fountain haette hier Menge ~0,8 / Deckung ~0,1
-        # gemessen — die Zeile war mit 0,002 MAE trotzdem "gruen".
+        # Thresholds of the area check deliberately coarse (rand() effects
+        # shift individual pixels): amount ±25 %, coverage >= 0.5. The
+        # unported Dot Fountain would have measured amount ~0.8 / coverage ~0.1
+        # here — the line was nevertheless "green" with 0.002 MAE.
         verdict = ("OK" if (worst_dmean <= 0.02 and worst_dml <= 0.10
                            and worst_mae <= 0.03 and worst_amount <= 0.25
                            and worst_coverage >= 0.5) else "PRUEFEN")

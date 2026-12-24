@@ -1,16 +1,16 @@
-"""Nocturne Op. 9 Nr. 2 (Chopin) als Daten — von Hand uebertragen aus der Gesamtausgabe Breitkopf & Haertel 1880
-(Bargiel, *Friedrich Chopin's Werke* Band IV, Plate C. IV. 2; IMSLP #113996), Takt fuer Takt mit Zoom an jeder
-unsicheren Stelle, gegen die Erstausgabe Kistner 1833 (Plate 995; IMSLP #86550) geprueft (31d-9, 9.4, TR1 a,
-S157–S158). Beide Ausgaben gemeinfrei. `make_grand_piano_loops.py` macht daraus `modelled_instruments/full/nocturne_demo.lvloop` (seit S182 unter full/).
+"""Nocturne Op. 9 No. 2 (Chopin) as data — transcribed by hand from the complete edition Breitkopf & Haertel 1880
+(Bargiel, *Friedrich Chopin's Werke* volume IV, plate C. IV. 2; IMSLP #113996), bar by bar with zoom at every
+uncertain place, checked against the first edition Kistner 1833 (plate 995; IMSLP #86550) (31d-9, 9.4, TR1 a,
+S157–S158). Both editions are in the public domain. `make_grand_piano_loops.py` turns it into `modelled_instruments/full/nocturne_demo.lvloop` (under full/ since S182).
 
-Einheiten: Schritte zu je einer Zweiunddreissigstel; ein 12/8-Takt hat 48 Schritte (Achtel = 4).
-Je Takt: `rh`, `lh` = Liste (Anfang, Dauer, [Tonnamen klingend, mit Vorzeichen], optional ">" fuer einen Akzent);
-Bruchteile sind erlaubt (Vorschlaege, Verzierungen, unregelmaessige Gruppen; N1 a). `ped` = Liste (Anfang, 1|0) nach
-*Ped.* und ✱ (N3 a), oder "schlag" (nieder an jedem Schlag, hoch nach dem zweiten Achtel); `dyn` = Liste (Anfang,
-Zeichen) (N2 a); `tempo` = Vortrags- und Tempoangaben fuer die Beschreibung und die Tempo-Spur (N4 a, TP1 a);
-`takte` = so viele Loop-Takte belegt der Partiturtakt (Kadenz 32, Schluss 34; N8 a); `unsicher` = was die Lesung
-offen laesst und wie es entschieden ist; `anm` = Bemerkungen zur Lesung.
-Takt 0 ist der Auftakt (nur sein letztes Achtel klingt; N7 a).
+Units: steps of one thirty-second note each; a 12/8 bar has 48 steps (eighth = 4).
+Per bar: `rh`, `lh` = list (start, duration, [tone names as sounding, with accidentals], optional ">" for an accent);
+fractions are allowed (grace notes, ornaments, irregular groups; N1 a). `ped` = list (start, 1|0) according to
+*Ped.* and ✱ (N3 a), or "schlag" (down on every beat, up after the second eighth); `dyn` = list (start,
+mark) (N2 a); `tempo` = performance and tempo marks for the description and the tempo lane (N4 a, TP1 a);
+`bars` = this many loop bars are taken by the score bar (cadenza 32, ending 34; N8 a); `uncertain` = what the reading
+leaves open and how it was decided; `anm` = remarks on the reading.
+Bar 0 is the pickup (only its last eighth sounds; N7 a).
 """
 
 BARS = {
@@ -22,13 +22,13 @@ BARS = {
             (12, 4, ["Eb3"]), (16, 4, ["Ab3", "Eb4"]), (20, 4, ["Db4", "Eb4", "Bb4"]),
             (24, 4, ["Eb2"]), (28, 4, ["G3", "Eb4"]), (32, 4, ["Bb3", "Eb4", "G4"]),
             (36, 4, ["D2"]), (40, 4, ["G3", "Eb4"]), (44, 4, ["Bb3", "Eb4", "G4"])],
-        ped="schlag",  # Ped. unter jedem Bass, ✱ unter dem dritten Achtel des Schlags
+        ped="schlag",  # Ped. under every bass, ✱ under the third eighth of the beat
         dyn=[],
         anm="G5 im ersten Schlag neu angeschlagen (Bogen, kein Haltebogen); Bass Eb-Eb-Eb-D",
     ),
     2: dict(
         rh=[(0, 8, ["G5"]),
-            # Doppelschlag ueber C5 (♮ oben und unten) nach VZ2 a: auf dem Schlag D5–C5–B♮4–C5
+            # Turn above C5 (♮ above and below) according to VZ2 a: on the beat D5–C5–B♮4–C5
             (8, 1, ["D5"]), (9, 1, ["C5"]), (10, 1, ["B4"]), (11, 1, ["C5"]),
             (12, 8, ["C6"]), (20, 4, ["G5"]), (24, 12, ["Bb5"]), (36, 8, ["Ab5"]), (44, 4, ["G5"])],
         lh=[(0, 4, ["C2"]), (4, 4, ["G3", "E4"]), (8, 4, ["Bb3", "E4", "G4"]),
@@ -56,7 +56,7 @@ BARS = {
             (12, 4, ["Bb1"]), (16, 4, ["F3", "D4"]), (20, 4, ["Bb3", "Ab4"]),
             (24, 4, ["Eb2"]), (28, 4, ["G3", "Eb4"]), (32, 4, ["Bb3", "Eb4", "G4"]),
             (36, 4, ["Eb3"]), (40, 4, ["G3", "Eb4"]), (44, 4, ["Bb3", "Eb4", "G4"])],
-        ped=[(0, 1), (8, 0), (12, 1), (20, 0), (24, 1)],  # ab Schlag 3 gedrueckt bis zum ✱ in Takt 5
+        ped=[(0, 1), (8, 0), (12, 1), (20, 0), (24, 1)],  # held down from beat 3 until the ✱ in bar 5
         dyn=[(0, "f")],
         anm="Vorhalt Eb4/Ab4 ueber Bb in Schlag 1, Loesung nach D4 ueber Bb1 (Bb7); Viertelpause in Schlag 4; "
             "Bass Schlag 2 Bb1 wie in den Takten 8, 16, 24, 28: zwei Hilfslinien in beiden Ausgaben, der Kopf darunter "
@@ -64,7 +64,7 @@ BARS = {
     ),
     5: dict(
         rh=[(0, 12, ["G5"]), (12, 2, ["F5"]), (14, 2, ["G5"]),
-            # Pralltriller „w“ ueber F5 (VZ1 a): F5–G5–F5 auf dem Schlag, in der Zeit des Sechzehntels
+            # Upper mordent "w" above F5 (VZ1 a): F5–G5–F5 on the beat, in the time of the sixteenth
             (16, 2 / 3, ["F5"]), (16 + 2 / 3, 2 / 3, ["G5"]), (16 + 4 / 3, 2 / 3, ["F5"]),
             (18, 2, ["E5"]), (20, 2, ["F5"]), (22, 2, ["G5"]),
             (24, 4, ["F5"]), (28, 8, ["Eb5"], ">"),
@@ -94,7 +94,7 @@ BARS = {
             "Bass C3 statt C2; Ped. am Anfang bis ✱ unter Schlag 2",
     ),
     7: dict(
-        rh=[  # Triller mit Vorschlag (VZ1 a): E♮5 auf dem Schlag, F5–G5 in Zweiunddreissigsteln, Nachschlag E♮5–F5
+        rh=[  # Trill with grace note (VZ1 a): E♮5 on the beat, F5–G5 in thirty-second notes, termination E♮5–F5
             (0, 1, ["E5"]), (1, 1, ["F5"]), (2, 1, ["G5"]), (3, 1, ["F5"]), (4, 1, ["G5"]), (5, 1, ["F5"]),
             (6, 1, ["G5"]), (7, 1, ["F5"]), (8, 1, ["G5"]), (9, 1, ["F5"]), (10, 1, ["E5"]), (11, 1, ["F5"]),
             (12, 4, ["G5"]), (16, 4, ["G5"]), (20, 4, ["D5"]), (24, 12, ["Eb5"]), (36, 12, ["C5"])],
@@ -110,7 +110,7 @@ BARS = {
     8: dict(
         rh=[(0, 4, ["Bb4"]), (4, 4, ["D6"]), (8, 4, ["C6"]), (12, 2, ["Bb5"]), (14, 2, ["Ab5"]), (16, 2, ["G5"]),
             (18, 2, ["Ab5"]),
-            # Vorschlag Ab5 (durchgestrichen, gebunden) vor C5 — auf dem Schlag, zulasten der Hauptnote (VZ1 a)
+            # Grace note Ab5 (with a slash, slurred) before C5 — on the beat, at the expense of the main note (VZ1 a)
             (20, 0.5, ["Ab5"]), (20.5, 1.5, ["C5"]), (22, 2, ["D5"]), (24, 12, ["Eb5"]),
             (36, 4, ["Eb5"]), (40, 4, ["D5"]), (44, 4, ["Eb5"])],
         lh=[(0, 4, ["Bb2"]), (4, 4, ["F3", "Eb4"]), (8, 4, ["Bb3", "Eb4", "Ab4"]),
@@ -175,12 +175,12 @@ BARS = {
             "in Schlag 3–4 kein Pedal",
     ),
     13: dict(
-        rh=[  # Vorschlaege Bb4, Eb5 vor G5 — auf dem Schlag (VZ1 a)
+        rh=[  # Grace notes Bb4, Eb5 before G5 — on the beat (VZ1 a)
             (0, 0.5, ["Bb4"]), (0.5, 0.5, ["Eb5"]), (1, 11, ["G5"]),
-            # Vorschlaege A♮4, Bb4 vor Cb5
+            # Grace notes A♮4, Bb4 before Cb5
             (12, 0.5, ["A4"]), (12.5, 0.5, ["Bb4"]), (13, 1, ["Cb5"]), (14, 2, ["Bb4"]), (16, 2, ["C5"]),
             (18, 2, ["D5"]), (20, 3, ["G5"]), (23, 1, ["F5"]),
-            (24, 8, ["F5"]), (32, 6, ["Eb5"]),  # Eb5 an 32 gebunden ueber den Schlag
+            (24, 8, ["F5"]), (32, 6, ["Eb5"]),  # Eb5 at 32 tied across the beat
             (38, 2, ["F5"]), (40, 2 / 3, ["Eb5"]), (40 + 2 / 3, 2 / 3, ["F5"]), (40 + 4 / 3, 2 / 3, ["Eb5"]),
             (42, 2, ["D5"]), (44, 2, ["Eb5"]), (46, 2, ["F5"])],
         lh=[(0, 4, ["Eb2"]), (4, 4, ["G3", "Eb4"]), (8, 4, ["Bb3", "Eb4", "G4"]),
@@ -223,7 +223,7 @@ BARS = {
     ),
     16: dict(
         rh=[(0, 4, ["Bb4"]), (4, 4, ["D6"]), (8, 4, ["C#6"])]
-           # Lauf: 13 Zweiunddreissigstel im Raum von 12 (Schlag 2), gleichmaessig verteilt
+           # Run: 13 thirty-second notes in the space of 12 (beat 2), evenly distributed
            + [(12 + i * 12 / 13, 12 / 13, [tone]) for i, tone in enumerate(
                ["C6", "B5", "Bb5", "A5", "Ab5", "F5", "D5", "Cb5", "Bb4", "D5", "G5", "F5", "Eb5"])]
            + [(24, 12, ["Eb5"]), (36, 4, ["Eb5"]), (40, 4, ["D5"]), (44, 4, ["Eb5"])],
@@ -251,7 +251,7 @@ BARS = {
         anm="Wiederkehr von Takt 9 (Bb – F/A, A♮2 mit ♮); gedruckt nur p — kein >, kein pp, kein Pedal",
     ),
     18: dict(
-        rh=[  # Quartole: vier Achtel im Raum von dreien („4“ in beiden Ausgaben)
+        rh=[  # Quadruplet: four eighths in the space of three ("4" in both editions)
             (0, 3, ["Eb5"]), (3, 3, ["Eb5"]), (6, 3, ["Eb5"]), (9, 3, ["Eb5"]),
             (12, 4, ["Eb5"]), (16, 2, ["D5"]), (18, 2, ["Eb5"]), (20, 3, ["F5"]), (23, 1, ["Eb5"]),
             (24, 12, ["Eb5"]), (36, 12, ["Bb4"])],
@@ -291,13 +291,13 @@ BARS = {
         anm="Wiederkehr von Takt 12 (chromatische Kette, gleiche Lesung wie dort nach Kistner); kein Pedal gedruckt",
     ),
     21: dict(
-        rh=[  # Vorschlaege Bb4, Eb5 vor G5 — auf dem Schlag (VZ1 a), wie Takt 13
+        rh=[  # Grace notes Bb4, Eb5 before G5 — on the beat (VZ1 a), like bar 13
             (0, 0.5, ["Bb4"]), (0.5, 0.5, ["Eb5"]), (1, 11, ["G5"]),
-            # Vorschlaege A♮4, Bb4 vor Cb5 (Akzent)
+            # Grace notes A♮4, Bb4 before Cb5 (accent)
             (12, 0.5, ["A4"]), (12.5, 0.5, ["Bb4"]), (13, 1, ["Cb5"], ">"), (14, 2, ["Bb4"]), (16, 2, ["C#5"]),
             (18, 2, ["D5"]), (20, 3, ["G5"], ">"), (23, 1, ["F5"]),
-            (24, 8, ["F5"]), (32, 6, ["Eb5"]),  # Eb5 an 32 gebunden ueber den Schlag
-            # tr auf dem Sechzehntel: wie der Pralltriller in Takt 13 (VZ1 a)
+            (24, 8, ["F5"]), (32, 6, ["Eb5"]),  # Eb5 at 32 tied across the beat
+            # tr on the sixteenth: like the upper mordent in bar 13 (VZ1 a)
             (38, 2, ["F5"]), (40, 2 / 3, ["Eb5"]), (40 + 2 / 3, 2 / 3, ["F5"]), (40 + 4 / 3, 2 / 3, ["Eb5"]),
             (42, 2, ["D5"]), (44, 2, ["Eb5"]), (46, 2, ["F5"])],
         lh=[(0, 4, ["Eb2"]), (4, 4, ["G3", "Eb4"]), (8, 4, ["Bb3", "Eb4", "G4"]),
@@ -326,7 +326,7 @@ BARS = {
             "Gabel < unter Schlag 2 bis 3; kein Pedal gedruckt",
     ),
     23: dict(
-        rh=[  # Triller mit Vorschlag E♮5 wie Takt 7/15 (VZ1 a)
+        rh=[  # Trill with grace note E♮5 like bar 7/15 (VZ1 a)
             (0, 1, ["E5"]), (1, 1, ["F5"]), (2, 1, ["G5"]), (3, 1, ["F5"]), (4, 1, ["G5"]), (5, 1, ["F5"]),
             (6, 1, ["G5"]), (7, 1, ["F5"]), (8, 1, ["G5"]), (9, 1, ["F5"]), (10, 1, ["E5"]), (11, 1, ["F5"]),
             (12, 4, ["G5"]), (16, 4, ["G5"]), (20, 4, ["D5"]), (24, 12, ["Eb5"]), (36, 12, ["C5"])],
@@ -344,7 +344,7 @@ BARS = {
         rh=[(0, 2, ["Bb4"]), (2, 2, ["D6"]), (4, 2, ["C#6"]), (6, 2, ["C6"]), (8, 2, ["B5"]), (10, 2, ["Bb5"]),
             (12, 2, ["A5"]), (14, 2, ["Ab5"]),
             (16, 1, ["A4"]), (17, 1, ["Bb4"]), (18, 1, ["B4"]), (19, 1, ["C5"]), (20, 1, ["C#5"]), (21, 1, ["D5"]),
-            # Triole aus Zweiunddreissigsteln: drei im Raum von zweien
+            # Triplet of thirty-second notes: three in the space of two
             (22, 2 / 3, ["G5"]), (22 + 2 / 3, 2 / 3, ["F5"]), (22 + 4 / 3, 2 / 3, ["Eb5"]),
             (24, 24, ["Eb5"], ">")],
         lh=[(0, 4, ["Bb2"]), (4, 4, ["F3", "Eb4"]), (8, 4, ["Bb3", "Eb4", "Ab4"]),
@@ -389,10 +389,10 @@ BARS = {
     ),
     27: dict(
         rh=[(0, 12, ["Bb5"]),
-            # Vorschlag A♮5 (klein, mit ♮) vor Ab5 — auf dem Schlag (VZ1 a)
+            # Grace note A♮5 (small, with ♮) before Ab5 — on the beat (VZ1 a)
             (12, 0.5, ["A5"]), (12.5, 3.5, ["Ab5"]), (16, 4, ["C5"]), (20, 4, ["D5"]),
             (24, 4, ["Eb5"]), (28, 2, ["F5"]),
-            # Doppelschlag ueber Eb5 (VZ2 a): F5–Eb5–D5–Eb5 auf dem Schlag, in der Zeit des Sechzehntels
+            # Turn above Eb5 (VZ2 a): F5–Eb5–D5–Eb5 on the beat, in the time of the sixteenth
             (30, 0.5, ["F5"]), (30.5, 0.5, ["Eb5"]), (31, 0.5, ["D5"]), (31.5, 0.5, ["Eb5"]),
             (32, 2, ["D5"]), (34, 2, ["Eb5"]),
             (36, 4, ["G6"]), (40, 2, ["F6"]), (42, 2, ["Eb6"]), (44, 2, ["D6"]), (46, 2, ["C6"])],
@@ -425,9 +425,9 @@ BARS = {
     ),
     29: dict(
         rh=[(0, 12, ["Eb5"])]
-           # acht Sechzehntel im Raum von sechsen (Kistner: zwei Balken, keine Zahl), gleichmaessig verteilt
+           # eight sixteenths in the space of six (Kistner: two beams, no number), evenly distributed
            + [(12 + i * 1.5, 1.5, ["Eb5" if i % 2 == 0 else "F5"]) for i in range(8)]
-           + [(24, 12, ["G5"])],  # danach Viertel- und Achtelpause
+           + [(24, 12, ["G5"])],  # then a quarter rest and an eighth rest
         lh=[(0, 4, ["Ab1"]), (4, 4, ["Eb3", "Ab3", "C4"]), (8, 4, ["Ab3", "C4", "Eb4"]),
             (12, 4, ["C4", "Eb4", "Ab4"]), (16, 4, ["Ab3", "C4", "Eb4"]), (20, 4, ["Eb3", "Ab3", "C4"]),
             (24, 4, ["Eb2"]), (28, 4, ["G3", "Eb4"]), (32, 4, ["Bb3", "Eb4", "G4"]),
@@ -441,9 +441,9 @@ BARS = {
     30: dict(
         rh=[(0, 4, ["Eb5"]), (4, 2, ["Ab4"]), (6, 2, ["Bb4"]), (8, 2, ["Ab4"]), (10, 2, ["G4"]),
             (12, 2, ["Ab4"]), (14, 2, ["Cb5"]), (16, 2, ["Eb5"]), (18, 2, ["Ab5"]), (20, 2, ["Eb6"]),
-            # G6 vor dem 8va, mit Bogen zum G6 unter 8va (gleiche Hoehe): als ein Ton bis 28
+            # G6 before the 8va, with a tie to the G6 under 8va (same pitch): as one tone up to 28
             (22, 6, ["G6"]),
-            # ab hier 8va (klingend notiert)
+            # 8va from here on (notated at sounding pitch)
             (28, 4, ["Eb6"]), (32, 8, ["Eb6", "Eb7"], ">"), (40, 4, ["D6", "D7"]),
             (44, 4, ["C6", "C7"])],
         lh=[(0, 4, ["Ab1"]), (4, 4, ["Eb3", "Ab3", "C4"]), (8, 4, ["Ab3", "C4", "Eb4"]),
@@ -463,7 +463,7 @@ BARS = {
             "Schlag 3 und 4",
     ),
     31: dict(
-        rh=[  # ganzer Takt 8va, klingend notiert: Oktaven
+        rh=[  # whole bar 8va, notated at sounding pitch: octaves
             (0, 4, ["Cb6", "Cb7"]), (4, 4, ["Bb5", "Bb6"]), (8, 4, ["Bbb5", "Bbb6"]),
             (12, 4, ["Ab5", "Ab6"]), (16, 4, ["G5", "G6"]), (20, 4, ["D5", "D6"]),
             (24, 4, ["Eb5", "Eb6"]), (28, 12, ["Eb6", "Eb7"], ">"), (40, 4, ["F5", "F6"]), (44, 4, ["C6", "C7"])],
@@ -482,9 +482,9 @@ BARS = {
 
 
 def _cadence():
-    """Takt 32, Kadenz senza Tempo (N8 a): in notierten Werten 216 Schritte — Akkord mit Arpeggio (32), Akkord mit
-    Fermate (24, doppelt: 48), 15 Vierergruppen Sechzehntel (120), vier Achtel (16); aufgerundet auf 5 Takte (240),
-    alles gleichmaessig gestreckt (Faktor 240/216). Rechts bis zu den vier Achteln 8va, klingend notiert."""
+    """Bar 32, cadenza senza tempo (N8 a): 216 steps in notated values — chord with arpeggio (32), chord with
+    fermata (24, doubled: 48), 15 groups of four sixteenths (120), four eighths (16); rounded up to 5 bars (240),
+    everything stretched evenly (factor 240/216). On the right 8va up to the four eighths, notated at sounding pitch."""
     k = 240 / 216
     rh = [(0, 32, ["Cb6", "Cb7"]), (32, 48, ["Bb5", "Cb7"])]
     lh = [(i * 4, 4, [t]) for i, t in enumerate(["Bb1", "Bb2", "F3", "Ab3", "D4", "Bb3", "F4", "Ab4"])]
@@ -523,7 +523,7 @@ BARS[33] = dict(
     rh=[e for s in (0, 12, 24, 36) for e in ((s, 4, ["G4", "Eb5"]), (s + 4, 4, ["Bb4"]), (s + 8, 4, ["G5"]))],
     lh=[e for s in (0, 12, 24, 36)
         for e in ((s, 4, ["Eb2" if s % 24 == 0 else "Eb3"]), (s + 4, 4, ["Bb3"]), (s + 8, 4, ["Bb2"]))],
-    ped=[(0, 1)],  # gedrueckt bis zum ✱ am Ende von Takt 34
+    ped=[(0, 1)],  # held down until the ✱ at the end of bar 34
     dyn=[(0, "pp")],
     tempo=[(0, "Tempo I")],
     anm="Eb: rechts je Schlag G4/Eb5 – Bb4 – G5, links Eb2 (Schlag 1, 3) bzw. Eb3 (Schlag 2, 4) – Bb3 – Bb2; Ped. "
@@ -531,7 +531,7 @@ BARS[33] = dict(
 )
 
 BARS[34] = dict(
-    # SPT-6b: die Schlussfermate traegt die Tempo-Spur (`agogik` unten); der Takt mehr aus N8 a entfaellt
+    # SPT-6b: the final fermata is carried by the tempo lane (`agogik` below); the extra bar from N8 a is dropped
     rh=[(0, 12, ["G4", "Eb5"]), (12, 12, ["G5", "Eb6"]), (24, 24, ["Eb4"])],
     lh=[(0, 12, ["Eb3", "Bb3"]), (12, 12, ["Eb4", "Bb4"]), (24, 24, ["Eb2", "Bb2", "G3"])],
     ped=[(47, 0)],
@@ -543,27 +543,29 @@ BARS[34] = dict(
 )
 
 
-# --- Agogik (SPT-6b, S267): Faktoren zum Grundtempo ♪ = 132 (AG3 a), gemessen nach AG6 a an Cortot 1930, Godowsky 1913,
-# Moiseiwitsch, Bericht 53 (docs/modellierung/hammer-saite/recherche/2026-12-12_S267_agogik_ganze_stuecke_werkbank.md); Mittel ueber die Strecke gegen dieselbe Strecke in Nachbartakten, Median, Rampe mit q = 3 gleicher
-# Dauer. (Anfang, Faktor) ein Sprung, (Anfang, Faktor, q) eine Rampe vom Punkt davor bis hier (`whole_piece.py`).
-# Takt 10 poco ritard.: Mittel 0,929 -> Ende 0,854; Takt 12 2. Haelfte poco rallent.: 0,725 -> 0,342; Takt 20 2. Haelfte
-# poco rall.: 0,815 -> 0,597; jeweils Tempo I danach. Takt 26 poco rubato: nicht in der Spur (TP1-7 a).
+# --- Agogics (SPT-6b, S267): factors to the basic tempo ♪ = 132 (AG3 a), measured according to AG6 a on Cortot 1930,
+# Godowsky 1913, Moiseiwitsch, report 53
+# (docs/modellierung/hammer-saite/recherche/2026-12-12_S267_agogik_ganze_stuecke_werkbank.md); mean over the stretch
+# against the same stretch in neighboring bars, median, ramp with q = 3 of equal
+# duration. (start, factor) a jump, (start, factor, q) a ramp from the point before up to here (`whole_piece.py`).
+# Bar 10 poco ritard.: mean 0.929 -> end 0.854; bar 12 2nd half poco rallent.: 0.725 -> 0.342; bar 20 2nd half
+# poco rall.: 0.815 -> 0.597; each followed by Tempo I. Bar 26 poco rubato: not in the lane (TP1-7 a).
 BARS[10]["agogik"] = [(0, 1.0)]
 BARS[11]["agogik"] = [(0, 0.854, 3), (0, 1.0)]
 BARS[12]["agogik"] = [(24, 1.0)]
 BARS[13]["agogik"] = [(0, 0.342, 3), (0, 1.0)]
 BARS[20]["agogik"] = [(24, 1.0)]
 BARS[21]["agogik"] = [(0, 0.597, 3), (0, 1.0)]
-# Takt 30 Schlag 4 stretto: Mittel 30.10-31.10 1,153 -> Ende 1,293, gehalten bis zur Kadenz
+# Bar 30 beat 4 stretto: mean 30.10-31.10 1.153 -> end 1.293, held until the cadenza
 BARS[30]["agogik"] = [(36, 1.0)]
 BARS[31]["agogik"] = [(36, 1.293, 3)]
-# Takt 32 Kadenz senza Tempo (nur Moiseiwitsch gemessen): 14,89 s bei seinem Tempo 103,5 = 25,69 Achtel des Grundtempos.
-# Die Noten bleiben auf dem Raum aus N8 a (240 Schritte = 60 Achtel); gleichmaessig bis rallent. smorz. (Schritt 184 der
-# Notation), dann eine Rampe auf 0,60 (Tafel AG6 a): 51,1 Achtel bei c, 8,9 Achtel im Mittel bei 0,8185 c
-# -> (51,1 + 10,87) / c = 25,69, c = 2,412 (♪ = 318). Die Lage der 15 Gruppen ist nicht gemessen.
+# Bar 32 cadenza senza tempo (measured only on Moiseiwitsch): 14.89 s at his tempo 103.5 = 25.69 eighths of the basic tempo.
+# The notes stay in the space from N8 a (240 steps = 60 eighths); evenly up to rallent. smorz. (step 184 of the
+# notation), then a ramp to 0.60 (table AG6 a): 51.1 eighths at c, 8.9 eighths on average at 0.8185 c
+# -> (51.1 + 10.87) / c = 25.69, c = 2.412 (♪ = 318). The position of the 15 groups is not measured.
 _K = 240 / 216
 BARS[32]["agogik"] = [(0, 2.412), (184 * _K, 2.412)]
-# Takt 33 Tempo I: Moiseiwitsch 0,936 seines Mittels; Takt 34: 34.1-34.4 0,762, 34.4-34.7 0,533 des Tempos von Takt 33,
-# Schlussakkord 9 Achtel dieses Tempos fuer 6 notierte (bis zum Abdaempfen) -> 0,936 * 6 / 9
+# Bar 33 Tempo I: Moiseiwitsch 0.936 of his mean; bar 34: 34.1-34.4 0.762, 34.4-34.7 0.533 of the tempo of bar 33,
+# final chord 9 eighths of this tempo for 6 notated ones (until it is damped) -> 0.936 * 6 / 9
 BARS[33]["agogik"] = [(0, 1.448, 3), (0, 0.936)]
 BARS[34]["agogik"] = [(0, 0.713), (12, 0.499), (24, 0.624)]

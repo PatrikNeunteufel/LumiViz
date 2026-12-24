@@ -1,37 +1,37 @@
 # -*- coding: utf-8 -*-
-"""Erzeugt ein Kalibrier-RASTER als echtes .avs (S74, Vorgabe Patrik).
+"""Creates a calibration GRID as a real .avs (S74, instruction from Patrik).
 
-Aufruf:
+Usage:
   python make_grid_avs.py raster.avs [--gitter 32]
 
-Warum das gebraucht wird
-------------------------
-Transform-Knoten (Movement, Dynamic Movement, Blur, Fadeout, Mosaic, …) lassen
-sich EINZELN nicht messen: allein auf der schwarzen Startflaeche liefern beide
-Renderer schwarz, und der Vergleich meldet 0,000 — „kein Unterschied" heisst
-dort nur „nichts zu sehen". Beim Einzelknoten-Lauf von S74 betraf das die
-Mehrzahl aller Knoten.
+Why this is needed
+------------------
+Transform nodes (Movement, Dynamic Movement, Blur, Fadeout, Mosaic, …) cannot
+be measured on their OWN: alone on the black starting surface both
+renderers deliver black, and the comparison reports 0.000 — "no difference"
+there only means "nothing to see". In the single-node run of S74 this affected
+the majority of all nodes.
 
-Ein Transform braucht eine Quelle. Diese hier ist bewusst KEIN Debug-Overlay
-des Hosts, sondern ein normaler SuperScope im Preset — nur so zeichnet die
-Referenz (`AvsRef`) genau dasselbe Raster, und nur dann ist der Vergleich
-gueltig.
+A transform needs a source. This one is deliberately NOT a debug overlay
+of the host but a normal SuperScope in the preset — only then does the
+reference (`AvsRef`) draw exactly the same grid, and only then is the
+comparison valid.
 
-Was das Raster kann
--------------------
-Ein Punktgitter, dessen FARBE die Herkunft verraet: rot = Spaltenanteil,
-gruen = Zeilenanteil, blau fest. Ein verschobener Punkt sagt damit nicht nur
-„hier ist etwas", sondern auch „ich komme von dort" — Verschiebung, Drehung
-und Spiegelung sind am Farbverlauf direkt ablesbar, ohne Differenzbild.
+What the grid can do
+--------------------
+A point grid whose COLOR reveals the origin: red = column share,
+green = row share, blue fixed. A shifted point thus says not only
+"there is something here" but also "I come from there" — shift, rotation
+and mirroring can be read directly from the color gradient, without a difference image.
 
-Bewusst nur Grundrechenarten und `%` im Skript: das Raster ist Messmittel,
-nicht Messobjekt. Je weniger Sprachumfang es braucht, desto weniger kann es
-selbst schiefgehen. Ob es taugt, wird trotzdem GEMESSEN — das Raster allein
-muss gegen die Referenz ~0 liefern, sonst ist es als Grundlage unbrauchbar.
+Deliberately only basic arithmetic and `%` in the script: the grid is the measuring
+instrument, not the object of measurement. The less of the language it needs, the
+less can go wrong with it. Whether it is any good is MEASURED nevertheless — the
+grid alone must yield ~0 against the reference, otherwise it is useless as a basis.
 
-Format (r_sscope.cpp load_config): Entry `[id=36][len][blob]`,
-blob = 0x01 + 4 Laengen-Strings (point, frame, beat, init) + which_ch
-+ num_colors + Farben + drawmode. Datei = Signatur + Wurzel-Modus-Byte + Entries.
+Format (r_sscope.cpp load_config): entry `[id=36][len][blob]`,
+blob = 0x01 + 4 length strings (point, frame, beat, init) + which_ch
++ num_colors + colors + drawmode. File = signature + root mode byte + entries.
 """
 import argparse
 import struct
@@ -42,20 +42,20 @@ SSCOPE_ID = 36
 
 
 def avs_string(text: str) -> bytes:
-    """Laengen-praefixierter, NUL-terminierter String wie Reader::loadString."""
+    """Length-prefixed, NUL-terminated string like Reader::loadString."""
     raw = text.encode("ascii") + b"\x00"
     return struct.pack("<i", len(raw)) + raw
 
 
 def superscope_entry(point: str, frame: str, beat: str, init: str,
                      which_ch: int = 1, drawmode: int = 1) -> bytes:
-    """Ein SuperScope-Entry.
+    """One SuperScope entry.
 
-    drawmode Bit 0 GESETZT = Linien, geloescht = Punkte (am laufenden Paar
-    nachgemessen, S74 — die Kommentarlage im Uebersetzer legt das Gegenteil
-    nahe). Linien sind fuer einen Transform-Pruefstand ohnehin die bessere
-    Wahl: eine verbogene Linie zeigt die Verzerrung als Form, ein verschobener
-    Punkt nur als Ort.
+    drawmode bit 0 SET = lines, cleared = points (verified on the running
+    pair, S74 — the comments in the translator suggest the opposite).
+    Lines are the better choice for a transform test bench anyway: a bent
+    line shows the distortion as a shape, a shifted point only as a
+    place.
     """
     blob = (b"\x01"
             + avs_string(point) + avs_string(frame)
@@ -67,11 +67,11 @@ def superscope_entry(point: str, frame: str, beat: str, init: str,
 
 
 def gradient_code(rows: int):
-    """Vollflaechiger Farbverlauf: je Zeile eine waagrechte Linie von Rand zu Rand.
+    """Full-area color gradient: one horizontal line per row from border to border.
 
-    Deckt auf, was ein Punktgitter nicht kann: Farbfehler, Gamma, Saettigung,
-    Blend-Modi — alles, was eine FLAECHE braucht. Zwei Punkte je Zeile, also
-    sparsam (240 Zeilen = 480 Punkte).
+    Reveals what a point grid cannot: color errors, gamma, saturation,
+    blend modes — everything that needs an AREA. Two points per row, so
+    economical (240 rows = 480 points).
     """
     init = f"n={rows * 2};z={rows}"
     frame = "k=-1"
@@ -86,10 +86,10 @@ def gradient_code(rows: int):
 
 
 def wedge_code(levels: int):
-    """Graukeil in `stufen` Stufen — fuer Gamma, Clipping und Helligkeitsskalen.
+    """Gray wedge in `steps` steps — for gamma, clipping and brightness scales.
 
-    Bewusst ohne Farbe: ein Helligkeitsfehler ist in Graustufen ablesbar, in
-    Buntwerten vermischt er sich mit Farbfehlern.
+    Deliberately without color: a brightness error can be read in grayscale, in
+    chromatic values it mixes with color errors.
     """
     init = f"n={levels * 2};z={levels}"
     frame = "k=-1"
@@ -104,11 +104,11 @@ def wedge_code(levels: int):
 
 
 def cross_code():
-    """Fadenkreuz + Rahmen — Ursprung, Achsrichtung und Seitenverhaeltnis.
+    """Crosshair + frame — origin, axis direction and aspect ratio.
 
-    Beantwortet die Fragen, an denen ich mich in S74 verrannt habe: liegt der
-    Ursprung in der Mitte, zeigt y nach oben oder unten, und wird das Bild
-    entzerrt? Zehn Punkte, ein Polygonzug.
+    Answers the questions on which I got stuck in S74: is the
+    origin in the center, does y point up or down, and is the image
+    rectified? Ten points, one polyline.
     """
     init = "n=10"
     frame = ""
@@ -124,11 +124,11 @@ def cross_code():
 
 
 def grid_code(gitter: int):
-    """Punktgitter gitter x gitter, Farbe kodiert die Herkunft.
+    """Point grid gitter x gitter, the color encodes the origin.
 
-    `k` zaehlt die Punkte des Frames durch (im Frame-Code auf -1 gesetzt).
-    Spalte/Zeile ohne floor(): cx = k%g, cy = (k-cx)/g — beides exakt in
-    Ganzzahlen, damit keine Rundungsfrage dazwischenkommt.
+    `k` counts through the points of the frame (set to -1 in the frame code).
+    Column/row without floor(): cx = k%g, cy = (k-cx)/g — both exact in
+    integers, so that no rounding question gets in the way.
     """
     init = f"n={gitter * gitter};g={gitter}"
     frame = "k=-1"
@@ -177,9 +177,9 @@ def main() -> int:
         point, frame, beat, init = cross_code()
         punkte = 10
 
-    # Ein Messmittel darf nicht in einen bekannten Fehler laufen: LumiViz
-    # klemmt die Punktzahl bei 4096, das Original erst bei 128*1024 (Befund
-    # S74). Oberhalb misst man den Abbruch statt des Effekts.
+    # A measuring instrument must not run into a known error: LumiViz
+    # clamps the point count at 4096, the original only at 128*1024 (finding
+    # S74). Above that, one measures the cutoff instead of the effect.
     if punkte > 4096:
         print(f"WARNING: {punkte} points — LumiViz clamps at 4096, the "
               f"original only at 131072. The measuring tool then also measures "

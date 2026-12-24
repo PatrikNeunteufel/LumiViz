@@ -1,32 +1,32 @@
-"""Die Hoerlisten aus InstrumentsCalculation nachregeln (S186, PN1 a, PN2 a, KZ1 a).
+"""Readjust the listening lists from InstrumentsCalculation (S186, PN1 a, PN2 a, KZ1 a).
 
-IC hat jeden Klang in einem Schritt angeglichen: Rohton messen, mit einem festen Faktor auf den Pegel der Liste. Das
-absolute Gate (−70 LUFS) macht die integrierte Lautheit leiser Rohtoene aber vom Massstab abhaengig; 18 Klaenge lagen
-danach 1,2 bis 8,8 LU unter dem Pegel (Befund `docs/modellierung/anbindung-ic/2026-11-10_S186_lv5_pegel_der_hoerlisten.md`).
+IC matched every sound in one step: measure the raw tone, then a fixed factor to the level of the list. But the
+absolute gate (−70 LUFS) makes the integrated loudness of soft raw tones depend on the scale; 18 sounds were
+1.2 to 8.8 LU below the level afterwards (finding `docs/modellierung/anbindung-ic/2026-11-10_S186_lv5_pegel_der_hoerlisten.md`).
 
-Je Liste:
-- **PN2 a:** ein stiller Klang (Rohton ganz unter −70 LUFS, `lufs_vorher` −300) kommt aus der Liste — mit seinem Messwert,
-  den Punkten, die ihn nennen, und seiner Datei. Er wird gemeldet (Befund am Modell, nicht an der Liste).
-- **KZ1 a:** ein Klang unter 0,4 s wird hinten mit Stille auf 0,4 s aufgefuellt, damit BS.1770-4 ihn messen kann.
-- **LV6-3 a:** ein Klang ohne Ton (nach den ersten 20 ms weniger als −80 dB seiner Energie, nur ein Puls) kommt heraus.
-- **LV6-4 a:** ein Klang, der gemessen nicht auf seinem Ton steht (`FALSCHER_TON`, von Hand an den Linien des Spektrums
-  bestimmt, Befund `docs/modellierung/anbindung-ic/2026-11-10_S186_lv6_gleiche_klaenge.md` §4), kommt heraus.
-- **LV6-1 a:** Klaenge, die nach dem Angleichen gleich klingen (Rest der Differenz unter −60 dB; zwei Klaenge gleicher
-  Fassung, deren Achsen sich nur in der Staerke oder nur im Instrument unterscheiden), kommen nur einmal in die Liste:
-  je Gruppe gleicher Staerken die mittlere, sonst der erste. Wie `HoerlistePegel.hpp` (`bereinige`) bei LumiViz.
-- **PN1 a:** jeder Klang wird nachgeregelt — verstaerken, neu messen, bis hoechstens 0,05 LU vom Pegel. Der Pegel sinkt,
-  wenn sonst eine Spitze ueber 0,99 kaeme (wie IC: auf 0,1 LU abgerundet).
-Was herauskommt, geht mit seinem Messwert, den Punkten, die ihn nennen, und seiner Datei; die Kennungen der uebrigen
-Punkte bleiben. Vor der ersten Aenderung einer Liste wird ihr Ordner nach `<Hoerort>\\..\\IC_vor_S186\\<liste>` gesichert,
-falls dort noch keiner liegt. Eine Liste, an der nichts zu tun ist, bleibt Byte fuer Byte, wie sie ist.
+Per list:
+- **PN2 a:** a silent sound (raw tone entirely below −70 LUFS, `lufs_before` −300) is taken out of the list — with its measured
+  value, the points that name it, and its file. It is reported (a finding about the model, not about the list).
+- **KZ1 a:** a sound under 0.4 s is padded with silence at the end to 0.4 s, so that BS.1770-4 can measure it.
+- **LV6-3 a:** a sound without a tone (after the first 20 ms less than −80 dB of its energy, just a pulse) is taken out.
+- **LV6-4 a:** a sound that measurably is not on its tone (`WRONG_TONE`, determined by hand from the lines of the spectrum,
+  finding `docs/modellierung/anbindung-ic/2026-11-10_S186_lv6_gleiche_klaenge.md` §4) is taken out.
+- **LV6-1 a:** sounds that sound the same after matching (remainder of the difference below −60 dB; two sounds of the same
+  version whose axes differ only in the strength or only in the instrument) enter the list only once:
+  per group of equal strengths the middle one, otherwise the first. Like `HoerlisteLevel.hpp` (`clean`) in LumiViz.
+- **PN1 a:** every sound is readjusted — amplify, measure again, until at most 0.05 LU from the level. The level drops
+  if a peak above 0.99 would result otherwise (like IC: rounded down to 0.1 LU).
+What is taken out goes with its measured value, the points that name it, and its file; the ids of the other
+points stay. Before the first change to a list its folder is backed up to `<listening place>\\..\\IC_vor_S186\\<list>`,
+if there is none there yet. A list with nothing to do stays byte for byte as it is.
 
-Die Messung ist BS.1770-4 wie `lumi::audio::messeLautheit` und HoerTest_Helper (`Lautheit.cpp`): K-Filter, Bloecke
-400 ms mit Schritt 100 ms ab dem ersten Wert, Gate −70 LUFS absolut und −10 LU relativ.
+The measurement is BS.1770-4 like `lumi::audio::measureLoudness` and HoerTest_Helper (`Loudness.cpp`): K filter, blocks of
+400 ms with a step of 100 ms from the first value, gate −70 LUFS absolute and −10 LU relative.
 
-Aufruf (aus dem Repo-Wurzelordner):
-    python -I tools/hoertest/ic_readjust.py <Hoerort>\\IC [--repo hoertest/listen/ic] [--trocken]
-Mit `--repo` kommen `liste.json` und `klaenge.sha256` danach auch in den Ordner der versionierten Listen (AU3-1 a).
-Danach pruefen: `Hoertest.exe --liste-pruefen <Hoerort>\\IC\\<liste>\\liste.json` (0 Fehler, 0 ausserhalb).
+Usage (from the repo root folder):
+    python -I tools/hoertest/ic_readjust.py <listening place>\\IC [--repo hoertest/listen/ic] [--trocken]
+With `--repo`, `liste.json` and `sounds.sha256` then also go into the folder of the versioned lists (AU3-1 a).
+Then check: `Hoertest.exe --liste-pruefen <Hoerort>\\IC\\<liste>\\liste.json` (0 errors, 0 outside).
 """
 import argparse
 import hashlib
@@ -40,12 +40,12 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import lfilter
 
-PEAK_MAX = 0.99  # wie IC (`Sammlung.cpp`, kSpitzeHoechstens)
-ACCURACY_LU = 0.05  # wie die Schreiber von LumiViz (`test_LoopStab.cpp`)
+PEAK_MAX = 0.99  # like IC (`Collection.cpp`, kPeakMax)
+ACCURACY_LU = 0.05  # like the writers of LumiViz (`test_LoopToneBar.cpp`)
 BRIEF_S = 0.4
 SAME_DB = -60.0  # LV6-1 a
 WITHOUT_TONE_DB, WITHOUT_TONE_AFTER_S = -80.0, 0.02  # LV6-3 a
-# LV6-4 a (S186): Klaenge, die nicht auf ihrem Ton stehen — (Liste, Anfang der Kennung): Befund (Linien 0,3–1,2 s)
+# LV6-4 a (S186): sounds that are not on their tone — (list, start of the id): finding (lines 0.3–1.2 s)
 WRONG_TONE = {
     ("08_rohrblatt_rohr", "Tenorsaxophon_H2_"): "spricht in der Oktave (245 Hz stark, 121 Hz bei -32 dB); Fenster des Drucks leer",
     ("09_luftstrahl_rohr", "Shakuhachi_D5_"): "eine Linie bei 3267 Hz (5,56 x Soll), nicht der Ton",
@@ -59,7 +59,7 @@ REMARK_OLD = "# Nachgeregelt S186 (PN1 a, PN2 a, KZ1 a) mit: python -I tools/hoe
 # --- WAV -----------------------------------------------------------------------------------------------------------
 
 def read_wav(file_path):
-    """Liest eine WAV; gibt die Bloecke vor und nach `data`, Format und die Werte (float64, Frames x Kanaele)."""
+    """Reads a WAV; returns the chunks before and after `data`, format and the values (float64, frames x channels)."""
     b = Path(file_path).read_bytes()
     if b[:4] != b"RIFF" or b[8:12] != b"WAVE":
         raise ValueError("not a WAV: %s" % file_path)
@@ -86,7 +86,7 @@ def read_wav(file_path):
 
 
 def write_wav(file_path, blocks, value_list):
-    """Schreibt mit denselben Bloecken wie gelesen, nur `data` neu (32-bit float)."""
+    """Writes with the same chunks as read, only `data` new (32-bit float)."""
     data = value_list.astype("<f4").tobytes()
     parts = []
     for name, content in blocks:
@@ -120,7 +120,7 @@ def lufs(m):
 
 
 def loudness(value_list, rate):
-    """Integrierte Lautheit in LUFS; None, wenn kein Block (unter 0,4 s) oder alle Bloecke unter −70 LUFS."""
+    """Integrated loudness in LUFS; None if there is no block (under 0.4 s) or all blocks are below −70 LUFS."""
     s1, s2 = k_filter(rate)
     square = np.zeros(value_list.shape[0])
     for c in range(value_list.shape[1]):
@@ -140,14 +140,14 @@ def loudness(value_list, rate):
     return lufs(rel.mean())
 
 
-# --- je Liste ------------------------------------------------------------------------------------------------------
+# --- per list ------------------------------------------------------------------------------------------------------
 
 def als_float32(value_list):
     return value_list.astype(np.float32).astype(np.float64)
 
 
 def adjust(value_list, rate, target_path):
-    """Verstaerkt, bis die Lautheit der float32-Datei hoechstens GENAU_LU vom Ziel liegt."""
+    """Amplifies until the loudness of the float32 file is at most ACCURACY_LU from the target."""
     actual = loudness(value_list, rate)
     result = value_list
     for _ in range(12):
@@ -168,14 +168,14 @@ def lufs_before(list_, sound):
 
 
 def without_tone(value_list, rate):
-    """LV6-3 a: nach den ersten 20 ms weniger als −80 dB der Energie des Klangs."""
+    """LV6-3 a: after the first 20 ms less than −80 dB of the energy of the sound."""
     e = (value_list * value_list).sum(axis=1)
     total, after = e.sum(), e[round(WITHOUT_TONE_AFTER_S * rate):].sum()
     return total > 0 and after < total * 10 ** (WITHOUT_TONE_DB / 10)
 
 
 def rest_db(a, b):
-    """Rest der Differenz zweier Klaenge, beide auf gleiche Energie gebracht, in dB."""
+    """Remainder of the difference of two sounds, both brought to equal energy, in dB."""
     n = min(a.shape[0], b.shape[0])
     a, b = a[:n].ravel(), b[:n].ravel()
     ea, eb = math.sqrt(np.mean(a * a)), math.sqrt(np.mean(b * b))
@@ -194,7 +194,7 @@ def strength_value(s):
 
 
 def same(entries):
-    """LV6-1 a: [(klang, werte)] -> (herausgenommen, Vertreter) — wie `hoerliste::bereinige` in LumiViz."""
+    """LV6-1 a: [(sound, values)] -> (taken out, representative) — like `hoerliste::clean` in LumiViz."""
     root_node = list(range(len(entries)))
 
     def find(i):
@@ -235,7 +235,7 @@ def edit(folder, trocken):
     list_path = folder / "liste.json"
     list_ = json.loads(list_path.read_text(encoding="utf-8"))
     loudness_level = float(list_["pegel"]["lufs"])
-    sounds = []  # (klang, bloecke, rate, werte, aufgefuellt)
+    sounds = []  # (sound, chunks, rate, values, padded)
     still = []
     for k in list_["klaenge"]:
         blocks, rate, value_list = read_wav(folder / k["datei"])
@@ -253,7 +253,7 @@ def edit(folder, trocken):
                 continue
         sounds.append((k, blocks, rate, value_list, brief))
 
-    # LV6-4 a, LV6-3 a, LV6-1 a — vor dem Pegel (der Rest der Differenz haengt nicht am Massstab)
+    # LV6-4 a, LV6-3 a, LV6-1 a — before the level (the remainder of the difference does not depend on the scale)
     wrong_button = [k["id"] for k, _, _, _, _ in sounds
               if any(folder.name == l and k["id"].startswith(p) for l, p in WRONG_TONE)]
     without = [k["id"] for k, _, r, w, _ in sounds if k["id"] not in wrong_button and without_tone(w, r)]
@@ -266,7 +266,7 @@ def edit(folder, trocken):
         print("%s: nothing to do (level %.1f LUFS, %d sounds)" % (folder.name, loudness_level, len(sounds)))
         return False
 
-    # der Pegel: hoechstens der bisherige, so tief, dass keine Spitze ueber SPITZE_HOECHSTENS kommt
+    # the level: at most the previous one, low enough that no peak goes above PEAK_MAX
     target_path = loudness_level
     while True:
         adjusted = [adjust(w, r, target_path) for _, _, r, w, _ in sounds]
@@ -294,13 +294,13 @@ def edit(folder, trocken):
     if trocken:
         return True
 
-    # Sicherung des Ordners vor der ersten Aenderung (wie S186 PN1 a)
+    # backup of the folder before the first change (like S186 PN1 a)
     backup = folder.parent.parent / "IC_vor_S186" / folder.name
     if not backup.exists():
         shutil.copytree(folder, backup)
         print("  saved to %s" % backup)
 
-    # Dateien
+    # files
     for (k, blocks, _, _, _), (fresh, _) in zip(sounds, adjusted):
         if k["id"] in changed:
             write_wav(folder / k["datei"], blocks, fresh)
@@ -309,7 +309,7 @@ def edit(folder, trocken):
         if k["id"] in way:
             (folder / k["datei"]).unlink()
 
-    # Liste: Pegel, ohne die stillen Klaenge, ihre Messwerte und die Punkte, die sie nennen
+    # list: level, without the silent sounds, their measured values and the points that name them
     axes_removed = [(k.get("achsen"), k.get("fassung")) for k in list_["klaenge"] if k["id"] in way]
     list_["pegel"]["lufs"] = target_path
     list_["klaenge"] = [k for k in list_["klaenge"] if k["id"] not in way]
@@ -321,7 +321,7 @@ def edit(folder, trocken):
         print("  points taken out: %s" % ", ".join(points_removed))
     list_path.write_text(json.dumps(list_, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
-    # Abdruecke: der Kopf bleibt, darunter der Vermerk, dann je Klang in der Reihenfolge der Liste
+    # fingerprints: the header stays, below it the note, then per sound in the order of the list
     sums_path = folder / "klaenge.sha256"
     header = [z for z in sums_path.read_text(encoding="utf-8").splitlines()
             if z.startswith("#") and z not in (REMARK, REMARK_OLD)]
@@ -339,7 +339,7 @@ def main():
     a.add_argument("--trocken", action="store_true", help="only compute and report, write nothing")
     arg = a.parse_args()
     for folder in sorted(p.parent for p in arg.hoerort.glob("*/liste.json")):
-        if (folder / "abgeloest.txt").exists():  # LG1 a (S186): durch eine Liste von LumiViz abgeloest, nicht gehoert
+        if (folder / "abgeloest.txt").exists():  # LG1 a (S186): replaced by a list of LumiViz, not listened to
             print("%s: replaced, skipped" % folder.name)
             continue
         if edit(folder, arg.trocken) and arg.repo and not arg.trocken:

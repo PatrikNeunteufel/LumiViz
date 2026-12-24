@@ -1,40 +1,40 @@
 # -*- coding: utf-8 -*-
-"""Erzeugt die Feld-Sonden (Strang E, Konzept §9): je Modul und je Feld ein Preset.
+"""Creates the field probes (strand E, concept §9): one preset per module and per field.
 
-Eingabe ist `inventory_docs.json` (harvest_field_docs.py) — also die maschinell
-gewonnene Liste ALLER Felder mit Vorgabe, Wertebereich und, bei Skriptfeldern,
-den schreibbaren Variablen.
+The input is `inventory_docs.json` (harvest_field_docs.py) — that is, the machine-
+derived list of ALL fields with default, value range and, for script fields,
+the writable variables.
 
-Je Knotentyp entsteht:
-  <typkey>/_default.lvfx   Untergrund + Pruefling, alle Felder auf Vorgabe
-  <typkey>/<feld>.lvfx     dasselbe, GENAU ein Feld abweichend
+Per node type this creates:
+  <typkey>/_default.lvfx   background + device under test, all fields at their default
+  <typkey>/<field>.lvfx    the same, EXACTLY one field deviating
 
-Das Urteil faellt `run_field_probes.py`: unterscheiden sich die zwei Bilder
-nicht, kann das Feld nicht wirken. Weil beide Laeufe denselben Untergrund und
-dasselbe synthetische Audio sehen, kuerzt sich alles heraus ausser dem Feld.
+The verdict comes from `run_field_probes.py`: if the two images do not
+differ, the field cannot have an effect. Because both runs see the same background and
+the same synthetic audio, everything cancels out except the field.
 
---------------------------------------------------------------- Der Gegenwert
-Ein Preset ist nur so gut wie sein Gegenwert. Die Regeln, in dieser Reihenfolge:
+--------------------------------------------------------------- the counter value
+A preset is only as good as its counter value. The rules, in this order:
 
-  bool          umgedreht
-  Zahl mit Bereich   der zulaessige Wert mit dem GROESSTEN Abstand zur Vorgabe
-                     (lo oder hi) — kleine Schritte verschwinden im Rauschen
-  Zahl ohne Bereich  0 -> 1, sonst das Dreifache
-  Farbe         0xFF00FF (gegen jede uebliche Vorgabe deutlich)
-  Farbtafel     kraeftige Farben, an JEDER Stelle abweichend — bei einer Tafel
-                mit fester Laenge so viele, wie sie Stellen hat (s. u.)
-  Skriptfeld    `<variable> = <deren Gegenwert>` — die Variablen stehen im
-                Doxygen des Structs, ihr Bereich im Panel. Damit ist die Formel
-                nicht geraten, sondern aus demselben Wissen abgeleitet wie der
-                Gegenwert des Feldes selbst.
-  Text/Sonstiges  nur ueber HANDWERK (unten) — ein Bildpfad oder ein
-                  Movement-Ausdruck laesst sich nicht ableiten.
+  bool          inverted
+  number with a range     the permissible value with the LARGEST distance from the default
+                          (lo or hi) — small steps vanish in the noise
+  number without a range  0 -> 1, otherwise triple
+  color         0xFF00FF (clearly different from any usual default)
+  color table   strong colors, deviating at EVERY position — for a table
+                of fixed length as many as it has positions (see below)
+  script field  `<variable> = <its counter value>` — the variables are given in
+                the Doxygen of the struct, their range in the panel. So the formula
+                is not guessed but derived from the same knowledge as the
+                counter value of the field itself.
+  text/other    only via HANDCRAFTED (below) — an image path or a
+                Movement expression cannot be derived.
 
-Wo eine Regel danebengreift, meldet der Runner "kein Unterschied". Das ist dann
-KEIN Befund am Feld, sondern einer am Gegenwert — er gehoert nach HANDWERK.
-Diese Unterscheidung ist der Grund, warum der Report zwei Urteile kennt.
+Where a rule misses, the runner reports "no difference". That is then
+NOT a finding about the field but one about the counter value — it belongs in HANDCRAFTED.
+This distinction is the reason why the report knows two verdicts.
 
-Aufruf:  python make_field_probes.py [typkey ...] [--out DIR]
+Usage:  python make_field_probes.py [typkey ...] [--out DIR]
 """
 from __future__ import annotations
 
@@ -46,230 +46,230 @@ from pathlib import Path
 
 import lvfx_lib as L
 
-# Das Test-Asset der Bild-Knoten: 16x16 mit vier Quadranten (rot/gruen/blau/weiss).
-# Bewusst winzig und eingebettet — `imageData` traegt die Bilddatei base64, eine
-# Kette steht damit fuer sich (Entscheid S53) und die Sonde braucht keinen
-# Suchpfad. Die vier Quadranten machen Spiegelungen und Kanalfehler sichtbar,
-# genau wie die Farbfelder des Untergrunds.
+# The test asset of the image nodes: 16x16 with four quadrants (red/green/blue/white).
+# Deliberately tiny and embedded — `imageData` carries the image file as base64, so
+# a chain stands on its own (decision S53) and the probe needs no
+# search path. The four quadrants make mirroring and channel errors visible,
+# just like the color fields of the background.
 TEST_IMAGE_B64 = base64.b64encode((Path(__file__).parent / "testbild.png")
                                 .read_bytes()).decode("ascii")
 
-# Die Test-Videos (make_test_video.py). Der AVI-Knoten laedt ueber Video for
-# Windows von der Platte, nicht eingebettet.
+# The test videos (make_test_video.py). The AVI node loads from disk via Video for
+# Windows, not embedded.
 #
-# BLANKER NAME, kein absoluter Pfad (S73): `loadChainFile` ruft seit S73 auch
-# `resolveAviPaths` auf — die Aufwaertssuche findet die Datei vom Sondenordner
-# aus zwei Ebenen hoeher. Vorher stand hier `.resolve()`, und die erzeugten
-# Sonden trugen den absoluten Pfad des Erstellers: auf jedem anderen Rechner
-# tot, und der Benutzername stand im oeffentlichen Repo.
+# BARE NAME, no absolute path (S73): since S73 `loadChainFile` also calls
+# `resolveAviPaths` — the upward search finds the file from the probe folder,
+# two levels up. Before, `.resolve()` stood here, and the generated
+# probes carried the absolute path of their creator: dead on every other
+# machine, and the user name was in the public repo.
 TEST_VIDEO = "testvideo.avi"
-# 24 Bit, der Normalfall bei unkomprimierten AVIs — bis S55 verwarf `runAvi`
-# genau diese stillschweigend. Die beiden Pfad-Sonden laufen deshalb darauf:
-# faellt der Fix, meldet `avi.filename` sofort STUMM.
+# 24 bits, the normal case for uncompressed AVIs — until S55 `runAvi` silently
+# discarded exactly these. That is why the two path probes run on it:
+# if the fix breaks, `avi.filename` immediately reports STUMM.
 TEST_VIDEO24 = "testvideo24.avi"
 
-# AUSNAHME `avi.resolvedPath`: dieses Feld IST der absolute Pfad — die Sonde
-# setzt es ohne `filename`, und `resolveAviPaths` fasst einen gesetzten
-# `resolvedPath` bewusst nicht an. Ein relativer Wert waere dort wirkungslos,
-# darum bleibt es beim aufgeloesten Pfad. Diese eine Sonde ist damit an den
-# Rechner gebunden, auf dem sie erzeugt wurde, und vor Gebrauch neu zu bauen.
+# EXCEPTION `avi.resolvedPath`: this field IS the absolute path — the probe
+# sets it without `filename`, and `resolveAviPaths` deliberately does not touch a
+# `resolvedPath` that is set. A relative value would have no effect there,
+# so it stays with the resolved path. This one probe is therefore tied to the
+# machine on which it was created and has to be rebuilt before use.
 TEST_VIDEO24_ABS = (Path(__file__).parent / "testvideo24.avi").resolve().as_posix()
 
 HERE = Path(__file__).parent
 DOCS = HERE / "inventory_docs.json"
 OUT = HERE / "probes"
 
-# Felder, deren Gegenwert sich NICHT ableiten laesst — hier von Hand, mit
-# Begruendung. Leerer Wert = bewusst uebersprungen (nicht sinnvoll pruefbar).
+# Fields whose counter value can NOT be derived — by hand here, with the
+# reason. Empty value = deliberately skipped (cannot be checked meaningfully).
 HANDCRAFTED: dict[str, object] = {
-    # Timescope: der Gegenwert 0 war Pixel fuer Pixel dieselbe Betriebsart wie
-    # die Vorgabe — die Sonde meldete STUMM, obwohl das Feld wirkt. Gemessen
-    # (S56): blend 0 gegen Vorgabe 0,0000 · blend 1 0,0249 · blend 2 0,1815.
+    # Timescope: the counter value 0 was pixel for pixel the same mode as
+    # the default — the probe reported STUMM although the field has an effect. Measured
+    # (S56): blend 0 against the default 0.0000 · blend 1 0.0249 · blend 2 0.1815.
     #
-    # Der Grund ist NICHT, dass die Struct-Vorgabe 3 ("folge dem Set Render
-    # Mode") auf dessen Vorgabe 0 hinauslaeuft — das war meine erste, ungenaue
-    # Erklaerung. Der Deserialisierer traegt fuer dieses Feld eine EIGENE
-    # Vorgabe, naemlich 0; eine geladene Sonde bekommt also direkt 0. Eine von
-    # 20 solchen Doppelpflegen, seit S56 bewacht (`test_FieldInventory.cpp`,
-    # "die Vorgaben sind nur EINMAL gepflegt") und in `Offene_Punkte.md §1d`
-    # als Arbeitsliste gefuehrt.
+    # The reason is NOT that the struct default 3 ("follow the Set Render
+    # Mode") amounts to that node's default 0 — that was my first, imprecise
+    # explanation. The deserializer carries its OWN default for this field,
+    # namely 0; so a loaded probe gets 0 directly. One of
+    # 20 such cases of double maintenance, guarded since S56 (`test_FieldInventory.cpp`,
+    # "die Vorgaben sind nur EINMAL gepflegt") and kept as a work list in
+    # `Offene_Punkte.md §1d`.
     #
-    # Genommen wird 2 (50/50), weil es als einziges auch dann nicht mit der
-    # Vorgabe zusammenfaellt, wenn spaeter ein Set Render Mode mit anderem
-    # `lineBlend` in den Untergrund geraet.
+    # 2 (50/50) is used because it is the only one that does not coincide with the
+    # default even if a Set Render Mode with a different
+    # `lineBlend` gets into the background later.
     "timescope.blend": 2,
-    # Der Text-Knoten schaltet das Wort nach `normSpeed` Frames weiter. Der
-    # Regelwert (Bereich 1..600 -> 600) wechselt in 181 Frames NIE, und die
-    # Vorgabe 15 landet nach 12 Wechseln wieder auf Wort 0 von vieren — beide
-    # zeigen dasselbe Wort. 60 gibt drei Wechsel und damit Wort 3 (S56).
+    # The Text node advances the word after `normSpeed` frames. The
+    # rule value (range 1..600 -> 600) NEVER changes within 181 frames, and the
+    # default 15 lands on word 0 of four again after 12 changes — both
+    # show the same word. 60 gives three changes and thus word 3 (S56).
     "text.normSpeed": 60,
-    # `feedback` heisst "trail persistence 0..1", der Shader liest es aber nur
-    # als SCHALTER (`params.feedback > 0.01f ? 2 : 0`,
-    # MultiEffectVisualizer.cpp:10506). Der Regelwert 1,0 ist damit dieselbe
-    # Betriebsart wie die Vorgabe 0,5. Nur 0 wechselt sie. Dass das Feld eine
-    # Staerke verspricht und einen Schalter liefert, steht als Beobachtung in
-    # `Offene_Punkte.md` — hier geht es nur um einen wirksamen Gegenwert.
+    # `feedback` means "trail persistence 0..1", but the shader reads it only
+    # as a SWITCH (`params.feedback > 0.01f ? 2 : 0`,
+    # MultiEffectVisualizer.cpp:10506). The rule value 1.0 is thus the same
+    # mode as the default 0.5. Only 0 changes it. That the field promises a
+    # strength and delivers a switch is recorded as an observation in
+    # `Offene_Punkte.md` — here it is only about an effective counter value.
     "fractalZoomer.feedback": 0.0,
-    # Kleinian faerbt ueber `fract(Spiegelungszahl * colorScale)`, und die
-    # Spiegelungszahl ist eine GANZE Zahl: jeder ganzzahlige Wert ergibt exakt
-    # 0, also eine einfarbige Scheibe. Die Regel waehlt im Bereich 0,01..8,0 den
-    # groessten Abstand zur Vorgabe — und landete damit auf 8,0, dem naechsten
-    # ganzzahligen Wert. Zwei gleiche Bilder, Urteil „stumm" (S56).
+    # Kleinian colors via `fract(Spiegelungszahl * colorScale)`, and the
+    # number of reflections is an INTEGER: every integer value gives exactly
+    # 0, i.e. a single-color disc. In the range 0.01..8.0 the rule picks the
+    # largest distance from the default — and thus ended up at 8.0, the next
+    # integer value. Two identical images, verdict "mute" (S56).
     "kleinian.colorScale": 0.45,
     # ---------------------------------------------------------------- S56
-    # Interferences: `rotation` ist eine GANZE Umdrehung in 0..255 — der
-    # Regelwert 255 ist dieselbe Lage wie die Vorgabe 0.
+    # Interferences: `rotation` is a FULL turn in 0..255 — the
+    # rule value 255 is the same position as the default 0.
     "interferences.rotation": 64,
-    # Die Inversionsschleife bricht ab, sobald der Punkt einmal AUSSERHALB des
-    # Inversionskreises liegt (`else break`) — sie laeuft also nur wenige Runden,
-    # und die Obergrenze 200 (der Regelwert bei Vorgabe 30) aendert nichts mehr.
-    # Ein Gegenwert muss die Kachelung ABSCHNEIDEN, nicht verlaengern.
+    # The inversion loop breaks as soon as the point is OUTSIDE the inversion
+    # circle once (`else break`) — so it runs only a few rounds,
+    # and the upper limit 200 (the rule value for default 30) no longer changes anything.
+    # A counter value must CUT OFF the tiling, not extend it.
     "kleinian.iterations": 1,
-    # Movement: der Ausdruck IST das Feld. `d=d*0.5` zieht das Bild zur Mitte —
-    # auf dem Untergrund an den Farbfeldern sofort sichtbar.
+    # Movement: the expression IS the field. `d=d*0.5` pulls the image to the center —
+    # immediately visible on the color fields of the background.
     "movement.code": "d=d*0.5",
-    # Dynamic Movement / Distance Modifier / Shift: dieselbe Logik.
+    # Dynamic Movement / Distance Modifier / Shift: the same logic.
     "dynamicMovement.pointCode": "d=d*0.5",
-    # Dynamic Distance Modifier: das Feld heisst `pixelCode`, nicht `code` —
-    # daran scheiterte die Sonde zuerst, nicht an der Formel. `d` ist eine
-    # normierte Distanz (rein: Ziel, raus: Quelle), also ist `d=d` die
-    # Identitaet und `d=d*0.6` eine Stauchung. Beides am Original belegt
-    # (r_ddm.cpp:287-289) und gemessen: leer und `d=d` liefern dasselbe Bild,
-    # `d=d*0.6` ein anderes.
+    # Dynamic Distance Modifier: the field is called `pixelCode`, not `code` —
+    # that is what the probe failed on first, not the formula. `d` is a
+    # normalized distance (in: target, out: source), so `d=d` is the
+    # identity and `d=d*0.6` a compression. Both proven on the original
+    # (r_ddm.cpp:287-289) and measured: empty and `d=d` deliver the same image,
+    # `d=d*0.6` a different one.
     "dynamicDistanceModifier.pixelCode": "d=d*0.6",
-    # Die Slot-Sonden dieser beiden Knoten schreiben in `reg00` — ihr
-    # Punkt-Code liest es (s. GRUNDKONFIG). `reg00` ist preset-global und
-    # ueberlebt den Slot-Wechsel, eine lokale Variable taete das nicht.
+    # The slot probes of these two nodes write to `reg00` — their
+    # point code reads it (see BASE_CONFIG). `reg00` is preset-global and
+    # survives the change of slot, a local variable would not.
     **{f"dynamicDistanceModifier.{f}": "reg00=1.4"
        for f in ("initCode", "frameCode", "beatCode")},
     **{f"triangle.{f}": "reg00=1" for f in ("initCode", "frameCode", "beatCode")},
     "texerII.initCode": "reg00=0.1",
-    # Blend-Regler, deren Regelwert (groesster Abstand) auf eine Betriebsart
-    # faellt, die auf unserem Untergrund wie die Vorgabe aussieht. 50/50 ist
-    # der Modus, der sich immer sichtbar unterscheidet.
+    # Blend controls whose rule value (largest distance) falls on a mode
+    # that looks like the default on our background. 50/50 is
+    # the mode that always differs visibly.
     "starfield.blend": 2,
     "bufferSave.blend": 2,
     "texer.blend": 2,
     "dotGrid.blend": 2,
-    # Movement: die beiden eingebauten Umbauten sind 1 ("slight fuzzify",
-    # kaum sichtbar) und 7 ("blocky partial out", deutlich). Der Regelwert
-    # nimmt 1 und verschwindet im Rauschen.
+    # Movement: the two built-in modifications are 1 ("slight fuzzify",
+    # barely visible) and 7 ("blocky partial out", clear). The rule value
+    # takes 1 and vanishes in the noise.
     "movement.builtinRemap": 7,
-    # SuperScope: 1 (Linien) gegen 2 (dicke Linien) sieht bei gleicher
-    # Strichstaerke fast identisch aus — der Sprung auf PUNKTE ist der
-    # sichtbare Wechsel der Zeichenart.
+    # SuperScope: 1 (lines) versus 2 (thick lines) looks almost identical at the
+    # same line width — the jump to DOTS is the
+    # visible change of the drawing kind.
     "superScope.renderMode": 0,
-    # (`rotatingStars.bandHi` stand hier mit dem Gegenwert 5 — es ist mit
-    # diesem Testsignal grundsaetzlich nicht prueefbar und deshalb nach
-    # NICHT_PRUEFBAR umgezogen, samt Nachweis.)
-    # 3D-Kamera: das Blickziel in der Tiefe. Sie braucht ZUSAETZLICH ein
-    # Blickziel neben der Achse (s. GRUNDKONFIG) — sonst ist jeder Wert
-    # dieselbe Blickrichtung.
+    # (`rotatingStars.bandHi` stood here with the counter value 5 — with
+    # this test signal it is fundamentally not checkable and has therefore been moved to
+    # NOT_CHECKABLE, including the proof.)
+    # 3D camera: the depth of the look-at target. It ADDITIONALLY needs a
+    # look-at target beside the axis (see BASE_CONFIG) — otherwise every value is
+    # the same viewing direction.
     "camera3d.tz": 3.0,
-    # Convolution: ein FALTUNGSKERN ist keine Farbtafel. Die Listen-Regel
-    # fuellte alle 49 Stellen mit Palettenfarben (Gewichte um 16 Millionen) —
-    # das Bild uebersteuert vollstaendig und die Sonde meldet „wirkt", ohne
-    # etwas gemessen zu haben. Der Laplace-Kern ist derselbe, den die
-    # Grundkonfiguration der Nachbarfelder benutzt (S57).
+    # Convolution: a CONVOLUTION KERNEL is not a color table. The list rule
+    # filled all 49 positions with palette colors (weights around 16 million) —
+    # the image overdrives completely and the probe reports "has an effect" without
+    # having measured anything. The Laplace kernel is the same one that the
+    # base configuration of the neighboring fields uses (S57).
     "convolution.kernel": ([0] * 16 + [0, -1, 0] + [0] * 4 + [-1, 4, -1] +
                            [0] * 4 + [0, -1, 0] + [0] * 16),
-    # Effect List: die LAENGE des Beat-Fensters in Frames. Die Daempfung fuer
-    # weite Bereiche (1..200 gegen Vorgabe 1) machte daraus das Dreifache, also
-    # 3 — und drei Frames sind bei einem Schlussframe fuenf Frames nach dem
-    # Beat (186, s. Runner) genauso abgelaufen wie einer. Beide Fenster zu,
-    # beide Bilder gleich, Urteil „stumm" (S57). Bei einer Frame-ANZAHL ist der
-    # weite Wert der richtige: 200 haelt das Fenster ueber den ganzen Lauf offen.
+    # Effect List: the LENGTH of the beat window in frames. The damping for
+    # wide ranges (1..200 with default 1) made triple of it, i.e.
+    # 3 — and with a final frame five frames after the beat (186, see runner)
+    # three frames have expired just as one has. Both windows closed,
+    # both images equal, verdict "mute" (S57). For a frame COUNT the
+    # wide value is the right one: 200 keeps the window open over the whole run.
     "list.onBeatFrames": 200,
-    # Multi Delay: der NACHFOLGER liest den geteilten Puffer zurueck (mode 2),
-    # also muss der Pruefling ihn SCHREIBEN. Der Regelwert 2 machte beide zu
-    # Lesern — der Ring blieb leer, und "aus" (0) wie "lesen" (2) sind auf
-    # einem leeren Ring derselbe No-op (S57).
+    # Multi Delay: the SUCCESSOR reads the shared buffer back (mode 2),
+    # so the device under test must WRITE it. The rule value 2 made both of them
+    # readers — the ring stayed empty, and "off" (0) and "read" (2) are the same
+    # no-op on an empty ring (S57).
     "multiDelay.mode": 1,
-    # Buffer Blend: `8` heisst "der aktuelle Frame", `0..7` ein Speicherplatz
-    # (`bufA >= 8 ? cur : poolTexture(bufA)`). Der Ernter findet fuer diese zwei
-    # Felder keinen Bereich, also griff die Notregel "das Dreifache" — und 24
-    # ist genau wie die Vorgabe 8 der aktuelle Frame. Zwei gleiche Bilder.
+    # Buffer Blend: `8` means "the current frame", `0..7` a storage slot
+    # (`bufA >= 8 ? cur : poolTexture(bufA)`). The harvester finds no range for
+    # these two fields, so the fallback rule "triple" applied — and 24
+    # is the current frame just like the default 8. Two identical images.
     "bufferBlend.bufferA": 0,
     "bufferBlend.bufferB": 0,
-    # Effect List: die Variablen ihrer Slots sind `enabled`, `clear`, `beat`,
-    # `alphain`, `alphaout` — ein abgeleiteter Gegenwert setzt eines davon im
-    # INIT-Slot, und der Frame-Slot ueberschreibt es eine Zeile spaeter wieder.
-    # Der Init-Slot kann hier also nur ueber eine geteilte Variable wirken
-    # (dieselbe Bauart wie Triangle/DDM): er setzt `reg00`, der Frame-Slot der
-    # Grundkonfiguration liest es als `enabled`.
+    # Effect List: the variables of its slots are `enabled`, `clear`, `beat`,
+    # `alphain`, `alphaout` — a derived counter value sets one of them in the
+    # INIT slot, and the frame slot overwrites it again one line later.
+    # So here the init slot can only have an effect via a shared variable
+    # (the same design as Triangle/DDM): it sets `reg00`, the frame slot of the
+    # base configuration reads it as `enabled`.
     "list.initCode": "reg00=1",
-    # Triangle: der abgeleitete Gegenwert setzt Variablen, aber keine ECKEN —
-    # damit zeichnet der Knoten nichts, und der Vergleich laeuft gegen einen
-    # Grund, der ebenfalls nichts zeichnet. Ein Punkt-Code IST hier die Geometrie
-    # (dieselbe Logik wie bei Movement).
+    # Triangle: the derived counter value sets variables but no CORNERS —
+    # so the node draws nothing, and the comparison runs against a
+    # ground that draws nothing either. A point code IS the geometry here
+    # (the same logic as with Movement).
     "triangle.pointCode": ("x1=-0.8;y1=-0.6; x2=0.8;y2=-0.6; x3=0;y3=0.8; "
                            "red=1;green=0.3;blue=0"),
-    # Global Variables setzt preset-weite Register; sichtbar wird das erst
-    # an einem Knoten dahinter, der sie liest (s. NACHFOLGER).
+    # Global Variables sets preset-wide registers; this only becomes visible
+    # in a node after it that reads them (see SUCCESSORS).
     **{f"jherikoGlobal.{f}": "reg00=0.9"
        for f in ("initCode", "frameCode", "beatCode")},
     "dynamicShift.frameCode": "x=x+0.2; y=y+0.1",
-    # Bilder: `imageData` traegt die Datei selbst, also ist das Testbild der
-    # Gegenwert. `filename` ist dagegen nur die Herkunftsnotiz — es zeichnet
-    # nichts und bekommt deshalb keine Sonde.
+    # Images: `imageData` carries the file itself, so the test image is the
+    # counter value. `filename`, on the other hand, is only the note of origin — it draws
+    # nothing and therefore gets no probe.
     "picture.imageData": TEST_IMAGE_B64,
     "pictureII.imageData": TEST_IMAGE_B64,
     "texer.imageData": TEST_IMAGE_B64,
     "texerII.imageData": TEST_IMAGE_B64,
-    # (`*.filename` steht jetzt in NICHT_PRUEFBAR — es ist eine Herkunftsnotiz,
-    # geladen wird aus `imageData`. Als leerer HANDWERK-Eintrag sah es wie
-    # offene Arbeit aus, obwohl es fertig ist.)
-    # BITFELDER: der Regelwert (groesster Abstand im Bereich) addiert nur Bits.
-    # `mirror.mode` 4 -> 12 heisst "links→rechts UND rechts→links" und sieht
-    # auf dem Untergrund aus wie die Vorgabe. Ein Gegenwert muss hier die
-    # ACHSE wechseln, nicht die Bitzahl erhoehen (Befund S54).
-    "mirror.mode": 1,  # 4 = links→rechts, 1 = oben→unten
-    # 3D-Kamera: Vorgabe 0 bei Position und Blickziel, Panel-Bereich ±1000. Der
-    # Randwert schiebt die Kamera aus der Szene — dann ist BEIDES leer und die
-    # Sonde meldet "stumm". Diese Werte verschieben sichtbar, ohne die Szene zu
-    # verlieren (Blickziel steht im Ursprung, Objekt fuellt [-1,1]).
+    # (`*.filename` is now in NOT_CHECKABLE — it is a note of origin,
+    # loading is done from `imageData`. As an empty HANDCRAFTED entry it looked like
+    # open work although it is done.)
+    # BIT FIELDS: the rule value (largest distance in the range) only adds bits.
+    # `mirror.mode` 4 -> 12 means "left→right AND right→left" and looks
+    # like the default on the background. A counter value must change the
+    # AXIS here, not increase the number of bits (finding S54).
+    "mirror.mode": 1,  # 4 = left→right, 1 = top→bottom
+    # 3D camera: default 0 for position and look-at target, panel range ±1000. The
+    # extreme value pushes the camera out of the scene — then BOTH are empty and the
+    # probe reports "mute". These values shift visibly without losing the
+    # scene (look-at target is at the origin, object fills [-1,1]).
     "camera3d.px": 1.5, "camera3d.py": 1.5,
-    # `tz` steht bewusst NICHT hier: es hatte einen zweiten Eintrag weiter oben
-    # (3,0), und im Python-Dict gewinnt der SPAETERE — die 0,6 machte die
-    # Korrektur still wirkungslos. Genau das Eigentor aus S56, nur andersherum
-    # (die neue Zeile stand vor der alten).
+    # `tz` is deliberately NOT here: it had a second entry further up
+    # (3.0), and in a Python dict the LATER one wins — the 0.6 silently made the
+    # correction ineffective. Exactly the own goal from S56, only the other way round
+    # (the new line stood before the old one).
     "camera3d.tx": 0.6, "camera3d.ty": 0.6,
     "camera3d.fogStart": 2.0, "camera3d.fogEnd": 5.0,
-    # Colorfade sortiert die drei Fader je Pixel nach der Kanalfolge um: der
-    # ZWEITE landet immer auf dem groessten Kanal (r_colorfade.cpp:176-186).
-    # Der ist auf unseren Testbalken 255 — ein POSITIVER Gegenwert wird dort
-    # weggeschnitten und die Sonde meldet „schwach". Vorgabe ist -8, die
-    # Abstandsregel waehlt deshalb +32; hier zaehlt aber die Richtung, nicht
-    # der Abstand (Befund S55). `faderG` braucht den Eintrag nicht: seine
-    # Vorgabe ist +8, der Regelwert also ohnehin -32.
+    # Colorfade reorders the three faders per pixel by the channel order: the
+    # SECOND always lands on the largest channel (r_colorfade.cpp:176-186).
+    # On our test bars that is 255 — a POSITIVE counter value is
+    # clipped away there and the probe reports "weak". The default is -8, so the
+    # distance rule picks +32; but here the direction counts, not
+    # the distance (finding S55). `faderG` does not need the entry: its
+    # default is +8, so the rule value is -32 anyway.
     "colorfade.beatFaderG": -32,
-    # Beat-FENSTER: der Regelwert waere das Dreifache der Vorgabe, also 3 — bei
-    # einer Lauflaenge von 55 (24 Frames hinter dem Beat) ist ein Fenster von 3
-    # genauso abgelaufen wie eines von 1. 30 haelt bis zum Schluss.
+    # Beat WINDOW: the rule value would be triple the default, i.e. 3 — with
+    # a run length of 55 (24 frames after the beat) a window of 3
+    # has expired just as one of 1. 30 lasts to the end.
     "colorfade.onBeatFrames": 30,
     "avi.filename": TEST_VIDEO24,
     "avi.resolvedPath": TEST_VIDEO24_ABS,
     # ------------------------------------------------------------------------
-    # EFFEKT-Skripte (S55). Nicht zu verwechseln mit den PARAMETER-Skripten des
-    # Strangs D: die rechnen einmal je Frame die Felder des Knotens aus, und
-    # ihre Variablen liest der Ernter selbst aus `runParamScript`. Die hier
-    # laufen je Punkt / Gitterpunkt / Tabelleneintrag, haben einen ganz anderen
-    # Variablensatz und einen eigenen Traeger (ScriptSlotHost, ScriptGrid,
-    # ScriptLut) — es gibt also nichts abzuleiten, nur einzusetzen. Ein
-    # Gegenwert ist hier schlicht ein ANDERER Ausdruck.
-    # Die Punkt-/Kurven-Slots selbst braucht HANDWERK NICHT mehr: seit S55
-    # erntet `harvest_field_docs.py` die Variablen dieser Traeger (dritter
-    # Mechanismus, `number("…")` im Renderer bzw. im Modul), und der Generator
-    # baut daraus dieselben Sonden wie fuer die Parameter-Skripte.
+    # EFFECT scripts (S55). Not to be confused with the PARAMETER scripts of
+    # strand D: those compute the fields of the node once per frame, and
+    # the harvester itself reads their variables from `runParamScript`. The ones here
+    # run per point / grid point / table entry, have an entirely different
+    # set of variables and their own carrier (ScriptSlotHost, ScriptGrid,
+    # ScriptLut) — so there is nothing to derive, only to insert. A
+    # counter value here is simply a DIFFERENT expression.
+    # The point/curve slots themselves NO longer need HANDCRAFTED: since S55
+    # `harvest_field_docs.py` harvests the variables of these carriers (third
+    # mechanism, `number("…")` in the renderer or in the module), and the generator
+    # builds the same probes from them as for the parameter scripts.
     #
-    # Init/Frame/Beat DIESER Knoten bleiben Handarbeit, und zwar aus einem
-    # Grund, den keine Ernte kennen kann: der Punkt-/Kurven-Code laeuft
-    # DANACH und je Element — er ueberschreibt alles, was ein Frame-Slot in
-    # dieselbe Variable geschrieben hat. Gemessen: mit dem automatischen
-    # Gegenwert meldeten alle drei Slots von Color Modifier und Dynamic
-    # Movement „stumm". Also schreibt der geprueste Slot `reg00`, und der
-    # Punkt-Code aus der GRUNDKONFIG liest es — dieselbe Bauart wie bei
-    # Triangle und DDM seit S54.
+    # Init/frame/beat of THESE nodes remain manual work, for a
+    # reason that no harvest can know: the point/curve code runs
+    # AFTERWARDS and per element — it overwrites everything a frame slot
+    # wrote to the same variable. Measured: with the automatic
+    # counter value all three slots of Color Modifier and Dynamic
+    # Movement reported "mute". So the slot under test writes `reg00`, and the
+    # point code from the BASE_CONFIG reads it — the same design as with
+    # Triangle and DDM since S54.
     **{f"superScope.{f}": "reg00=0.75"
        for f in ("initCode", "frameCode", "beatCode")},
     **{f"dynamicMovement.{f}": "reg00=1.6"
@@ -277,178 +277,178 @@ HANDCRAFTED: dict[str, object] = {
     **{f"colorModifier.{f}": "reg00=0.15"
        for f in ("initCode", "frameCode", "beatCode")},
     # ------------------------------------------------------------------------
-    # Farbverlaeufe: der Gegenwert ist ein anderer gueltiger Name aus der
-    # Registry (ColorGradientModule: Fire · Ocean · Neon · Rainbow · Sunset ·
-    # Forest · Ice · Lava · Galaxy · Monochrome). `Monochrome` ist der
-    # deutlichste Gegensatz zu jeder bunten Vorgabe — nur fuer den Knoten, der
-    # selbst monochrom vorbelegt waere, braeuchte es einen anderen.
+    # Color gradients: the counter value is another valid name from the
+    # registry (ColorGradientModule: Fire · Ocean · Neon · Rainbow · Sunset ·
+    # Forest · Ice · Lava · Galaxy · Monochrome). `Monochrome` is the
+    # clearest contrast to any colorful default — only a node that
+    # itself defaulted to monochrome would need a different one.
     **{f"{t}.gradientPreset": "Monochrome"
        for t in ("domainWarp", "flame", "fractal2D", "fractal3D",
                  "fractalZoomer", "kleinian", "lyapunov", "reactionDiffusion",
                  "strangeAttractor", "superScope")},
-    # Text-Knoten: die Vorgabe ist leer, also ist JEDER Text der Gegenwert.
-    # Die Schriftart braucht einen Text, sonst steht nichts da (s. GRUNDKONFIG).
+    # Text node: the default is empty, so ANY text is the counter value.
+    # The font needs a text, otherwise nothing is there (see BASE_CONFIG).
     "text.text": "LumiViz;Sonde",
     "text.fontFace": "Impact",
-    # Lyapunov: die Folge ist das Muster selbst (A/B), Vorgabe `AB`.
+    # Lyapunov: the sequence is the pattern itself (A/B), default `AB`.
     "lyapunov.sequence": "AABAB",
-    # Vorgabe 0 und kein deklarierter Bereich — die Abstandsregel hat nichts,
-    # woran sie sich halten koennte. 0,05 rad/Frame dreht sichtbar, ohne zu
-    # ueberdrehen.
+    # Default 0 and no declared range — the distance rule has nothing to
+    # hold on to. 0.05 rad/frame rotates visibly without
+    # overdoing it.
     "fractalZoomer.rotationSpeed": 0.05,
-    # (Die reinen Notizfelder stehen jetzt ebenfalls in NICHT_PRUEFBAR.)
+    # (The pure note fields are now in NOT_CHECKABLE as well.)
 }
 
 
 TRI_POINTS = ("x1=-0.6;y1=-0.5; x2=0.6;y2=-0.5; x3=0;y3=0.6; "
               "green=0.6;blue=0")
 
-# UNTERGRUND JE TYP: wer je Frame nur einen Bruchteil des Bildes zeichnet,
-# braucht einen Untergrund, der nur EINMAL loescht.
+# BACKGROUND PER TYPE: whatever draws only a fraction of the image per frame
+# needs a background that clears only ONCE.
 #
-# Timescope zeichnet eine EIN PIXEL breite Spalte je Frame und schiebt sie um
-# eins weiter (`rt.timescopeX`). Der Untergrund malt sie im Folgeframe wieder
-# zu — im Schlussbild steht damit genau EINE Spalte von 320. Alle acht Felder
-# lagen deshalb unter der SCHWACH-Schwelle (MAE 0,0004..0,0009), obwohl sie
-# sichtbar wirken: die Sonde mass 1/320 ihrer Wirkung (Befund S55).
+# Timescope draws a column ONE PIXEL wide per frame and moves it on by
+# one (`rt.timescopeX`). The background paints over it again in the next frame
+# — so the final image contains exactly ONE column out of 320. All eight fields
+# were therefore below the SCHWACH threshold (MAE 0.0004..0.0009) although they
+# visibly have an effect: the probe measured 1/320 of their effect (finding S55).
 #
-# Mit `onlyFirst` sammeln sich die Spalten ueber die ganze Lauflaenge. Die
-# Balken und die Diagonale werden weiter je Frame gezeichnet — sie bleiben also
-# als Orientierung stehen und schneiden nur ihre eigenen Zeilen aus.
+# With `onlyFirst` the columns accumulate over the whole run length. The
+# bars and the diagonal are still drawn every frame — so they stay
+# as orientation and cut out only their own rows.
 BACKGROUND_PER_TYPE: dict[str, bool] = {
     "timescope": True,
 }
 
-# GRUNDKONFIGURATION: Felder, die nur in Gesellschaft wirken koennen.
+# BASE CONFIGURATION: fields that can only have an effect in company.
 #
-# `mirror.slower` steuert die Schrittweite einer RAMPE — ohne `smooth` gibt es
-# keine Rampe, das Feld ist dann zu Recht wirkungslos. Ein Preset, das nur
-# `slower` verstellt, meldet "STUMM" und sieht aus wie ein Befund, ist aber
-# einer am Testaufbau. Die Zusatzfelder gehen in BEIDE Presets des Paares
-# (Vorgabe UND gesetzt), damit sich weiterhin nur das eine Feld unterscheidet.
+# `mirror.slower` controls the step size of a RAMP — without `smooth` there is
+# no ramp, and the field then rightly has no effect. A preset that changes only
+# `slower` reports "STUMM" and looks like a finding, but is
+# one about the test setup. The extra fields go into BOTH presets of the pair
+# (default AND set), so that still only the one field differs.
 BASE_CONFIG: dict[str, dict] = {
     "mirror.slower": {"smooth": True},
-    # Dieselbe Logik wie bei Movement, andere Knoten: ohne Ausdruck ist der
-    # Effekt die Identitaet, seine uebrigen Felder koennen nichts zeigen.
-    # `bilinear` (Zwischenwerte beim Abtasten) zeigt sich nur an einer Abbildung,
-    # die zwischen die Bildpunkte trifft — eine glatte Stauchung tut das.
+    # The same logic as with Movement, different nodes: without an expression the
+    # effect is the identity, its other fields cannot show anything.
+    # `bilinear` (intermediate values when sampling) only shows with a mapping
+    # that hits between the pixels — a smooth compression does that.
     **{f"dynamicDistanceModifier.{f}": {"pixelCode": "d=d*0.63"}
        for f in ("subpixel", "blend")},
-    # Bei einem Punkt-Knoten koennen Init/Frame/Beat nur ueber eine GETEILTE
-    # Variable wirken: der Punkt-Code laeuft je Pixel und ueberschreibt `d`
-    # ohnehin. Also setzt der gepruefte Slot `reg00`, und der Punkt-Code liest
-    # es. So misst die Sonde wirklich den Slot und nicht den Punkt-Code.
+    # In a point node init/frame/beat can only have an effect via a SHARED
+    # variable: the point code runs per pixel and overwrites `d`
+    # anyway. So the slot under test sets `reg00`, and the point code reads
+    # it. This way the probe really measures the slot and not the point code.
     **{f"dynamicDistanceModifier.{f}": {"pixelCode": "d=reg00"}
        for f in ("initCode", "frameCode", "beatCode")},
     "triangle.filled": {"pointCode": TRI_POINTS},
-    # `lineWidth` zeichnet nur den UMRISS — ein gefuelltes Dreieck hat keinen.
+    # `lineWidth` draws only the OUTLINE — a filled triangle has none.
     "triangle.lineWidth": {"pointCode": TRI_POINTS, "filled": False},
     **{f"triangle.{f}": {"pointCode": TRI_POINTS + "; red=reg00"}
        for f in ("initCode", "frameCode", "beatCode")},
-    # Color Modifier ist eine Nachschlagetabelle: ohne Kurve keine Aenderung.
-    # `recompute` steuert, OB je Frame neu gerechnet wird — das zeigt sich nur
-    # an einer Kurve, die sich ueber die Zeit aendert. Mit einer statischen
-    # ergibt beides dasselbe Bild, und die Sonde meldet zu Recht "stumm".
-    # `loadMode` bestimmt, wann der Init-Slot erneut laeuft — ohne Init-Code
-    # gibt es nichts zu wiederholen. Der Ausdruck muss ausserdem von der
-    # Zeit abhaengen, sonst liefert jeder Durchlauf denselben Wert.
+    # Color Modifier is a lookup table: without a curve no change.
+    # `recompute` controls WHETHER it is recomputed every frame — that only shows
+    # with a curve that changes over time. With a static one
+    # both give the same image, and the probe rightly reports "mute".
+    # `loadMode` determines when the init slot runs again — without init code
+    # there is nothing to repeat. The expression must also depend on
+    # time, otherwise every pass delivers the same value.
     "jherikoGlobal.loadMode": {"initCode": "reg00=0.2+0.7*sin(time)"},
-    # Vorgabe ist `mode = 0` (= aus). Erst als Schreiber (1) hat der Knoten
-    # ueberhaupt eine Aufgabe, an der sich Puffer und Verzoegerung zeigen.
+    # The default is `mode = 0` (= off). Only as a writer (1) does the node
+    # have any task at all in which buffer and delay show.
     **{f"multiDelay.{f}": {"mode": 1}
        for f in ("buffer", "delay", "useBeats", "initCode", "frameCode",
                  "beatCode")},
     "colorModifier.recompute": {"levelCode": "red=red*(0.5+0.5*sin(time)); "
                                              "green=green*0.5"},
-    # Der geprueste Slot schreibt `reg00`, die Kurve liest es — sonst misst die
-    # Sonde die Kurve statt den Slot (S55, dieselbe Bauart wie Triangle/DDM).
+    # The slot under test writes `reg00`, the curve reads it — otherwise the
+    # probe measures the curve instead of the slot (S55, the same design as Triangle/DDM).
     **{f"colorModifier.{f}": {"levelCode": "red=reg00; green=green*0.5"}
        for f in ("initCode", "frameCode", "beatCode")},
-    # Punkt-Knoten: ohne Punkt-Code zeichnen sie nichts, und ihre Init-/Frame-/
-    # Beat-Slots koennen nur ueber eine geteilte Variable wirken.
+    # Point nodes: without point code they draw nothing, and their init/frame/
+    # beat slots can only have an effect via a shared variable.
     **{f"superScope.{f}": {"pointCode": "x=i*2-1; y=reg00*sin(i*6.283); "
                                         "red=1; green=1; blue=0.2"}
        for f in ("initCode", "frameCode", "beatCode")},
     **{f"dynamicMovement.{f}": {"pointCode": "d=d*reg00"}
        for f in ("initCode", "frameCode", "beatCode")},
-    # Ohne Text zeichnet der Knoten nichts, dann kann keine Schriftart wirken.
+    # Without text the node draws nothing, and then no font can have an effect.
     "text.fontFace": {"text": "LumiViz"},
-    # Movement ist ohne Abbildung die Identitaet — Randbehandlung, Rechenart
-    # und Zwischenwerte koennen dann nichts zeigen.
-    # `wrap` zeigt sich nur, wenn etwas ueber den Rand hinauslaeuft — eine
-    # Abbildung nach INNEN (d*0.5) kann es nie ausloesen. Und der Ausdruck muss
-    # POLAR sein: ohne `rectCoords` liest Movement `d`/`r`, ein `x=x+0.6`
-    # bewegt dort nichts (Befund S54).
+    # Without a mapping Movement is the identity — border handling, arithmetic
+    # and intermediate values cannot show anything then.
+    # `wrap` only shows when something runs beyond the border — a
+    # mapping INWARD (d*0.5) can never trigger it. And the expression must be
+    # POLAR: without `rectCoords` Movement reads `d`/`r`, an `x=x+0.6`
+    # moves nothing there (finding S54).
     "movement.wrap": {"code": "d=d*2.2"},
     "movement.rectCoords": {"code": "x=x+0.2; y=y*0.8"},
     "movement.subpixel": {"code": "d=d*0.97; r=r+0.05"},
     "movement.sourceMapped": {"code": "d=d*0.5"},
     "movement.blend": {"code": "d=d*0.5"},
-    # Mosaic blendet nur auf Beat zurueck; ohne onBeat laeuft die Rampe nie.
+    # Mosaic blends back only on a beat; without onBeat the ramp never runs.
     "mosaic.quality2": {"onBeat": True},
     "mosaic.durationFrames": {"onBeat": True},
-    # Umgekehrt: der Schalter selbst zeigt sich nur, wenn die Beat-Qualitaet
-    # von der normalen ABWEICHT — sonst schaltet er auf denselben Wert um.
+    # Conversely: the switch itself only shows if the beat quality
+    # DIFFERS from the normal one — otherwise it switches to the same value.
     "mosaic.onBeat": {"quality2": 4},
-    # Der Text-Knoten zeichnet ohne Inhalt nichts — dann kann keine Schriftart,
-    # keine Ausrichtung und keine Farbe etwas zeigen (20 von 20 stumm, S54).
+    # Without content the Text node draws nothing — then no font,
+    # no alignment and no color can show anything (20 of 20 mute, S54).
     **{f"text.{f}": {"text": "LumiViz"}
        for f in ("blend", "color", "fontHeight", "fontWeight", "hAlign", "vAlign",
                  "italic", "insertBlank", "normalizeSize", "onBeat", "outline",
                  "outlineColor", "randomPos", "shadow", "shiftSpeed", "speed",
                  "wordWrap", "x", "y", "beatFrames", "fontFamily", "initCode",
                  "frameCode", "beatCode")},
-    # Textfelder, die eine zweite Zutat brauchen: eine Kontur hat nur, wer sie
-    # einschaltet; eine Verschiebung sieht man nur mit Tempo; ein Beat-Verhalten
-    # nur, wenn es an ist; ein Zufallswort nur bei mehreren Woertern.
+    # Text fields that need a second ingredient: there is an outline only if it is
+    # switched on; a shift is only seen with speed; a beat behavior
+    # only when it is on; a random word only with several words.
     "text.outlineColor": {"text": "LumiViz", "outline": True},
     "text.outlineSize": {"text": "LumiViz", "outline": True},
     "text.underline": {"text": "LumiViz", "fontHeight": 40},
-    # `shiftSpeed` und `normalizeSize` gibt es bei diesem Knoten NICHT — die
-    # drei Eintraege standen bis S56 mit einem erfundenen Nachbarn da und waren
-    # damit wirkungslos (Befund des Tabellen-Waechters oben). Und wo ein Wort
-    # gegen ein anderes getauscht wird, braucht es MEHRERE: mit nur "LumiViz"
-    # zeigt jeder Wortwechsel wieder dasselbe Wort.
+    # `shiftSpeed` and `normalizeSize` do NOT exist in this node — until S56 the
+    # three entries stood here with an invented neighbor and thus
+    # had no effect (finding of the table guard above). And where one word
+    # is swapped for another, SEVERAL are needed: with only "LumiViz"
+    # every word change shows the same word again.
     #
-    # Der Trenner ist ein SEMIKOLON (`r_text.cpp`, s. `TextParams::text`) —
-    # "Lumi;Viz;Test;Wort" ist EIN Wort mit Leerzeichen, und die vier
-    # Wortwechsel-Felder blieben damit zu Recht stumm (S56, zweiter Anlauf).
+    # The separator is a SEMICOLON (`r_text.cpp`, see `TextParams::text`) —
+    # "Lumi;Viz;Test;Wort" is ONE word with spaces, and the four
+    # word change fields therefore rightly stayed mute (S56, second attempt).
     "text.xShift": {"text": "LumiViz"},
     "text.yShift": {"text": "LumiViz"},
     "text.onBeatSpeed": {"text": "Lumi;Viz;Test;Wort", "onBeat": True},
     "text.normSpeed": {"text": "Lumi;Viz;Test;Wort"},
     "text.randomWord": {"text": "Lumi;Viz;Test;Wort"},
     "text.onBeat": {"text": "Lumi;Viz;Test;Wort", "onBeatSpeed": 20},
-    # Ohne Video zeichnet der AVI-Knoten nichts, dann kann kein Regler wirken.
+    # Without a video the AVI node draws nothing, and then no control can have an effect.
     **{f"avi.{f}": {"filename": TEST_VIDEO, "resolvedPath": TEST_VIDEO}
        for f in ("adapt", "blend", "speedMs")},
-    # `persist` ist die LAENGE des Beat-Fensters, und dieses Fenster wird nur
-    # abgefragt, wenn `adapt` an ist (`runAvi`: blend = adapt ? … : params.blend).
-    # Ohne den Schalter ist das Feld zu Recht wirkungslos. Zusaetzlich braucht es
-    # einen Schlussframe ohne Beat — im Beat-Frame ist das Fenster IMMER offen
-    # (`m_frameBeat || aviPersistLeft > 0`), also s. FRAMES_JE_FELD.
+    # `persist` is the LENGTH of the beat window, and this window is only
+    # queried when `adapt` is on (`runAvi`: blend = adapt ? … : params.blend).
+    # Without the switch the field rightly has no effect. Additionally it needs a
+    # final frame without a beat — in the beat frame the window is ALWAYS open
+    # (`m_frameBeat || aviPersistLeft > 0`), so see FRAMES_PER_FIELD.
     "avi.persist": {"filename": TEST_VIDEO, "resolvedPath": TEST_VIDEO,
                     "adapt": True},
-    # Die normalen Fader brauchen KEINE Grundkonfiguration, sondern einen
-    # Schlussframe ohne Beat — siehe FRAMES_JE_FELD im Runner. Der Versuch,
-    # das Beat-Fenster hier mit `onBeatFrames: 0` zu schliessen, war
-    # wirkungslos: der Validator hebt jede 0 auf 1 (EffectChain.hpp:2255,
-    # Vertrag `>= 1`, Panel-Bereich 1..200). Die Sonde stand damit auf
-    # demselben Fenster wie ihr Vergleichsbild und mass im Beat-Frame nur die
-    # BEAT-Fader — dreimal „STUMM", das keiner war (Befund S55).
-    # Bump: `depth2` und `durationFrames` beschreiben die Beat-RAMPE — ohne
-    # `onBeat` gibt es sie nicht. Und ohne bewegte Lichtquelle bleibt das Bild
-    # ueber die Frames gleich, dann zeigt auch die Rampe nichts. Beides stand
-    # bis S56 nur deshalb nicht hier, weil der Struct einen Demo-Frame-Code als
-    # Vorgabe trug; der ist mit der SSOT-Umstellung entfallen (§1d), und die
-    # Sonde muss ihn jetzt selbst mitbringen.
+    # The normal faders need NO base configuration but a
+    # final frame without a beat — see FRAMES_PER_FIELD in the runner. The attempt
+    # to close the beat window here with `onBeatFrames: 0` had
+    # no effect: the validator raises every 0 to 1 (EffectChain.hpp:2255,
+    # contract `>= 1`, panel range 1..200). The probe thus stood on
+    # the same window as its comparison image and measured only the
+    # BEAT faders in the beat frame — "STUMM" three times, which it was not (finding S55).
+    # Bump: `depth2` and `durationFrames` describe the beat RAMP — without
+    # `onBeat` it does not exist. And without a moving light source the image stays
+    # the same over the frames, and then the ramp shows nothing either. Until S56 both were
+    # missing here only because the struct carried demo frame code as its
+    # default; that was dropped with the SSOT conversion (§1d), and the
+    # probe must now bring it along itself.
     **{f"bump.{f}": {"onBeat": True,
                      "frameCode": "x=0.5+cos(t)*0.3; y=0.5+sin(t)*0.3; t=t+0.1;"}
        for f in ("depth2", "durationFrames")},
     # ---------------------------------------------------------------- S56
-    # Effect List: der Container zeichnet nichts selbst, seine Regler bestimmen
-    # nur, WIE das Ergebnis der Kinder ins Bild kommt. Jeder von ihnen setzt
-    # eine Betriebsart voraus.
+    # Effect List: the container draws nothing itself, its controls only
+    # determine HOW the result of the children gets into the image. Each of them
+    # presupposes a mode.
     "list.inAdjustAlpha": {"blendIn": 10},    # 10 = Adjustable
     "list.outAdjustAlpha": {"blendOut": 10},
     "list.bufferIn": {"blendIn": 12},         # 12 = Buffer
@@ -456,119 +456,119 @@ BASE_CONFIG: dict[str, dict] = {
     "list.bufferOut": {"blendOut": 12},
     "list.bufferOutInvert": {"blendOut": 12},
     "list.onBeatFrames": {"onBeatRender": True},
-    # Die EEL-Slots der Liste laufen nur mit `useCode`; der Frame-Slot schaltet
-    # ueber `enabled`, der Init-Slot kann nur ueber eine geteilte Variable
-    # wirken (dieselbe Bauart wie Triangle/DDM).
+    # The EEL slots of the list only run with `useCode`; the frame slot switches
+    # via `enabled`, the init slot can only have an effect via a shared variable
+    # (the same design as Triangle/DDM).
     "list.useCode": {"frameCode": "enabled=0"},
     "list.frameCode": {"useCode": True},
     "list.initCode": {"useCode": True, "frameCode": "enabled=reg00"},
-    # Das Beat-Fenster der Effect List steuert AUSSCHLIESSLICH statisch
-    # deaktivierte Listen — so steht es im Renderer und so ist es referenztreu
-    # (`r_list enabled() = !bit1 || fake_enabled`; eine eingeschaltete Liste
-    # rendert immer, `beat_render` hat auf sie keine Wirkung). Ohne
-    # `enabled: false` sind beide Felder per Entwurf wirkungslos (S56).
+    # The beat window of the Effect List controls ONLY statically
+    # disabled lists — that is what the renderer does and it is true to the reference
+    # (`r_list enabled() = !bit1 || fake_enabled`; an enabled list
+    # always renders, `beat_render` has no effect on it). Without
+    # `enabled: false` both fields have no effect by design (S56).
     "list.onBeatRender": {"enabled": False},
     "list.onBeatFrames": {"enabled": False, "onBeatRender": True},
-    # Interferences: die `*2`-Werte sind die BEAT-Ziele, `speed` die Dauer des
-    # Uebergangs dorthin — ohne `onBeat` gibt es den Uebergang nicht.
+    # Interferences: the `*2` values are the BEAT targets, `speed` the duration of the
+    # transition there — without `onBeat` the transition does not exist.
     **{f"interferences.{f}": {"onBeat": True}
        for f in ("alpha2", "distance2", "rotationInc2", "speed")},
-    # Color Clip: `distance` ist der Trefferradius des Modus 3 ("near"); die
-    # Modi 1/2 vergleichen nur gegen die Schwelle.
+    # Color Clip: `distance` is the hit radius of mode 3 ("near"); modes
+    # 1/2 only compare against the threshold.
     **{f"colorClip.{f}": {"mode": 3}
        for f in ("distance", "initCode", "frameCode", "beatCode")},
-    # Brightness: ohne eine Aenderung an den Kanaelen aendert der Knoten nichts,
-    # dann kann auch die Ausnahme nichts ausnehmen.
+    # Brightness: without a change to the channels the node changes nothing,
+    # and then the exclusion cannot exclude anything either.
     "brightness.exclude": {"red": 2000},
     "brightness.color": {"exclude": True, "red": 2000},
     "brightness.distance": {"exclude": True, "red": 2000},
-    # Convolution: mit dem Identitaets-Kern (Vorgabe) bleibt das Bild gleich —
-    # Betrag, Randart und Doppelanwendung koennen dann nichts zeigen.
+    # Convolution: with the identity kernel (default) the image stays the same —
+    # magnitude, edge kind and double application cannot show anything then.
     **{f"convolution.{f}": {"kernel": [0]*16 + [0, -1, 0] + [0]*4 + [-1, 4, -1] + [0]*4 + [0, -1, 0] + [0]*16}
        for f in ("absolute", "twoPass")},
-    # edgeMode ("wrap") = psubw statt psubusw — wirkt NUR bei scale >= 2 (bei
-    # scale 1 emittiert der Original-JIT keinen Divisionspfad und wrap ist
-    # wirkungslos; an der APE vermessen S60). Der Laplace-Kern liefert die
-    # noetigen NEGATIVEN Zwischenwerte, scale 2 den Divisionspfad.
+    # edgeMode ("wrap") = psubw instead of psubusw — has an effect ONLY at scale >= 2 (at
+    # scale 1 the original JIT emits no division path and wrap has
+    # no effect; measured on the APE in S60). The Laplace kernel supplies the
+    # necessary NEGATIVE intermediate values, scale 2 the division path.
     "convolution.edgeMode": {"kernel": [0]*16 + [0, -1, 0] + [0]*4 +
                                        [-1, 4, -1] + [0]*4 + [0, -1, 0] + [0]*16,
                              "scale": 2},
-    # 3D-Kamera: die Kamera steht auf der z-Achse (`pz` = 3,73) und blickt auf
-    # (0, 0, `tz`). Die Blickrichtung wird NORMALISIERT — fuer jedes tz < pz
-    # ist sie deshalb exakt (0, 0, -1), der Betrag kuerzt sich heraus. Die
-    # Tiefe des Blickziels wird erst zu einem WINKEL, wenn das Ziel neben der
-    # Achse liegt (S57: mit tx = 0,6 dann MAE 0,0345).
+    # 3D camera: the camera is on the z axis (`pz` = 3.73) and looks at
+    # (0, 0, `tz`). The viewing direction is NORMALIZED — so for every tz < pz
+    # it is exactly (0, 0, -1), the magnitude cancels out. The
+    # depth of the look-at target only becomes an ANGLE when the target lies beside the
+    # axis (S57: with tx = 0.6 then MAE 0.0345).
     "camera3d.tz": {"tx": 0.6},
-    # Terrain 3D: die Palette laeuft ueber die Hoehe (`colorLow` im Tal,
-    # `colorHigh` am Gipfel). Mit der Vorgabe `ringAmp` = 1 schiebt das
-    # Spektrum das ganze Gelaende nach oben — dann ist NUR die Gipfelfarbe im
-    # Bild und die Talfarbe kann nichts zeigen. Ohne Ring-Injektion und mit
-    # weiter Hoehenspanne sind beide zu sehen (S57: MAE 0,0580).
+    # Terrain 3D: the palette runs over the height (`colorLow` in the valley,
+    # `colorHigh` at the summit). With the default `ringAmp` = 1 the
+    # spectrum pushes the whole terrain upward — then ONLY the summit color is in
+    # the image and the valley color cannot show anything. Without ring injection and with
+    # a wide height span both are visible (S57: MAE 0.0580).
     "terrain3d.colorLow": {"ringAmp": 0.0, "baseAmp": 0.5},
-    # Water Bump setzt den Tropfen an eine ZUFAELLIGE Stelle, solange
-    # `randomDrop` an ist — die feste Position wird dann gar nicht gelesen.
+    # Water Bump places the drop at a RANDOM position as long as
+    # `randomDrop` is on — the fixed position is then not read at all.
     "waterBump.dropX": {"randomDrop": False},
     "waterBump.dropY": {"randomDrop": False},
-    # Roto Blitter: 31 ist bei Zoom und Drehung der neutrale Wert. Ein
-    # Beat-Sprung auf denselben Wert ist keiner, und eine Richtungsumkehr
-    # braucht eine Richtung.
+    # Roto Blitter: 31 is the neutral value for zoom and rotation. A
+    # beat jump to the same value is no jump, and a direction reversal
+    # needs a direction.
     "rotoBlitter.zoomScale2": {"beatZoomJump": True},
     "rotoBlitter.beatZoomJump": {"zoomScale2": 12},
     "rotoBlitter.beatReverse": {"rotDir": 45},
     "rotoBlitter.beatReverseSpeed": {"rotDir": 45, "beatReverse": True},
-    # Starfield / Moving Particle / Mosaic: dieselbe Bauart — ein Beat-Zielwert
-    # ohne eingeschalteten Beat-Sprung, und ein Beat-Sprung auf denselben Wert.
+    # Starfield / Moving Particle / Mosaic: the same design — a beat target value
+    # without the beat jump switched on, and a beat jump to the same value.
     "starfield.beatSpeed": {"onBeat": True},
     "starfield.durationFrames": {"onBeat": True, "beatSpeed": 24.0},
     "movingParticle.size2": {"onBeatSize": True},
     "movingParticle.onBeatSize": {"size2": 24},
-    # Set Render Mode / Buffer Save / Color Map: die Adjustable-Alpha wirkt nur
-    # in der Adjustable-Betriebsart — und deren NUMMER ist je Knoten eine
-    # andere, weil es drei verschiedene Aufzaehlungen sind. Wer eine davon
-    # raet, klemmt still daneben: `lineBlend` wird auf 0..9 geklemmt
-    # (`runSetRenderMode`), aus der geratenen 10 wurde also 9 = Minimum, und
-    # `adjustAlpha` galt zwei Vollaeufe lang als stumm (S57).
-    #   setRenderMode.lineBlend  Panel-Liste 0..9, Adjustable = 7
-    #   bufferSave.blend         enum BlendMode,   Adjustable = 10
-    #   colorMap.blendMode       eigene Liste,     Adjustable = 9
+    # Set Render Mode / Buffer Save / Color Map: the adjustable alpha only has an effect
+    # in the adjustable mode — and its NUMBER is different in every node,
+    # because they are three different enumerations. Whoever guesses one of them
+    # silently clamps to the wrong one: `lineBlend` is clamped to 0..9
+    # (`runSetRenderMode`), so the guessed 10 became 9 = Minimum, and
+    # `adjustAlpha` was considered mute for two full runs (S57).
+    #   setRenderMode.lineBlend  panel list 0..9, Adjustable = 7
+    #   bufferSave.blend         enum BlendMode,  Adjustable = 10
+    #   colorMap.blendMode       own list,        Adjustable = 9
     "setRenderMode.adjustAlpha": {"lineBlend": 7},
-    "setRenderMode.overrideBlend": {"lineBlend": 9},   # 9 = Minimum, deutlich
+    "setRenderMode.overrideBlend": {"lineBlend": 9},   # 9 = Minimum, clear
     "bufferSave.adjustAlpha": {"blend": 10},
     "colorMap.adjustBlend": {"blendMode": 9},
-    # Farbverlauf-Stuetzstellen: Position und Farbe sind ein PAAR. Eine Liste
-    # ohne die andere laesst der Knoten fallen.
+    # Color gradient stops: position and color are a PAIR. The node drops
+    # one list without the other.
     "colorMap.stopPos": {"stopColor": [0xFF0000, 0x0000FF]},
     "colorMap.stopColor": {"stopPos": [0, 255]},
-    # Host-Gruppe: dito Adjustable.
+    # Host group: Adjustable likewise.
     "hostgroup.outAdjustAlpha": {"blendOut": 10},
-    # SuperScope: die Farbtafel wird nur in der Tabellen-Betriebsart gelesen —
-    # bei `colorBlend = 0` (Vorgabe) gewinnt der Farbverlauf.
+    # SuperScope: the color table is only read in the table mode —
+    # with `colorBlend = 0` (default) the color gradient wins.
     "superScope.colors": {"pointCode": "x=cos(i*6.28)*0.7; y=sin(i*6.28)*0.7",
                           "colorBlend": 1},
     "superScope.colorCycleFrames": {"pointCode": "x=cos(i*6.28)*0.7; y=sin(i*6.28)*0.7",
                                     "colorBlend": 1,
                                     "colors": [0xFF0000, 0x00FF00]},
-    # SuperScope 3D zeichnet ohne Punkt-Code nichts.
+    # SuperScope 3D draws nothing without point code.
     **{f"superScope3d.{f}": {"pointCode": "x=cos(i*6.28)*0.6; y=sin(i*6.28)*0.6; "
                                           "z=0; red=1; green=1; blue=1"}
        for f in ("pointCount", "audioChannel", "spectrumSource")},
-    # Texer II: jedes andere Feld braucht ein Bild und Punkte, sonst zeichnet
-    # der Knoten nichts.
+    # Texer II: every other field needs an image and points, otherwise
+    # the node draws nothing.
     **{f"texerII.{f}": {"imageData": TEST_IMAGE_B64,
                         "pointCode": "x=(i*2)-1; y=sin(i*6.28)*0.5; "
                                      "sizex=2; sizey=2; red=1; green=0.5; blue=0.2"}
        for f in ("colorFiltering", "resizing", "wrapAround")},
     "texerII.imageData": {"pointCode": "x=(i*2)-1; y=sin(i*6.28)*0.5"},
     "texerII.pointCode": {"imageData": TEST_IMAGE_B64},
-    # Texer II zeichnet je Punkt ein Sprite — ohne Punkt-Code keine Punkte.
-    # Der Punkt-Code steht seit S56 nicht mehr als Vorgabe im Struct (§1d),
-    # also bringt die Sonde ihn selbst mit.
+    # Texer II draws one sprite per point — without point code no points.
+    # Since S56 the point code is no longer a default in the struct (§1d),
+    # so the probe brings it along itself.
     #
-    # Und er braucht ein `n`: anders als SuperScope hat Texer II KEIN
-    # `pointCount`-Feld — die Zahl der Sprites kommt allein aus dem Init-Slot.
-    # Ohne ihn laeuft der Punkt-Code null mal. Gemessen (S56): der Knoten mit
-    # Bild und Punkt-Code, aber ohne `n`, ist Pixel fuer Pixel dasselbe Bild wie
-    # GAR KEIN Knoten (MAE 0,0000) — deshalb waren alle fuenf Felder stumm.
+    # And it needs an `n`: unlike SuperScope, Texer II has NO
+    # `pointCount` field — the number of sprites comes solely from the init slot.
+    # Without it the point code runs zero times. Measured (S56): the node with
+    # image and point code but without `n` is pixel for pixel the same image as
+    # NO node at all (MAE 0.0000) — that is why all five fields were mute.
     **{f"texerII.{f}": {"imageData": TEST_IMAGE_B64,
                         "initCode": "n=48",
                         "pointCode": "x=(i*2)-1; y=sin(i*6.28)*0.5; "
@@ -576,8 +576,8 @@ BASE_CONFIG: dict[str, dict] = {
                                      "red=1; green=0.5; blue=0.2"}
        for f in ("blend", "colorFiltering", "resizing", "wrapAround",
                  "frameCode", "beatCode")},
-    # Der Init-Slot selbst wird geprueft — sein `n` darf dann nicht schon im
-    # Grund stehen; der Frame-Slot bringt die Punkte mit.
+    # The init slot itself is checked — its `n` must then not already be in the
+    # base; the frame slot brings the points along.
     "texerII.initCode": {"imageData": TEST_IMAGE_B64,
                          "frameCode": "n=48",
                          "pointCode": "x=(i*2)-1; y=sin(i*6.28)*0.5; "
@@ -586,48 +586,48 @@ BASE_CONFIG: dict[str, dict] = {
                           "pointCode": "x=(i*2)-1; y=sin(i*6.28)*0.5; "
                                        "sizex=2; sizey=2"},
     "texerII.pointCode": {"imageData": TEST_IMAGE_B64, "initCode": "n=48"},
-    # Blitter Feedback: `scale2` ist der BEAT-Zielwert, `onBeat` der Sprung
-    # dorthin — ein Sprung auf denselben Wert ist keiner.
+    # Blitter Feedback: `scale2` is the BEAT target value, `onBeat` the jump
+    # there — a jump to the same value is no jump.
     "blitterFeedback.scale2": {"onBeat": True},
     "blitterFeedback.onBeat": {"scale2": 120},
-    # Interleave springt nur auf Beat auf x2/y2.
+    # Interleave jumps to x2/y2 only on a beat.
     "interleave.x2": {"onBeat": True},
     "interleave.y2": {"onBeat": True},
     "interleave.beatDuration": {"onBeat": True},
-    # Timescope: der Kanal wirkt erst, wenn er angewandt wird (S54).
+    # Timescope: the channel only has an effect once it is applied (S54).
     "timescope.channel": {"useChannel": True},
-    # Nebel ist aus, solange `fogStart >= fogEnd` (so der Header) — ohne ein
-    # Ende dahinter kann weder Anfang noch Farbe etwas zeigen.
+    # Fog is off as long as `fogStart >= fogEnd` (so says the header) — without an
+    # end behind it neither start nor color can show anything.
     "camera3d.fogStart": {"fogEnd": 8.0},
     "camera3d.fogColor": {"fogStart": 2.0, "fogEnd": 5.0},
-    # --- aus dem ersten Vollauf (S54) ---
-    # Julia-Saat und Formbeiwerte zaehlen nur in den Typen, die sie lesen; bei
-    # der Vorgabe (Mandelbrot bzw. Mandelbulb) liest der Shader sie nicht.
+    # --- from the first full run (S54) ---
+    # Julia seed and shape coefficients only count in the types that read them; with
+    # the default (Mandelbrot or Mandelbulb) the shader does not read them.
     #
-    # Der Schluessel heisst `ftype`, NICHT `type` — `type` ist im Knoten-JSON
-    # der KNOTENTYP. Bis S56 stand hier `{"type": 1}`, und das machte aus dem
-    # Fractal-Knoten den unbekannten Typ "1": der Deserialisierer baut daraus
-    # bewusst einen Passthrough, beide Bilder des Paares blieben leer, und acht
-    # Sonden meldeten STUMM. Genau die Falle, vor der der Kommentar bei
-    # NACHFOLGER warnt — jetzt bewacht (s. pruefe_tabellen unten).
+    # The key is called `ftype`, NOT `type` — in the node JSON `type` is
+    # the NODE TYPE. Until S56 `{"type": 1}` stood here, and that turned the
+    # Fractal node into the unknown type "1": the deserializer deliberately builds
+    # a passthrough from it, both images of the pair stayed empty, and eight
+    # probes reported STUMM. Exactly the pitfall the comment at
+    # SUCCESSORS warns of — now guarded (see pruefe_tabellen below).
     "fractal2D.juliaX": {"ftype": 1},     # 1 = Julia
     "fractal2D.juliaY": {"ftype": 1},
-    "fractal2D.power": {"ftype": 4},      # 4 = Multibrot (Exponent)
+    "fractal2D.power": {"ftype": 4},      # 4 = Multibrot (exponent)
     "fractalZoomer.juliaX": {"ftype": 1},
     "fractalZoomer.juliaY": {"ftype": 1},
-    "fractal3D.juliaX": {"ftype": 3},     # 3 = Quaternion-Julia, nicht 1
+    "fractal3D.juliaX": {"ftype": 3},     # 3 = quaternion Julia, not 1
     "fractal3D.juliaY": {"ftype": 3},
     "fractal3D.juliaZ": {"ftype": 3},
     "fractal3D.juliaW": {"ftype": 3},
     "fractal3D.scale": {"ftype": 1},      # 1 = Mandelbox
     "fractal3D.fold": {"ftype": 1},
-    # Vignetten-Staerke ohne eingeschaltete Vignette.
+    # Vignette strength without the vignette switched on.
     "bloom.vignetteStrength": {"vignette": True},
-    # SuperScope zeichnet ohne Punkt-Code nichts — Farbe, Punktgroesse und
-    # Zeichenart koennen dann nichts zeigen.
-    # `colorBlend = 0` (Vorgabe) faerbt ueber den VERLAUF — die Farbtafel
-    # wird dann gar nicht gelesen, und Tafel wie Umlauf sind zu Recht
-    # stumm. Erst Betriebsart 1 (Tabelle) macht sie messbar (S56).
+    # SuperScope draws nothing without point code — color, point size and
+    # drawing kind cannot show anything then.
+    # `colorBlend = 0` (default) colors via the GRADIENT — the color table
+    # is then not read at all, and table and cycling are rightly
+    # mute. Only mode 1 (table) makes them measurable (S56).
     "superScope.colors": {"pointCode": "x=cos(i*6.28)*0.7; y=sin(i*6.28)*0.7", "colorBlend": 1},
     "superScope.dotSize": {"pointCode": "x=cos(i*6.28)*0.7; y=sin(i*6.28)*0.7",
                            "renderMode": 0},
@@ -636,104 +636,104 @@ BASE_CONFIG: dict[str, dict] = {
                                     "colorBlend": 1,
                                     "colors": [0xFF0000, 0x00FF00]},
     "superScope.colorBlend": {"pointCode": "x=cos(i*6.28)*0.7; y=sin(i*6.28)*0.7"},
-    # Bild-Knoten: JEDES andere Feld braucht das Bild, sonst zeichnet der
-    # Knoten nichts und der Regler kann nichts zeigen.
+    # Image nodes: EVERY other field needs the image, otherwise the
+    # node draws nothing and the control cannot show anything.
     **{f"{t}.{f}": {"imageData": TEST_IMAGE_B64}
        for t in ("picture", "pictureII", "texer")
        for f in ("blend", "keepAspect", "x", "y", "ratio", "adjustBlend",
                  "onBeatSizeChange", "onBeatSize", "colors", "particles",
                  "initCode", "frameCode", "beatCode", "pointCode", "sizex",
                  "sizey", "resizing", "wrapAround", "maskEnabled", "numParticles")},
-    # Colorfade: die Beat-Fader zaehlen nur waehrend des Beat-Fensters — UND nur
-    # mit `slowFade`. Ohne dieses Bit ist der Beat-Zweig im Original gar nicht
-    # erreichbar (`if (!(enabled&4)) … else if (isBeat) …`, r_colorfade.cpp:149),
-    # die Fader stehen dann sofort auf ihrem Normalwert. Seit der Portierung
-    # (S57) gilt das auch bei uns, und damit brauchen alle vier beat-bezogenen
-    # Felder das Bit in ihrer Grundkonfiguration.
+    # Colorfade: the beat faders only count during the beat window — AND only
+    # with `slowFade`. Without this bit the beat branch in the original cannot be
+    # reached at all (`if (!(enabled&4)) … else if (isBeat) …`, r_colorfade.cpp:149),
+    # the faders are then immediately at their normal value. Since the port
+    # (S57) this applies to us as well, and so all four beat-related
+    # fields need the bit in their base configuration.
     **{f"colorfade.{f}": {"slowFade": True}
        for f in ("beatFaderR", "beatFaderG", "beatFaderB")},
     "colorfade.onBeatRandom": {"slowFade": True},
-    # Das Beat-FENSTER (LumiViz-Erweiterung) braucht zwei Dinge: `slowFade`,
-    # sonst gibt es keinen Beat-Zustand zum Halten — und Beat-Fader, die vom
-    # Nachziehziel ABWEICHEN. Mit den Vorgaben tun sie das nicht: das Nachziehen
-    # vertauscht Gruen und Blau (`faderpos[1]` folgt `faders[2]`), und damit ist
-    # sein Ziel (8, -8, 8) zufaellig genau die Beat-Fader-Belegung. Der Zustand
-    # steht nach einem Beat also schon am Ziel, und die Fensterlaenge aendert
-    # kein Pixel (S57).
-    # `beatFaderG`, nicht `beatFaderR`: Colorfade sortiert die drei Fader je Pixel
-    # nach der Kanalfolge, und der ZWEITE landet auf dem groessten Kanal
-    # (r_colorfade.cpp:176-186, Merkregel S55). Auf unseren Testbalken ist der
-    # kleinste Kanal 0 — ein negativer Fader wird dort weggeklemmt, und der
-    # Unterschied zwischen gehaltenem und nachgezogenem Wert war unsichtbar.
+    # The beat WINDOW (LumiViz extension) needs two things: `slowFade`,
+    # otherwise there is no beat state to hold — and beat faders that DIFFER from
+    # the target they are pulled toward. With the defaults they do not: the pulling
+    # swaps green and blue (`faderpos[1]` follows `faders[2]`), and so
+    # its target (8, -8, 8) happens to be exactly the beat fader assignment. After a beat
+    # the state is thus already at the target, and the window length changes
+    # no pixel (S57).
+    # `beatFaderG`, not `beatFaderR`: Colorfade sorts the three faders per pixel
+    # by the channel order, and the SECOND lands on the largest channel
+    # (r_colorfade.cpp:176-186, rule S55). On our test bars the
+    # smallest channel is 0 — a negative fader is clamped away there, and the
+    # difference between the held and the pulled value was invisible.
     "colorfade.onBeatFrames": {"slowFade": True, "beatFaderG": -32},
-    # Ein BEAT-Zielwert, der dem Normalwert gleicht, ist kein Ziel — und ein
-    # Uebergang dorthin nicht sichtbar. Dieselbe Bauart bei vier Knoten (S56).
+    # A BEAT target value equal to the normal value is no target — and a
+    # transition there is not visible. The same design in four nodes (S56).
     "interleave.onBeat": {"x2": 8, "y2": 8},
     "interleave.beatDuration": {"onBeat": True, "x2": 8, "y2": 8},
     "mosaic.durationFrames": {"onBeat": True, "quality2": 4},
     "interferences.alpha2": {"onBeat": True, "distance2": 40},
     "interferences.distance2": {"onBeat": True, "alpha2": 250},
-    # Mirror: eine RAMPE braucht ein wechselndes Ziel, und die Zufallswahl
-    # braucht mehrere Achsen zur Auswahl (`mode` ist ein Bitfeld).
+    # Mirror: a RAMP needs a changing target, and the random choice
+    # needs several axes to choose from (`mode` is a bit field).
     "mirror.smooth": {"onBeatRandom": True, "mode": 15},
     "mirror.onBeatRandom": {"mode": 15},
-    # Custom BPM: die drei Betriebsarten schliessen einander aus, und jede
-    # liest NUR ihren eigenen Wert (r_bpm.cpp, Befund S52).
+    # Custom BPM: the three modes are mutually exclusive, and each
+    # reads ONLY its own value (r_bpm.cpp, finding S52).
     "customBpm.arbitraryMs": {"arbitrary": True},
     "customBpm.skipCount": {"skip": True},
     **{f"customBpm.{f}": {"skip": True}
        for f in ("initCode", "frameCode", "beatCode")},
-    # Kanal- und Quellenfelder wirken nur, wenn das Skript den Audiowert
-    # ueberhaupt LIEST — mein erster Punkt-Code fuer SuperScope 3D benutzte `v`
-    # gar nicht, damit war die Quelle gleichgueltig (S56).
+    # Channel and source fields only have an effect if the script READS the audio value
+    # at all — my first point code for SuperScope 3D did not use `v`
+    # at all, so the source did not matter (S56).
     **{f"superScope3d.{f}": {"pointCode": "x=cos(i*6.28)*0.6; y=v*0.9; "
                                           "z=v*0.5; red=1; green=1; blue=1"}
        for f in ("audioChannel", "spectrumSource")},
-    # Osc Ring liest bei `source = 0` die WELLENFORM; unser Testsignal ist dort
-    # in beiden Kanaelen gleich. Ueber das Spektrum ist der Kanal messbar
-    # (`--stereo-spektrum`, s. Runner).
+    # With `source = 0` Osc Ring reads the WAVEFORM; our test signal is
+    # the same in both channels there. Via the spectrum the channel is measurable
+    # (`--stereo-spektrum`, see runner).
     "oscRing.channel": {"source": 1},
-    # Strange Attractor: die feste Farbe wird nur gelesen, wenn NICHT ueber den
-    # Verlauf eingefaerbt wird (`useGradient`, Vorgabe an).
-    # Und Betriebsart 0 ist "ersetzen" — der Shader liest dort AUSSCHLIESSLICH
-    # `b` (`if (uMode == 0) r = b;`). Puffer A kann damit per Entwurf nichts
-    # bewirken; erst eine Betriebsart, die beide Quellen verrechnet, macht ihn
-    # messbar (3 = 50/50).
+    # Strange Attractor: the fixed color is only read when coloring is NOT done via the
+    # gradient (`useGradient`, default on).
+    # And mode 0 is "replace" — there the shader reads ONLY
+    # `b` (`if (uMode == 0) r = b;`). Buffer A thus cannot have any effect
+    # by design; only a mode that combines both sources makes it
+    # measurable (3 = 50/50).
     "bufferBlend.bufferA": {"mode": 3},
     "strangeAttractor.color": {"useGradient": False},
-    # Und `d` ist der vierte Formelbeiwert — Lorenz (Vorgabe, `ftype` 0) nutzt
-    # ihn gar nicht, erst Clifford/De Jong/Aizawa lesen ihn.
+    # And `d` is the fourth formula coefficient — Lorenz (default, `ftype` 0) does not
+    # use it at all, only Clifford/De Jong/Aizawa read it.
     "strangeAttractor.d": {"ftype": 1},
-    # Dynamic Movement: der Unterschied zwischen polar und kartesisch zeigt sich
-    # nur an einem Ausdruck, der in BEIDEN Systemen etwas anderes bedeutet.
-    # Ohne `rectCoords` liest der Knoten `d`/`r`, ein `x=x+0.3` bewegt dort
-    # nichts (dieselbe Falle wie bei `movement.rectCoords`, S54).
+    # Dynamic Movement: the difference between polar and Cartesian only shows
+    # with an expression that means something different in BOTH systems.
+    # Without `rectCoords` the node reads `d`/`r`, an `x=x+0.3` moves
+    # nothing there (the same pitfall as with `movement.rectCoords`, S54).
     "dynamicMovement.rectCoords": {"pointCode": "x=x+0.3; y=y*0.7"},
-    # Texer II: der Randumlauf zeigt sich nur an Sprites, die ueber den Rand
-    # hinausragen.
+    # Texer II: the edge wrap only shows with sprites that extend beyond the
+    # border.
     "texerII.wrapAround": {"imageData": TEST_IMAGE_B64,
                            "initCode": "n=24",
                            "pointCode": "x=(i*4)-2; y=sin(i*6.28)*1.4; "
                                         "sizex=3; sizey=3"},
-    # Blur: der Rundungs-Bias verschiebt je Pixel um hoechstens eine Stufe —
-    # bei der schwaechsten Stufe (Vorgabe) verschwindet das. Mit `strength = 3`
-    # summiert sich die Rundung ueber mehr Taps.
+    # Blur: the rounding bias shifts by at most one step per pixel —
+    # at the weakest level (default) that vanishes. With `strength = 3`
+    # the rounding adds up over more taps.
     "blur.roundUp": {"strength": 3},
 }
 
 
-# NICHT PRUEFBAR mit dem synthetischen Audio des Standalone — mit Grund.
-# Der Runner faellt hier KEIN Urteil: ein "STUMM" waere eine Falschmeldung
-# ueber die App, obwohl die Grenze am Messaufbau liegt.
+# NOT CHECKABLE with the synthetic audio of the standalone — with the reason.
+# The runner gives NO verdict here: a "STUMM" would be a false report
+# about the app, although the limit lies in the measurement setup.
 NOT_CHECKABLE: dict[str, str] = {
     **{f"passthrough.{f}":
        "Passthrough reicht das Bild unveraendert weiter — er SOLL nichts "
        "bewirken. Seine Felder sind Import-Notizen (welcher AVS-Effekt hier "
        "stand), keine Regler."
        for f in ("note", "sourceId")},
-    # Dieselbe Sorte: Text, den niemand zeichnet. Sie standen bis S55 in der
-    # Restliste „kein Gegenwert" und sahen dort wie Arbeit aus — sie sind aber
-    # fertig, nur eben unprueefbar, weil sie per Entwurf nichts bewirken.
+    # The same sort: text that nobody draws. Until S55 they were in the
+    # remainder list "no counter value" and looked like work there — but they are
+    # done, just not checkable, because by design they have no effect.
     "comment.text": "Reines Notizfeld am Kommentar-Knoten — es wird nirgends "
                     "gezeichnet und SOLL nichts bewirken.",
     "importNotes.text": "Reines Notizfeld (was der Import nicht abbilden "
@@ -795,72 +795,72 @@ NOT_CHECKABLE: dict[str, str] = {
         "Suchbasis fuer Texturen. Unsere Test-Presets laden keine, also kann "
         "der Pfad nichts bewirken; mit Texturen waere es ein Datei-Test, kein "
         "Feld-Test.",
-    # (`timescope.channel`/`useChannel` standen bis S55 hier: der Standalone
-    # fuellte beide Spektrumkanaele gleich, links/rechts/Mitte waren also
-    # zwangslaeufig identisch. Seit `--stereo-spektrum` sind sie messbar —
-    # s. ARGS_JE_FELD im Runner. Echtes Material aus TestAudio braucht es
-    # nicht, im Gegenteil: synthetisch bleibt deterministisch.)
+    # (`timescope.channel`/`useChannel` stood here until S55: the standalone
+    # filled both spectrum channels equally, so left/right/center were
+    # inevitably identical. Since `--stereo-spektrum` they are measurable —
+    # see ARGS_PER_FIELD in the runner. Real material from TestAudio is not
+    # needed, on the contrary: synthetic stays deterministic.)
 }
 
 
-# NACHFOLGER: Knoten, die NACH dem Pruefling in die Kette gehoeren.
+# SUCCESSORS: nodes that belong AFTER the device under test in the chain.
 #
-# Ein Zustandsknoten zeichnet selbst nichts — er stellt etwas für die
-# FOLGENDEN Knoten ein. Ohne Nachfolger ist im Bild nichts zu sehen, egal wie
-# man ihn verstellt; im ersten Vollauf war deshalb bei 16 Typen jedes Feld
-# stumm (S54). Der Nachfolger steht in BEIDEN Presets des Paares, er gehoert
-# zum Aufbau und nicht zum Unterschied.
+# A state node draws nothing itself — it sets something for the
+# FOLLOWING nodes. Without a successor nothing is visible in the image, however
+# it is adjusted; in the first full run every field of 16 types was therefore
+# mute (S54). The successor is in BOTH presets of the pair, it belongs
+# to the setup and not to the difference.
 _SCOPE = {"pointCode": "x=cos(i*6.28)*0.7; y=sin(i*6.28)*0.7; red=1; green=1; blue=1",
           "pointCount": 128, "colors": [0xFFFFFF]}
 SUCCESSORS: dict[str, list[dict]] = {
-    # Set Render Mode setzt Linienbreite/Blend fuer die folgenden Zeichner.
+    # Set Render Mode sets line width/blend for the drawers that follow.
     "setRenderMode": [L.node("superScope", "Zeuge", **_SCOPE)],
-    # Global Variables setzt reg-Register; sichtbar erst, wenn sie jemand liest.
+    # Global Variables sets reg registers; only visible when someone reads them.
     "jherikoGlobal": [L.node("superScope", "Zeuge",
                              pointCode="x=cos(i*6.28)*(0.3+reg00*0.5); "
                                        "y=sin(i*6.28)*(0.3+reg00*0.5); red=1;green=1;blue=1",
                              pointCount=128, colors=[0xFFFFFF])],
-    # Die 3D-Kamera wirkt auf 3D-Module, nicht auf das Bild — sie zeichnet
-    # selbst nichts, das ist ihre Aufgabe. Sichtbar wird sie nur an einem
-    # 3D-Modul dahinter. (Der Schluessel heisst `superScope3d` mit kleinem d;
-    # mit `superScope3D` wurde daraus still ein Passthrough — s. pruefe_typen.)
+    # The 3D camera acts on 3D modules, not on the image — it draws
+    # nothing itself, that is its job. It only becomes visible with a
+    # 3D module after it. (The key is called `superScope3d` with a small d;
+    # with `superScope3D` it silently became a passthrough — see pruefe_typen.)
     "camera3d": [L.node("superScope3d", "Zeuge",
                         pointCode="x=cos(i*6.28)*0.6; y=sin(i*6.28)*0.6; z=i*2-1; "
                                   "red=1; green=1; blue=1",
                         pointCount=128)],
-    # Buffer Save speichert nur; sichtbar wird es beim Zurueckholen.
+    # Buffer Save only saves; it becomes visible on restoring.
     "bufferSave": [L.node("clear", "Leeren", color=0x000000, onlyFirst=False),
                    L.node("bufferSave", "Zurueck", dir=1)],
-    # Custom BPM faelscht den Beat — ein beat-reaktiver Nachfolger zeigt es.
+    # Custom BPM fakes the beat — a beat-reactive successor shows it.
     "customBpm": [L.node("onBeatClear", "Zeuge", everyNBeats=1)],
-    # Multi Delay braucht ZWEI Knoten: einer schreibt in den geteilten
-    # Puffer (mode 1), einer liest ihn zurueck (mode 2). Der Pruefling ist
-    # der schreibende, dieser hier der lesende — sonst bleibt der Puffer
-    # unbenutzt und jedes Feld ist stumm (S54).
+    # Multi Delay needs TWO nodes: one writes to the shared
+    # buffer (mode 1), one reads it back (mode 2). The device under test is
+    # the writing one, this one here the reading one — otherwise the buffer stays
+    # unused and every field is mute (S54).
     "multiDelay": [L.node("multiDelay", "Zurueck", mode=2, buffer=0)],
 }
 
-# VORLAUF: Knoten, die VOR dem Pruefling stehen.
+# PRE_ROLL: nodes that stand BEFORE the device under test.
 #
-# Ein Verzoegerungsspeicher zeigt ein Bild von vor N Frames. Auf unserem
-# STATISCHEN Untergrund ist das dasselbe Bild — die Sonde sah nichts, obwohl
-# der Effekt arbeitete (S54, `videoDelay`/`multiDelay` je 5-7 Felder stumm).
-# Dieser Zeiger dreht sich, also unterscheidet sich jeder Frame vom vorigen.
+# A delay buffer shows an image from N frames ago. On our
+# STATIC background that is the same image — the probe saw nothing although
+# the effect was working (S54, `videoDelay`/`multiDelay` 5-7 fields mute each).
+# This pointer rotates, so every frame differs from the previous one.
 MOVED = L.node("superScope", "Bewegt",
                 pointCode="x=cos(time*3)*i*0.8; y=sin(time*3)*i*0.8; "
                           "red=1; green=1; blue=0.2",
                 pointCount=64, renderMode=1, lineWidth=6, colors=[0xFFFFFF],
                 colorCycleFrames=0)
-# Geprueft S54 ueber ALLE Puffer- und Rueckkopplungsknoten: gebraucht wird der
-# Vorlauf nur von den beiden echten Verzoegerungsspeichern. Blitter Feedback
-# (1/8 stumm), Buffer Save (2/7) und Buffer Blend (2/6) verrechnen im SELBEN
-# Frame und zeigen ihren Unterschied auch auf statischem Untergrund.
-# Ein gefuellter Puffer: die Slot- und Puffer-Regler von Effect List und Buffer
-# Blend waehlen zwischen Speicherplaetzen. Sind alle leer, mischen sie samt und
-# sonders gegen Schwarz, und die Wahl ist gleichgueltig (S56).
-# Der Puffer muss etwas ANDERES enthalten als das aktuelle Bild — sonst waehlt
-# ein Slot-Regler zwischen zwei gleichen Bildern (S56). Also: invertieren,
-# speichern, zurueck-invertieren.
+# Checked in S54 across ALL buffer and feedback nodes: the pre-roll is only
+# needed by the two real delay buffers. Blitter Feedback
+# (1/8 mute), Buffer Save (2/7) and Buffer Blend (2/6) combine in the SAME
+# frame and show their difference on a static background too.
+# A filled buffer: the slot and buffer controls of Effect List and Buffer
+# Blend choose between storage slots. If all are empty, every one of them mixes
+# against black, and the choice does not matter (S56).
+# The buffer must contain something OTHER than the current image — otherwise
+# a slot control chooses between two identical images (S56). So: invert,
+# save, invert back.
 _FILL_BUFFER = [L.node("invert", "kurz invertiert"),
                    L.node("bufferSave", "Puffer 0 fuellen", slot=0, dir=0),
                    L.node("invert", "und zurueck")]
@@ -872,18 +872,18 @@ PRE_ROLL: dict[str, list[dict]] = {
     "bufferBlend": _FILL_BUFFER,
 }
 
-# KINDER: Container zeichnen selbst nichts. Ihre Blend- und Pufferparameter
-# regeln, WIE das Ergebnis der Kinder ins Bild kommt — ohne Kind gibt es kein
-# Ergebnis und jeder ihrer Regler ist wirkungslos (S54: `list` 12 von 14 stumm).
+# CHILDREN: containers draw nothing themselves. Their blend and buffer parameters
+# control HOW the result of the children gets into the image — without a child there is no
+# result and each of their controls has no effect (S54: `list` 12 of 14 mute).
 CHILDREN: dict[str, list[dict]] = {
-    # Das Kind der Effect List PULSIERT, es steht nicht still. Grund ist
-    # derselbe wie beim Vorlauf der Verzoegerungsspeicher: ein Kind, das jeden
-    # Frame dasselbe zeichnet, kann keine ZEITABHAENGIGE Eigenschaft der Liste
-    # zeigen. `onBeatFrames` ist die LAENGE des Beat-Fensters — bei Vorgabe 1
-    # blendet die Liste nach dem Beat einmal, bei 200 noch zweihundertmal. Mit
-    # einem stehenden Kind sind das dieselben Pixel, und die Sonde meldete
-    # STUMM, obwohl die Lauflaenge (186, s. Runner) laengst hinter dem Beat
-    # endete (S56/S57).
+    # The child of the Effect List PULSATES, it does not stand still. The reason is
+    # the same as for the pre-roll of the delay buffers: a child that draws the
+    # same thing every frame cannot show any TIME-DEPENDENT property of the
+    # list. `onBeatFrames` is the LENGTH of the beat window — with default 1
+    # the list blends once after the beat, with 200 another two hundred times. With
+    # a still child these are the same pixels, and the probe reported
+    # STUMM although the run length (186, see runner) had long been ending
+    # after the beat (S56/S57).
     "list": [L.node("superScope", "Kind",
                     pointCode="x=cos(i*6.28)*(0.25+0.25*sin(time*4)); "
                               "y=sin(i*6.28)*(0.25+0.25*sin(time*4)); "
@@ -895,17 +895,17 @@ CHILDREN: dict[str, list[dict]] = {
                          pointCount=128, colors=[0xFFFFFF])],
 }
 
-# VORLAUF JE FELD: dieselbe Sache wie VORLAUF, aber fuer EIN Feld statt einen
-# ganzen Typ. Es gibt Felder, die einen anderen Bildinhalt brauchen als ihre
-# Geschwister — dann darf nicht der ganze Typ umgebaut werden, sonst aendern
-# sich die Messwerte aller anderen Sonden mit.
+# PRE_ROLL PER FIELD: the same thing as PRE_ROLL, but for ONE field instead of a
+# whole type. There are fields that need a different image content than their
+# siblings — then the whole type must not be rebuilt, otherwise the
+# measured values of all other probes change along with it.
 #
-# `convolution.edgeMode` waehlt, was der Kern JENSEITS des Bildrandes liest
-# (festklemmen oder umlaufen). Der Untergrund ist am Rand ueberall 0x101010 —
-# Balken und Diagonale ruehren ihn nicht an. Bei einfarbigem Rand liefern beide
-# Arten dasselbe, und zwar exakt: die Sonde stand mit MAE 0,0000 als „stumm" da
-# (S55/S56). Zwei breite Diagonalen von Ecke zu Ecke machen den Rand ungleich,
-# dann trennt das Feld (S57: MAE 0,0014).
+# `convolution.edgeMode` chooses what the kernel reads BEYOND the image border
+# (clamp or wrap). The background is 0x101010 everywhere at the border —
+# bars and diagonal do not touch it. With a single-color border both
+# kinds deliver the same, and exactly so: the probe was listed as "mute" with MAE 0.0000
+# (S55/S56). Two wide diagonals from corner to corner make the border uneven,
+# and then the field discriminates (S57: MAE 0.0014).
 _FULL_TO_BORDER = [
     L.node("superScope", "Rand A", initCode="n=2",
            pointCode="x=i*2-1; y=i*2-1; red=1; green=0.2; blue=0",
@@ -921,25 +921,25 @@ PRE_ROLL_PER_FIELD: dict[str, list[dict]] = {
     "convolution.edgeMode": _FULL_TO_BORDER,
 }
 
-# UNTERGRUND JE FELD: wie UNTERGRUND_JE_TYP, aber fuer EIN Feld.
+# BACKGROUND PER FIELD: like BACKGROUND_PER_TYPE, but for ONE field.
 #
-# `bloom.post` entscheidet, WO der Glow entsteht: beim Present (Vorgabe, die
-# Kette bleibt unberuehrt) oder in der Kette selbst. Beide Wege erzeugen
-# denselben Glow aus derselben Quelle — der Unterschied lebt allein davon, dass
-# der naechste Frame ihn sieht. Auf einem Untergrund, der jeden Frame loescht,
-# gibt es kein „naechster Frame sieht ihn", und die Sonde meldete STUMM
-# (S55/S56). Mit `onlyFirst` klingt der Unterschied auf (S57: MAE 0,7997).
+# `bloom.post` decides WHERE the glow arises: at present (default, the
+# chain stays untouched) or in the chain itself. Both ways create
+# the same glow from the same source — the difference comes solely from
+# the next frame seeing it. On a background that clears every frame
+# there is no "next frame sees it", and the probe reported STUMM
+# (S55/S56). With `onlyFirst` the difference builds up (S57: MAE 0.7997).
 #
-# Nur fuer dieses eine Feld: mit Rueckkopplung saettigt der additive Glow ueber
-# 181 Frames (S48-Befund), und auf einem gesaettigten Bild koennten `intensity`
-# und `radius` ihrerseits nichts mehr zeigen.
+# Only for this one field: with feedback the additive glow saturates over
+# 181 frames (S48 finding), and on a saturated image `intensity`
+# and `radius` in turn could no longer show anything.
 BACKGROUND_PER_FIELD: dict[str, bool] = {
     "bloom.post": True,
 }
 
 
 def counter_value(field: dict, typkey: str, all_: dict[str, dict]):
-    """Der abweichende Wert eines Feldes — oder None, wenn nicht ableitbar."""
+    """The deviating value of a field — or None if it cannot be derived."""
     filled = f"{typkey}.{field['name']}"
     if filled in HANDCRAFTED:
         number_value = HANDCRAFTED[filled]
@@ -956,55 +956,55 @@ def counter_value(field: dict, typkey: str, all_: dict[str, dict]):
         if panel == "farbe":
             return 0xFF00FF
         if field.get("enumWerte"):
-            # Der entfernteste ZULAESSIGE Eintrag der Auswahl-Liste — plus dem
-            # Versatz, falls das Panel Index und Feldwert verschiebt.
+            # The most distant PERMISSIBLE entry of the selection list — plus the
+            # offset, if the panel shifts index and field value.
             offset = int(field.get("enumVersatz", 0))
             last = int(field["enumWerte"]) - 1 + offset
             first = offset
             return first if default_value > (first + last) / 2 else last
         lo, hi = field.get("lo"), field.get("hi")
-        # Ein Panel-Bereich kann viel weiter sein als der BRAUCHBARE: `camera3d.pz`
-        # darf -1000..1000, sinnvoll ist die Gegend um 3,7 — der Randwert schiebt
-        # die Kamera aus der Szene, beide Bilder werden leer, die Sonde meldet
-        # faelschlich "stumm".
+        # A panel range can be much wider than the USABLE one: `camera3d.pz`
+        # may be -1000..1000, sensible is the region around 3.7 — the extreme value pushes
+        # the camera out of the scene, both images become empty, the probe wrongly
+        # reports "mute".
         #
-        # Die Daempfung greift NUR bei einer Vorgabe ungleich null, und zwar aus
-        # Erfahrung: in der ersten Fassung galt sie auch bei Vorgabe 0, und dann
-        # ist jeder Bereich "weit" (max(|0|,1) = 1). `brightness.red` (Vorgabe 0,
-        # Bereich ±4096) bekam damit den Gegenwert 1 — ein Helligkeitsfaktor von
-        # 1/256, unsichtbar. Der Lauf verlor dadurch neun wirksame Felder (S54).
-        # Wo die Vorgabe 0 ist, gehoert ein brauchbarer Gegenwert nach HANDWERK.
+        # The damping applies ONLY to a nonzero default, and that is from
+        # experience: in the first version it also applied to default 0, and then
+        # every range is "wide" (max(|0|,1) = 1). `brightness.red` (default 0,
+        # range ±4096) thus got the counter value 1 — a brightness factor of
+        # 1/256, invisible. The run lost nine effective fields that way (S54).
+        # Where the default is 0, a usable counter value belongs in HANDCRAFTED.
         far_end = (lo is not None and hi is not None and default_value != 0
                 and (hi - lo) > 100 * abs(default_value))
         if lo is not None and hi is not None and not far_end:
             number_value = hi if abs(hi - default_value) >= abs(default_value - lo) else lo
         else:
             number_value = 1 if default_value == 0 else default_value * 3
-        # Ganzzahl bleibt Ganzzahl — ein QSpinBox-Feld mit 2.5 ist kein Test.
+        # An integer stays an integer — a QSpinBox field with 2.5 is no test.
         if field.get("helfer") == "addInt" or isinstance(default_value, int):
             number_value = int(number_value)
         return number_value if number_value != default_value else None
 
     if art == "liste":
-        # Eine Tafel mit FESTER Laenge wird an allen Stellen gelesen. Zwei
-        # Farben fuellten nur die ersten zwei — und Dot Plane las trotzdem alle
-        # fuenf (`params.colors[t]`, t bis 4). Schlimmer: die zweite Farbe traf
-        # die Vorgabe (`0x00FFFF` steht dort an Stelle 1), also aenderte sich
-        # genau EINE Stuetzstelle von fuenf, und die lag im Segment, das das
-        # Testsignal nicht trifft. Die Sonde meldete STUMM fuer ein Feld, das
-        # sehr wohl ankommt (S57: mit fuenf Farben MAE 0,0160).
+        # A table of FIXED length is read at all positions. Two
+        # colors filled only the first two — and Dot Plane read all five
+        # nevertheless (`params.colors[t]`, t up to 4). Worse: the second color hit
+        # the default (`0x00FFFF` is at position 1 there), so exactly
+        # ONE of five color stops changed, and it lay in the segment that the
+        # test signal does not hit. The probe reported STUMM for a field that
+        # does indeed get through (S57: with five colors MAE 0.0160).
         #
-        # Deshalb: so viele Stellen wie die Tafel hat, und an jeder Stelle ein
-        # anderer Wert als die Vorgabe dort. Die Palette ist bewusst
-        # hochgesaettigt — sie muss sich gegen JEDE uebliche Vorgabe abheben.
+        # Therefore: as many positions as the table has, and at each position a
+        # value different from the default there. The palette is deliberately
+        # highly saturated — it must stand out against ANY usual default.
         #
-        # WEISS und Graustufen gehoeren NICHT hinein, auch nicht als
-        # Ausweichfarbe: `0xFFFFFF` ist der Ersatzwert, den mehrere Renderer
-        # fuer eine LEERE Tafel einsetzen (`cycleScopeColor`, `paletteRgb`).
-        # Eine Tafel, die irgendwo Weiss enthaelt, kann dort also genau das
-        # Bild der Vorgabe treffen — in der ersten Fassung dieser Regel fiel
-        # `superScope.colors` (Vorgabe: leer) deshalb von WIRKT auf STUMM, und
-        # drei weitere Tafeln wurden schwaecher.
+        # WHITE and grayscale do NOT belong in it, not even as a
+        # fallback color: `0xFFFFFF` is the substitute value that several renderers
+        # use for an EMPTY table (`cycleScopeColor`, `paletteRgb`).
+        # So a table that contains white anywhere can hit exactly the
+        # image of the default there — in the first version of this rule
+        # `superScope.colors` (default: empty) therefore fell from WIRKT to STUMM, and
+        # three more tables became weaker.
         PALETTE = [0xFF00FF, 0x00FF00, 0x0000FF, 0xFFFF00,
                    0xFF0000, 0x00FFFF, 0xFF8000, 0x8000FF]
         length = int(field.get("laenge") or 0)
@@ -1012,7 +1012,7 @@ def counter_value(field: dict, typkey: str, all_: dict[str, dict]):
         parameter_table: list[int] = []
         for i in range(positions):
             old = default_value[i] if isinstance(default_value, list) and i < len(default_value) else None
-            # Die erste Palettenfarbe, die an DIESER Stelle etwas aendert.
+            # The first palette color that changes something at THIS position.
             parameter_table.append(next(c for c in PALETTE[i:] + PALETTE if c != old))
         return parameter_table
 
@@ -1020,14 +1020,14 @@ def counter_value(field: dict, typkey: str, all_: dict[str, dict]):
         vars_ = field.get("skriptvars") or []
         if not vars_:
             return None
-        # ALLE Variablen des Knotens setzen, nicht nur die erste: waere die
-        # erste eine der 43 wirkungslosen (S54), meldete der Runner "stumm"
-        # fuer das ganze Skriptfeld, obwohl eine andere Variable sehr wohl
-        # ankommt. So heisst stumm: KEINE wirkt.
+        # Set ALL variables of the node, not just the first: if the
+        # first were one of the 43 without effect (S54), the runner would report "mute"
+        # for the whole script field, although another variable does indeed
+        # get through. This way mute means: NONE has an effect.
         parts = []
         for target_path in vars_:
-            # Der Bereich der Variablen ist der des gleichnamigen Feldes —
-            # die Schreibweisen unterscheiden sich (`fadelen` vs `fadeLen`).
+            # The range of the variable is that of the field of the same name —
+            # the spellings differ (`fadelen` vs `fadeLen`).
             target_field = all_.get(target_path) or next(
                 (v for k, v in all_.items() if k.lower() == target_path.lower()), None)
             number_value = counter_value(target_field, typkey, all_) if target_field else 1
@@ -1052,11 +1052,11 @@ def main() -> int:
         return 2
     docs = json.loads(DOCS.read_text(encoding="utf-8"))
 
-    # Ein vertippter Typschluessel faellt sonst NIE auf: der Deserialisierer
-    # macht aus unbekannten Typen bewusst einen Passthrough (damit ein neueres
-    # Preset auf einem aelteren Build laedt). Ein solcher „Zeuge" zeichnet
-    # nichts — und die Sonde meldet den Pruefling als stumm, statt den Tippfehler
-    # zu zeigen (`superScope3D` statt `superScope3d`, S54).
+    # Otherwise a mistyped type key is NEVER noticed: the deserializer
+    # deliberately turns unknown types into a passthrough (so that a newer
+    # preset loads on an older build). Such a "witness" draws
+    # nothing — and the probe reports the device under test as mute instead of showing the
+    # typo (`superScope3D` instead of `superScope3d`, S54).
     known = {t["typkey"] for t in docs["typen"]}
     wrong_button = sorted({n["type"] for chain_items in SUCCESSORS.values() for n in chain_items}
                     - known)
@@ -1064,27 +1064,27 @@ def main() -> int:
         print("ERROR: unknown type keys in SUCCESSORS: " + ", ".join(wrong_button))
         return 2
 
-    # DIESELBE Falle eine Ebene tiefer: ein Feldname, den es nicht gibt, landet
-    # als zusaetzlicher JSON-Schluessel im Knoten und wird beim Laden schlicht
-    # ignoriert — die Sonde misst dann zwei gleiche Bilder und meldet STUMM.
-    # Bis S56 stand in GRUNDKONFIG `{"type": 1}` fuer die Julia-Saat; `type` ist
-    # im Knoten-JSON aber der KNOTENTYP (der Fraktal-Typ heisst `ftype`). Der
-    # Eintrag machte aus dem Knoten den unbekannten Typ "1" -> Passthrough ->
-    # acht Sonden stumm, zwei Vollaufe lang.
-    # Getrennt nach SCHADENSWIRKUNG, nicht nach Herkunft:
+    # THE SAME pitfall one level deeper: a field name that does not exist ends up
+    # as an additional JSON key in the node and is simply ignored on
+    # loading — the probe then measures two identical images and reports STUMM.
+    # Until S56 BASE_CONFIG had `{"type": 1}` for the Julia seed; but in the node
+    # JSON `type` is the NODE TYPE (the fractal type is called `ftype`). The
+    # entry turned the node into the unknown type "1" -> passthrough ->
+    # eight probes mute, for two full runs.
+    # Separated by the DAMAGE done, not by origin:
     #
-    #   Zusatzfeld  (der innere Schluessel einer GRUNDKONFIG) landet als JSON im
-    #               erzeugten Knoten. Ein falscher Name richtet dort Schaden an
-    #               — `type` traf den KNOTENTYP. FEHLER.
-    #   Feldname    (der aeussere Schluessel) waehlt nur aus, WANN eine Tabelle
-    #               greift. Zeigt er ins Leere, wird der Eintrag nie
-    #               nachgeschlagen; die Kreuzprodukte unten erzeugen solche
-    #               Kombinationen absichtlich ("dieses Feld, falls der Typ es
-    #               hat"). Nur ein HINWEIS mit Zahl.
-    # `enabled`/`name`/`description` sind RAHMEN-Felder des Knotens: gueltige
-    # JSON-Schluessel, die `fieldNames()` bewusst herausnimmt. Eine
-    # Grundkonfiguration darf sie setzen (S56: das Beat-Fenster der Effect List
-    # greift laut r_list NUR bei einer statisch deaktivierten Liste).
+    #   extra field (the inner key of a BASE_CONFIG) ends up as JSON in the
+    #               created node. A wrong name does damage there
+    #               — `type` hit the NODE TYPE. ERROR.
+    #   field name  (the outer key) only selects WHEN a table
+    #               applies. If it points nowhere, the entry is never
+    #               looked up; the cross products below create such
+    #               combinations on purpose ("this field, if the type
+    #               has it"). Only a HINT with a number.
+    # `enabled`/`name`/`description` are FRAME fields of the node: valid
+    # JSON keys that `fieldNames()` deliberately leaves out. A
+    # base configuration may set them (S56: according to r_list the beat window of the
+    # Effect List applies ONLY to a statically disabled list).
     FRAME_FIELDS = {"enabled", "name", "description"}
     fields_per_type = {t["typkey"]: {f["name"] for f in t["felder"]} | FRAME_FIELDS
                      for t in docs["typen"]}
@@ -1127,10 +1127,10 @@ def main() -> int:
         successors = SUCCESSORS.get(typkey, [])
         pre_roll = PRE_ROLL.get(typkey, [])
         base_image = L.background(BACKGROUND_PER_TYPE.get(typkey, False))
-        # Was dieser Lauf NICHT mehr erzeugt, muss weg. Sonst laeuft eine Sonde
-        # zu einem entfernten Feld weiter mit und wird weiter beurteilt —
-        # `hostgroup.curveIn`/`curveOut` standen so noch als „stumm" im Report,
-        # obwohl sie laengst als nicht pruefbar erklaert waren (Befund S56).
+        # Whatever this run no LONGER creates must go. Otherwise a probe
+        # for a removed field keeps running along and keeps being judged —
+        # `hostgroup.curveIn`/`curveOut` were still listed as "mute" in the report that way,
+        # although they had long been declared not checkable (finding S56).
         created: set[str] = set()
         L.write(args.out / typkey / "_default.lvfx",
                 L.chain(*base_image, *pre_roll, node_under_test, *successors))
@@ -1138,11 +1138,11 @@ def main() -> int:
 
         for f in t["felder"]:
             filled = f"{typkey}.{f['name']}"
-            # ZUERST fragen, ob das Feld ueberhaupt prueefbar ist — sonst
-            # landet ein Feld, das per Entwurf nichts bewirkt, in der
-            # Restliste „HANDWERK ergaenzen" und sieht dort wie offene Arbeit
-            # aus. Neun Felder standen aus genau diesem Grund jahrelang… nun,
-            # seit S54 dort (S55).
+            # Ask FIRST whether the field is checkable at all — otherwise
+            # a field that has no effect by design ends up in the
+            # remainder list "HANDWERK ergaenzen" and looks like open work
+            # there. Nine fields had been there for exactly this reason for years… well,
+            # since S54 (S55).
             if filled in NOT_CHECKABLE:
                 not_checkable.append(filled)
                 continue
@@ -1152,10 +1152,10 @@ def main() -> int:
                 open_.append(f"{typkey}.{f['name']} ({f['art']})")
                 continue
             reason = BASE_CONFIG.get(filled, {})
-            # Aufbau JE FELD: ein anderer Vorlauf oder ein anderer Untergrund
-            # als beim Rest des Typs. Beides erzwingt einen eigenen
-            # Vergleichsgrund — sonst haelte der Runner die Sonde gegen
-            # `_default`, und der Vergleich traege ZWEI Unterschiede.
+            # Setup PER FIELD: a different pre-roll or a different background
+            # than for the rest of the type. Both force a separate
+            # comparison base — otherwise the runner would hold the probe against
+            # `_default`, and the comparison would carry TWO differences.
             f_pre_roll = pre_roll + PRE_ROLL_PER_FIELD.get(filled, [])
             f_base_image = (L.background(True) if BACKGROUND_PER_FIELD.get(filled, False)
                            else base_image)
@@ -1168,10 +1168,10 @@ def main() -> int:
                     L.chain(*f_base_image, *f_pre_roll, nodes, *successors))
             created.add(f"{f['name']}.lvfx")
             if own_background:
-                # Eigener Vergleichsgrund: der Nachbar ist auch hier gesetzt,
-                # sonst misst das Paar ZWEI Unterschiede statt einem. Aus
-                # demselben Grund traegt er denselben Vorlauf und denselben
-                # Untergrund wie die Sonde.
+                # Separate comparison base: the neighbor is set here too,
+                # otherwise the pair measures TWO differences instead of one. For
+                # the same reason it carries the same pre-roll and the same
+                # background as the probe.
                 created.add(f"_grund_{f['name']}.lvfx")
                 L.write(args.out / typkey / f"_grund_{f['name']}.lvfx",
                         L.chain(*f_base_image, *f_pre_roll,

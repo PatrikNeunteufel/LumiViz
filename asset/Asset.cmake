@@ -1,65 +1,66 @@
 # ==============================================================================
-# Asset.cmake — was von asset/ neben die Exe kommt
+# Asset.cmake — what goes from asset/ next to the exe
 # ==============================================================================
 #
-# HIER wird eingetragen, was LumiViz mitliefert. Sonst nirgends: das
-# CMakeLists.txt im Projekt-Root bindet diese Liste nur ein, und
-# asset/AssetSync.cmake fuehrt sie bei jedem Bau von LumiViz aus.
-# Steuerdokument: projects/apps/LumiViz/docs/core-services/Datenablage_Konzept.md
-# (Entscheide Patrik S114: D2 a, D3 a, D4 a, D10 c).
+# THIS is where to list what LumiViz bundles. Nowhere else: the CMakeLists.txt in
+# the project root only includes this list, and asset/AssetSync.cmake executes it
+# on every build of LumiViz.
+# Governing document: projects/apps/LumiViz/docs/core-services/Datenablage_Konzept.md
+# (decisions Patrik S114: D2 a, D3 a, D4 a, D10 c).
 #
-#   lumi_asset(<Bereich> [NACH <Ziel>] [NUR <Muster>...] [OHNE <Dateiname>...])
+#   lumi_asset(<area> [NACH <target>] [NUR <pattern>...] [OHNE <file name>...])
 #
-#   <Bereich>  Ordner unter asset/ (auch tiefer: img/logo/icons)
-#   NACH       Ziel relativ zum Ordner der Exe; ohne Angabe asset/<Bereich>
-#   NUR        nur diese Muster, relativ zum Bereich, je Muster EIN Ordner
-#              (kit/*.wav trifft keine Unterordner von kit). Ohne NUR: alles,
-#              mit allen Unterordnern.
-#   OHNE       Dateinamen, die in keinem Ordner des Bereichs mitkommen
+#   <area>     folder under asset/ (nested ones too: img/logo/icons)
+#   NACH       target relative to the folder of the exe; asset/<area> if omitted
+#   NUR        only these patterns, relative to the area, ONE folder per pattern
+#              (kit/*.wav does not match subfolders of kit). Without NUR:
+#              everything, with all subfolders.
+#   OHNE       file names that are not taken along from any folder of the area
 #
-# Der Abgleich kopiert, was sich geaendert hat, und ENTFERNT am Ziel, was hier
-# nicht (mehr) dazugehoert. Am Ziel also nichts von Hand ablegen.
+# The sync copies what has changed and REMOVES from the target what does not (or
+# no longer) belong here. So never put anything into the target by hand.
 #
-# ⚠ NUR EIGENE WERKE. Was hier steht, wird mit der Exe weitergegeben. Fremde
-# Presets, Shader und Texturen gehoeren nicht hinein — siehe
-# THIRD_PARTY_NOTICES.md, „Nicht enthaltene Inhalte“. Einzige Ausnahme: die
-# Samples unter loop/samples (CC BY 3.0, CC BY 4.0, CC0, mit Nennung; unten bei loop) und die
-# Griffbilder aus chords-db unter loop/chords (MIT, mit Nennung in chords/CREDITS.md; S137). Draussen bleiben auch
-# Pflegenotizen (README.md), Erzeuger-Skripte und Arbeitsdateien.
+# ⚠ OWN WORKS ONLY. What is listed here is distributed with the exe. Third-party
+# presets, shaders and textures do not belong here — see
+# THIRD_PARTY_NOTICES.md, "Nicht enthaltene Inhalte". The only exception: the
+# samples under loop/samples (CC BY 3.0, CC BY 4.0, CC0, with attribution; below at loop) and the
+# chord diagrams from chords-db under loop/chords (MIT, with attribution in chords/CREDITS.md; S137). Also left out are
+# maintenance notes (README.md), generator scripts and working files.
 #
-# Eine Datei unter asset/ geaendert? LumiViz bauen — das Programm liest die
-# Kopie neben der Exe (Schalter dafuer: Settings, „Bundled Data“).
+# Changed a file under asset/? Build LumiViz — the program reads the
+# copy next to the exe (switch for this: Settings, "Bundled Data").
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# 1. Was das Programm selbst sucht            ->  <Exe>/asset/<Bereich>
-#    (core/Mitgeliefert.hpp; ein neuer Bereich braucht dort einen Aufrufer)
+# 1. What the program looks up itself         ->  <exe>/asset/<area>
+#    (core/Bundled.hpp; a new area needs a caller there)
 # ------------------------------------------------------------------------------
 
-# Voreinstellungen der Effekt-Module (NodePresetStore)
+# Presets of the effect modules (NodePresetStore)
 lumi_asset(nodepresets      WITHOUT "README.md")
 
-# Shader-Vorlagen (ShaderVorlagen)
+# Shader templates (ShaderVorlagen)
 lumi_asset(shadertemplates  WITHOUT "README.md")
 
-# Karaoke: Trail-Presets (TrailPresetStore) und die Karaoke-Presets daneben
+# Karaoke: trail presets (TrailPresetStore) and the karaoke presets beside them
 lumi_asset(karaoke          WITHOUT "README.md")
 
-# Composer: Blenden, Formen, Mutes (FormPresets, Mute)
+# Composer: fades, shapes, mutes (FormPresets, Mute)
 lumi_asset(composer         WITHOUT "README.md")
 
-# Loop: das Kit, die mitgelieferten Samples, die Instrumente, die gerechneten Koerper
-# (instrument_bodies/*.lvinstbody — die App liest nur Koerper, nie Bauplaene; BM5 a, S148), die Beispiel-Loops.
-# Nicht: make_*.py, README.md und Arbeitsdateien im Ordner (test.lvloop,
-# DDdemo.lvloop, ...) — ein Beispiel heisst <name>_demo.lvloop oder liegt unter
-# genres/; unter vergleich/ die Vergleiche alt gegen neu (S133, make_string_loops.py); unter modelled_instruments/ die
-# Loops der Instrumente mit Kern (S182, IL1 a–IL3 a: je Instrument ein Loop der Nuancen, das Ensemble, die Beispiele je
-# Klasse), unter modelled_instruments/full/ ganze Stuecke (nocturne_demo). Die Samples unter samples/ sind die eine Ausnahme von „nur eigene
-# Werke": fremde Aufnahmen unter CC BY 3.0, CC BY 4.0 und CC0 (Entscheid 2 a, Patrik S123) — ihre
-# Nennung samples/CREDITS.md geht mit, und THIRD_PARTY_NOTICES.md fuehrt sie. CREDITS.md nennt die Ausgaben, aus
-# denen gemeinfreie Werke uebertragen sind (nocturne_demo, S158). instruments/CREDITS.md nennt die Quellen der Werte
-# der Instrumente (IK2-12 a, S177; geschrieben von make_instrument_credits.py aus instrument_quellen.json — das Register
-# selbst geht nicht mit, WZ2 a). Unter midi/ die eigene MIDI-Datei zum Ausprobieren des Imports (S301, Stufe 35e).
+# Loop: the kit, the bundled samples, the instruments, the computed bodies
+# (instrument_bodies/*.lvinstbody — the app reads only bodies, never build plans; BM5 a, S148), the example loops.
+# Not: make_*.py, README.md and working files in the folder (test.lvloop,
+# DDdemo.lvloop, ...) — an example is named <name>_demo.lvloop or lives under
+# genres/; under vergleich/ the comparisons old versus new (S133, make_string_loops.py); under modelled_instruments/ the
+# loops of the instruments with a core (S182, IL1 a–IL3 a: per instrument one loop of the nuances, the ensemble, the
+# examples per family), under modelled_instruments/full/ whole pieces (nocturne_demo). The samples under samples/ are
+# the one exception to "own works only": third-party recordings under CC BY 3.0, CC BY 4.0 and CC0 (decision 2 a, Patrik
+# S123) — their attribution samples/CREDITS.md goes along, and THIRD_PARTY_NOTICES.md lists them. CREDITS.md names the
+# editions from which public-domain works were transcribed (nocturne_demo, S158). instruments/CREDITS.md names the
+# sources of the values of the instruments (IK2-12 a, S177; written by make_instrument_credits.py from
+# instrument_quellen.json — the register itself does not go along, WZ2 a). Under midi/ our own MIDI file for trying out
+# the import (S301, stage 35e).
 lumi_asset(loop
     ONLY "kit/*.wav"
         "samples/*.wav"
@@ -80,26 +81,26 @@ lumi_asset(loop
         "midi/*.mid"
         "CREDITS.md")
 
-# Formen (shape/Kontur): die mitgelieferten Zeichnungen. Nicht: make_contours.py
-# und README.md.
+# Shapes (shape/contour): the bundled drawings. Not: make_contours.py
+# and README.md.
 lumi_asset(contours
     ONLY "*.lvcontour")
 
-# Format-Icons (PresetTypeIcons) und das Skript, das sie in Windows eintraegt.
-# Nicht: die Python-Skripte, die sie erzeugen.
+# Format icons (PresetTypeIcons) and the script that registers them in Windows.
+# Not: the Python scripts that generate them.
 lumi_asset(img/logo/icons
     ONLY "*.ico"
         "*.svg"
         "register_file_icons.ps1")
 
 # ------------------------------------------------------------------------------
-# 2. Sammlungen, die der Anwender selbst oeffnet   ->  <Exe>/<Name>
+# 2. Collections the user opens                    ->  <exe>/<name>
 # ------------------------------------------------------------------------------
 
-# Mitgelieferte Presets (S73) — Pflege: asset/presets/README.md.
-# UI/StartPreset.hpp nennt <Exe>/presets/avs/EyeCandy2/02_flowers.avs fest.
+# Bundled presets (S73) — maintenance: asset/presets/README.md.
+# UI/StartPreset.hpp hard-codes <exe>/presets/avs/EyeCandy2/02_flowers.avs.
 lumi_asset(presets TO "presets" WITHOUT "README.md")
 
-# Im Nachgang zu klaeren, ohne Prioritaet (Patrik S114): Beispiele aus
-# examples, composits, shadertoys, effectchain — je Ordner erst die Herkunft
-# pruefen.
+# To be clarified later, without priority (Patrik S114): examples from
+# examples, composits, shadertoys, effectchain — check the origin first,
+# folder by folder.

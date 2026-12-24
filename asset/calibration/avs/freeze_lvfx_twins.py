@@ -1,33 +1,32 @@
 # -*- coding: utf-8 -*-
-"""Erzeugt bzw. prueft die .lvfx-Zwillinge der Kalibrier-.avs.
+"""Creates or checks the .lvfx twins of the calibration .avs.
 
-Jedes .avs bekommt ein .lvfx mit identischem Basisnamen: die von
-AvsStandalone --dump ausgegebene uebersetzte Chain (chainToJson pur — genau
-das Format, das loadChainFile liest). Die eingefrorenen Zwillinge sind der
-Parser-/Translator-Pruefstand: aendert sich die Uebersetzung eines .avs,
-schlaegt --verify an (gewollt bei Fixes -> Zwilling nach Review neu einfrieren,
-ungewollt = Regression).
+Every .avs gets an .lvfx with an identical base name: the translated chain
+printed by AvsStandalone --dump (pure chainToJson — exactly the format that
+loadChainFile reads). The frozen twins are the parser/translator test bench:
+if the translation of an .avs changes, --verify reports it (intended for
+fixes -> refreeze the twin after review, unintended = regression).
 
-Aufruf:
-  python freeze_lvfx_twins.py            # fehlende Zwillinge erzeugen
-  python freeze_lvfx_twins.py --refreeze # alle Zwillinge neu einfrieren
-  python freeze_lvfx_twins.py --verify   # Dump gegen Zwillinge diffen (CI-Modus)
+Usage:
+  python freeze_lvfx_twins.py            # create missing twins
+  python freeze_lvfx_twins.py --refreeze # refreeze all twins
+  python freeze_lvfx_twins.py --verify   # diff the dump against the twins (CI mode)
 
-Hinweis: AvsStandalone braucht ein SICHTBARES Fenster (Merkregel Session 44) —
-beim Lauf blitzen kurz Fenster auf.
+Note: AvsStandalone needs a VISIBLE window (rule session 44) —
+windows flash up briefly during the run.
 """
 import json
 import sys
 from pathlib import Path
 
-# Konsole auf UTF-8: Preset-Namen enthalten Nicht-ASCII, cp1252 wuerfe beim
-# Ausgeben eine Ausnahme und risse den Lauf mit (Befund S50).
+# Console to UTF-8: preset names contain non-ASCII, cp1252 would throw an
+# exception on output and take the run down with it (finding S50).
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = Path(__file__).parent
-# Gemeinsame Bausteine (S81): Start ohne Konsolenfenster
+# Shared building blocks (S81): start without a console window
 sys.path.insert(0, str(ROOT.parent))
 import measurement_run  # noqa: E402
 EXE = (ROOT / "../../../out/build/windows-ninja-release-clang/exec/AvsStandalone/"
@@ -35,7 +34,7 @@ EXE = (ROOT / "../../../out/build/windows-ninja-release-clang/exec/AvsStandalone
 
 
 def dump_chain(avs: Path) -> dict:
-    """Ein Preset laden, [Chain]-JSON aus stdout extrahieren."""
+    """Load a preset, extract the [Chain] JSON from stdout."""
     proc = measurement_run.run(
         [str(EXE), str(avs), "--dump", "--auto", "--frames", "2",
          "--size", "320x240"],

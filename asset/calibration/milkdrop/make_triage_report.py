@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Fehlerklassen-Report aus dem Triage-Batchlauf (Session 63).
+"""Error class report from the triage batch run (session 63).
 
-Liest out/milkdrop_triage/results.jsonl (+ results_early.jsonl vom
-30-Frame-Zweitpass), vermisst die Screenshots nach (raeumliche Varianz,
-Buntheit, Modalfarben-Anteil) und klassifiziert jedes Preset:
+Reads out/milkdrop_triage/results.jsonl (+ results_early.jsonl from the
+30-frame second pass), measures the screenshots afterwards (spatial variance,
+colorfulness, share of the modal color) and classifies every preset:
 
-  LADEFEHLER  Import scheiterte oder Prozess crashte/hing
-  GL-FEHLER   Renderpfad meldet einen GL-Fehler
-  SCHWARZ     Endbild schwarz, Fruehbild (Frame 30) auch schwarz
-  VERBLASST   Endbild schwarz, Fruehbild zeigte etwas (Energie-Verlust)
-  MONOCHROM   hell, aber praktisch einfarbig (kaum raeumliche Struktur)
-  SCHWACH     Struktur vorhanden, aber sehr dunkel/kontrastarm
-  OK          lebendiges Bild
+  LADEFEHLER  import failed or the process crashed/hung
+  GL-FEHLER   the render path reports a GL error
+  SCHWARZ     final image black, early image (frame 30) black too
+  VERBLASST   final image black, early image showed something (energy loss)
+  MONOCHROM   bright, but practically one color (hardly any spatial structure)
+  SCHWACH     structure present, but very dark/low in contrast
+  OK          living image
 
-Ausgabe: REPORT.md + Montage-PNGs je Klasse in out/milkdrop_triage/.
+Output: REPORT.md + montage PNGs per class in out/milkdrop_triage/.
 """
 
 from __future__ import annotations
@@ -44,16 +44,16 @@ def load_jsonl(path: Path) -> dict[str, dict]:
 
 
 def measure_png(path: Path) -> dict:
-    """Bildmetriken: Luma-Statistik, Buntheit, Modalfarben-Anteil."""
+    """Image metrics: luma statistics, colorfulness, share of the modal color."""
     img = np.asarray(Image.open(path).convert("RGB"), dtype=np.float32) / 255.0
     r, g, b = img[..., 0], img[..., 1], img[..., 2]
     luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
-    # Hasler-Suesstrunk-Buntheit
+    # Hasler-Suesstrunk colorfulness
     rg = r - g
     yb = 0.5 * (r + g) - b
     colorfulness = float(np.sqrt(rg.std() ** 2 + yb.std() ** 2)
                          + 0.3 * np.sqrt(rg.mean() ** 2 + yb.mean() ** 2))
-    # Anteil der Pixel nahe der haeufigsten (quantisierten) Farbe
+    # Share of pixels near the most frequent (quantized) color
     quant = (img * 15).astype(np.uint8)
     flat = quant.reshape(-1, 3)
     _, counts = np.unique(flat, axis=0, return_counts=True)
@@ -120,7 +120,7 @@ def main() -> int:
             metrics[name] = m
         classes[classify(row, m, early.get(name))].append(name)
 
-    # Import-Warnungs-Cluster (normalisiert: Zahlen/Namen raus)
+    # Clusters of import warnings (normalized: numbers/names removed)
     warn_counter: Counter[str] = Counter()
     warning_example: dict[str, str] = {}
     for name, row in results.items():
@@ -187,7 +187,7 @@ def main() -> int:
         lines.append(f"| {n} | {key[:100].replace('|', '&#124;')} | {example} |")
     lines.append("")
 
-    # Klassenliste als JSON fuer Folgewerkzeuge
+    # Class list as JSON for follow-up tools
     (args.dir / "klassen.json").write_text(
         json.dumps({k: v for k, v in classes.items()}, ensure_ascii=False, indent=1),
         encoding="utf-8")

@@ -1,16 +1,16 @@
 # ==============================================================================
-# TestingShortcut.ps1 - legt neben LumiViz.exe die Verknuepfung
-# "LumiViz.exe - Testing.lnk" an: Ziel die Exe, Argument --testing,
-# Arbeitsordner der Ordner der Exe.
+# TestingShortcut.ps1 - creates the shortcut
+# "LumiViz.exe - Testing.lnk" next to LumiViz.exe: target the exe, argument --testing,
+# working folder the folder of the exe.
 #
-# Gerufen nach jedem Bau von LumiViz.exe (CMakeLists.txt im Repo-Root, Block
-# [Sichttest]; docs/ui/Composer_Konzept.md Paragraph 12.2, Naht N25).
-# Von Hand:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File TestingShortcut.ps1 -Exe <Pfad zu LumiViz.exe>
+# Called after every build of LumiViz.exe (CMakeLists.txt in the repo root, block
+# [Sichttest]; docs/ui/Composer_Konzept.md paragraph 12.2, seam N25).
+# By hand:
+#   powershell -NoProfile -ExecutionPolicy Bypass -File TestingShortcut.ps1 -Exe <path to LumiViz.exe>
 #
-# Scheitert das Anlegen, endet das Skript mit 0 und einer Warnung - eine
-# fehlende Verknuepfung soll keinen Bau abbrechen.
-# Nur ASCII in dieser Datei: Windows PowerShell 5.1 liest sie sonst als ANSI.
+# If creating it fails, the script ends with 0 and a warning - a
+# missing shortcut must not abort a build.
+# Only ASCII in this file: otherwise Windows PowerShell 5.1 reads it as ANSI.
 # ==============================================================================
 param(
     [Parameter(Mandatory = $true)][string]$Exe

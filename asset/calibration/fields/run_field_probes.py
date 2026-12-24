@@ -1,53 +1,53 @@
 # -*- coding: utf-8 -*-
-"""Faellt das Strang-E-Urteil: wirkt jedes Feld? (Konzept §9)
+"""Delivers the strand E verdict: does every field have an effect? (concept §9)
 
-Je Knotentyp wird `_default.lvfx` EINMAL gerendert und dann gegen jede
-Feld-Sonde desselben Typs gehalten. Beide Bilder teilen Untergrund, Frameszahl,
-Groesse und das synthetische Audio des Standalone — es unterscheidet sie also
-nichts ausser dem einen Feld.
+Per node type `_default.lvfx` is rendered ONCE and then held against every
+field probe of the same type. Both images share background, frame count,
+size and the synthetic audio of the standalone — so nothing distinguishes them
+except the one field.
 
-Das Urteil nutzt aus, dass zwei Laeufe desselben Presets BIT-IDENTISCH sind
-(nachgemessen S54). Deshalb ist hier, anders als beim AvsRef-Vergleich, keine
-Toleranz noetig:
+The verdict makes use of the fact that two runs of the same preset are BIT-IDENTICAL
+(verified in S54). Unlike the AvsRef comparison, no tolerance is therefore
+needed here:
 
-  WIRKT    die Bilder unterscheiden sich deutlich
-  SCHWACH  sie unterscheiden sich, aber kaum (MAE < 0,001) — ansehen: entweder
-           ein zu zaghafter Gegenwert oder ein Feld mit Rand-Wirkung
-  STUMM    Pixel fuer Pixel gleich. Das Feld kann so nicht wirken. Ob das am
-           Feld liegt oder am Gegenwert, entscheidet die Montage — deshalb wird
-           sie fuer JEDE stumme Sonde geschrieben.
+  WIRKT    the images differ clearly
+  SCHWACH  they differ, but barely (MAE < 0.001) — take a look: either
+           a too timid counter value or a field with a marginal effect
+  STUMM    pixel for pixel the same. The field cannot have an effect this way. Whether
+           that is due to the field or to the counter value is decided by the montage —
+           which is why it is written for EVERY mute probe.
 
-Aufruf:
+Usage:
   python run_field_probes.py [typkey ...] [--frames N] [--size WxH] [--jobs N]
 
---------------------------------------------- Warum es zwei tote Schalter gibt
-Beide Beschleunigungs-Ideen wurden gemessen und beide bringen nichts. Sie
-bleiben als Schalter erhalten, damit niemand denselben Weg noch einmal geht,
-ohne die Zahlen zu kennen.
+--------------------------------------------- why there are two dead switches
+Both acceleration ideas were measured and neither gains anything. They
+are kept as switches so that nobody goes down the same path again
+without knowing the numbers.
 
-`--verzeichnis` (alle Sonden eines Typs in EINEM Prozess): 31,1 s gegen 31,3 s
-bei 97 Sonden — kein Unterschied. Die Rechnung dahinter war falsch: ein
-EINZELNER, kalter Aufruf braucht 960 ms und wirkt wie hohe Fixkosten, im
-laufenden Sweep sind die Qt- und GL-DLLs aber im Cache und ein Start kostet
-real nur ~0,3 s. Nebenbei wichen 3 von 97 Zeilen in den Nachkommastellen ab
-(kein anderes Urteil) — im selben Prozess nacheinander gerendert ist eben nicht
-dasselbe wie frisch gestartet.
+`--verzeichnis` (all probes of one type in ONE process): 31.1 s versus 31.3 s
+for 97 probes — no difference. The calculation behind it was wrong: a
+SINGLE, cold call takes 960 ms and looks like high fixed costs, but in a
+running sweep the Qt and GL DLLs are cached and a start really costs
+only ~0.3 s. Incidentally, 3 of 97 lines deviated in the decimal places
+(no different verdict) — rendered one after the other in the same process is just not
+the same as freshly started.
 
------------------------------------------------------- Warum `--jobs` 1 bleibt
-Die Zeitbasis des Standalone ist frame-gebunden (`m_time += 1/60` je Frame,
-main.cpp:189), parallele Laeufe waeren also grundsaetzlich zulaessig. Gemessen
-(S54, 97 Sonden, AMD Radeon 610M) bringt es aber nichts:
+------------------------------------------------------ why `--jobs` stays at 1
+The time base of the standalone is tied to frames (`m_time += 1/60` per frame,
+main.cpp:189), so parallel runs would be permissible in principle. But measured
+(S54, 97 probes, AMD Radeon 610M) it gains nothing:
 
-| seriell | 4 gleichzeitig |
+| serial | 4 at the same time |
 |---|---|
 | 31 s | 61 s |
 
-Die GPU ist der Engpass, nicht die Reihenfolge — mehrere GL-Kontexte bremsen
-sich gegenseitig aus. Schlimmer: EINE der 97 Zeilen wich in der vierten
-Nachkommastelle ab (0,0305 gegen 0,0304). Das Urteil blieb zwar gleich, aber
-die Bit-Identitaet zweier Laeufe ist genau die Grundlage von „STUMM = MAE exakt
-null". Wer `--jobs` erhoeht, muss beides neu messen: die Zeit UND ob derselbe
-Report herauskommt.
+The GPU is the bottleneck, not the order — several GL contexts slow
+each other down. Worse: ONE of the 97 lines deviated in the fourth
+decimal place (0.0305 versus 0.0304). The verdict did stay the same, but
+the bit identity of two runs is exactly the basis of "STUMM = MAE exactly
+zero". Whoever raises `--jobs` must re-measure both: the time AND whether the same
+report comes out.
 """
 from __future__ import annotations
 
@@ -60,110 +60,110 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "avs"))
 
-import compare_avsref as ca  # noqa: E402  (Pfad muss vorher stehen)
+import compare_avsref as ca  # noqa: E402  (the path must be set before)
 
 HERE = Path(__file__).parent
 PROBES = HERE / "probes"
 
-# Lauflaenge je Typ, wo die Vorgabe nicht passt. Drei Sekunden sind gut fuer
-# beat-gebundene Effekte und schlecht fuer AKKUMULIERENDE: Colorfade addiert je
-# Frame auf die Kanaele, nach 181 Frames stehen sie am Anschlag und kein
-# Fader-Wert macht mehr einen Unterschied (S54).
+# Run length per type where the default does not fit. Three seconds are good for
+# beat-bound effects and bad for ACCUMULATING ones: Colorfade adds to the
+# channels every frame, after 181 frames they are at the limit and no
+# fader value makes a difference any more (S54).
 #
-# Die Zahl muss weiter auf einem Beat enden — `(frames-1) % beat_period == 0`.
-# Bei Periode 30 sind das 31, 61, 91, 121 …
+# The number must still end on a beat — `(frames-1) % beat_period == 0`.
+# With period 30 these are 31, 61, 91, 121 …
 FRAMES_PER_TYPE: dict[str, int] = {
-    "colorfade": 61,        # eine Sekunde, zwei Beats
-    "fadeout": 61,          # dito: blendet sonst vollstaendig zur Zielfarbe
+    "colorfade": 61,        # one second, two beats
+    "fadeout": 61,          # likewise: otherwise fades completely to the target color
     "brightness": 61,
     "fastBrightness": 61,
 }
 
-# Lauflaenge je EINZELNER Sonde. Der Schlussframe ist sonst immer ein Beat —
-# gut fuer beat-gebundene Felder, toedlich fuer ihre Gegenstuecke:
+# Run length per SINGLE probe. The final frame is otherwise always a beat —
+# good for beat-bound fields, deadly for their counterparts:
 #
-# Colorfade ersetzt im Beat-Fenster die normalen Fader durch die Beat-Fader.
-# Im Beat-Frame sind `faderR/G/B` deshalb GRUNDSAETZLICH unsichtbar, egal was
-# man einstellt — sie brauchen einen Schlussframe ohne Beat (60 Frames: der
-# letzte Beat liegt auf Index 30, der Schlussframe ist 59). Das Fenster laesst
-# sich nicht schliessen: `onBeatFrames = 0` hebt der Validator auf 1
-# (EffectChain.hpp:2255). `onBeatFrames` selbst braucht umgekehrt einen
-# Schlussframe INNERHALB des Fensters der Sonde (3) und ausserhalb dessen des
-# Vergleichs (1) — Index 32, also zwei Frames nach dem Beat auf 30.
+# In the beat window Colorfade replaces the normal faders with the beat faders.
+# In the beat frame `faderR/G/B` are therefore FUNDAMENTALLY invisible, whatever
+# is set — they need a final frame without a beat (60 frames: the
+# last beat is at index 30, the final frame is 59). The window cannot
+# be closed: the validator raises `onBeatFrames = 0` to 1
+# (EffectChain.hpp:2255). `onBeatFrames` itself conversely needs a
+# final frame INSIDE the window of the probe (3) and outside that of the
+# comparison (1) — index 32, i.e. two frames after the beat at 30.
 #
-# Das Vergleichsbild wird mit derselben Zahl gerendert; die Bilder liegen je
-# Lauflaenge in einem eigenen Unterordner, sonst uberschreiben sie einander.
+# The comparison image is rendered with the same number; the images are stored in
+# a separate subfolder per run length, otherwise they overwrite each other.
 #
-# `avi.persist` ist dieselbe Bauart wie `colorfade.onBeatFrames`, nur mit
-# anderen Zahlen: gemessen wird zehn Frames nach dem Beat auf Index 30 — das
-# Fenster der Vorgabe (6) ist dann zu, das der Sonde (32) noch offen.
+# `avi.persist` is the same design as `colorfade.onBeatFrames`, only with
+# different numbers: measuring takes place ten frames after the beat at index 30 — the
+# window of the default (6) is then closed, that of the probe (32) still open.
 FRAMES_PER_FIELD: dict[str, int] = {
     "colorfade.faderR": 60,
     "colorfade.faderG": 60,
     "colorfade.faderB": 60,
-    # Colorfade-Beat-Fenster (LumiViz-Erweiterung): der Schlussframe muss NACH
-    # dem Beat liegen, sonst setzen beide Presets die Beat-Fader ohnehin — und
-    # zwar WEIT dahinter, denn das Nachziehen laeuft nur EINEN Schritt je Frame.
-    # 55 endet 24 Frames nach dem Beat bei 30: die Vorgabe 1 hat den Fader dann
-    # 24 Schritte zurueckgezogen, der Gegenwert 30 haelt ihn noch. Mit 33 Frames
-    # (drei Schritte) lag die Sonde bei 0,0002 und damit unter SCHWACH.
+    # Colorfade beat window (LumiViz extension): the final frame must be AFTER
+    # the beat, otherwise both presets set the beat faders anyway — and
+    # FAR behind it, because the pulling runs only ONE step per frame.
+    # 55 ends 24 frames after the beat at 30: the default 1 has then pulled the fader
+    # back by 24 steps, the counter value 30 still holds it. With 33 frames
+    # (three steps) the probe was at 0.0002 and thus below SCHWACH.
     "colorfade.onBeatFrames": 55,
     "avi.persist": 41,
-    # Der Schlussframe ist per Konstruktion ein BEAT — fuer ein Feld, das nur
-    # AUSSERHALB des Beats etwas tut, ist er blind. 196 Frames enden 15 Frames
-    # nach dem letzten Beat (S56).
-    # Seit die Sonde die Liste AUSSCHALTET (nur so greift das Fenster,
-    # s. make_field_probes) zeigt der Schalter sich IM Beat: dann rendert
-    # die Sonde und der Grund nicht. 181 endet auf einem Beat.
-    # `onBeatFrames` dagegen braucht einen Schlussframe KURZ DANACH: die
-    # Vorgabe 1 ist dort abgelaufen, ein groesserer Wert noch nicht.
+    # By construction the final frame is a BEAT — for a field that only does something
+    # OUTSIDE the beat it is blind. 196 frames end 15 frames
+    # after the last beat (S56).
+    # Since the probe switches the list OFF (only then does the window apply,
+    # see make_field_probes), the switch shows ON the beat: then the
+    # probe renders and the base does not. 181 ends on a beat.
+    # `onBeatFrames`, on the other hand, needs a final frame SHORTLY AFTER: the
+    # default 1 has expired there, a larger value has not yet.
     "list.onBeatFrames": 186,
     "multiFilter.onBeat": 196,
     "mirror.onBeatRandom": 196,
     "mosaic.durationFrames": 196,
     "interleave.beatDuration": 196,
-    # Bump setzt die Tiefe auf einem Beat auf `depth2` — UNABHAENGIG von der
-    # Rampenlaenge. Am Schlussframe, der selbst ein Beat ist, steht deshalb in
-    # beiden Presets dieselbe Tiefe, und die Laenge ist blind (Urteil „stumm" in
-    # S56 und im S57-Vollauf; die kumulierte Teillauf-Bilanz hatte den Fall
-    # verloren). 201 endet 20 Frames NACH dem letzten Beat: die Vorgabe 15 ist
-    # dort abgelaufen und bei `depth` angekommen, der Gegenwert 100 haelt noch —
-    # bei ihm ist der Rampenschritt `|30-100|/100` als INTEGER-Division sogar 0,
-    # die Tiefe faellt also gar nicht (der S46-Sonderfall).
+    # On a beat Bump sets the depth to `depth2` — REGARDLESS of the
+    # ramp length. At the final frame, which is itself a beat, both presets
+    # therefore have the same depth, and the length is blind (verdict "mute" in
+    # S56 and in the S57 full run; the cumulative tally of the partial runs had lost
+    # the case). 201 ends 20 frames AFTER the last beat: the default 15 has
+    # expired there and arrived at `depth`, the counter value 100 still holds —
+    # with it the ramp step `|30-100|/100` as an INTEGER division is even 0,
+    # so the depth does not fall at all (the S46 special case).
     "bump.durationFrames": 201,
-    # Custom BPM mit `skip` laesst jeden (skipCount+1)-ten Beat durch und setzt
-    # den Zaehler dabei zurueck. Bei der Vorgabe 1 sind das die Beats 2, 4, 6 —
-    # der SIEBTE (Frame 180) faellt heraus, und der Gegenwert 16 laesst nie
-    # durch: beide loeschen am Schlussframe nicht, das Urteil war „stumm".
-    # 151 Frames enden auf dem SECHSTEN Beat, den die Vorgabe durchlaesst.
+    # Custom BPM with `skip` lets every (skipCount+1)-th beat through and resets
+    # the counter in doing so. With the default 1 these are the beats 2, 4, 6 —
+    # the SEVENTH (frame 180) drops out, and the counter value 16 never lets
+    # one through: neither clears at the final frame, the verdict was "mute".
+    # 151 frames end on the SIXTH beat, which the default lets through.
     "customBpm.skipCount": 151,
     "customBpm.initCode": 151,
     "customBpm.frameCode": 151,
     "customBpm.beatCode": 151,
-    # Interferences wandert auf einen Beat mit `speed` (0,2 je Frame) zu den
-    # `*2`-Werten und danach zurueck. Auf dem Beat-Frame selbst hat der
-    # Uebergang gerade erst angefangen, und 15 Frames spaeter ist er zurueck —
-    # beides zeigt den Zielwert kaum. 186 endet FUENF Frames nach einem Beat,
-    # also bei rund zwei Dritteln des Wegs (S56).
+    # On a beat Interferences moves with `speed` (0.2 per frame) to the
+    # `*2` values and then back. On the beat frame itself the
+    # transition has only just begun, and 15 frames later it is back —
+    # both barely show the target value. 186 ends FIVE frames after a beat,
+    # i.e. at about two thirds of the way (S56).
     "interferences.alpha2": 186,
     "interferences.distance2": 186,
     "interferences.speed": 186,
 }
 
-# Sonden, die ein anderes TESTSIGNAL brauchen. Das Standard-Signal des
-# Standalone fuellt beide Spektrumkanaele gleich — Absicht, denn an ihm haengen
-# Matrix, Modul-Sonden und alle Feld-Sonden. Kanalfelder koennen daran aber
-# grundsaetzlich nichts zeigen: links, rechts und Mitte sind zwangslaeufig
-# identisch. `--stereo-spektrum` macht die Kanaele unterscheidbar, und zwar
-# weiterhin deterministisch (nur eine andere Formel, kein echtes Material).
-# Sonde UND Vergleichsbild laufen mit denselben Schaltern, die Bilder liegen
-# in einem eigenen Ordner (s. bildordner()).
+# Probes that need a different TEST SIGNAL. The standard signal of the
+# standalone fills both spectrum channels equally — intentionally, because the
+# matrix, the module probes and all field probes depend on it. But channel fields
+# fundamentally cannot show anything with it: left, right and center are inevitably
+# identical. `--stereo-spektrum` makes the channels distinguishable, and still
+# deterministically (just a different formula, no real material).
+# Probe AND comparison image run with the same switches, the images are stored
+# in a separate folder (see image_folder()).
 ARGS_PER_FIELD: dict[str, list[str]] = {
     "timescope.channel": ["--stereo-spektrum"],
     "timescope.useChannel": ["--stereo-spektrum"],
-    # Dieselbe Grenze bei jedem anderen Kanalfeld: das Standardsignal fuellt
-    # beide Kanaele gleich, links/rechts/Mitte sind dann zwangslaeufig
-    # identisch (S56).
+    # The same limit with every other channel field: the standard signal fills
+    # both channels equally, left/right/center are then inevitably
+    # identical (S56).
     "superScope3d.audioChannel": ["--stereo-spektrum"],
     "superScope3d.spectrumSource": ["--stereo-spektrum"],
     "oscRing.channel": ["--stereo-spektrum"],
@@ -175,13 +175,13 @@ ARGS_PER_FIELD: dict[str, list[str]] = {
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("typkeys", nargs="*", help="only these types (default: all)")
-    # 181 Frames = rund drei Sekunden bei 60 fps, mit `--beat-period 30` also
-    # SECHS Beats — und der letzte gerenderte Frame ist selbst einer
-    # ((181-1) % 30 == 0). Beides zusammen ist noetig (Vorgabe Patrik, S54):
-    # ein beat-gebundener Effekt braucht Beats IM Lauf, und seine Wirkung muss
-    # im Schlussbild stehen. Mit 40 Frames war `onBeatClear` sechsmal stumm —
-    # der Knoten loeschte brav, nur wurde der Untergrund im Folgeframe wieder
-    # darueber gezeichnet. Mit 181 wirken alle sechs Felder.
+    # 181 frames = about three seconds at 60 fps, so with `--beat-period 30`
+    # SIX beats — and the last rendered frame is itself one
+    # ((181-1) % 30 == 0). Both together are necessary (instruction from Patrik, S54):
+    # a beat-bound effect needs beats DURING the run, and its effect must
+    # be in the final image. With 40 frames `onBeatClear` was mute six times —
+    # the node dutifully cleared, but the background was drawn over it again
+    # in the next frame. With 181 all six fields have an effect.
     ap.add_argument("--frames", type=int, default=181)
     ap.add_argument("--size", default="320x240")
     ap.add_argument("--beat-period", type=int, default=30)
@@ -211,12 +211,12 @@ def main() -> int:
     (out / "bilder").mkdir(parents=True, exist_ok=True)
     (out / "montage").mkdir(exist_ok=True)
 
-    # ---------------------------------------------------------------- rendern
-    # Alle Bilder ZUERST und PARALLEL. Das ist gefahrlos, weil die Zeitbasis des
-    # Standalone frame-gebunden ist (`m_time += 1/60` je Frame, main.cpp:189) —
-    # ein Lauf rechnet dieselben Bilder, egal wie schnell er drankommt. Nur
-    # `customBpm.arbitrary` liest die echte Uhr; seine Sonde ist entsprechend
-    # gekennzeichnet. Das Urteil selbst bleibt sequenziell, es ist billig.
+    # ---------------------------------------------------------------- render
+    # All images FIRST and IN PARALLEL. This is safe because the time base of the
+    # standalone is tied to frames (`m_time += 1/60` per frame, main.cpp:189) —
+    # a run computes the same images no matter how quickly it gets its turn. Only
+    # `customBpm.arbitrary` reads the real clock; its probe is marked
+    # accordingly. The verdict itself stays sequential, it is cheap.
     def frames_for(type_: str, field: str | None = None) -> int:
         if field is not None and f"{type_}.{field}" in FRAMES_PER_FIELD:
             return FRAMES_PER_FIELD[f"{type_}.{field}"]
@@ -226,29 +226,29 @@ def main() -> int:
         return ARGS_PER_FIELD.get(f"{type_}.{field}", []) if field is not None else []
 
     def comparison_file(tdir: Path, field: str) -> Path:
-        """Womit die Sonde gehalten wird: eigener Grund, sonst `_default`."""
+        """What the probe is held against: its own base, otherwise `_default`."""
         own = tdir / f"_grund_{field}.lvfx"
         return own if own.exists() else tdir / "_default.lvfx"
 
     def image_folder(type_: str, n: int, args_: list[str]) -> str:
-        """Ein Ordner je (Lauflaenge, Testsignal) — sonst ueberschreiben sich
-        zwei Laeufe DERSELBEN Datei unter verschiedenen Bedingungen."""
+        """One folder per (run length, test signal) — otherwise two runs of
+        THE SAME file under different conditions overwrite each other."""
         marker = "".join(a.lstrip("-")[:6] for a in args_)
         return f"f{n}{'_' + marker if marker else ''}"
 
-    # Ein Auftrag ist (Preset, Lauflaenge) — dieselbe Datei kann unter ZWEI
-    # Laengen gebraucht werden (`_default` als Vergleich fuer eine Sonde mit
-    # eigener Lauflaenge). Deshalb landet jedes Bild in `bilder/<typ>/f<N>/`.
+    # A job is (preset, run length) — the same file can be needed at TWO
+    # lengths (`_default` as the comparison for a probe with its
+    # own run length). That is why every image ends up in `bilder/<type_>/f<N>/`.
     tasks: list[tuple[Path, int, tuple]] = []
     seen: set[tuple[Path, int, tuple]] = set()
     for tdir in types:
         images = out / "bilder" / tdir.name
         images.mkdir(parents=True, exist_ok=True)
         for old in images.rglob("*.png"):
-            old.unlink()          # nie auf Bildern einer frueheren Fassung urteilen
+            old.unlink()          # never judge by images of an earlier version
         for probe in sorted(tdir.glob("*.lvfx")):
             if probe.name.startswith("_"):
-                continue          # _default und die _grund_-Vergleichsbilder
+                continue          # _default and the _grund_ comparison images
             n = frames_for(tdir.name, probe.stem)
             a = tuple(args_for(tdir.name, probe.stem))
             for file in (probe, comparison_file(tdir, probe.stem)):
@@ -266,21 +266,21 @@ def main() -> int:
                 lvfx, n, args.size,
                 out / "bilder" / lvfx.parent.name / image_folder(lvfx.parent.name, n, list(a)),
                 args.beat_period, list(a))
-        except Exception as e:  # noqa: BLE001 — je Sonde weitermachen
+        except Exception as e:  # noqa: BLE001 — carry on per probe
             error_text[job] = str(e)
 
     def render_folder(tdir: Path) -> None:
-        """Alle Sonden EINES Typs in EINEM Prozess (`--auto` nimmt Verzeichnisse).
+        """All probes of ONE type in ONE process (`--auto` accepts directories).
 
-        Der Prozessstart kostet ~800 ms, das Rendern von 40 Frames nur ~160 ms
-        (gemessen S54) — je Sonde ein eigener Prozess verschenkt also den
-        Grossteil der Laufzeit an Qt- und GL-Initialisierung.
+        Starting the process costs ~800 ms, rendering 40 frames only ~160 ms
+        (measured in S54) — so a separate process per probe wastes the
+        bulk of the runtime on Qt and GL initialization.
         """
         n = frames_for(tdir.name)
         target_path = out / "bilder" / tdir.name / image_folder(tdir.name, n, [])
         try:
             ca.run_lumi_dir(tdir, n, args.size, target_path, args.beat_period)
-        except Exception as e:  # noqa: BLE001 — je Typ weitermachen
+        except Exception as e:  # noqa: BLE001 — carry on per type
             for f in tdir.glob("*.lvfx"):
                 error_text[(f, n, ())] = str(e)
             return
@@ -292,9 +292,9 @@ def main() -> int:
                 error_text[(f, n, ())] = f"no image: {png.name}"
 
     if args.verzeichnis:
-        # Ein Verzeichnis = EINE Lauflaenge. Felder mit eigener Laenge wuerden
-        # still unter der falschen gemessen — lieber abbrechen als falsch
-        # urteilen.
+        # One directory = ONE run length. Fields with their own length would
+        # silently be measured at the wrong one — better to abort than to judge
+        # wrongly.
         affected = sorted(k for k in FRAMES_PER_FIELD
                            if k.split(".", 1)[0] in {t.name for t in types})
         if affected:
@@ -317,7 +317,7 @@ def main() -> int:
             raise RuntimeError(error_text.get((p, n, a), f"no image: {p.name}"))
         return ca.load_rgb(done[(p, n, a)])
 
-    # ----------------------------------------------------------------- urteilen
+    # ----------------------------------------------------------------- judge
     rows: list[tuple[str, str, int, float, str]] = []
     for tdir in types:
         if not (tdir / "_default.lvfx").exists():
@@ -326,15 +326,15 @@ def main() -> int:
 
         for probe in sorted(tdir.glob("*.lvfx")):
             if probe.name.startswith("_"):
-                continue           # _default und die _grund_-Vergleichsbilder
+                continue           # _default and the _grund_ comparison images
             field = probe.stem
             n = frames_for(tdir.name, field)
             a = tuple(args_for(tdir.name, field))
             try:
                 measured = image(probe, n, a)
-                # Felder, die nur in Gesellschaft wirken, haben einen eigenen
-                # Vergleichsgrund (make_field_probes: GRUNDKONFIG) — sonst
-                # zaehlte der Nachbar als zweiter Unterschied mit.
+                # Fields that only have an effect in company have their own
+                # comparison base (make_field_probes: BASE_CONFIG) — otherwise
+                # the neighbor would count as a second difference.
                 comparison = image(comparison_file(tdir, field), n, a)
                 mae = ca.compare(comparison, measured)["mae"]
                 verdict = ("STUMM" if mae == 0.0 else
@@ -349,14 +349,14 @@ def main() -> int:
             extra_part = "" if n == frames_for(tdir.name) else f"  [{n} Frames]"
             print(f"  {verdict:7s} {tdir.name}.{field:24s} MAE {mae:.4f}{extra_part}")
 
-    # Jeder Lauf wird ARCHIVIERT — `logs/<zeitstempel>_…md` bleibt stehen,
-    # `report.md` ist immer der letzte Stand. Zwei Gruende (beide in S55
-    # passiert, Vorgabe Patrik):
-    #   * Ein TEILLAUF ueberschrieb den Vollauf-Report; danach stand nur noch
-    #     `avi` drin und die Gesamtzahlen waren weg.
-    #   * Die Konsolenausgabe war durch `tail` gefiltert, also liessen sich die
-    #     Einzelurteile auch dort nicht mehr nachlesen — alles neu messen.
-    # Zusaetzlich traegt der Teillauf seine Typen im Namen.
+    # Every run is ARCHIVED — `logs/<zeitstempel>_…md` stays,
+    # `report.md` is always the latest state. Two reasons (both happened in S55,
+    # Patrik's requirement):
+    #   * A PARTIAL RUN overwrote the full-run report; afterwards it held only
+    #     `avi` and the overall numbers were gone.
+    #   * The console output was filtered through `tail`, so the individual
+    #     verdicts could not be looked up there either — everything had to be measured again.
+    # In addition, a partial run carries its types in the name.
     count = {u: sum(1 for r in rows if r[4] == u) for u in
             ("WIRKT", "SCHWACH", "STUMM", "FEHLER")}
     part = "_".join(sorted(args.typkeys))[:60]

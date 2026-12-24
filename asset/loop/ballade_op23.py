@@ -1,17 +1,17 @@
-"""Chopin, Ballade Nr. 1 g-Moll Op. 23 als Daten — uebertragen aus der Gesamtausgabe *Friedrich Chopin's Werke*,
-Band I (Balladen), herausgegeben von Woldemar Bargiel, Breitkopf & Haertel, Leipzig 1878 (IMSLP #113137, 11 Seiten),
-wo der Scan grob ist gegen die deutsche Erstausgabe Breitkopf & Haertel 1836 (IMSLP #979572) gelesen. Beide gemeinfrei.
-Gelesen Seite fuer Seite von Agenten nach dem Verfahren von ET1 a (BA2 a, BA3 a, S268): jeder Takt am Seitenbild, die
-Koepfe der Notenerkennung (Audiveris 5.11.0) als Lesehilfe, zweimal geprueft; zusammengefuehrt in der Hauptsitzung mit
-den Naehten der Seiten (Haltebogen Takt 32/33 und 43/44) und Stichproben am Bild (Takte 107/108 nach der Erstausgabe
-wie 115/116; 218 gegen 226). Abweichungen der Erstausgabe stehen als „EA:“ unter `anm`, es gilt die Gesamtausgabe.
+"""Chopin, Ballade No. 1 in G minor Op. 23 as data — transcribed from the complete edition *Friedrich Chopin's Werke*,
+Volume I (Balladen), edited by Woldemar Bargiel, Breitkopf & Haertel, Leipzig 1878 (IMSLP #113137, 11 pages),
+read against the German first edition Breitkopf & Haertel 1836 (IMSLP #979572) where the scan is coarse. Both public domain.
+Read page by page by agents following the method of ET1 a (BA2 a, BA3 a, S268): every bar from the page image, the
+heads of the note recognition (Audiveris 5.11.0) as a reading aid, checked twice; merged in the main session with
+the seams of the pages (ties bars 32/33 and 43/44) and spot checks on the image (bars 107/108 after the first edition
+like 115/116; 218 against 226). Deviations of the first edition are given as "EA:" under `anm`, the complete edition applies.
 
-Einheiten: Schritte zu je einem Sechzehntel. Takte 1–7 (Largo) und 208–264 (Presto con fuoco, alla breve) haben 16
-Schritte, die Takte 8–207 im 6/4 haben 24 (`takte` = 1,5). Felder wie `nocturne_op9_2.py`: `rh`, `lh` = Liste
-(Anfang, Dauer, [Tonnamen klingend, mit Vorzeichen], optional ">" Akzent); 8va klingend eingetragen; Bruchteile fuer
-Triolen, Laeufe und freie Gruppen (N1 a); Vorschlaege auf dem Schlag (VZ1 a); Haltebogen als eine Note ueber den
-Taktstrich; Stimmen, die das System wechseln, nach dem System des Kopfs. `ped`, `dyn`, `tempo`, `anm`, `unsicher` wie
-dort. Pralltriller und Doppelschlaege, die nicht ausgeschrieben sind, stehen unter `anm`.
+Units: steps of one sixteenth each. Bars 1–7 (Largo) and 208–264 (Presto con fuoco, alla breve) have 16
+steps, the bars 8–207 in 6/4 have 24 (`bars` = 1.5). Fields as in `nocturne_op9_2.py`: `rh`, `lh` = list
+(start, duration, [tone names sounding, with accidentals], optional ">" accent); 8va entered as sounding; fractions for
+triplets, runs and free groups (N1 a); grace notes on the beat (VZ1 a); ties as one note across the
+bar line; voices that change the staff, by the staff of the head. `ped`, `dyn`, `tempo`, `anm`, `uncertain` as
+there. Pralltrillers and turns that are not written out are given under `anm`.
 """
 
 BARS = {
@@ -2300,13 +2300,13 @@ BARS = {
     ),
 }
 
-# Tempo (S302, BA4 a): ♩ je Abschnitt, gemessen an Cortot 1933, Moiseiwitsch 1939 und Hambourg (ohne Jahr) — Bericht 54 und
-# die Gegenprobe docs/modellierung/hammer-saite/proben/2026-12-21_S302_gegenprobe_ballade.md (dort je Wert Aufnahmen und
-# Belegkraft); Median der Aufnahmen, die an der Stelle tragen, Rampen mit q = 3 gleichen Mittels (AG6 a). Eine gedruckte
-# Metronomzahl traegt keine der gelesenen Ausgaben. *a tempo* Takt 36 (Scholtz), *rit.* / *a tempo* Takt 105 / 106 (Scholtz,
-# Schirmer) stehen nicht in unserer Ausgabe, gespielt wird beides; Takt 166 und 240 sind gemessene Tempi ganzer Abschnitte
-# ohne Wort im Druck. Nicht uebernommen (Rubato ohne Wort, TP1-7 a): die Rampe Takt 36–39, die Stufen Takt 124, 165, 250.
-# Nicht gemessen: Takt 264 (Tafel AG4 a, Dauer x 1,28).
+# Tempo (S302, BA4 a): ♩ per section, measured on Cortot 1933, Moiseiwitsch 1939 and Hambourg (no year) — report 54 and
+# the cross-check docs/modellierung/hammer-saite/proben/2026-12-21_S302_gegenprobe_ballade.md (recordings and
+# evidence level per value there); median of the recordings that carry weight at that place, ramps with q = 3 of the
+# same mean (AG6 a). None of the editions read carries a printed metronome number. *a tempo* bar 36 (Scholtz), *rit.* /
+# *a tempo* bar 105 / 106 (Scholtz, Schirmer) are not in our edition, both are played; bars 166 and 240 are measured
+# tempos of whole sections without a word in print. Not adopted (rubato without a word, TP1-7 a): the ramp bars 36–39,
+# the steps bars 124, 165, 250. Not measured: bar 264 (table AG4 a, duration x 1.28).
 BARS[1]["bpm"] = [(0, 57)]
 BARS[8]["bpm"] = [(0, 122)]
 BARS[31]["bpm"] = [(12, 104)]

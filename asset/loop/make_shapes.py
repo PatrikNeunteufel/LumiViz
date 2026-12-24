@@ -1,18 +1,18 @@
-"""Erzeugt die mitgelieferten Instrumente aus Formen (S123; Klang aus einer Form,
+"""Creates the bundled instruments from shapes (S123; sound from a shape,
 `projects/apps/LumiViz/docs/audio/Shape_Konzept.md`).
 
     python asset/loop/make_shapes.py
 
-Schreibt nach `asset/loop/instruments/shape_*.lvinst`, **Fassung 9** (die
-Shape-Schicht). Jede Shape-Schicht nennt eine mitgelieferte Form aus
-`asset/contours` beim Dateinamen; `shapeContour` 0 heisst „All, one path",
-sonst die Kennung einer Kontur. Kein Zufall: zwei Laeufe ergeben dieselben
-Dateien. Massgebend sind die Dateien im Repo, nicht ein neuer Lauf.
+Writes to `asset/loop/instruments/shape_*.lvinst`, **version 9** (the
+shape layer). Every shape layer names a bundled shape from
+`asset/contours` by its file name; `shapeContour` 0 means "All, one path",
+otherwise the id of a contour. No randomness: two runs give the same
+files. The files in the repo are authoritative, not a new run.
 
-Wie alle mitgelieferten Instrumente nach Rechnung eingestellt, nicht nach
-Gehoer: die Zahl der Harmonics setzt die Helligkeit (wenige: weich wie ein
-Sinus, viele: die Ecken der Form hoerbar), Harmonics envelope wirkt wie die
-Huelle eines Filters — positiv oeffnet der Anschlag, negativ schliesst er.
+Like all bundled instruments set by calculation, not by
+ear: the number of Harmonics sets the brightness (few: soft like a
+sine, many: the corners of the shape audible), Harmonics envelope acts like the
+envelope of a filter — positive opens the onset, negative closes it.
 """
 
 from pathlib import Path
@@ -33,7 +33,7 @@ def drive(amount):
 
 
 def placement(name, waveform, series=None, pan=0.0, **value_list):
-    """Eine Schicht in Fassung 7 und spaeter: statt der flachen Felder fuer Filter und Drive die Reihe `path`."""
+    """A layer in version 7 and later: the chain `path` instead of the flat fields for filter and drive."""
     s = layer(name, waveform, **value_list)
     for field in ("drive", "filterCutoff", "filterEnvelope"):
         del s[field]
@@ -43,7 +43,7 @@ def placement(name, waveform, series=None, pan=0.0, **value_list):
 
 def form(name, file, contour=0, harmonics=24.0, envelope_curve=0.0, angle_value=0.0, start=0.0, xy=False, backward=False,
          series=None, pitch=None, **value_list):
-    """Eine Shape-Schicht (Fassung 9)."""
+    """A shape layer (version 9)."""
     s = placement(name, "shape", series, **value_list)
     if pitch:
         s["pitchStart"], s["pitchTime"] = pitch
@@ -59,7 +59,7 @@ def instrument(title, level, *layers):
 
 
 INSTRUMENTS = {
-    # --- Flaechen
+    # --- Pads
     "shape_heart_pad": instrument(
         "Heart Pad", 0.55,
         form("Heart", "heart", harmonics=10, envelope_curve=10, voices=3, detune=12, attack=450, decay=800, sustain=0.85,
@@ -67,7 +67,7 @@ INSTRUMENTS = {
         placement("Sub", "sine", transpose=-12, attack=400, decay=600, sustain=1.0, release=900, level=0.3)),
     "shape_rings_choir": instrument(
         "Rings Choir", 0.5,
-        # Stereo XY: links x, rechts y — die fuenf Ringe als ein Pfad zeichnen sich im XY Scope
+        # Stereo XY: left x, right y — the five rings as one path draw themselves in the XY scope
         form("Rings", "rings", harmonics=20, xy=True, voices=2, detune=9, attack=600, decay=900, sustain=0.8,
              release=1300, vibratoRate=5.5, vibratoDepth=14, vibratoDelay=300),
         form("Air", "rings", transpose=12, harmonics=6, voices=2, detune=16, attack=900, decay=900, sustain=0.7,
@@ -81,7 +81,7 @@ INSTRUMENTS = {
     # --- Bass
     "shape_gear_bass": instrument(
         "Gear Bass", 0.6,
-        # die Zaehne hoert man erst mit vielen Teiltoenen: der Anschlag oeffnet bis 52, dann zurueck auf 6
+        # the teeth are heard only with many partials: the onset opens up to 52, then back to 6
         form("Gear", "gear", harmonics=6, envelope_curve=46, attack=3, decay=260, sustain=0.5, release=160,
              series=[ENVELOPE, drive(0.25)]),
         placement("Sub", "sine", attack=3, decay=400, sustain=0.9, release=160, level=0.45)),
@@ -89,7 +89,7 @@ INSTRUMENTS = {
         "Moon Bass", 0.65,
         form("Moon", "moon", harmonics=4, envelope_curve=12, attack=4, decay=500, sustain=0.75, release=200),
         placement("Sub", "sine", transpose=-12, attack=4, decay=500, sustain=0.9, release=200, level=0.35)),
-    # --- Lead und Pluck
+    # --- Lead and pluck
     "shape_star_lead": instrument(
         "Star Lead", 0.5,
         form("Star", "star", harmonics=40, voices=2, detune=10, attack=12, decay=300, sustain=0.85, release=220,
@@ -97,7 +97,7 @@ INSTRUMENTS = {
         form("Octave", "star", transpose=12, harmonics=16, attack=12, decay=300, sustain=0.7, release=220, level=0.3)),
     "shape_bolt_pluck": instrument(
         "Bolt Pluck", 0.9,
-        # negative Huelle: der Anschlag hat alle 64, dann schliesst es wie ein Filter
+        # negative envelope: the onset has all 64, then it closes like a filter
         form("Bolt", "bolt", harmonics=64, envelope_curve=-58, attack=1, decay=320, sustain=0, release=200),
         placement("Body", "sine", attack=1, decay=380, sustain=0, release=200, level=0.35)),
     "shape_flower_flute": instrument(
@@ -106,10 +106,10 @@ INSTRUMENTS = {
              vibratoRate=5.2, vibratoDepth=11, vibratoDelay=380),
         placement("Breath", "noise", transpose=24, attack=30, decay=120, sustain=0.15, release=120, level=0.12,
              series=[filt("bandpass", 1.5, resonance=0.3), ENVELOPE])),
-    # --- mehrere Konturen als Schichten
+    # --- several contours as layers
     "shape_smiley_keys": instrument(
         "Smiley Keys", 0.5,
-        # je Kontur eine Schicht: Gesicht auf der Note, die Augen eine Oktave und eine Duodezime hoeher, der Mund als Quinte
+        # one layer per contour: the face on the note, the eyes an octave and a twelfth higher, the mouth as a fifth
         form("Face", "smiley", contour=1, harmonics=12, attack=2, decay=1100, sustain=0.2, release=400),
         form("Left eye", "smiley", contour=2, transpose=12, harmonics=8, attack=2, decay=600, sustain=0, release=300,
              level=0.35, pan=-0.4),
@@ -126,11 +126,11 @@ INSTRUMENTS = {
              level=0.3, pan=0.5, detune=8, voices=2),
         form("Orbit 3", "atom", contour=4, transpose=24, harmonics=10, attack=1, decay=500, sustain=0, release=400,
              level=0.2)),
-    # --- Ungewoehnlich
+    # --- Unusual
     "shape_cat": instrument(
         "Cat", 0.75,
-        # ein Miau: die Tonhoehe kommt von unten, das Vibrato setzt spaet ein, die Ohren machen es hell;
-        # der Anschlag hat 32 Harmonics, danach schliesst es auf 12 wie ein Mund
+        # a meow: the pitch comes from below, the vibrato sets in late, the ears make it bright;
+        # the onset has 32 harmonics, then it closes to 12 like a mouth
         form("Meow", "cat", harmonics=12, envelope_curve=20, pitch=(-5, 110), attack=40, decay=500, sustain=0.6, release=260,
              vibratoRate=6.5, vibratoDepth=25, vibratoDelay=220)),
 }

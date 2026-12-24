@@ -1,37 +1,37 @@
-"""Die mitgelieferten Akkorde schreiben (S137, Stufe 26b; Entscheide Patrik S-T3 a, S-T4 a, S-T6 a,
+"""Write the bundled chords (S137, stage 26b; Patrik's decisions S-T3 a, S-T4 a, S-T6 a,
 docs/audio/Saiten_Konzept.md §1).
 
-    python -I asset/loop/chords/make_chords.py <Ordner mit guitar.json und ukulele.json>
+    python -I asset/loop/chords/make_chords.py <folder with guitar.json and ukulele.json>
 
-Der Ordner ist das npm-Paket `@tombatossals/chords-db` 0.5.1 (`lib/guitar.json`, `lib/ukulele.json`,
-`LICENSE`), geladen S137 nach `...\\cmake\\ChordsDb\\0.5.1`, seit S155 auf der Wechselplatte unter
-`E:\\samples\\ChordsDb\\0.5.1` — ausserhalb des Repos, wie die Originale der
-Samples. Schreibt neben dieses Skript je Sammlung eine Datei `<sammlung>.lvchords` (Format
-`lumiviz-chord-collection` Fassung 1, `loop/Akkord.hpp`; seit S167, AK1 a): im Kopf die Stimmung
-`open` der Griffbilder (bei `voicings` fehlt sie), unter `chords` je Akkord eine Zeile — `name` und
-das Objekt einer `.lvchord` (Fassung 1). Eine Datei statt tausender: Windows prueft jede Datei beim
-ersten Oeffnen, 6373 einzelne brauchten so 25,6 s, sechs Sammlungen 34 ms (gemessen S167).
+The folder is the npm package `@tombatossals/chords-db` 0.5.1 (`lib/guitar.json`, `lib/ukulele.json`,
+`LICENSE`), downloaded S137 to `...\\cmake\\ChordsDb\\0.5.1`, since S155 on the removable disk under
+`E:\\samples\\ChordsDb\\0.5.1` — outside the repo, like the originals of the
+samples. Writes one file `<sammlung>.lvchords` per collection next to this script (format
+`lumiviz-chord-collection` version 1, `loop/Chord.hpp`; since S167, AK1 a): in the header the tuning
+`open` of the chord diagrams (missing for `voicings`), under `chords` one line per chord — `name` and
+the object of an `.lvchord` (version 1). One file instead of thousands: Windows checks every file when it is
+first opened, 6373 single ones took 25.6 s that way, six collections 34 ms (measured S167).
 
-- `guitar`, `ukulele`: jede Lage aus chords-db (MIT, D. Rubert; `CREDITS.md`). Die Buende stehen
-  dort ab `baseFret` (1 = der Bund `baseFret`); umgerechnet wird auf Buende ab dem Sattel und gegen
-  `midi` der Quelle geprueft — eine Abweichung bricht ab.
-- `drop_d`, `bass`, `violin`: gerechnet nach der Regel aus S-T4 a (`gerechnet`), `origin`
-  `computed`: die Akkordtoene ueber die Saiten, hoechstens vier Buende Spannweite, leere Saiten
-  bevorzugt, der Grundton im Bass, hoechstens vier Finger (ein Barre zaehlt als einer), die
-  klingenden Saiten ohne Luecke.
-- `lute`, `oud` (seit S240, 34k-8f, GR1 a): ebenso, an der Stimmung des Kerns `pluckedString` (ein Chor
-  ist eine Saite) und nur bis zur Grenze seiner Buende (`GERECHNET_BUENDE`, ZG2 a); ob die Stimmung
-  noch die des Kerns ist, prueft `test_LoopZupfKern.cpp` (Waechter 34k-8f-2).
-- `voicings`: je Grundton und Art Grundstellung, Umkehrungen und eine weite Lage (Lehrbuchwissen,
-  `ABSTAENDE`).
+- `guitar`, `ukulele`: every placement from chords-db (MIT, D. Rubert; `CREDITS.md`). The frets are given
+  there from `baseFret` (1 = the fret `baseFret`); they are converted to frets from the nut and checked against
+  `midi` of the source — a deviation aborts.
+- `drop_d`, `bass`, `violin`: computed by the rule from S-T4 a (`computed`), `origin`
+  `computed`: the chord tones across the strings, a span of at most four frets, open strings
+  preferred, the fundamental in the bass, at most four fingers (a barre counts as one), the
+  sounding strings without a gap.
+- `lute`, `oud` (since S240, 34k-8f, GR1 a): likewise, on the tuning of the core `pluckedString` (a course
+  is one string) and only up to the limit of its frets (`COMPUTED_FRETS`, ZG2 a); whether the tuning
+  is still that of the core is checked by `test_LoopPluckCore.cpp` (guard 34k-8f-2).
+- `voicings`: per fundamental and kind the root position, inversions and a wide position (textbook knowledge,
+  `INTERVALS`).
 
-Die Arten (`ABSTAENDE`) liest es aus `types.json` daneben — dieselbe Datei liest das Programm
-(`akkordArten()`, S-T13 a); sie ist keine Ausgabe dieses Skripts.
+It reads the kinds (`INTERVALS`) from `types.json` next to it — the program reads the same file
+(`chordKinds()`, S-T13 a); it is not an output of this script.
 
-Sammlung und `name` ergeben die Nennung im Programm (`guitar/c_major_1`). Kein Zufall: zwei Laeufe
-ergeben dieselben Dateien, die Akkorde nach Namen geordnet. Vorher werden die Sammlungen und die
-Ordner mit einzelnen `.lvchord` aus der Zeit vor S167 geloescht (alles hier ist erzeugt). Zum
-Schluss: die Zahl je Sammlung — `test_LoopAkkord.cpp` traegt sie.
+Collection and `name` make up the sound ref in the program (`guitar/c_major_1`). No randomness: two runs
+yield the same files, the chords ordered by name. Beforehand the collections and the
+folders with single `.lvchord` from the time before S167 are deleted (everything here is generated). At the
+end: the number per collection — `test_LoopChord.cpp` carries it.
 """
 import itertools
 import json
@@ -40,33 +40,33 @@ import sys
 
 FOLDER = pathlib.Path(__file__).parent
 
-# die Namen der Grundtoene wie in `grundtonNamen()` (Akkord.cpp)
+# the names of the fundamentals as in `rootNoteNames()` (Chord.cpp)
 ROOT_NOTES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 SCALE_STEP = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
-# die Abstaende der Arten in Halbtoenen ueber dem Grundton — aus `types.json` daneben, die auch
-# das Programm liest (S-T13 a; Lehrbuchwissen, die Namen wie chords-db)
+# the distances of the kinds in semitones above the fundamental — from `types.json` next to it, which
+# the program reads too (S-T13 a; textbook knowledge, the names as in chords-db)
 INTERVALS = {t["name"]: t["steps"]
              for t in json.loads((FOLDER / "types.json").read_text(encoding="utf-8"))["types"]}
-# gerechnete Griffbilder: diese Arten (S-T4 a; von Claude gewaehlt — die gaengigen bis zu vier Toenen)
+# computed chord diagrams: these kinds (S-T4 a; chosen by Claude — the common ones of up to four tones)
 COMPUTED_KINDS = ["major", "minor", "7", "maj7", "m7", "sus2", "sus4", "dim", "aug", "m7b5", "6", "m6", "add9"]
-# Stimmungen ohne Quelle (die mitgelieferten Instrumente, `make_string_instruments.py`)
+# Tunings without a source (the bundled instruments, `make_string_instruments.py`)
 COMPUTED_TUNINGS = {
     "drop_d": [38, 45, 50, 55, 59, 64],
     "bass": [28, 33, 38, 43],
     "violin": [55, 62, 69, 76],
-    # seit S240 (34k-8f, GR1 a): Laute und Oud wie der Kern `pluckedString` sie stimmt
-    # (InstrumentModels/src/zupf/Saiten.cpp: Laute nach Woodhouse & Lynch-Aird 2019, Oud D'Addario EJ95A)
+    # since S240 (34k-8f, GR1 a): lute and oud as the core `pluckedString` tunes them
+    # (InstrumentModels/src/zupf/StringSets.cpp: lute after Woodhouse & Lynch-Aird 2019, oud D'Addario EJ95A)
     "lute": [38, 41, 43, 48, 53, 57, 62, 67],
     "oud": [36, 41, 45, 50, 55, 60],
 }
-# die Grenze der Buende eines Instruments des Kerns (`KernSaitensatz::buende`); ohne Eintrag sucht die Regel bis
-# `LAGE_BIS` wie bisher
+# the limit of the frets of an instrument of the core (`CoreStringSet::frets`); without an entry the rule searches up to
+# `PLACEMENT_TO` as before
 COMPUTED_FRETS = {"lute": 12, "oud": 16}  # Oud GS7-3-1 a (S260)
-PLACEMENTS_MAX = 3      # je Akkord hoechstens so viele gerechnete Lagen
-SPAN = 3         # hoechstens vier Buende: der hoechste gegriffene hoechstens drei ueber dem tiefsten
-PLACEMENT_TO = 12      # gesucht wird bis zur Lage am 12. Bund
-# Voicings: diese Arten (die Dreiklaenge und Vierklaenge; von Claude gewaehlt)
+PLACEMENTS_MAX = 3      # at most this many computed placements per chord
+SPAN = 3         # at most four frets: the highest fretted one at most three above the lowest
+PLACEMENT_TO = 12      # the search goes up to the placement at the 12th fret
+# Voicings: these kinds (the triads and four-note chords; chosen by Claude)
 VOICING_KINDS = ["major", "minor", "dim", "aug", "sus2", "sus4", "6", "m6", "7", "maj7", "m7", "m7b5",
                  "dim7", "7sus4", "mmaj7", "add9", "9", "maj9", "m9"]
 
@@ -81,12 +81,12 @@ def root_note(name):
 
 
 def spelling(tone):
-    """`C#` -> `cs`, `Eb` -> `eb` (fuer Dateinamen)."""
+    """`C#` -> `cs`, `Eb` -> `eb` (for file names)."""
     return ROOT_NOTES[tone].lower().replace("#", "s")
 
 
 def art_name(art):
-    """`7#9` -> `7s9`, `m/C#` -> `m_over_cs` — wie `eigenerName` es annimmt."""
+    """`7#9` -> `7s9`, `m/C#` -> `m_over_cs` — as `ownName` accepts it."""
     parts = art.split("/")
     name = parts[0].replace("#", "s")
     if len(parts) > 1:
@@ -95,7 +95,7 @@ def art_name(art):
 
 
 def symbol(entry_key, art):
-    """Der Titel: `C`, `Cm`, `C7`, `C/E` — wie Akkordsymbole geschrieben werden."""
+    """The title: `C`, `Cm`, `C7`, `C/E` — the way chord symbols are written."""
     if art == "major":
         return entry_key
     if art == "minor":
@@ -115,7 +115,7 @@ def chord_json(title, tone, art, description_text, origin=None, strings=None, vo
     return o
 
 
-# je Sammlung die Akkorde (Name, Objekt einer `.lvchord`); `schreibe_sammlungen` legt sie ab
+# the chords per collection (name, object of an `.lvchord`); `write_collections` stores them
 COLLECTIONS = {}
 
 DESCRIPTION = {
@@ -135,7 +135,7 @@ def collect(collection, name, data):
 
 
 def write_collections():
-    """Je Sammlung eine `.lvchords`: der Kopf mehrzeilig, je Akkord eine Zeile (lesbare Diffs)."""
+    """One `.lvchords` per collection: the header on several lines, one line per chord (readable diffs)."""
     for collection, chord_list in COLLECTIONS.items():
         chord_list = sorted(chord_list)
         if len({n for n, _ in chord_list}) != len(chord_list):
@@ -154,7 +154,7 @@ def write_collections():
 
 
 def placement_text(number, frets):
-    """`Position 1, open` (eine leere Saite klingt) oder `Position 2, from fret 3` (der tiefste gegriffene)."""
+    """`Position 1, open` (an open string sounds) or `Position 2, from fret 3` (the lowest fretted one)."""
     if 0 in frets:
         return f"Position {number}, open"
     return f"Position {number}, from fret {min(b for b in frets if b > 0)}"
@@ -166,7 +166,7 @@ def name_valid(name):
         and "__" not in name
 
 
-# --- aus chords-db -------------------------------------------------------------------------------
+# --- from chords-db ------------------------------------------------------------------------------
 
 def from_source(source, instrument):
     data = json.loads((source / f"{instrument}.json").read_text(encoding="utf-8"))
@@ -180,7 +180,7 @@ def from_source(source, instrument):
             for number, placement in enumerate(chord["positions"], start=1):
                 basis = placement["baseFret"]
                 frets = [f if f <= 0 else basis + f - 1 for f in placement["frets"]]
-                # gegen die Quelle: die klingenden Toene in der Reihenfolge der Saiten
+                # against the source: the sounding tones in the order of the strings
                 is_playing = [empty[s] + b for s, b in enumerate(frets) if b >= 0]
                 if is_playing != placement["midi"]:
                     sys.exit(f"{instrument} {entry_key}{art} placement {number}: {is_playing} against midi {placement['midi']}")
@@ -195,11 +195,11 @@ def from_source(source, instrument):
     return count
 
 
-# --- gerechnet (S-T4 a) ----------------------------------------------------------------------------
+# --- computed (S-T4 a) ----------------------------------------------------------------------------
 
 def fingers_for(frets):
-    """Die Finger: ein Barre (der tiefste gegriffene Bund auf mindestens zwei Saiten) mit dem
-    Zeigefinger, die uebrigen gegriffenen nach Bund und Saite mit 2, 3, 4. Mehr als vier: None."""
+    """The fingers: a barre (the lowest fretted fret on at least two strings) with the
+    index finger, the other fretted ones by fret and string with 2, 3, 4. More than four: None."""
     fretted = [(b, s) for s, b in enumerate(frets) if b > 0]
     finger = [0] * len(frets)
     if not fretted:
@@ -224,13 +224,13 @@ def fingers_for(frets):
 
 
 def computed(empty, tone, art, limit=None):
-    """Die Lagen eines Akkords auf diesen Saiten nach der Regel; die besten je Lage, verschieden. Mit `grenze` (seit
-    S240) nur Lagen, deren hoechster Bund in dieser Grenze liegt."""
+    """The placements of a chord on these strings by the rule; the best per placement, distinct. With `limit` (since
+    S240) only placements whose highest fret is within this limit."""
     placement_to = PLACEMENT_TO if limit is None else limit - SPAN
     levels = {(tone + a) % 12 for a in INTERVALS[art]}
     required = set(levels)
     if len(INTERVALS[art]) >= 4:
-        required.discard((tone + 7) % 12)  # bei vier Toenen darf die Quinte fehlen
+        required.discard((tone + 7) % 12)  # with four tones the fifth may be missing
     at_least = 3 if len(empty) >= 4 else len(empty)
     best = {}
     for placement in range(0, placement_to + 1):
@@ -249,7 +249,7 @@ def computed(empty, tone, art, limit=None):
                 continue
             is_playing = [empty[s] + frets[s] for s in plays]
             if is_playing[0] != min(is_playing) or is_playing[0] % 12 != tone:
-                continue  # der Grundton im Bass
+                continue  # the fundamental in the bass
             if not required <= {k % 12 for k in is_playing}:
                 continue
             fretted = [b for b in frets if b > 0]
@@ -266,7 +266,7 @@ def computed(empty, tone, art, limit=None):
             previous = best.get(entry_key)
             if previous is None or score < previous[0]:
                 best[entry_key] = (score, list(frets), finger, barre)
-    # verschiedene Lagen, die tiefsten zuerst
+    # distinct placements, the lowest first
     placements = [best[k] for k in sorted(best)]
     seen, result = set(), []
     for _, frets, finger, barre in placements:
@@ -299,7 +299,7 @@ def computed_chords():
 # --- Voicings (S-T6 a) -----------------------------------------------------------------------------
 
 def voicings_of_kind(art):
-    """Grundstellung, die Umkehrungen, eine weite Lage: (Name, Beschreibung, Abstaende ab dem tiefsten)."""
+    """Root position, the inversions, a wide position: (name, description, distances from the lowest)."""
     a = INTERVALS[art]
     result = [("root", "Root position", a)]
     tones = sorted(x % 12 for x in a) if max(a) < 12 else None
@@ -310,10 +310,10 @@ def voicings_of_kind(art):
             result.append((f"inv{n}", ["", "First", "Second", "Third"][n] + " inversion",
                              [x - series[0] for x in series]))
     if len(a) == 3:
-        far_end = [a[0], a[2], a[1] + 12]  # Grundton, Quinte, Terz eine Oktave hoeher
+        far_end = [a[0], a[2], a[1] + 12]  # Fundamental, fifth, third an octave higher
         result.append(("open", "Open position", far_end))
     elif len(a) == 4 and max(a) < 12:
-        drop2 = sorted([a[0], a[1], a[3], a[2] - 12])  # Drop 2: die zweithoechste eine Oktave tiefer
+        drop2 = sorted([a[0], a[1], a[3], a[2] - 12])  # Drop 2: the second highest an octave lower
         result.append(("drop2", "Drop 2", [x - drop2[0] for x in drop2]))
     return result
 
@@ -336,7 +336,7 @@ def main():
     source = pathlib.Path(sys.argv[1])
     for collection in ["guitar", "ukulele", "voicings", *COMPUTED_TUNINGS]:
         (FOLDER / f"{collection}.lvchords").unlink(missing_ok=True)
-        old = FOLDER / collection  # die einzelnen `.lvchord` vor S167
+        old = FOLDER / collection  # the single `.lvchord` from before S167
         if old.is_dir():
             for file in old.glob("*.lvchord"):
                 file.unlink()

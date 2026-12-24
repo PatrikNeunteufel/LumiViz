@@ -1,40 +1,40 @@
-"""Akustische Drums aus DrumGizmo holen (S124, Stufe 21d; Entscheide Patrik K6b a, K6c a, D1 a).
+"""Fetch acoustic drums from DrumGizmo (S124, stage 21d; decisions Patrik K6b a, K6c a, D1 a).
 
-    python asset/loop/samples/make_drumgizmo.py verzeichnis <ordner>
+    python asset/loop/samples/make_drumgizmo.py verzeichnis <folder>
 
-Die Kits DRSKit 2.1 und CrocellKit 1.1 von drumgizmo.org stehen unter CC BY 4.0. Sie sind
-mehrere GB gross; gebraucht werden je Rolle nur wenige Anschlaege. Deshalb laedt dieses Skript
-nie ein ganzes Paket (Entscheid D1 a), sondern liest ueber Teil-Abrufe (HTTP Range) erst das
-Inhaltsverzeichnis jeder ZIP und spaeter nur die gewaehlten Dateien. Die Originale liegen NICHT
-im Repo, sondern in `<ordner>` (in S124: `...\\Visuals_Project\\cmake\\DrumGizmo`; seit S155 auf der
-Wechselplatte unter `E:\\samples\\DrumGizmo`).
+The kits DRSKit 2.1 and CrocellKit 1.1 from drumgizmo.org are under CC BY 4.0. They are
+several GB in size; only a few strikes per role are needed. That is why this script never
+loads a whole package (decision D1 a), but first reads the directory of every ZIP through partial
+requests (HTTP Range) and later only the selected files. The originals are NOT
+in the repo, but in `<folder>` (in S124: `...\\Visuals_Project\\cmake\\DrumGizmo`; since S155 on the
+removable drive under `E:\\samples\\DrumGizmo`).
 
-Schritte:
-  verzeichnis  liest das Inhaltsverzeichnis jeder ZIP nach `<ordner>/<kit>_inhalt.json`
-               (Name, gepackte und ungepackte Groesse, Lage in der ZIP) und holt die
-               XML-Dateien der Kits (wenige KB): sie nennen je Anschlag seine Staerke
-               (`power`) und welcher Kanal der WAV welches Mikrofon ist
-  holen        holt die gewaehlten Anschlaege (`WAHL`, Entscheid D1b: 37 Dateien, 296,5 MB; dazu D4 a:
-               der Schaft-Crash statt der Spitze, 13,98 MB)
-               nach `<ordner>/<kit>/<instrument>/samples/`; vorhandene mit richtiger Groesse
-               bleiben, jede neue wird gegen die Pruefsumme der ZIP geprueft
-  schreiben    mischt jeden Anschlag zu einem Stereo-Sample `<name>.wav` hier im Ordner
-               (Entscheid D2 a: Stereo, 16 Bit, 44100 Hz; D6 a, ersetzt D3 a und D5 a: die ganze
-               Laenge der Aufnahme, nur die Stille bis 2 ms vor dem Anschlag weg und am Ende 10 ms
-               ausgeblendet; die Spitze auf 0,89 wie die uebrigen Samples) und schreibt den
-               Abschnitt DrumGizmo in `CREDITS.md` (alles ab der Marke `MARKE`)
+Steps:
+  verzeichnis  reads the directory of every ZIP into `<folder>/<kit>_inhalt.json`
+               (name, packed and unpacked size, position in the ZIP) and fetches the
+               XML files of the kits (a few KB): they name the strength of every strike
+               (`power`) and which channel of the WAV is which microphone
+  holen        fetches the selected strikes (`SELECTION`, decision D1b: 37 files, 296.5 MB; plus D4 a:
+               the shank crash instead of the tip, 13.98 MB)
+               into `<folder>/<kit>/<instrument>/samples/`; existing ones of the right size
+               stay, every new one is checked against the checksum of the ZIP
+  schreiben    mixes every strike into a stereo sample `<name>.wav` in this folder
+               (decision D2 a: stereo, 16 bit, 44100 Hz; D6 a, replaces D3 a and D5 a: the whole
+               length of the recording, only the silence up to 2 ms before the strike removed and 10 ms
+               faded out at the end; the peak to 0.89 like the other samples) and writes the
+               section DrumGizmo in `CREDITS.md` (everything from the marker `MARKER` on)
 
-Die Mischung (von Claude gesetzt, S124; gehoert wird sie an den Hoerproben): die Nahmikrofone
-der angeschlagenen Trommel 0 dB in der Mitte, die Overheads -6 dB links und rechts (ein mittlerer
-in der Mitte), der Raum -12 dB links und rechts; die Nahmikrofone fremder Trommeln fallen weg,
-sie tragen nur Uebersprechen. Ein zweites Nahmikrofon (Snare unten, Kick aussen) wird gedreht,
-wenn es in den ersten 30 ms gegen das erste laeuft.
+The mix (set by Claude, S124; it is listened to on the audio probes): the close microphones
+of the struck drum 0 dB in the center, the overheads -6 dB left and right (a middle one
+in the center), the room -12 dB left and right; the close microphones of other drums are dropped,
+they carry only crosstalk. A second close microphone (snare bottom, kick outside) is inverted
+if it runs against the first in the first 30 ms.
 
-Gewaehlt wird je Eintrag in `WAHL` der Anschlag, dessen Staerke (`power` in der XML des
-Instruments) der Lage in der Spanne am naechsten liegt: leise 25 %, mittel 60 %, voll 90 %
-(von Claude gesetzt, S124).
+Per entry in `SELECTION` the strike is chosen whose strength (`power` in the XML of the
+instrument) lies nearest to the position in the span: soft 25 %, medium 60 %, full 90 %
+(set by Claude, S124).
 
-Gebraucht: Python 3; fuer `schreiben` dazu numpy und scipy.
+Needs: Python 3; for `write_out` also numpy and scipy.
 """
 
 import json
@@ -48,14 +48,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RATE = 44100
 PEAK = 0.89
-START_DB = -50.0         # davor ist Stille: gegen die Spitze gemessen
-FADE_OUT_S = 0.010      # D6 a: nur das Ende der Datei
-# Erst D3 a (bis -50 dB unter der Spitze), dann D5 a (bis -60 dB am Effektivwert): beides schnitt in den
-# Ausklang und sparte zuletzt nur 3 MB. Die Aufnahmen von DrumGizmo klingen selbst in Stille aus und sind
-# hoechstens 23,8 s lang (das Programm nimmt 30 s) — sie bleiben ganz (D6 a, S124).
+START_DB = -50.0         # before that is silence: measured against the peak
+FADE_OUT_S = 0.010      # D6 a: only the end of the file
+# First D3 a (down to -50 dB below the peak), then D5 a (down to -60 dB on the RMS value): both cut into the
+# release tail and in the end saved only 3 MB. The recordings of DrumGizmo ring out into silence by themselves and are
+# at most 23.8 s long (the program takes 30 s) — they stay whole (D6 a, S124).
 MARKER = "<!-- DrumGizmo: ab hier schreibt make_drumgizmo.py -->"
 
-# Je Kit: Mikrofon -> (Art, Seite); Art nah = Nahmikrofon, oh = Overhead, raum = Raum
+# Per kit: microphone -> (kind, side); kind nah = close microphone, oh = overhead, raum = room
 MICROPHONES = {
     "DRSKit": {"AmbL": ("raum", "L"), "AmbR": ("raum", "R"), "OHL": ("oh", "L"), "OHR": ("oh", "R")},
     "CrocellKit": {"AmbLeft": ("raum", "L"), "AmbRight": ("raum", "R"), "OHLeft": ("oh", "L"),
@@ -63,7 +63,7 @@ MICROPHONES = {
 }
 LEVELS_DB = {"nah": 0.0, "oh": -6.0, "raum": -12.0}
 
-# Je Instrument die eigenen Nahmikrofone (das erste ist das Haupt-Mikrofon); keins = nur Overheads und Raum
+# Per instrument its own close microphones (the first is the main microphone); none = only overheads and room
 OWN = {
     "Kdrum_without_contact": ["Kdrum_front", "Kdrum_back"],
     "Snare": ["Snare_top", "Snare_bottom", "SnareTop", "SnareBottom"],
@@ -75,7 +75,7 @@ OWN = {
     "KDrumL": ["KDrumInside", "KDrumOutside"], "KDrumR": ["KDrumInside", "KDrumOutside"],
 }
 
-# Was in CREDITS.md steht: Kit -> (Titel, Seite, Wer, Satz zur Herkunft)
+# What is written in CREDITS.md: kit -> (title, page, who, sentence on the origin)
 ORIGIN = {
     "DRSKit": ("DRSKit 2.1", "https://drumgizmo.org/wiki/doku.php?id=kits:drskit", "the DrumGizmo team and Jes Eiler of DRSDrums",
                "A collaboration between the DrumGizmo team and Jes Eiler of DRSDrums, who lent the kit."),
@@ -92,7 +92,7 @@ KITS = {
 
 
 def get_range(url, from_, to):
-    """Die Bytes von `von` bis `bis` (einschliesslich) — ein Teil-Abruf."""
+    """The bytes from `from_` to `to` (inclusive) — a partial request."""
     range_request = urllib.request.Request(url, headers={"Range": f"bytes={from_}-{to}", "User-Agent": "LumiViz-make_drumgizmo"})
     with urllib.request.urlopen(range_request, timeout=60) as response:
         if response.status != 206:
@@ -105,9 +105,9 @@ def image_size(url):
     with urllib.request.urlopen(range_request, timeout=60) as response:
         return int(response.headers["Content-Length"])
 
-SCALE_STEP = {"leise": 0.25, "mittel": 0.6, "voll": 0.9}  # Anteil der Spanne der Staerken
+SCALE_STEP = {"leise": 0.25, "mittel": 0.6, "voll": 0.9}  # share of the span of the strengths
 
-# Name im Loop (lib:<name>) -> (Kit, Instrument im Kit, Staerke)
+# Name in the loop (lib:<name>) -> (kit, instrument in the kit, strength)
 SELECTION = {
     # DRSKit: Rock'n'Roll, Hardrock, Jazz Brushes
     "drs_kick": ("DRSKit", "Kdrum_without_contact", "mittel"),
@@ -131,7 +131,7 @@ SELECTION = {
     "drs_ride_soft": ("DRSKit", "Ride_tip", "leise"),
     "drs_crash_left": ("DRSKit", "Crash_left_tip", "mittel"),
     "drs_crash_left_hard": ("DRSKit", "Crash_left_tip", "voll"),
-    # Entscheid D4 a (S124): der Schaft statt der Spitze — der Tip-Anschlag blieb 6,6 dB unter crash 1
+    # decision D4 a (S124): the shank instead of the tip — the tip strike stayed 6.6 dB below crash 1
     "drs_crash_right_shank_hard": ("DRSKit", "Crash_right_shank", "voll"),
     # CrocellKit: Heavy Metal
     "crocell_kick_left": ("CrocellKit", "KDrumL", "voll"),
@@ -153,7 +153,7 @@ SELECTION = {
 
 
 def read_directory(url):
-    """Das zentrale Verzeichnis der ZIP (auch ZIP64): je Datei Name, Groessen, Lage."""
+    """The central directory of the ZIP (ZIP64 too): per file name, sizes, position."""
     total = image_size(url)
     tail_length = min(total, 65536 + 22)
     tail = get_range(url, total - tail_length, total - 1)
@@ -162,7 +162,7 @@ def read_directory(url):
         raise SystemExit(f"{url}: no end of the directory found")
     (_, _, _, _, count, cd_size, cd_offset, _) = struct.unpack("<IHHHHIIH", tail[end:end + 22])
     if count == 0xFFFF or cd_size == 0xFFFFFFFF or cd_offset == 0xFFFFFFFF:
-        # ZIP64: der Zeiger steht 20 Byte vor dem Ende des Verzeichnisses
+        # ZIP64: the pointer stands 20 bytes before the end of the directory
         pointer = tail[end - 20:end]
         if pointer[:4] != b"PK\x06\x07":
             raise SystemExit(f"{url}: ZIP64 without pointer")
@@ -178,10 +178,10 @@ def read_directory(url):
         if directory[pos:pos + 4] != b"PK\x01\x02":
             raise SystemExit(f"{url}: directory broken at {pos}")
         (compression_method, crc, packed, unpacked, nlen, elen, clen, placement) = struct.unpack(
-            "<H4xIIIHHH8xI", directory[pos + 10:pos + 46])  # Zeit und Datum uebersprungen
+            "<H4xIIIHHH8xI", directory[pos + 10:pos + 46])  # time and date skipped
         name = directory[pos + 46:pos + 46 + nlen].decode("utf-8", "replace")
         extra = directory[pos + 46 + nlen:pos + 46 + nlen + elen]
-        # ZIP64-Feld: die grossen Werte in der Reihenfolge ungepackt, gepackt, Lage
+        # ZIP64 field: the large values in the order unpacked, packed, position
         e = 0
         while e + 4 <= len(extra):
             id_, length = struct.unpack("<HH", extra[e:e + 4])
@@ -202,7 +202,7 @@ def read_directory(url):
 
 
 def get_file(url, entry):
-    """Eine Datei aus der ZIP holen — nur ihre Bytes, ueber den lokalen Kopf."""
+    """Fetch one file from the ZIP — only its bytes, through the local header."""
     header = get_range(url, entry["lage"], entry["lage"] + 29)
     if header[:4] != b"PK\x03\x04":
         raise SystemExit(f"{entry['name']}: no local header")
@@ -237,7 +237,7 @@ def directory(folder):
 
 
 def select(folder, kit, instrument, velocity_level):
-    """Der Anschlag nach `STUFE`: (Datei im Ordner des Instruments, power, Kanaele je Mikrofon)."""
+    """The strike according to `SCALE_STEP`: (file in the folder of the instrument, power, channels per microphone)."""
     root_node = ET.parse(folder / kit / instrument / f"{instrument}.xml").getroot()
     probes = []
     for probe in root_node.iter("sample"):
@@ -269,7 +269,7 @@ def fetch_job(folder):
 
 
 def mix(kit, instrument, x, rate, channels, log):
-    """Die Mikrofone eines Anschlags zu Stereo (Spalten L, R)."""
+    """The microphones of a strike to stereo (columns L, R)."""
     import numpy as np
 
     own = [m for m in OWN.get(instrument, []) if m in channels]
@@ -281,7 +281,7 @@ def mix(kit, instrument, x, rate, channels, log):
         art, side_name = MICROPHONES[kit].get(microphone, ("nah", "M"))
         if art == "nah":
             if microphone not in own:
-                continue  # eine fremde Trommel: nur Uebersprechen
+                continue  # another drum: only crosstalk
             if main_entry is None and microphone == own[0]:
                 main_entry = lane
         g = 10 ** (LEVELS_DB[art] / 20)
@@ -289,7 +289,7 @@ def mix(kit, instrument, x, rate, channels, log):
             left += g * lane
         if side_name in ("R", "M"):
             right += g * lane
-    # ein zweites Nahmikrofon gegen das erste? Dann gedreht (in den ersten 30 ms nach dem Anschlag)
+    # a second close microphone against the first? Then inverted (in the first 30 ms after the strike)
     if len(own) > 1 and main_entry is not None:
         stroke = int(np.argmax(np.abs(main_entry) > 0.1 * np.abs(main_entry).max()))
         piece = slice(stroke, stroke + int(0.030 * rate))
@@ -303,7 +303,7 @@ def mix(kit, instrument, x, rate, channels, log):
 
 
 def shorten(y, rate):
-    """D6 a: ab 2 ms vor dem Anschlag bis zum Ende der Datei; die letzten 10 ms ausgeblendet."""
+    """D6 a: from 2 ms before the strike to the end of the file; the last 10 ms faded out."""
     import numpy as np
 
     peaks = np.abs(y).max(axis=1)
@@ -322,7 +322,7 @@ def write_out(folder):
     from scipy.io import wavfile
     from scipy.signal import resample_poly
 
-    warnings.filterwarnings("ignore", message="Chunk")  # DrumGizmo-WAVs tragen eigene Abschnitte
+    warnings.filterwarnings("ignore", message="Chunk")  # DrumGizmo WAVs carry sections of their own
     rows = {kit: [] for kit in KITS}
     total = 0
     for name, (kit, instrument, velocity_level) in SELECTION.items():

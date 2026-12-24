@@ -1,48 +1,48 @@
-"""Die Loops der Instrumente mit Kern (S182; Entscheide Patrik IL1 a, IL2 a, IL3 a).
+"""The loops of the instruments with a core (S182; decisions Patrik IL1 a, IL2 a, IL3 a).
 
-    python asset/loop/make_modelled_loops.py [--wurzel <kopie von asset/loop>]
-    python asset/loop/instrument_levels.py --loops [--wurzel <kopie>]
+    python asset/loop/make_modelled_loops.py [--wurzel <copy of asset/loop>]
+    python asset/loop/instrument_levels.py --loops [--wurzel <copy>]
     python asset/loop/instrument_catalog.py
 
-Schreibt unter `asset/loop/modelled_instruments/`:
+Writes under `asset/loop/modelled_instruments/`:
 
-- **je Instrument ein Loop der Nuancen** (IL1 a), `<instrument>.lvloop`, fuer jedes Instrument, das einen Kern
-  rechnet (`grand_piano`, die Stabspiele aus 34g, die Trommeln aus 34h, die Tasten aus 34i, die Zungen aus 34j). Kein
-  Instrument dort heisst
-  wie ein Beispiel (`*_demo`). Gleicher Aufbau, damit sich
-  die Loops vergleichen lassen; 90 bpm, Sechzehntel:
-  - Muster *Notes* (vier Takte, nur Instrumente mit mehr als einer Tonhoehe): Takt 1 **Lage** (acht Achtel vom unteren
-    zum oberen Ende des Umfangs, auf C-Dur), Takt 2 **Staerke** (die Mitte in acht Stufen, 0,12 … 1), Takt 3 **Laenge**
-    (Sechzehntel, Achtel, Viertel, Halbe), Takt 4 **Pedal und Expression** (ein Arpeggio in Sechzehnteln mit Sustain,
-    dann ein Akkord, der auf der Spur Expression an- und abschwillt; an einer Zunge ist die Expression der Wind, ZV3 a).
-    Das Akkordeon spielt in Takt 1 auch auf der Bass-Seite (unter F3).
-  - Muster *Strength* (ein Takt, nur Trommeln mit einer Tonhoehe): die Staerke in acht Stufen als Drum-Spur.
-  - Muster *Techniques*: die **Spielweisen des Kerns** als Drum-Spuren mit festem `coreTracks` (IL2 a; TM2 a — Werte
-    ueber der Zeit am Muster kommen mit 31g). Jede Spur ein Schlag auf einen halben Takt, die erste *Normal* ohne Spur
-    zum Vergleich. Welche Spielweise ein Instrument zeigt, steht unten in `SPIELWEISEN`; jede ist durch den Fall
-    `*Modelled loops*` in `test_LoopModelled.cpp` belegt: sie aendert den Ton. **An Gitarre, Laute, Oud** (34k-10, ZL1 a)
-    ist *Techniques* ein Instrument-Muster: je Spielweise eine Note oder ein Notenpaar auf einem halben Takt, dieselbe
-    Saite (`saiten_techniken`) — Normal, Up, Palm mute, Flageolett und Tapping am 12. Bund, Hammer-on, Pull-off, Slide,
-    Bend, Vibrato (Spur); der Fall misst jede gegen *Normal* ueber Planung und Rechenkern. **Am Cembalo** (S304, RG1 a,
-    RG2 a) zeigt *Techniques* die Registrierungen (`cembalo_register`): Schalter-Spuren und eine Note auf dem oberen
-    Manual. Harfe ohne (ihre Artikulationen wirken nicht, ohne Saitensatz), ihr *laissez vibrer* ist Sustain in Takt 4; die Zupfinstrumente ohne
-    Expression (EX1 a).
-  **An Posaune und Trompete** (34m-10, AL1 a) ist *Techniques* ebenso ein Instrument-Muster (`blech_techniken`): Normal,
-  Fall, Doit, Growl, Legato, Vibrato (Spur), an der Posaune dazu die Daempfer Straight, Cup, Harmon und Wah ueber die
-  Schalter-Spuren `mute` und `wah` (BW3 a, SR2 a). Nennt der Kern seine spielbaren Tasten (`keys`, NT1 a), liegen alle
-  Noten darauf (die Luecke der Posaune 35–40, am Alphorn die Naturtoene 2–18, BF2 a).
-  Die Loops der Nuancen tragen kein Genre (sie zaehlen im Katalog nicht).
-- **das Ensemble** `modelled_ensemble.lvloop` (IL1 a): acht Takte, 100 bpm, Am – F – C – G zweimal; die Instrumente bis
-  34i zusammen (die Zungen aus 34j spielen in `free_reeds_demo`), die Trommeln ueber das Kit `modelled_drums` (Rollen wie `make_membrane_loops.py`), Genre *Fusion*.
+- **one loop of nuances per instrument** (IL1 a), `<instrument>.lvloop`, for every instrument that computes a
+  core (`grand_piano`, the mallet instruments from 34g, the drums from 34h, the keyboards from 34i, the reeds from 34j). No
+  instrument there is named
+  like an example (`*_demo`). The same structure throughout, so that
+  the loops can be compared; 90 bpm, sixteenths:
+  - pattern *Notes* (four bars, only instruments with more than one pitch): bar 1 **register** (eight eighths from the lower
+    to the upper end of the key range, on C major), bar 2 **strength** (the middle in eight levels, 0.12 … 1), bar 3 **length**
+    (sixteenth, eighth, quarter, half), bar 4 **pedal and expression** (an arpeggio in sixteenths with Sustain,
+    then a chord that swells and fades on the lane Expression; on a reed the expression is the wind, ZV3 a).
+    The accordion also plays on the bass side in bar 1 (below F3).
+  - pattern *Strength* (one bar, only drums with one pitch): the strength in eight levels as a drum track.
+  - pattern *Techniques*: the **articulations of the core** as drum tracks with fixed `coreTracks` (IL2 a; TM2 a — values
+    over time on the pattern come with 31g). Every track one strike per half bar, the first one *Normal* without a core track
+    for comparison. Which articulation an instrument shows is given below in `ARTICULATIONS`; each is proven by the case
+    `*Modelled loops*` in `test_LoopModelled.cpp`: it changes the tone. **On guitar, lute, oud** (34k-10, ZL1 a)
+    *Techniques* is an instrument pattern: per articulation a note or a pair of notes on half a bar, the same
+    string (`string_techniques`) — Normal, Up, Palm mute, flageolet and tapping at the 12th fret, hammer-on, pull-off, slide,
+    bend, vibrato (lane); the case measures each against *Normal* through planning and core. **On the harpsichord** (S304, RG1 a,
+    RG2 a) *Techniques* shows the registrations (`cembalo_register`): switch lanes and one note on the upper
+    manual. Harp without (its articulations have no effect without a string set), its *laissez vibrer* is Sustain in bar 4; the plucked instruments without
+    expression (EX1 a).
+  **On trombone and trumpet** (34m-10, AL1 a) *Techniques* is an instrument pattern as well (`brass_techniques`): Normal,
+  Fall, Doit, Growl, Legato, vibrato (lane), on the trombone also the mutes Straight, Cup, Harmon and the wah through the
+  switch lanes `mute` and `wah` (BW3 a, SR2 a). If the core names its playable keys (`keys`, NT1 a), all
+  notes lie on them (the gap of the trombone 35–40, on the alphorn the natural tones 2–18, BF2 a).
+  The loops of nuances carry no genre (they do not count in the catalog).
+- **the ensemble** `modelled_ensemble.lvloop` (IL1 a): eight bars, 100 bpm, Am – F – C – G twice; the instruments up to
+  34i together (the reeds from 34j play in `free_reeds_demo`), the drums through the kit `modelled_drums` (roles as in `make_membrane_loops.py`), genre *Fusion*.
 
-Die Beispiele je Klasse (`grand_piano_demo`, `bars_demo`, `membrane_demo`, `keys_demo`, `free_reeds_demo`,
-`plucked_strings_demo` aus `make_pluck_loops.py`) und das ganze Stueck
-`full/nocturne_demo` schreiben ihre eigenen Skripte in denselben Ordner. Der Umfang jedes Instruments kommt aus seiner
-Datei (`coreParams` `noteMin`/`noteMax`), nicht aus einer Liste hier. Die Lautstaerken der Muster sind fuer den Pegel
-der Instrumente auf dem Bezug gesetzt (`instrument_pegel.PEGEL`: alt = neu); die Lautstaerke jedes Loops kommt aus der
-gemessenen Tafel `loop_lautstaerke.LAUT` (LV1 a: Spitze bis −1 dBFS, hoechstens 1; `LOOP_LAUT` nur fuer einen Loop,
-der dort noch nicht steht). Selbst gesetzt, kein fremdes Werk. Kein Zufall:
-zwei Laeufe ergeben dieselben Dateien.
+The examples per family (`grand_piano_demo`, `bars_demo`, `membrane_demo`, `keys_demo`, `free_reeds_demo`,
+`plucked_strings_demo` from `make_pluck_loops.py`) and the whole piece
+`full/nocturne_demo` are written by their own scripts into the same folder. The key range of every instrument comes from its
+file (`coreParams` `noteMin`/`noteMax`), not from a list here. The volumes of the patterns are set for the level
+of the instruments at the reference (`instrument_levels.LEVELS`: old = new); the volume of every loop comes from the
+measured table `loop_volume.VOLUMES` (LV1 a: peak up to −1 dBFS, at most 1; `LOOP_VOLUME` only for a loop
+that is not in there yet). Our own composition, no third-party work. No randomness:
+two runs give the same files.
 """
 
 import argparse
@@ -55,7 +55,7 @@ from make_membrane_loops import kit_roles, lane, row
 
 HERE = Path(__file__).resolve().parent
 
-# Instrumente mit Kern, in der Reihenfolge der Stufen
+# Instruments with a core, in the order of the stages
 GRAND_PIANOS = ["grand_piano", "upright_piano", "honky_tonk_piano", "electric_grand_piano"]
 TONE_BARS = ["marimba", "vibraphone", "xylophone", "glockenspiel", "tubular_bells", "celesta", "kalimba",
           "tine_electric_piano", "reed_electric_piano"]
@@ -63,27 +63,28 @@ DRUMS = ["bass_drum", "snare_drum", "low_tom", "conga", "bongo", "tabla", "timpa
 KEYS = ["clavinet_modal"]
 REEDS = ["accordion", "harmonium", "melodica", "harmonica"]
 PLUCK = ["harpsichord", "concert_harp", "classical_guitar", "lute", "oud"]
-BRASS = ["trombone", "trumpet", "alphorn"]  # 34m-10 (AL1 a); das Alphorn seit S274 (LR11-2 a)
+BRASS = ["trombone", "trumpet", "alphorn"]  # 34m-10 (AL1 a); the alphorn since S274 (LR11-2 a)
 ALL = GRAND_PIANOS + TONE_BARS + DRUMS + KEYS + REEDS + PLUCK + BRASS
 
-# die Rolle im Kit `modelled_drums` je Trommel (die Lautstaerke kommt von dort)
+# the role in the kit `modelled_drums` per drum (the volume comes from there)
 ROLE = {"bass_drum": "kick", "snare_drum": "snare", "low_tom": "tom 1", "conga": "perc 1", "bongo": "perc 2",
          "tabla": "perc 3"}
 
-# Spielweisen je Instrument: (Name der Spur, coreTracks, Laenge in ms). Die Werte der Spuren nach den Kernen:
-# hammerString soft/practice (getreten), struckString damperSlider 0…1, pickupSelection 0…3 (Beide, Steg, Mitte,
-# Gegenphase), keyPressure Cent; bar motor U/s, bowed 0/1, malletOffset x/L, damperPressure 0…1; membrane stroke 0…5
-# (Normal, Mitte, Rand, Randschlag, Reifen, Gedaempft), roll 0/1, snaresOff 0/1, pitch Cent; freeReed vibrato Cent (der
-# Druck schwankt um ±0,2 % je Cent, 5 Hz), pitch Cent (ueber das Ventil, nur Akkordeon und Melodica: `palletBend`,
-# ZV7 a, ZV9 a — an Harmonium und Mundharmonika ohne Wirkung).
+# Articulations per instrument: (name of the track, coreTracks, length in ms). The values of the tracks follow the cores:
+# hammerString soft/practice (pressed), struckString damperSlider 0…1, pickupSelection 0…3 (both, bridge, middle,
+# out of phase), keyPressure cent; bar motor rev/s, bowed 0/1, malletOffset x/L, damperPressure 0…1; membrane stroke 0…5
+# (normal, center, rim, rimshot, hoop, damped), roll 0/1, snaresOff 0/1, pitch cent; freeReed vibrato cent (the
+# pressure fluctuates by ±0.2 % per cent, 5 Hz), pitch cent (through the pallet, only accordion and melodica: `palletBend`,
+# ZV7 a, ZV9 a — no effect on harmonium and harmonica).
 #
-# Nur Spielweisen, die am Instrument wirken (der Fall `*Modelled loops*` misst es). Nicht dabei, weil die Werte aus IC
-# sie heute abschalten (S182 gemessen, −∞ dB Unterschied): `soft` an allen drei Hammer-Klavieren (`softFactor` 1),
-# `bowed` am Glockenspiel (`bow` aus), `malletOffset` an der Kalimba (gezupft), `keyPressure` am Clavinet
-# (`keyPressureLimit` 0 bis zu einer Messung, IC K1 F-4-1 a). Setzt IC einen dieser Werte, gehoert die Spur hier dazu.
+# Only articulations that have an effect on the instrument (the case `*Modelled loops*` measures it). Not included
+# because the values from IC switch them off today (measured S182, −∞ dB difference): `soft` on all three pianos with
+# hammers (`softFactor` 1), `bowed` on the glockenspiel (`bow` off), `malletOffset` on the kalimba (plucked),
+# `keyPressure` on the clavinet (`keyPressureLimit` 0 until a measurement, IC K1 F-4-1 a). If IC sets one of these
+# values, the track belongs in here.
 NORMAL = ("Normal", {}, 1000)
 HAMMER = [NORMAL, ("Practice pedal", {"practice": 1}, 1000)]
-# damperPressure ist der Andruck des Daempfers: 1 = voll (wie ohne Spur), 0 = abgehoben
+# damperPressure is the pressure of the damper: 1 = full (as without the track), 0 = lifted
 DAMPER = [("Normal, short", {}, 300), ("Half damper", {"damperPressure": 0.5}, 300),
             ("Damper off", {"damperPressure": 0}, 300)]
 MALLET = [("Mallet off centre", {"malletOffset": 0.15}, 1000), ("Mallet near the end", {"malletOffset": 0.3}, 1000)]
@@ -95,8 +96,8 @@ HAND = [NORMAL, ("Centre", {"stroke": 1}, 1000), ("Edge", {"stroke": 2}, 1000), 
 REED = [NORMAL, ("Vibrato", {"vibrato": 20}, 1000)]
 REED_VALVE = REED + [("Pallet half closed", {"pitch": -20}, 1000)]
 ARTICULATIONS = {
-    # nur, was das Instrument hat: das Upright und das Honky-tonk den Moderator; der Fluegel nur una corda (heute ohne
-    # Wirkung, s. oben) und der CP-70 keins von beiden — beide ohne Muster *Techniques* (Sustain zeigt Takt 4)
+    # only what the instrument has: the upright and the honky-tonk the practice pedal; the grand piano only una corda
+    # (without effect today, see above) and the CP-70 neither — both without the pattern *Techniques* (bar 4 shows Sustain)
     "upright_piano": HAMMER,
     "honky_tonk_piano": HAMMER,
     "marimba": [NORMAL] + MALLET,
@@ -119,32 +120,32 @@ ARTICULATIONS = {
     "clavinet_modal": [("Normal", {}, 400), ("Damper slider half", {"damperSlider": 0.5}, 400),
                        ("Damper slider full", {"damperSlider": 1}, 400), ("Bridge pickup", {"pickupSelection": 1}, 400),
                        ("Middle pickup", {"pickupSelection": 2}, 400), ("Out of phase", {"pickupSelection": 3}, 400)],
-    # 34j-9: Balgwechsel und Bend als Verlauf brauchen Werte ueber der Zeit (31g); fest geht der Wind mit Vibrato und
-    # das halb geschlossene Ventil
+    # 34j-9: bellows change and bend as a contour need values over time (31g); fixed values work for the wind with
+    # vibrato and the half-closed pallet
     "accordion": REED_VALVE,
     "harmonium": REED,
     "melodica": REED_VALVE,
     "harmonica": REED,
 }
-# ohne Daempfer kein Sustain: die Trommeln. An den Zupfinstrumenten ist Sustain *laissez vibrer* (34k-10).
+# no Sustain without a damper: the drums. On the plucked instruments Sustain is *laissez vibrer* (34k-10).
 WITH_PEDAL = set(GRAND_PIANOS + TONE_BARS + KEYS + PLUCK)
-# Die Expression wirkt am Kern pluckedString nicht (EX1 a: wie an einer Saite ohne Tonabnehmer) — Takt 4 ohne sie.
+# The expression has no effect on the core pluckedString (EX1 a: as on a string without a pickup) — bar 4 without it.
 WITHOUT_EXPRESSION = set(PLUCK)
 
-# 34k-10 (ZL1 a): an Gitarre, Laute, Oud ist *Techniques* ein Notenmuster — die Spielweisen sind Artikulationen der Note,
-# der Kern hat ausser Bend und Vibrato keine Spuren. Je Spielweise ein halber Takt auf derselben Saite: die leere Saite und
-# ihr Index (ab der tiefsten, wie `Note::saite`) aus dem Saitensatz des Kerns (`InstrumentModels/src/zupf/Saiten.cpp`).
-# Harfe und Cembalo ohne *Techniques*: Artikulationen wirken nur an einem Instrument mit Saitensatz (`Note::artikulationen`),
-# ihr *laissez vibrer* zeigt Sustain in Takt 4.
+# 34k-10 (ZL1 a): on guitar, lute, oud *Techniques* is a note pattern — the articulations belong to the note,
+# the core has no lanes except bend and vibrato. Half a bar per articulation on the same string: the open string and
+# its index (from the lowest, like `Note::stringIndex`) from the string set of the core
+# (`InstrumentModels/src/zupf/StringSets.cpp`). Harp and harpsichord without *Techniques*: articulations act only on an
+# instrument with a string set (`Note::articulations`), their *laissez vibrer* is shown by Sustain in bar 4.
 STRING_OF_ARTICULATIONS = {"classical_guitar": (3, 55), "lute": (5, 57), "oud": (4, 55)}  # G3, A3, G3
-PALM_MUTE, LET_RING, TAPPING, HARMONIC, LEGATO, SLIDE = 1, 2, 4, 8, 16, 32  # `Artikulation` (Spielweise.hpp)
+PALM_MUTE, LET_RING, TAPPING, HARMONIC, LEGATO, SLIDE = 1, 2, 4, 8, 16, 32  # `Articulation` (Articulation.hpp)
 FRET_OF_ARTICULATIONS = 5
 
 DUR = (0, 2, 4, 5, 7, 9, 11)
-VOLUMES = 0.7          # Lautstaerke der Muster (der Pegel steht am Instrument)
+VOLUMES = 0.7          # Volume of the patterns (the level is set at the instrument)
 LOOP_VOLUME = 0.3
 BPM = 90
-HALF = BAR // 2    # ein Schlag der Spielweisen je halben Takt
+HALF = BAR // 2    # one strike of the articulations per half bar
 
 
 def file(name):
@@ -152,7 +153,7 @@ def file(name):
 
 
 def key_range(name):
-    """(noteMin, noteMax) aus der Tafel der Datei — der Umfang ist ein Wert des Kerns (KL4 a)."""
+    """(noteMin, noteMax) from the table of the file — the key range is a value of the core (KL4 a)."""
     for layer in file(name).get("layers", []):
         value_list = layer.get("coreParams")
         if value_list:
@@ -168,7 +169,7 @@ def title(name):
 
 
 def playable(name):
-    """NT1 a (34m-9): die Tasten, die der Kern nennt (`keys`), sonst None (jede Taste des Umfangs)."""
+    """NT1 a (34m-9): the keys the core names (`keys`), otherwise None (every key of the range)."""
     for layer in file(name).get("layers", []):
         keys = layer.get("coreParams", {}).get("keys")
         if keys:
@@ -177,20 +178,20 @@ def playable(name):
 
 
 def to_major(h, lo, hi, allowed=None):
-    """Die naechste Note in C-Dur innerhalb [lo, hi] (bei Gleichstand die tiefere), nur auf spielbaren Tasten."""
+    """The nearest note in C major within [lo, hi] (the lower one on a tie), only on playable keys."""
     candidates = [n for n in range(lo, hi + 1) if n % 12 in DUR and (allowed is None or n in allowed)]
     return min(candidates, key=lambda n: (abs(n - h), n))
 
 
 def chord(reason, lo, hi, allowed=None):
-    """Dreiklang auf C-Dur ueber `grund`; reicht er ueber den Umfang, eine Oktave tiefer."""
+    """Triad on C major above `reason`; if it exceeds the key range, an octave lower."""
     while reason + 7 > hi and reason - 12 >= lo:
         reason -= 12
     return sorted({to_major(reason + d, lo, hi, allowed) for d in (0, 4, 7)})
 
 
 def pattern_free(name, inst, notes, loudness, pan, bars, lane_list=None):
-    """Wie `make_examples.muster`, aber mit dem ganzen Notenbereich A0–C8 (21–108)."""
+    """Like `make_examples.pattern`, but with the whole note range A0–C8 (21–108)."""
     for step, length, rise, strength in notes:
         assert 0 <= step and step + length <= BAR * bars, (name, step, length)
         assert 21 <= rise <= 108 and 0 < strength <= 1, (name, rise, strength)
@@ -203,7 +204,7 @@ def pattern_free(name, inst, notes, loudness, pan, bars, lane_list=None):
 
 
 def instrument_track(name, inst, note, length_ms, core, loudness, pan=0.0, role=None):
-    """Eine Drum-Spur, die ein Instrument mit festen Spuren des Kerns spielt (TM2 a)."""
+    """A drum track that plays an instrument with fixed tracks of the core (TM2 a)."""
     s = {"name": name, "sound": "", "volume": loudness, "pan": pan, "mute": False, "instrument": inst, "note": note,
          "length": length_ms, "coreTracks": dict(sorted(core.items()))}
     if role:
@@ -219,13 +220,13 @@ def note_pattern(name):
     # Takt 1: Lage
     for i in range(8):
         notes.append((2 * i, 2, to_major(lo + round(i * (hi - lo) / 7), lo, hi, allowed), 0.7))
-    # Takt 2: Staerke
+    # bar 2: strength
     for i in range(8):
         notes.append((BAR + 2 * i, 2, center, round((i + 1) / 8, 2)))
-    # Takt 3: Laenge
+    # bar 3: length
     for step, length in ((0, 1), (2, 2), (4, 4), (8, 8)):
         notes.append((2 * BAR + step, length, center, 0.7))
-    # Takt 4: Arpeggio mit Sustain, dann ein Akkord mit Expression
+    # bar 4: arpeggio with Sustain, then a chord with expression
     three = chord(center, lo, hi, allowed)
     top = three[0] + 12
     arpeggio = (three + [top if top <= hi and (allowed is None or top in allowed) else three[-1]])[:4]
@@ -259,8 +260,8 @@ def strength_pattern(name, kit):
     return {"name": "Strength", "kind": "drumkit", "bars": 1, "tracks": lane_list, "rows": rows}
 
 
-# HS3-1 a (S187): die Spielweisen der Celesta an Taste 72 — an der Mitte (84) wirkt der Daempfer seit dem Hammer nach
-# Kartofelev & Stulov 2014 kaum noch (Half damper −42,6 dB gegen den normalen Ton, an 72 −34,2 dB; `LUMIVIZ_IL2_PROBE`)
+# HS3-1 a (S187): the articulations of the celesta at key 72 — at the middle (84) the damper has hardly any effect since the
+# hammer after Kartofelev & Stulov 2014 (Half damper −42.6 dB against the normal tone, at 72 −34.2 dB; `LUMIVIZ_IL2_PROBE`)
 NOTE_OF_ARTICULATIONS = {"celesta": 72}
 
 
@@ -278,8 +279,8 @@ def articulations_pattern(name, kit):
 
 
 def string_techniques(name):
-    """34k-10 (ZL1 a): die Spielweisen von Gitarre, Laute, Oud als Noten, je eine auf einem halben Takt, zuerst *Normal*.
-    Eintraege (Titel, Noten als (Schritt, Laenge, Hoehe, Staerke, Artikulationen, Bend), Up)."""
+    """34k-10 (ZL1 a): the articulations of guitar, lute, oud as notes, each on half a bar, *Normal* first.
+    Entries (title, notes as (step, length, pitch, strength, articulations, bend), Up)."""
     _, empty = STRING_OF_ARTICULATIONS[name]
     b = empty + FRET_OF_ARTICULATIONS
     return [
@@ -291,7 +292,7 @@ def string_techniques(name):
         ("Hammer-on", [(0, 3, b, 0.8, 0, None), (3, 4, b + 2, 0.8, LEGATO, None)], False),
         ("Pull-off", [(0, 3, b + 2, 0.8, 0, None), (3, 4, b, 0.8, LEGATO, None)], False),
         ("Slide", [(0, 3, b, 0.8, 0, None), (3, 4, b + 2, 0.8, SLIDE, None)], False),
-        ("Bend", [(0, 6, b, 0.8, 0, [[0.0, 0.0], [0.3, 1.0]])], False),  # die Vorlage *Bend* des Editors, ein Halbton
+        ("Bend", [(0, 6, b, 0.8, 0, [[0.0, 0.0], [0.3, 1.0]])], False),  # the template *Bend* of the editor, one semitone
         ("Vibrato", [(0, 6, b, 0.8, 0, None)], False),
     ]
 
@@ -300,7 +301,7 @@ VIBRATO_CENT = 30
 
 
 def string_techniques_pattern(name):
-    """Das Muster *Techniques* als Instrument-Muster (ZL1 a): die Spielweisen nebeneinander, Vibrato als Spur."""
+    """The pattern *Techniques* as an instrument pattern (ZL1 a): the articulations side by side, vibrato as a lane."""
     string_index, _ = STRING_OF_ARTICULATIONS[name]
     articulation_count = string_techniques(name)
     bars = (len(articulation_count) * HALF + BAR - 1) // BAR
@@ -324,14 +325,15 @@ def string_techniques_pattern(name):
     return m
 
 
-# 34m-10 (AL1 a): die Spielweisen des Blechs als Notenmuster — Fall, Doit, Growl sind Artikulationen der Note (BW1 a, BW2 a),
-# die Daempfer und das Wah Schalter-Spuren ueber der Zeit (BW3 a, BW5 a; seit SR2 a behalten sie ihre Werte in der Datei)
-FALL, DOIT, GROWL = 64, 128, 256  # `Artikulation` (Spielweise.hpp)
+# 34m-10 (AL1 a): the articulations of the brass as a note pattern — Fall, Doit, Growl are articulations of the note
+# (BW1 a, BW2 a), the mutes and the wah are switch lanes over time (BW3 a, BW5 a; since SR2 a they keep their values in
+# the file)
+FALL, DOIT, GROWL = 64, 128, 256  # `Articulation` (Articulation.hpp)
 BRASS_MUTES = {"trombone": [("Straight mute", 1), ("Cup mute", 2), ("Harmon mute", 3)]}
 
 
 def brass_techniques(name):
-    """Eintraege (Titel, Noten als (Schritt, Laenge, Hoehe, Staerke, Artikulationen)) je halbem Takt, zuerst *Normal*."""
+    """Entries (title, notes as (step, length, pitch, strength, articulations)) per half bar, *Normal* first."""
     b = note_of_articulations(name)
     two = to_major(b + 2, *key_range(name), playable(name))
     articulation_count = [
@@ -363,7 +365,7 @@ def brass_techniques_pattern(name):
             if title_ == mute_title:
                 mute.append((beginning, velocity_level))
         if title_ == "Wah (harmon)":
-            # mit dem Harmon die Hand zu, nach einem Viertel auf (der Wert ohne Spur ist offen)
+            # with the harmon the hand closed, open after a quarter (the value without a lane is open)
             wah += [(beginning, 0), (beginning + 3, 1)]
     m = {"name": "Techniques", "kind": "instrument", "bars": bars, "instrument": name, "volume": VOLUMES, "pan": 0.0,
          "mute": False, "notes": sorted(notes)}
@@ -377,9 +379,9 @@ def brass_techniques_pattern(name):
     return m
 
 
-# S304 (RG1 a, RG2 a): die Registrierungen des Cembalos, je ein halber Takt, zuerst die Vorgabe (8' back, gekoppelt).
-# Eintraege (Titel, gezogene Register, oberes Manual)
-UPPER_MANUAL = 1024  # `Artikulation` (Spielweise.hpp)
+# S304 (RG1 a, RG2 a): the registrations of the harpsichord, half a bar each, the default first (8' back, coupled).
+# Entries (title, drawn registers, upper manual)
+UPPER_MANUAL = 1024  # `Articulation` (Articulation.hpp)
 REGISTER_DEFAULTS = {"eightBack": 1, "eightFront": 0, "fourFoot": 0, "coupler": 1, "buffStop": 0}
 CEMBALO_REGISTER = [
     ("8' back", {}, False),
@@ -394,7 +396,7 @@ CEMBALO_REGISTER = [
 
 
 def cembalo_register(name):
-    """Das Muster *Techniques* des Cembalos: ein Dreiklang je Registrierung, die Register als Schalter-Spuren."""
+    """The pattern *Techniques* of the harpsichord: one triad per registration, the registers as switch lanes."""
     lo, hi = key_range(name)
     three = chord(note_of_articulations(name), lo, hi)
     bars = (len(CEMBALO_REGISTER) * HALF + BAR - 1) // BAR
@@ -437,12 +439,12 @@ def nuances(name, kit):
     return loop(title(name) + " nuances", "", BPM, loudness("modelled_instruments/" + name, LOOP_VOLUME), patterns, channels)
 
 
-# --- das Ensemble -------------------------------------------------------------
+# --- the ensemble -------------------------------------------------------------
 
 # Am – F – C – G
 CHORDS = [(57, 60, 64), (53, 57, 60), (48, 52, 55), (55, 59, 62)]
-FUNDAMENTALS_TIMPANI = [52, 53, 48, 55]  # E3, F3, C3, G3 — die Pauke reicht C3–G3
-# (Schritt, Laenge, Hoehe, Anschlag) je Takt
+FUNDAMENTALS_TIMPANI = [52, 53, 48, 55]  # E3, F3, C3, G3 — the timpani range from C3 to G3
+# (step, length, pitch, velocity) per bar
 MELODY = [
     [(0, 4, 76, 0.8), (4, 2, 72, 0.6), (6, 2, 74, 0.65), (8, 6, 76, 0.8), (14, 2, 79, 0.6)],
     [(0, 4, 77, 0.8), (4, 4, 76, 0.65), (8, 4, 72, 0.7), (12, 4, 69, 0.6)],
@@ -501,7 +503,7 @@ def ensemble(kit):
     m("Tubular bells", "tubular_bells", [(0, 16, 57, 0.8), (2 * BAR, 16, 60, 0.7)], 0.35, 0.1)
     m("Clavinet", "clavinet_modal", per_chord(lambda t, a: [(s, 1, (a[0], a[0] + 12, a[1], a[0] + 12)[i % 4], 0.75 if i % 4 == 0 else 0.5)
                                                             for i, s in enumerate((0, 2, 3, 6, 8, 10, 11, 14))]), 0.4, -0.4)
-    # zweite Haelfte
+    # second half
     m("Grand piano", "grand_piano", melody(0, 0.9) + per_chord(lambda t, a: [(0, 16, a[0] - 24, 0.6)]), 0.45, 0.0, pedal_per_bar)
     m("Glockenspiel", "glockenspiel", melody(12, 0.8), 0.3, 0.35)
     m("Celesta", "celesta", per_chord(lambda t, a: [(0, 8, a[2] + 12, 0.55), (8, 8, a[1] + 12, 0.5)]), 0.4, -0.3)

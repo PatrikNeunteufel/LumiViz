@@ -1,73 +1,73 @@
-"""Alexandre Guilmant (1837–1911), *Morceau symphonique* op. 88 fuer Posaune und Klavier — die Posaunenstimme als Daten
-(Teilschritt 34m-10b, GSB3 a; docs/audio/Instrumente_IC_Konzept.md §6, Spielweisen_Konzept §5), dazu das Klavier der
-Partitur (G1 a, S276) fuer `grand_piano`.
+"""Alexandre Guilmant (1837–1911), *Morceau symphonique* op. 88 for trombone and piano — the trombone part as data
+(substage 34m-10b, GSB3 a; docs/audio/Instrumente_IC_Konzept.md §6, Spielweisen_Konzept §5), plus the piano of the
+score (G1 a, S276) for `grand_piano`.
 
-Quelle: Paris, A. Durand & Fils, [1902], Platte A.G. 132 („Concours du Conservatoire National de Musique de Paris,
-Année 1902“). Posaunenstimme IMSLP #944994 (3 S.), Partitur IMSLP #486161 (9 S.), beide unter
-`…\\cmake\\quellen\\ganze-stuecke\\Guilmant_1902_Morceau_symphonique_op88_Durand_{Posaune,Partitur}_*.pdf` (SHA256SUMS).
-Gemeinfrei (Guilmant † 1911; IMSLP „Public Domain“). Uebertragen von LumiViz (S276).
+Source: Paris, A. Durand & Fils, [1902], plate A.G. 132 ("Concours du Conservatoire National de Musique de Paris,
+Année 1902"). Trombone part IMSLP #944994 (3 pp.), score IMSLP #486161 (9 pp.), both under
+`…\\cmake\\sources\\ganze-stuecke\\Guilmant_1902_Morceau_symphonique_op88_Durand_{Posaune,Partitur}_*.pdf` (SHA256SUMS).
+Public domain (Guilmant † 1911; IMSLP "Public Domain"). Transcribed by LumiViz (S276).
 
-Gelesen (S276) an der Stimme in 600 dpi mit Hilfslinien je Lage entlang der gemessenen Notenlinien; Audiveris 5.11.0 nur
-als Vorauswahl der Koepfe (die Linien liegen schraeg, die Schluessel wechseln zwischen Tenor und Bass). Zweifel an der
-Partitur geprueft. Jeder Takt geht auf (`pruefe()`).
+Read (S276) from the part at 600 dpi with guide lines per position along the measured staff lines; Audiveris 5.11.0 only
+as a preselection of the heads (the lines are slanted, the clefs change between tenor and bass). Doubts checked in the
+score. Every bar adds up (`check()`).
 
-Einheiten: Schritte zu je einem Sechzehntel; ein 4/4-Takt hat 16 Schritte, ein 3/4-Takt 12 (`takte` = 0,75), Triolen in
-Dritteln. Takte nach der Stimme gezaehlt, Klavierstellen als leere Takte (die Stimme zaehlt sie mit Zahlen). Je Takt
-`tb` = Liste (Anfang, Dauer, [Tonname klingend, mit Schreibweise], optional ">" Akzent); uebergebundene Noten stehen als
-eine im Takt ihres Anfangs. `dyn` wie gedruckt (Gabeln als "<" / ">"), `anm` fuer Tempo, Fermaten und Spielweisen.
+Units: steps of one sixteenth each; a 4/4 bar has 16 steps, a 3/4 bar 12 (`bars` = 0.75), triplets in
+thirds. Bars counted by the part, piano passages as empty bars (the part counts them with numbers). Per bar
+`tb` = list (start, duration, [tone name sounding, with spelling], optional ">" accent); tied notes stand as
+one in the bar of their start. `dyn` as printed (hairpins as "<" / ">"), `anm` for tempo, fermatas and articulations.
 
-Teile:
-- Takt 1–38 Andante sostenuto ♩ = 63, C, es-Moll (6 b); Takt 1–2 Klavier; Takt 36 Fermate und *Cadenza ad lib.*
-  (geschriebene Werte, Laenge 79 Schritte), Takt 38 Pedal-B♭1 (Taste 34) mit Fermate.
-- Takt 39–109 Allegro moderato ♩ = 104, 3/4, Es-Dur (3 b); Takt 39–42 Klavier.
-- Takt 110–119 *And.te sost.to*, C, Es-Dur; Takt 114–116 ohne Vorzeichen (in der Stimme aufgeloest).
-- Takt 120–159 *All.o mod.to*, 3/4, Es-Dur; Takt 130 *Più mosso*.
+Parts:
+- Bars 1–38 Andante sostenuto ♩ = 63, C, E-flat minor (6 flats); bars 1–2 piano; bar 36 fermata and *Cadenza ad lib.*
+  (written values, length 79 steps), bar 38 pedal B♭1 (key 34) with a fermata.
+- Bars 39–109 Allegro moderato ♩ = 104, 3/4, E-flat major (3 flats); bars 39–42 piano.
+- Bars 110–119 *And.te sost.to*, C, E-flat major; bars 114–116 without a key signature (cancelled in the part).
+- Bars 120–159 *All.o mod.to*, 3/4, E-flat major; bar 130 *Più mosso*.
 
-Lesarten (S276):
-- Takt 4, letztes Achtel: Ges4 (Kopf auf der ersten Hilfslinie wie das Ges4 in Takt 3; das As4 am Anfang von Takt 5 steht
-  darueber; Parallelstelle Takt 111/112). S276 hatte As4 gelesen, berichtigt in S297 an Stimme und Partitur.
-- Takt 51: Es4 punktierte Viertel nach der Partitur (in der Stimme fehlt der Punkt, der Takt ginge nicht auf).
-- Takt 112: Doppel-B vor dem H (Bbb3), in Takt 113 mit ♮♭ aufgeloest — Stimme und Partitur gleich.
-- Takt 115 (*ff Marcato*): die Stimme hat zwei Stimmen; genommen ist die obere (Cis5 punktierte Viertel, A4, dann der
-  gemeinsame Abgang E4 Cis4 A3 E3), die untere waere E4 Halbe, Cis4 Viertel, A3 E3. Cis5 ist Taste 73, spielbar (34, 41–74).
-- Takt 126: As3. A3 B3 H3 nach der Partitur (in der Stimme liest sich das vierte Vorzeichen wie ♭).
-- Takt 147: Es4 D4 Es4 | D4 Cis4 D4 | Des4 C4 Des4 wie Takt 134 — das erste Vorzeichen ist nach der Partitur ein ♮.
-- Takt 154: Triller auf D4 mit Nachschlag C4 D4; der Triller ist hier ein gehaltener Ton (eine Spielweise Triller gibt es
-  am Blech noch nicht).
-- Takt 110: Tempo wie der Anfang (♩ = 63); gedruckt ist nur die Bezeichnung, keine Zahl.
+Readings (S276):
+- Bar 4, last eighth: Gb4 (head on the first ledger line like the Gb4 in bar 3; the Ab4 at the start of bar 5 stands
+  above it; parallel passage bars 111/112). S276 had read Ab4, corrected in S297 from part and score.
+- Bar 51: Eb4 dotted quarter after the score (the dot is missing in the part, the bar would not add up).
+- Bar 112: double flat before the B (Bbb3), resolved in bar 113 with ♮♭ — part and score agree.
+- Bar 115 (*ff Marcato*): the part has two voices; the upper one is taken (C#5 dotted quarter, A4, then the
+  shared descent E4 C#4 A3 E3), the lower would be E4 half note, C#4 quarter, A3 E3. C#5 is key 73, playable (34, 41–74).
+- Bar 126: Ab3 A3 Bb3 B3 after the score (in the part the fourth accidental reads like ♭).
+- Bar 147: Eb4 D4 Eb4 | D4 C#4 D4 | Db4 C4 Db4 like bar 134 — the first accidental is a ♮ after the score.
+- Bar 154: trill on D4 with termination C4 D4; the trill is a held tone here (a trill articulation does not exist
+  for the brass yet).
+- Bar 110: tempo as at the start (♩ = 63); only the marking is printed, no number.
 
-Klavier (`KLAVIER`, S276, G1 a): an der Partitur in 600 dpi gelesen, je Seite (PDF 3–9) mit einer Kopferkennung, die
-die Notenlinien neben jedem Kopf nachmisst; jeder Kopf an der Lupe gegen die abgezaehlten Linien und Hilfslinien
-entschieden, Rhythmus und Vorzeichen am Bild. Seite 3 (Takte 1–18) von LumiViz, die Seiten 4–9 von je einem Agenten
-mit demselben Verfahren, danach unabhaengig geprueft: jeder Takt geht in jeder Stimme auf (`pruefe()`), Stichproben je
-Seite am Bild ohne Fehler, Abgleich der Harmonie gegen die Posaune (die Abweichungen auf dem Schlag sind Durchgaenge,
-Vorhalte, Terzen- und Sextenparallelen — Takt 19 — und die Nachahmung Takt 151 → 152). Felder je Takt: `rh`, `lh` und,
-wo eine Hand zwei Rhythmen zugleich hat, `rh2` / `lh2` — jede Stimme lueckenlos, Pause = leere Tonliste;
-uebergebundene Noten mit ihrer ganzen Dauer im Takt ihres Anfangs (die Stimme beginnt im naechsten Takt dort, wo die
-Note endet). `ped` = (Schritt, "Ped.") / (Schritt, "*") wie gedruckt; Versetzungszeichen gelten bis Taktende in ihrer
-Oktave; Tremoli als Zweiunddreissigstel ausgeschrieben (Takte 115–117, 140, 141, 153, 154); Arpeggien, Akzente,
-Staccati in `anm`.
+Piano (`PIANO`, S276, G1 a): read from the score at 600 dpi, per page (PDF 3–9) with a head detection that
+measures the staff lines next to every head; every head decided under the magnifier against the counted lines and
+ledger lines, rhythm and accidentals from the image. Page 3 (bars 1–18) by LumiViz, pages 4–9 by one agent each
+with the same method, then checked independently: every bar adds up in every voice (`check()`), spot checks per
+page on the image without errors, harmony compared with the trombone (the deviations on the beat are passing tones,
+suspensions, parallel thirds and sixths — bar 19 — and the imitation bar 151 → 152). Fields per bar: `rh`, `lh` and,
+where one hand has two rhythms at once, `rh2` / `lh2` — every voice without gaps, rest = empty tone list;
+tied notes with their whole duration in the bar of their start (in the next bar the voice begins where the
+note ends). `ped` = (step, "Ped.") / (step, "*") as printed; accidentals hold to the end of the bar in their
+octave; tremolos written out as thirty-seconds (bars 115–117, 140, 141, 153, 154); arpeggios, accents,
+staccatos in `anm`.
 
-Lesarten des Klaviers (S276), wie gelesen genommen:
-- Takt 15: erster Akkord Ab3 Cb4 Eb4 (drei hohle Koepfe; ein vierter nicht ausgeschlossen).
-- Takt 17: Bbb2 / Bbb1 im Bass und Bbb3 in der rh (Doppel-♭ gedruckt).
-- Takt 24 rh zweiter Akkord nur Cb4 Eb4; Takt 29 rh drei Stimmen (Bb3 in `rh2` verkuerzt); Takt 30 erster Akkord
-  A3 C4 F4 (ein Bb3 moeglich); Takt 32 zweiter Akkord A3 Bb3 D4 F4; Takt 33 gestapelte hohle Koepfe F3 Bb3 D4 F4 /
-  Gb3 Bb3 Db4 Gb4; Takt 38 lh Ab3 ohne Vorzeichen.
-- Takt 49/50 rh C4 D4 uebergebunden (in 50 auch B3 D4 denkbar); Takt 57 lh G3 Bb3 E♮4 (C7 vor F7); Takt 63/64 G ohne
-  Vorzeichen nach dem ♭ im Takt als Gb4.
-- Takt 66 Mittelstimme Gb4 → F4; Takt 86 rh tiefster Ton Gb3 (F3 moeglich).
-- Takt 96 `rh2` A♮3 C4 (F-Dur ueber dem Orgelpunkt; G3 B♮3 D4 moeglich); Takt 108 Bbb3 / Fb4 wie gedruckt.
-- Takt 110 rh Bbb3 C4; Takt 112 rh G3 ohne Vorzeichen (das ♭ steht nur vor G4); Takt 119 lh „8a“ als Bb0 + Bb2;
-  Takt 130 Dominantnonakkord D4 F4 Ab4 C5 Eb5 ueber dem Es-Orgelpunkt; Takt 132 B♮4 wie gedruckt.
-- Takt 139 rh Bb3 Eb4 G4 Bb4 (nach den Punkten); Takt 159 Schlussakkord G3 Bb3 Eb4 (nach den Punkten).
-- Pedalzeichen, die zwischen zwei Schlaegen stehen, nach ihrer Lage im Bild gesetzt (auf ein Viertel gerundet, vor dem
-  Taktstrich auf den letzten Achtelschlag): Takte 27, 34, 38, 39, 42, 116, 117, 119, 139, 141, 152–154.
+Readings of the piano (S276), taken as read:
+- Bar 15: first chord Ab3 Cb4 Eb4 (three hollow heads; a fourth cannot be ruled out).
+- Bar 17: Bbb2 / Bbb1 in the bass and Bbb3 in the rh (double ♭ printed).
+- Bar 24 rh second chord only Cb4 Eb4; bar 29 rh three voices (Bb3 shortened in `rh2`); bar 30 first chord
+  A3 C4 F4 (a Bb3 possible); bar 32 second chord A3 Bb3 D4 F4; bar 33 stacked hollow heads F3 Bb3 D4 F4 /
+  Gb3 Bb3 Db4 Gb4; bar 38 lh Ab3 without an accidental.
+- Bars 49/50 rh C4 D4 tied (in 50 also B3 D4 conceivable); bar 57 lh G3 Bb3 E♮4 (C7 before F7); bars 63/64 G without
+  an accidental after the ♭ in the bar as Gb4.
+- Bar 66 middle voice Gb4 → F4; bar 86 rh lowest tone Gb3 (F3 possible).
+- Bar 96 `rh2` A♮3 C4 (F major above the pedal point; G3 B♮3 D4 possible); bar 108 Bbb3 / Fb4 as printed.
+- Bar 110 rh Bbb3 C4; bar 112 rh G3 without an accidental (the ♭ stands only before G4); bar 119 lh "8a" as Bb0 + Bb2;
+  bar 130 dominant ninth chord D4 F4 Ab4 C5 Eb5 above the E-flat pedal point; bar 132 B♮4 as printed.
+- Bar 139 rh Bb3 Eb4 G4 Bb4 (after the dots); bar 159 final chord G3 Bb3 Eb4 (after the dots).
+- Pedal signs that stand between two beats are placed by their position in the image (rounded to a quarter, before the
+  bar line to the last eighth beat): bars 27, 34, 38, 39, 42, 116, 117, 119, 139, 141, 152–154.
 """
 
-# Schritte je Partiturtakt nach Taktart
+# Steps per score bar by time signature
 FOUR, THREE = 16, 12
-T = 4 / 3  # Triolenachtel in Sechzehnteln
+T = 4 / 3  # Triplet eighths in sixteenths
 
 ANDANTE = {
     1: dict(tb=[], dyn=[], anm="Klavier"),
@@ -121,8 +121,9 @@ ANDANTE = {
     35: dict(tb=[(0, 8, ["Bb3"]), (8, 6, ["A3"]), (14, 2, ["Bb3"])], dyn=[]),
 }
 
-# Takt 36: Fermate auf B3 (Halbe), dann *Cadenza ad lib.*: drei Gruppen Sechzehntel (B-Dur von B2 bis B4), B4 Halbe,
-# Achtelpause, Achtel abwaerts, *Rall.* in Vierteln bis D3. Geschriebene Werte; die Zeit der Kadenz ist frei.
+# Bar 36: fermata on Bb3 (half note), then *Cadenza ad lib.*: three groups of sixteenths (B-flat major from Bb2 to Bb4),
+# Bb4 half note, eighth rest, eighths downward, *Rall.* in quarters down to D3. Written values; the timing of the
+# cadenza is free.
 CADENCE = (["Bb2", "C3", "D3", "Eb3", "F3", "G3", "A3"]
           + ["Bb3", "F3", "G3", "A3", "Bb3", "C4", "D4", "Eb4"]
           + ["F4", "Bb3", "C4", "D4", "Eb4", "F4", "G4", "A4"])
@@ -265,7 +266,7 @@ ALLEGRO_2 = {
         ["C4", "B3", "C4", "Cb4", "Bb3", "Cb4", "Bb3", "A3", "Bb3"])], dyn=[]),
     136: dict(tb=[(0, 6, ["A3"]), (6, 2, ["Bb3"]), (8, 2, ["C4"]), (10, 2, ["D4"])], dyn=[]),
     137: dict(tb=[(0, 8, ["Eb4"]), (8, 4 + T, ["Eb4"])], dyn=[]),
-    # das erste Triolenachtel ist das uebergebundene Es4 aus Takt 137
+    # the first triplet eighth is the tied Eb4 from bar 137
     138: dict(tb=[(i * T, T, [t]) for i, t in enumerate(
         ["Eb4", "G4", "Eb4", "Bb3", "Eb4", "Bb3", "G3", "Bb3", "G3"]) if i > 0], dyn=[]),
     139: dict(tb=[(0, 2, ["Eb3"]), (2, 1, ["F3"]), (3, 1, ["G3"]), (4, 1, ["Ab3"]), (5, 1, ["Bb3"]), (6, 1, ["C4"]),
@@ -295,12 +296,12 @@ ALLEGRO_2 = {
     159: dict(tb=[(0, 12, ["Eb3"])], dyn=[], anm="Fermate"),
 }
 
-# Bindeboegen der Posaunenstimme (34m-10h-5, S297; IMSLP #944994 S. 2–3 an Ausschnitten in 300 dpi, gegen die Partitur
-# geprueft): je Takt (Anfang, Ende[, so viele Takte weiter]) — vom Beginn der ersten bis zum Beginn der letzten Note unter
-# dem Bogen. Haltebogen (gleicher Ton) stehen nicht hier, die Noten oben tragen schon ihre ganze Dauer. Ein Bogen mit
-# Strichen oder Punkten kommt nicht vor. Takte 5/6 (Cb4) und 28 (Ab3): der Ton wiederholt sich unter dem Bogen — `binde`
-# stoesst ihn weich an. Takt 88: in der Partitur reicht der Bogen bis D3 in Takt 89, in der Stimme endet er mit Takt 88 —
-# genommen ist die Stimme.
+# Slurs of the trombone part (34m-10h-5, S297; IMSLP #944994 pp. 2–3 from excerpts at 300 dpi, checked against the
+# score): per bar (start, end[, so many bars later]) — from the start of the first to the start of the last note under
+# the arc. Ties (same tone) are not listed here, the notes above already carry their whole duration. An arc with
+# dashes or dots does not occur. Bars 5/6 (Cb4) and 28 (Ab3): the tone repeats under the arc — `bind`
+# tongues it softly. Bar 88: in the score the arc reaches to D3 in bar 89, in the part it ends with bar 88 —
+# the part is taken.
 SLURS = {
     3: [(0, 4, 1)], 4: [(10, 0, 1)], 5: [(4, 8, 1)], 6: [(12, 0, 1)], 8: [(0, 8), (14, 12, 1)], 10: [(0, 8)],
     11: [(0, 14, 1)], 13: [(0, 4, 1)], 14: [(10, 0, 2)], 21: [(6, 7), (8, 10)], 22: [(0, 4)], 24: [(0, 1), (6, 9)],
@@ -323,10 +324,10 @@ for part, length in ((ANDANTE, FOUR), (ALLEGRO, THREE), (ANDANTE_2, FOUR), (ALLE
         bar["bogen"] = SLURS.get(t, [])
         BARS[t] = bar
 
-# Tempo (♩) je Teil nach der Ausgabe; Takt 110 nach der Bezeichnung wie der Anfang (Lesart oben)
+# Tempo (♩) per part after the edition; bar 110 by its marking like the start (reading above)
 TEMPO = {1: 63, 39: 104, 110: 63, 120: 104}
 
-# Das Klavier der Partitur (G1 a), Takte wie die Posaune; Lesart und Verfahren im Kopf der Datei
+# The piano of the score (G1 a), bars as for the trombone; reading and method in the header of the file
 PIANO = {
     1: dict(rh=[(0, 4, ['Cb4']), (4, 8, ['A3']), (12, 4, ['Bb3'])],
             lh=[(0, 4, ['Cb3']), (4, 8, ['A2']), (12, 4, ['Bb2'])], dyn=[(0, 'p')],
@@ -939,8 +940,8 @@ PIANO = {
 
 
 def check():
-    """Jeder Takt geht auf: keine Note ueber das Taktende hinaus ausser uebergebundenen, keine Ueberlappung, und die
-    Takte 1–159 sind lueckenlos. Gibt die Liste der Fehler zurueck (leer = gut)."""
+    """Every bar adds up: no note beyond the end of the bar except tied ones, no overlap, and the
+    bars 1–159 are without gaps. Returns the list of errors (empty = good)."""
     error_text = []
     if sorted(BARS) != list(range(1, 160)):
         error_text.append("Takte nicht 1-159")
@@ -956,9 +957,9 @@ def check():
 
 
 def check_piano():
-    """Jede Stimme des Klaviers (`rh`, `rh2`, `lh`, `lh2`) laeuft lueckenlos ueber jeden Takt, ohne Ueberlappung;
-    eine uebergebundene Note darf ueber das Taktende reichen, dann beginnt dieselbe Stimme im naechsten Takt dort, wo
-    sie endet. Eine Stimme, die einem Takt fehlt, wird dort nicht geprueft."""
+    """Every voice of the piano (`rh`, `rh2`, `lh`, `lh2`) runs without gaps through every bar, without overlap;
+    a tied note may reach beyond the end of the bar, then the same voice begins in the next bar where
+    it ends. A voice that is missing in a bar is not checked there."""
     error_text = []
     if sorted(PIANO) != list(range(1, 160)):
         error_text.append("Klavier: Takte nicht 1-159")

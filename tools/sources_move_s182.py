@@ -1,12 +1,12 @@
-"""Umzug U1 (S182, Aufloesung_IC_Plan.md): fremde Dokumente aus LumiViz und IC nach `…\\cmake\\quellen\\<thema>\\`.
+"""Move U1 (S182, Aufloesung_IC_Plan.md): third-party documents from LumiViz and IC to `…\\cmake\\sources\\<thema>\\`.
 
-    python tools/sources_move_s182.py kopiere     # kopieren, je Datei SHA-256 pruefen, Liste schreiben
-    python tools/sources_move_s182.py loesche     # die Quellen in LumiViz loeschen (nur, wenn das Ziel gleich ist)
+    python tools/sources_move_s182.py kopiere     # copy, check SHA-256 per file, write the list
+    python tools/sources_move_s182.py loesche     # delete the sources in LumiViz (only if the target is identical)
 
-`kopiere` schreibt `…\\cmake\\quellen\\UMZUG_S182.tsv` (sha256, Ziel relativ zu `quellen`, Quelle, Vermerk) — die
-Grundlage fuer U2 (Links richten). Doppelte (gleiche Bytes) kommen einmal an, die weiteren Quellen stehen mit Vermerk
-`doppelt`. Ein Ziel, das schon mit anderem Inhalt existiert, bricht ab. In IC wird nie etwas geloescht (nur lesen bis
-zur Archivierung). Namen bleiben, wie sie sind.
+`copy` writes `…\\cmake\\sources\\UMZUG_S182.tsv` (sha256, target relative to `sources`, source, remark) — the
+basis for U2 (fixing links). Duplicates (same bytes) arrive once, the further sources are listed with the remark
+`doubled`. A target that already exists with other content aborts. Nothing is ever deleted in IC (read only until
+it is archived). Names stay as they are.
 """
 
 import hashlib
@@ -24,13 +24,13 @@ MOD = R / "projects/apps/LumiViz/docs/modellierung"
 FAMILY = {"Klasse 1 - Hammer-Saite": "hammer-saite", "Klasse 2 - Gezupfte Saite": "gezupfte-saite",
           "Klasse 3 - Bogen-Saite": "bogen-saite", "Klasse 7 - Lippe und Rohr": "lippe-rohr",
           "Klasse 8 - Rohrblatt und Rohr": "rohrblatt-rohr"}
-IC_DLD = {  # nach dem Titel der ersten Seite (pdftotext, S182)
+IC_DLD = {  # by the title of the first page (pdftotext, S182)
     "1611.01025v1.pdf": "lippe-rohr",            # Resch et al.: trumpet mouthpiece shank, 3D
     "2207.05395v3.pdf": "lippe-rohr",            # Mattéoli et al.: ghost notes in tubas, euphoniums, saxhorns
     "2506.16220v3.pdf": "rohrblatt-rohr",        # modal parameters, saxophone intonation
     "Ernoult et al. - 2021 - Full waveform inversion for bore reconstruction of.pdf": "rohr",
-    "Gabrielli.pdf": "hammer-saite",             # Gabrielli et al.: Clavinet, waveguide (andere Fassung als Klasse 1)
-    "Hendrie DA thesis 07.pdf": "lippe-rohr",    # bore reconstruction, brass (IC Klasse 7 quellen.md)
+    "Gabrielli.pdf": "hammer-saite",             # Gabrielli et al.: Clavinet, waveguide (a different version from family 1)
+    "Hendrie DA thesis 07.pdf": "lippe-rohr",    # bore reconstruction, brass (IC family 7 quellen.md)
     "oboes_paper_revised_submitted.pdf": "rohrblatt-rohr",
     "real-time-emulation-of-the-clavinet.pdf": "hammer-saite",
 }
@@ -42,7 +42,7 @@ def sha(p):
 
 
 def plan():
-    """(Quelle, Ziel-Ordner, loeschbar) — loeschbar nur, was in LumiViz liegt."""
+    """(source, target folder, deletable) — deletable only what lies in LumiViz."""
     result = []
     for q in sorted(MOD.glob("*/quellen")):
         result += [(p, q.parent.name, True) for p in sorted(q.iterdir()) if p.is_file()]
@@ -54,12 +54,12 @@ def plan():
     for p in sorted((IC / "gemeinsam/quellen").glob("*")):
         result.append((p, next(t for n, t in SHARED.items() if p.name.startswith(n)), False))
     for p in sorted((IC / "dld").glob("*")):
-        result.append((p, IC_DLD.get(p.name), False))  # None: ein Doppel, das schon kommt (geprueft unten)
+        result.append((p, IC_DLD.get(p.name), False))  # None: a duplicate that already comes along (checked below)
     return result
 
 
 def copy():
-    arrived = {}  # sha -> Ziel
+    arrived = {}  # sha -> target
     rows = ["sha256\tziel\tquelle\tvermerk"]
     for source, thema, _ in plan():
         h = sha(source)

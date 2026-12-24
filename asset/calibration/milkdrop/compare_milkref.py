@@ -1,44 +1,44 @@
 # -*- coding: utf-8 -*-
-"""Diff-Harness MilkDrop: MilkdropRef (Original-Kern) vs. MilkdropStandalone.
+"""Diff harness MilkDrop: MilkdropRef (original core) vs. MilkdropStandalone.
 
-Aufgabe 1 des Kalibrier-Plans (`docs/visuals/Kalibrier_Plan_Mitgelieferte_Presets.md`).
-Gegenstueck zu `compare_avsref.py` fuer den MilkDrop-Zweig.
+Task 1 of the calibration plan (`docs/visuals/Kalibrier_Plan_Mitgelieferte_Presets.md`).
+Counterpart of `compare_avsref.py` for the MilkDrop branch.
 
-Warum ein eigenes Werkzeug — zwei Fehler machten alle bisherigen Stapelzahlen
-zu blossen Richtwerten:
+Why a tool of its own — two mistakes turned all batch numbers so far
+into mere guide values:
 
-1. **Ein Prozess je Preset.** `--auto <ordner>` rendert alle Presets in EINEM
-   Prozess, und MilkDrop-Presets erben das Bild des Vorgaengers (Original-
-   Verhalten, kein Fehler). Im Stapel zeigte `Helix` ein Herz aus dem
-   alphabetisch davor laufenden `Dancing Hearts` (Befund Patrik, S73). Dieses
-   Werkzeug startet **beide** Seiten je Preset neu.
-2. **Mehrere Frame-Marken.** MilkDrop ist ein Rueckkopplungssystem: eine
-   winzige Abweichung in Frame 3 kann bis Frame 120 ein voellig anderes
-   Standbild ergeben, obwohl beide Seiten das Preset korrekt zeigen. Ein
-   Einzelframe vermischt echten Fehler und Phasenversatz. Gemessen wird
-   deshalb bei 10/30/120 (`--frames`); frueh wiegt schwerer.
+1. **One process per preset.** `--auto <ordner>` renders all presets in ONE
+   process, and MilkDrop presets inherit the image of their predecessor (original
+   behaviour, not an error). In the batch `Helix` showed a heart from
+   `Dancing Hearts`, which runs before it alphabetically (Patrik's finding, S73). This
+   tool restarts **both** sides for each preset.
+2. **Several frame markers.** MilkDrop is a feedback system: a
+   tiny deviation in frame 3 can produce a completely different still image by
+   frame 120, although both sides show the preset correctly. A
+   single frame mixes real error and phase offset. Measurements are
+   therefore taken at 10/30/120 (`--frames`); early weighs more.
 
-`compare_ref.py` bleibt daneben bestehen — es wertet Screenshots eines
-Triage-Laufs aus und rendert selbst nichts.
+`compare_ref.py` stays alongside — it evaluates screenshots of a
+triage run and renders nothing itself.
 
-Aufruf:
-  python compare_milkref.py                          # die 19 mitgelieferten
-  python compare_milkref.py pfad/preset.milk ...     # einzelne Presets
-  python compare_milkref.py --presets DIR            # ganzer Ordner
+Usage:
+  python compare_milkref.py                          # the 19 bundled ones
+  python compare_milkref.py path/preset.milk ...     # individual presets
+  python compare_milkref.py --presets DIR            # whole folder
   python compare_milkref.py --frames 10,30,120 --size 640x480 --out DIR
-  python compare_milkref.py --formate aspekt,monitor   # Formate nebeneinander (S81)
+  python compare_milkref.py --formate aspekt,monitor   # formats side by side (S81)
 
-Hinweise:
-- Die Referenz braucht die MilkDrop-Ordnerstruktur (`<wurzel>/data/include.fx`
-  neben `<wurzel>/presets/`, Werkzeug-Wegleitung 2.5). Dieses Skript baut sie
-  im Ausgabeverzeichnis selbst auf.
-- Die Standalones rendern im GUI-Thread — Fenster blitzen auf und muessen
-  stehen bleiben (Wegleitung 2.6).
-- `--audio-datei` ist gesperrt: die Referenz erzeugt ihr Audio selbst
-  (Wegleitung 2.7). Mehr Dynamik gibt es ueber `--audio-muster musik`.
-- **Pixelgleichheit ist hier nicht zu haben** (D3D9 gegen GL, und der
-  Original-Kern taktet an der WANDUHR). Das Urteil faellt an der Montage; die
-  Zahlen ordnen ein.
+Notes:
+- The reference needs the MilkDrop folder structure (`<root_node>/data/include.fx`
+  next to `<root_node>/presets/`, tool guide 2.5). This script builds it
+  itself in the output directory.
+- The standalones render in the GUI thread — windows flash up and must
+  be left open (guide 2.6).
+- `--audio-datei` is blocked: the reference generates its audio itself
+  (guide 2.7). More dynamics are available through `--audio-muster musik`.
+- **Pixel equality is not attainable here** (D3D9 against GL, and the
+  original core is timed by the WALL CLOCK). The verdict is given on the montage; the
+  numbers put it into context.
 """
 import argparse
 import json
@@ -59,7 +59,7 @@ for _stream in (sys.stdout, sys.stderr):
 
 ROOT = Path(__file__).parent
 REPO = (ROOT / "../../..").resolve()
-# Gemeinsame Bausteine (S81): Start ohne Konsolenfenster, Formate
+# Shared building blocks (S81): start without a console window, formats
 sys.path.insert(0, str(ROOT.parent))
 import measurement_run  # noqa: E402
 LUMI_EXE = (REPO / "out/build/windows-ninja-release-clang/exec/"
@@ -68,34 +68,34 @@ REF_EXE = (REPO / "tools/MilkdropRef/build/Release/MilkdropRef.exe").resolve()
 ASSET = (REPO / "asset/Milkdrop3").resolve()
 DEFAULT_PRESETS = (REPO / "asset/presets/milkdrop").resolve()
 
-# Schwellen. Bewusst grosszuegiger als bei AVS: dort stehen zwei
-# Software-Rasterizer nebeneinander, hier D3D9 gegen OpenGL — schon
-# Texturfilterung und Rundung trennen die Seiten sichtbar, ohne dass ein
-# Port-Fehler vorliegt.
-# --zufall-lumiviz (S80): wird von main() gesetzt, run_ref reicht es weiter
+# Thresholds. Deliberately more generous than for AVS: there two
+# software rasterizers stand side by side, here D3D9 against OpenGL — texture
+# filtering and rounding alone separate the sides visibly without any
+# porting error.
+# --zufall-lumiviz (S80): set by main(), run_ref passes it on
 RANDOM_LUMIVIZ = False
-# --fortsetzen (S81): vorhandene Bilder mit passender Begleitdatei uebernehmen
+# --fortsetzen (S81): take over existing images with a matching companion file
 CONTINUE_RUN = False
 
 OK_MAE = 0.08
 FINDING_MAE = 0.15
 
 
-# „Tot" heisst hier WIRKLICH schwarz, nicht „dunkel". Die erste Fassung nahm
-# lumaMax < 0.05 und modalFrac > 0.995 — damit stand `Starfield` mit MAE 0.002
-# als BEFUND in der Liste, weil die eine Seite knapp unter und die andere knapp
-# ueber der Schwelle lag (S75). Ein Urteil an einer Schwellenkante ist kein
-# Urteil. Ein echter „eine Seite zeichnet nicht"-Befund braucht deshalb ZWEI
-# Bedingungen: die eine Seite praktisch schwarz UND die andere deutlich hell.
+# "Dead" here REALLY means black, not "dark". The first version took
+# lumaMax < 0.05 and modalFrac > 0.995 — with that `Starfield` with MAE 0.002
+# stood in the list as a FINDING, because one side was just below and the other just
+# above the threshold (S75). A verdict at the edge of a threshold is not a
+# verdict. A real "one side does not draw" finding therefore needs TWO
+# conditions: one side practically black AND the other clearly bright.
 DEAD_MAX = 0.02
 ALIVE_MAX = 0.20
-# Anlauf der Referenz (S81): Mittel unter diesem Anteil einer spaeteren,
-# hellen Marke — siehe urteil_bilden()
+# Start-up of the reference (S81): mean below this share of a later,
+# bright marker — see form_verdict()
 START_UP_SHARE = 0.10
 
 
 def is_dead(m: dict) -> bool:
-    """Bild ohne verwertbaren Inhalt — praktisch schwarz."""
+    """Image without usable content — practically black."""
     return m["lumaMax"] < DEAD_MAX
 
 
@@ -111,12 +111,12 @@ def key_figures(img: np.ndarray) -> dict:
 
 
 def build_ref_root(target_path: Path) -> Path:
-    """`<ziel>/data` + `<ziel>/textures` + `<ziel>/presets` anlegen.
+    """Create `<target_path>/data` + `<target_path>/textures` + `<target_path>/presets`.
 
-    Der Original-Kern sucht seine Datendatei unter `<presetordner>/../data/`
-    und bricht sonst mit `FEHLER: PluginInitialize` ab (Wegleitung 2.5).
-    `sprites/` und `textures/` kommen mit, weil MilkdropRef
-    `m_szMilkdrop2Path` auf den Grosseltern-Ordner des Presets setzt.
+    The original core looks for its data file under `<presetordner>/../data/`
+    and otherwise aborts with `FEHLER: PluginInitialize` (guide 2.5).
+    `sprites/` and `textures/` come along because MilkdropRef sets
+    `m_szMilkdrop2Path` to the grandparent folder of the preset.
     """
     target_path.mkdir(parents=True, exist_ok=True)
     for part in ("data", "textures", "sprites"):
@@ -128,27 +128,27 @@ def build_ref_root(target_path: Path) -> Path:
     return presets
 
 
-# --- Grafikkarte und Shader-Stufen (S81) -------------------------------------------------
-# Referenz und Pruefling laufen auf DERSELBEN Karte; jeder Start prueft das an
-# seiner Log-Zeile. Erwartet wird die Kennung aus measurement_run.KARTEN — Vorgabe
-# 4090 (Eintrag dauerhaft gesetzt), `--karte 610m` stellt beide Exes fuer den
-# Lauf um. Die Sonden starten die Referenz ueber ref_starten() und sind damit
-# ebenfalls abgesichert.
+# --- Graphics card and shader levels (S81) -----------------------------------------------
+# Reference and program under test run on the SAME card; every start checks that by
+# its log line. The expected value is the id from messlauf.KARTEN — default
+# 4090 (entry set permanently), `--karte 610m` switches both exes for the
+# run. The probes start the reference through start_ref() and are thereby
+# covered as well.
 EXPECTED_CARD = measurement_run.CARDS["4090"][0]
 MD2_PS = {0: "keine", 2: "ps_2_0", 3: "ps_2_x", 4: "ps_3_0", 5: "ps_4_0"}
-CARDS_SEEN: dict[str, set] = {}   # Werkzeug -> gesehene Adapter (Bericht)
-LAST_REF_SHADERS: dict | None = None  # Shader-Befund des letzten Referenzlaufs
+CARDS_SEEN: dict[str, set] = {}   # Tool -> adapters seen (report)
+LAST_REF_SHADERS: dict | None = None  # Shader finding of the last reference run
 LAST_REF_ADAPTER = ""
-# Karten, die ps_3_0 zusammen mit vs_1_1 still NICHT zeichnen (der Kern
-# kompiliert Vertex-Shader immer als vs_1_1, plugin.cpp:3350). Die Stufen
-# selbst sehen dort unauffaellig aus (Karte ps_3_0, Shader uebersetzt) — nur
-# das Bild bleibt schwarz. Belegt S81: Radeon 610M (Helix, Beauty,
-# Starfield-edit), die 4090 zeichnet sie.
+# Cards that silently do NOT draw ps_3_0 together with vs_1_1 (the core
+# always compiles vertex shaders as vs_1_1, plugin.cpp:3350). The levels
+# themselves look inconspicuous there (card ps_3_0, shaders compiled) — only
+# the image stays black. Proven S81: Radeon 610M (Helix, Beauty,
+# Starfield-edit), the 4090 draws them.
 PS3_WITH_VS11_BLACK = ("610M",)
 
 
 class CardError(RuntimeError):
-    """Ein Werkzeug lief auf der falschen Karte — der ganze Lauf ist ungueltig."""
+    """A tool ran on the wrong card — the whole run is invalid."""
 
 
 def check_card(who: str, adapter: str | None) -> None:
@@ -162,8 +162,8 @@ def check_card(who: str, adapter: str | None) -> None:
 
 
 def start_ref(arguments: list, **kw) -> subprocess.CompletedProcess:
-    """MilkdropRef starten (ohne Konsole) und die Karte pruefen. Einzige
-    Startstelle der Referenz — der Harness und die Sonden nutzen sie."""
+    """Start MilkdropRef (without a console) and check the card. The only
+    place that starts the reference — the harness and the probes use it."""
     measurement_run.check_python()
     kw.setdefault("capture_output", True)
     kw.setdefault("text", True)
@@ -178,10 +178,10 @@ def start_ref(arguments: list, **kw) -> subprocess.CompletedProcess:
 
 
 def read_shaders(stdout: str) -> dict | None:
-    """„Shader: karte K, max M, Preset warp W comp C, warp ok comp ok" →
-    Stufen und Befund. `problem` ist gesetzt, wenn das Preset mehr verlangt,
-    als der Kern nutzt oder die Karte kann, oder ein Shader fehlt — dann
-    zeichnet die Referenz nicht das Original, und es gibt kein Urteil."""
+    """"Shader: karte K, max M, Preset warp W comp C, warp ok comp ok" →
+    levels and finding. `problem` is set if the preset demands more
+    than the core uses or the card can do, or if a shader is missing — then
+    the reference does not draw the original, and there is no verdict."""
     m = re.search(r"Shader: karte (\d+), max (\d+), Preset warp (\d+) comp (\d+), "
                   r"warp (\w+) comp (\w+)", stdout or "")
     if not m:
@@ -206,7 +206,7 @@ def read_shaders(stdout: str) -> dict | None:
 def run_ref(milk: Path, frames: int, size: str, out: Path, refroot: Path,
             pattern: str, silence: bool, timeout: int,
             seed: int = 0) -> Path:
-    """MilkdropRef rendern (eigener Prozess); liefert den BMP-Pfad."""
+    """Render MilkdropRef (separate process); returns the BMP path."""
     target_presets = build_ref_root(refroot)
     duplicate = target_presets / milk.name
     if not duplicate.exists() or duplicate.stat().st_mtime < milk.stat().st_mtime:
@@ -215,16 +215,16 @@ def run_ref(milk: Path, frames: int, size: str, out: Path, refroot: Path,
     if silence:
         extra.append("--silence")
     extra += ["--saat", hex(seed)]
-    # S80: gleicher Zufall wie LumiViz (Rausch-Texturen, rand_preset/rot_*,
-    # EEL-rand-Strom ab Prozessstart) — sonst misst der Vergleich den Wuerfel
+    # S80: same randomness as LumiViz (noise textures, rand_preset/rot_*,
+    # EEL rand stream from process start) — otherwise the comparison measures the dice
     if RANDOM_LUMIVIZ:
         extra.append("--zufall-lumiviz")
     out.mkdir(parents=True, exist_ok=True)
     global LAST_REF_SHADERS
     bmp = out / f"{milk.stem}_ref.bmp"
     companion = out / f"{milk.stem}_ref.json"
-    # --fortsetzen (S81): schon gerenderte Marke uebernehmen — aber nur, wenn
-    # ihre Begleitdatei dieselbe Karte nennt (sonst waere es ein Kartenmix)
+    # --fortsetzen (S81): take over a marker already rendered — but only if
+    # its companion file names the same card (otherwise it would be a mix of cards)
     if CONTINUE_RUN and bmp.exists() and companion.exists():
         info = json.loads(companion.read_text(encoding="utf-8"))
         if EXPECTED_CARD in info.get("adapter", ""):
@@ -239,19 +239,19 @@ def run_ref(milk: Path, frames: int, size: str, out: Path, refroot: Path,
     if not bmp.exists():
         raise RuntimeError(f"MilkdropRef rc={proc.returncode}, BMP is missing\n"
                            f"{proc.stdout}{proc.stderr}")
-    # Regel 8: die Referenz ist selbst ein Messgeraet. Konnte sie das Preset
-    # nicht laden, faellt der Kern in seinen Preset-Browser und zeichnet ein
-    # Verzeichnis-Overlay — jede Zahl dagegen waere Unsinn (Befund S75).
+    # Rule 8: the reference is itself a measuring device. If it could not load the
+    # preset, the core drops into its preset browser and draws a
+    # directory overlay — any number against that would be nonsense (finding S75).
     muted = "PRESET-NICHT-GELADEN" in (proc.stdout or "")
-    # Puffergroesse der Referenz mitlesen. Weicht sie von unserer ab, ergibt
-    # DERSELBE Seed verschiedene Startbilder — und weil MilkDrop rueckkoppelt,
-    # zieht sich das durch alle Frames: ein Scheinbefund ueber jedes Preset
-    # (Frage Patrik, S75). Der Aufrufer bricht dann den Saat-Vergleich ab.
+    # Also read the buffer size of the reference. If it differs from ours, the
+    # SAME seed yields different start images — and because MilkDrop feeds back,
+    # that carries through all frames: a false finding on every preset
+    # (Patrik's question, S75). The caller then aborts the seed comparison.
     buffer = None
     m = re.search(r"Feedback-Puffer: (\d+)x(\d+)", proc.stdout or "")
     if m:
         buffer = (int(m.group(1)), int(m.group(2)))
-    # Begleitdatei fuer --fortsetzen: was sonst nur im Log stand
+    # Companion file for --fortsetzen: what otherwise was only in the log
     companion.write_text(json.dumps({
         "adapter": LAST_REF_ADAPTER, "shader": LAST_REF_SHADERS,
         "stumm": muted, "puffer": list(buffer) if buffer else None}),
@@ -261,24 +261,24 @@ def run_ref(milk: Path, frames: int, size: str, out: Path, refroot: Path,
 
 def run_lumi(milk: Path, frames: int, size: str, out: Path, pattern: str,
              silence: bool, timeout: int, seed: int = 0) -> Path:
-    """MilkdropStandalone rendern (eigener Prozess); liefert den PNG-Pfad.
+    """Render MilkdropStandalone (separate process); returns the PNG path.
 
-    `seed` steuert die Kaltstart-Saat — DERSELBE Wert geht an `MilkdropRef
-    --saat`, damit beide Seiten im selben Startzustand beginnen. 0 = saatlos,
-    also der Kaltstart des Originals (das nullt den Puffer im ersten Frame
-    ausdruecklich, `milkdropfs.cpp`).
+    `seed` controls the cold-start seed — the SAME value goes to `MilkdropRef
+    --saat`, so that both sides begin in the same start state. 0 = seedless,
+    i.e. the cold start of the original (which explicitly zeroes the buffer in the
+    first frame, `milkdropfs.cpp`).
     """
     env = dict(os.environ)
-    env["QT_ENABLE_HIGHDPI_SCALING"] = "0"  # logische == physische Pixel
+    env["QT_ENABLE_HIGHDPI_SCALING"] = "0"  # logical == physical pixels
     seed_args = []
     if seed == 0:
         env["LUMIVIZ_MILKDROP_NOSEED"] = "1"
     else:
-        # ACHTUNG: der Standalone setzt `LUMIVIZ_MILKDROP_NOSEED` SELBST,
-        # solange `--seed` fehlt (main.cpp: saatlos ist sein Vertrag seit S64).
-        # Eine Env-Variable allein bleibt deshalb wirkungslos — erst das Flag
-        # schaltet die Saat frei, den Startwert waehlt dann die Variable.
-        # (S75: ohne das Flag waren drei „verschiedene" Seeds bit-identisch.)
+        # CAUTION: the standalone sets `LUMIVIZ_MILKDROP_NOSEED` ITSELF
+        # as long as `--seed` is missing (main.cpp: seedless is its contract since S64).
+        # An env variable alone therefore has no effect — only the flag
+        # enables the seed, the variable then selects the start value.
+        # (S75: without the flag three "different" seeds were bit-identical.)
         env.pop("LUMIVIZ_MILKDROP_NOSEED", None)
         env["LUMIVIZ_MILKDROP_SEED"] = hex(seed)
         seed_args = ["--seed"]
@@ -293,16 +293,16 @@ def run_lumi(milk: Path, frames: int, size: str, out: Path, pattern: str,
         if EXPECTED_CARD in info.get("renderer", ""):
             CARDS_SEEN.setdefault("MilkdropStandalone", set()).add(info["renderer"])
             return png
-    # --fps-grenze 60 (S81): der Pruefling ist sonst an den 240-Hz-Schirm
-    # gekoppelt — viermal mehr Last ohne Nutzen; das Bild haengt nur an der
-    # Bildnummer. Die Referenz taktet ohnehin auf 60 (max_fps_w).
+    # --fps-grenze 60 (S81): otherwise the program under test is coupled to the 240 Hz
+    # screen — four times the load for no benefit; the image depends only on the
+    # frame number. The reference runs at 60 anyway (max_fps_w).
     proc = measurement_run.run(
         [str(LUMI_EXE), str(milk), "--auto", "--frames", str(frames),
          "--size", size, "--out", str(out), "--fps-grenze", "60"]
         + extra + seed_args,
         capture_output=True, text=True, encoding="utf-8", errors="replace",
         timeout=timeout, env=env)
-    # Gleiche Karte wie die Referenz (S81): „GL initialisiert: <Version> | <Renderer>"
+    # Same card as the reference (S81): "GL initialisiert: <Version> | <Renderer>"
     m = re.search(r"GL initialisiert: .*\| (.*)", proc.stdout or "")
     check_card("MilkdropStandalone", m.group(1) if m else None)
     if not png.exists():
@@ -317,7 +317,7 @@ def load_rgb(path: Path) -> np.ndarray:
 
 
 def montage(ref: np.ndarray, lumi: np.ndarray, out_png: Path) -> None:
-    """ref | lumiviz | absdiff (Diff 4x verstaerkt)."""
+    """ref | lumiviz | absdiff (diff amplified 4x)."""
     diff = np.clip(np.abs(ref - lumi) * 4.0, 0.0, 1.0)
     gap = np.ones((ref.shape[0], 4, 3)) * 0.5
     Image.fromarray(
@@ -326,53 +326,53 @@ def montage(ref: np.ndarray, lumi: np.ndarray, out_png: Path) -> None:
 
 
 def form_verdict(markers: list[dict]) -> tuple[str, str]:
-    """Urteil je Preset aus den Frame-Marken. Liefert (Urteil, Begruendung).
+    """Verdict per preset from the frame markers. Returns (verdict, reason).
 
-    Die FRUEHESTE Marke wiegt am schwersten: dort ist der Phasenversatz noch
-    klein, ein echter Fehler aber schon da (Kalibrier-Plan 0.2).
+    The EARLIEST marker weighs most: there the phase offset is still
+    small, but a real error is already present (calibration plan 0.2).
     """
     if not markers:
         return "FEHLER", "keine Marke gemessen"
     early = markers[0]
-    # Die Referenz konnte das Preset nicht laden -> es gibt nichts zu messen.
+    # The reference could not load the preset -> there is nothing to measure.
     if any(m["ref_stumm"] for m in markers):
         return "REF-STUMM", ("MilkdropRef hat das Preset nicht geladen — "
                              "kein Referenzbild, kein Urteil")
-    # S81: verlangt das Preset mehr Shader-Stufe, als der Kern nutzt oder die
-    # Karte kann (oder fehlt ein Shader), zeichnet die Referenz nicht das
-    # Original — Helix & Co. blieben so auf der 610M schwarz
+    # S81: if the preset demands a higher shader level than the core uses or the
+    # card can do (or if a shader is missing), the reference does not draw the
+    # original — that is how Helix & co. stayed black on the 610M
     for m in markers:
         sh = m.get("ref_shader")
         if sh and sh["problem"]:
             return "REF-SHADER", f"Referenz-Shader: {sh['problem']} — kein Urteil"
-    # Zeigt KEINE Seite etwas, prueft die Probe nichts. Das ist ausdruecklich
-    # kein Bestehen: ein untauglicher Pruefstand sieht aus wie ein gruener.
+    # If NEITHER side shows anything, the probe tests nothing. That is explicitly
+    # not a pass: an unfit test bench looks like a green one.
     if all(m["tot_ref"] and m["tot_lumi"] for m in markers):
         return "BEIDE-STUMM", ("beide Seiten zeichnen nichts — kein Urteil "
                                "moeglich, Preset oder Anregung pruefen")
-    # Eine Seite tot, die andere nicht — das ist immer ein Befund, unabhaengig
-    # von der Metrik: ein schwarzes gegen ein gezeichnetes Bild kann eine
-    # kleine MAE haben (Regel 5 der Kalibrier-Regeln).
-    # ANLAUF: der Original-Kern braucht Frames, bis ueberhaupt etwas im Bild
-    # steht — bei `Starfield` ist er in Frame 10 noch schwarz und liefert ab
-    # Frame 30 MAE 0.005. Eine Marke, in der die Referenz noch gar nicht
-    # zeichnet, ist keine Messung, sondern ihre Warmlaufphase; sie als Befund
-    # zu fuehren, macht aus dem Prueflauf eine Liste von Scheinfunden (S75:
-    # 0/19 OK im ersten Durchgang). Verworfen wird nur, wenn eine SPAETERE
-    # Marke zeigt, dass die Referenz danach zeichnet — bleibt sie durchgehend
-    # stumm, ist der Unterschied echt.
-    # S81 geschaerft: nicht nur „tot" (lumaMax < TOT_MAX) zaehlt als Anlauf,
-    # sondern auch FAST schwarz — `Playaround` 4:3 f10: mean 0,0000, max
-    # 0,023, knapp ueber TOT_MAX, danach mean 0,33. Anlauf heisst: die
-    # Referenz ist hier nicht hell UND ihr Mittel liegt unter ANLAUF_ANTEIL
-    # einer SPAETEREN hellen Marke. Twisted (f10 30 % von f30) und Rock The
-    # House (42 %) zeichnen dagegen schon — dort bleibt die Marke Messung.
+    # One side dead, the other not — that is always a finding, regardless
+    # of the metric: a black image against a drawn one can have a
+    # small MAE (rule 5 of the calibration rules).
+    # START-UP: the original core needs some frames until anything at all is in the
+    # image — with `Starfield` it is still black in frame 10 and gives MAE 0.005 from
+    # frame 30 on. A marker at which the reference does not draw yet
+    # is not a measurement but its warm-up phase; listing it as a finding
+    # turns the test run into a list of false findings (S75:
+    # 0/19 OK in the first pass). It is discarded only if a LATER
+    # marker shows that the reference draws afterwards — if it stays silent
+    # throughout, the difference is real.
+    # Sharpened in S81: not only "dead" (lumaMax < DEAD_MAX) counts as start-up,
+    # but also ALMOST black — `Playaround` 4:3 f10: mean 0.0000, max
+    # 0.023, just above DEAD_MAX, afterwards mean 0.33. Start-up means: the
+    # reference is not bright here AND its mean is below START_UP_SHARE
+    # of a LATER bright marker. Twisted (f10 30 % of f30) and Rock The
+    # House (42 %), on the other hand, already draw — there the marker stays a measurement.
     evaluated = []
     for i, m in enumerate(markers):
         if not m["hell_ref"] and any(
                 x["hell_ref"] and m["ref_mean"] < START_UP_SHARE * x["ref_mean"]
                 for x in markers[i + 1:]):
-            continue  # Anlauf der Referenz
+            continue  # Start-up of the reference
         evaluated.append(m)
     if not evaluated:
         return "PRUEFEN", "nur Anlaufphase gemessen — spaeter messen"
@@ -402,9 +402,9 @@ def form_verdict(markers: list[dict]) -> tuple[str, str]:
 
 
 def spread(images: dict, saaten: list, markers: list, idx: int) -> float:
-    """Wie stark aendert sich EINE Seite, wenn nur der Startwert wechselt.
+    """How much ONE side changes when only the start value changes.
 
-    @param idx  0 = Referenz, 1 = LumiViz.
+    @param idx  0 = reference, 1 = LumiViz.
     """
     value_list = []
     for n in markers:
@@ -416,15 +416,15 @@ def spread(images: dict, saaten: list, markers: list, idx: int) -> float:
 
 def total_verdict(per_seed: dict, images: dict, saaten: list,
                  markers: list) -> tuple:
-    """Fasst die Seed-Laeufe zusammen — inkl. der Frage nach Startabhaengigkeit.
+    """Summarizes the seed runs — including the question of start dependence.
 
-    Der Kern der Seed-Reihe (Vorgabe Patrik, S75): ein einzelner Startwert
-    beantwortet nur „stimmen die Bilder bei diesem einen Rauschmuster". Erst
-    mehrere zeigen, **ob das Preset ueberhaupt ein stabiles Bild hat**. Streut
-    eine Seite ueber die Startwerte staerker, als die beiden Renderer
-    voneinander abweichen, misst man Startzustand statt Renderpfad — dann ist
-    das Preset schlicht nicht pixelvergleichbar (die Dunkelklasse aus S67,
-    hier gemessen statt vermutet).
+    The core of the seed series (Patrik's requirement, S75): a single start value
+    only answers "do the images match for this one noise pattern". Only
+    several show **whether the preset has a stable image at all**. If one
+    side scatters more across the start values than the two renderers
+    deviate from each other, one is measuring the start state instead of the render path — then
+    the preset is simply not pixel-comparable (the dark class from S67,
+    measured here instead of assumed).
     """
     if not per_seed:
         return "FEHLER", "nichts gemessen"
@@ -441,7 +441,7 @@ def total_verdict(per_seed: dict, images: dict, saaten: list,
                 f"LumiViz {str_lumi:.3f}) uebertrifft den Unterschied der "
                 f"Renderer ({difference:.3f}) — kein Treue-Urteil moeglich")
 
-    # Sonst das schlechteste Einzelurteil, mit dem Startwert, der es ausloest.
+    # Otherwise the worst single verdict, with the start value that triggers it.
     rank = ["FEHLER", "REF-STUMM", "REF-SHADER", "BEFUND", "PRUEFEN",
             "BEIDE-STUMM", "OK"]
     worst = min(judge, key=lambda u: rank.index(u) if u in rank else 0)
@@ -477,12 +477,12 @@ def main() -> int:
     ap.add_argument("--silence", action="store_true",
                     help="null signal (starvation test: what does a preset draw "
                          "without sound)")
-    # S81: MilkdropRef speist die Saat jetzt VOR dem ersten Warp ein (vorher
-    # einen Frame zu spaet); gesaete Laeufe sind damit vergleichbar. Vorbehalt:
-    # die Anzeige der Referenz tastet ihren Puffer um 1 px gestreckt und
-    # bilinear ab — scharfes Saat-Rauschen erscheint dort weichgezeichnet
-    # (Saat-Sonde: MAE ~0,2 bei identischem Puffer). Fruehe Marken gesaeter
-    # Laeufe deshalb an der Montage beurteilen.
+    # S81: MilkdropRef now feeds in the seed BEFORE the first warp (previously
+    # one frame too late); seeded runs are thereby comparable. Caveat:
+    # the display of the reference samples its buffer stretched by 1 px and
+    # bilinearly — sharp seed noise appears blurred there
+    # (seed probe: MAE ~0.2 with an identical buffer). Judge early markers of seeded
+    # runs on the montage therefore.
     ap.add_argument("--saaten", default="0,0x5EED63",
                     help="start values of the feedback buffer (comma), set on BOTH "
                          "sides. 0 = without seed (cold start of the "
@@ -527,7 +527,7 @@ def main() -> int:
             presets += sorted(p.rglob("*.milk"))
     if not presets:
         source = args.preset_dir or DEFAULT_PRESETS
-        # rekursiv: die mitgelieferten liegen in einem Sammlungs-Unterordner
+        # recursive: the bundled ones are in a collection subfolder
         presets = sorted(Path(source).rglob("*.milk"))
     if not presets:
         print("ERROR: no .milk presets found")
@@ -537,15 +537,15 @@ def main() -> int:
     saaten = [int(s, 0) for s in str(args.saaten).split(",") if s.strip()]
     out: Path = args.out.resolve()
 
-    # Karte (S81): beide Exes fuer den Lauf auf dieselbe Karte stellen, danach
-    # den vorherigen Eintrag wiederherstellen; jeder Start prueft seinen
-    # Adapter. Falsche Karte = ganzer Lauf ungueltig → Abbruch statt Zahlen.
+    # Card (S81): set both exes to the same card for the run, then
+    # restore the previous entry; every start checks its
+    # adapter. Wrong card = whole run invalid → abort instead of numbers.
     measurement_run.check_python()
     global EXPECTED_CARD
     try:
         out.mkdir(parents=True, exist_ok=True)
-        # Je Start eine eigene Datei — nvidia-smi ueberschreibt sonst den Verlauf
-        # eines abgebrochenen Laufs, sobald --fortsetzen startet
+        # A separate file per start — otherwise nvidia-smi overwrites the history
+        # of an aborted run as soon as --fortsetzen starts
         log_file = out / f"gpu_protokoll_{time.strftime('%Y%m%d_%H%M%S')}.csv"
         with measurement_run.karte(args.karte, [REF_EXE, LUMI_EXE]) as id_, \
                 measurement_run.kerne(args.kerne) as cores_text, \
@@ -562,13 +562,13 @@ def main() -> int:
 
 
 def compare(presets: list, markers: list, saaten: list, args, out: Path) -> int:
-    """Ein Format (`--size`) oder mehrere (`--formate`) — Rueckgabe = Exit-Code."""
+    """One format (`--size`) or several (`--formate`) — return value = exit code."""
     if not args.formate:
         _, error_text = run_name(presets, args.size, markers, saaten, args, out)
         return 1 if error_text else 0
 
-    # --formate (S81): derselbe Vergleich je Format, danach EIN Bericht, der
-    # die Formate nebeneinanderstellt (measurement_run.py erklaert die Reihe)
+    # --formate (S81): the same comparison per format, then ONE report that
+    # puts the formats side by side (measurement_run.py explains the series)
     try:
         formate = measurement_run.resolve_formats(args.formate)
     except ValueError as e:
@@ -586,7 +586,7 @@ def compare(presets: list, markers: list, saaten: list, args, out: Path) -> int:
 
 
 def early_mae(per_seed: dict, saaten: list) -> float | None:
-    """MAE der fruehesten Marke beim ersten Startwert (None = nicht gemessen)."""
+    """MAE of the earliest marker at the first start value (None = not measured)."""
     for s in saaten:
         if s in per_seed and per_seed[s][2]:
             return per_seed[s][2][0]["mae"]
@@ -595,10 +595,10 @@ def early_mae(per_seed: dict, saaten: list) -> float | None:
 
 def format_report(presets: list, formate: list, results: dict, saaten: list,
                   out: Path) -> None:
-    """Formate nebeneinander: Urteil + frueheste MAE je Format, dazu das
-    Format-Urteil. FORMATABHAENGIG = in mindestens einem Format gruen
-    (<= OK_MAE), in einem anderen ein Befund (> BEFUND_MAE) — der Fehler
-    haengt an Form oder Groesse, nicht am Preset allein."""
+    """Formats side by side: verdict + earliest MAE per format, plus the
+    format verdict. FORMATABHAENGIG = green in at least one format
+    (<= OK_MAE), a finding in another (> FINDING_MAE) — the error
+    depends on shape or size, not on the preset alone."""
     rows_md = []
     dependent_count = 0
     for milk in presets:
@@ -646,20 +646,20 @@ def format_report(presets: list, formate: list, results: dict, saaten: list,
 
 def run_name(presets: list, size: str, markers: list, saaten: list, args,
          out: Path) -> tuple[list, int]:
-    """EIN Vergleichslauf in EINEM Format; schreibt report.md.
+    """ONE comparison run in ONE format; writes report.md.
 
-    @return (zeilen, fehler) — zeilen = [(stem, je_saat, urteil, grund)].
+    @return (rows, errors) — rows = [(stem, per_seed, verdict, reason)].
     """
-    # Die Referenzwurzel (Kopie von data/textures/sprites) teilen sich alle
-    # Formate — sie haengt nicht an der Groesse
+    # The reference root (copy of data/textures/sprites) is shared by all
+    # formats — it does not depend on the size
     refroot = args.out.resolve() / "_refwurzel"
     (out / "montage").mkdir(parents=True, exist_ok=True)
 
     rows = []
     error_text = 0
     for milk in presets:
-        per_seed = {}       # seed -> (urteil, grund, werte)
-        images = {}        # (seed, marke) -> (ref_img, lumi_img)
+        per_seed = {}       # seed -> (verdict, reason, values)
+        images = {}        # (seed, marker) -> (ref_img, lumi_img)
         verdict, reason = "FEHLER", ""
         try:
             for seed in saaten:
@@ -677,9 +677,9 @@ def run_name(presets: list, size: str, markers: list, saaten: list, args,
                         raise RuntimeError(
                             f"Sizes differ: ref{ref_img.shape} vs "
                             f"lumi{lumi_img.shape} — DPI scaling?")
-                    # Saat nur gueltig, wenn BEIDE Feedback-Puffer gleich gross
-                    # sind — sonst ergibt derselbe Seed verschiedene
-                    # Startbilder und jedes Preset meldet einen Scheinbefund.
+                    # The seed is only valid if BOTH feedback buffers are the same
+                    # size — otherwise the same seed yields different
+                    # start images and every preset reports a false finding.
                     if seed != 0 and ref_buffer is not None:
                         ours = (lumi_img.shape[1], lumi_img.shape[0])
                         if ref_buffer != ours:
@@ -700,8 +700,8 @@ def run_name(presets: list, size: str, markers: list, saaten: list, args,
                         "ref_mean": kr["lumaMean"],
                         "ref_stumm": ref_muted,
                         "ref_shader": LAST_REF_SHADERS,
-                        # S81: der Kern rundet krumme Kanten (734 -> 736);
-                        # der Format-Bericht nennt das je Format
+                        # S81: the core rounds odd edges (734 -> 736);
+                        # the format report states that per format
                         "puffer_ref": ref_buffer,
                         "puffer_lumi": (lumi_img.shape[1], lumi_img.shape[0]),
                     })
@@ -711,8 +711,8 @@ def run_name(presets: list, size: str, markers: list, saaten: list, args,
                 per_seed[seed] = form_verdict(value_list) + (value_list,)
             verdict, reason = total_verdict(per_seed, images, saaten, markers)
         except CardError:
-            raise  # falsche Karte: nicht je Preset weitermachen, ganzer Lauf ungueltig
-        except Exception as e:  # noqa: BLE001 — je Preset weitermachen
+            raise  # wrong card: do not go on per preset, the whole run is invalid
+        except Exception as e:  # noqa: BLE001 — go on with the next preset
             error_text += 1
             verdict, reason = "FEHLER", str(e).splitlines()[0]
         rows.append((milk.stem, per_seed, verdict, reason))
@@ -736,7 +736,7 @@ def run_name(presets: list, size: str, markers: list, saaten: list, args,
         f.write("`STARTABHAENGIG` heisst: das Bild haengt staerker am "
                 "Startzustand als die Renderer voneinander abweichen — dort "
                 "ist kein Treue-Urteil zu holen.\n\n")
-        # S81: Karte beider Seiten (geprueft) und Shader-Stufen der Referenz
+        # S81: card of both sides (checked) and shader levels of the reference
         f.write(f"Karte `{args.karte}` — gesehen: " + "; ".join(
             f"{who}: {', '.join(sorted(a))}" for who, a in sorted(CARDS_SEEN.items()))
             + ". Shader-Spalte: Preset-Stufen warp/comp ≤ vom Kern genutzt "

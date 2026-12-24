@@ -1,26 +1,26 @@
-"""Art, Genres und Beschreibung der mitgelieferten Instrumente (S114, Stufe 14;
-Entscheid Patrik F3 b: drei Felder in der `.lvinst`, Fassung 3).
+"""Kind, genres and description of the bundled instruments (S114, stage 14;
+Patrik's decision F3 b: three fields in the `.lvinst`, version 3).
 
     python asset/loop/instrument_catalog.py
 
-Schreibt jede `asset/loop/instruments/*.lvinst` neu: `category`, `genres` und
-`description` dazu, `version` auf 3. Eine Datei der Fassung 1 (flach, vierzehn
-aus S110) wird dabei zu einer mit einer Schicht — dieselben Werte, `level`
-wandert in die Schicht (so liest das Programm Fassung 1 auch). Kein Zufall:
-zwei Laeufe ergeben dieselben Dateien.
+Rewrites every `asset/loop/instruments/*.lvinst`: adds `category`, `genres` and
+`description`, `version` to 3. A file of version 1 (flat, fourteen
+from S110) becomes one with a single layer — the same values, `level`
+moves into the layer (this is how the program reads version 1 too). No randomness:
+two runs yield the same files.
 
-- **Art** und **Beschreibung** stehen unten in `KATALOG`. Die Art ist nach dem
-  Titel und dem Aufbau zugeordnet, nicht nach Klang; die Beschreibung sagt,
-  woraus das Instrument gebaut ist, nicht wie es klingt — abgehoert hat es
-  niemand.
-- **Genres** werden gezaehlt, nicht getippt: ein Instrument traegt das Genre
-  jedes mitgelieferten Loops (`*_demo.lvloop`, `genres/*.lvloop`,
-  `modelled_instruments/*.lvloop`, `modelled_instruments/full/*.lvloop`), in dem es
-  steht. Steht es in keinem, traegt es keins.
+- **Kind** and **description** are below in `CATALOG`. The kind is assigned by
+  title and structure, not by sound; the description says
+  what the instrument is built from, not how it sounds — nobody
+  has listened to it.
+- **Genres** are counted, not typed: an instrument carries the genre of
+  every bundled loop (`*_demo.lvloop`, `genres/*.lvloop`,
+  `modelled_instruments/*.lvloop`, `modelled_instruments/full/*.lvloop`) in which it
+  appears. If it appears in none, it carries none.
 
-`make_examples.py` und `make_genres.py` rufen `ergaenze` vor dem Schreiben,
-damit ein neuer Lauf die Felder behaelt. Wer ein Instrument dazulegt, traegt
-es hier ein — `main` bricht ab, wenn eine Datei im Katalog fehlt.
+`make_examples.py` and `make_genres.py` call `complete` before writing,
+so that a new run keeps the fields. Whoever adds an instrument enters
+it here — `main` aborts if a file is missing from the catalog.
 """
 
 import json
@@ -32,7 +32,7 @@ HERE = Path(__file__).resolve().parent
 
 KINDS = ("keys", "bass", "lead", "pads", "plucked", "wind", "percussion", "drums", "unusual")
 
-# Name der Datei -> (Art, Beschreibung)
+# Name of the file -> (kind, description)
 CATALOG = {
     # --- Keys
     "piano": ("keys", "A sine with five overtones that fades over a long decay."),
@@ -43,11 +43,11 @@ CATALOG = {
     "clavinet": ("keys", "A driven string per key (Waveguide) with two single coils and a short square bark on top."),
     "clavinet_old": ("keys", "The clavinet before stage 23: a driven plucked string with a short square bark on top."),
     "chord_stab": ("keys", "Three detuned saws through a filter that snaps shut."),
-    # S157 (31d-8, SP1 a): geschrieben vom Programm (test_LoopHammerSaite.cpp, LUMIVIZ_GRAND_PIANO_SCHREIBEN=1)
+    # S157 (31d-8, SP1 a): written by the program (test_LoopHammerString.cpp, LUMIVIZ_GRAND_PIANO_SCHREIBEN=1)
     "grand_piano": ("keys", "A modal hammer-string grand piano: three strings per key with two decay stages, through "
                             "the Steinway D soundboard; decay, brightness and detuning measured against the Salamander "
                             "Yamaha C5."),
-    # S302 (31h-1, UF14 a): zwei gedachte Fluegel — `grand_piano` mit den Glasboeden aus 31c-8 (GL1 a, UF8 a)
+    # S302 (31h-1, UF14 a): two imaginary grand pianos — `grand_piano` with the glass soundboards from 31c-8 (GL1 a, UF8 a)
     "grand_piano_glass": ("keys", "Imagined instrument: the hammer-string grand piano with a soundboard of "
                                   "soda-lime glass, as thick as the wooden one; string load and rim damping are "
                                   "not computed, the strings keep the decay times of the wooden soundboard."),
@@ -80,8 +80,8 @@ CATALOG = {
     "warm_pad": ("pads", "Three detuned saws through a low filter, very slow in and out."),
     "fifth_pad": ("pads", "Detuned saws on the note and a fifth above, over a sine an octave below."),
     # --- Plucked
-    # seit S133 (Stufe 23g, Entscheid S-G1 a) Saiteninstrumente — `make_string_instruments.py`;
-    # die Fassung davor heisst <name>_old
+    # since S133 (stage 23g, decision S-G1 a) string instruments — `make_string_instruments.py`;
+    # the version before is called <name>_old
     "guitar": ("plucked", "Six strings in standard tuning (Extended KS) through the parlor body."),
     "clean_guitar": ("plucked", "Six strings (Waveguide) with single coils at neck and bridge, a quieter string an octave above."),
     "muted_guitar": ("plucked", "Six strings (Waveguide) that ring briefly, on the bridge single coil, with a short thud."),
@@ -92,7 +92,7 @@ CATALOG = {
     "muted_guitar_old": ("plucked", "The muted guitar before stage 23: a heavily damped plucked string with a short thud."),
     "nylon_guitar_old": ("plucked", "The nylon guitar before stage 23: a plucked string with a warm triangle underneath."),
     "overdrive_guitar_old": ("plucked", "The overdrive guitar before stage 23: three driven plucked strings."),
-    # neu seit S133 (Stufe 23g, Entscheid S-G3 a) — `make_string_instruments.py`
+    # new since S133 (stage 23g, decision S-G3 a) — `make_string_instruments.py`
     "jazz_guitar": ("plucked", "Six strings plucked softly (Waveguide) on a neck humbucker, warm and dark."),
     "ukulele": ("plucked", "Four nylon strings in re-entrant tuning, G C E A (Extended KS), short and bright."),
     "drop_d_guitar": ("plucked", "Six driven strings with the low string down to D (Waveguide), on a bridge humbucker."),
@@ -113,14 +113,14 @@ CATALOG = {
     "clave": ("percussion", "A recorded stroke of claves (ESMUC, CC0); on C6 it sounds as recorded, other notes shift its pitch."),
     "synth_conga": ("percussion", "A short sine skin with a damped string slap; the note sets the pitch of the hit."),
     "cowbell": ("percussion", "A recorded cowbell (TamTam Drum Kits, OLPC); on A5 it sounds as recorded, other notes shift its pitch."),
-    # --- Drums (S117, Stufe 11f: `make_drums.py`; alle fuer die Note C2 gebaut)
+    # --- Drums (S117, stage 11f: `make_drums.py`; all built for the note C2)
     "drum_kick": ("drums", "A driven sine that drops almost two octaves, with a short noise click. Built for the note C2."),
     "drum_tom": ("drums", "A sine that drops ten semitones, with a short noise click. Built for the note C2."),
     "drum_snare": ("drums", "Two short sines, one with a strong overtone, under high-passed noise. Built for the note C2."),
     "drum_clap": ("drums", "Four layers of driven, band-passed noise, three short hits and a tail. Built for the note C2."),
     "drum_hat_closed": ("drums", "A very short burst of high-passed noise. Built for the note C2."),
     "drum_hat_open": ("drums", "High-passed noise that rings for half a second. Built for the note C2."),
-    # --- Drums, S123 (gerechnet in `make_drums.py`, aus Samples in `make_sample_instruments.py`)
+    # --- Drums, S123 (computed in `make_drums.py`, from samples in `make_sample_instruments.py`)
     "drum_kick_808": ("drums", "A long, driven sine that drops an octave quickly, with a short click. Built for the note C2."),
     "drum_tom_low": ("drums", "A low sine that drops eight semitones, with a short click. Built for the note C2."),
     "drum_tom_high": ("drums", "A higher sine that drops eight semitones, with a short click. Built for the note C2."),
@@ -142,7 +142,7 @@ CATALOG = {
     "broken_radio": ("unusual", "A fully driven square with wild vibrato, a driven string and a hum."),
     "ghost": ("unusual", "Widely detuned sines and triangles that take a second to arrive and longer to leave."),
     "reverse_swell": ("unusual", "Detuned saws that swell for a second and then stop at once."),
-    # --- Aus mitgelieferten Samples (S123: `make_sample_instruments.py`; die Samples unter samples/, CC BY 3.0)
+    # --- From bundled samples (S123: `make_sample_instruments.py`; the samples under samples/, CC BY 3.0)
     "female_choir": ("pads", "Two recorded female voices, aah and oo, held in a loop, left and right."),
     "hum_pad": ("pads", "A recorded female hum with an uh an octave below, slow in and out, over a soft sine."),
     "vocal_lead": ("lead", "A recorded female voice singing ha, held in a loop, with a quiet filtered saw."),
@@ -156,7 +156,7 @@ CATALOG = {
     "alto_flute": ("wind", "A recorded alto flute note with its own vibrato, held in a loop."),
     "angel_harp": ("plucked", "The recorded harp with a female oo choir that swells in an octave above."),
     "wind_voices": ("pads", "The recorded alto flute and a female hum, held in loops, slow, left and right."),
-    # --- Aus Formen (S123: `make_shapes.py`, Fassung 9; die Formen aus asset/contours)
+    # --- From shapes (S123: `make_shapes.py`, version 9; the shapes from asset/contours)
     "shape_heart_pad": ("pads", "Three detuned voices of the heart shape with a slow swell, over a sine an octave below."),
     "shape_rings_choir": ("pads", "The five rings as one path, stereo XY, with deep vibrato and a soft octave above."),
     "shape_infinity_drone": ("unusual", "The figure eight in stereo XY, very slow in and out, with a fifth turned by 90 degrees."),
@@ -168,8 +168,8 @@ CATALOG = {
     "shape_smiley_keys": ("keys", "One layer per contour of the smiley: face on the note, eyes and mouth above it."),
     "shape_atom_bell": ("percussion", "The core and the three orbits of the atom as four layers, a bell with partials an octave, a twelfth and two octaves up."),
     "shape_cat": ("unusual", "The cat shape sliding up into the note, bright at first, with late vibrato: a meow."),
-    # --- S178 (34g, KS4 a): der Kern `bar` (Klasse 4 aus InstrumentsCalculation), geschrieben vom Programm
-    # (test_LoopStab.cpp, LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1), gestimmt von InstrumentTuneTool --all --reference
+    # --- S178 (34g, KS4 a): the core `bar` (class 4 from InstrumentsCalculation), written by the program
+    # (test_LoopToneBar.cpp, LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1), tuned by InstrumentTuneTool --all --reference
     "marimba": ("percussion", "A modal bar per key (undercut 1 : 4 : 10, rosewood values after Rucz & Ulveczki 2021) struck by a "
                               "mallet, with a closed tube resonator coupled to the first mode; unmeasured."),
     "xylophone": ("percussion", "A modal bar per key (1 : 3 : 9, the Orff xylophone of Rucz & Ulveczki 2021) struck by a hard "
@@ -188,8 +188,9 @@ CATALOG = {
                                     "neoprene hammer (Hunt-Crossley, Soenderbo 2024), heard through a magnetic pickup; unmeasured."),
     "reed_electric_piano": ("keys", "A clamped steel reed per key struck by a felt hammer (Stulov 2009), heard through an "
                                     "electrostatic pickup; unmeasured."),
-    # --- S181 (34i, KL2 a): Klasse 1 ohne Fluegel aus InstrumentsCalculation, geschrieben vom Programm
-    # (test_LoopKlasse1.cpp, LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1); das Clavinet normiert von InstrumentTuneTool --reference
+    # --- S181 (34i, KL2 a): class 1 without the grand piano from InstrumentsCalculation, written by the program
+    # (test_LoopFamily1.cpp, LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1); the clavinet normalized by InstrumentTuneTool
+    # --reference
     "upright_piano": ("keys", "The hammer-string of the grand piano with the bass strings cut to the length of an upright "
                               "(Yamaha U1, report only), heavier strings at the same tension and a larger inharmonicity; soft "
                               "and practice pedals; unmeasured."),
@@ -200,9 +201,9 @@ CATALOG = {
     "clavinet_modal": ("keys", "A string per key struck and held by a tangent, three semitones lower when released (Gabrielli "
                                "et al. 2013), heard through two magnetic pickups and the shelves of the amplifier; modal, next "
                                "to the waveguide clavinet until the listening test; unmeasured."),
-    # --- S179 (34h, TM4 a): der Kern `membrane` (Klasse 5 aus InstrumentsCalculation), geschrieben vom Programm
-    # (test_LoopTrommel.cpp, LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1), normiert von InstrumentTuneTool --reference;
-    # die Kit-Trommeln sind Drums (Pegel ueber die Kits), die anderen Schlagwerk (Pegel hier)
+    # --- S179 (34h, TM4 a): the core `membrane` (class 5 from InstrumentsCalculation), written by the program
+    # (test_LoopDrum.cpp, LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1), normalized by InstrumentTuneTool --reference;
+    # the kit drums are Drums (level through the kits), the others percussion (level here)
     "low_tom": ("drums", "Two 13-inch heads over a shared shell, their modes with air load, struck by a stick; one sound for "
                          "the role (A2); unmeasured."),
     "bass_drum": ("drums", "Two 22-inch heads over a deep shell, struck near the edge by a felt beater; unmeasured."),
@@ -214,9 +215,9 @@ CATALOG = {
                             "Adhikari 2008), struck by a finger; unmeasured."),
     "conga": ("percussion", "A head on an open shell, struck by the hand; unmeasured."),
     "bongo": ("percussion", "A 7-inch head on an open shell, struck by the hand; unmeasured."),
-    # --- S192 (34j-8, IK2-8 a): der Kern `freeReed` (Klasse 10 aus InstrumentsCalculation, Vorgaben je Taste S190),
-    # geschrieben vom Programm (test_LoopZunge.cpp, LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1), gestimmt und normiert von
-    # InstrumentTuneTool --all --reference; Art nach dem Aufbau: mit Balg und Tastatur keys, geblasen wind
+    # --- S192 (34j-8, IK2-8 a): the core `freeReed` (class 10 from InstrumentsCalculation, defaults per key S190),
+    # written by the program (test_LoopReed.cpp, LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1), tuned and normalized by
+    # InstrumentTuneTool --all --reference; kind by structure: with bellows and keyboard keys, blown wind
     "accordion": ("keys", "A free reed per key in its chamber behind a pallet, driven by one bellows for all keys; two "
                           "reeds a musette apart on the treble side (2 Hz at A4, Hergert 2023), the Stradella bass side in "
                           "8' and 4'; half-pressed keys bend through the pallet (Adachi et al. 2026); unmeasured."),
@@ -226,9 +227,9 @@ CATALOG = {
                          "bend through the pallet; unmeasured."),
     "harmonica": ("wind", "A small free reed per hole, blown without pallet, the breath of 0.15 to 1 kPa as the wind; "
                           "unmeasured."),
-    # --- S243 (34k-9, UT1 a, QL1 a): der Kern `pluckedString` (Klasse 2), geschrieben vom Programm
-    # (test_LoopZupfInstrumente.cpp, LUMIVIZ_ZUPF_INSTRUMENTE_SCHREIBEN=1), gestimmt und normiert von
-    # InstrumentTuneTool --all --reference; Art nach dem Spiel: mit Tastatur keys, gezupft mit der Hand plucked
+    # --- S243 (34k-9, UT1 a, QL1 a): the core `pluckedString` (class 2), written by the program
+    # (test_LoopPluckInstruments.cpp, LUMIVIZ_ZUPF_INSTRUMENTE_SCHREIBEN=1), tuned and normalized by
+    # InstrumentTuneTool --all --reference; kind by the way of playing: with a keyboard keys, plucked by hand plucked
     "harpsichord": ("keys", "Two 8' and one 4' string per key on two manuals after the Taskin of 1769, plucked by a quill at a force (Chadefaux et al. "
                             "2013), with stops, coupler, key knock and a buff stop, through the soundboard of a Dulcken; unmeasured."),
     "concert_harp": ("plucked", "The 46 strings of a concert harp (Bell 1988), each key on its string under the pedals, "
@@ -242,9 +243,9 @@ CATALOG = {
                         "by a finger, through the lute's soundboard and air; unmeasured."),
     "oud": ("plucked", "Six fretless courses tuned CFADGC (D'Addario EJ95A), plucked like a finger (no risha yet), through the oud's soundboard "
                        "and air; unmeasured."),
-    # --- S273 (34m-9, NT1 a): der Kern `lipReed` (Klasse 7), geschrieben vom Programm (test_LoopBlech.cpp,
-    # LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1), gestimmt und normiert von InstrumentTuneTool --all --reference; das
-    # Alphorn seit S274 (LR11-2 a, RT3 e, BS3 a)
+    # --- S273 (34m-9, NT1 a): the core `lipReed` (class 7), written by the program (test_LoopBrass.cpp,
+    # LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1), tuned and normalized by InstrumentTuneTool --all --reference; the
+    # alphorn since S274 (LR11-2 a, RT3 e, BS3 a)
     "trombone": ("wind", "The lips on a Conn 88H tenor trombone (Braden 2006) with mouthpiece and slide, the lip with two "
                          "modes after Cullen et al. 2000, the blowing pressure as the expression; mutes and wah as lanes; unmeasured."),
     "trumpet": ("wind", "The lips on a Smith-Watkins B-flat trumpet (Harrison-Harsley 2018) with three valves and standard "
@@ -259,10 +260,10 @@ _HEADER = ("format", "version", "title", "category", "genres", "description", "l
 
 
 def genres_from_loops():
-    """Name eines Instruments -> sortierte Liste der Genres der Loops, in denen es steht."""
+    """Name of an instrument -> sorted list of the genres of the loops in which it appears."""
     je_instrument = {}
-    # S182: auch die Loops der Instrumente mit Kern (modelled_instruments/, ganze Stuecke unter full/) — die Loops der
-    # Nuancen tragen kein Genre und zaehlen deshalb nicht
+    # S182: also the loops of the instruments with a core (modelled_instruments/, whole pieces under full/) — the loops
+    # of the nuances carry no genre and therefore do not count
     files = (sorted(HERE.glob("*_demo.lvloop")) + sorted((HERE / "genres").glob("*.lvloop"))
                + sorted((HERE / "modelled_instruments").glob("*.lvloop"))
                + sorted((HERE / "modelled_instruments" / "full").glob("*.lvloop")))
@@ -279,7 +280,7 @@ def genres_from_loops():
 
 
 def complete(name, data, genres=None):
-    """`daten` (eine `.lvinst` als dict, Fassung 1, 2 oder 3) als Fassung 3 mit Art, Genres, Beschreibung."""
+    """`data` (an `.lvinst` as a dict, version 1, 2 or 3) as version 3 with kind, genres, description."""
     if name not in CATALOG:
         raise KeyError(f"{name}: is missing in CATALOG (asset/loop/instrument_catalog.py)")
     art, description_text = CATALOG[name]
@@ -290,21 +291,21 @@ def complete(name, data, genres=None):
     if "layers" in data:
         level, layers = data.get("level", 1.0), data["layers"]
     else:
-        # Fassung 1 ist flach: eine Schicht, `level` ist ihre Lautstaerke
+        # Version 1 is flat: one layer, `level` is its volume
         level, layers = 1.0, [{k: v for k, v in data.items() if k not in _HEADER or k == "level"}]
-    # der Pegel auf den Bezug (S139, Stufe 27c): aus instrument_pegel.PEGEL, ueber 1 in Fassung 13
+    # the level to the reference (S139, stage 27c): from instrument_levels.PEGEL, above 1 in version 13
     level = level_of(name, level)
     fresh = {
-        # mindestens 3; eine Datei mit Feldern einer spaeteren Fassung (Drums: 6) behaelt ihre Zahl
+        # at least 3; a file with fields of a later version (Drums: 6) keeps its number
         "format": "lumiviz-instrument", "version": level_version(level, max(3, int(data.get("version", 1)))),
         "title": data["title"],
         "category": art, "genres": genres.get(name, []), "description": description_text,
         "level": level, "layers": layers,
     }
-    # die Saiten (Fassung 10, Stufe 23a) bleiben, wie sie sind — ohne das verloere ein Lauf sie still
+    # the strings (version 10, stage 23a) stay as they are — without this a run would silently lose them
     if "strings" in data:
         fresh["strings"] = data["strings"]
-    # die Tastatur (Fassung 16, Stufe 31a) ebenso — S157 (31d-8): `grand_piano` traegt sie
+    # the keyboard (version 16, stage 31a) likewise — S157 (31d-8): `grand_piano` carries it
     if "keyboard" in data:
         fresh["keyboard"] = data["keyboard"]
     return fresh

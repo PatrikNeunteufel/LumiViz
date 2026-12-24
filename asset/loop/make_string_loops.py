@@ -1,22 +1,22 @@
-"""Loops zu den Saiteninstrumenten aus Stufe 23 (S133, Wunsch Patrik: Vergleiche
-der alten mit den neuen Instrumenten, und Beispiele mit den neuen).
+"""Loops for the string instruments from stage 23 (S133, Patrik's request: comparisons
+of the old with the new instruments, and examples with the new ones).
 
     python asset/loop/make_string_loops.py
 
-Schreibt
+Writes
 
-- `asset/loop/vergleich/*.lvloop` — je ein mitgelieferter Loop zweimal: zuerst
-  mit den Instrumenten „(old)“ (`<name>_old`), danach mit den umgestellten. Die
-  anderen Spuren spielen beide Male gleich. Der Ordner zaehlt nicht fuer die
-  Genres der Instrumente (`instrument_katalog.genres_aus_loops` liest nur
-  `*_demo.lvloop` und `genres/`): die alten bleiben ohne Genre.
-- `asset/loop/*_demo.lvloop` — vier Beispiele mit den sechs neuen Instrumenten
+- `asset/loop/vergleich/*.lvloop` — one bundled loop twice each: first
+  with the instruments "(old)" (`<name>_old`), then with the converted ones. The
+  other tracks play the same both times. The folder does not count for the
+  genres of the instruments (`instrument_catalog.genres_from_loops` reads only
+  `*_demo.lvloop` and `genres/`): the old ones stay without a genre.
+- `asset/loop/*_demo.lvloop` — four examples with the six new instruments
   (S-G3 a): Jazz Guitar, Finger Bass, Ukulele, Drop D Guitar, Pizzicato Violin,
   Piezo Guitar.
 
-**Reihenfolge:** zuerst dieses Skript, dann `make_string_instruments.py` (es
-zaehlt die Genres aus den Beispielen). Zwei Laeufe ergeben dieselben Dateien.
-Alles nach Rechnung gesetzt, nicht nach Gehoer.
+**Order:** first this script, then `make_string_instruments.py` (it
+counts the genres from the examples). Two runs give the same files.
+Everything is set by calculation, not by ear.
 """
 
 import copy
@@ -28,7 +28,7 @@ from make_genres import Build, run_name, strike
 CONVERTED = ("guitar", "nylon_guitar", "clean_guitar", "muted_guitar", "overdrive_guitar", "upright_bass",
               "slap_bass", "clavinet")
 
-# --- Vergleiche: Quelle -> Name der Datei unter vergleich/
+# --- Comparisons: source -> name of the file under vergleich/
 COMPARISONS = {
     "genres/bossa.lvloop": "bossa_old_new",
     "genres/funk.lvloop": "funk_old_new",
@@ -39,7 +39,7 @@ COMPARISONS = {
 
 
 def comparison(source):
-    """Den Loop zweimal hintereinander: erst mit den alten, dann mit den neuen Instrumenten."""
+    """The loop twice in a row: first with the old, then with the new instruments."""
     loop = json.loads((HERE / source).read_text(encoding="utf-8"))
     bars = {p["name"]: p.get("bars", 4) for p in loop["patterns"]}
     length = max(c["start"] + c["repeat"] * bars[c["pattern"]] for k in loop["channels"] for c in k["clips"])
@@ -60,10 +60,10 @@ def comparison(source):
     return loop
 
 
-# --- Beispiele mit den neuen Instrumenten ---------------------------------------------
+# --- Examples with the new instruments ------------------------------------------------
 
 def jazz():
-    # ii-V-I in C mit Wendung: Dm7 G7 Cmaj7 A7; die Gitarre auf 2 und 4, der Bass laeuft in Vierteln
+    # ii-V-I in C with a turnaround: Dm7 G7 Cmaj7 A7; the guitar on 2 and 4, the bass walks in quarters
     b = Build("Blue Room", "Jazz", 132, 0.35, swing=0.3)
     akk = [(50, 53, 57, 60), (55, 59, 62, 65), (48, 52, 55, 59), (45, 49, 52, 55)]
     gang = [(38, 41, 45, 48), (43, 47, 50, 41), (36, 40, 43, 45), (33, 37, 40, 43)]
@@ -79,7 +79,7 @@ def jazz():
 
 
 def island():
-    # C G Am F: die Ukulele schlaegt Achtel, die Piezo-Gitarre zupft die Akkorde, der Bass die Grundtoene
+    # C G Am F: the ukulele strums eighths, the piezo guitar plucks the chords, the bass the root notes
     b = Build("Lagoon", "World", 104, 0.35)
     uke = [(60, 64, 67, 72), (62, 67, 71), (64, 69, 72), (65, 69, 72)]
     low = [(48, 52, 55, 60), (43, 47, 50, 55), (45, 48, 52, 57), (41, 45, 48, 53)]
@@ -98,7 +98,7 @@ def island():
 
 
 def low_d():
-    # Drop D: Powerchords auf D, F, G, Bb — die tiefe Saite leer; der Bass doppelt den Grundton
+    # Drop D: power chords on D, F, G, Bb — the low string open; the bass doubles the root
     b = Build("Low D", "Rock", 140, 0.3)
     akk = [(38, 45, 50), (41, 48, 53), (43, 50, 55), (46, 53, 58)]
     beat = b.drums("Beat", [("Kick", "kit:kick", 0.9, 0.0, "x.x.....x.x....."),
@@ -113,7 +113,7 @@ def low_d():
 
 
 def pizzicato():
-    # G-Dur, zwei Violinen pizzicato: oben eine Melodie in Achteln, unten die Begleitung; der Bass gezupft
+    # G major, two violins pizzicato: a melody in eighths above, the accompaniment below; the bass plucked
     b = Build("Pizzicato", "Classical", 112, 0.4)
     top = [(67, 71, 74, 79, 74, 71, 72, 74), (72, 76, 79, 76, 74, 72, 71, 69), (71, 74, 79, 74, 71, 67, 69, 71),
             (69, 72, 74, 72, 71, 69, 67, 67)]

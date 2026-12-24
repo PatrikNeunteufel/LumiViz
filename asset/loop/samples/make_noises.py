@@ -1,19 +1,19 @@
-"""Loslass- und Pedalgeraeusche des Fluegels aus Salamander holen (S303, Spielweisen_Konzept.md §4.1, UF10 a, GR2 a).
+"""Fetch release and pedal noises of the grand piano from Salamander (S303, Spielweisen_Konzept.md §4.1, UF10 a, GR2 a).
 
-    python asset/loop/samples/make_noises.py <Ordner von SalamanderGrandPianoV3_48khz24bit>
+    python asset/loop/samples/make_noises.py <folder of SalamanderGrandPianoV3_48khz24bit>
 
-*Salamander Grand Piano V3* (Alexander Holm, Yamaha C5) steht unter CC BY 3.0. Die Originale liegen NICHT im Repo, sondern
-im Archiv (`docs/archiv/Index_samples.md`, Salamander). Geschrieben werden nach `asset/loop/samples/noises/`:
+*Salamander Grand Piano V3* (Alexander Holm, Yamaha C5) is under CC BY 3.0. The originals are NOT in the repo, but
+in the archive (`docs/archiv/Index_samples.md`, Salamander). Written to `asset/loop/samples/noises/`:
 
-  grand_rel_021.wav ... grand_rel_108.wav   das Loslassen je Taste (`rel1.wav` = Taste 21), in ganzer Laenge
-  grand_pedal_down_1.wav, _2.wav            Pedal ab: die ersten 0,5 s, die letzten 0,15 s ausgeblendet (die Aufnahme ist
-                                            6,4 s lang; was danach klingt, sind die freien Saiten)
-  grand_pedal_up_1.wav, _2.wav              Pedal auf, in ganzer Laenge
+  grand_rel_021.wav ... grand_rel_108.wav   the release per key (`rel1.wav` = key 21), in full length
+  grand_pedal_down_1.wav, _2.wav            pedal down: the first 0.5 s, the last 0.15 s faded out (the recording is
+                                            6.4 s long; what sounds after that are the free strings)
+  grand_pedal_up_1.wav, _2.wav              pedal up, in full length
 
-Stereo, 16 Bit, 44100 Hz. Der Pegel bleibt der der Aufnahme: das Programm rechnet ihn nach der SFZ (`loop/Geraeusche.hpp`).
-Dazu der Abschnitt Salamander in `CREDITS.md` (alles zwischen den zwei Marken).
+Stereo, 16 bit, 44100 Hz. The level stays that of the recording: the program computes it from the SFZ (`loop/Noises.hpp`).
+Plus the section Salamander in `CREDITS.md` (everything between the two markers).
 
-Gebraucht: Python 3, numpy, scipy.
+Needs: Python 3, numpy, scipy.
 """
 
 import sys

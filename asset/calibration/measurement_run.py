@@ -1,25 +1,25 @@
 # -*- coding: utf-8 -*-
-"""Gemeinsame Bausteine der Referenzlaeufe (S81) — MilkDrop und AVS.
+"""Shared building blocks of the reference runs (S81) — MilkDrop and AVS.
 
-1. **Start ohne Konsolenfenster.** Die Skripte laufen oft aus einer Umgebung
-   ohne eigene Konsole (Claude-Shell, geplante Aufgaben). Dann gibt Windows
-   JEDEM gestarteten Konsolenprogramm (MilkdropRef, AvsRef, die Standalones)
-   ein neues, sichtbares Konsolenfenster — am Standardort, unabhaengig von
-   `LUMIVIZ_REF_BILDSCHIRM`. Die Ausgabe fangen die Skripte ohnehin ab; die
-   Fenster zeigen nichts. `run()` startet deshalb IMMER mit
-   `CREATE_NO_WINDOW`. Die Renderfenster (GUI) bleiben sichtbar.
+1. **Start without a console window.** The scripts often run from an environment
+   without a console of its own (Claude shell, scheduled tasks). Windows then gives
+   EVERY console program started (MilkdropRef, AvsRef, the standalones)
+   a new, visible console window — at the default place, regardless of
+   `LUMIVIZ_REF_BILDSCHIRM`. The scripts capture the output anyway; the
+   windows show nothing. `run()` therefore ALWAYS starts with
+   `CREATE_NO_WINDOW`. The render windows (GUI) stay visible.
 
-2. **Formate.** Mehrere Frame-Marken trennen Phasenversatz von echtem
-   Fehler; mehrere FORMATE trennen Fehler im Umgang mit dem Seitenverhaeltnis
-   von allen anderen (Befund S81: Custom-Waves ohne `m_fInvAspectY` —
-   quadratisch 0,003, 4:3 0,122). Die Aspekt-Reihe haelt die **Pixelzahl**
-   ungefaehr gleich (~307 000 wie 640×480), damit sich nur die Form aendert,
-   nicht die Groesse; alle Kanten sind Vielfache von 16 (der MilkDrop-Kern
-   rundet seinen Puffer sonst, z. B. 734 → 736). Groesse ist eine EIGENE
-   Achse: `monitor` = die physische Aufloesung des Monitors aus
-   `LUMIVIZ_REF_BILDSCHIRM` — dort zeigen sich Fehler, die an festen
-   Pixelmassen haengen (Versatz, Blur-Radius, Punktgroesse, Rundung krummer
-   Kanten).
+2. **Formats.** Several frame markers separate a phase offset from a real
+   error; several FORMATS separate errors in handling the aspect ratio
+   from all others (finding S81: custom waves without `m_fInvAspectY` —
+   square 0.003, 4:3 0.122). The aspect series keeps the **pixel count**
+   roughly the same (~307,000 like 640×480), so that only the shape changes,
+   not the size; all edges are multiples of 16 (otherwise the MilkDrop core
+   rounds its buffer, e.g. 734 → 736). Size is an axis of its OWN:
+   `monitor` = the physical resolution of the monitor from
+   `LUMIVIZ_REF_BILDSCHIRM` — that is where errors show up that depend on fixed
+   pixel dimensions (offset, blur radius, point size, rounding of odd
+   edges).
 """
 from __future__ import annotations
 
@@ -28,34 +28,34 @@ import os
 import subprocess
 import sys
 
-# Ohne Konsole starten (nur Windows kennt das Flag)
+# Start without a console (only Windows knows the flag)
 WITHOUT_CONSOLE = ({"creationflags": subprocess.CREATE_NO_WINDOW}
                 if os.name == "nt" else {})
 
 
 def run(cmd, **kw) -> subprocess.CompletedProcess:
-    """`subprocess.run` ohne Konsolenfenster — fuer JEDEN Werkzeugstart."""
+    """`subprocess.run` without a console window — for EVERY tool start."""
     flags = kw.pop("creationflags", 0)
     return subprocess.run(cmd, creationflags=flags | WITHOUT_CONSOLE.get("creationflags", 0),
                           **kw)
 
 
-# --- Grafikkarte (S81) ------------------------------------------------------------------
-# Referenz UND Pruefling laufen auf DERSELBEN Karte (Vorgabe Patrik). Anlass:
-# der MilkDrop-Kern paart ps_3_0 mit vs_1_1; die Radeon 610M zeichnet solche
-# Presets gar nicht (Helix, Beauty, Starfield-edit — „stumm" seit S75), die
-# 4090 schon. Standard ist die 4090; `610m` bei Bedarf.
-#   Name -> (Kennung im Adapternamen, Windows-GpuPreference)
+# --- Graphics card (S81) ---------------------------------------------------------------
+# Reference AND program under test run on the SAME card (Patrik's requirement). Cause:
+# the MilkDrop core pairs ps_3_0 with vs_1_1; the Radeon 610M does not draw such
+# presets at all (Helix, Beauty, Starfield-edit — "silent" since S75), the
+# 4090 does. The default is the 4090; `610m` on demand.
+#   Name -> (id within the adapter name, Windows GpuPreference)
 CARDS = {
-    "4090": ("4090", 2),   # Hohe Leistung
-    "610m": ("610M", 1),   # Energiesparen
+    "4090": ("4090", 2),   # High performance
+    "610m": ("610M", 1),   # Power saving
 }
 GPU_KEY = r"Software\Microsoft\DirectX\UserGpuPreferences"
 
 
 def check_python() -> None:
-    """Die Store-Fassung von Python reicht den GPU-Eintrag NICHT an gestartete
-    Prozesse weiter (Paket-Kontext, S81) — die Karte waere dann Zufall."""
+    """The Store version of Python does NOT pass the GPU entry on to started
+    processes (package context, S81) — the card would then be random."""
     if "WindowsApps" in sys.executable:
         raise SystemExit(
             "ERROR: Store Python (" + sys.executable + ") does not pass the GPU choice "
@@ -64,7 +64,7 @@ def check_python() -> None:
 
 
 def gpu_entry(exe: str) -> str | None:
-    """Aktueller UserGpuPreferences-Wert fuer `exe` (None = kein Eintrag)."""
+    """Current UserGpuPreferences value for `exe` (None = no entry)."""
     import winreg
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, GPU_KEY) as k:
@@ -74,7 +74,7 @@ def gpu_entry(exe: str) -> str | None:
 
 
 def set_gpu_entry(exe: str, number_value: str | None) -> None:
-    """Eintrag setzen (`"GpuPreference=2;"`) oder mit None loeschen."""
+    """Set the entry (`"GpuPreference=2;"`) or delete it with None."""
     import winreg
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, GPU_KEY) as k:
         if number_value is None:
@@ -86,11 +86,11 @@ def set_gpu_entry(exe: str, number_value: str | None) -> None:
 
 @contextlib.contextmanager
 def keep_awake():
-    """Standby verhindern, solange der Block laeuft (S81) — wie ein
-    Videoplayer, ueber SetThreadExecutionState; endet mit dem Block bzw. dem
-    Prozess. Vorsorge: ein Messlauf soll nicht in den Standby fallen. (Der
-    Absturz vom 29.09. 16:21 war KEIN Standby-Fall — kein Kernel-Power-506
-    davor, Standby erst nach 60 min; er geschah im Betrieb unter Last.)"""
+    """Prevent standby while the block is running (S81) — like a
+    video player, through SetThreadExecutionState; ends with the block or the
+    process. A precaution: a measurement run must not fall into standby. (The
+    crash of 29.09. 16:21 was NOT a standby case — no Kernel-Power 506
+    before it, standby only after 60 min; it happened in operation under load.)"""
     if os.name != "nt":
         yield
         return
@@ -103,16 +103,16 @@ def keep_awake():
         ctypes.windll.kernel32.SetThreadExecutionState(es_continuous)
 
 
-# CPU-Werte aus LibreHardwareMonitor (S81): dessen Webserver liefert
-# /data.json, wenn er laeuft (Options → Remote Web Server, als Administrator
-# gestartet — sonst fehlen die CPU-Sensoren). Spalte → SensorId.
+# CPU values from LibreHardwareMonitor (S81): its web server serves
+# /data.json when it is running (Options → Remote Web Server, started as
+# administrator — otherwise the CPU sensors are missing). Column → SensorId.
 LHM_URL = "http://localhost:8085/data.json"
 LHM_SENSORS = {
     "cpu_tctl_C": "/amdcpu/0/temperature/2",
     "cpu_package_W": "/amdcpu/0/power/0",
     "cpu_last_pct": "/amdcpu/0/load/0",
     "gpu_hotspot_C": "/gpu-nvidia/0/temperature/2",
-    # S82: je CCD — Tctl zeigt nur den heisseren (Kernwahl `kerne()`)
+    # S82: per CCD — Tctl only shows the hotter one (core selection `cores()`)
     "ccd1_C": "/amdcpu/0/temperature/3",
     "ccd2_C": "/amdcpu/0/temperature/4",
 }
@@ -120,13 +120,13 @@ LHM_COLUMNS = list(LHM_SENSORS)
 
 
 def lhm_values() -> list[str]:
-    """Aktuelle LHM-Werte in LHM_SPALTEN-Reihenfolge; leer, wenn LHM fehlt."""
+    """Current LHM values in the order of LHM_COLUMNS; empty if LHM is missing."""
     import json
     import urllib.request
     try:
         with urllib.request.urlopen(LHM_URL, timeout=2) as response:
             data = json.load(response)
-    except Exception:  # noqa: BLE001 — LHM laeuft nicht: Spalten bleiben leer
+    except Exception:  # noqa: BLE001 — LHM is not running: columns stay empty
         return [""] * len(LHM_COLUMNS)
     found: dict[str, str] = {}
 
@@ -143,20 +143,20 @@ def lhm_values() -> list[str]:
 
 @contextlib.contextmanager
 def gpu_log(target_path):
-    """NVIDIA-Karte je Sekunde mitschreiben (S81), solange der Block laeuft.
+    """Log the NVIDIA card every second (S81) while the block is running.
 
-    Anlass: Absturz mitten im Kalibrierlauf (29.09. 16:21, Kernel-Power 41
-    ohne Bugcheck — hart abgeschaltet, kein Protokoll). Windows fuehrt keinen
-    Temperaturverlauf; diese CSV ueberlebt einen Absturz bis zur letzten
-    Zeile. Ohne nvidia-smi: stiller Verzicht."""
+    Cause: a crash in the middle of the calibration run (29.09. 16:21, Kernel-Power 41
+    without a bugcheck — hard power-off, no log). Windows keeps no
+    temperature history; this CSV survives a crash up to the last
+    line. Without nvidia-smi: silently skipped."""
     import shutil as _sh
     import threading
     exe = _sh.which("nvidia-smi")
     if not exe:
         yield False
         return
-    # Je Sekunde EINE Abfrage, Zeile sofort auf die Platte (flush + fsync) —
-    # `nvidia-smi -l -f` puffert und verliert beim Beenden bzw. Absturz alles
+    # ONE query per second, the line goes to disk immediately (flush + fsync) —
+    # `nvidia-smi -l -f` buffers and loses everything on exit or crash
     field_list = ("timestamp,temperature.gpu,power.draw,clocks.gr,utilization.gpu,"
               "pstate,clocks_throttle_reasons.active")
     stop = threading.Event()
@@ -185,18 +185,18 @@ def gpu_log(target_path):
         thread.join(timeout=10)
 
 
-# --- Kerne (S82) ------------------------------------------------------------------------
-# Windows legt die (leichte, fast einfaedige) Last der Werkzeuge auf die
-# Vorzugskerne von CCD1; der laeuft an der Regelgrenze (97–99 °C), CCD2 bleibt
-# bei 66–70 °C, und Tctl meldet den heisseren. `kerne("ccd2")` beschraenkt den
-# Harness-Prozess — gestartete Werkzeuge ERBEN die Affinitaet (CreateProcess).
-# Die CCDs kommen aus den L3-Caches (je CCD einer), nicht aus festen Nummern.
+# --- Cores (S82) -----------------------------------------------------------------------
+# Windows puts the (light, almost single-threaded) load of the tools on the
+# preferred cores of CCD1; that one runs at the throttling limit (97–99 °C), CCD2 stays
+# at 66–70 °C, and Tctl reports the hotter one. `cores("ccd2")` restricts the
+# harness process — started tools INHERIT the affinity (CreateProcess).
+# The CCDs come from the L3 caches (one per CCD), not from fixed numbers.
 CORES_CHOICE = ("alle", "ccd1", "ccd2")
 
 
 def ccd_masks() -> list[int]:
-    """Affinitaetsmasken der L3-Caches (Prozessorgruppe 0), aufsteigend —
-    auf dem Ryzen 9 7945HX = [CCD1, CCD2]. Leer ausserhalb von Windows."""
+    """Affinity masks of the L3 caches (processor group 0), ascending —
+    on the Ryzen 9 7945HX = [CCD1, CCD2]. Empty outside Windows."""
     if os.name != "nt":
         return []
     import ctypes
@@ -222,7 +222,7 @@ def ccd_masks() -> list[int]:
 
 
 def mask_text(mask: int) -> str:
-    """Maske → „16–31" (zusammenhaengend) bzw. Liste."""
+    """Mask → "16–31" (contiguous) or a list."""
     bits = [i for i in range(64) if mask >> i & 1]
     if bits and bits == list(range(bits[0], bits[-1] + 1)):
         return f"{bits[0]}–{bits[-1]}"
@@ -231,8 +231,8 @@ def mask_text(mask: int) -> str:
 
 @contextlib.contextmanager
 def kerne(name: str):
-    """Harness (und damit alle Werkzeuge) fuer die Dauer des Blocks auf
-    `name` beschraenken; liefert die Beschreibung fuer Log und Bericht."""
+    """Restrict the harness (and with it all tools) to `name` for the duration
+    of the block; returns the description for log and report."""
     if name not in CORES_CHOICE:
         raise ValueError(f"unknown core choice '{name}' (bekannt: {', '.join(CORES_CHOICE)})")
     if name == "alle" or os.name != "nt":
@@ -259,9 +259,9 @@ def kerne(name: str):
 
 @contextlib.contextmanager
 def karte(name: str, exes: list[str]):
-    """Alle `exes` fuer die Dauer des Laufs auf die Karte `name` stellen und
-    danach den vorherigen Stand wiederherstellen. Die Windows-Pfade muessen
-    exakt stimmen (Backslashes, absoluter Pfad) — der Eintrag ist der Pfad."""
+    """Set all `exes` to the card `name` for the duration of the run and
+    restore the previous state afterwards. The Windows paths must
+    match exactly (backslashes, absolute path) — the path is the entry."""
     if name not in CARDS:
         raise ValueError(f"unknown card '{name}' (bekannt: {', '.join(CARDS)})")
     paths = [str(os.path.abspath(e)).replace("/", "\\") for e in exes]
@@ -275,27 +275,27 @@ def karte(name: str, exes: list[str]):
             set_gpu_entry(p, old)
 
 
-# Aspekt-Reihe: ~gleiche Pixelzahl, Kanten Vielfache von 16. Reihenfolge =
-# Berichtsspalten; das erste Format ist die quadratische Kontrolle.
+# Aspect series: ~same pixel count, edges multiples of 16. Order =
+# report columns; the first format is the square control.
 ASPECT_FORMATS = [
     ("1:1", "560x560"),
     ("4:3", "640x480"),
     ("16:9", "736x416"),
-    ("3,4:1", "1024x304"),   # Streifen wie DISPLAY2 (2560×734)
+    ("3,4:1", "1024x304"),   # Strip like DISPLAY2 (2560×734)
     ("3:4 hoch", "480x640"),
 ]
 
 
 def monitor_size(name: str | None = None) -> str | None:
-    """Physische Aufloesung „WxH" des Monitors `name` (Vorgabe:
-    `LUMIVIZ_REF_BILDSCHIRM`; Geraetename `DISPLAYn` oder Index)."""
+    """Physical resolution "WxH" of the monitor `name` (default:
+    `LUMIVIZ_REF_BILDSCHIRM`; device name `DISPLAYn` or index)."""
     name = name or os.environ.get("LUMIVIZ_REF_BILDSCHIRM", "")
     if os.name != "nt" or not name:
         return None
     import ctypes
     from ctypes import wintypes
     user32 = ctypes.windll.user32
-    try:  # physische Pixel, nicht die DPI-virtualisierten
+    try:  # physical pixels, not the DPI-virtualized ones
         user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     except (AttributeError, OSError):
         pass
@@ -329,13 +329,13 @@ def monitor_size(name: str | None = None) -> str | None:
 
 
 def resolve_formats(text: str) -> list[tuple[str, str]]:
-    """`--formate`-Wert → [(Bezeichnung, "WxH")].
+    """`--formate` value → [(label, "WxH")].
 
-    Bausteine (Komma-getrennt, frei kombinierbar):
-    - `aspekt`  — die Aspekt-Reihe oben
-    - `monitor` — physische Groesse des Monitors aus LUMIVIZ_REF_BILDSCHIRM
-    - `monitor:DISPLAY1` — physische Groesse eines bestimmten Monitors
-    - `WxH`     — ein festes Format
+    Building blocks (comma-separated, freely combinable):
+    - `aspekt`  — the aspect series above
+    - `monitor` — physical size of the monitor from LUMIVIZ_REF_BILDSCHIRM
+    - `monitor:DISPLAY1` — physical size of a particular monitor
+    - `WxH`     — a fixed format
     """
     formats: list[tuple[str, str]] = []
     for part in (t.strip() for t in text.split(",") if t.strip()):
@@ -354,7 +354,7 @@ def resolve_formats(text: str) -> list[tuple[str, str]]:
             formats.append((part, part))
         else:
             raise ValueError(f"--formate: unknown building block '{part}'")
-    # Doppelte Formate nur einmal messen
+    # Measure duplicate formats only once
     seen, unique = set(), []
     for label, image_size in formats:
         if image_size not in seen:

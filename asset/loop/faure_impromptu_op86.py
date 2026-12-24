@@ -1,29 +1,29 @@
-"""Impromptu op. 86 (Gabriel Fauré, 1904) fuer Harfe als Daten (Teilplan GS-5, S255; Spielweisen_Konzept §5, GS3 a,
-GS11 a). Quelle: Durand & Fils 1904, Plate D. & F. 6428 (spaeterer Abzug Durand & Cie), Scan archive.org
-`impromptupourlah01faur`, abgelegt unter `…\\cmake\\quellen\\ganze-stuecke\\` (SHA256SUMS). Gemeinfrei.
+"""Impromptu op. 86 (Gabriel Fauré, 1904) for harp as data (partial plan GS-5, S255; Spielweisen_Konzept §5, GS3 a,
+GS11 a). Source: Durand & Fils 1904, Plate D. & F. 6428 (later impression Durand & Cie), scan archive.org
+`impromptupourlah01faur`, stored under `…\\cmake\\sources\\ganze-stuecke\\` (SHA256SUMS). Public domain.
 
-Gelesen nach GS11 a: Notenerkennung mit Audiveris 5.11.0 (`musicxml_bars.py`), Takt fuer Takt am Scan berichtigt und
-mit der Rueckprojektion `check_image_bars.py` gegen das Notenbild geprueft (Abgleich Lage fuer Lage mit den erkannten
-Koepfen). **Stand: das ganze Stueck, Seiten 1–13 (Takte 1–207), gelesen und geprueft (Seiten 4–10 in S256, 11–13 in
-S257).** Ab Seite 5 zaehlt die Erkennung drei Stummel-Takte in den Kadenzlaeufen mit: echter Takt n = Takt n + 3 der
-Erkennung ab Takt 92 (die Rueckprojektion ueberspringt die Stummel selbst). Ab Takt 186 (Molto slargando) steht das
-Stueck im 4/4-Takt: diese Takte tragen `takte` = 4/3 (16 Schritte). Unsicher (in `anm`): Zeit der Triolen in den
-Takten 43 und 48; Takt 53 Arpeggio als Zweiunddreissigstel ab beat 2; Kadenzlaeufe (86/87, 90/91, 93, 172) nach N8 a
-gleichmaessig; die Laeufe 129, 141, 144, 147, 150, 152 (Zeit des Spitzentons, die Erkennung zaehlt diese Takte falsch);
-Takt 167 oberster Ton Ab5; die Arpeggien der Takte 188, 190, 192 und die Laeufe 200, 201 (ohne Mass, nach N8 a
-gleichmaessig genaehert); Takt 207 die Klammer mit G ueber dem Schlussakkord (wohl *gauche*, S259). Ueber den Taktstrich
-gebundene Toene (Takte 54/55, 56/57, links 174/175 und 176/177) stehen als eine laengere Note im ersten Takt.
-`8va` = {Feld: Oktaven} fuer Stellen unter 8va (Takte 26–29 rechts, 184, 185); Zeichen "^" = marcato.
-Dynamik vorlaeufig (Gabeln ueber
-mehrere Takte als „cresc.“ je Takt). Pedale der Harfe: `ped` die gedruckten Wechsel, am Ende `DES_DUR` (Anfang) und
-`ERGAENZT` (die nicht gedruckten, nach GS12-1 a, Vermerk „ergaenzt“; S259). Die Ausgabe traegt kein Daempfzeichen
-(GS-5-6): jede Note klingt nach GS14 a (*Let ring*).
+Read after GS11 a: note recognition with Audiveris 5.11.0 (`musicxml_bars.py`), corrected bar by bar from the scan and
+checked with the back projection `check_image_bars.py` against the printed music (matched position by position with the
+detected heads). **Status: the whole piece, pages 1–13 (bars 1–207), read and checked (pages 4–10 in S256, 11–13 in
+S257).** From page 5 on the recognition also counts three stub bars in the cadenza runs: real bar n = bar n + 3 of the
+recognition from bar 92 on (the back projection skips the stubs itself). From bar 186 (Molto slargando) the
+piece is in 4/4: these bars carry `bars` = 4/3 (16 steps). Uncertain (in `anm`): timing of the triplets in the
+bars 43 and 48; bar 53 arpeggio as thirty-seconds from beat 2; cadenza runs (86/87, 90/91, 93, 172) even after N8 a;
+the runs 129, 141, 144, 147, 150, 152 (timing of the top tone, the recognition miscounts these bars);
+bar 167 topmost tone Ab5; the arpeggios of bars 188, 190, 192 and the runs 200, 201 (without measure, approximated
+evenly after N8 a); bar 207 the bracket with G above the final chord (probably *gauche*, S259). Tones tied across the
+bar line (bars 54/55, 56/57, left 174/175 and 176/177) stand as one longer note in the first bar.
+`8va` = {field: octaves} for places under 8va (bars 26–29 right, 184, 185); sign "^" = marcato.
+Dynamics provisional (hairpins across
+several bars as "cresc." per bar). Pedals of the harp: `ped` the printed changes, at the end `D_FLAT_MAJOR` (start) and
+`ADDED` (the ones not printed, after GS12-1 a, remark "added"; S259). The edition carries no damping sign
+(GS-5-6): every note sounds after GS14 a (*Let ring*).
 
-Einheiten: Schritte zu je einem Sechzehntel; ein 3/4-Takt hat 12 Schritte. Je Takt `rh` (oberes System), `lh`
-(unteres) = Liste (Anfang, Dauer, [Tonnamen geschrieben, mit Vorzeichen wie gemeint], Zeichen, System): Zeichen ist ein
-Text aus ">" (Akzent) und "o" (Flageolett: geschrieben, klingt eine Oktave hoeher); System "oben" / "unten", wo eine
-Hand im anderen System steht. `ped` = Pedalwechsel der Harfe nach der Ausgabe (Liste (Anfang, "Ré♭ Fa♮" ...)),
-`dyn` wie in `nocturne_op9_2.py`, `anm` = Bemerkungen zur Lesung.
+Units: steps of one sixteenth each; a 3/4 bar has 12 steps. Per bar `rh` (upper staff), `lh`
+(lower) = list (start, duration, [tone names as written, with accidentals as meant], sign, staff): sign is a
+text of ">" (accent) and "o" (flageolet: as written, sounds an octave higher); staff "oben" / "unten" (upper / lower) where a
+hand is written in the other staff. `ped` = pedal changes of the harp after the edition (list (start, "Ré♭ Fa♮" ...)),
+`dyn` as in `nocturne_op9_2.py`, `anm` = remarks on the reading.
 """
 
 BARS = {
@@ -107,7 +107,7 @@ BARS = {
                  (8, 4 / 3, ["Ab3"], ">"), (8 + 8 / 3, 4 / 3, ["Gb2", "Gb3"])],
              ped=[], dyn=[(4, "f")],
              anm="Triolen-Achtel; die Akzent-Noten Ab4 (rechts) und Ab3 (links) auf einem Hals durch beide Systeme"),
-    # --- Seite 2 ---
+    # --- Page 2 ---
     18: dict(rh=[(0, 4 / 3, ["Bb4"], ">"), (4 / 3, 4 / 3, ["Db4", "Ab4"]),
                  (4, 4 / 3, ["Ab4", "Ab5"], ">"), (4 + 4 / 3, 4 / 3, ["Db5", "Eb5"]),
                  (8, 4 / 3, ["Ab4"], ">"), (8 + 4 / 3, 4 / 3, ["Db4", "Eb4"])],
@@ -192,13 +192,13 @@ BARS = {
              anm="Bogen Db6 -> C6 (wie Takte 30, 31); ♮ vor G5 gilt im ganzen Takt; sempre dim."),
 }
 
-# Takt 29: der vierte Ton der zweiten Gruppe ist Db6 mit Bogen zum C6 (Erkennung sah ihn nicht; Takte 30 und 31 zeigen
-# dieselbe Figur mit Db / C, dort beide erkannt)
+# Bar 29: the fourth tone of the second group is Db6 with a slur to C6 (the recognition did not see it; bars 30 and 31 show
+# the same figure with Db / C, both detected there)
 BARS[29]["rh"][3] = (3.5, 0.5, ["Db6"])
 BARS[29]["rh"].insert(4, (4, 0.5, ["C6"]))
 
 BARS.update({
-    # --- Seite 3 ---
+    # --- Page 3 ---
     30: dict(lh=[(0, 0.5, ["Ab3"])],
              rh=[(0.5, 0.5, ["Db4"]), (1, 0.5, ["F4"]), (1.5, 0.5, ["Ab4"]),
                  (2, 0.5, ["Db5"]), (2.5, 0.5, ["F5"]), (3, 0.5, ["Ab5"]), (3.5, 0.5, ["Db6"]),
@@ -219,33 +219,33 @@ BARS.update({
              anm="die letzte Gruppe sechs Toene (Ab4 F4 Db4 | Ab3 F3 Ab2) in der Zeit von vier, gleichmaessig"),
 })
 
-# Takt 32 „perdendosi“: Lauf ueber beide Systeme, mit den Pedalen Sol♯ Do♯ (Ges = Fis… : Ab/G♯, Db/C♯ klingen doppelt).
-# Die Gruppen tragen 18 / 17 / 23 Stellen — kein Mass im 3/4; nach N8 a gleichmaessig ueber den Takt verteilt.
-_RUN32 = (["Ab2", "Bb2", "Db3", "Db3", "Eb3", "F3", "Ab3", "Ab3", "Bb3"],  # links
-           ["Db4", "Db4", "Eb4", "F4", "Ab4", "Ab4", "Bb4", "Db5"],  # rechts
-           ["F3", "Ab3", "Ab3", "Bb3"],  # links
-           ["Db4", "Db4", "Eb4", "F4", "Ab4", "Ab4", "Bb4", "Db5", "Db5", "Eb5", "F5", "Ab5", "Ab5"],  # rechts
+# Bar 32 "perdendosi": run across both staves, with the pedals Sol♯ Do♯ (Gb = F#… : Ab/G♯, Db/C♯ sound doubled).
+# The groups carry 18 / 17 / 23 positions — no measure in 3/4; spread evenly over the bar after N8 a.
+_RUN32 = (["Ab2", "Bb2", "Db3", "Db3", "Eb3", "F3", "Ab3", "Ab3", "Bb3"],  # left
+           ["Db4", "Db4", "Eb4", "F4", "Ab4", "Ab4", "Bb4", "Db5"],  # right
+           ["F3", "Ab3", "Ab3", "Bb3"],  # left
+           ["Db4", "Db4", "Eb4", "F4", "Ab4", "Ab4", "Bb4", "Db5", "Db5", "Eb5", "F5", "Ab5", "Ab5"],  # right
            ["Db4", "Eb4", "F4", "Ab4", "Ab4", "Bb4", "Db5", "Db5", "Eb5", "F5", "Ab5", "Ab5", "Bb5", "Db6", "Db6", "Eb6",
-            "F6"],  # rechts
-           ["Ab5", "Ab5", "Bb5", "Db6", "Db6", "Eb6"])  # rechts unter 8va (geschrieben)
+            "F6"],  # right
+           ["Ab5", "Ab5", "Bb5", "Db6", "Db6", "Eb6"])  # right under 8va (as written)
 _sequence = [("lh", t) for t in _RUN32[0]] + [("rh", t) for t in _RUN32[1]] + [("lh", t) for t in _RUN32[2]] \
     + [("rh", t) for t in _RUN32[3]] + [("rh", t) for t in _RUN32[4]] + [("rh8", t) for t in _RUN32[5]]
-_step = 12 / (len(_sequence) + 1)  # die erste Stelle ist die Pause ueber dem Db2
+_step = 12 / (len(_sequence) + 1)  # the first position is the rest above the Db2
 _t32 = dict(lh=[(0, 12, ["Db2"])], rh=[], ped=[(0, "Sol♯ Do♯")], dyn=[(0, "p"), (1, "dim.")],
             anm="perdendosi; Lauf gleichmaessig verteilt (N8 a); die letzten sechs rechts unter 8va")
 for _i, (_h, _tone) in enumerate(_sequence, 1):
-    if _h == "rh8":  # unter 8va: geschrieben, Zeichen "8" hebt beim Schreiben um die Oktave
+    if _h == "rh8":  # under 8va: as written, the sign "8" raises by the octave when writing
         _t32["rh"].append((_i * _step, 2 * _step, [_tone], "8"))
         continue
     _t32[_h].append((_i * _step, 2 * _step, [_tone]))
 BARS[32] = _t32
 
 def _triplets(strike, tones, start=0):
-    """Achteltriolen eines Schlags: Toene ab Triolenstelle `start` (0, 1, 2), je 4/3 Schritte."""
+    """Eighth triplets of one beat: tones from triplet position `start` (0, 1, 2), 4/3 steps each."""
     return [(4 * strike + (start + i) * 4 / 3, 4 / 3, [t]) for i, t in enumerate(tones)]
 
 
-# Meno mosso: links die Triolen-Figur (Pause, x, y | z, y, x | Pause, y, x), dazu ein tiefer Ton als punktierte Halbe
+# Meno mosso: on the left the triplet figure (rest, x, y | z, y, x | rest, y, x), plus a low tone as a dotted half note
 def _figure(a, b, c):
     return _triplets(0, [a, b], 1) + _triplets(1, [c, b, a]) + _triplets(2, [b, a], 1)
 
@@ -312,9 +312,9 @@ BARS.update({
 BARS[48]["lh"] = [e for e in BARS[48]["lh"] if e[2]]
 BARS[49]["rh"][:3] = [(a, d, t, "8") for a, d, t in BARS[49]["rh"][:3]]
 
-# --- Seite 4 (PDF-Seite 8, S256) ---
-# Takt 53: nach dem Akkord ein Arpeggio in Zweiunddreissigsteln (kleine Koepfe) durch beide Systeme, jeder Ton mit
-# Haltebogen in den hohlen Schlussakkord (Halbe ab beat 2) — als Lauf ab beat 2, jeder Ton klingt bis zum Taktende.
+# --- Page 4 (PDF page 8, S256) ---
+# Bar 53: after the chord an arpeggio in thirty-seconds (small heads) through both staves, every tone with
+# a tie into the hollow final chord (half note from beat 2) — as a run from beat 2, every tone sounds to the end of the bar.
 _ARP53 = [("lh", t) for t in ("C2", "G2", "C3", "E3", "G3", "C4")] + [("rh", t) for t in ("E4", "G4", "C5", "E5")]
 _t53 = dict(rh=[(0, 4, ["D4", "F4", "Ab4", "D5"])], lh=[(0, 4, ["F2", "F3"])],
             ped=[(12, "Sol♭ Ré♭")], dyn=[],
@@ -437,19 +437,19 @@ BARS.update({
              ped=[(0, "Sol♮")], dyn=[(4, "dim.")]),
 })
 
-# --- Seite 5 (PDF-Seite 9, S256) ---
-# Die Erkennung zaehlt hier drei Stummel-Takte mit (Hilfslinien und Haelse in den Laeufen): echter Takt 91 = Takt 92
-# der Erkennung, 92 = 93, 93 = 94, 94 = 97; ab Seite 6 echter Takt n = Takt n + 3 der Erkennung.
+# --- Page 5 (PDF page 9, S256) ---
+# Here the recognition also counts three stub bars (ledger lines and stems in the runs): real bar 91 = bar 92
+# of the recognition, 92 = 93, 93 = 94, 94 = 97; from page 6 on real bar n = bar n + 3 of the recognition.
 
 
 def _pair(strike, tones, start=0, character=""):
-    """Wie `_triolen`, aber je Stelle ein Akkord (Liste von Tonnamen)."""
+    """Like `_triplets`, but with one chord per position (list of tone names)."""
     return [(4 * strike + (start + i) * 4 / 3, 4 / 3, t, character) for i, t in enumerate(tones)]
 
 
 def _run(sequence, beginning, end):
-    """Kadenzlauf ohne Mass (N8 a): die Toene der Folge (Feld, Ton, Zeichen) gleichmaessig von `anfang` bis `ende`,
-    jeder klingt zwei Stellen lang. Gibt {Feld: [Eintraege]} zurueck."""
+    """Cadenza run without measure (N8 a): the tones of the sequence (field, tone, sign) evenly from `beginning` to `end`,
+    each sounds for two positions. Returns {field: [entries]}."""
     step = (end - beginning) / len(sequence)
     parts = {"rh": [], "lh": []}
     for i, (field, tone, character) in enumerate(sequence):
@@ -461,33 +461,33 @@ def _sequence(field, tones, character=""):
     return [(field, t, character) for t in tones.split()]
 
 
-# Takt 86 / 87: Ges-Dur, Lauf abwaerts und aufwaerts in der Folge Des Des B B Ges Ges Es (Paare auf der Harfe)
+# Bar 86 / 87: G-flat major, run down and up in the sequence Db Db Bb Bb Gb Gb Eb (pairs on the harp)
 _L86 = (_sequence("rh", "Db6 Db6 Bb5 Bb5 Gb5 Gb5 Eb5 Db5 Db5 Bb4 Bb4 Gb4 Gb4 Eb4", "8")
         + _sequence("rh", "Db5 Db5 Bb4 Bb4 Gb4 Gb4 Eb4 Db4 Db4") + _sequence("lh", "Bb3 Bb3 Gb3 Gb3 Eb3 Db3 Db3"))
 _L87 = (_sequence("lh", "Bb2 Db3 Db3 Eb3 Gb3 Gb3 Bb3 Bb3")
         + _sequence("rh", "Db4 Db4 Eb4 Gb4 Gb4 Bb4 Bb4 Db5 Db5 Eb5 Gb5 Gb5")
         + _sequence("rh", "Bb4 Bb4 Db5 Db5 Eb5 Gb5 Gb5 Bb5 Bb5 Db6 Db6", "8"))
-# Takt 90 / 91: Fes-Dur mit As-Moll (Pedale Sol♯ Ré♯ Si♮ — geschrieben mit ♭), Folge Es Es Ces Ces As As Fes
+# Bar 90 / 91: F-flat major with A-flat minor (pedals Sol♯ Ré♯ Si♮ — written with ♭), sequence Eb Eb Cb Cb Ab Ab Fb
 _L90 = (_sequence("rh", "Eb6 Eb6 Cb6 Cb6 Ab5 Ab5 Fb5 Eb5 Eb5 Cb5 Cb5", "8")
         + _sequence("rh", "Ab5 Ab5 Fb5 Eb5 Eb5 Cb5 Cb5 Ab4 Ab4 Fb4 Eb4 Eb4 Cb4 Cb4")
         + _sequence("lh", "Ab3 Ab3 Fb3 Eb3 Eb3 Cb3 Cb3"))
 _L91 = (_sequence("lh", "Ab2 Cb3 Cb3 Eb3 Eb3 Fb3 Ab3 Ab3")
         + _sequence("rh", "Cb4 Cb4 Eb4 Eb4 Fb4 Ab4 Ab4 Cb5 Cb5 Eb5 Eb5 Fb5 Ab5 Ab5")
         + _sequence("rh", "Cb5 Cb5 Eb5 Eb5 Fb5 Fb5 Ab5 Ab5 Cb6 Cb6", "8"))
-# Takt 93: F7 mit Ges (Pedale Do♮ La♮ Fa♮, Sol♭ Si♯), Folge Es Es C C A Ges F
+# Bar 93: F7 with Gb (pedals Do♮ La♮ Fa♮, Sol♭ Si♯), sequence Eb Eb C C A Gb F
 _L93 = (_sequence("rh", "Eb6 Eb6 C6 C6 A5 Gb5 F5 Eb5 Eb5", "8")
         + _sequence("rh", "C6 C6 A5 Gb5 F5 Eb5 Eb5 C5 C5 A4 Gb4 F4 Eb4 Eb4 C4 C4")
         + _sequence("lh", "A3 Gb3 F3 Eb3 Eb3 C3 C3 A2 Gb2"))
 
 
 def _cadence(chord_rh, chord_lh, sequence, at_end=True):
-    """Akkord auf 1 (rechts unter 8va), dann der Lauf bis zum Taktende."""
+    """Chord on 1 (right under 8va), then the run to the end of the bar."""
     run_name = _run(sequence, 12 / (len(sequence) + 1), 12)
     return dict(rh=[(0, 12, chord_rh, "8")] + run_name["rh"], lh=[(0, 12, chord_lh)] + run_name["lh"])
 
 
 def _upward(sequence, ending):
-    """Lauf aufwaerts ueber 10 Schritte, dann der Schlusston unter 8va mit Fermate (klingt bis ueber den Takt)."""
+    """Run upward over 10 steps, then the final tone under 8va with a fermata (sounds beyond the bar)."""
     run_name = _run(sequence, 0, 10)
     return dict(rh=run_name["rh"] + [(10, 8, [ending], "8")], lh=run_name["lh"])
 
@@ -527,7 +527,7 @@ BARS.update({
     84: dict(rh=[(4, 4, ["F2"], "o")], lh=[(8, 4, ["Bb3"], "o")], ped=[(12, "(Fa♯)")], dyn=[]),
     85: dict(rh=[(0, 4, ["F3"], "o"), (4, 4, ["Db3"], "o"), (8, 4, ["F3", "F4"], "8")], lh=[],
              ped=[], dyn=[], anm="beat 3 unter 8va (bis Takt 86); links ganze Pause, am Ende Violinschluessel"),
-    # --- System 3: Kadenz ---
+    # --- System 3: cadenza ---
     86: dict(**_cadence(["Bb4", "Db5", "Gb5", "Bb5"], ["Eb4", "Bb4", "Db5", "Gb5"], _L86), ped=[], dyn=[(0, "pp")],
              anm="Akkord rechts unter 8va, links Violinschluessel; Lauf in Zweiunddreissigsteln ohne Mass, nach N8 a "
                  "gleichmaessig (30 Toene, die ersten 14 unter 8va)"),
@@ -552,8 +552,8 @@ BARS.update({
              anm="= Takt 97 der Erkennung; punktierte Halbe mit Fermate"),
 })
 
-# --- Seite 6 (PDF-Seite 10, S256): Allegro con moto ---
-# Sechzehntel-Sextolen ohne Ziffer: je Schlag sechs Stellen zu 2/3 Schritt (18 im Takt, nach den Abstaenden im Bild).
+# --- Page 6 (PDF page 10, S256): Allegro con moto ---
+# Sixteenth sextuplets without a figure: six positions of 2/3 step per beat (18 in the bar, by the spacing in the image).
 _S = 2 / 3
 
 
@@ -563,8 +563,8 @@ def _sext(strike, position, tones, duration=_S, character="", place=None):
 
 
 def _figure6(strike, top, bottom, melody=True):
-    """Ein Schlag: drei Sextolen-Sechzehntel rechts (der erste mit Hals nach oben klingt eine Viertel), dann drei links.
-    oben / unten: Listen von Tonnamen oder Akkorden (Listen)."""
+    """One beat: three sextuplet sixteenths on the right (the first, with stem up, sounds for a quarter), then three on the left.
+    top / bottom: lists of tone names or chords (lists)."""
     rh = [_sext(strike, i, t if isinstance(t, list) else [t], 4 if (i == 0 and melody) else _S)
           for i, t in enumerate(top)]
     lh = [_sext(strike, 3 + i, t if isinstance(t, list) else [t]) for i, t in enumerate(bottom)]
@@ -572,7 +572,7 @@ def _figure6(strike, top, bottom, melody=True):
 
 
 def _bar6(*beats, **rest):
-    """schlaege: je Schlag (oben, unten) oder None; rest: weitere Felder des Takts."""
+    """strikes: per beat (top, bottom) or None; rest: further fields of the bar."""
     rh, lh = [], []
     for s, pair in enumerate(beats):
         if pair:
@@ -594,7 +594,7 @@ BARS.update({
     97: _bar6((["Ab4", "F4", "Db4"], ["Ab3", "F3", "Db3"]), (["Ab5", "F5", "Db5"], ["Ab4", "F4", "Db4"]),
                (["F5", "Db5", "Ab4"], ["F4", "Db4", "Ab3"]), ped=[], dyn=[],
                anm="links ab beat 2 Violinschluessel (die Erkennung las ihn nicht)"),
-    # --- System 2 (links Violinschluessel) ---
+    # --- System 2 (left treble clef) ---
     98: _bar6((["Gb5", "Db5", "Bb4"], ["Gb4", "Eb4", "Db4"]), (["Eb5", "Bb4", "Gb4"], ["Eb4", "Db4", "Bb3"]),
                (["F5", "Eb5", "Ab4"], ["Cb5", "Eb4", "Ab3"]), ped=[], dyn=[]),
     99: _bar6((["F5", "D5", "Ab4"], ["Bb4", "F4", "Bb3"]), (["Gb5", "Eb5", "Bb4"], ["Gb4", "Bb3", "Eb3"]),
@@ -640,7 +640,7 @@ BARS.update({
                   _sext(1, 3, ["Db4"]), _sext(1, 4, ["Gb3"]), _sext(1, 5, ["Eb3"]),
                   _sext(2, 3, ["Gb4"]), _sext(2, 4, ["Db4"]), _sext(2, 5, ["Ab3"])],
               ped=[], dyn=[], anm="wie Takt 104; beat 1 links (Violinschluessel) Bbb3 Db4 Fb4, dann Bassschluessel"),
-    # --- System 5: beide Haende im oberen System ---
+    # --- System 5: both hands in the upper staff ---
     107: dict(rh=[_sext(0, 0, ["Ab4"], 4, ">"), _sext(0, 1, ["Db5"]), _sext(0, 2, ["Ab5"]),
                   _sext(1, 0, ["Cb5"], 4, ">"), _sext(1, 1, ["Gb5"]), _sext(1, 2, ["Eb5", "Cb6"]),
                   _sext(2, 0, ["Db5"], 4, ">"), _sext(2, 1, ["Ab5"]), _sext(2, 2, ["F5", "Db6"])],
@@ -672,12 +672,12 @@ BARS.update({
                                                 "gelesen; die Erkennung las Db6 und G6)"),
 })
 
-# --- Seite 7 (PDF-Seite 11, S256) ---
+# --- Page 7 (PDF page 11, S256) ---
 
 
 def _beat7(strike, x, a, b, y, c, d, c_on_top=False):
-    """Figur ab Takt 111: sechs Sextolen-Sechzehntel, die 1. und 4. zugleich betonte Achtel der Oberstimme (x, y);
-    x a b y rechts, c d links (c im oberen System, wo `c_oben`)."""
+    """Figure from bar 111 on: six sextuplet sixteenths, the 1st and 4th at the same time accented eighths of the upper voice (x, y);
+    x a b y right, c d left (c in the upper staff where `c_on_top`)."""
     rh = [_sext(strike, 0, [x], 2, ">"), _sext(strike, 1, [a]), _sext(strike, 2, [b]), _sext(strike, 3, [y], 2, ">")]
     lh = [_sext(strike, 4, [c], place="oben" if c_on_top else None), _sext(strike, 5, [d])]
     return rh, lh
@@ -694,7 +694,7 @@ def _bar7(*beats, **rest):
 
 
 def _arp32(strike, half_size, tones, character=""):
-    """Vier Zweiunddreissigstel ab Schlag `schlag`, Haelfte 0 / 1."""
+    """Four thirty-seconds from beat `strike`, half 0 / 1."""
     return [(4 * strike + 2 * half_size + i / 2, 1 / 2, [t], character) for i, t in enumerate(tones)]
 
 
@@ -749,7 +749,7 @@ BARS.update({
               lh=_arp32(0, 0, ["Eb3", "Gb3", "Bb3", "Eb4"]) + _arp32(1, 0, ["Gb3", "Bb3", "Eb4", "Gb4"])
               + _arp32(2, 0, ["Bb3", "Eb4", "Gb4", "Bb4"]),
               ped=[], dyn=[], anm="links ab beat 2 Violinschluessel (die Erkennung las ihn nicht)"),
-    # --- System 5: rechts unter 8va ---
+    # --- System 5: right under 8va ---
     121: dict(rh=_arp32(0, 1, ["Gb4", "Bb4", "Eb5", "Gb5"], "8") + _arp32(1, 1, ["Bb4", "Eb5", "Gb5", "Bb5"], "8")
               + _arp32(2, 1, ["Bb4", "Eb5", "Gb5", "Bb5"], "8"),
               lh=_arp32(0, 0, ["Eb4", "Gb4", "Bb4", "Eb5"]) + _arp32(1, 0, ["Gb4", "Bb4", "Eb5", "Gb5"])
@@ -762,12 +762,12 @@ BARS.update({
               ped=[], dyn=[], anm="rechts unter 8va"),
 })
 
-# --- Seite 8 (PDF-Seite 12, S256) ---
+# --- Page 8 (PDF page 12, S256) ---
 
 
 def _arp_bar(groups, acht=False, top_left=()):
-    """Drei Schlaege Zweiunddreissigstel: je Schlag (links 4 Toene, rechts 4 Toene). `acht`: rechts unter 8va;
-    `oben_links`: (schlag, index) der linken Toene, die im oberen System stehen."""
+    """Three beats of thirty-seconds: per beat (left 4 tones, right 4 tones). `acht`: right under 8va;
+    `top_left`: (beat, index) of the left tones that stand in the upper staff."""
     rh, lh = [], []
     for s, (left, right) in enumerate(groups):
         for i, t in enumerate(left):
@@ -788,7 +788,7 @@ _G135 = [(["Db4", "F4", "Bb4", "Db5"], ["F5", "Bb5", "Db6", "F6"]),
          (["Db4", "Gb4", "Bb4", "Db5"], ["Eb5", "Bb5", "Db6", "Eb6"])]
 
 BARS.update({
-    # --- System 1: wie Takte 121 / 122, rechts unter 8va ---
+    # --- System 1: like bars 121 / 122, right under 8va ---
     123: dict(**_arp_bar([(["Gb4", "Bb4", "Eb5", "Gb5"], ["Bb4", "Eb5", "Gb5", "Bb5"])] * 3, acht=True), ped=[],
               dyn=[(0, "dim.")], anm="wie Takt 121, aber schon beat 1 Gb4 Bb4 Eb5 Gb5 / Bb4 Eb5 Gb5 Bb5"),
     124: dict(**_arp_bar(_G122, acht=True), ped=[], dyn=[], tempo="Poco rall.", anm="wie Takt 122"),
@@ -839,15 +839,15 @@ BARS.update({
                            (["Bb3", "Db4", "F4", "Bb4"], ["Db5", "F5", "Bb5", "Db6"])],
                           top_left={(1, 2), (1, 3), (2, 1), (2, 2), (2, 3)}),
               ped=[], dyn=[], anm="links am Ende Violinschluessel"),
-    # --- System 5 (links Violinschluessel) ---
+    # --- System 5 (left treble clef) ---
     135: dict(**_arp_bar(_G135), ped=[], dyn=[], anm="rechts beat 1 Db6 F6 nach Takt 136 (die Erkennung sah sie nicht)"),
     136: dict(**_arp_bar(_G135), ped=[], dyn=[(0, "dim.")], anm="wie Takt 135"),
 })
-# --- Seite 9 (PDF-Seite 13, S256) ---
+# --- Page 9 (PDF page 13, S256) ---
 
 
 def _pairs16(tones, left=()):
-    """Zwoelf Sechzehntel (Oktavpaare); `links`: Stellen, die im unteren System stehen."""
+    """Twelve sixteenths (octave pairs); `left`: positions that stand in the lower staff."""
     rh, lh = [], []
     for i, t in enumerate(tones.split()):
         (lh if i in left else rh).append((i, 1, [t]))
@@ -855,8 +855,8 @@ def _pairs16(tones, left=()):
 
 
 def _run8(left, right, top, acht_ab=99):
-    """Zweiunddreissigstelpause, dann 8 Toene (links, dann rechts) ab 0.5, dann der Spitzenton (Achtel) ab 4.5;
-    rechts ab Index `acht_ab` unter 8va, der Spitzenton auch."""
+    """Thirty-second rest, then 8 tones (left, then right) from 0.5, then the top tone (eighth) from 4.5;
+    right from index `acht_ab` under 8va, the top tone too."""
     lh = [(0.5 + i / 2, 1 / 2, [t]) for i, t in enumerate(left)]
     rh = [(0.5 + (len(left) + i) / 2, 1 / 2, [t], "8" if i >= acht_ab else "") for i, t in enumerate(right)]
     rh.append((4.5, 2, [top], "8" if acht_ab < 99 else ""))
@@ -934,8 +934,8 @@ BARS.update({
               anm="(♮) vor F4; letztes Paar Ab5 Ab6 (die Erkennung las B5); links am Ende Violinschluessel"),
 })
 
-# --- Seite 10 (PDF-Seite 14, S256) ---
-# Takte 156-167: rechts unter 8va das Ostinato Cb6 Cb5 Cb5 Cb6 je Schlag (Pedal Si♮: klingt als B♮), links Akkorde.
+# --- Page 10 (PDF page 14, S256) ---
+# Bars 156-167: right under 8va the ostinato Cb6 Cb5 Cb5 Cb6 per beat (pedal Si♮: sounds as B♮), left chords.
 _OST = [(4 * s + i, 1, [t], "8") for s in range(3) for i, t in enumerate(["Cb6", "Cb5", "Cb5", "Cb6"])]
 
 
@@ -943,7 +943,7 @@ def _ost(left, **rest):
     return dict(rh=list(_OST), lh=left, **rest)
 
 
-# Takt 172: Lauf abwaerts in der Folge Ces Ces As Ges Fes Fes Des, die ersten zehn unter 8va, gleichmaessig (N8 a)
+# Bar 172: run downward in the sequence Cb Cb Ab Gb Fb Fb Db, the first ten under 8va, even (N8 a)
 _L172 = (_sequence("rh", "Fb6 Fb6 Db6 Cb6 Cb6 Ab5 Gb5 Fb5 Fb5 Db5", "8")
          + _sequence("rh", "Cb6 Cb6 Ab5 Gb5 Fb5 Fb5 Db5 Cb5 Cb5 Ab4 Gb4 Fb4 Fb4 Db4 Cb4 Cb4")
          + _sequence("lh", "Ab3 Gb3 Fb3 Fb3 Db3 Cb3 Cb3 Ab2 Gb2"))
@@ -994,28 +994,28 @@ BARS.update({
                   "der Lauf endet auf Gb2, Takt 173 (Seite 11) setzt links mit Fb1/Fb2 ein"),
 })
 
-# --- Seite 11 (PDF-Seite 15, S257) ---
-# Takte 174-185 (a Tempo): je Schlag ein Viertel als Melodie, dessen Kopf zugleich die erste von vier Sechzehnteln
-# ist; auf dem zweiten Schlag Sechzehntelpause und drei Sechzehntel (im oberen oder unteren System). Ab Takt 186
-# 4/4 (Molto slargando): `takte` = 4/3 Partiturtakte zu 12 Schritten, also 16 Schritte.
+# --- Page 11 (PDF page 15, S257) ---
+# Bars 174-185 (a Tempo): one quarter per beat as the melody, whose head is at the same time the first of four sixteenths;
+# on the second beat a sixteenth rest and three sixteenths (in the upper or lower staff). From bar 186
+# 4/4 (Molto slargando): `bars` = 4/3 score bars of 12 steps, i.e. 16 steps.
 
 
 def _three(strike, tones, character="", place=None):
-    """Drei Sechzehntel auf den Stellen 2-4 eines Schlags (nach gemeinsamem Kopf oder Sechzehntelpause)."""
+    """Three sixteenths on positions 2-4 of a beat (after a shared head or a sixteenth rest)."""
     return [(4 * strike + 1 + i, 1, [t], character) + ((place,) if place else ()) for i, t in enumerate(tones.split())]
 
 
 def _four(strike, header, tones, character=""):
-    """Viertel `kopf` und drei Sechzehntel danach (der Kopf ist die erste Sechzehntel der Gruppe)."""
+    """Quarter `header` and three sixteenths after it (the head is the first sixteenth of the group)."""
     return [(4 * strike, 4, header.split(), character)] + _three(strike, tones, character)
 
 
 def _z32(beginning, tones, character="", place=None):
-    """Zweiunddreissigstel ab `anfang`, je eine halbe Stelle."""
+    """Thirty-seconds from `beginning`, half a position each."""
     return [(beginning + i / 2, 1 / 2, [t], character) + ((place,) if place else ()) for i, t in enumerate(tones.split())]
 
 
-_T = 4 / 3  # Achteltriole
+_T = 4 / 3  # Eighth triplet
 
 BARS.update({
     # --- System 1 ---
@@ -1096,16 +1096,16 @@ BARS.update({
                   "(rechts); die dritte untere Gruppe ganz im oberen System"),
 })
 
-# --- Seite 12 (PDF-Seite 16, S257), alle Takte 4/4 ---
+# --- Page 12 (PDF page 16, S257), all bars 4/4 ---
 
 
 def _g32(beginning, tones, place=None):
-    """Achtel und drei Zweiunddreissigstel danach (der Kopf der Achtel ist die erste Zweiunddreissigstel)."""
+    """Eighth and three thirty-seconds after it (the head of the eighth is the first thirty-second)."""
     t = tones.split()
     return [(beginning, 2, [t[0]], "") + ((place,) if place else ())] + _z32(beginning + 1 / 2, " ".join(t[1:]), place=place)
 
 
-# Takt 190: Arpeggio Db2 bis Ab6 (die letzten zwei unter 8va) ohne Mass ueber die erste Haelfte (N8 a)
+# Bar 190: arpeggio Db2 to Ab6 (the last two under 8va) without measure over the first half (N8 a)
 _A190 = _run(_sequence("lh", "Db2 Ab2 Db3 F3 Ab3") + _sequence("rh", "Db4 F4 Ab4 Db5 F5 Ab5 Db6")
               + _sequence("rh", "F5 Ab5", "8"), 0, 8)
 _t192 = dict(BARS[188], lh=[(0, 4, ["Gb3"])] + BARS[188]["lh"][1:],
@@ -1166,18 +1166,18 @@ BARS.update({
                   "in Gruppe 2 von Hand)"),
 })
 
-# --- Seite 13 (PDF-Seite 17, S257), alle Takte 4/4, Ende des Stuecks ---
+# --- Page 13 (PDF page 17, S257), all bars 4/4, end of the piece ---
 
 
 def _g3(beginning, tones, place=None):
-    """Achtel und zwei Sechzehnteltriolen danach (der Kopf der Achtel ist die erste der Triole)."""
+    """Eighth and two sixteenth triplets after it (the head of the eighth is the first of the triplet)."""
     t = tones.split()
     return [(beginning, 2, [t[0]], "") + ((place,) if place else ())] + [
         (beginning + (i + 1) * 2 / 3, 2 / 3, [x], "") + ((place,) if place else ()) for i, x in enumerate(t[1:])]
 
 
 def _six(beginning, field_list):
-    """Sechs Sechzehntel auf einen Schlag (Sextole ohne Ziffer): `felder` = Liste (Feld, Ton[, Ort])."""
+    """Six sixteenths on one beat (sextuplet without a figure): `fields` = list (field, tone[, place])."""
     parts = {"rh": [], "lh": []}
     for i, (field, tone, *place) in enumerate(field_list):
         parts[field].append((beginning + i * 2 / 3, 2 / 3, [tone], "") + tuple(place))
@@ -1185,8 +1185,8 @@ def _six(beginning, field_list):
 
 
 def _run200(c):
-    """Takt 200 / 201: 22 Akkorde in Zweiunddreissigsteln ohne Mass (N8 a) von beat 2 bis 11, die letzten sieben
-    unter 8va, dann der Schlussakkord bis beat 4; `c` = Schreibweise des C (Cb in 200, C in 201)."""
+    """Bar 200 / 201: 22 chords in thirty-seconds without measure (N8 a) from beat 2 to 11, the last seven
+    under 8va, then the final chord to beat 4; `c` = spelling of the C (Cb in 200, C in 201)."""
     batch = [f"{c}4", "Eb4", f"{c}4 Eb4", f"{c}4 Gb4", f"{c}4 Eb4 Gb4", f"{c}4 Eb4 Ab4", f"Eb4 Gb4 {c}5",
               f"Eb4 Gb4 {c}5", "Gb4 Ab4 Eb5", f"Gb4 {c}5 Eb5", f"Ab4 {c}5 Gb5", f"{c}5 Eb5 Gb5", f"{c}5 Eb5 Ab5",
               "Eb5 Gb5", f"Eb5 Gb5 {c}6"]
@@ -1301,18 +1301,18 @@ BARS.update({
                   "Haenden, S259); die Erkennung las hier den Balken als Koepfe"),
 })
 
-# Takt 133 beat 1: F3 Bb3 (zweite Gruppe) stehen im unteren System
+# Bar 133 beat 1: F3 Bb3 (second group) stand in the lower staff
 BARS[133]["lh"] += [e for e in BARS[133]["rh"] if e[0] < 3 and e[2][0] in ("F3", "Bb3")]
 BARS[133]["rh"] = [e for e in BARS[133]["rh"] if not (e[0] < 3 and e[2][0] in ("F3", "Bb3"))]
 
-# --- Pedale der Harfe (GS12 a, GS12-1 a, GS15-1 a; S259, GS-5-7) ---
-# Das Diagramm beginnt in Des-Dur nach der Vorzeichnung (C D E F G A H: ♮ ♭ ♭ ♮ ♭ ♭ ♭); die gedruckten Wechsel in `ped`
-# gelten an ihrer Stelle. Wo eine Note unter dem Diagramm nicht spielbar ist, steht hier der Wechsel nach ihrer
-# Schreibweise am Anfang dieser Note: **Vermerk „ergaenzt“** — die Ausgabe druckt ihn nicht (GS15-1 a: der Vermerk steht
-# nur hier, im Loop sehen alle Wechsel gleich aus). Je Takt (Anfang im Takt, Pedal wie in `ped`); im Kommentar die
-# geschriebenen Toene, die den Wechsel brauchen. Doppelte Vorzeichen spielen auf der Saite ihrer Tonklasse (Bbb auf A♮).
-# Erweist sich eine Stelle am Scan als gedruckt, wandert sie nach `ped`. Gerechnet mit dem Verfahren von
-# `docs/modellierung/gezupfte-saite/proben/2026-12-08_S258_gs5_diagramm_druck.py` (111 in 74 Takten).
+# --- Pedals of the harp (GS12 a, GS12-1 a, GS15-1 a; S259, GS-5-7) ---
+# The diagram begins in D-flat major after the key signature (C D E F G A B: ♮ ♭ ♭ ♮ ♭ ♭ ♭); the printed changes in `ped`
+# apply at their position. Where a note is not playable under the diagram, the change by its
+# spelling is given here at the start of that note: **remark "added"** — the edition does not print it (GS15-1 a: the remark
+# is only here, in the loop all changes look the same). Per bar (start in the bar, pedal as in `ped`); in the comment the
+# written tones that need the change. Double accidentals play on the string of their pitch class (Bbb on A♮).
+# If a place turns out to be printed in the scan, it moves to `ped`. Computed with the method of
+# `docs/modellierung/gezupfte-saite/proben/2026-12-08_S258_gs5_diagramm_druck.py` (111 in 74 bars).
 D_FLAT_MAJOR = (0, -1, -1, 0, -1, -1, -1)
 ADDED = {
     4: [(8, "Do♭")],  # Cb3
@@ -1393,14 +1393,14 @@ ADDED = {
 }
 
 
-# --- Agogik (SPT-6b, S267): keine frei liegende Aufnahme (Bericht 53); Tafel nach AG4 a / AG6 a, Faktoren zum Grundtempo
-# ♩ = 76: Poco rit. / Poco rall. / rall. Rampe auf 0,60 bis zum a Tempo; Fermate ueber einer Pause ohne Dehnung (Takte 33,
-# 44, 63: beat 2 / 3 leer bzw. Achtelpause), ueber einer Note x 1,28, die Zeit dazu bis zum naechsten Einsatz: Takt 49
-# (Triole auf beat 2, 4 Schritte, Einsatz bei 8) 0,781; Takt 87 (Schlusston Eb6 ab 10, 8 Schritte, naechster Einsatz
-# Takt 88 Schritt 4: 6 / (6 + 0,28 * 8)) 0,728; Takt 91 (Eb6 ab 10, naechster Einsatz Takt 92 bei 0: 2 / (2 + 2,24))
-# 0,472; Takt 94 (punktierte Halbe) 0,781. Meno mosso (Takt 38), Allegro con moto (Takt 95) und Molto slargando
-# (Takt 186 mit dem Wechsel auf 4/4 — nach der Ausgabe S. 11 das Tempo eines Abschnitts, keine Rampe) bleiben im
-# Grundtempo bis SPT-6c (AG5 a).
+# --- Agogics (SPT-6b, S267): no freely available recording (report 53); table after AG4 a / AG6 a, factors to the base
+# tempo ♩ = 76: Poco rit. / Poco rall. / rall. ramp to 0.60 up to the a Tempo; fermata above a rest without stretching
+# (bars 33, 44, 63: beat 2 / 3 empty or an eighth rest), above a note x 1.28, the extra time up to the next onset: bar 49
+# (triplet on beat 2, 4 steps, onset at 8) 0.781; bar 87 (final tone Eb6 from 10, 8 steps, next onset
+# bar 88 step 4: 6 / (6 + 0.28 * 8)) 0.728; bar 91 (Eb6 from 10, next onset bar 92 at 0: 2 / (2 + 2.24))
+# 0.472; bar 94 (dotted half note) 0.781. Meno mosso (bar 38), Allegro con moto (bar 95) and Molto slargando
+# (bar 186 with the change to 4/4 — according to the edition p. 11 the tempo of a section, not a ramp) stay at the
+# base tempo until SPT-6c (AG5 a).
 BARS[23]["agogik"] = [(8, 1.0)]
 BARS[25]["agogik"] = [(4, 0.60, 3), (4, 1.0)]
 BARS[49]["agogik"] = [(4, 0.781), (8, 1.0)]

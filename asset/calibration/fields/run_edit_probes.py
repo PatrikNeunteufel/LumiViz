@@ -1,67 +1,67 @@
 # -*- coding: utf-8 -*-
-"""Wirkt ein Feld beim EDITIEREN genauso wie nach Speichern+Laden? (S55)
+"""Does a field have the same effect when EDITED as after saving+loading? (S55)
 
-Verdacht Patrik: „der wirkliche Effekt wird erst sichtbar, wenn man das Preset
-gespeichert hat und es wieder geladen wird" — bemerkt an Movement.
+Patrik's suspicion: "the real effect only becomes visible once the preset has been
+saved and is loaded again" — noticed with Movement.
 
-Der Mechanismus dahinter ist belegt, nicht vermutet:
+The mechanism behind it is proven, not assumed:
 
-  Laden      `loadChainFile` setzt `m_pendingRuntimeReset` -> `resetRuntimes()`;
-             JEDER Knoten baut seine Runtime (Gitter, LUT, Skript-Traeger,
-             Texturen) frisch auf.
-  Editieren  Das Panel mutiert die Parameter und ruft `recompileChain()`, und
-             das ist schlicht `compileChain(m_root)` — KEIN Runtime-Reset. Was
-             ein Knoten nur beim Aufbau liest, bleibt auf dem alten Stand,
-             solange sein Schnappschuss sich nicht aendert.
+  Loading    `loadChainFile` sets `m_pendingRuntimeReset` -> `resetRuntimes()`;
+             EVERY node builds its runtime (grid, LUT, script carrier,
+             textures) afresh.
+  Editing    The panel mutates the parameters and calls `recompileChain()`, and
+             that is simply `compileChain(m_root)` — NO runtime reset. What
+             a node only reads on setup stays in its old state
+             as long as its snapshot does not change.
 
-Gemessen wird deshalb dasselbe Feld auf zwei Wegen, mit identischer Lauflaenge:
+So the same field is measured in two ways, with identical run length:
 
-  GELADEN   `<feld>.lvfx`                       — Wert steht von Anfang an drin
-  EDITIERT  `_default.lvfx --edit-nach <feld>`  — Wert wird nach der halben
-                                                  Lauflaenge gesetzt
+  GELADEN   `<feld>.lvfx`                       — the value is in there from the start
+  EDITIERT  `_default.lvfx --edit-nach <feld>`  — the value is set after half
+                                                  the run length
 
-Unterscheiden sich die beiden, ist das ALLEIN noch kein Befund: ein Effekt mit
-Verlauf — fliegende Sterne, Trails, Puffer, laufende Rotation — muss abweichen,
-weil die erste Haelfte des Laufs noch unter der Vorgabe gerechnet wurde. Der
-erste Anlauf (S55) zaehlte deshalb 50 „Abweichungen", die fast alle keine
-waren.
+If the two differ, that ALONE is not a finding yet: an effect with
+history — flying stars, trails, buffers, continuous rotation — must deviate,
+because the first half of the run was still computed with the default. The
+first attempt (S55) therefore counted 50 "deviations", almost all of which were
+none.
 
-Die Frage laesst sich aber messen statt schaetzen, mit einem DRITTEN Bild:
+But the question can be measured instead of estimated, with a THIRD image:
 
-  VORGABE   derselbe Lauf ohne Edit
+  VORGABE   the same run without an edit
 
-Damit wird aus der Vermutung ein Urteil:
+This turns the assumption into a verdict:
 
-  TEILWEISE    editiert liegt zwischen Vorgabe und geladen: der Edit wirkt,
-               das Bild traegt aber noch die Vorgeschichte. Bei Effekten mit
-               Verlauf ist das der Normalfall und in Ordnung.
-  GLEICH       editiert == geladen.
+  TEILWEISE    edited lies between default and loaded: the edit has an effect,
+               but the image still carries the previous history. For effects with
+               history this is the normal case and fine.
+  GLEICH       edited == loaded.
 
-Bleibt „editiert == Vorgabe", reicht das aber NOCH NICHT fuer den Befund — das
-war der Fehlschluss von S55, an dem acht Felder zu Unrecht als Befund standen.
-Denn dafuer gibt es ZWEI Ursachen:
+If "edited == default" remains, that is STILL NOT enough for the finding — that
+was the fallacy of S55, because of which eight fields were wrongly listed as a finding.
+For there are TWO causes of it:
 
-  (a) der Wert kommt beim Edit nicht an   — das ist der Befund
-  (b) der Wert kommt an, kann aber nichts mehr ausrichten, weil der Zustand
-      aus der ersten Haelfte ihn verdeckt: der Puffer haelt seinen Inhalt, die
-      Rampe ist abgelaufen, der Zaehler steht anderswo
+  (a) the value does not arrive on the edit   — that is the finding
+  (b) the value arrives but can no longer achieve anything, because the state
+      from the first half masks it: the buffer holds its content, the
+      ramp has expired, the counter is somewhere else
 
-Getrennt wird das mit einem VIERTEN Bild, der GEGENRICHTUNG: Start = Sonde
-(Feld gesetzt), Edit -> Grund. Der Zustand der ersten Haelfte ist dann der des
-GESETZTEN Feldes und kann den Rueckweg nicht auf dieselbe Weise verdecken.
+They are separated with a FOURTH image, the OPPOSITE DIRECTION: start = probe
+(field set), edit -> base. The state of the first half is then that of the
+field when SET and cannot mask the way back in the same manner.
 
-  WIRKUNGSLOS  auch die Gegenrichtung aendert nichts — der Wert kommt nicht an.
-               Das ist der harte Befund.
-  VERDECKT     die Gegenrichtung aendert das Bild: der Wert KOMMT an, die
-               Vorgeschichte dieser Sonde laesst ihn nur nicht zur Geltung
-               kommen. Kein Befund — eine Grenze der Sonde.
+  WIRKUNGSLOS  the opposite direction changes nothing either — the value does not arrive.
+               That is the hard finding.
+  VERDECKT     the opposite direction changes the image: the value DOES arrive, the
+               previous history of this probe just does not let it show.
+               Not a finding — a limit of the probe.
 
-Belegt (S56) an zwei Positivkontrollen, die die Verdeckung wegnehmen und sonst
-denselben Weg fahren: `bufferSave.slot` mit dem Leser auf dem leeren Slot 7
-faellt von WIRKUNGSLOS auf GLEICH, `mirror.slower` mit `onBeatRandom` (die
-Rampe kommt nie zur Ruhe) auf TEILWEISE.
+Proven (S56) on two positive controls that remove the masking and otherwise
+take the same path: `bufferSave.slot` with the reader on the empty slot 7
+falls from WIRKUNGSLOS to GLEICH, `mirror.slower` with `onBeatRandom` (the
+ramp never comes to rest) to TEILWEISE.
 
-Aufruf:
+Usage:
   python run_edit_probes.py [typkey ...] [--frames N] [--size WxH]
 """
 from __future__ import annotations
@@ -73,7 +73,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "avs"))
 
-import compare_avsref as ca  # noqa: E402  (Pfad muss vorher stehen)
+import compare_avsref as ca  # noqa: E402  (the path must be set before)
 
 from run_field_probes import (ARGS_PER_FIELD, FRAMES_PER_FIELD,  # noqa: E402
                               FRAMES_PER_TYPE)
@@ -81,25 +81,25 @@ from run_field_probes import (ARGS_PER_FIELD, FRAMES_PER_FIELD,  # noqa: E402
 HERE = Path(__file__).parent
 PROBES = HERE / "probes"
 
-# Knoten, die Zustand ueber die Frames mitschleppen. Bei ihnen ist ein
-# Unterschied zwischen „geladen" und „editiert" KEIN Befund, sondern die
-# zwangslaeufige Folge davon, dass die erste Haelfte des Laufs mit der Vorgabe
-# gerechnet wurde. Wer hier trotzdem urteilen will, braucht eine Sonde, die den
-# Verlauf zuruecksetzt — die gibt es nicht.
+# Nodes that carry state along over the frames. For them a
+# difference between "loaded" and "edited" is NOT a finding but the
+# inevitable consequence of the first half of the run having been computed with
+# the default. Whoever still wants to judge here needs a probe that resets the
+# history — there is none.
 WITH_HISTORY = {
-    "multiDelay",        # Verzoegerungsring
+    "multiDelay",        # delay ring
     "videoDelay",
-    "bufferSave",        # Puffer-Inhalt
-    "blitterFeedback",   # Rueckkopplung
+    "bufferSave",        # buffer content
+    "blitterFeedback",   # feedback
     "rotoBlitter",
     "waterBump", "water",
-    "fyrewurX",          # Partikel
+    "fyrewurX",          # particles
     "movingParticle",
     "bassSpin",
-    "timescope",         # wandernde Spalte
-    "avi",               # Frame-Index laeuft mit der Uhr
+    "timescope",         # moving column
+    "avi",               # frame index runs with the clock
     "customBpm",
-    "reactionDiffusion", "fractalZoomer",  # iterative Zustandsfelder
+    "reactionDiffusion", "fractalZoomer",  # iterative state fields
     "milkdrop",
 }
 
@@ -144,8 +144,8 @@ def main() -> int:
             field = probe.stem
             n = frames_for(tdir.name, field)
             extra = list(ARGS_PER_FIELD.get(f"{tdir.name}.{field}", []))
-            # Ein eigener Vergleichsgrund heisst: das Feld wirkt nur in
-            # Gesellschaft. Der Edit muss dann von DIESEM Grund ausgehen.
+            # A separate comparison base means: the field only has an effect in
+            # company. The edit must then start from THIS base.
             reason = tdir / f"_grund_{field}.lvfx"
             start = reason if reason.exists() else basis
             try:
@@ -159,18 +159,18 @@ def main() -> int:
                 if mae == 0.0:
                     verdict = "GLEICH"
                 else:
-                    # Das dritte Bild NUR wenn noetig — es kostet einen
-                    # Renderlauf und beantwortet genau eine Frage: hat der Edit
-                    # ueberhaupt etwas bewirkt?
+                    # The third image ONLY if necessary — it costs one
+                    # render run and answers exactly one question: did the edit
+                    # have any effect at all?
                     default_value = ca.load_rgb(ca.run_lumi(
                         start, n, args.size, target_path / f"{field}_vorgabe",
                         args.beat_period, extra))
                     if ca.compare(default_value, edited)["mae"] != 0.0:
                         verdict = "TEILWEISE"
                     else:
-                        # Das VIERTE Bild — nur hier, und nur hier noetig: die
-                        # Gegenrichtung trennt „kommt nicht an" von „wird von
-                        # der Vorgeschichte verdeckt" (s. Modulkopf).
+                        # The FOURTH image — only here, and only needed here: the
+                        # opposite direction separates "does not arrive" from "is masked by
+                        # the previous history" (see module header).
                         back = ca.load_rgb(ca.run_lumi(
                             probe, n, args.size, target_path / f"{field}_rueck",
                             args.beat_period, extra + ["--edit-nach", str(start)]))
@@ -180,16 +180,16 @@ def main() -> int:
                             verdict = "WIRKUNGSLOS"
                             ca.montage(loaded, edited,
                                        out / "montage" / f"{tdir.name}_{field}.png")
-            except Exception as e:  # noqa: BLE001 — je Sonde weitermachen
+            except Exception as e:  # noqa: BLE001 — carry on per probe
                 mae, verdict = 0.0, "FEHLER"
                 print(f"  ERROR  {tdir.name}.{field}: {e}")
             rows.append((tdir.name, field, mae, verdict))
             if verdict not in ("GLEICH", "TEILWEISE"):
                 print(f"  {verdict:12s} {tdir.name}.{field:24s} MAE {mae:.4f}")
 
-    # Jeder Lauf wird ARCHIVIERT (s. run_field_probes.py, gleicher Grund):
-    # `logs/<zeitstempel>_…md` bleibt stehen, `report.md` ist der letzte Stand,
-    # und ein Teillauf traegt seine Typen im Namen.
+    # Every run is ARCHIVED (see run_field_probes.py, same reason):
+    # `logs/<zeitstempel>_…md` stays, `report.md` is the latest state,
+    # and a partial run carries its types in the name.
     count = {u: sum(1 for r in rows if r[3] == u) for u in
             ("GLEICH", "TEILWEISE", "VERDECKT", "WIRKUNGSLOS", "FEHLER")}
     part = "_".join(sorted(args.typkeys))[:60]

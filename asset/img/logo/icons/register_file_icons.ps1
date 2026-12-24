@@ -1,39 +1,39 @@
 <#
 .SYNOPSIS
-    Traegt die Datei-Icons von LumiViz fuer den angemeldeten Benutzer in Windows ein
-    (Explorer, Dateidialoge) - oder nimmt sie wieder heraus.
+    Registers the file icons of LumiViz in Windows for the logged-in user
+    (Explorer, file dialogs) - or takes them out again.
 
 .DESCRIPTION
-    Ohne Schalter aendert das Skript NICHTS: es zeigt nur, was es tun wuerde.
+    Without a switch the script changes NOTHING: it only shows what it would do.
 
-        .\register_file_icons.ps1                 nur anzeigen
-        .\register_file_icons.ps1 -Apply          eintragen (eigene Endungen)
-        .\register_file_icons.ps1 -Apply -Foreign eintragen, auch fremde Endungen
-        .\register_file_icons.ps1 -Remove         die eigenen Eintraege entfernen
+        .\register_file_icons.ps1                 only show
+        .\register_file_icons.ps1 -Apply          register (own extensions)
+        .\register_file_icons.ps1 -Apply -Foreign register, foreign extensions too
+        .\register_file_icons.ps1 -Remove         remove the own entries
 
-    Was eingetragen wird (nur HKCU\Software\Classes, keine Administratorrechte):
+    What is registered (only HKCU\Software\Classes, no administrator rights):
 
-        <.endung>            (Standard) = LumiViz.<Art>
-        LumiViz.<Art>        (Standard) = Beschreibung
-        LumiViz.<Art>\DefaultIcon (Standard) = "<Ordner dieses Skripts>\<icon>.ico"
+        <.extension>         (Default) = LumiViz.<Kind>
+        LumiViz.<Kind>       (Default) = description
+        LumiViz.<Kind>\DefaultIcon (Default) = "<folder of this script>\<icon>.ico"
 
-    Bewusst NICHT eingetragen: "Oeffnen mit LumiViz" (shell\open\command).
-    LumiViz.exe nimmt heute keine Datei als Argument - ein Doppelklick im Explorer
-    wuerde die App starten, ohne die Datei zu laden. Das Icon erscheint trotzdem.
+    Deliberately NOT registered: "Open with LumiViz" (shell\open\command).
+    LumiViz.exe takes no file as an argument today - a double click in Explorer
+    would start the app without loading the file. The icon appears anyway.
 
-    Regeln:
-    - Eine Endung, die schon einem anderen Programm gehoert (ein anderer Eintrag in
-      HKCU\Software\Classes\<.endung>), bleibt unberuehrt und wird gemeldet.
-    - Hat der Benutzer fuer eine Endung im Explorer "Oeffnen mit ... immer" gewaehlt
-      (UserChoice), gilt dessen Icon; das Skript meldet es und aendert daran nichts.
-    - Audioformate werden nie eingetragen.
-    - -Remove entfernt nur, was dieses Skript angelegt hat (Schluessel LumiViz.*
-      und Endungen, die auf einen davon zeigen).
-    - Die Icons werden mit ihrem Pfad eingetragen. Liegt das Repo oder die
-      Installation spaeter woanders: -Remove, dann am neuen Ort -Apply.
+    Rules:
+    - An extension that already belongs to another program (a different entry in
+      HKCU\Software\Classes\<.extension>) stays untouched and is reported.
+    - If the user has chosen "Open with ... always" for an extension in Explorer
+      (UserChoice), that program's icon applies; the script reports it and changes nothing about it.
+    - Audio formats are never registered.
+    - -Remove only removes what this script has created (keys LumiViz.*
+      and extensions that point to one of them).
+    - The icons are registered with their path. If the repo or the
+      installation is somewhere else later: -Remove, then -Apply at the new place.
 
-    Die Liste der Endungen unten ist dieselbe wie in README.md (Tabelle oben);
-    beide zusammen pflegen.
+    The list of extensions below is the same as in README.md (table at the top);
+    maintain both together.
 #>
 [CmdletBinding()]
 param(
@@ -46,7 +46,7 @@ $ErrorActionPreference = 'Stop'
 $iconDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $classes = 'HKCU:\Software\Classes'
 
-# Endung -> ProgID, Beschreibung, Icon. Own = die Endung gehoert LumiViz.
+# Extension -> ProgID, description, icon. Own = the extension belongs to LumiViz.
 $types = @(
     @{ Ext = '.lvfx';    ProgId = 'LumiViz.Preset';      Text = 'LumiViz Preset';            Icon = 'lumiviz.ico';         Own = $true  }
     @{ Ext = '.lvfx2';   ProgId = 'LumiViz.PresetStack'; Text = 'LumiViz Preset Stack';      Icon = 'lumiviz_lvfx2.ico';   Own = $true  }
@@ -87,7 +87,7 @@ function Set-DefaultValue([string]$path, [string]$value) {
 }
 
 function Update-Explorer {
-    # SHCNE_ASSOCCHANGED: der Explorer liest die Zuordnungen und Icons neu
+    # SHCNE_ASSOCCHANGED: Explorer rereads the associations and icons
     Add-Type -Namespace LumiViz -Name Shell -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("shell32.dll")]
 public static extern void SHChangeNotify(int eventId, uint flags, System.IntPtr item1, System.IntPtr item2);

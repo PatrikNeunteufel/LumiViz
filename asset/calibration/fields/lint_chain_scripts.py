@@ -1,33 +1,34 @@
 # -*- coding: utf-8 -*-
-"""Skript-Lint fuer Asset-Chains: geschrieben, aber nie gelesen? (S62)
+"""Script lint for asset chains: written but never read? (S62)
 
-Anlass war domain.lvfx: das Preset baute eine Beat-Richtungsumkehr ueber
-`dx`/`dy` — Variablen, die der domainWarp-Vertrag gar nicht liest. Der Flip
-war jahrelang ein stummer No-op (MAE mit/ohne Beats: exakt 0,0000). Die
-Feld-Sonden koennen das nicht finden: sie pruefen die MODULE, nicht die
-handgeschriebenen Chains in asset/.
+The reason was domain.lvfx: the preset built a direction reversal on the beat via
+`dx`/`dy` — variables that the domainWarp contract does not read at all. The flip
+was a silent no-op for years (MAE with/without beats: exactly 0.0000). The
+field probes cannot find this: they check the MODULES, not the
+handwritten chains in asset/.
 
-Die Frage dieses Lints, je Knoten einer Chain:
+The question of this lint, per node of a chain:
 
-> Wird jede Variable, die ein Skript-Slot SCHREIBT, auch irgendwo GELESEN —
-> vom Modul (skriptvars-Vertrag aus inventory_docs.json) oder von einem
-> Skript-Slot desselben Knotens?
+> Is every variable that a script slot WRITES also READ somewhere —
+> by the module (skriptvars contract from inventory_docs.json) or by a
+> script slot of the same node?
 
-Wenn nein, ist die Zuweisung ein stummer Schreibzugriff: entweder tot oder —
-wie bei domain.lvfx — ein Vertragsirrtum (Vokabular eines anderen Knotentyps).
+If not, the assignment is a silent write: either dead or —
+as with domain.lvfx — a contract mistake (vocabulary of a different node type).
 
-Grenzen (bewusst):
-- KEINE transitive Analyse: `a=...; b=a;` mit ungelesenem b meldet nur b.
-- `reg00..reg99` / `q1..` sind knotenuebergreifende Globals — nie ein Befund.
-- Gelesen heisst: das Token kommt ausserhalb einer Zuweisungs-LINKEN Seite
-  vor. `x=x+1` liest x.
-- EEL ist CASE-INSENSITIV: `X` und `x` sind dieselbe Variable — alles wird
-  vor dem Vergleich kleingeschrieben (Fehlalarm-Quelle des Erstlaufs).
+Limits (deliberate):
+- NO transitive analysis: `a=...; b=a;` with b unread reports only b.
+- `reg00..reg99` / `q1..` are globals across nodes — never a finding.
+- Read means: the token occurs outside the LEFT side of an
+  assignment. `x=x+1` reads x.
+- EEL is CASE-INSENSITIVE: `X` and `x` are the same variable — everything is
+  converted to lower case before comparing (source of false alarms in the first run).
 
-Aufruf:
+Usage:
   python lint_chain_scripts.py                      # effectchain+examples+composits
-  python lint_chain_scripts.py pfad/zur/datei.lvfx  # einzelne Dateien/Ordner
-Exit 1 bei Befunden.
+  python lint_chain_scripts.py path/to/file.lvfx    # individual files/folders
+
+Exit 1 on findings.
 """
 from __future__ import annotations
 
@@ -42,16 +43,16 @@ INVENTORY = HERE / "inventory_docs.json"
 DEFAULT_DIRS = [REPO / "asset/effectchain", REPO / "asset/examples",
                 REPO / "asset/composits"]
 
-# Knotenuebergreifende Globals (ScriptContext): nie als stumm melden.
+# Globals across nodes (ScriptContext): never report as mute.
 GLOBAL_RE = re.compile(r"^(reg\d{2}|q\d+)$")
 
 IDENT_RE = re.compile(r"\$?[A-Za-z_][A-Za-z0-9_]*")
-# Zuweisung: Ident am Ausdrucksanfang, dann '=' (nicht '==', '<=', '>=', '!=').
+# Assignment: ident at the start of an expression, then '=' (not '==', '<=', '>=', '!=').
 ASSIGN_RE = re.compile(r"(?:^|[;(])\s*(\$?[A-Za-z_][A-Za-z0-9_]*)\s*=(?![=])")
 
 
 def contract_vars() -> dict[str, tuple[set[str], set[str]]]:
-    """typkey -> (Skriptfeld-Namen, vom Modul gelesene Variablen)."""
+    """typkey -> (script field names, variables read by the module)."""
     data = json.loads(INVENTORY.read_text(encoding="utf-8"))
     result: dict[str, tuple[set[str], set[str]]] = {}
     for type_ in data["typen"]:
@@ -72,10 +73,10 @@ def strip_comments(code: str) -> str:
 
 
 def written_and_read(code: str) -> tuple[set[str], set[str]]:
-    """(geschriebene, gelesene) Variablen eines EEL-Texts.
+    """(written, read) variables of an EEL text.
 
-    Funktionsaufrufe (`sin(`) zaehlen weder als Schreiben noch als
-    Variablen-Lesen; ein Ident auf der rechten Seite liest.
+    Function calls (`sin(`) count neither as a write nor as a
+    variable read; an ident on the right side reads.
     """
     code = strip_comments(code)
     written = {m.group(1).lower() for m in ASSIGN_RE.finditer(code)}
@@ -84,9 +85,9 @@ def written_and_read(code: str) -> tuple[set[str], set[str]]:
         name = m.group(0).lower()
         rest = code[m.end():]
         if re.match(r"\s*\(", rest):
-            continue  # Funktionsname
+            continue  # function name
         if re.match(r"\s*=(?![=])", rest):
-            # linke Seite einer Zuweisung? Nur wenn am Ausdrucksanfang.
+            # left side of an assignment? Only if at the start of an expression.
             before = code[:m.start()].rstrip()
             if before == "" or before.endswith((";", "(")):
                 continue
@@ -115,7 +116,7 @@ def lint_file(lvfx: Path, contracts) -> list[str]:
         type_ = node.get("type", "")
         slots, module_reads = contracts.get(type_, (set(), set()))
         if type_ not in contracts:
-            # Unbekannter Typ: generisch alle *Code-Stringfelder linten.
+            # Unknown type: generically lint all *Code string fields.
             slots = {k for k, v in node.items()
                      if isinstance(v, str) and k.endswith("Code")}
         written_all: set[str] = set()

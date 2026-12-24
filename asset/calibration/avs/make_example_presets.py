@@ -1,24 +1,24 @@
 # -*- coding: utf-8 -*-
-"""Beispiel-Presets je Basis-Voreinstellung (S61): asset/examples/, flach.
+"""Example presets per basic preset (S61): asset/examples/, flat.
 
-Fuer JEDE Vorlage aus asset/nodepresets/ entsteht ein Preset mit passendem
-Render-Material, damit der Effekt sauber sichtbar ist:
+For EVERY template from asset/nodepresets/ a preset with suitable render
+material is created, so that the effect is clearly visible:
 
-- **.avs**, wenn sich ALLE gesetzten Felder der Vorlage verlustfrei in das
-  AVS-Dateiformat abbilden lassen (Rueckabbildung des kalibrierten Imports,
-  AvsChainTranslator.cpp als Feld-Referenz). Diese Beispiele sind direkt mit
-  `compare_avsref.py` gegen die Referenz messbar.
-- **.lvfx** sonst (host-eigene Typen wie Fraktale/Bloom oder Vorlagen, die
-  freigemachte Host-Konstanten setzen).
+- **.avs** if ALL fields set in the template can be mapped losslessly to the
+  AVS file format (inverse mapping of the calibrated import,
+  AvsChainTranslator.cpp as field reference). These examples can be measured
+  directly against the reference with `compare_avsref.py`.
+- **.lvfx** otherwise (host-specific types such as fractals/bloom or templates
+  that set exposed host constants).
 
-Dateiname: `<typkey> - <Vorlagenname>.avs|.lvfx` — Typ und Name der
-Voreinstellung stehen im Namen, keine Unterordner (Vorgabe Patrik S61).
+File name: `<typkey> - <Vorlagenname>.avs|.lvfx` — type and name of the
+preset are in the name, no subfolders (instruction from Patrik S61).
 
-Material wie die Modul-Matrix (deterministisch, ohne rand): Farbverlaufs-
-Spirale + Audio-Wave; Trans-Effekte als MAT_STATIC-Szene (Clear-Basis),
-Akkumulations-Effekte als MAT_TRAIL (ohne Basis).
+Material as in the module matrix (deterministic, without rand): color gradient
+spiral + audio wave; trans effects as a MAT_STATIC scene (clear base),
+accumulation effects as MAT_TRAIL (without a base).
 
-Aufruf:  python make_example_presets.py        # schreibt asset/examples/*
+Usage:  python make_example_presets.py        # writes asset/examples/*
 """
 import json
 import struct
@@ -41,8 +41,8 @@ ROOT = Path(__file__).parent
 NODEPRESETS = (ROOT / "../../nodepresets").resolve()
 OUT = (ROOT / "../../examples").resolve()
 
-# ---------------------------------------------------------------- Material
-# Identisch zur Modul-Matrix (make_matrix_presets.py) — kalibriert, ohne rand.
+# ---------------------------------------------------------------- material
+# Identical to the module matrix (make_matrix_presets.py) — calibrated, without rand.
 
 BASE = clear_screen(color=0x202020)
 SPIRAL_POINT = ("d=i*0.85; r=i*18.85+t*0.2; x=cos(r)*d*0.9; y=sin(r)*d*0.7+0.1;\n"
@@ -53,25 +53,25 @@ WAVE = superscope(point="x=2*i-1; y=v*0.5-0.2;", init="n=288",
 
 
 def swap_rb(c: int) -> int:
-    """AVS-Preset-Farben sind BEREITS 0x00RRGGBB — kein COLORREF!
-    `avsColor` im Translator ist ein No-op (Beweis S46: GR_SelectColor
-    tauscht den Dialog-COLORREF bei Ein- UND Ausgang, gespeichert wird der
-    Framebuffer-Wert). Der fruehere R/B-Tausch hier verdrehte ALLE Farben
-    der generierten Beispiele (S61-Befund Patrik: Feuer wurde blau) —
-    und der AvsRef-Vergleich blieb gruen, weil beide Seiten dieselbe
-    verdrehte Datei lasen. Name bleibt fuer die Aufrufstellen."""
+    """AVS preset colors are ALREADY 0x00RRGGBB — no COLORREF!
+    `avsColor` in the translator is a no-op (proven in S46: GR_SelectColor
+    swaps the dialog COLORREF on input AND output, what is stored is the
+    framebuffer value). The former R/B swap here scrambled ALL colors
+    of the generated examples (S61 finding Patrik: fire turned blue) —
+    and the AvsRef comparison stayed green, because both sides read the same
+    scrambled file. The name stays for the call sites."""
     return c & 0xFFFFFF
 
 
 def blend_pair(host: int):
-    """Host-Blend 0/1/2 (replace/add/50-50) -> (blend, blendavg) der Datei."""
+    """Host blend 0/1/2 (replace/add/50-50) -> (blend, blendavg) of the file."""
     return (1, 0) if host == 1 else ((0, 1) if host == 2 else (0, 0))
 
 
-# ---------------------------------------------------------------- .avs-Mapper
-# Ein Mapper bildet die VORLAGE (LumiViz-Felder) auf den AVS-Blob ab und gibt
-# None zurueck, wenn ein gesetztes Feld dort nicht existiert (-> .lvfx).
-# Feld-Referenz je Typ: AvsChainTranslator.cpp (die Import-Richtung).
+# ---------------------------------------------------------------- .avs mappers
+# A mapper maps the TEMPLATE (LumiViz fields) to the AVS blob and returns
+# None if a field that is set does not exist there (-> .lvfx).
+# Field reference per type: AvsChainTranslator.cpp (the import direction).
 
 CODE = ("initCode", "frameCode", "beatCode", "pointCode")
 
@@ -113,7 +113,7 @@ def m_simple_scope(n):
 def m_osc_star(n):
     if _extra(n, {"channel", "position", "size", "rot", "colors", "amplitude"}):
         return None
-    if abs(n.get("amplitude", 1.0) - 1.0) > 1e-9:   # Referenz-Default
+    if abs(n.get("amplitude", 1.0) - 1.0) > 1e-9:   # Reference default
         return None
     effect = (n.get("channel", 2) << 2) | (n.get("position", 2) << 4)
     cols = tuple(swap_rb(c) for c in n.get("colors", [0xFFFFFF]))
@@ -265,9 +265,9 @@ def m_dynamic_movement(n):
     if _extra(n, {*CODE, "rectCoords", "wrap", "blend", "subpixel", "xres",
                   "yres", "nomove", "buffern"}):
         return None
-    if n.get("buffern", 0):     # Beispiel ohne Buffer-Verbund
+    if n.get("buffern", 0):     # Example without linked buffers
         return None
-    # Import rechnet Datei+1 (r_dmove wertet xres+1 Stuetzen aus).
+    # The import computes file+1 (r_dmove evaluates xres+1 grid points).
     return dynamic_movement(point=n.get("pointCode", ""),
                             init=n.get("initCode", ""),
                             frame=n.get("frameCode", ""),
@@ -395,20 +395,20 @@ MAPPER = {
     "videoDelay": m_video_delay,
 }
 
-# Szenen: Render-Typen stehen allein (Root-Clear), Akkumulations-Typen laufen
-# als Trail VOR den Quellen, alles uebrige als Filter HINTER der Static-Szene.
+# Scenes: render types stand alone (root clear), accumulation types run
+# as a trail BEFORE the sources, everything else as a filter AFTER the static scene.
 RENDER_TYPES = {"superScope", "simpleScope", "oscStar", "oscRing",
                 "rotatingStars", "dotGrid", "starfield", "timescope"}
 TRAIL_TYPES = {"movement", "dynamicMovement", "rotoBlitter",
                "blitterFeedback", "fadeout", "blur"}
-SCENE_OVERRIDE = {("blur", "Static Blur"): "filter"}  # Namen englisch seit S83
+SCENE_OVERRIDE = {("blur", "Static Blur"): "filter"}  # Names in English since S83
 
 
 def avs_scene(type_: str, name: str, node_entry: bytes) -> bytes:
     kind = SCENE_OVERRIDE.get((type_, name))
     if type_ == "customBpm":
-        # Beat-Filter sichtbar machen: Weiss-Blitz je (gefiltertem) Beat,
-        # Fadeout laesst ihn abklingen, die Wave zeigt den Takt.
+        # Make beat filters visible: a white flash per (filtered) beat,
+        # a fadeout lets it decay, the wave shows the beat.
         return preset(node_entry, onbeat_clear(color=0xFFFFFF),
                       fadeout(fadelen=24), WAVE)
     if type_ in RENDER_TYPES and kind is None:
@@ -418,17 +418,17 @@ def avs_scene(type_: str, name: str, node_entry: bytes) -> bytes:
     return preset(BASE, SPIRAL, WAVE, node_entry)
 
 
-# ---------------------------------------------------------------- .lvfx-Weg
+# ---------------------------------------------------------------- .lvfx path
 
 LVFX_SPIRAL = {
     "type": "superScope", "enabled": True, "name": "Quelle: Farb-Spirale",
     "pointCode": SPIRAL_POINT, "frameCode": "t=t+1;",
     "initCode": "n=500; t=0;", "pointCount": 500,
 }
-# Bloom braucht eine HELLE, gebuendelte Quelle: eine 1-px-Spirale verliert im
-# Glow-Downsample (1/4-Aufloesung) fast alle Energie, der Threshold frisst den
-# Rest — "bloom zeigt gar nichts" (S61-Befund Patrik). Der weisse 3D-Lichtfaden
-# mit Trail ist die klassische Bloom-Buehne (Lights-Aesthetik).
+# Bloom needs a BRIGHT, concentrated source: a 1 px spiral loses almost all its
+# energy in the glow downsample (1/4 resolution), the threshold eats the
+# rest — "bloom shows nothing at all" (S61 finding Patrik). The white 3D light thread
+# with a trail is the classic bloom stage (Lights aesthetics).
 LVFX_LIGHT_THREAD = {
     "type": "superScope", "enabled": True, "name": "Quelle: Lichtfaden",
     "pointCode": ("u=i*6.2832;px=sin(u*3+t);py=sin(u*4);pz=cos(u*2+t*0.7);"
@@ -442,7 +442,7 @@ LVFX_LIGHT_THREAD = {
 }
 LVFX_TRAIL = {"type": "fadeout", "enabled": True, "name": "Trail",
               "fadeLen": 10}
-# Host-Typen, die selbst zeichnen — sie stehen allein.
+# Host types that draw themselves — they stand alone.
 LVFX_RENDER = RENDER_TYPES | {
     "fractal2D", "fractal3D", "domainWarp", "fractalZoomer", "lyapunov",
     "kleinian", "strangeAttractor", "flame", "reactionDiffusion",
@@ -453,13 +453,13 @@ LVFX_RENDER = RENDER_TYPES | {
 def lvfx_scene(type_: str, name: str, node: dict) -> dict:
     child = {"type": type_, "enabled": True, "name": f"{name} ({type_})"}
     child.update({k: v for k, v in node.items() if k != "type"})
-    if type_ == "bloom":          # helle Lichtfaden-Buehne mit Trail
+    if type_ == "bloom":          # bright light thread stage with trail
         children, clear = [dict(LVFX_TRAIL), dict(LVFX_LIGHT_THREAD), child], False
     elif type_ in LVFX_RENDER:
         children, clear = [child], True
     elif type_ in TRAIL_TYPES:
         children, clear = [child, dict(LVFX_SPIRAL)], False
-    else:                       # Filter hinter der Quelle
+    else:                       # Filters after the source
         children, clear = [dict(LVFX_SPIRAL), child], True
     return {
         "header": {"formatVersion": 1, "generator": "LumiViz MultiEffect"},
@@ -470,12 +470,12 @@ def lvfx_scene(type_: str, name: str, node: dict) -> dict:
     }
 
 
-# ---------------------------------------------------------------- Hauptlauf
+# ---------------------------------------------------------------- main run
 
 
 def only_avs_eel(node: dict) -> bool:
-    """Original-EEL kennt weder `<`/`>` noch `mod()` — LumiViz-Dialekt-Code
-    (S53-Figuren) faellt auf .lvfx zurueck, sonst waere AvsRef stumm-schwarz."""
+    """Original EEL knows neither `<`/`>` nor `mod()` — code in the LumiViz dialect
+    (S53 figures) falls back to .lvfx, otherwise AvsRef would be silently black."""
     for k in (*CODE, "code", "pixelCode"):
         c = node.get(k, "")
         if "<" in c or ">" in c or "mod(" in c:

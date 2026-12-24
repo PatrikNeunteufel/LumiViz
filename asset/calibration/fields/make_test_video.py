@@ -1,31 +1,31 @@
 # -*- coding: utf-8 -*-
-"""Erzeugt `testvideo.avi` — das Test-Asset des AVI-Knotens (Strang E, S54).
+"""Creates `testvideo.avi` — the test asset of the AVI node (strand E, S54).
 
-Der AVI-Effekt dekodiert ueber **Video for Windows** (`AVIFileOpenA` /
-`AVIStreamGetFrame`), dieselbe Schnittstelle wie das Original — deshalb genuegt
-ein UNKOMPRIMIERTES RGB-AVI, das sich von Hand schreiben laesst. Keine externe
-Bibliothek, kein Codec.
+The AVI effect decodes via **Video for Windows** (`AVIFileOpenA` /
+`AVIStreamGetFrame`), the same interface as the original — so an
+UNCOMPRESSED RGB AVI is enough, which can be written by hand. No external
+library, no codec.
 
-Aufbau (RIFF):
+Structure (RIFF):
     RIFF 'AVI '
-      LIST 'hdrl'  avih (Kopf) + LIST 'strl' (strh Stream, strf Bitmap)
-      LIST 'movi'  je Frame ein '00db'-Block, unkomprimiert, bottom-up
-      idx1         Index — VfW braucht ihn, sonst liefert AVIStreamGetFrame nichts
+      LIST 'hdrl'  avih (header) + LIST 'strl' (strh stream, strf bitmap)
+      LIST 'movi'  one '00db' block per frame, uncompressed, bottom-up
+      idx1         index — VfW needs it, otherwise AVIStreamGetFrame delivers nothing
 
-Inhalt: acht Frames, in denen ein heller Balken von links nach rechts wandert,
-auf wechselndem Grund. So zeigt sich BEIDES: dass ueberhaupt ein Bild kommt
-(Balken) und dass die Zeit laeuft (Position) — damit werden `speedMs`,
-`persist` und `adapt` unterscheidbar.
+Content: eight frames in which a bright bar moves from left to right,
+on a changing ground. This shows BOTH: that an image arrives at all
+(bar) and that time is running (position) — which makes `speedMs`,
+`persist` and `adapt` distinguishable.
 
-Erzeugt werden ZWEI Dateien, 32- und 24-bittig. 24 Bit ist bei unkomprimierten
-AVIs der Normalfall, und genau die verwarf `runAvi` bis S55 stillschweigend
-(`bih->biBitCount == 32`): der Knoten oeffnete die Datei, las Frames und
-zeichnete nichts. VfW liefert solche Dateien einwandfrei — nachgemessen ueber
-ctypes, AVIFileOpenA/AVIFileGetStream/AVIStreamGetFrame geben alle acht Frames
-heraus. Seit dem Fix zeichnet der Renderer beide Tiefen; `testvideo24.avi` ist
-der Waechter dafuer (s. HANDWERK `avi.filename` in make_field_probes.py).
+TWO files are created, 32 and 24 bits. 24 bits is the normal case for
+uncompressed AVIs, and exactly those `runAvi` silently discarded until S55
+(`bih->biBitCount == 32`): the node opened the file, read frames and
+drew nothing. VfW delivers such files perfectly — verified via
+ctypes, AVIFileOpenA/AVIFileGetStream/AVIStreamGetFrame return all eight
+frames. Since the fix the renderer draws both depths; `testvideo24.avi` is
+the guard for that (see HANDCRAFTED `avi.filename` in make_field_probes.py).
 
-Aufruf:  python make_test_video.py
+Usage:  python make_test_video.py
 """
 from __future__ import annotations
 
@@ -36,12 +36,12 @@ WIDTH, HEIGHT, FRAMES, FPS = 32, 32, 8, 10
 
 
 def row_length(bits: int) -> int:
-    """DIB-Zeilen sind auf 4 Bytes aufgerundet."""
+    """DIB rows are rounded up to 4 bytes."""
     return ((WIDTH * (bits // 8)) + 3) & ~3
 
 
 def frame_bytes(i: int, bits: int) -> bytes:
-    """Ein Frame als bottom-up BGR(X) — wandernder Balken auf Wechselgrund."""
+    """One frame as bottom-up BGR(X) — moving bar on a changing ground."""
     x0 = (i * WIDTH) // FRAMES
     reason = (32, 32, 48) if i % 2 == 0 else (48, 32, 32)
     fill_image = b"\x00" * (row_length(bits) - WIDTH * (bits // 8))
@@ -69,9 +69,9 @@ def write(bits: int, target_path: Path) -> None:
     avih = struct.pack("<14I", 1000000 // FPS, IMAGE_SIZE * FPS, 0,
                        0x10,            # AVIF_HASINDEX
                        FRAMES, 0, 1, IMAGE_SIZE, WIDTH, HEIGHT, 0, 0, 0, 0)
-    # AVIStreamHeader ohne die beiden FOURCC am Anfang: dwFlags, wPriority,
+    # AVIStreamHeader without the two FOURCC at the start: dwFlags, wPriority,
     # wLanguage, dwInitialFrames, dwScale, dwRate, dwStart, dwLength,
-    # dwSuggestedBufferSize, dwQuality, dwSampleSize — dann rcFrame (4 short).
+    # dwSuggestedBufferSize, dwQuality, dwSampleSize — then rcFrame (4 short).
     strh = (b"vids" + b"DIB " +
             struct.pack("<I2H8I", 0, 0, 0, 0, 1, FPS, 0, FRAMES, IMAGE_SIZE,
                         0xFFFFFFFF, 0)

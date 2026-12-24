@@ -1,28 +1,28 @@
-"""Gemeinsamer Schreiber der ganzen Stuecke unter `modelled_instruments/full/` (Teilplan GS-2, S255;
-docs/audio/Spielweisen_Konzept.md §5). Aus `make_grand_piano_loops.py` herausgezogen (Nocturne, 31d-9): rechnet
-Partiturtakte in Schritte des Loops um und fuehrt Dynamik und Pedal nach N2 a, N3 a, DY1 a; Bruchteile von Schritten
-als Versatz nach N1 a. Kein Zufall: zwei Laeufe ergeben dieselbe Datei.
+"""Shared writer of the whole pieces under `modelled_instruments/full/` (partial plan GS-2, S255;
+docs/audio/Spielweisen_Konzept.md §5). Extracted from `make_grand_piano_loops.py` (Nocturne, 31d-9): converts
+score bars into steps of the loop and handles dynamics and pedal after N2 a, N3 a, DY1 a; fractions of steps
+as an offset after N1 a. No randomness: two runs yield the same file.
 
-Ein Stueck ist ein dict Takt -> dict mit den Feldern, die `nocturne_op9_2.py` beschreibt: je Stimme eine Liste
-(Anfang, Dauer, [Tonnamen], optional ">" fuer einen Akzent), `ped` (Liste (Anfang, 1|0) oder ein Name aus
-`Satz.pedalregeln`), `dyn` (Liste (Anfang, Zeichen)), optional `takte` (so viele Loop-Takte belegt der Partiturtakt).
+A piece is a dict bar -> dict with the fields described in `nocturne_op9_2.py`: per voice a list
+(start, duration, [tone names], optional ">" for an accent), `ped` (list (start, 1|0) or a name from
+`PieceSet.pedal_rules`), `dyn` (list (start, sign)), optional `bars` (how many loop bars the score bar occupies).
 
-Seit SPT-6a (S267) die Tempo-Spur: `bpm` = Liste (Anfang, BPM) — ein Sprung auf dieses Tempo — oder (Anfang, BPM, q) —
-eine Rampe vom Punkt davor bis hierher nach Friberg & Sundberg mit diesem q (TP1-1 a). Belegt sein muss jeder Wert
-(AG1 a); Worte wie *rit.* bleiben unter `tempo`. `Stueck.tempo` macht daraus die Punkte der `.lvloop` (`tempo`).
-Seit SPT-6b `agogik` = dieselben Eintraege mit einem Faktor statt BPM: Faktor mal Grundtempo (das Feld BPM des Loops),
-nach AG3 a (Verhaeltnisse zum Grundtempo) und AG6 a; in einem Takt erst `bpm`, dann `agogik`, je in Listenfolge. Ein
-Sprung auf das Tempo, das schon gilt, legt nur einen Punkt (den Anfang einer Rampe).
+Since SPT-6a (S267) the tempo lane: `bpm` = list (start, BPM) — a jump to this tempo — or (start, BPM, q) —
+a ramp from the previous point to here after Friberg & Sundberg with this q (TP1-1 a). Every value must be sourced
+(AG1 a); words like *rit.* stay under `tempo`. `Piece.tempo` turns this into the points of the `.lvloop` (`tempo`).
+Since SPT-6b `agogik` = the same entries with a factor instead of BPM: factor times base tempo (the BPM field of the loop),
+after AG3 a (ratios to the base tempo) and AG6 a; within a bar first `bpm`, then `agogik`, each in list order. A
+jump to the tempo that already applies places only one point (the start of a ramp).
 
-Seit GS-5-7 (S259) fuer die Harfe (Faure): `ped` sind dort die Pedalwechsel der Ausgabe als Text („Ré♭ Fa♮“), die
-`harfenpedale` mit dem Diagramm am Anfang und den ergaenzten Wechseln der Daten-Datei zur Pedal-Spur (Schalter-Spuren
-`pedalC` … `pedalB`) macht; `unspielbar` prueft, dass jede Note eine Saite hat. Eine Note mit dem Zeichen "o" (Flageolett,
-geschrieben die Saite) traegt *Harmonic* in klingender Hoehe; `Satz.let_ring` setzt *Let ring* an jede Note.
+Since GS-5-7 (S259) for the harp (Faure): there `ped` are the pedal changes of the edition as text ("Ré♭ Fa♮"), which
+`harp_pedals` turns into the pedal lane (switch lanes `pedalC` … `pedalB`) with the diagram at the start and the added
+changes of the data file; `unplayable` checks that every note has a string. A note with the sign "o" (flageolet,
+written is the string) carries *Harmonic* at sounding pitch; `PieceSet.let_ring` sets *Let ring* on every note.
 
-Seit 34m-10h-5 (S297) fuer das Blech: `bogen` = Liste (Anfang, Ende[, so viele Takte weiter[, "t"]]) je Takt — die Noten
-nach der ersten bis zur letzten unter dem Bogen binden ohne Zunge (*Legato*), eine Wiederholung desselben Tons stoesst
-weich an (*Soft tongue*): ohne Stoss gaebe es sie nicht. "t" (Bogen mit Strichen oder Punkten) stoesst jede weich an. Die
-Boegen gelten der Stimme `Satz.bogen_an`.
+Since 34m-10h-5 (S297) for the brass: `bow` = list (start, end[, so many bars later[, "t"]]) per bar — the notes
+after the first up to the last under the arc are slurred without the tongue (*Legato*), a repeat of the same tone is
+tongued softly (*Soft tongue*): without tonguing it would not exist. "t" (arc with dashes or dots) tongues each one softly. The
+arcs apply to the voice `PieceSet.slur_at`.
 """
 
 import math
@@ -31,19 +31,19 @@ from dataclasses import dataclass, field
 
 TONE_NAMES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
-# Gabeln: Richtung je Zeichen (DY1 a)
+# Hairpins: direction per sign (DY1 a)
 HAIRPINS = {"<": 1, "cresc.": 1, ">": -1, "dim.": -1}
 
-# Artikulationen einer Note (`Spielweise.hpp`): Let ring, Harmonic (GS-5-7); Legato, Slide (GS-4, Gitarre)
+# Articulations of a note (`Articulation.hpp`): Let ring, Harmonic (GS-5-7); Legato, Slide (GS-4, guitar)
 LET_RING, HARMONIC, LEGATO, SLIDE = 2, 8, 16, 32
-# 34m-10h (BH1 a, Blech): gebunden mit weichem Stoss der Zunge
+# 34m-10h (BH1 a, brass): slurred with soft tonguing
 SOFT_TONGUE = 512
 
-# Flageolett am Bund (GS-4): so viele Halbtoene ueber der leeren Saite klingt der Teilton (Bund 12: 2., 7: 3., 5: 4.)
+# Flageolet at the fret (GS-4): how many semitones above the open string the partial sounds (fret 12: 2nd, 7: 3rd, 5: 4th)
 FLAGEOLET_FRET = {12: 12, 7: 19, 19: 19, 5: 24, 4: 28}
 
-# Pedale der Harfe (GS12 a): die Schalter-Spuren C D E F G A H, je −1 ♭ / 0 ♮ / +1 ♯; ein Wechsel heisst wie in der
-# Ausgabe („Ré♭ Fa♮“, ein „♮“ allein gilt dem zuletzt genannten Pedal)
+# Pedals of the harp (GS12 a): the switch lanes C D E F G A B, each −1 ♭ / 0 ♮ / +1 ♯; a change is named as in the
+# edition ("Ré♭ Fa♮", a "♮" alone applies to the pedal named last)
 HARP_PEDALS = ("pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB")
 _SYLLABLES = {"Do": 0, "Ré": 1, "Mi": 2, "Fa": 3, "Sol": 4, "La": 5, "Si": 6}
 _PEDAL_POSITION = {"♭": -1, "♮": 0, "♯": 1}
@@ -51,7 +51,7 @@ _NATURALS = (0, 2, 4, 5, 7, 9, 11)
 
 
 def pedal_change(text, last=None):
-    """„Ré♭ Fa♮“ → [(1, −1), (3, 0)] (Pedal 0 … 6, Stellung); „♮“ allein gilt `letzte`."""
+    """"Ré♭ Fa♮" → [(1, −1), (3, 0)] (pedal 0 … 6, setting); "♮" alone applies to `last`."""
     parts = [(_SYLLABLES[s], _PEDAL_POSITION[z]) for s, z in re.findall(r"(Do|Ré|Mi|Fa|Sol|La|Si)([♭♮♯])", text)]
     if not parts and text.strip() == "♮" and last is not None:
         parts = [(last, 0)]
@@ -59,7 +59,7 @@ def pedal_change(text, last=None):
 
 
 def playable_below(rise, diagram):
-    """Gibt eine Saite unter dem Diagramm die Tonhoehe (Tonklasse)?"""
+    """Does a string give the pitch (pitch class) under the diagram?"""
     return any((_NATURALS[i] + diagram[i]) % 12 == rise % 12 for i in range(7))
 
 
@@ -73,7 +73,7 @@ def pitch(name):
 
 
 def barre_at(list_, step):
-    """Der Bund des Barrés an `schritt` im Takt (Liste (Schritt, Bund), Bund 0 = Ende); 0 = keines."""
+    """The fret of the barré at `step` in the bar (list (step, fret), fret 0 = end); 0 = none."""
     fret = 0
     for s, b in list_:
         if s <= step + 1e-9:
@@ -82,17 +82,17 @@ def barre_at(list_, step):
 
 
 def string_in_placement(rise, open_, fret, occupied=()):
-    """CA1 a: die Saite (Stelle von der tiefsten an), auf der `hoehe` (geschrieben) im Bund `bund` … `bund`+4 liegt;
-    `offen` die leeren Saiten geschrieben von der hoechsten an, `belegt` die Saiten der uebrigen Toene des Akkords.
-    Zwei moeglich: der tiefere Bund. −1 = keine (das Programm waehlt)."""
+    """CA1 a: the string (position counted from the lowest) on which `height` (as written) lies within fret `fret` … `fret`+4;
+    `open_` the open strings as written, from the highest on, `occupied` the strings of the other tones of the chord.
+    Two possible: the lower fret. −1 = none (the program chooses)."""
     candidates = [(rise - o, len(open_) - 1 - i) for i, o in enumerate(open_)
                   if fret <= rise - o <= fret + 4 and len(open_) - 1 - i not in occupied]
     return min(candidates)[1] if candidates else -1
 
 
 def note_with_offset(place, duration, rise, db, voice, string_index=-1, art=0, bend=None):
-    """Eine Zeile der Fassung 14: Bruchteile als Schritt + Versatz des Anfangs, Laenge + Versatz des Endes (N1 a);
-    die Staerke als Faktor der Anschlagstufe (N2 a)."""
+    """One line of version 14: fractions as step + offset of the start, length + offset of the end (N1 a);
+    the strength as a factor of the velocity level (N2 a)."""
     step = math.floor(place + 1e-9)
     length = max(1, math.ceil(duration - 1e-9))
     return [step, length, rise, round(10 ** (db / 20), 4), string_index, art, bend or [], voice,
@@ -101,38 +101,38 @@ def note_with_offset(place, duration, rise, db, voice, string_index=-1, art=0, b
 
 @dataclass
 class PieceSet:
-    """Was ein Stueck neben seinen Takten braucht."""
-    bar: int  # Schritte je Partiturtakt
-    pickup_bar: int  # Schritt des Auftakts in Takt 0, er liegt im Loop bei 0 (N7 a); 0 ohne Auftakt
-    levels: dict  # Zeichen -> dB der Anschlagstufe (N2 a)
-    default_value: str  # Stufe vor dem ersten Zeichen
-    voices: dict  # Feld im Takt -> Nummer der Stimme (N5 a)
+    """What a piece needs besides its bars."""
+    bar: int  # Steps per score bar
+    pickup_bar: int  # Step of the pickup in bar 0, in the loop it lies at 0 (N7 a); 0 without a pickup
+    levels: dict  # Sign -> dB of the velocity level (N2 a)
+    default_value: str  # Level before the first sign
+    voices: dict  # Field in the bar -> number of the voice (N5 a)
     accent_db: float = 4.0
-    gabel_db: float = 4.0  # eine Gabel ohne Buchstaben an ihrem Ende fuehrt so weit hin (DY1 a)
-    pedal_rules: dict = field(default_factory=dict)  # Name -> Liste (Anfang, 1|0) im Takt
-    # GS-5-7 (GS14 a): jede Note mit *Let ring* (die Harfe: klingt bis zum naechsten Zupf ihrer Saite)
+    gabel_db: float = 4.0  # a hairpin without a letter at its end leads this far (DY1 a)
+    pedal_rules: dict = field(default_factory=dict)  # Name -> list (start, 1|0) in the bar
+    # GS-5-7 (GS14 a): every note with *Let ring* (the harp: sounds until the next pluck of its string)
     let_ring: bool = False
-    # GS-4 (Gitarre): die leeren Saiten in geschriebener Hoehe, von der hoechsten (Saite 1) an. Ist die Liste gesetzt,
-    # gelten die Zeichen der Gitarre (`capricho_arabe.py`): `s1` … Saite je Ton, `L` Legato, `G` Slide, `o<bund>`
-    # Flageolett an der leeren Saite der geschriebenen Hoehe; sonst die der Harfe ("o" = Oktav-Flageolett).
+    # GS-4 (guitar): the open strings at written pitch, from the highest (string 1) on. If the list is set,
+    # the signs of the guitar apply (`capricho_arabe.py`): `s1` … string per tone, `L` Legato, `G` Slide, `o<fret>`
+    # flageolet on the open string of the written pitch; otherwise those of the harp ("o" = octave flageolet).
     strings_written: tuple = ()
-    # so viele Oktaven klingt das Stueck unter der Schrift (Gitarre: 1)
+    # how many octaves below the notation the piece sounds (guitar: 1)
     octaves_lower: int = 0
-    # Schritte des Loops je Schritt der Daten (die Daten in Sechzehnteln, der Loop feiner, damit Vorschlaege einen
-    # eigenen Schritt haben — die Planung fasst Noten eines Schritts zu einem Anschlag zusammen)
+    # Steps of the loop per step of the data (the data in sixteenths, the loop finer, so that grace notes have a
+    # step of their own — the planning merges notes of one step into one stroke)
     fineness: int = 1
-    # CA1 a (S262): ohne Kreis in einem Barré (`barre` = Liste (Schritt, Bund) je Takt, Bund 0 = Ende) die Saite, die den
-    # Ton im Bund n … n+4 greift; ohne Barré oder ohne passende Saite waehlt das Programm
+    # CA1 a (S262): without a circle, within a barré (`barre` = list (step, fret) per bar, fret 0 = end) the string that
+    # frets the tone in fret n … n+4; without a barré or without a fitting string the program chooses
     string_from_barre: bool = False
-    # DT2 a (S276, Blech): eine Tafel je Taste (MIDI -> Zeichen -> dB); eine Note nimmt die Tafel ihrer Taste, Tasten
-    # ohne Eintrag die feste `stufen`. Leer = wie vorher, Bit fuer Bit.
+    # DT2 a (S276, brass): one table per key (MIDI -> sign -> dB); a note takes the table of its key, keys
+    # without an entry the fixed `steps`. Empty = as before, bit for bit.
     steps_per_key: dict = field(default_factory=dict)
-    # 34m-10h-5 (S297, Blech): das Feld der Stimme, der die Boegen (`bogen`) gelten; leer = keine Boegen
+    # 34m-10h-5 (S297, brass): the field of the voice the arcs (`bow`) apply to; empty = no arcs
     slur_at: str = ""
 
 
 class Piece:
-    """Rechnet die Partiturtakte in Schritte des Loops um und fuehrt Dynamik und Pedal nach N2 a, N3 a, DY1 a."""
+    """Converts the score bars into steps of the loop and handles dynamics and pedal after N2 a, N3 a, DY1 a."""
 
     def __init__(self, bars, set_):
         self.bars = bars
@@ -155,10 +155,10 @@ class Piece:
         return self.end
 
     def tempo(self, bpm):
-        """Die Tempo-Spur aus den Feldern `bpm` (SPT-6a): Liste von dicts wie `tempoAlsJson` (Stelle in Schritten des
-        Loops, BPM, q). Vor dem ersten Punkt gilt `bpm` (das Feld BPM des Loops). Ein Sprung legt zwei Punkte an eine
-        Stelle: das Tempo davor (es gilt bis hierher, eine Gerade gleicher Hoehe) und das neue. Ein Tempo am ersten
-        Takt nach dem Auftakt gilt mit dem Auftakt (er gehoert zur Phrase), also ab 0."""
+        """The tempo lane from the fields `bpm` (SPT-6a): list of dicts like `tempoAlsJson` (position in steps of the
+        loop, BPM, q). Before the first point `bpm` applies (the BPM field of the loop). A jump places two points at one
+        position: the tempo before (it applies up to here, a straight line of equal height) and the new one. A tempo at the first
+        bar after the pickup applies including the pickup (it belongs to the phrase), i.e. from 0."""
         points, now = [], bpm
         for t in sorted(self.bars):
             entries = [(e, 1.0) for e in self.bars[t].get("bpm", [])]
@@ -168,12 +168,12 @@ class Piece:
                 position = max(0, self.position(t, beginning)) * self.set_.fineness
                 if self.set_.pickup_bar and t == 1 and beginning == 0 and not points:
                     position = 0
-                if len(entry) > 2:  # Rampe: endet hier, beginnt am Punkt davor (dessen q traegt die Form)
+                if len(entry) > 2:  # Ramp: ends here, begins at the previous point (whose q carries the shape)
                     if not points:
                         raise ValueError(f"Bar {t}: a ramp needs a point before it")
                     points[-1]["q"] = int(entry[2])
                     points.append({"position": position, "bpm": number_value, "q": 3})
-                elif number_value == now:  # nur ein Punkt: hier beginnt eine Rampe
+                elif number_value == now:  # only one point: a ramp begins here
                     if not (points and points[-1]["position"] == position and points[-1]["bpm"] == number_value):
                         points.append({"position": position, "bpm": number_value, "q": 3})
                 else:
@@ -184,11 +184,11 @@ class Piece:
         return points
 
     def parameter_table(self, rise=None):
-        """Die Tafel der Taste `hoehe` (DT2 a), sonst die feste."""
+        """The table of the key `height` (DT2 a), otherwise the fixed one."""
         return self.set_.steps_per_key.get(rise, self.set_.levels)
 
     def base_step(self, position, rise=None):
-        """Stufe aus den Buchstaben bis `stelle`; sfp = f auf dem Schlag samt Vorschlaegen davor, danach p."""
+        """Level from the letters up to `position`; sfp = f on the beat including grace notes before it, then p."""
         levels = self.parameter_table(rise)
         db = levels[self.set_.default_value]
         for place, character in self.markers:
@@ -201,10 +201,10 @@ class Piece:
         return db
 
     def velocity_level(self, position, rise=None):
-        """Mit Gabeln (DY1 a): eine Gabel reicht bis zum naechsten Zeichen, hoechstens bis zum Ende ihres Takts;
-        steht dort ein Buchstabe, fuehrt sie gleichmaessig zu seiner Stufe, sonst um `gabel_db` hin. sfz (S276): eine
-        Note, die am Zeichen beginnt, klingt mindestens f und einen Akzent ueber ihrer Umgebung; danach gilt wieder die
-        Stufe davor."""
+        """With hairpins (DY1 a): a hairpin reaches to the next sign, at most to the end of its bar;
+        if a letter stands there, it leads evenly to its level, otherwise by `gabel_db`. sfz (S276): a
+        note that begins at the sign sounds at least f and one accent above its surroundings; after that the
+        level before applies again."""
         levels = self.parameter_table(rise)
         db = self.base_step(position, rise)
         for i, (place, character) in enumerate(self.markers):
@@ -229,21 +229,21 @@ class Piece:
         notes = []
         for t in sorted(self.bars):
             for field_, voice in self.set_.voices.items():
-                # `8va` = {Feld: Oktaven}: so viele Oktaven hoeher klingt, was geschrieben ist (Faure, GS-5)
+                # `8va` = {field: octaves}: how many octaves higher the written notes sound (Faure, GS-5)
                 octaves = self.bars[t].get("8va", {}).get(field_, 0)
                 for entry in self.bars[t].get(field_, []):
                     beginning, duration, tones = entry[:3]
                     place = self.position(t, beginning)
-                    # viertes Feld: Zeichen als Text — ">" Akzent (Nocturne), "o" Flageolett (Faure, GS-5)
+                    # fourth field: signs as text — ">" accent (Nocturne), "o" flageolet (Faure, GS-5)
                     character = entry[3] if len(entry) > 3 else ""
-                    # "8" im Zeichen: diese Note steht unter 8va (8va mitten im Takt); "o": geschrieben ist die Saite,
-                    # die Note traegt *Harmonic* in klingender Hoehe, eine Oktave hoeher (GS13 a, GS-5-7)
+                    # "8" in the sign: this note stands under 8va (8va in the middle of the bar); "o": written is the
+                    # string, the note carries *Harmonic* at sounding pitch, an octave higher (GS13 a, GS-5-7)
                     flageolet = "o" in character
                     high = 12 * (octaves + (1 if "8" in character else 0) + (1 if flageolet else 0))
                     art = (LET_RING if self.set_.let_ring else 0) | (HARMONIC if flageolet else 0)
                     for tone in tones:
                         rise = pitch(tone) + high
-                        # die Stufe je Note an ihrer Taste (DT2 a); ohne Tafel je Taste gleich fuer alle Toene
+                        # the level per note at its key (DT2 a); without a table per key the same for all tones
                         db = min(0.0, self.velocity_level(place, rise) + (self.set_.accent_db if ">" in character else 0))
                         notes.append(note_with_offset(place, duration, rise, db, voice, art=art))
         notes.sort(key=lambda n: (n[0], n[8], n[2]))
@@ -252,8 +252,8 @@ class Piece:
         return notes
 
     def bind(self, notes, voice):
-        """Die Boegen an die Noten der einstimmigen `stimme` (34m-10h-5). Ein Bogen, dessen Ende keine Note trifft oder unter
-        dem eine Pause liegt, ist ein Lesefehler und bricht ab."""
+        """The arcs applied to the notes of the monophonic `voice` (34m-10h-5). An arc whose end hits no note or under
+        which a rest lies is a reading error and aborts."""
         series = sorted((n for n in notes if n[7] == voice), key=lambda n: n[0] + n[8])
         for t in sorted(self.bars):
             for bow in self.bars[t].get("bogen", []):
@@ -270,10 +270,10 @@ class Piece:
                     note[5] |= SOFT_TONGUE if soft or note[2] == previous[2] else LEGATO
 
     def guitar_notes(self):
-        """Die Zeichen der Gitarre (GS-4): Saite je Ton (`s1` … in der Reihenfolge der Toene), `L` / `G` an der Note,
-        die von der vorigen derselben Saite her gebunden ist / gleitet, `o<bund>` Flageolett — geschrieben die leere
-        Saite, klingend ihr Teilton, die Saite aus der geschriebenen Hoehe. Saite 1 ist die hoechste; im Loop zaehlt
-        die Saite von der tiefsten an (Stelle in `Saitensatz::leer`). Ohne Zeichen waehlt das Programm die Saite."""
+        """The signs of the guitar (GS-4): string per tone (`s1` … in the order of the tones), `L` / `G` on the note
+        that is slurred / glides from the previous one of the same string, `o<fret>` flageolet — written is the open
+        string, sounding its partial, the string from the written pitch. String 1 is the highest; in the loop the
+        string counts from the lowest (position in `StringSet::empty`). Without a sign the program chooses the string."""
         open_ = [pitch(t) for t in self.set_.strings_written]
         count, lower, fine = len(open_), 12 * self.set_.octaves_lower, self.set_.fineness
         notes = []
@@ -298,7 +298,7 @@ class Piece:
                             if string_index >= 0:
                                 occupied.append(string_index)
                         if fret is not None:
-                            string_index = count - 1 - open_.index(rise)  # geschrieben ist die leere Saite
+                            string_index = count - 1 - open_.index(rise)  # written is the open string
                             rise += FLAGEOLET_FRET[fret]
                             tone_kind |= HARMONIC
                         notes.append(note_with_offset(place * fine, duration * fine, rise - lower, db, voice, string_index=string_index,
@@ -316,10 +316,10 @@ class Piece:
         return [[float(place), float(w)] for place, w in sorted(p for p in points if p[0] >= 0)]
 
     def harp_pedals(self, start, added=None):
-        """Die Pedal-Spur der Harfe (GS12 a, GS12-1 a): am Anfang das Diagramm `start` (C … H), dann die Wechsel aus
-        `ped` (gedruckt) und `ergaenzt` (Takt -> Liste (Anfang, Pedal); die Daten-Datei traegt den Vermerk, GS15-1 a)
-        an ihrer Stelle. Zurueck die Schalter-Spuren {Name: [[Stelle, Stellung], ...]}; mehrere Wechsel eines Pedals an
-        derselben Stelle: der letzte."""
+        """The pedal lane of the harp (GS12 a, GS12-1 a): at the start the diagram `start` (C … B), then the changes from
+        `ped` (printed) and `added` (bar -> list (start, pedal); the data file carries the remark, GS15-1 a)
+        at their position. Returns the switch lanes {name: [[position, setting], ...]}; several changes of one pedal at
+        the same position: the last one."""
         changes = []
         for t in sorted(self.bars):
             last = None
@@ -330,7 +330,7 @@ class Piece:
             for s, text in (added or {}).get(t, []):
                 changes += [(self.position(t, s), p, w) for p, w in pedal_change(text)]
         lanes_ = {name: [[0.0, float(start[i])]] for i, name in enumerate(HARP_PEDALS)}
-        for position, pedal, pedal_position in sorted(changes, key=lambda w: w[0]):  # stabil: gedruckt vor ergaenzt
+        for position, pedal, pedal_position in sorted(changes, key=lambda w: w[0]):  # stable: printed before added
             points = lanes_[HARP_PEDALS[pedal]]
             if abs(points[-1][0] - position) < 1e-9:
                 points[-1][1] = float(pedal_position)
@@ -339,8 +339,8 @@ class Piece:
         return lanes_
 
     def unplayable(self, pedals):
-        """Die Noten (Takt, Ton geschrieben), die unter der Pedal-Spur an ihrem Anfang keine Saite haben — leer, wenn
-        jede spielbar ist (ein Flageolett zaehlt mit seiner Saite, der geschriebenen Hoehe)."""
+        """The notes (bar, tone as written) that have no string under the pedal lane at their start — empty if
+        every one is playable (a flageolet counts with its string, the written pitch)."""
         missing = []
         for t in sorted(self.bars):
             for field_ in self.set_.voices:
@@ -352,6 +352,6 @@ class Piece:
 
 
 def lane_list(sustain=None, switches=None):
-    """Die Spuren eines Musters, immer alle Felder (Fassung 14)."""
+    """The lanes of a pattern, always all fields (version 14)."""
     return {"sustain": sustain or [], "sostenuto": [], "expression": [], "vibrato": [], "pitch": [],
             "switches": switches or {}}

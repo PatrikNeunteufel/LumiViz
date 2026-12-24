@@ -1,19 +1,19 @@
-"""Erzeugt die sechzehn Instrumente aus Schichten und die fuenf Beispiel-Loops
-dazu (S111, Wunsch Patrik: weitere Instrumente, auch ganz ungewoehnliche, und
-fuenf Beispiele).
+"""Creates the sixteen instruments made of layers and the five example loops
+that go with them (S111, Patrik's request: more instruments, quite unusual ones
+too, and five examples).
 
     python asset/loop/make_examples.py
 
-Schreibt nach `asset/loop/instruments/*.lvinst` (Fassung 2, mit `layers`) und
-`asset/loop/*_demo.lvloop`. Kein Zufall: zwei Laeufe ergeben dieselben Dateien.
-Massgebend sind die Dateien im Repo, nicht ein neuer Lauf — wer ein Instrument
-im Instrument-Creator nachstellt und speichert, aendert die Datei, nicht dieses
-Skript.
+Writes to `asset/loop/instruments/*.lvinst` (version 2, with `layers`) and
+`asset/loop/*_demo.lvloop`. No randomness: two runs give the same files.
+The files in the repo are authoritative, not a new run — whoever adjusts an instrument
+in the Instrument Creator and saves it changes the file, not this
+script.
 
-Die Einstellungen sind nach Rechnung gesetzt, nicht nach Gehoer.
+The settings are set by calculation, not by ear.
 
-**Seit S133 (Stufe 23g):** die Overdrive Guitar schreibt dieses Skript als Classic —
-danach `make_string_instruments.py` laufen lassen, das sie auf die Saiten umstellt.
+**Since S133 (stage 23g):** this script writes the Overdrive Guitar as Classic —
+afterwards run `make_string_instruments.py`, which switches it to the strings.
 """
 
 import json
@@ -22,7 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 
-# --- Instrumente -------------------------------------------------------------
+# --- Instruments -------------------------------------------------------------
 
 def layer(name, waveform, **value_list):
     s = {
@@ -41,13 +41,13 @@ def layer(name, waveform, **value_list):
 
 
 def instrument(title, level, *layers):
-    # Art, Genres und Beschreibung (Fassung 3, S114) kommen beim Schreiben dazu:
-    # instrument_katalog.ergaenze
+    # Kind, genres and description (version 3, S114) are added when writing:
+    # instrument_catalog.ergaenze
     return {"format": "lumiviz-instrument", "version": 2, "title": title, "level": level, "layers": list(layers)}
 
 
 INSTRUMENTS = {
-    # --- neun gewoehnliche
+    # --- nine ordinary ones
     "bell": instrument(
         "Bell", 0.7,
         layer("Strike", "sine", harmonics=[0, 0, 0.25], attack=1, decay=1800, sustain=0, release=900),
@@ -95,7 +95,7 @@ INSTRUMENTS = {
         "Synth Marimba", 0.85,
         layer("Bar", "sine", harmonics=[0, 0, 0.3], attack=1, decay=380, sustain=0, release=200),
         layer("Mallet", "triangle", transpose=24, attack=1, decay=40, sustain=0, release=30, level=0.25)),
-    # --- sieben ungewoehnliche
+    # --- seven unusual ones
     "cascade": instrument(
         "Cascade", 0.6,
         layer("One", "sine", harmonics=[0.3, 0.1], attack=2, decay=500, sustain=0.25, release=300),
@@ -149,18 +149,18 @@ INSTRUMENTS = {
 
 # --- Loops -------------------------------------------------------------------
 
-BAR = 16  # Schritte je Takt: 4 Schlaege, 4 Schritte je Schlag
+BAR = 16  # Steps per bar: 4 beats, 4 steps per beat
 
 
 def drums(name, lane_list, bars=4):
-    """spuren: Liste (Name, Klang, Lautstaerke, Panorama, {Schritt im Takt: Lautstaerke}) — je Takt gleich."""
+    """spuren: list (name, sound, volume, pan, {step in the bar: volume}) — the same in every bar."""
     tracks, rows = [], []
     for title, sound, loudness, pan, beats in lane_list:
         tracks.append({"name": title, "sound": sound, "volume": loudness, "pan": pan, "mute": False})
         row = [0] * (BAR * bars)
         for bar in range(bars):
             for step, number_value in beats.items():
-                if isinstance(step, tuple):  # (Takt, Schritt): nur in diesem Takt
+                if isinstance(step, tuple):  # (bar, step): only in this bar
                     if step[0] == bar:
                         row[bar * BAR + step[1]] = number_value
                 else:
@@ -178,7 +178,7 @@ def pattern(name, inst, notes, loudness=0.8, pan=0.0, bars=4):
 
 
 def per_bar(chord_list, tu):
-    """tu(takt, akkord) -> Noten mit Schritten im Takt; je Takt ein Akkord."""
+    """tu(bar, chord) -> notes with steps in the bar; one chord per bar."""
     notes = []
     for bar, chord in enumerate(chord_list):
         for step, length, rise, strength in tu(bar, chord):
@@ -242,7 +242,7 @@ def synthwave_demo():
 
 
 def rock_demo():
-    # E – G – A – E, Grundtoene; die Gitarre legt Quinte und Oktave selbst dazu
+    # E – G – A – E, root notes; the guitar adds the fifth and the octave itself
     reason = [52, 55, 57, 52]
     guitar = per_bar(reason, lambda t, g: [(s, 2 if s not in (6, 14) else 1, g, 0.9 if s % 4 == 0 else 0.7) for s in (0, 2, 4, 6, 8, 10, 12, 14)]
                                           + [(7, 1, g + 3, 0.7), (15, 1, g + 5, 0.7)])
@@ -266,7 +266,7 @@ def rock_demo():
 
 
 def strange_demo():
-    # d-Moll, wenig Harmonie: D – D – Bb – A
+    # D minor, little harmony: D – D – Bb – A
     reason = [50, 50, 46, 45]
     radio = per_bar(reason, lambda t, g: [(s, 1, g + (0, 0, 12, 0, 7, 0, 12, 3)[i % 8], 0.9 if i % 4 == 0 else 0.6)
                                          for i, s in enumerate((0, 1, 3, 4, 6, 8, 10, 11, 12, 14))])
@@ -288,10 +288,10 @@ def strange_demo():
 
 
 def ambient_demo():
-    # Dm – Bb – F – C, ohne Schlagzeug
+    # Dm – Bb – F – C, without drums
     akk = [(62, 65, 69), (58, 62, 65), (53, 57, 60), (48, 52, 55)]
     pad = per_bar(akk, lambda t, a: [(0, 16, a[0] - 12, 0.7), (0, 16, a[2] - 12, 0.5)])
-    # der Schwell endet auf dem Taktstrich: er fuehrt in den naechsten Akkord
+    # the swell ends on the bar line: it leads into the next chord
     swell = per_bar(akk, lambda t, a: [(4, 12, akk[(t + 1) % 4][1], 0.8), (4, 12, akk[(t + 1) % 4][0], 0.6)])
     ghost = [(0, 30, 74, 0.7), (32, 30, 72, 0.7)]
     flute = [(0, 6, 77, 0.8), (6, 2, 76, 0.6), (8, 8, 74, 0.8),
@@ -319,7 +319,7 @@ LOOPS = {
 
 
 def als_text(data):
-    """JSON mit Einzug; Listen aus Zahlen (Schritte, Noten, Obertoene) in einer Zeile."""
+    """JSON with indentation; lists of numbers (steps, notes, overtones) on one line."""
     def write(number_value, indent):
         inner = " " * (indent + 4)
         if isinstance(number_value, dict):
@@ -327,7 +327,7 @@ def als_text(data):
                 return "{}"
             return "{\n" + ",\n".join(inner + json.dumps(k) + ": " + write(v, indent + 4) for k, v in number_value.items()) + "\n" + " " * indent + "}"
         if isinstance(number_value, list):
-            # eine leere Liste darin (der Bend einer Note, Fassung 14) haelt die Zeile nicht auf
+            # an empty list inside (the bend of a note, version 14) does not break up the line
             if all(not isinstance(v, (dict, list)) or v == [] for v in number_value):
                 return json.dumps(number_value)
             return "[\n" + ",\n".join(inner + write(v, indent + 4) for v in number_value) + "\n" + " " * indent + "]"
@@ -336,7 +336,7 @@ def als_text(data):
 
 
 def main():
-    # erst die Loops: die Genres eines Instruments werden aus ihnen gezaehlt
+    # the loops first: the genres of an instrument are counted from them
     for name, build in LOOPS.items():
         (HERE / (name + ".lvloop")).write_text(als_text(build()), encoding="utf-8", newline="\n")
     from instrument_catalog import complete, genres_from_loops

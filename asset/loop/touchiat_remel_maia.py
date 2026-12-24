@@ -1,26 +1,26 @@
-"""Touchiat Remel Maïa (Ouverture de la Nouba de Grenade, Mode Remel Maïa) fuer die Oud als Daten (Teilplan GS,
-Spielweisen_Konzept §5, GS7-2 a). Quelle: Edmond-Nathan Yafil, Jules Rouanet, *Répertoire de musique arabe et maure*,
-Nr. 23, Alger: Yafil (ohne Jahr), Satz fuer Klavier mit „Rythme d'accompagnement“; Scan unter
-`…\\cmake\\quellen\\ganze-stuecke\\Yafil_Rouanet_Repertoire_Nr23_Touchiat_Remel_Maia.pdf` (SHA256SUMS). Gemeinfrei.
+"""Touchiat Remel Maïa (Ouverture de la Nouba de Grenade, Mode Remel Maïa) for the oud as data (subplan GS,
+Spielweisen_Konzept §5, GS7-2 a). Source: Edmond-Nathan Yafil, Jules Rouanet, *Répertoire de musique arabe et maure*,
+No. 23, Alger: Yafil (undated), setting for piano with "Rythme d'accompagnement"; scan at
+`…\\cmake\\sources\\ganze-stuecke\\Yafil_Rouanet_Repertoire_Nr23_Touchiat_Remel_Maia.pdf` (SHA256SUMS). Public domain.
 
-Gelesen am Scan (400 dpi, je System), die Erkennung mit Audiveris 5.11.0 nur als Gegenlesung (sie trennt die Systeme
-mit der Begleitzeile falsch und verliert im Export rund die Haelfte der Takte). Nach GS7-2 a wird nur die rechte Hand
-uebertragen, der Bass entfaellt; der Begleitrhythmus (`RHYTHMUS`) geht auf die Trommel (GS5 a).
+Read on the scan (400 dpi, per system), the recognition with Audiveris 5.11.0 only as a second reading (it separates the
+systems with the accompaniment line wrongly and loses about half of the bars in the export). According to GS7-2 a only the
+right hand is transcribed, the bass is dropped; the accompanying rhythm (`RHYTHM`) goes to the drum (GS5 a).
 
-Einheiten: Schritte zu je einem Sechzehntel; ein 4/8-Takt hat 8 Schritte. Je Takt `rh` = Liste (Anfang, Dauer,
-[Tonnamen geschrieben]) oder mit viertem Feld Zeichen (">" Akzent); `dyn` = Liste (Schritt, Zeichen); `anm` =
-Bemerkungen zur Lesung, `tempo` = Vortrag (fuer die Tempo-Spur, TP1 a), `takte` = so viele 4/8-Takte belegt ein
-Takt ohne Mass (Schluss). Takte in der Zaehlung der Ausgabe ohne Wiederholung; die gespielte Folge steht in `FOLGE`.
-Vorschlaege (Sechzehntel-Vorschlaege, gebunden) auf dem Schlag zulasten der Hauptnote, in Zweiunddreissigsteln —
-sinngemaess nach VZ1 a (Annahme, fuer diese Musik nicht belegt).
+Units: steps of one sixteenth each; a 4/8 bar has 8 steps. Per bar `rh` = list (start, duration,
+[tone names as written]) or with a fourth field marks (">" accent); `dyn` = list (step, mark); `anm` =
+remarks on the reading, `tempo` = performance (for the tempo lane, TP1 a), `bars` = this many 4/8 bars are taken by a
+bar without measure (ending). Bars in the numbering of the edition without repeats; the sequence played is in `SEQUENCE`.
+Grace notes (sixteenth grace notes, slurred) on the beat at the expense of the main note, in thirty-second notes —
+by analogy with VZ1 a (assumption, not sourced for this music).
 """
 
-# Der Begleitrhythmus der Ausgabe (Nr. 1, Takte 1–5, danach *simile*): oben (hoch) ein Sechzehntel auf dem zweiten und
-# sechsten Sechzehntel, unten (tief) Achtel auf dem ersten, dritten und vierten Achtel — je Takt.
+# The accompanying rhythm of the edition (No. 1, bars 1–5, then *simile*): above (high) a sixteenth on the second and
+# sixth sixteenth, below (low) eighths on the first, third and fourth eighth — per bar.
 RHYTHM = dict(hoch=[1, 5], tief=[0, 4, 6])
 
 BARS = {
-    # --- Nr. 1 (M.M. Achtel = 160) -----------------------------------------------------------------------------------
+    # --- No. 1 (M.M. eighth = 160) -----------------------------------------------------------------------------------
     1: dict(rh=[(0, 1, ["D5"]), (1, 1, ["E5"]), (2, 1, ["D5"]), (3, 1, ["E5"]), (4, 1, ["D5"]), (5, 1, ["E5"]),
                 (6, 1, ["D5"]), (7, 1, ["E5"])],
             dyn=[(0, "f")]),
@@ -62,7 +62,7 @@ BARS = {
     18: dict(rh=[(0, 2, ["B4"]), (2, 0.5, ["B4"]), (2.5, 0.5, ["C5"]), (3, 0.5, ["B4"]), (3.5, 0.5, ["A4"]),
                  (4, 2, ["B4"]), (6, 2, ["C#5"])],
              dyn=[], anm="Vorschlag B4 C5 B4 vor A4; Doppelstrich: Ende von Nr. 1"),
-    # --- Nr. 2 (Wiederholungszeichen am Anfang) ----------------------------------------------------------------------
+    # --- No. 2 (repeat sign at the start) ----------------------------------------------------------------------------
     19: dict(rh=[(0, 1, ["D5"]), (1, 0.5, ["D5"]), (1.5, 0.5, ["D5"]), (2, 1, ["D5"]), (3, 1, ["D5"]), (4, 2, ["D5"]),
                  (6, 2, ["B4"])],
              dyn=[(0, "f")]),
@@ -106,7 +106,7 @@ BARS = {
     35: dict(rh=[(0, 1, ["B4"]), (1, 0.5, ["D5"]), (1.5, 0.5, ["E5"]), (2, 0.5, ["C5"]), (2.5, 0.5, ["D5"]),
                  (3, 0.5, ["B4"]), (3.5, 0.5, ["C5"]), (4, 4, ["A4"])],
              dyn=[], anm="2. Schluss; Doppelstrich: Ende von Nr. 2"),
-    # --- Nr. 3 (ganz wiederholt) -------------------------------------------------------------------------------------
+    # --- No. 3 (repeated as a whole) ---------------------------------------------------------------------------------
     36: dict(rh=[(0, 1, ["A5"]), (1, 0.5, ["A5"]), (1.5, 0.5, ["A5"]), (2, 1, ["A5"]), (3, 1, ["B5"]), (4, 1, ["A5"]),
                  (5, 1, ["G5"]), (6, 1, ["F#5"]), (7, 1 / 3, ["F#5"]), (7 + 1 / 3, 1 / 3, ["G5"]),
                  (7 + 2 / 3, 1 / 3, ["F#5"])],
@@ -239,7 +239,7 @@ BARS = {
     90: dict(rh=[(0, 1, ["D5"]), (1, 1, ["E5"]), (2, 0.5, ["C5"]), (2.5, 0.5, ["D5"]), (3, 0.5, ["B4"]),
                  (3.5, 0.5, ["C5"]), (4, 4, ["A4"])],
              dyn=[], anm="Doppelstrich: Ende von Nr. 4"),
-    # --- Nr. 5 (Wiederholungszeichen am Anfang) ----------------------------------------------------------------------
+    # --- No. 5 (repeat sign at the start) ----------------------------------------------------------------------------
     91: dict(rh=[(0, 1, ["B4"]), (1, 1, ["C#5"]), (2, 1, ["D5"]), (3, 1, ["E5"]), (4, 1, ["D5"]), (5, 1 / 3, ["D5"]),
                  (5 + 1 / 3, 1 / 3, ["E5"]), (5 + 2 / 3, 1 / 3, ["D5"]), (6, 2, ["C5"])],
              dyn=[(0, "f")], anm="Triole in Zweiunddreissigsteln; C5 mit Aufloesungszeichen"),
@@ -406,7 +406,7 @@ BARS = {
               anm="freier Schlusstakt ohne Mass: 25 Achtel wie notiert, Fermate auf dem Schluss-A4; Doppelstrich: Ende"),
 }
 
-# Die gespielte Folge (Takte der Ausgabe): Wiederholungen ausgeschrieben
+# The sequence played (bars of the edition): repeats written out
 SEQUENCE = [*range(1, 17), *range(1, 16), 17, 18,
          *range(19, 35), *range(19, 33), 35,
          *range(36, 53), *range(36, 53),
@@ -414,7 +414,7 @@ SEQUENCE = [*range(1, 17), *range(1, 16), 17, 18,
          *range(91, 103), *range(91, 101), *range(103, 166)]
 
 
-# --- Agogik (SPT-6b, S267): keine frei liegende Aufnahme (Bericht 53); Tafel nach AG4 a / AG6 a, Faktoren zum Grundtempo
-# ♪ = 160: Schlusstakt rall. e senza tempo als Schluss-Ritardando auf 0,43 bis zum letzten Ton, die Fermate darauf x 1,28
-# (0,43 / 1,28 = 0,336). più vivo (Takt 157) bleibt im Grundtempo bis SPT-6c (AG5 a).
+# --- Agogics (SPT-6b, S267): no freely available recording (report 53); table according to AG4 a / AG6 a, factors to the
+# basic tempo ♪ = 160: final bar rall. e senza tempo as a final ritardando to 0.43 up to the last tone, the fermata on it
+# x 1.28 (0.43 / 1.28 = 0.336). più vivo (bar 157) stays in the basic tempo until SPT-6c (AG5 a).
 BARS[165]["agogik"] = [(0, 1.0), (42, 0.43, 3), (42, 0.336)]

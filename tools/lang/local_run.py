@@ -3,7 +3,7 @@
     python tools/lang/local_run.py <folder> --programs <build>/exec [--checks reference,unit,integration] [--jobs 6]
 
 Writes <folder>/<check>-1/*.xml, <folder>/tests.json (for tests_diff.py --compare) and uses <folder>/sounds.txt:
-the checksum of every sample of every bundled instrument and loop. The first run of test_LoopWerte.cpp writes it.
+the checksum of every sample of every bundled instrument and loop. The first run of test_LoopValues.cpp writes it.
 A run that is to be compared gets the file of the reference first; then a different sample turns the case red.
 
 A run that was stopped goes on where it was: a test file with a complete result is not run again. So one folder

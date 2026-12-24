@@ -1,23 +1,23 @@
-"""Hoertest: blinde A/B-Vergleiche im Browser (LumiViz, S166, Wunsch Patrik).
+"""Hoertest: blind A/B comparisons in the browser (LumiViz, S166, Patrik's request).
 
-Aufruf aus dem Projekt-Root:
+Usage from the project root:
 
-    python -X utf8 -I tools/hoertest/hoertest.py <ordner> [--port 8765]
-    python -X utf8 -I tools/hoertest/hoertest.py <ordner> --auswertung
+    python -X utf8 -I tools/hoertest/hoertest.py <folder> [--port 8765]
+    python -X utf8 -I tools/hoertest/hoertest.py <folder> --auswertung
 
-<ordner> enthaelt hoertest.json und die Klaenge, die es nennt (geschrieben von einem Werkzeug der Unit-Tests,
-etwa LUMIVIZ_PV1_WAV in test_LoopSalamanderHoerproben.cpp):
+<folder> contains hoertest.json and the sounds it names (written by a tool of the unit tests,
+such as LUMIVIZ_PV1_WAV in test_LoopSalamanderListeningSamples.cpp):
 
     {"titel": "...",
-     "fragen":     [{"id", "text", "links", "rechts"}, ...],      je Klang auf 1-5
+     "fragen":     [{"id", "text", "links", "rechts"}, ...],      per sound on 1-5
      "klaenge":    [{"id", "datei", "taste", "name", "staerke", "fassung", "sekunden"}, ...],
-     "vergleiche": [{"id", "a", "b", "kontrolle"}, ...]}          a, b: ids aus klaenge
+     "vergleiche": [{"id", "a", "b", "kontrolle"}, ...]}          a, b: ids from klaenge
 
-Der Server laeuft nur auf 127.0.0.1 und liefert die Seite index.html neben diesem Skript. Die Seite stellt die
-Vergleiche in zufaelliger Reihenfolge, legt A und B je Vergleich zufaellig fest und zeigt nie, welcher Klang welcher
-ist. Jede Antwort wird sofort als eine Zeile an <ordner>/antworten.jsonl angehaengt; beantwortete Vergleiche kommen
-beim naechsten Start nicht wieder (eine spaetere Antwort auf denselben Vergleich gilt). --auswertung liest die
-Antworten, ordnet A und B den Fassungen zu und schreibt <ordner>/auswertung.txt. Nur Standardbibliothek.
+The server runs only on 127.0.0.1 and serves the page index.html next to this script. The page puts the
+comparisons in random order, assigns A and B at random per comparison and never shows which sound is
+which. Every answer is appended at once as a line to <folder>/antworten.jsonl; answered comparisons do not
+come back at the next start (a later answer to the same comparison counts). --auswertung reads the
+answers, assigns A and B to the versions and writes <folder>/auswertung.txt. Standard library only.
 """
 
 import argparse
@@ -38,7 +38,7 @@ def read_test(ordner: Path) -> dict:
 
 
 def read_answers(ordner: Path) -> dict:
-    """Die Antworten je Vergleich; die letzte Zeile zu einem Vergleich gilt."""
+    """The answers per comparison; the last line for a comparison counts."""
     responses = {}
     file_path = ordner / ANSWERS
     if not file_path.exists():
@@ -52,7 +52,7 @@ def read_answers(ordner: Path) -> dict:
 
 def handler_for(ordner: Path):
     class Handler(BaseHTTPRequestHandler):
-        def log_message(self, format, *args):  # nur Fehler ausgeben
+        def log_message(self, format, *args):  # print errors only
             pass
 
         def send(self, content: bytes, art: str, status=HTTPStatus.OK):
@@ -116,9 +116,9 @@ def auswertung(ordner: Path) -> str:
     rows = [f"Auswertung {test.get('titel', '')}: {len(responses)} von {len(compare)} Vergleichen beantwortet",
               "Werte 1-5 je Frage (" + ", ".join(f"{f['id']} = {f['links']} .. {f['rechts']}" for f in test["fragen"]) + ")", ""]
 
-    per_version = {}  # (taste, fassung) -> frage -> [werte]
-    control = []   # |A - B| bei gleichem Klang
-    preference = {}      # paar -> {fassung: zahl}
+    per_version = {}  # (key, version) -> question -> [values]
+    control = []   # |A - B| for the same sound
+    preference = {}      # pair -> {version: number}
     rows.append("Je Vergleich (Fassung: Werte in der Reihenfolge der Fragen; Vorzug = klingt mehr nach echtem Fluegel)")
     for vid in sorted(responses, key=lambda i: list(compare).index(i) if i in compare else 999):
         a = responses[vid]

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Triage-Batchlauf ueber eine MilkDrop-Preset-Sammlung (Session 63).
+"""Triage batch run over a MilkDrop preset collection (session 63).
 
-Faehrt MilkdropStandalone --auto je Preset als EIGENEN Prozess (ein Absturz
-oder Haenger kostet nur dieses Preset), sammelt Konsolen-Statistik + Screenshot
-und schreibt je Preset eine JSONL-Zeile. Laeufe sind resuembar: bereits
-vermessene Presets werden uebersprungen.
+Runs MilkdropStandalone --auto for each preset as its OWN process (a crash
+or hang costs only that preset), collects console statistics + screenshot
+and writes one JSONL line per preset. Runs are resumable: presets already
+measured are skipped.
 
-Zweitpass fuer schwarz endende Presets: Kurzlauf mit --frames 30 — war da
-anfangs etwas zu sehen, ist die Klasse VERBLASST statt SCHWARZ.
+Second pass for presets that end up black: short run with --frames 30 — if
+something was visible at the start, the class is VERBLASST instead of SCHWARZ.
 
-Aufruf (Repo-Root):
+Usage (repo root):
   python asset/calibration/milkdrop/triage_presets.py [--presets DIR] [--out DIR]
          [--frames N] [--size WxH] [--limit N]
 """
@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
-# Start ohne Konsolenfenster (S81, asset/calibration/measurement_run.py)
+# Start without a console window (S81, asset/calibration/measurement_run.py)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import measurement_run  # noqa: E402
 DEFAULT_EXE = (REPO / "out/build/windows-ninja-release-clang/exec/MilkdropStandalone"
@@ -42,7 +42,7 @@ RX_CUSTOM_SRC = re.compile(r"warpCustomSrc=(\d+) Zeichen, compCustomSrc=(\d+) Ze
 
 def run_one(exe: Path, preset: Path, out_dir: Path, frames: int, size: str,
             timeout_s: int) -> dict:
-    """Ein Preset vermessen; liefert die JSONL-Zeile als dict."""
+    """Measure one preset; returns the JSONL line as a dict."""
     row: dict = {"preset": preset.name, "frames": frames}
     t0 = time.monotonic()
     try:
@@ -119,7 +119,7 @@ def main() -> int:
                       f"lumaMax={row.get('lumaMax', '?')} "
                       f"gl={row.get('glFehler', '?')[:40]}", flush=True)
 
-    # Zweitpass: schwarz am Ende — war nach 30 Frames etwas zu sehen?
+    # Second pass: black at the end — was anything visible after 30 frames?
     early_path = args.out / "results_early.jsonl"
     early_done: set[str] = set()
     if early_path.exists():

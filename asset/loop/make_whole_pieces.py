@@ -1,39 +1,39 @@
-"""Die ganzen Stuecke unter `modelled_instruments/full/` (Teilplan GS, docs/audio/Spielweisen_Konzept.md §5), mit dem
-gemeinsamen Schreiber `whole_piece.py`. Die Nocturne schreibt weiter `make_grand_piano_loops.py`.
+"""The whole pieces under `modelled_instruments/full/` (subplan GS, docs/audio/Spielweisen_Konzept.md §5), with the
+shared writer `whole_piece.py`. The nocturne is still written by `make_grand_piano_loops.py`.
 
-**`impromptu_op86_demo`** (GS-5-9, S259): Faure, *Impromptu* op. 86, auf `concert_harp` — Daten
-`faure_impromptu_op86.py` (Durand 1904). Pedal-Spur nach GS12 a / GS12-1 a (Anfang Des-Dur, die gedruckten Wechsel aus
-`ped`, die ergaenzten aus `ERGAENZT`), *Let ring* an jeder Note nach GS14 a (die Ausgabe traegt kein Daempfzeichen,
-GS-5-6), Flageoletts in klingender Hoehe nach GS13 a. Tempo fest ♩ = 76 nach GS17 a (wie N4 a): die Tempoangaben stehen
-je Takt in den Daten (`tempo=`; Meno mosso Takt 38, Allegro con moto Takt 95, Molto slargando Takt 186, Fermaten …) und
-werden mit der Tempo-Spur (TP1 a) eingetragen. Dynamik mit der Tafel der Harfe nach GS18-1 a und GS18-2 a (DY2 a, zwischen mf und f
-nach der Lautheit berichtigt). 12 Schlaege je Loop-Takt (vier 3/4-Takte), weil ein Muster hoechstens 64
-Takte hat (`kTakteMax`); ab Takt 186 tragen die 4/4-Takte 16 Schritte (`takte` = 4/3 in den Daten).
+**`impromptu_op86_demo`** (GS-5-9, S259): Fauré, *Impromptu* op. 86, on `concert_harp` — data
+`faure_impromptu_op86.py` (Durand 1904). Pedal lane according to GS12 a / GS12-1 a (start in D flat major, the printed
+changes from `ped`, the added ones from `ADDED`), *Let ring* on every note according to GS14 a (the edition carries no
+damping mark, GS-5-6), flageolets at sounding pitch according to GS13 a. Tempo fixed at ♩ = 76 according to GS17 a (like
+N4 a): the tempo marks are in the data per bar (`tempo=`; Meno mosso bar 38, Allegro con moto bar 95, Molto slargando
+bar 186, fermatas …) and are entered with the tempo lane (TP1 a). Dynamics with the table of the harp according to
+GS18-1 a and GS18-2 a (DY2 a, corrected by loudness between mf and f). 12 beats per loop bar (four 3/4 bars), because a
+pattern has at most 64 bars (`kBarsMax`); from bar 186 on the 4/4 bars carry 16 steps (`bars` = 4/3 in the data).
 
-**`touchiat_remel_maia_demo`** (GS-6, S260): *Touchiat Remel Maïa*, Yafil / Rouanet Nr. 23 (gemeinfrei), auf `oud` —
-Daten `touchiat_remel_maia.py`. Die rechte Hand eine Oktave tiefer (GS7-2 a, GS7-3 a), Wiederholungen nach `FOLGE`
-(221 Takte), Tafel der Oud nach GS7-4 a / GS7-4-1 a, der Begleitrhythmus der Ausgabe auf Conga (Doum) und Bongo (Tek)
-nach GS5-1 a. Tempo fest ♪ = 160.
+**`touchiat_remel_maia_demo`** (GS-6, S260): *Touchiat Remel Maïa*, Yafil / Rouanet No. 23 (public domain), on `oud` —
+data `touchiat_remel_maia.py`. The right hand an octave lower (GS7-2 a, GS7-3 a), repeats according to `SEQUENCE`
+(221 bars), table of the oud according to GS7-4 a / GS7-4-1 a, the accompanying rhythm of the edition on conga (doum) and
+bongo (tek) according to GS5-1 a. Tempo fixed at ♪ = 160.
 
-**`prelude_op28_4_demo`, `prelude_op28_15_demo`** (CH5 a, CH6 a, S264): Chopin, Préludes Op. 28 Nr. 4 und Nr. 15,
-auf `grand_piano` — Daten `chopin_preludes.py` (B&H 1878–80, gegen die Erstausgabe 1839 geprueft).
+**`prelude_op28_4_demo`, `prelude_op28_15_demo`** (CH5 a, CH6 a, S264): Chopin, Préludes Op. 28 No. 4 and No. 15,
+on `grand_piano` — data `chopin_preludes.py` (B&H 1878–80, checked against the first edition of 1839).
 
-**`nihavend_pesrev_demo`** (GS-6, S264): Osmân Bey, *Nihâvend Peşrev*, auf `oud` mit Conga und Bongo — Daten
-`nihavend_pesrev.py` (CMO1-I/11.54, CC BY-SA 4.0; der Loop unter derselben Lizenz, GS8 a).
+**`nihavend_pesrev_demo`** (GS-6, S264): Osmân Bey, *Nihâvend Peşrev*, on `oud` with conga and bongo — data
+`nihavend_pesrev.py` (CMO1-I/11.54, CC BY-SA 4.0; the loop under the same licence, GS8 a).
 
-**`etude_op10_4_demo`** (CH3 a, ET1 a, S264): Chopin, Etude Op. 10 Nr. 4, auf `grand_piano` — Daten
-`etude_op10_4.py` (Breitkopf & Haertel 1880, gemeinfrei).
+**`etude_op10_4_demo`** (CH3 a, ET1 a, S264): Chopin, Etude Op. 10 No. 4, on `grand_piano` — data
+`etude_op10_4.py` (Breitkopf & Haertel 1880, public domain).
 
-**`maple_leaf_rag_demo`, `entertainer_demo`** (GS-3, S261): Joplin auf `honky_tonk_piano` — Daten `maple_leaf_rag.py`,
-`the_entertainer.py` (Mutopia, gegen die Erstausgaben Stark 1899 / 1902 geprueft). Dynamik nach der Tafel des
-Fluegels (DY2 a), Pedal nach GS10 a, Tempo fest nach GS9-2 a.
+**`maple_leaf_rag_demo`, `entertainer_demo`** (GS-3, S261): Joplin on `honky_tonk_piano` — data `maple_leaf_rag.py`,
+`the_entertainer.py` (Mutopia, checked against the first editions Stark 1899 / 1902). Dynamics from the table of the
+grand piano (DY2 a), pedal according to GS10 a, tempo fixed according to GS9-2 a.
 
-Aufruf: python make_whole_pieces.py (schreibt ins Repo).
+Usage: python make_whole_pieces.py (writes into the repo).
 
-**Danach fuer die Stuecke des Blechs** (Arban, Guilmant, Kuehreihen; 6E-1 a, S284): die Atemzeichen setzt der C++-Teil,
-der das Flussgesetz des Kerns kennt — aus dem Projekt-Root
-``LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1 LumiViz.IntegrationTests --test-case="*34m-10f-6e*"`` (*Breathe from notes* mit 4 l,
-*Lungs* an, *Spread* an). Ohne diesen Schritt wird der Fall rot.
+**Afterwards for the brass pieces** (Arban, Guilmant, Kuehreihen; 6E-1 a, S284): the breath marks are set by the C++ part,
+which knows the flow law of the core — from the project root
+``LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1 LumiViz.IntegrationTests --test-case="*34m-10f-6e*"`` (*Breathe from notes* with 4 l,
+*Lungs* on, *Spread* on). Without this step the case fails.
 """
 
 import math
@@ -58,23 +58,23 @@ from make_grand_piano_loops import NOCTURNE_ACCENT_DB, NOCTURNE_STEPS
 
 
 def lungs(scale_factor):
-    """34m-10f-3 (LV1 a, FS1-1 a): die Lunge eines Blech-Musters — aus (Vorgabe 4 l), der Massstab der Dynamik des Stuecks:
-    die Stufen sind die Tafel mal `massstab` (AR4 a, GL1 a, KH3 a), der Fluss liest den Pegel durch ihn geteilt."""
+    """34m-10f-3 (LV1 a, FS1-1 a): the lungs of a brass pattern — off (default 4 l), the scale of the dynamics of the piece:
+    the levels are the table times `scaleFactor` (AR4 a, GL1 a, KH3 a), the flow reads the level divided by it."""
     return {"on": False, "capacity": 4.0, "dynamicScale": scale_factor}
 
 HERE = Path(__file__).resolve().parent
 
-# GS18-1 a, GS18-2 a / GS18-2-1 a (S259): die Tafel des Fluegels (DY2 a), zwischen mf und f um die an der
-# VCSL-Konzertharfe gemessene Lautheit berichtigt — hoechste Momentan-Lautheit (400 ms, K-Bewertung) f gegen mf, Median
-# ueber 18 Paare 6,2 LU (der Teiltonfit aus ZD1 a gab 9,6 dB und spreizte den Faure beim Hoeren zu weit); pp -> ff
-# 21,2 dB bleibt unter der Obergrenze 34 dB (Spielgrenzen pp / ff, Weinzierl u. a. 2018, Tab. I und Bericht 47 der
-# Werkbank). Die Stufe wirkt an der Harfe linear (ZD1-1 a), ein dB der Tafel ist ein dB am Ausgang.
+# GS18-1 a, GS18-2 a / GS18-2-1 a (S259): the table of the grand piano (DY2 a), corrected between mf and f by the
+# loudness measured on the VCSL concert harp — maximum momentary loudness (400 ms, K-weighting) of f against mf, median
+# over 18 pairs 6.2 LU (the partial fit from ZD1 a gave 9.6 dB and spread the Fauré too far when listening); pp -> ff
+# 21.2 dB stays below the upper limit of 34 dB (playing limits pp / ff, Weinzierl et al. 2018, Tab. I and report 47 of
+# the Werkbank). The level acts linearly on the harp (ZD1-1 a), one dB of the table is one dB at the output.
 STEPS_HARP = {"ppp": -24.2, "pp": -21.2, "p": -17.2, "mp": -14.2, "mf": -10.2, "f": -4, "ff": 0}
 
-FAURE_BEATS = 12  # je Loop-Takt: vier 3/4-Takte
+FAURE_BEATS = 12  # per loop bar: four 3/4 bars
 FAURE_SET = PieceSet(bar=12, pickup_bar=0, levels=STEPS_HARP, default_value="ff", voices={"rh": 1, "lh": 2}, let_ring=True)
-# Pegel nach LV1 a (GS-7, S259): bei 0,35 lag die Spitze ueber zwei Durchlaeufe bei -3,153 dBFS, bei 0,44 also
-# -1,165 dBFS; der Begrenzer bleibt an wie bei jedem Loop, arbeitet aber nicht
+# Level according to LV1 a (GS-7, S259): at 0.35 the peak over two passes was -3.153 dBFS, so at 0.44
+# -1.165 dBFS; the limiter stays on as in every loop but does not act
 FAURE_VOLUME = 0.44
 FAURE_GAIN_DB = 0.0
 FAURE_LIMITER = True
@@ -102,24 +102,24 @@ def impromptu_op86_demo():
     }
 
 
-# GS7-4 a / GS7-4-1 a (S260): die Abstaende der Iowa-Gitarre (hoechste Momentan-Lautheit: ff-mf 5,2, mf-pp 9,1 LU),
-# geweitet um 1 / 0,736 — das Modell der Oud gibt je dB Stufe 0,74 LU (Neigung des Zupfs um 1 kHz, GZ6 a)
+# GS7-4 a / GS7-4-1 a (S260): the distances of the Iowa guitar (maximum momentary loudness: ff-mf 5.2, mf-pp 9.1 LU),
+# widened by 1 / 0.736 — the model of the oud gives 0.74 LU per dB of level (tilt of the pluck around 1 kHz, GZ6 a)
 STEPS_OUD = {"ppp": -22.8, "pp": -19.2, "p": -14.3, "mp": -10.6, "mf": -7.1, "f": -3.5, "ff": 0}
-TOUCHIA_BEATS = 8  # je Loop-Takt vier 4/8-Takte (je 2 Viertel), ein Muster hat hoechstens 64 Takte
+TOUCHIA_BEATS = 8  # four 4/8 bars per loop bar (2 quarters each), a pattern has at most 64 bars
 TOUCHIA_SET = PieceSet(bar=8, pickup_bar=0, levels=STEPS_OUD, default_value="f", voices={"rh": 1}, accent_db=5.4, gabel_db=5.4)
-# GS5-1 a (S260, nach Gehoer): Doum auf der Conga (Mitte), Tek auf dem Bongo (Rand), wie die Hoerprobe 4
+# GS5-1 a (S260, by ear): doum on the conga (center), tek on the bongo (rim), like audio probe 4
 TOUCHIA_DOUM, TOUCHIA_TEK = 0.8, 0.55
-# Pegel nach LV1 a (GS-7, S260): bei 0,5 lag die Spitze bei 1,064, bei 0,41 also bei 0,873 = -1,18 dBFS
+# Level according to LV1 a (GS-7, S260): at 0.5 the peak was 1.064, so at 0.41 it is 0.873 = -1.18 dBFS
 TOUCHIA_VOLUME = 0.41
 TOUCHIA_GAIN_DB = 0.0
 TOUCHIA_LIMITER = True
 
 
 def touchiat_remel_maia_demo():
-    """GS7-2 a: die rechte Hand eine Oktave tiefer (GS7-3 a, Oud bis E5), Wiederholungen nach `FOLGE` ausgeschrieben;
-    der Begleitrhythmus der Ausgabe auf Conga und Bongo in jedem Takt mit Mass (nicht im freien Schlusstakt).
-    Tempo fest ♪ = 160 (♩ = 80) nach der Ausgabe; *più vivo* (Takt 157) und das Schluss-*rall.* stehen in den Daten
-    (`tempo=`) fuer die Tempo-Spur (TP1 a)."""
+    """GS7-2 a: the right hand an octave lower (GS7-3 a, oud up to E5), repeats written out according to `SEQUENCE`;
+    the accompanying rhythm of the edition on conga and bongo in every measured bar (not in the free final bar).
+    Tempo fixed at ♪ = 160 (♩ = 80) according to the edition; *più vivo* (bar 157) and the final *rall.* are in the data
+    (`tempo=`) for the tempo lane (TP1 a)."""
     bars, free = {}, set()
     for i, k in enumerate(touchiat_remel_maia.SEQUENCE, start=1):
         bar = dict(touchiat_remel_maia.BARS[k])
@@ -129,7 +129,7 @@ def touchiat_remel_maia_demo():
             free.add(i)
     piece = Piece(bars, TOUCHIA_SET)
     notes = piece.notes()
-    steps = round(piece.end)  # der freie Schlusstakt traegt 25/4 Takte = 50 Schritte
+    steps = round(piece.end)  # the free final bar carries 25/4 bars = 50 steps
     low, high = [0.0] * steps, [0.0] * steps
     for i in bars:
         if i in free:
@@ -165,12 +165,12 @@ def touchiat_remel_maia_demo():
     }
 
 
-# GS-3 (S261): die Rags auf `honky_tonk_piano` (GS1 a / b). Dynamik nach der Tafel des Fluegels (DY2 a) aus den
-# Erstausgaben (Stark 1899 / 1902, Befund GS-3), Akzente der Ausgabe (^, v, fz) mit `akzent_db` wie die Nocturne.
-# Pedal nach GS10 a: nieder ein Zweiunddreissigstel nach jedem Bass des Grundschlags (Schritt 0 und 4), hoch ein
-# Viertelschritt vor dem naechsten (Bass und Nachschlag verbunden, Baesse getrennt); die Ausgaben tragen kein *Ped.*.
-# Im Schlusstakt bleibt das Pedal unten (Schlussakkord). 8 Schlaege je Loop-Takt (vier 2/4-Takte), weil ein Muster
-# hoechstens 64 Takte hat (`kTakteMax`).
+# GS-3 (S261): the rags on `honky_tonk_piano` (GS1 a / b). Dynamics from the table of the grand piano (DY2 a) based on the
+# first editions (Stark 1899 / 1902, finding GS-3), accents of the edition (^, v, fz) with `accent_db` like the nocturne.
+# Pedal according to GS10 a: down a thirty-second note after every bass of the basic beat (steps 0 and 4), up a
+# quarter step before the next one (bass and offbeat connected, basses separate); the editions carry no *Ped.*.
+# In the final bar the pedal stays down (final chord). 8 beats per loop bar (four 2/4 bars), because a pattern
+# has at most 64 bars (`kBarsMax`).
 RAG_BEATS = 8
 RAG_PEDAL = [(0.5, 1), (3.75, 0), (4.5, 1), (7.75, 0)]
 
@@ -180,8 +180,8 @@ def rag_set(pickup_bar):
                 accent_db=NOCTURNE_ACCENT_DB, gabel_db=4.0, pedal_rules={"rag": RAG_PEDAL, "schluss": [(0.5, 1)]})
 
 
-# Pegel nach LV1 a (GS-7, S261): bei 0,35 lag die Spitze ueber zwei Durchlaeufe bei -0,774 dBFS (Maple Leaf) und
-# +2,394 dBFS (Entertainer: Akzente und fz auf f), also 0,33 und 0,23
+# Level according to LV1 a (GS-7, S261): at 0.35 the peak over two passes was -0.774 dBFS (Maple Leaf) and
+# +2.394 dBFS (Entertainer: accents and fz on f), hence 0.33 and 0.23
 RAG_VOLUME = {"maple_leaf_rag": 0.33, "the_entertainer": 0.23}
 RAG_GAIN_DB = 0.0
 RAG_LIMITER = True
@@ -209,47 +209,48 @@ def rag_demo(data, pickup_bar, title, name):
 
 
 def maple_leaf_rag_demo():
-    """*Maple Leaf Rag* (Stark 1899), Achtel-Auftakt (Schritt 6 von Takt 0), ♩ = 122 nach GS9-2 a."""
+    """*Maple Leaf Rag* (Stark 1899), eighth-note pickup (step 6 of bar 0), ♩ = 122 according to GS9-2 a."""
     return rag_demo(maple_leaf_rag, 6, "Maple Leaf Rag", "maple_leaf_rag")
 
 
 def entertainer_demo():
-    """*The Entertainer* (Stark 1902), ohne Auftakt, ♩ = 106 nach GS9-2 a; *Repeat 8va* in den Daten."""
+    """*The Entertainer* (Stark 1902), without pickup, ♩ = 106 according to GS9-2 a; *Repeat 8va* in the data."""
     return rag_demo(the_entertainer, 0, "The Entertainer", "the_entertainer")
 
 
-# GS-4 (S262): Tárrega, *Capricho árabe*, auf `classical_guitar_6d` (GS-4-1 a). Die Daten in Sechzehnteln, der Loop
-# mit 16 Schritten je Schlag (Vorschlaege und Doppelvorschlaege auf eigenen Schritten, sonst fasst die Planung sie mit
-# der Hauptnote zu einem Anschlag zusammen und die Bindung faellt weg); 8 Schlaege je Loop-Takt (zwei 4/4-Takte), ein
-# Muster hat hoechstens 64 Takte. Die Einleitung (Takte 1–12) im 3/4: `takte` 3/4 eines 4/4-Takts, der freie Lauf in
-# Takt 11 einen ganzen. Saiten ohne Kreis im Barré aus der Lage (CA1 a: die Planung legte 236 von 334 anders).
-# Tempo nach CA2-1 a (S263): keine gedruckte Zahl (Orfeo Tracio 2087 nur „Andantino.“), die Mitte der Aufnahmen der
-# Schueler Fortea (≈ 87, eine 78er-Seite) und Robledo (≈ 56, mit Fermaten und Stille) als Mittel ueber 281 Viertel
-# (Bericht 50, `docs/modellierung/gezupfte-saite/recherche/2026-12-11_S263_tarrega_tempo_werkbank.md`); neu vorlegen,
-# wenn IMSLP #24145 oder #266946 eine Metronomzahl tragen (CA2-2 a).
+# GS-4 (S262): Tárrega, *Capricho árabe*, on `classical_guitar_6d` (GS-4-1 a). The data in sixteenths, the loop
+# with 16 steps per beat (single and double grace notes on steps of their own, otherwise the planning merges them with
+# the main note into one stroke and the slur is lost); 8 beats per loop bar (two 4/4 bars), a
+# pattern has at most 64 bars. The introduction (bars 1–12) in 3/4: `bars` 3/4 of a 4/4 bar, the free run in
+# bar 11 a whole one. Strings without a circled number in the barré taken from the hand position (CA1 a: the planning
+# placed 236 of 334 differently). Tempo according to CA2-1 a (S263): no printed number (Orfeo Tracio 2087 only
+# "Andantino."), the middle of the recordings by the pupils Fortea (≈ 87, one 78 rpm side) and Robledo (≈ 56, with fermatas
+# and silence) as the mean over 281 quarters
+# (report 50, `docs/modellierung/gezupfte-saite/recherche/2026-12-11_S263_tarrega_tempo_werkbank.md`); to be submitted again
+# if IMSLP #24145 or #266946 carry a metronome number (CA2-2 a).
 CAPRICHO_BEATS = 8
 CAPRICHO_FINE = 4
 CAPRICHO_TEMPO = 72  # CA2-1 a
-# CA3 a (S262): die Abstaende der Iowa-Gitarre (GS7-4 a) geteilt durch den Faktor des Modells der Gitarre in D, 0,705 LU
-# je dB (Median ueber acht Lagen, Messfall `LUMIVIZ_CA3_MESSUNG`); Akzent und Gabel 4 dB / 0,705
+# CA3 a (S262): the distances of the Iowa guitar (GS7-4 a) divided by the factor of the guitar model in D, 0.705 LU
+# per dB (median over eight placements, measurement case `LUMIVIZ_CA3_MESSUNG`); accent and hairpin 4 dB / 0.705
 STEPS_GUITAR = {"ppp": -23.8, "pp": -20.0, "p": -14.9, "mp": -11.1, "mf": -7.4, "f": -3.7, "ff": 0}
 CAPRICHO_SET = PieceSet(bar=16, pickup_bar=0, levels=STEPS_GUITAR, default_value="mf", voices={"o": 1, "m": 2, "u": 3},
                      accent_db=5.7, gabel_db=5.7, strings_written=("E5", "B4", "G4", "D4", "A3", "D3"),
                      octaves_lower=1, fineness=CAPRICHO_FINE, string_from_barre=True)
-# Pegel nach LV1 a (S262): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei -11,225 dBFS; die Lautstaerke geht nur
-# bis 1 (-5,2 dBFS), den Rest traegt der Fader; S263 bei ♩ = 72 mit 3,9 dB -2,032 dBFS, also 4,8 dB
+# Level according to LV1 a (S262): at 0.5 the peak over two passes was -11.225 dBFS; the volume only goes
+# up to 1 (-5.2 dBFS), the fader carries the rest; S263 at ♩ = 72 with 3.9 dB -2.032 dBFS, hence 4.8 dB
 CAPRICHO_VOLUME = 1.0
 CAPRICHO_GAIN_DB = 4.8
 CAPRICHO_LIMITER = True
 
 
 def capricho_arabe_demo():
-    """*Capricho árabe* (Antich y Tena, A. y T. 357), 73 Takte ohne Wiederholung; Tempo fest (CA2-1 a), die
-    Tempoangaben (acel., rit., a tempo, Fermaten) stehen in `anm` fuer die Tempo-Spur (TP1 a)."""
+    """*Capricho árabe* (Antich y Tena, A. y T. 357), 73 bars without repeats; tempo fixed (CA2-1 a), the
+    tempo marks (acel., rit., a tempo, fermatas) are in `anm` for the tempo lane (TP1 a)."""
     bars = {}
     for t, v in capricho_arabe.BARS.items():
         bar = dict(v)
-        if t <= 12:  # Einleitung im 3/4
+        if t <= 12:  # introduction in 3/4
             bar["takte"] = bar.get("takte", 1) * 3 / 4
         bars[t] = bar
     piece = Piece(bars, CAPRICHO_SET)
@@ -270,23 +271,23 @@ def capricho_arabe_demo():
     }
 
 
-# CH3 a / ET1 a (S263–S264): Chopin, Etude Op. 10 Nr. 4, auf `grand_piano` — Daten `etude_op10_4.py` (B&H 1880, je Seite
-# ein Agent, zusammengefuehrt in S264). Presto 𝅗𝅥 = 88, also ♩ = 176 (CH2 a: kein Tempowechsel); 8 Schlaege je Loop-Takt
-# (zwei 4/4-Takte), ein Muster hat hoechstens 64 Takte. Auftakt ein Viertel (Schritt 12 von Takt 0). Dynamik nach der
-# Tafel des Fluegels (DY2 a), fff wie ff (0 dB ist die Obergrenze); sf als Akzent. Pedal nur, wo die Ausgabe es setzt
-# (Ped. in Takt 79 bis zum Stern nach dem Schluss, N3 a).
+# CH3 a / ET1 a (S263–S264): Chopin, Etude Op. 10 No. 4, on `grand_piano` — data `etude_op10_4.py` (B&H 1880, one agent
+# per page, merged in S264). Presto 𝅗𝅥 = 88, that is ♩ = 176 (CH2 a: no tempo change); 8 beats per loop bar
+# (two 4/4 bars), a pattern has at most 64 bars. Pickup of a quarter (step 12 of bar 0). Dynamics from the
+# table of the grand piano (DY2 a), fff like ff (0 dB is the upper limit); sf as an accent. Pedal only where the edition
+# sets it (Ped. in bar 79 up to the star after the end, N3 a).
 ETUDE_BEATS = 8
 ETUDE_TEMPO = 176
 ETUDE_SET = PieceSet(bar=16, pickup_bar=12, levels={**NOCTURNE_STEPS, "fff": 0}, default_value="f", voices={"rh": 1, "lh": 2},
                   accent_db=NOCTURNE_ACCENT_DB, gabel_db=4.0)
-# Pegel nach LV1 a (S264): bei 0,35 lag die Spitze ueber zwei Durchlaeufe bei +3,248 dBFS, bei 0,2133 also -1,05 dBFS
+# Level according to LV1 a (S264): at 0.35 the peak over two passes was +3.248 dBFS, so at 0.2133 -1.05 dBFS
 ETUDE_VOLUME = 0.2133
 ETUDE_GAIN_DB = 0.0
 ETUDE_LIMITER = True
 
 
 def etude_op10_4_demo():
-    """Etude Op. 10 Nr. 4 (B&H 1880), 82 Takte und Auftakt ohne Wiederholung; Tempo fest."""
+    """Etude Op. 10 No. 4 (B&H 1880), 82 bars and a pickup without repeats; tempo fixed."""
     piece = Piece(etude_op10_4.BARS, ETUDE_SET)
     notes = piece.notes()
     loop_bars = math.ceil(max(n[0] + n[1] for n in notes) / (4 * ETUDE_BEATS))
@@ -306,28 +307,28 @@ def etude_op10_4_demo():
     }
 
 
-# GS-6 (S263–S264): Tanburi Büyük Osmân Bey, Nihâvend Peşrev (Devr-i kebîr), auf `oud` — Daten `nihavend_pesrev.py`
-# (CMO1-I/11.54, CC BY-SA 4.0; der Loop steht unter derselben Lizenz, GS8 a). Wie die Touchia: die Melodie eine Oktave
-# tiefer (geschrieben eine Oktave hoeher als gespielt), Tafel der Oud (GS7-4-1 a), Vorgabe f (die Ausgabe hat keine
-# Dynamik); die Folge der Hâne mit Wiederholungen ausgeschrieben (`FOLGE`, 128 Partiturtakte = 32 Umlaeufe). Ein
-# Loop-Takt = ein Umlauf des Usûl: 14 Halbe, 8 Sechzehntel je Halbe (die Ausgabe zaehlt „14, 1 = 𝅗𝅥“). Usûl nach der
-# Zeile der Ausgabe (`USUL`) in jedem Umlauf: Düm auf der Conga (Mitte), Tek auf dem Bongo (Rand) — PS2-1 a (S264, nach
-# Gehoer: Probe 4 wie die Touchia, GS5-1 a).
+# GS-6 (S263–S264): Tanburi Büyük Osmân Bey, Nihâvend Peşrev (Devr-i kebîr), on `oud` — data `nihavend_pesrev.py`
+# (CMO1-I/11.54, CC BY-SA 4.0; the loop is under the same licence, GS8 a). Like the Touchia: the melody an octave
+# lower (written an octave higher than played), table of the oud (GS7-4-1 a), default f (the edition has no
+# dynamics); the sequence of the hânes with repeats written out (`SEQUENCE`, 128 score bars = 32 cycles). One
+# loop bar = one cycle of the usûl: 14 half notes, 8 sixteenths per half note (the edition counts "14, 1 = 𝅗𝅥"). Usûl after
+# the line of the edition (`USUL`) in every cycle: düm on the conga (center), tek on the bongo (rim) — PS2-1 a (S264, by
+# ear: probe 4 like the Touchia, GS5-1 a).
 PESREV_BEATS = 14
-# PS1-1 a (S264): ♩ = 80 nach Rauf Yekta 1922 (Lavignac, Encyclopédie I/5, S. 3049: Péchrev im Devr-i kebîr, 2e forme,
-# 14/2, „(𝅗𝅥 = 40)“), uebertragen — fuer dieses Stueck selbst keine Zahl; Usûl-Zeile Yektas deckt sich in den
-# Grundschlaegen mit `USUL` (Bericht 51 der Werkbank)
-PESREV_TEMPO = 40  # Halbe je Minute
+# PS1-1 a (S264): ♩ = 80 after Rauf Yekta 1922 (Lavignac, Encyclopédie I/5, p. 3049: Péchrev in Devr-i kebîr, 2e forme,
+# 14/2, "(𝅗𝅥 = 40)"), transferred — no number for this piece itself; Yekta's usûl line agrees in the
+# main beats with `USUL` (report 51 of the Werkbank)
+PESREV_TEMPO = 40  # half notes per minute
 PESREV_SET = PieceSet(bar=32, pickup_bar=0, levels=STEPS_OUD, default_value="f", voices={"rh": 1}, accent_db=5.4, gabel_db=5.4)
 PESREV_DUEM, PESREV_TEK = 0.8, 0.55
-# Pegel nach LV1 a (S264): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei -1,170 dBFS, bei 0,5069 also -1,05 dBFS
+# Level according to LV1 a (S264): at 0.5 the peak over two passes was -1.170 dBFS, so at 0.5069 -1.05 dBFS
 PESREV_VOLUME = 0.5069
 PESREV_GAIN_DB = 0.0
 PESREV_LIMITER = True
 
 
 def nihavend_pesrev_demo():
-    """*Nihâvend Peşrev* (CMO1-I/11.54), vier Hâne mit Teslîm, je wiederholt mit erstem und zweitem Schluss."""
+    """*Nihâvend Peşrev* (CMO1-I/11.54), four hânes with teslîm, each repeated with first and second ending."""
     bars = {}
     for i, k in enumerate(nihavend_pesrev.SEQUENCE, start=1):
         bar = dict(nihavend_pesrev.BARS[k])
@@ -366,20 +367,20 @@ def nihavend_pesrev_demo():
     }
 
 
-# CH5 a / CH6 a (S264): Chopin, Préludes Op. 28 Nr. 4 und Nr. 15, auf `grand_piano` — Daten `chopin_preludes.py`
-# (Gesamtausgabe B&H Band VI, gegen die Erstausgabe 1839 geprueft). Beide im Tempo durchgehend: *stretto*, *smorz.*,
-# *slentando*, *ritenuto* und Fermaten stehen unter `anm` fuer die Tempo-Spur (TP1 a). Tempo vorlaeufig ♩ = 50 (Nr. 4,
-# Viertel im Alla breve) und ♩ = 60 (Nr. 15), belegt nach Auftrag 52 der Werkbank (CH6 a). Tafel des Fluegels (DY2 a),
-# Vorgabe p, sf als Akzent; Pedal nach der Ausgabe (N3 a). 8 Schlaege je Loop-Takt (zwei Takte).
+# CH5 a / CH6 a (S264): Chopin, Préludes Op. 28 No. 4 and No. 15, on `grand_piano` — data `chopin_preludes.py`
+# (complete edition B&H volume VI, checked against the first edition of 1839). Both in a steady tempo: *stretto*, *smorz.*,
+# *slentando*, *ritenuto* and fermatas are under `anm` for the tempo lane (TP1 a). Tempo provisionally ♩ = 50 (No. 4,
+# quarter in alla breve) and ♩ = 60 (No. 15), sourced by job 52 of the Werkbank (CH6 a). Table of the grand piano (DY2 a),
+# default p, sf as an accent; pedal according to the edition (N3 a). 8 beats per loop bar (two bars).
 PRELUDE_BEATS = 8
-PRELUDE_TEMPO = {4: 59, 15: 75}  # CH6-1 a, CH6-2 a (S265): nach Cortot, Bericht 52
+PRELUDE_TEMPO = {4: 59, 15: 75}  # CH6-1 a, CH6-2 a (S265): after Cortot, report 52
 PRELUDE_PICKUP_BAR = {4: 12, 15: 0}
-# Pegel nach LV1 a (S264): bei 0,35 lag die Spitze ueber zwei Durchlaeufe bei -9,151 (Nr. 4) und -6,514 dBFS (Nr. 15),
-# also 0,8894 und 0,6565 fuer -1,05 dBFS (bei ♩ = 50 / 60). Neu gemessen S265 bei ♩ = 59 / 75 mit 0,8894 / 0,6565:
-# +0,416 und -0,635 dBFS, also 0,7513 und 0,6259 fuer -1,05 dBFS. SPT-6a (S267): Nr. 15 mit der Tempo-Spur (Mittelteil
-# ♩ = 87) bei 0,6259 -1,496 dBFS, also 0,6588; Maple Leaf mit der Spur bei 0,33 -1,249 dBFS (bleibt, zwei Stellen).
-# SPT-6b (S267): Nr. 4 mit der Agogik bei 0,7513 -0,247 dBFS, also 0,6849; Nr. 15 bleibt (-1,051).
-# MS1-3 a (S302, 31e-2 Mitschwingen): Nr. 15 bei 0,6588 -0,43 dBFS, also 0,6131.
+# Level according to LV1 a (S264): at 0.35 the peak over two passes was -9.151 (No. 4) and -6.514 dBFS (No. 15),
+# hence 0.8894 and 0.6565 for -1.05 dBFS (at ♩ = 50 / 60). Measured again in S265 at ♩ = 59 / 75 with 0.8894 / 0.6565:
+# +0.416 and -0.635 dBFS, hence 0.7513 and 0.6259 for -1.05 dBFS. SPT-6a (S267): No. 15 with the tempo lane (middle part
+# ♩ = 87) at 0.6259 -1.496 dBFS, hence 0.6588; Maple Leaf with the lane at 0.33 -1.249 dBFS (stays, two digits).
+# SPT-6b (S267): No. 4 with the agogics at 0.7513 -0.247 dBFS, hence 0.6849; No. 15 stays (-1.051).
+# MS1-3 a (S302, 31e-2 sympathetic resonance): No. 15 at 0.6588 -0.43 dBFS, hence 0.6131.
 PRELUDE_VOLUME = {4: 0.6849, 15: 0.6131}
 PRELUDE_GAIN_DB = 0.0
 PRELUDE_LIMITER = True
@@ -408,29 +409,30 @@ def prelude_demo(nr, bars, title):
 
 
 def prelude_op28_4_demo():
-    """Prélude e-Moll Op. 28 Nr. 4 (Largo), 25 Takte und Auftakt."""
+    """Prélude in E minor Op. 28 No. 4 (Largo), 25 bars and a pickup."""
     return prelude_demo(4, chopin_preludes.BARS_4, "Prélude Op. 28 No. 4")
 
 
 def prelude_op28_15_demo():
-    """Prélude Des-Dur Op. 28 Nr. 15 (Sostenuto)."""
+    """Prélude in D flat major Op. 28 No. 15 (Sostenuto)."""
     return prelude_demo(15, chopin_preludes.BARS_15, "Prélude Op. 28 No. 15")
 
 
-# BA1 a / BA2 a (S268): Chopin, Nocturne cis-Moll (Lento con gran espressione, op. posth.), auf `grand_piano` — Daten
-# `nocturne_cis_moll.py` (Benicke 1875). Tempo ♩ = 61 (S302, BA4 a): Median von drei Aufnahmen ueber Takt 5–20 (56,5 /
-# 61,0 / 68,7; Bericht 54 mit Gegenprobe), keine gedruckte Zahl gefunden; die Ausgabe traegt nur „Lento con gran espressione“, die Tempoworte (poco piu mosso,
-# rallent., Adagio, a tempo, rall.) und Fermaten stehen unter `tempo` fuer die Tempo-Spur. Tafel des Fluegels (DY2 a),
-# Vorgabe p, Akzent wie Nocturne; Pedal nach der Ausgabe (N3 a, gedruckt nur in den Takten 5, 6, 21). Die Takte 33–43
-# im 3/4 belegen je 0,75 Partiturtakte (`takte`). 8 Schlaege je Loop-Takt wie die Préludes.
-NOCTURNE_CIS_TEMPO = 61  # gemessen (S302)
-NOCTURNE_C_SHARP_VOLUME = 0.6105  # LV1 a (S302, mit der Tempo-Spur): bei 0,7984 lag die Spitze bei +1,280 dBFS
+# BA1 a / BA2 a (S268): Chopin, Nocturne in C sharp minor (Lento con gran espressione, op. posth.), on `grand_piano` — data
+# `nocturne_cis_moll.py` (Benicke 1875). Tempo ♩ = 61 (S302, BA4 a): median of three recordings over bars 5–20 (56.5 /
+# 61.0 / 68.7; report 54 with a cross-check), no printed number found; the edition carries only "Lento con gran
+# espressione", the tempo words (poco piu mosso, rallent., Adagio, a tempo, rall.) and fermatas are under `tempo` for the
+# tempo lane. Table of the grand piano (DY2 a), default p, accent like the nocturne; pedal according to the edition (N3 a,
+# printed only in bars 5, 6, 21). Bars 33–43 in 3/4 take 0.75 score bars each (`bars`). 8 beats per loop bar like the
+# préludes.
+NOCTURNE_CIS_TEMPO = 61  # measured (S302)
+NOCTURNE_C_SHARP_VOLUME = 0.6105  # LV1 a (S302, with the tempo lane): at 0.7984 the peak was +1.280 dBFS
 NOCTURNE_CIS_GAIN_DB = 0.0
 NOCTURNE_CIS_LIMITER = True
 
 
 def nocturne_cis_moll_demo():
-    """Nocturne cis-Moll op. posth. (Lento con gran espressione), 64 Takte."""
+    """Nocturne in C sharp minor op. posth. (Lento con gran espressione), 64 bars."""
     set_ = PieceSet(bar=16, pickup_bar=0, levels={**NOCTURNE_STEPS, "fff": 0}, default_value="p",
                 voices={"rh": 1, "lh": 2}, accent_db=NOCTURNE_ACCENT_DB, gabel_db=4.0)
     piece = Piece(nocturne_cis_moll.BARS, set_)
@@ -452,20 +454,21 @@ def nocturne_cis_moll_demo():
     }
 
 
-# BA1 a / BA2 a / BA3 a (S268): Chopin, Ballade Nr. 1 g-Moll Op. 23, auf `grand_piano` — Daten `ballade_op23.py`
-# (Gesamtausgabe B&H 1878, wo der Scan grob ist nach der Erstausgabe 1836). Tempo je Abschnitt an drei Aufnahmen gemessen
-# (S302, BA4 a: Bericht 54 mit Gegenprobe), als Tempo-Spur aus `bpm` in den Daten, das Feld BPM ist das Largo; Largo, Moderato, meno mosso, animato,
-# Presto con fuoco und die uebrigen Worte stehen unter `tempo` fuer die Tempo-Spur. Tafel des Fluegels (DY2 a), Vorgabe p,
-# fff wie ff; Pedal nach der Ausgabe (N3 a). 6/4-Takte belegen 1,5 Partiturtakte (`takte`); 12 Schlaege je Loop-Takt.
-BALLADE_TEMPO = 57  # Largo, gemessen (S302)
+# BA1 a / BA2 a / BA3 a (S268): Chopin, Ballade No. 1 in G minor Op. 23, on `grand_piano` — data `ballade_op23.py`
+# (complete edition B&H 1878, after the first edition of 1836 where the scan is coarse). Tempo per section measured on three
+# recordings (S302, BA4 a: report 54 with a cross-check), as a tempo lane from `bpm` in the data, the field BPM is the
+# Largo; Largo, Moderato, meno mosso, animato, Presto con fuoco and the other words are under `tempo` for the tempo
+# lane. Table of the grand piano (DY2 a), default p, fff like ff; pedal according to the edition (N3 a). 6/4 bars take
+# 1.5 score bars (`bars`); 12 beats per loop bar.
+BALLADE_TEMPO = 57  # Largo, measured (S302)
 BALLADE_BEATS = 12
-BALLADE_VOLUME = 0.2091  # LV1 a (S302, mit der Tempo-Spur): bei 0,1924 lag die Spitze bei -1,776 dBFS
+BALLADE_VOLUME = 0.2091  # LV1 a (S302, with the tempo lane): at 0.1924 the peak was -1.776 dBFS
 BALLADE_GAIN_DB = 0.0
 BALLADE_LIMITER = True
 
 
 def ballade_op23_demo():
-    """Ballade Nr. 1 g-Moll Op. 23, 264 Takte."""
+    """Ballade No. 1 in G minor Op. 23, 264 bars."""
     set_ = PieceSet(bar=16, pickup_bar=0, levels={**NOCTURNE_STEPS, "fff": 0}, default_value="p",
                 voices={"rh": 1, "lh": 2}, accent_db=NOCTURNE_ACCENT_DB, gabel_db=4.0)
     piece = Piece(ballade_op23.BARS, set_)
@@ -487,14 +490,14 @@ def ballade_op23_demo():
     }
 
 
-# 34m-10b (S276, GSB3 a, G1 a, G2 a): Guilmant, *Morceau symphonique* op. 88, Posaune und Klavier — Daten
-# `guilmant_morceau_op88.py` (Durand 1902). Die Posaune auf `trombone` mit der Dynamiktafel je Taste nach DT2 a: pp und
-# mf aus der Iowa-Aufnahme 1997 relativ zu ff an derselben Taste, ueber fuenf Nachbartasten gemittelt, p und f in der
-# Mitte (Schreiber und Messung `docs/modellierung/lippe-rohr/proben/2026-12-15_S276_dynamiktafel_posaune.py`,
-# `…_iowa_posaune_pp_mf_ff.md`); am Blech ist die Stufe der Pegel am Dauerton (BD1 a–BD3 a). Das Klavier auf
-# `grand_piano` mit der Tafel des Fluegels (DY2 a), Pedal wie gedruckt (N3 a). Tempo nach `TEMPO` der Daten als
-# Tempo-Spur (♩ = 63 / 104); Fermaten und Kadenz stehen in `anm`. 16 Schlaege je Loop-Takt (vier 4/4-Takte), die
-# 3/4-Takte belegen 0,75 Partiturtakte.
+# 34m-10b (S276, GSB3 a, G1 a, G2 a): Guilmant, *Morceau symphonique* op. 88, trombone and piano — data
+# `guilmant_morceau_op88.py` (Durand 1902). The trombone on `trombone` with the dynamics table per key according to DT2 a:
+# pp and mf from the Iowa recording of 1997 relative to ff at the same key, averaged over five neighboring keys, p and f in
+# the middle (writer and measurement `docs/modellierung/lippe-rohr/proben/2026-12-15_S276_dynamiktafel_posaune.py`,
+# `…_iowa_posaune_pp_mf_ff.md`); in brass the velocity level is the level of the sustained tone (BD1 a–BD3 a). The piano on
+# `grand_piano` with the table of the grand piano (DY2 a), pedal as printed (N3 a). Tempo from `TEMPO` of the data as a
+# tempo lane (♩ = 63 / 104); fermatas and cadenza are in `anm`. 16 beats per loop bar (four 4/4 bars), the
+# 3/4 bars take 0.75 score bars.
 STEPS_TROMBONE = {
     34: {"pp": -20.2, "p": -14.8, "mf": -9.4, "f": -4.7, "ff": 0.0},
     41: {"pp": -20.6, "p": -14.8, "mf": -9.1, "f": -4.5, "ff": 0.0},
@@ -532,12 +535,12 @@ STEPS_TROMBONE = {
     73: {"pp": -17.1, "p": -12.1, "mf": -7.2, "f": -3.6, "ff": 0.0},
     74: {"pp": -17.1, "p": -12.1, "mf": -7.2, "f": -3.6, "ff": 0.0},
 }
-# Agogik nach AG4 a / AG6 a (Tafel fuer Stuecke ohne Messung), als ♩-Werte, weil der Guilmant zwischen 63 und 104
-# wechselt (`agogik` bezieht sich auf das Feld BPM des Loops): Fermate ueber einer Note Dauer × 1,28, ueber einer Pause
-# keine Dehnung; *Rall.* Rampe auf 0,60 (q = 3). Takt 36 *Rall.* ueber die letzten vier Viertel der Kadenz (Lage im Druck
-# am Ende der Kadenz), danach a tempo; Takt 107–108 *Rall.* (Klavier „Rall.“, Posaune Takt 107) bis zum Ende von 108,
-# Takt 109 im erreichten Tempo. *Con calma* (81/83), *Calmato* (97/104) und *Più mosso* (130) ohne Zahl bleiben im
-# Grundtempo (AG5 a). Eintraege wie `bpm` in `whole_piece.py`: (Schritt, ♩) Sprung, (Schritt, ♩, q) Rampe bis hier.
+# Agogics according to AG4 a / AG6 a (table for pieces without a measurement), as ♩ values because the Guilmant changes
+# between 63 and 104 (`agogik` refers to the field BPM of the loop): fermata over a note duration × 1.28, over a rest
+# no stretch; *Rall.* ramp to 0.60 (q = 3). Bar 36 *Rall.* over the last four quarters of the cadenza (placed in the print
+# at the end of the cadenza), then a tempo; bars 107–108 *Rall.* (piano "Rall.", trombone bar 107) up to the end of 108,
+# bar 109 in the tempo reached. *Con calma* (81/83), *Calmato* (97/104) and *Più mosso* (130) without a number stay in the
+# basic tempo (AG5 a). Entries like `bpm` in `whole_piece.py`: (step, ♩) jump, (step, ♩, q) ramp up to here.
 GUILMANT_AGOGICS = {
     36: [(0, 63 / 1.28), (8, 63), (63, 63)],
     37: [(0, 63 * 0.6, 3), (0, 63)],
@@ -548,25 +551,27 @@ GUILMANT_AGOGICS = {
     159: [(0, 104 / 1.28)],
 }
 GUILMANT_BEATS = 16
-# GL1 a (S276): im Stueck beide Tafeln (Posaune DT2 a, Klavier DY2 a) und der Akzent des Klaviers mal 0,5, die Posaune
-# +14 dB im Kanal. Gerechnet (`docs/modellierung/lippe-rohr/proben/2026-12-15_S276_guilmant_lautheit.md`): mit den vollen
-# Tafeln LRA 21,8 LU und die Posaune im Median 10,9 dB unter dem Klavier; so LRA 14,9 LU, die Posaune 3,8 dB darueber.
+# GL1 a (S276): in the piece both tables (trombone DT2 a, piano DY2 a) and the accent of the piano times 0.5, the trombone
+# +14 dB in the channel. Computed (`docs/modellierung/lippe-rohr/proben/2026-12-15_S276_guilmant_lautheit.md`): with the
+# full tables LRA 21.8 LU and the trombone in the median 10.9 dB below the piano; this way LRA 14.9 LU, the trombone 3.8
+# dB above.
 GUILMANT_DYNAMICS = 0.5
-# S293 (34m-10g-3): mit Rechenfassung 4 und +14 dB lag die Posaune im Median nur +1,7 dB ueber dem Klavier; +16 dB haelt GL1 a (+3,7)
+# S293 (34m-10g-3): with algorithm version 4 and +14 dB the trombone was only +1.7 dB above the piano in the median; +16
+# dB holds GL1 a (+3.7)
 GUILMANT_TROMBONE_DB = 16.0
-# LV1 a (S276): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei +4,109 dBFS, bei 0,2714 also bei -1,2 dBFS; S277
-# (34m-10c, Rechenfassung 3: die Posaune im ff an den hohen Tasten lauter) bei 0,2714 −0,161 dBFS, bei 0,2408 −1,2 dBFS; S293
-# (34m-10g-3, Rechenfassung 4, Posaune +16 dB) bei 0,2408 +0,592 dBFS, bei 0,1959 −1,2 dBFS; S302 (MS1-3 a, 31e-2
-# Mitschwingen) bei 0,1959 −0,23 dBFS, bei 0,1782 −1,05 dBFS
+# LV1 a (S276): at 0.5 the peak over two passes was +4.109 dBFS, so at 0.2714 it is -1.2 dBFS; S277
+# (34m-10c, algorithm version 3: the trombone in ff louder at the high keys) at 0.2714 −0.161 dBFS, at 0.2408 −1.2 dBFS;
+# S293 (34m-10g-3, algorithm version 4, trombone +16 dB) at 0.2408 +0.592 dBFS, at 0.1959 −1.2 dBFS; S302 (MS1-3 a, 31e-2
+# sympathetic resonance) at 0.1959 −0.23 dBFS, at 0.1782 −1.05 dBFS
 GUILMANT_VOLUME = 0.1782
 GUILMANT_GAIN_DB = 0.0
 GUILMANT_LIMITER = True
 
 
 def piano_pedal(ped, bottom):
-    """„Ped.“ / „*“ eines Takts als Pedal-Punkte (Anfang, 1|0); `unten`: das Pedal ist vom Takt davor getreten. Ein
-    „Ped.“ bei getretenem Pedal ist ein Wechsel: auf am Zeichen, wieder nieder einen Viertel-Schritt spaeter.
-    Zurueck die Punkte und ob das Pedal am Ende unten ist."""
+    """"Ped." / "*" of a bar as pedal points (start, 1|0); `bottom`: the pedal is down from the bar before. A
+    "Ped." with the pedal down is a change: up at the mark, down again a quarter step later.
+    Returns the points and whether the pedal is down at the end."""
     points = []
     for step, character in sorted(ped, key=lambda p: p[0]):
         if character == "Ped.":
@@ -579,11 +584,11 @@ def piano_pedal(ped, bottom):
 
 
 def guilmant_demo():
-    """Morceau symphonique op. 88, 159 Takte, Posaune und Klavier."""
+    """Morceau symphonique op. 88, 159 bars, trombone and piano."""
     tempo = guilmant_morceau_op88.TEMPO
     trombone_bars = {t: {**v, "bpm": ([(0, tempo[t])] if t in tempo else []) + GUILMANT_AGOGICS.get(t, [])}
                      for t, v in guilmant_morceau_op88.BARS.items()}
-    # das Pedal eines Takts haengt am Pedal davor (ein „Ped.“ bei getretenem Pedal ist ein Wechsel)
+    # the pedal of a bar depends on the pedal before it (a "Ped." with the pedal down is a change)
     piano_bars, bottom = {}, False
     for t, v in sorted(guilmant_morceau_op88.PIANO.items()):
         points, bottom = piano_pedal(v.get("ped", []), bottom)
@@ -614,11 +619,11 @@ def guilmant_demo():
     }
 
 
-# 34m-10b (S276, GSB2 a, AR1 a–AR3-1 a): Arban, *Fantaisie brillante*, Cornet und Klavier — Daten
-# `arban_fantaisie_brillante.py` (Richault 1861; die Stimme klingend, `FORM` mit allen Fin / D.C. / al Coda). Das Cornet
-# auf `trumpet` mit der Dynamiktafel je Taste nach AR3-1 a: der Abstand pp–ff je Taste aus der TU-Trompete (Weinzierl
-# u. a.; die Iowa-Trompete taugt nicht, mf = ff), ueber fuenf Nachbartasten gemittelt, mf bei 0,61 des Wegs pp -> ff
-# wie an der Iowa-Posaune, p und f in der Mitte (Schreiber und Messung
+# 34m-10b (S276, GSB2 a, AR1 a–AR3-1 a): Arban, *Fantaisie brillante*, cornet and piano — data
+# `arban_fantaisie_brillante.py` (Richault 1861; the part at sounding pitch, `FORM` with all Fin / D.C. / al Coda). The
+# cornet on `trumpet` with the dynamics table per key according to AR3-1 a: the distance pp–ff per key from the TU
+# trumpet (Weinzierl et al.; the Iowa trumpet is no use, mf = ff), averaged over five neighboring keys, mf at 0.61 of
+# the way pp -> ff as on the Iowa trombone, p and f in the middle (writer and measurement
 # `docs/modellierung/lippe-rohr/proben/2026-12-15_S276_dynamiktafel_trompete.py`, `…_trompete_dynamik.md`).
 STEPS_TRUMPET = {
     54: {"pp": -25.6, "p": -17.8, "mf": -10.0, "f": -5.0, "ff": 0.0},
@@ -651,20 +656,21 @@ STEPS_TRUMPET = {
     81: {"pp": -15.8, "p": -11.0, "mf": -6.2, "f": -3.1, "ff": 0.0},
     82: {"pp": -15.3, "p": -10.6, "mf": -6.0, "f": -3.0, "ff": 0.0},
 }
-# Tempo je Teil nach AR2 a (`docs/modellierung/lippe-rohr/recherche/2026-12-15_S276_arban_tempo.md`: die Erstausgabe ohne
-# Zahl, die Zahlen nach der Bearbeitung Hunsberger fuer Marsalis, Alfred 2011): notierter Takt, ab dem ♩ gilt
+# Tempo per part according to AR2 a (`docs/modellierung/lippe-rohr/recherche/2026-12-15_S276_arban_tempo.md`: the first
+# edition without a number, the numbers after the arrangement by Hunsberger for Marsalis, Alfred 2011): notated bar from
+# which ♩ applies
 ARBAN_TEMPO = {1: 120, 9: 96, 59: 104, 77: 108, 104: 112, 114: 156, 131: 112, 141: 96, 158: 120}
-# *rall.* / *ritard.* (AG6 a): Rampe auf 0,60 (q = 3) ueber so viele gespielte Takte ab dem notierten, danach das Tempo
-# des Teils; die Fermate des Schlusstakts als Dauer × 1,28 (AG4 a)
+# *rall.* / *ritard.* (AG6 a): ramp to 0.60 (q = 3) over this many played bars from the notated one on, then the tempo
+# of the part; the fermata of the final bar as duration × 1.28 (AG4 a)
 ARBAN_RALL = {23: 1, 66: 2, 75: 2, 102: 2, 126: 1, 130: 1}
 ARBAN_BEATS = 16
-# AR4 a (S277): im Stueck beide Tafeln (Trompete AR3-1 a, Klavier DY2 a) und der Akzent des Klaviers mal 0,5, die
-# Trompete +12 dB im Kanal. Gerechnet (`docs/modellierung/lippe-rohr/proben/2026-12-15_S277_arban_lautheit.md`): mit
-# Kanal 0 dB lag die Trompete im Median 7,7 dB unter dem Klavier; so 4,3 dB darueber (10 %: -4,4), LRA 10,5 LU — die
-# Balance des Guilmant nach GL1 a (+3,8 / -3,5)
+# AR4 a (S277): in the piece both tables (trumpet AR3-1 a, piano DY2 a) and the accent of the piano times 0.5, the
+# trumpet +12 dB in the channel. Computed (`docs/modellierung/lippe-rohr/proben/2026-12-15_S277_arban_lautheit.md`): with
+# channel 0 dB the trumpet was 7.7 dB below the piano in the median; this way 4.3 dB above (10 %: -4.4), LRA 10.5 LU — the
+# balance of the Guilmant according to GL1 a (+3.8 / -3.5)
 ARBAN_DYNAMICS = 0.5
 ARBAN_TRUMPET_DB = 12.0
-# LV1 a (S277): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei +6,472 dBFS, bei 0,2067 also bei -1,2 dBFS
+# LV1 a (S277): at 0.5 the peak over two passes was +6.472 dBFS, so at 0.2067 it is -1.2 dBFS
 ARBAN_VOLUME = 0.2067
 ARBAN_LIMITER = True
 
@@ -674,7 +680,7 @@ def arban_tempo_bar(t):
 
 
 def arban_demo():
-    """Fantaisie brillante, 162 notierte Takte, gespielt nach `FORM` (193 Takte), Trompete und Klavier."""
+    """Fantaisie brillante, 162 notated bars, played according to `FORM` (193 bars), trumpet and piano."""
     data = arban_fantaisie_brillante
     form = data.FORM
     bpm = {i: [] for i in range(1, len(form) + 1)}
@@ -719,40 +725,41 @@ def arban_demo():
     }
 
 
-# 34m-10b (S277, GSB4 a, GSB4-1 a, KH1 a, KH2 a): *Kuehreihen der Appenzeller* Nr. 9 mit Hubers Begleitung fuer
-# Gitarre und Klavier — Daten `kuehreihen_appenzeller.py` (Bern 1826, wie gedruckt in G-Dur). Alles einen Halbton
-# tiefer (GSB4-1 a): Gitarre und Klavier gleichstufig, die Gitarre dazu eine Oktave (sie klingt unter der Schrift); die
-# Singstimme Ton fuer Ton auf den Naturton gleicher Nummer des Alphorns in Fis (LR10 a, LR19 a) — das Fa (C5 / Cis5)
-# ist der 11., E5 der 13. Naturton; ein Ton ausserhalb bricht den Schreiber ab.
+# 34m-10b (S277, GSB4 a, GSB4-1 a, KH1 a, KH2 a): *Kuehreihen der Appenzeller* No. 9 with Huber's accompaniment for
+# guitar and piano — data `kuehreihen_appenzeller.py` (Bern 1826, in G major as printed). Everything a semitone
+# lower (GSB4-1 a): guitar and piano in equal temperament, the guitar an octave more (it sounds below the notation); the
+# vocal part tone by tone onto the natural tone of the same number of the alphorn in F# (LR10 a, LR19 a) — the fa (C5 / C#5)
+# is the 11th, E5 the 13th natural tone; a tone outside aborts the writer.
 KUEH_NATURAL_TONE = {62: 6, 67: 8, 69: 9, 71: 10, 72: 11, 73: 11, 74: 12, 76: 13, 77: 14, 78: 15, 79: 16}
 ALPHORN_KEY = {6: 61, 7: 64, 8: 66, 9: 68, 10: 70, 11: 72, 12: 73, 13: 74, 14: 76, 15: 77, 16: 78}
-# Tempo nach KH6 a (S278): ♩ = 76 durchgehend als Annahme — Huber druckt kein Tempo und keinen Wechsel; Tarenne 1813
-# (Fassung „von 1750“, Tobler 1903 S. 139) „Andante con moto“; keine Zahl belegt (Recherche S277 / KH4 a, Auftrag 55
-# der Werkbank, `docs/modellierung/lippe-rohr/recherche/2026-12-15_S278_kuehreihen_tempo_werkbank.md`). Das Achtel
-# bleibt ueber alle Taktarten gleich. Fermate ueber einer Note: Dauer × 1,28
+# Tempo according to KH6 a (S278): ♩ = 76 throughout as an assumption — Huber prints no tempo and no change; Tarenne 1813
+# (version "von 1750", Tobler 1903 p. 139) "Andante con moto"; no number sourced (research S277 / KH4 a, job 55
+# of the Werkbank, `docs/modellierung/lippe-rohr/recherche/2026-12-15_S278_kuehreihen_tempo_werkbank.md`). The eighth
+# stays the same across all time signatures. Fermata over a note: duration × 1.28
 # (AG4 a).
 KUEH_TEMPO = 76
-KUEH_BEATS = 16  # Schlaege je Takt des Loops (ein Muster traegt hoechstens 64 Takte; wie Guilmant und Arban)
-# Gedruckt ist keine Dynamik: alles mf. Die Tafeln × 0,5 wie GL1 a / AR4 a; fuer das Alphorn ohne gemessene Tafel das
-# mf der Trompete (AR3-1 a, Median der Tasten −9,6 dB). KH3 a (S277): Alphorn +12 dB, Gitarre und Klavier 0 dB
-# (`docs/modellierung/lippe-rohr/proben/2026-12-15_S277_kuehreihen_lautheit.md`: Alphorn − Begleitung +4,2 / +1,7 /
-# +8,3 dB, die Balance von GL1 a und AR4 a; Gitarre − Klavier −0,8 dB).
+KUEH_BEATS = 16  # Beats per bar of the loop (a pattern carries at most 64 bars; like Guilmant and Arban)
+# No dynamics are printed: everything mf. The tables × 0.5 as in GL1 a / AR4 a; for the alphorn, which has no measured
+# table, the mf of the trumpet (AR3-1 a, median of the keys −9.6 dB). KH3 a (S277): alphorn +12 dB, guitar and piano 0 dB
+# (`docs/modellierung/lippe-rohr/proben/2026-12-15_S277_kuehreihen_lautheit.md`: alphorn − accompaniment +4.2 / +1.7 /
+# +8.3 dB, the balance of GL1 a and AR4 a; guitar − piano −0.8 dB).
 KUEH_DYNAMICS = 0.5
 KUEH_ALPHORN_MF = -9.6
-# S293 (34m-10g-3): mit Rechenfassung 4 und +12 dB lag das Alphorn im Median +5,8 dB ueber der Begleitung; +10 dB haelt KH3 a (+3,8)
+# S293 (34m-10g-3): with algorithm version 4 and +12 dB the alphorn was +5.8 dB above the accompaniment in the median;
+# +10 dB holds KH3 a (+3.8)
 KUEH_ALPHORN_DB = 10.0
 KUEH_GUITAR_DB = 0.0
-# LV1 a (S277): bei 0,5 lag die Spitze ueber zwei Durchlaeufe bei −2,350 dBFS, bei 0,5708 also bei −1,2 dBFS; S279
-# (34m-10d, Schwankung und Geraeusch am Alphorn, RZ8 a) bei 0,5708 −0,828 dBFS, bei 0,5468 −1,2 dBFS; S284 (6E-1 a, mit
-# Atmung, Lippe und Streuung) bei 0,5468 −0,265 dBFS, bei 0,491 also −1,2 dBFS (wie die Fassung mit Atmung aus S283)
-# S293 (34m-10g-3, Rechenfassung 4, Alphorn +10 dB) bei 0,491 −1,863 dBFS, bei 0,5299 −1,2 dBFS; S297 (34m-10h-5, gebunden nach
-# den Silben, drei Toene berichtigt) bei 0,5299 −2,164 dBFS, bei 0,5921 −1,2 dBFS
+# LV1 a (S277): at 0.5 the peak over two passes was −2.350 dBFS, so at 0.5708 it is −1.2 dBFS; S279
+# (34m-10d, fluctuation and noise of the alphorn, RZ8 a) at 0.5708 −0.828 dBFS, at 0.5468 −1.2 dBFS; S284 (6E-1 a, with
+# breathing, lip and spread) at 0.5468 −0.265 dBFS, so at 0.491 −1.2 dBFS (like the version with breathing from S283)
+# S293 (34m-10g-3, algorithm version 4, alphorn +10 dB) at 0.491 −1.863 dBFS, at 0.5299 −1.2 dBFS; S297 (34m-10h-5,
+# slurred by syllables, three tones corrected) at 0.5299 −2.164 dBFS, at 0.5921 −1.2 dBFS
 KUEH_VOLUME = 0.5921
 KUEH_LIMITER = True
 
 
 def kuehreihen_demo():
-    """Kuehreihen der Appenzeller, 124 Takte, Alphorn, Gitarre und Klavier."""
+    """Kuehreihen der Appenzeller, 124 bars, alphorn, guitar and piano."""
     data = kuehreihen_appenzeller.BARS
     bars = {}
     for t, v in data.items():
@@ -819,7 +826,7 @@ def main():
         target_path = HERE / (name + ".lvloop")
         target_path.parent.mkdir(parents=True, exist_ok=True)
         data = build()
-        data.setdefault("tempo", [])  # die Tempo-Spur immer geschrieben (SPT-6a); ohne `bpm` in den Daten leer
+        data.setdefault("tempo", [])  # the tempo lane is always written (SPT-6a); empty without `bpm` in the data
         target_path.write_text(als_text(data), encoding="utf-8", newline="\n")
     print(len(LOOPS), "whole piece(s)")
 

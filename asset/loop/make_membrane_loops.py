@@ -1,19 +1,19 @@
-"""Das mitgelieferte Beispiel des Kerns `membrane` (S179, Stufe 34h; docs/audio/Instrumente_IC_Konzept.md 34h-6, IK2-8 a:
-„je Klasse ein Beispiel <name>_demo“; TM2 a, TM3 a).
+"""The bundled example of the core `membrane` (S179, stage 34h; docs/audio/Instrumente_IC_Konzept.md 34h-6, IK2-8 a:
+"one example <name>_demo per family"; TM2 a, TM3 a).
 
     python asset/loop/make_membrane_loops.py
     python asset/loop/instrument_levels.py --loops
     python asset/loop/instrument_catalog.py
 
-Schreibt `asset/loop/modelled_instruments/membrane_demo.lvloop` (seit S182 dort, IL3 a): acht Takte, 100 bpm. Ein Drum-Muster mit dem Kit `modelled_drums` (TM3 a):
-Bassdrum, Snare, Cross-Stick (*rim*), Randschlag (*snare 2*), Low tom, Conga, Bongo — dazu ein Wirbel der Snare als
-eigene Spur (`coreTracks` roll 1 ueber 750 ms; die Spielweise einer Spur, TM2 a). Die Pauke spielt C3 und G3 als
-Instrument (ihr Umfang C3–G3), die Tabla als Instrument mit wechselnder Staerke (TM1 a: die Stufe ist die Lautstaerke in
-dB). Die zweite Haelfte nimmt die Haende dazu. Selbst gesetzt, kein fremdes Werk.
+Writes `asset/loop/modelled_instruments/membrane_demo.lvloop` (there since S182, IL3 a): eight bars, 100 bpm. A drum pattern with the kit `modelled_drums` (TM3 a):
+bass drum, snare, cross-stick (*rim*), rimshot (*snare 2*), low tom, conga, bongo — plus a roll of the snare as a
+track of its own (`coreTracks` roll 1 over 750 ms; the articulation of a track, TM2 a). The timpani play C3 and G3 as an
+instrument (their key range C3–G3), the tabla as an instrument with changing strength (TM1 a: the velocity level is the volume in
+dB). The second half adds the hands. Our own composition, no third-party work.
 
-Die Lautstaerken sind fuer den Pegel der Instrumente auf dem Bezug gesetzt (`instrument_pegel.PEGEL`: alt = neu) und fuer
-die Volumes des Kits (`kits/make_kits.py`). Kein mitgelieferter Loop wird auf die neuen Instrumente umgestellt (IK2-8 a).
-Kein Zufall: zwei Laeufe ergeben dieselbe Datei.
+The volumes are set for the level of the instruments at the reference (`instrument_levels.LEVELS`: old = new) and for
+the volumes of the kit (`kits/make_kits.py`). No bundled loop is switched to the new instruments (IK2-8 a).
+No randomness: two runs give the same file.
 """
 
 from pathlib import Path
@@ -26,7 +26,7 @@ KIT = HERE / "kits" / "modelled_drums.lvkit"
 
 
 def kit_roles():
-    """Rolle -> Eintrag des Kits (Instrument, Note, Laenge, Spielweise, Volume, Pan), aus der geschriebenen Datei."""
+    """Role -> entry of the kit (instrument, note, length, articulation, volume, pan), from the written file."""
     import json
     data = json.loads(KIT.read_text(encoding="utf-8"))
     return {r["role"]: r for r in data["roles"]}
@@ -42,7 +42,7 @@ def lane(name, role, kit, **different):
 
 
 def row(beats, bars):
-    """schlaege: {Schritt im Takt: Staerke} oder {(Takt, Schritt): Staerke}."""
+    """schlaege: {step in the bar: strength} or {(bar, step): strength}."""
     z = [0] * (BAR * bars)
     for bar in range(bars):
         for s, w in beats.items():
@@ -77,7 +77,7 @@ def drumming(kit, with_hands):
 
 
 def timpani():
-    # C3 und G3 auf der Eins und der Drei, am Ende ein kleiner Wirbel aus Achteln
+    # C3 and G3 on beats one and three, at the end a small roll of eighths
     notes = []
     for bar in range(4):
         notes += [(bar * BAR, 8, 48, 0.9), (bar * BAR + 8, 8, 55, 0.7)]
@@ -87,7 +87,7 @@ def timpani():
 
 
 def tabla():
-    # ein Theka-Gefuehl in Sechzehnteln, die Staerke wechselt (TM1 a)
+    # a theka feel in sixteenths, the strength changes (TM1 a)
     strengths = (1.0, 0.35, 0.55, 0.35, 0.8, 0.35, 0.55, 0.45)
     notes = [(bar * BAR + 2 * i, 1, 62, strengths[i]) for bar in range(4) for i in range(8)]
     return pattern("Tabla", "tabla", notes, loudness=0.6, pan=0.35)

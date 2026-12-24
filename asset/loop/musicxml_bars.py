@@ -1,15 +1,15 @@
-"""Liest MusicXML (`.musicxml`, `.xml` oder `.mxl`) und gibt die Noten je Takt in der Form der ganzen Stuecke aus
-(Teilplan GS-5, S255; Entscheid GS11 a: Notenerkennung mit Audiveris als zweite Lesung neben dem Scan). Nur die
-Standardbibliothek.
+"""Reads MusicXML (`.musicxml`, `.xml` or `.mxl`) and prints the notes per bar in the form of the whole pieces
+(subplan GS-5, S255; decision GS11 a: music recognition with Audiveris as a second reading beside the scan). Only the
+standard library.
 
-    python asset/loop/musicxml_bars.py <datei> <schritte je Viertel> [<stimme je Notensystem: rh,lh>]
+    python asset/loop/musicxml_bars.py <file> <steps per quarter> [<voice per staff: rh,lh>]
 
-Schreibt wie `midi_bars.py` ein Modul `TAKTE = {takt: dict(<stimme>=[(anfang, dauer, [toene]), ...], ped=[],
-dyn=[])}`. Die Stimme ist das Notensystem (`staff` 1, 2, ... -> die Namen aus dem dritten Argument). Takte nach ihrer
-Zahl in der Datei; ein Auftakt (`implicit="yes"`) wird Takt 0. Gleichzeitige Toene gleicher Dauer in einem System
-werden ein Akkord; uebergebundene Noten (`tie`) zu einer zusammengezogen, auch ueber den Taktstrich (die Note bleibt
-im Takt ihres Anfangs). Vorschlaege (`grace`) ohne Dauer werden mit `# Vorschlag` als Kommentar ausgegeben, nicht als
-Note — ihre Zeit regelt die Uebertragung von Hand (wie VZ1 a / VZ2 a der Nocturne).
+Writes like `midi_bars.py` a module `TAKTE = {takt: dict(<stimme>=[(anfang, dauer, [toene]), ...], ped=[],
+dyn=[])}`. The voice is the staff (`staff` 1, 2, ... -> the names from the third argument). Bars by their
+number in the file; a pickup (`implicit="yes"`) becomes bar 0. Simultaneous tones of equal duration in one staff
+become a chord; tied notes (`tie`) are merged into one, also across the bar line (the note stays
+in the bar of its start). Grace notes (`grace`) without a duration are printed as a comment with `# Vorschlag`, not as a
+note — their time is settled when transcribing by hand (like VZ1 a / VZ2 a of the nocturne).
 """
 
 import sys
@@ -43,8 +43,8 @@ def read_in(file_path, per_quarter, voices):
     root = root_node(file_path)
     bars = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     grace_notes = defaultdict(list)
-    open_ = {}  # (system, ton) -> (takt, stimme, anfang) einer uebergebundenen Note
-    durations = {}  # (takt, stimme, anfang, ton) -> Dauer in Schritten
+    open_ = {}  # (staff, tone) -> (bar, voice, start) of a tied note
+    durations = {}  # (bar, voice, start, tone) -> duration in steps
     for part in root.findall("part"):
         division = 1
         bar_number = 0
@@ -52,7 +52,7 @@ def read_in(file_path, per_quarter, voices):
             implicit = measure.get("implicit") == "yes"
             t = 0 if (implicit and bar_number == 0) else (bar_number + 1 if bar_number or not implicit else 1)
             bar_number = t
-            time = 0.0  # in Schritten ab Taktbeginn
+            time = 0.0  # in steps from the start of the bar
             last_start = 0.0
             for e in measure:
                 if e.tag == "attributes" and e.find("divisions") is not None:

@@ -1,60 +1,60 @@
-"""Icons bauen, die aus `lumiviz.ico` abgeleitet sind (Session 88).
+"""Build icons derived from `lumiviz.ico` (session 88).
 
-Aufruf (normales Python mit Pillow):
+Usage (plain Python with Pillow):
 
     python asset/img/logo/icons/build_lvfx2_icons.py
 
-Erzeugt vierundzwanzig .ico (16–256 px) neben diesem Skript:
+Creates twenty-four .ico (16–256 px) next to this script:
 
-- `lumiviz_lvfx2.ico`   „Stapel"  — das Icon vorn, zwei abgedunkelte Kopien
-                        versetzt dahinter. Das Datei-Icon fuer `.lvfx2`
-                        (Preset-Stapel; Entscheid Patrik S88).
-- `lumiviz_marke.ico`   „Marke"   — das Icon ganz, unten rechts eine runde
-                        Marke mit drei Ebenen in den Logofarben. Reserve.
-- `lumiviz_karaoke.ico` „Marke" mit Mikrofon im Kreis — das Datei-Icon fuer
-                        Karaoke-Presets `.lvkar` (Session 89). Die Marke ist
-                        eine Familie: je Verwendung ein Zeichen im Kreis.
-- `lumiviz_trail.ico`   „Marke" mit Schweif im Kreis — das Datei-Icon fuer
-                        Trail-Presets `.lvtrail` (Session 92, Entscheid
-                        Patrik: der Komet bleibt auch in 32 px als Bewegung
-                        lesbar). In der App traegt es jede Effect List, die
-                        einen Lyrics Trail enthaelt.
-- acht weitere aus der Familie „Marke" (Session 120), je `lumiviz_<endung>.ico`:
-                        `lvloop` (Schritt-Raster mit Bogen zurueck), `lvinst`
-                        (Klaviertasten), `lvcontour` (Kontur mit Stift),
-                        `lvdata` (Ablage mit Pfeil), `lvfade` (Keil), `lvshape`
-                        (Huegel), `lvmute` (Lautsprecher mit Kreuz), `grad`
-                        (Verlauf).
-- `lumiviz_lvkit.ico`   „Marke" mit einer Snare und zwei gekreuzten Sticks —
-                        das Datei-Icon fuer Kits `.lvkit` (Session 124;
-                        Entscheide Patrik I1 a, I2 a: am Vorschaublatt aus
-                        drei Fassungen gewaehlt).
-- `lumiviz_lvchord.ico` „Marke" mit einem Griffbild — das Datei-Icon fuer Akkorde
-                        `.lvchord` (Session 137, Entscheid S-T3 a).
-- `lumiviz_lvinstbodyplan.ico` „Marke" mit dem Umriss eines Resonanzbodens, Rippen und
-                        Steg — das Datei-Icon fuer Bauplaene `.lvinstbodyplan`;
-  `lumiviz_lvinstbody.ico` derselbe Umriss mit einer Mode — fuer Koerper
-                        `.lvinstbody` (Session 147, Entscheid IC1 a). Der Umriss
-                        kommt aus `asset/loop/instrument_bodies/steinway_d.lvinstbodyplan`.
-- `lumiviz_lvpattern.ico`, `lumiviz_lvclip.ico`, `lumiviz_lvtrack.ico` „Marke" mit Noten
-                        einer Piano-Roll, einem Clip mit Wiederholung, einer Zeile mit drei
-                        Clips — die Datei-Icons fuer Muster, Clips und Spuren (Session 167,
-                        Loop Stufe 33).
-- `lumiviz_lvchords.ico` „Marke" mit drei Griffbildern hintereinander — das Datei-Icon fuer
-                        die Sammlungen der mitgelieferten Akkorde `.lvchords` (Session 167, I1 a).
-- `lumiviz_lvp.ico`     „Marke" mit fuenf Equalizer-Balken — das Datei-Icon fuer die Presets
-                        der klassischen Visualizer `.lvp` (Session 167, I1 a).
-- `lumiviz_faecher.ico` „Faecher" — drei gleich grosse Icons diagonal
-                        gestaffelt. Reserve.
-- `lumiviz_lvcomp.ico`  der Faecher mit Zeitstrahl und Abspielmarke — das
-                        Datei-Icon fuer Kompositionen des Composers `.lvcomp`
-                        (Session 100).
-- `lumiviz_app.ico`     das Icon der App: `lumiviz.ico` auf ein Quadrat gesetzt,
-                        in den ueblichen Stufen — fuer die Icon-Ressource der
-                        Exe (Session 100).
+- `lumiviz_lvfx2.ico`   "Stack"   — the icon in front, two darkened copies
+                        offset behind it. The file icon for `.lvfx2`
+                        (preset stack; Patrik's decision S88).
+- `lumiviz_marke.ico`   "Badge"   — the whole icon, at the bottom right a round
+                        badge with three layers in the logo colors. In reserve.
+- `lumiviz_karaoke.ico` "Badge" with a microphone in the circle — the file icon for
+                        karaoke presets `.lvkar` (session 89). The badge is
+                        a family: one symbol in the circle per use.
+- `lumiviz_trail.ico`   "Badge" with a trail in the circle — the file icon for
+                        trail presets `.lvtrail` (session 92, Patrik's
+                        decision: the comet stays readable as motion even at
+                        32 px). In the app every Effect List that
+                        contains a Lyrics Trail carries it.
+- eight more from the "Badge" family (session 120), each `lumiviz_<extension>.ico`:
+                        `lvloop` (step grid with an arc back), `lvinst`
+                        (piano keys), `lvcontour` (contour with pen),
+                        `lvdata` (tray with arrow), `lvfade` (wedge), `lvshape`
+                        (hill), `lvmute` (loudspeaker with cross), `degree`
+                        (gradient).
+- `lumiviz_lvkit.ico`   "Badge" with a snare and two crossed sticks —
+                        the file icon for kits `.lvkit` (session 124;
+                        Patrik's decisions I1 a, I2 a: chosen on the preview sheet
+                        from three versions).
+- `lumiviz_lvchord.ico` "Badge" with a chord diagram — the file icon for chords
+                        `.lvchord` (session 137, decision S-T3 a).
+- `lumiviz_lvinstbodyplan.ico` "Badge" with the outline of a soundboard, ribs and
+                        bridge — the file icon for build plans `.lvinstbodyplan`;
+  `lumiviz_lvinstbody.ico` the same outline with a mode — for bodies
+                        `.lvinstbody` (session 147, decision IC1 a). The outline
+                        comes from `asset/loop/instrument_bodies/steinway_d.lvinstbodyplan`.
+- `lumiviz_lvpattern.ico`, `lumiviz_lvclip.ico`, `lumiviz_lvtrack.ico` "Badge" with notes
+                        of a piano roll, a clip with a repeat, a row with three
+                        clips — the file icons for patterns, clips and tracks (session 167,
+                        Loop stage 33).
+- `lumiviz_lvchords.ico` "Badge" with three chord diagrams one behind the other — the file icon for
+                        the collections of bundled chords `.lvchords` (session 167, I1 a).
+- `lumiviz_lvp.ico`     "Badge" with five equalizer bars — the file icon for the presets
+                        of the classic visualizers `.lvp` (session 167, I1 a).
+- `lumiviz_faecher.ico` "Fan"     — three icons of equal size, staggered
+                        diagonally. In reserve.
+- `lumiviz_lvcomp.ico`  the fan with timeline and playhead — the
+                        file icon for compositions of the Composer `.lvcomp`
+                        (session 100).
+- `lumiviz_app.ico`     the icon of the app: `lumiviz.ico` placed on a square,
+                        in the usual size steps — for the icon resource of the
+                        exe (session 100).
 
-Die Reserve-Icons sind noch ohne Verwendung (Ideen in `README.md`).
-`lumiviz.ico` selbst ist Handarbeit und wird nur gelesen.
+The reserve icons are still unused (ideas in `README.md`).
+`lumiviz.ico` itself is handmade and is only read.
 """
 import json
 import math
@@ -65,18 +65,18 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 FOLDER = pathlib.Path(__file__).parent
 SIZES = (16, 24, 32, 48, 64, 128, 256)
-K = 1024  # Arbeitsgroesse; die Stufen werden daraus heruntergerechnet
+K = 1024  # Working size; the size steps are scaled down from it
 
 
 def source() -> Image.Image:
     ico = Image.open(FOLDER / "lumiviz.ico")
-    ico.size = max(ico.info["sizes"])  # die groesste enthaltene Stufe
+    ico.size = max(ico.info["sizes"])  # the largest size step contained
     ico.load()
     return ico.convert("RGBA")
 
 
 def square(img: Image.Image, edge: int) -> Image.Image:
-    """Unverzerrt auf ein Quadrat setzen (das Original ist nicht quadratisch)."""
+    """Place on a square without distortion (the original is not square)."""
     f = edge / max(img.size)
     tiny = img.resize((round(img.width * f), round(img.height * f)), Image.LANCZOS)
     out = Image.new("RGBA", (edge, edge), (0, 0, 0, 0))
@@ -94,7 +94,7 @@ def dimmed(img: Image.Image, bright: float, saturation: float) -> Image.Image:
 
 def with_shadow(target_path: Image.Image, placement: Image.Image, x: int, y: int, radius: int,
                  deck: float) -> None:
-    """`lage` bei (x, y) auflegen, darunter ein weicher Schatten nach rechts unten."""
+    """Put `placement` at (x, y), below it a soft shadow to the bottom right."""
     alpha = placement.split()[3].filter(ImageFilter.GaussianBlur(radius))
     shadow = Image.new("RGBA", placement.size, (0, 0, 0, 0))
     shadow.putalpha(alpha.point(lambda v: int(v * deck)))
@@ -108,19 +108,19 @@ def batch(icon: Image.Image) -> Image.Image:
     out = Image.new("RGBA", (K, K), (0, 0, 0, 0))
     part = square(icon, int(K * 0.74))
     step = int(K * 0.125)
-    # hinten -> vorn: (Stufe, Helligkeit, Saettigung)
+    # back -> front: (step, brightness, saturation)
     for i, bright, saturation in ((2, 0.42, 0.55), (1, 0.66, 0.8), (0, 1.0, 1.0)):
         with_shadow(out, dimmed(part, bright, saturation), i * step,
                      K - part.height - i * step, 18, 0.55)
     return out
 
 
-CYAN, MAGENTA, BERNSTEIN = (0, 229, 255), (255, 79, 163), (255, 176, 32)  # Logofarben
+CYAN, MAGENTA, BERNSTEIN = (0, 229, 255), (255, 79, 163), (255, 176, 32)  # Logo colors
 BRAND_BACKGROUND = (24, 27, 33, 255)
 
 
 def glyph_layers(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Drei Rauten uebereinander (Ebenen), in den Farben des Logos."""
+    """Three rhombi one above the other (layers), in the colors of the logo."""
     b, h = int(r * 0.62), int(r * 0.26)
     for i, color in enumerate((CYAN, MAGENTA, BERNSTEIN)):
         my = cy - int(r * 0.36) + i * int(r * 0.36)
@@ -130,12 +130,12 @@ def glyph_layers(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_microphone(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Mikrofon: Kapsel, Buegel, Stiel und Fuss — gefuellt, damit es klein lesbar bleibt."""
-    kb = int(r * 0.24)                    # halbe Kapselbreite
+    """Microphone: capsule, bracket, stem and foot — filled, so that it stays readable when small."""
+    kb = int(r * 0.24)                    # half the capsule width
     top, bottom = cy - int(r * 0.66), cy + int(r * 0.10)
     d.rounded_rectangle((cx - kb, top, cx + kb, bottom), radius=kb, fill=(*CYAN, 255))
-    bb = int(r * 0.44)                    # halbe Buegelbreite
-    by = cy - int(r * 0.08)               # Mitte des Buegel-Bogens
+    bb = int(r * 0.44)                    # half the bracket width
+    by = cy - int(r * 0.08)               # Center of the bracket arc
     d.arc((cx - bb, by - bb, cx + bb, by + bb), start=0, end=180, fill=(*MAGENTA, 255), width=18)
     foot = cy + int(r * 0.66)
     d.line([(cx, by + bb - 4), (cx, foot)], fill=(*BERNSTEIN, 255), width=18)
@@ -144,7 +144,7 @@ def glyph_microphone(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_trail(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Komet: ein Kopf rechts, drei Striche ziehen nach links weg (Nachwehen)."""
+    """Comet: a head on the right, three strokes trailing off to the left (afterglow)."""
     header = int(r * 0.22)
     kx = cx + int(r * 0.40)
     thickness = int(r * 0.13)
@@ -156,17 +156,17 @@ def glyph_trail(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
     d.ellipse((kx - header, cy - header, kx + header, cy + header), fill=(*CYAN, 255))
 
 
-# --- acht weitere Zeichen (Session 120, Entscheid Patrik I1 a: jede Dateiart
-# ohne Icon bekommt die Marke mit ihrem Zeichen; die Zeichen an vier
-# Vorschaublaettern gewaehlt). Gefuellte Flaechen statt duenner Striche, damit
-# bei 32 px etwas stehen bleibt. ---------------------------------------------
+# --- eight more symbols (session 120, Patrik's decision I1 a: every file kind
+# without an icon gets the badge with its symbol; the symbols were chosen on four
+# preview sheets). Filled areas instead of thin strokes, so that
+# something is left at 32 px. ------------------------------------------------
 
-EMPTY = (70, 76, 88, 255)  # ein nicht gesetzter Schritt im Raster
+EMPTY = (70, 76, 88, 255)  # a step that is not set in the grid
 
 
 def glyph_loop(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Schritt-Raster wie im Drum-Editor (zwei Spuren, vier Schritte), darueber
-    ein Bogen vom letzten Schritt zurueck zum ersten."""
+    """Step grid as in the drum editor (two tracks, four steps), above it
+    an arc from the last step back to the first."""
     z, gap = int(r * 0.24), int(r * 0.07)
     breadth = 4 * z + 3 * gap
     x0, y0 = cx - breadth // 2, cy + int(r * 0.04)
@@ -176,7 +176,7 @@ def glyph_loop(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
             d.rounded_rectangle((x, y, x + z, y + z), radius=int(z * 0.22),
                                 fill=(*color, 255) if an else EMPTY)
     rx, ry = (breadth - z) // 2, int(r * 0.42)
-    yc = y0 - int(r * 0.24)               # Mitte des Bogens; die Spitze endet ueber dem Raster
+    yc = y0 - int(r * 0.24)               # Center of the arc; the tip ends above the grid
     d.arc((cx - rx, yc - ry, cx + rx, yc + ry), start=190, end=360, fill=(*BERNSTEIN, 255),
           width=int(r * 0.15))
     s = int(r * 0.18)
@@ -185,7 +185,7 @@ def glyph_loop(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_keys(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Drei Klaviertasten in den Logofarben, zwei schwarze dazwischen."""
+    """Three piano keys in the logo colors, two black ones in between."""
     b, h, gap = int(r * 0.30), int(r * 0.62), int(r * 0.06)
     x0 = cx - (3 * b + 2 * gap) // 2
     for i, color in enumerate((CYAN, MAGENTA, BERNSTEIN)):
@@ -198,14 +198,14 @@ def glyph_keys(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_contour(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Eine geschlossene Form mit kraeftigem Rand, darauf der Stift als Punkt."""
+    """A closed shape with a strong border, on it the pen as a point."""
     radius = r * 0.50
     points = []
     for i in range(121):
         t = 2 * math.pi * i / 120
         rad = radius * (1 + 0.28 * math.cos(3 * t + 0.6))
         points.append((cx + rad * math.cos(t), cy + rad * math.sin(t)))
-    d.polygon(points, fill=(150, 46, 96, 255))  # Magenta, abgedunkelt
+    d.polygon(points, fill=(150, 46, 96, 255))  # Magenta, darkened
     d.line(points, fill=(*CYAN, 255), width=34, joint="curve")
     px, py = points[58]
     k = int(r * 0.20)
@@ -214,13 +214,13 @@ def glyph_contour(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_store(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Eine gefuellte Ablage, ein Pfeil faellt hinein (Export der eigenen Daten)."""
+    """A filled tray, an arrow falls into it (export of the user's own data)."""
     b = int(r * 0.58)
     d.rounded_rectangle((cx - b, cy + int(r * 0.10), cx + b, cy + int(r * 0.58)),
                         radius=int(r * 0.10), fill=(*BERNSTEIN, 255))
     peak, s, shaft = cy + int(r * 0.40), int(r * 0.34), int(r * 0.12)
     top = cy - int(r * 0.68)
-    # erst dunkel und etwas groesser (der Rand ueber der Ablage), dann der Pfeil
+    # first dark and slightly larger (the border above the tray), then the arrow
     for rim, color in ((int(r * 0.07), BRAND_BACKGROUND), (0, (*CYAN, 255))):
         d.rectangle((cx - shaft - rim, top - rim, cx + shaft + rim, peak - s + 2),
                     fill=color)
@@ -229,7 +229,7 @@ def glyph_store(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_fade(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Die Flaeche unter einer ansteigenden Kurve: ein Keil auf einer Grundlinie."""
+    """The area under a rising curve: a wedge on a baseline."""
     b, h = int(r * 0.60), int(r * 0.44)
     points = []
     for i in range(41):
@@ -240,7 +240,7 @@ def glyph_fade(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_piece(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Ein Huegel mitten auf der Grundlinie: ein Stueck der Pegelkurve."""
+    """A hill in the middle of the baseline: a piece of the level curve."""
     b, h = int(r * 0.62), int(r * 0.44)
     points = []
     for i in range(61):
@@ -252,7 +252,7 @@ def glyph_piece(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_muted(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Ein Lautsprecher, daneben ein Kreuz."""
+    """A loudspeaker, a cross next to it."""
     x = cx - int(r * 0.58)
     k, g = int(r * 0.18), int(r * 0.46)
     d.polygon([(x, cy - k), (x + int(r * 0.24), cy - k), (x + int(r * 0.56), cy - g),
@@ -264,7 +264,7 @@ def glyph_muted(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_gradient(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Ein Balken, der von Cyan ueber Magenta nach Bernstein laeuft."""
+    """A bar that runs from cyan via magenta to amber."""
     b, h = int(r * 0.62), int(r * 0.30)
     for x in range(-b, b + 1):
         u = (x + b) / (2 * b)
@@ -275,8 +275,8 @@ def glyph_gradient(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_drum(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Eine Snare von der Seite — Kessel in Magenta, das Fell als Ellipse in Cyan —,
-    darueber zwei gekreuzte Sticks in Bernstein (Session 124, I2 a: Fassung A)."""
+    """A snare from the side — shell in magenta, the membrane as an ellipse in cyan —,
+    above it two crossed sticks in amber (session 124, I2 a: version A)."""
     b = int(r * 0.58)
     top, bottom = cy - int(r * 0.02), cy + int(r * 0.50)
     e = int(r * 0.16)
@@ -287,18 +287,18 @@ def glyph_drum(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
     for vz in (-1, 1):
         x0, y0 = cx - vz * int(r * 0.20), top - int(r * 0.08)
         d.line([(x0, y0), (cx + vz * int(r * 0.62), cy - int(r * 0.66))], fill=(*BERNSTEIN, 255), width=w)
-        k = int(w * 0.85)  # die Spitze des Sticks
+        k = int(w * 0.85)  # the tip of the stick
         d.ellipse((x0 - k, y0 - k, x0 + k, y0 + k), fill=(*BERNSTEIN, 255))
 
 
 def glyph_chord_diagram(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Ein Griffbild (Session 137, Entscheid S-T3 a; Wunsch Patrik: „das Motiv ein
-    Griffbild"): vier Saiten, oben der Sattel, drei Buende, darauf drei Finger in den
-    Farben des Logos — nur vier Saiten, damit es bei 32 px lesbar bleibt."""
+    """A chord diagram (session 137, decision S-T3 a; Patrik's request: "a chord diagram as
+    the motif"): four strings, the nut at the top, three frets, on them three fingers in the
+    colors of the logo — only four strings, so that it stays readable at 32 px."""
     b, h = int(r * 0.56), int(r * 0.62)
     left, right, top, bottom = cx - b, cx + b, cy - h, cy + h
     bright = (235, 235, 235, 255)
-    d.rectangle((left - 6, top - int(r * 0.07), right + 6, top + int(r * 0.07)), fill=bright)  # der Sattel
+    d.rectangle((left - 6, top - int(r * 0.07), right + 6, top + int(r * 0.07)), fill=bright)  # the nut
     for i in range(1, 4):
         y = top + (bottom - top) * i // 3
         d.line([(left, y), (right, y)], fill=(150, 156, 168, 255), width=12)
@@ -313,8 +313,8 @@ def glyph_chord_diagram(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> Non
 
 
 def glyph_bars(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Das Preset eines klassischen Visualizers (Session 167, `.lvp`, nach I1 a): fuenf
-    Balken eines Equalizers in den Farben des Logos, auf einer gemeinsamen Grundlinie."""
+    """The preset of a classic visualizer (session 167, `.lvp`, after I1 a): five
+    bars of an equalizer in the colors of the logo, on a common baseline."""
     pitches = (0.45, 0.80, 1.00, 0.62, 0.35)
     colors = (CYAN, CYAN, MAGENTA, BERNSTEIN, BERNSTEIN)
     b, gap = int(r * 0.20), int(r * 0.07)
@@ -327,8 +327,8 @@ def glyph_bars(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_chord_diagrams(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Eine Sammlung von Akkorden (Session 167, `.lvchords`, nach I1 a): drei kleine
-    Griffbilder hintereinander, das vordere mit Fingern in den Farben des Logos."""
+    """A collection of chords (session 167, `.lvchords`, after I1 a): three small
+    chord diagrams one behind the other, the front one with fingers in the colors of the logo."""
     bright = (235, 235, 235, 255)
     b, h = int(r * 0.30), int(r * 0.38)
     for velocity_level, (dx, dy) in enumerate(((-0.22, -0.24), (0.0, -0.02), (0.22, 0.20))):
@@ -336,7 +336,7 @@ def glyph_chord_diagrams(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> No
         front = velocity_level == 2
         d.rectangle((x0 - 8, y0 - 8, x0 + 2 * b + 8, y0 + 2 * h + 8), fill=BRAND_BACKGROUND)
         color = bright if front else (120, 126, 138, 255)
-        d.rectangle((x0, y0 - 10, x0 + 2 * b, y0 + 10), fill=color)  # der Sattel
+        d.rectangle((x0, y0 - 10, x0 + 2 * b, y0 + 10), fill=color)  # the nut
         for i in range(1, 3):
             y = y0 + 2 * h * i // 3
             d.line([(x0, y), (x0 + 2 * b, y)], fill=(150, 156, 168, 255), width=9)
@@ -351,11 +351,11 @@ def glyph_chord_diagrams(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> No
                 d.ellipse((x - k, y - k, x + k, y + k), fill=(*f, 255))
 
 
-# --- Muster, Clip und Spur als Dateien (Session 167, Loop Stufe 33, Wunsch Patrik) ------------
+# --- Pattern, clip and track as files (session 167, Loop stage 33, Patrik's request) ----------
 
 def glyph_pattern(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Ein Muster, wie es im Editor steht: vier Noten als Balken einer Piano-Roll,
-    versetzt in Zeit und Hoehe, in den Farben des Logos."""
+    """A pattern as it appears in the editor: four notes as bars of a piano roll,
+    offset in time and height, in the colors of the logo."""
     h = int(r * 0.22)
     left, right = cx - int(r * 0.62), cx + int(r * 0.62)
     breadth = right - left
@@ -367,14 +367,14 @@ def glyph_pattern(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_clip(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Ein Clip wie auf der Taktachse: ein Block, in der Mitte die Naht zur Wiederholung,
-    darin dieselben zwei Noten zweimal."""
+    """A clip as on the bar ruler: a block, in the middle the seam to the repeat,
+    in it the same two notes twice."""
     left, right = cx - int(r * 0.70), cx + int(r * 0.70)
     top, bottom = cy - int(r * 0.42), cy + int(r * 0.42)
     d.rounded_rectangle((left, top, right, bottom), radius=int(r * 0.14), fill=(40, 120, 160, 255),
                         outline=(*CYAN, 255), width=14)
     center = cx
-    for y in range(top + 18, bottom - 18, 44):  # die Naht gestrichelt
+    for y in range(top + 18, bottom - 18, 44):  # the seam dashed
         d.line([(center, y), (center, y + 24)], fill=(235, 235, 235, 255), width=12)
     h = int(r * 0.13)
     for start in (left, center):
@@ -386,7 +386,7 @@ def glyph_clip(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_lane(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Eine Spur: eine Zeile der Taktachse mit drei Clips hintereinander."""
+    """A track: a row of the bar ruler with three clips one after the other."""
     left, right = cx - int(r * 0.78), cx + int(r * 0.78)
     top, bottom = cy - int(r * 0.30), cy + int(r * 0.30)
     d.rectangle((left, top - 10, right, bottom + 10), fill=EMPTY)
@@ -404,8 +404,8 @@ BRIGHT = (235, 235, 235, 255)
 
 
 def noise_floor(cx: int, cy: int, r: int):
-    """Umriss, Steg und Rippen des Steinway D aus dem Bauplan, in Pixel des Kreises
-    (der Boden in 70 % des Durchmessers, mittig)."""
+    """Outline, bridge and ribs of the Steinway D from the build plan, in pixels of the circle
+    (the soundboard in 70 % of the diameter, centered)."""
     plan = json.loads(BUILD_PLAN.read_text(encoding="utf-8"))
     contour = plan["plate"]["outline"]
     x0, x1 = min(p[0] for p in contour), max(p[0] for p in contour)
@@ -420,8 +420,8 @@ def noise_floor(cx: int, cy: int, r: int):
 
 
 def glyph_build_plan(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Der Bauplan eines Resonanzbodens (Session 147, IC1 a, Fassung P1): der Umriss
-    dunkel mit hellem Rand, jede dritte Rippe in Cyan, der Steg in Bernstein."""
+    """The build plan of a soundboard (session 147, IC1 a, version P1): the outline
+    dark with a bright border, every third rib in cyan, the bridge in amber."""
     contour, bridge, ribs, t = noise_floor(cx, cy, r)
     pts = [t(p) for p in contour]
     d.polygon(pts, fill=(60, 66, 78, 255))
@@ -432,8 +432,8 @@ def glyph_build_plan(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def glyph_body(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
-    """Der gerechnete Koerper (Session 147, IC1 a, Fassung K1): derselbe Umriss mit
-    einer Mode — die Baeuche wie sin(2πx)·sin(3πy) in Cyan und Magenta."""
+    """The computed body (session 147, IC1 a, version K1): the same outline with
+    one mode — the antinodes like sin(2πx)·sin(3πy) in cyan and magenta."""
     contour, _, _, t = noise_floor(cx, cy, r)
     x0, x1 = min(p[0] for p in contour), max(p[0] for p in contour)
     y0, y1 = min(p[1] for p in contour), max(p[1] for p in contour)
@@ -462,8 +462,8 @@ def glyph_body(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 
 def marker(icon: Image.Image, character=glyph_layers) -> Image.Image:
-    """Das Icon ganz, unten rechts ein Kreis mit einem Zeichen — eine Familie:
-    je Verwendung ein eigenes Zeichen im Kreis (Idee Patrik S89)."""
+    """The whole icon, at the bottom right a circle with a symbol — a family:
+    a separate symbol in the circle per use (Patrik's idea S89)."""
     out = square(icon, K)
     d = ImageDraw.Draw(out)
     r = int(K * 0.21)
@@ -479,23 +479,23 @@ def fan(icon: Image.Image) -> Image.Image:
     out = Image.new("RGBA", (K, K), (0, 0, 0, 0))
     part = square(icon, int(K * 0.6))
     step = (K - part.width) // 2
-    for i in range(3):  # links oben -> rechts unten, alle voll farbig
+    for i in range(3):  # top left -> bottom right, all in full color
         with_shadow(out, part, i * step, i * step, 16, 0.6)
     return out
 
 
 def composition(icon: Image.Image) -> Image.Image:
-    """Der Faecher, darueber ein Zeitstrahl mit Abspielmarke — das Datei-Icon
-    fuer Kompositionen des Composers `.lvcomp` (Session 100, Entscheide Patrik:
-    der Faecher, mit Zeitstrahl und Marke — die rote Marke bleibt auch klein
-    als eigener Farbpunkt stehen und trennt das Icon vom Stapel)."""
+    """The fan, above it a timeline with a playhead — the file icon
+    for compositions of the Composer `.lvcomp` (session 100, Patrik's decisions:
+    the fan, with timeline and marker — the red marker remains a color dot of its
+    own even when small and sets the icon apart from the stack)."""
     out = Image.new("RGBA", (K, K), (0, 0, 0, 0))
-    band = int(K * 0.20)  # oben frei fuer den Zeitstrahl
+    band = int(K * 0.20)  # free at the top for the timeline
     rise = K - band
     part = square(icon, int(rise * 0.62))
     sx = (K - part.width) // 2
     sy = (rise - part.height) // 2
-    for i in range(3):  # links oben -> rechts unten, alle voll farbig
+    for i in range(3):  # top left -> bottom right, all in full color
         with_shadow(out, part, i * sx, band + i * sy, 16, 0.6)
     d = ImageDraw.Draw(out)
     bright, rot = (235, 235, 235, 255), (255, 90, 70, 255)
@@ -506,7 +506,7 @@ def composition(icon: Image.Image) -> Image.Image:
         x = x0 + (x1 - x0) * i // ticks
         long_length = int(K * 0.075) if i % 2 == 0 else int(K * 0.045)
         d.line([(x, y), (x, y + long_length)], fill=bright, width=26)
-    # die Abspielmarke: ein Dreieck ueber dem Strahl, ein Strich hindurch
+    # the playhead: a triangle above the line, a stroke through it
     mx = x0 + (x1 - x0) * 3 // ticks
     r = int(K * 0.05)
     d.polygon([(mx - r, y - int(r * 1.9)), (mx + r, y - int(r * 1.9)), (mx, y - 6)], fill=rot)
@@ -527,7 +527,7 @@ def main() -> int:
     als_ico(marker(icon), "lumiviz_marke.ico")
     als_ico(marker(icon, glyph_microphone), "lumiviz_karaoke.ico")
     als_ico(marker(icon, glyph_trail), "lumiviz_trail.ico")
-    # Session 120: die Marke fuer die Dateiarten, die noch kein Icon hatten
+    # Session 120: the badge for the file kinds that had no icon yet
     als_ico(marker(icon, glyph_loop), "lumiviz_lvloop.ico")
     als_ico(marker(icon, glyph_keys), "lumiviz_lvinst.ico")
     als_ico(marker(icon, glyph_contour), "lumiviz_lvcontour.ico")
@@ -538,24 +538,24 @@ def main() -> int:
     als_ico(marker(icon, glyph_gradient), "lumiviz_grad.ico")
     # Session 124: Kits (.lvkit)
     als_ico(marker(icon, glyph_drum), "lumiviz_lvkit.ico")
-    # Session 137: Akkorde (.lvchord)
+    # Session 137: chords (.lvchord)
     als_ico(marker(icon, glyph_chord_diagram), "lumiviz_lvchord.ico")
-    # Session 147: Bauplan und Koerper eines Instruments (.lvinstbodyplan, .lvinstbody)
+    # Session 147: build plan and body of an instrument (.lvinstbodyplan, .lvinstbody)
     als_ico(marker(icon, glyph_build_plan), "lumiviz_lvinstbodyplan.ico")
     als_ico(marker(icon, glyph_body), "lumiviz_lvinstbody.ico")
-    # Session 167: Muster, Clip und Spur als Dateien (.lvpattern, .lvclip, .lvtrack)
+    # Session 167: pattern, clip and track as files (.lvpattern, .lvclip, .lvtrack)
     als_ico(marker(icon, glyph_pattern), "lumiviz_lvpattern.ico")
     als_ico(marker(icon, glyph_clip), "lumiviz_lvclip.ico")
     als_ico(marker(icon, glyph_lane), "lumiviz_lvtrack.ico")
-    # Session 167: die Sammlungen der mitgelieferten Akkorde (.lvchords, nach I1 a)
+    # Session 167: the collections of bundled chords (.lvchords, after I1 a)
     als_ico(marker(icon, glyph_chord_diagrams), "lumiviz_lvchords.ico")
-    # Session 167: die Presets der klassischen Visualizer (.lvp, nach I1 a)
+    # Session 167: the presets of the classic visualizers (.lvp, after I1 a)
     als_ico(marker(icon, glyph_bars), "lumiviz_lvp.ico")
     als_ico(fan(icon), "lumiviz_faecher.ico")
     als_ico(composition(icon), "lumiviz_lvcomp.ico")
-    # Das Icon der App (Session 100): dasselbe Bild wie `lumiviz.ico`, auf ein
-    # Quadrat gesetzt und in den sieben ueblichen Stufen — so nimmt es der
-    # Ressourcen-Compiler fuer die Exe (`projects/apps/LumiViz/main/LumiViz.rc`).
+    # The icon of the app (session 100): the same image as `lumiviz.ico`, placed on a
+    # square and in the seven usual size steps — this is how the
+    # resource compiler takes it for the exe (`projects/apps/LumiViz/main/LumiViz.rc`).
     als_ico(square(icon, K), "lumiviz_app.ico")
     return 0
 

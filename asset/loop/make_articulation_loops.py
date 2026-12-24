@@ -1,48 +1,48 @@
-"""Beispiel-Loops zu den Spielweisen aus Stufe 24 (S136, Entscheid Patrik S-W22 a;
+"""Example loops for the articulations from stage 24 (S136, decision Patrik S-W22 a;
 docs/audio/Saiten_Konzept.md §3).
 
     python asset/loop/make_articulation_loops.py
 
-Schreibt vier `asset/loop/*_demo.lvloop`, je einer mit klarem Schwerpunkt:
+Writes four `asset/loop/*_demo.lvloop`, each with a clear focus:
 
-- `strum_demo` — Folk, Guitar: G D Em C, die Hand in Achteln (D D U U D U ergibt
-  sich aus der abwechselnden Hand, weil die Ups auf den Achteln dazwischen liegen;
-  ein Up trifft nur die oberen Saiten), im vierten Takt *Together* auf der Eins
-  und ein langsam gebrochener Schlussakkord (Spread 40 ms je Saite).
-- `palm_mute_demo` — Rock, Drop D Guitar und Finger Bass: Powerchords in
-  gedaempften Achteln, nur Downstrokes (Muster der Hand `DDDDDDDD`), die Eins
-  jedes Takts offen; der Schlussakkord mit *Let ring*.
-- `harmonics_demo` — Ambient, Clean Guitar: natuerliche Flageoletts am 12., 7.
-  und 5. Bund mit *Let ring*, darunter die Nylon Guitar mit einem Arpeggio und
+- `strum_demo` — Folk, Guitar: G D Em C, the hand in eighths (D D U U D U results
+  from the alternating hand, because the ups lie on the eighths in between;
+  an up hits only the upper strings), in the fourth bar *Together* on beat one
+  and a slowly broken final chord (Spread 40 ms per string).
+- `palm_mute_demo` — Rock, Drop D Guitar and Finger Bass: power chords in
+  muted eighths, only downstrokes (pattern of the hand `DDDDDDDD`), beat one
+  of every bar open; the final chord with *Let ring*.
+- `harmonics_demo` — Ambient, Clean Guitar: natural flageolets at the 12th, 7th
+  and 5th fret with *Let ring*, below them the Nylon Guitar with an arpeggio and
   *Let ring*.
-- `tapping_demo` — Rock, Overdrive Guitar: derselbe Lauf auf der hohen E-Saite,
-  zwei Takte getippt, zwei gezupft — zum Vergleich.
+- `tapping_demo` — Rock, Overdrive Guitar: the same run on the high E string,
+  two bars tapped, two plucked — for comparison.
 
-Jedes Muster mit Saiteninstrument traegt das Strum seines Instruments
-(`SPREAD_MS` aus `make_string_instruments.py`), wo noetig mit eigenem Muster der
-Hand. `make_saiten_instrumente.strum_in_loops` laesst diese Loops aus
-(`EIGENES_STRUM`).
+Every pattern with a string instrument carries the Strum of its instrument
+(`SPREAD_MS` from `make_string_instruments.py`), where needed with its own pattern of the
+hand. `make_string_instruments.strum_in_loops` leaves these loops out
+(`OWN_STRUM`).
 
-**Reihenfolge:** `make_string_loops.py`, dieses Skript, dann
-`make_string_instruments.py` (es zaehlt die Genres auch aus diesen Beispielen).
-Zwei Laeufe ergeben dieselben Dateien. Alles nach Rechnung gesetzt, nicht nach
-Gehoer.
+**Order:** `make_string_loops.py`, this script, then
+`make_string_instruments.py` (it counts the genres from these examples too).
+Two runs give the same files. Everything is set by calculation, not by
+ear.
 """
 
 from make_examples import HERE, als_text
 from make_genres import Build
 from make_string_instruments import OWN_STRUM, SPREAD_MS
 
-# die Bits von `Note::artikulationen` (include/loop/Spielweise.hpp)
+# the bits of `Note::articulations` (include/loop/Articulation.hpp)
 PALM_MUTE, LET_RING, TAPPING, HARMONIC = 1, 2, 4, 8
 NO_STRING = -1
 
 
 def string_pattern(b, name, inst, notes, loudness=0.8, pan=0.0, hand=None, strokes=()):
-    """Ein Muster mit Saiteninstrument. `noten`: (Schritt, Laenge, Tonhoehe, Staerke[, Saite[,
-    Artikulationen[, Bend]]]) — der Bend als `[[zeit, halbtoene], …]` (`.lvloop` Fassung 10, seit S138 fuer
-    `make_tab_loops.py`); `hand`: das Muster der Hand als Text (`D`/`U` je Stelle) oder None (Alternate);
-    `anschlaege`: (Schritt, Art, Spread oder None) — Art `hand`, `down`, `up`, `together`."""
+    """A pattern with a string instrument. `notes`: (step, length, pitch, strength[, string[,
+    articulations[, bend]]]) — the bend as `[[time, semitones], …]` (`.lvloop` version 10, since S138 for
+    `make_tab_loops.py`); `hand`: the pattern of the hand as text (`D`/`U` per position) or None (Alternate);
+    `strokes`: (step, kind, spread or None) — kind `hand`, `down`, `up`, `together`."""
     rows = []
     for n in notes:
         step, length, rise, strength = n[:4]
@@ -74,7 +74,7 @@ def string_pattern(b, name, inst, notes, loudness=0.8, pan=0.0, hand=None, strok
 
 def done(b):
     loop = b.done()
-    loop["version"] = 9  # Strum, Anschlaege und Artikulationen gibt es seit Fassung 9
+    loop["version"] = 9  # Strum, strokes and articulations exist since version 9
     return loop
 
 
@@ -82,7 +82,7 @@ def done(b):
 
 def strum():
     b = Build("Porch Swing", "Folk", 92, 0.4)
-    # je Takt der Akkord fuer Down (alle Saiten) und Up (die oberen) — G D Em C in offenen Lagen
+    # per bar the chord for Down (all strings) and Up (the upper ones) — G D Em C in open positions
     akk = [((43, 47, 50, 55, 59, 67), (55, 59, 67)), ((50, 57, 62, 66), (57, 62, 66)),
            ((40, 47, 52, 55, 59, 64), (55, 59, 64)), ((48, 52, 55, 60, 64), (55, 60, 64))]
     notes = []
@@ -92,7 +92,7 @@ def strum():
             beats = ((0, 4, ab, 0.8), (4, 2, ab, 0.75), (6, 4, is_open, 0.6), (10, 2, is_open, 0.6), (12, 2, ab, 0.75),
                         (14, 2, is_open, 0.6))
         else:
-            # die Eins zugleich (Together), dann ein Down, ein Up und der langsam gebrochene Schluss
+            # beat one at once (Together), then a down, an up and the slowly broken ending
             beats = ((0, 4, ab, 0.85), (4, 2, ab, 0.7), (6, 6, is_open, 0.6), (12, 4, ab, 0.8))
         notes += [(t + s, l, h, v) for s, l, a, v in beats for h in a]
     guitar = string_pattern(b, "Guitar", "guitar", notes, 0.85, 0.15,
@@ -110,16 +110,16 @@ def strum():
 def palm_mute():
     b = Build("Chug", "Rock", 132, 0.35)
     akk = [(38, 45, 50), (41, 48, 53), (43, 50, 55), (38, 45, 50)]
-    reason = [38, 41, 43, 38]  # der Bass auf den Grundtoenen der tiefen Saite (D2 ist seine leere D-Saite)
+    reason = [38, 41, 43, 38]  # the bass on the root notes of the low string (D2 is its open D string)
     guitar, bass = [], []
     for bar, (a, g) in enumerate(zip(akk, reason)):
         t = 16 * bar
         if bar < 3:
-            guitar += [(t, 2, h, 0.9) for h in a]                                         # die Eins offen
+            guitar += [(t, 2, h, 0.9) for h in a]                                         # beat one open
             guitar += [(t + s, 2, h, 0.75, NO_STRING, PALM_MUTE) for s in range(2, 16, 2) for h in a[:2]]
             bass += [(t, 2, g, 0.9)] + [(t + s, 2, g, 0.75, NO_STRING, PALM_MUTE) for s in range(2, 16, 2)]
         else:
-            guitar += [(t, 16, h, 0.9, NO_STRING, LET_RING) for h in a]                 # klingt aus
+            guitar += [(t, 16, h, 0.9, NO_STRING, LET_RING) for h in a]                 # rings out
             bass += [(t, 16, g, 0.9)]
     riff = string_pattern(b, "Riff", "drop_d_guitar", guitar, 0.8, -0.2, hand="DDDDDDDD")
     low = string_pattern(b, "Bass", "finger_bass", bass, 0.9, 0.1, hand="DDDDDDDD")
@@ -139,11 +139,11 @@ def palm_mute():
 
 def harmonics():
     b = Build("Glass Bells", "Ambient", 76, 0.4)
-    # klingende Toene natuerlicher Flageoletts (S-W7 a: die Piano-Roll zeigt den Klang): 12., 7., 5. Bund
+    # sounding tones of natural flageolets (S-W7 a: the piano roll shows the sound): 12th, 7th, 5th fret
     bells = [(52, 59, 64, 67), (62, 69, 74, 76), (52, 59, 64, 67), (64, 71, 76, 79)]
-    # je Note ein Schlag: nacheinander, nicht ueberlappend — sonst waere die Saite belegt und die
-    # Saitenwahl nahm ein kuenstliches Flageolett; Let ring laesst jede klingen bis zur naechsten Note
-    # auf ihrer Saite
+    # one stroke per note: one after another, not overlapping — otherwise the string would be occupied and the
+    # string choice would take an artificial flageolet; Let ring lets each one sound until the next note
+    # on its string
     top = [(16 * t + 4 * i, 4, h, 0.8, NO_STRING, HARMONIC | LET_RING)
             for t, motif in enumerate(bells) for i, h in enumerate(motif)]
     arpeggio = [(40, 47, 52, 55, 59, 55, 52, 47), (48, 52, 55, 60, 64, 60, 55, 52),
@@ -162,17 +162,17 @@ def harmonics():
 
 # --- tapping_demo -------------------------------------------------------------------------
 
-HIGH_E = 5  # die hohe E-Saite (die Stelle in `strings.open`)
+HIGH_E = 5  # the high E string (the position in `strings.open`)
 
 
 def tapping():
     b = Build("Tap Dance", "Rock", 112, 0.35)
-    # auf der hohen E-Saite je Schlag: oben getippt, dann zwei Lagen der linken Hand — Am, F, Am, F
+    # on the high E string per beat: tapped at the top, then two positions of the left hand — Am, F, Am, F
     run_name = {"Am": (81, 69, 72, 69), "F": (77, 65, 69, 65)}
     sequence = ["Am", "F", "Am", "F"]
     notes = []
     for bar, chord in enumerate(sequence):
-        art = TAPPING if bar < 2 else 0  # zwei Takte getippt, zwei gezupft
+        art = TAPPING if bar < 2 else 0  # two bars tapped, two plucked
         notes += [(16 * bar + 4 * strike + i, 1, h, 0.85 if i == 0 else 0.7, HIGH_E, art)
                   for strike in range(4) for i, h in enumerate(run_name[chord])]
     guitar = string_pattern(b, "Tapping", "overdrive_guitar", notes, 0.75, 0.0)

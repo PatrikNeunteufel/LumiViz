@@ -1,30 +1,30 @@
 # -*- coding: utf-8 -*-
-"""Diff-Harness: AvsRef (originaler vis_avs-Kern) vs. AvsStandalone (LumiViz).
+"""Diff harness: AvsRef (original vis_avs core) vs. AvsStandalone (LumiViz).
 
-Rendert jedes Kalibrier-.avs mit BEIDEN Renderern (gleiche Frames, gleiche
-Groesse, byte-identisches synthetisches Audio) und vergleicht die Endbilder:
-mean-RGB-/Luma-Differenzen plus Seite-an-Seite-Montage (ref | lumiviz | diff)
-je Preset. Ergebnis: Konsolen-Tabelle + report.md im Ausgabeverzeichnis.
+Renders every calibration .avs with BOTH renderers (same frames, same
+size, byte-identical synthetic audio) and compares the final images:
+mean RGB/luma differences plus a side-by-side montage (ref | lumiviz | diff)
+per preset. Result: console table + report.md in the output directory.
 
-Aufruf:
-  python compare_avsref.py                     # alle s*-Kalibrier-Presets
-  python compare_avsref.py --tests             # zusaetzlich ../tests/*.avs (P-Presets)
-  python compare_avsref.py pfad/zu/preset.avs  # einzelne Presets
+Usage:
+  python compare_avsref.py                     # all s* calibration presets
+  python compare_avsref.py --tests             # additionally ../tests/*.avs (P presets)
+  python compare_avsref.py path/to/preset.avs  # individual presets
   python compare_avsref.py --frames 120 --size 320x240 --out DIR
-  python compare_avsref.py --formate aspekt,monitor  # Formate nebeneinander (S81)
+  python compare_avsref.py --formate aspekt,monitor  # formats side by side (S81)
 
-Hinweise:
-- AvsStandalone braucht ein SICHTBARES Fenster (Merkregel S44) — Fenster
-  blitzen kurz auf. QT_ENABLE_HIGHDPI_SCALING=0 haelt logisch==physisch.
-- Beide Seiten erkennen Beats selbst (Original-Detektor vs. bpm.cpp-Port) —
-  bei Beat-Drift koennen Einzelframes abweichen; Urteil primaer ueber die
-  Montagen und die mean/max-Metriken.
-- Presets mit rand() sind zwischen Laeufen nicht bit-stabil.
-- Beide Seiten rendern NATIV in der verlangten Groesse: AvsRef kennt keinen
-  Render-Scale-Divisor, deshalb bleibt AvsStandalone hier bei `--render-scale`
-  1 (Vorgabe). Den Divisor der App (Werkzeug-Wegleitung, Falle 2.2) gibt es
-  im Original nicht — mit ihm verglichen hiesse Aepfel mit Birnen.
-- Werkzeuge starten ohne Konsolenfenster (S81, `../measurement_run.py`).
+Notes:
+- AvsStandalone needs a VISIBLE window (rule S44) — windows
+  flash up briefly. QT_ENABLE_HIGHDPI_SCALING=0 keeps logical==physical.
+- Both sides detect beats themselves (original detector vs. bpm.cpp port) —
+  with beat drift individual frames can deviate; judge primarily by the
+  montages and the mean/max metrics.
+- Presets with rand() are not bit-stable between runs.
+- Both sides render NATIVELY at the requested size: AvsRef knows no
+  render scale divisor, so AvsStandalone stays at `--render-scale` 1
+  (default) here. The divisor of the app (tool guide, pitfall 2.2) does not
+  exist in the original — comparing with it would be comparing apples and oranges.
+- Tools start without a console window (S81, `../measurement_run.py`).
 """
 import argparse
 import hashlib
@@ -37,36 +37,36 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-# Konsole auf UTF-8 zwingen: die Standardkodierung ist hier cp1252, und ein
-# Preset-Name mit "š" liess frueher schon die FEHLER-Ausgabe abstuerzen — was
-# den GANZEN Sweep mitriss (Befund S50). errors="replace" statt Absturz.
+# Force the console to UTF-8: the default encoding here is cp1252, and a
+# preset name with "š" used to crash even the ERROR output — which took
+# the WHOLE sweep down (finding S50). errors="replace" instead of a crash.
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = Path(__file__).parent
-# Gemeinsame Bausteine (S81): Start ohne Konsolenfenster, Formate. Wer dieses
-# Modul als `ca` importiert, startet ueber `ca.messlauf.run` ebenso.
+# Shared building blocks (S81): start without a console window, formats. Whoever
+# imports this module as `ca` starts via `ca.measurement_run.run` just the same.
 sys.path.insert(0, str(ROOT.parent))
 import measurement_run  # noqa: E402
 LUMI_EXE = (ROOT / "../../../out/build/windows-ninja-release-clang/exec/"
             "AvsStandalone/bin/Release/AvsStandalone.exe").resolve()
 REF_EXE = (ROOT / "../../../tools/AvsRef/build/Release/AvsRef.exe").resolve()
-# APE-Sammlung: AvsRef laedt ohne --ape-dir KEINE Plugin-DLLs — Presets mit APEs
-# (Color Map, Texer, ...) waeren dann unvergleichbar, weil nur WIR den Effekt
-# rendern. Default: die externe Preset-Sammlung, falls vorhanden (S49).
+# APE collection: without --ape-dir AvsRef loads NO plugin DLLs — presets with APEs
+# (Color Map, Texer, ...) would then not be comparable, because only WE render the
+# effect. Default: the external preset collection, if present (S49).
 APE_DIR = (ROOT / "../../../../VisualsPresets/avs").resolve()
 
-# Urteilsschwellen: bewusst grob (GL- vs. Software-Rasterizer rastern Linien
-# verschieden) — Feinurteil ueber die Montage. OK nur, wenn alle drei halten.
+# Verdict thresholds: deliberately coarse (GL and software rasterizers rasterize lines
+# differently) — fine judgement via the montage. OK only if all three hold.
 OK_DMEAN = 0.02
 OK_DMAXLUMA = 0.10
 OK_MAE = 0.03
-# Nur fuer das Format-Urteil (S81): ab hier ist ein Format ein Befund. Der
-# AVS-Lauf kennt sonst nur OK/PRUEFEN; doppelte OK-Schwelle, damit ein
-# knappes PRUEFEN neben einem knappen OK nicht schon als formatabhaengig gilt.
-# Entscheid Patrik a (S81): 0,06 bleibt, bis Formatlaeufe viele knappe Faelle
-# zwischen 0,03 und 0,06 zeigen — dann aus einer Messreihe ableiten.
+# Only for the format verdict (S81): from here on a format is a finding. The
+# AVS run otherwise knows only OK/PRUEFEN; twice the OK threshold, so that a
+# marginal PRUEFEN next to a marginal OK does not already count as format-dependent.
+# Decision Patrik a (S81): 0.06 stays until format runs show many marginal cases
+# between 0.03 and 0.06 — then derive it from a measurement series.
 FINDING_MAE = 0.06
 
 STATS_RE = re.compile(
@@ -74,19 +74,19 @@ STATS_RE = re.compile(
 
 
 def ascii_safe(avs: Path, stage: Path) -> Path:
-    """Pfad, den beide Renderer sicher oeffnen koennen.
+    """Path that both renderers can safely open.
 
-    AvsRef ist ein ANSI-Programm (`main(int, char**)`): Windows setzt die
-    UTF-16-Kommandozeile in die ANSI-Codepage um, und alles ausserhalb von
-    cp1252 wird dabei zu "?" — die Datei ist dann schlicht nicht auffindbar
-    (Befund S50: "06 - fšk - Wtf I'm Lost.avs"). Statt uns auf 8.3-Kurznamen zu
-    verlassen (auf Volumes mit NtfsDisable8dot3NameCreation gibt es keine),
-    legen wir eine Kopie mit reinem ASCII-Namen an. Der Hash haelt Namen
-    auseinander, die sich erst durch die entfernten Zeichen gleichen wuerden.
+    AvsRef is an ANSI program (`main(int, char**)`): Windows converts the
+    UTF-16 command line to the ANSI code page, and everything outside
+    cp1252 becomes "?" — the file then simply cannot be found
+    (finding S50: "06 - fšk - Wtf I'm Lost.avs"). Instead of relying on 8.3 short
+    names (volumes with NtfsDisable8dot3NameCreation have none), we create
+    a copy with a pure ASCII name. The hash keeps names apart that would
+    only become identical through the removed characters.
 
-    Reine ASCII-Pfade werden unveraendert durchgereicht — kein Kopieren im
-    Normalfall. Der Aufrufer behaelt den ORIGINALPFAD fuer Bericht und
-    Montage-Namen; nur die Renderer sehen die Kopie.
+    Pure ASCII paths are passed through unchanged — no copying in the
+    normal case. The caller keeps the ORIGINAL PATH for the report and
+    montage names; only the renderers see the copy.
     """
     if str(avs).isascii():
         return avs
@@ -104,11 +104,11 @@ def ascii_safe(avs: Path, stage: Path) -> Path:
 
 def run_ref(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
             ape_dir: Path = None, tick_hz: int = 0, pattern: str = "klassisch") -> Path:
-    """AvsRef rendern; liefert den BMP-Pfad des letzten Frames.
+    """Render AvsRef; returns the BMP path of the last frame.
 
-    `muster` waehlt das synthetische Signal (S74). Beide Renderer binden
-    dieselbe `SynthAudio.hpp` ein — der Vergleich bleibt damit in JEDEM Muster
-    gueltig, anders als bei `--audio-datei` (echte Musik, gesperrt).
+    `pattern` selects the synthetic signal (S74). Both renderers include
+    the same `SynthAudio.hpp` — so the comparison stays valid in EVERY
+    pattern, unlike with `--audio-datei` (real music, blocked).
     """
     extra = ["--beat-period", str(beat_period)] if beat_period > 0 else []
     if pattern != "klassisch":
@@ -133,12 +133,12 @@ def run_ref(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
 
 def run_lumi_dir(folder: Path, frames: int, size: str, out: Path,
                  beat_period: int = 0) -> None:
-    """Ein GANZES Verzeichnis in EINEM Prozess rendern (`--auto` kann das).
+    """Render a WHOLE directory in ONE process (`--auto` can do that).
 
-    Der Prozessstart kostet rund 800 ms, 40 Frames rendern nur rund 160 ms
-    (gemessen S54) — wer je Preset einen Prozess startet, verschenkt den
-    Grossteil der Laufzeit an Qt- und GL-Initialisierung. Die Bilder heissen
-    wie beim Einzelaufruf: `<datei_mit_unterstrich>_auto.png`.
+    Starting the process costs about 800 ms, rendering 40 frames only about 160 ms
+    (measured in S54) — whoever starts one process per preset wastes the
+    bulk of the runtime on Qt and GL initialization. The images are named
+    as in the single call: `<datei_mit_unterstrich>_auto.png`.
     """
     import os
     env = dict(os.environ)
@@ -157,17 +157,17 @@ def run_lumi_dir(folder: Path, frames: int, size: str, out: Path,
 
 def run_lumi(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
              extra_args: list[str] | None = None, pattern: str = "klassisch") -> Path:
-    """AvsStandalone --auto rendern; liefert den PNG-Pfad des Screenshots.
+    """Render AvsStandalone --auto; returns the PNG path of the screenshot.
 
-    `extra_args` reicht weitere Schalter durch — gedacht fuer Sonden, die ein
-    anderes Testsignal brauchen als der Rest (`--stereo-spektrum`, S55). Wer so
-    etwas benutzt, misst NICHT mehr gegen dieselbe Grundlage wie die uebrigen
-    Laeufe; das gehoert je Sonde begruendet.
+    `extra_args` passes further switches through — meant for probes that need a
+    different test signal than the rest (`--stereo-spektrum`, S55). Whoever uses
+    this is NO longer measuring against the same basis as the other runs;
+    that has to be justified per probe.
 
-    `--audio-datei` ist hier HART gesperrt (S74): AvsRef erzeugt sein Audio
-    selbst, formelgleich zum synthetischen Signal des Standalones. Hoert nur
-    unsere Seite echte Musik, vergleicht man zwei verschiedene Eingaben — jede
-    Zahl daraus waere wertlos, sieht aber genauso serioes aus wie eine echte.
+    `--audio-datei` is HARD-blocked here (S74): AvsRef generates its audio
+    itself, with the same formulas as the synthetic signal of the standalone. If only
+    our side hears real music, two different inputs are compared — every
+    number from that would be worthless, yet look just as respectable as a real one.
     """
     if any(str(a).startswith("--audio-datei") for a in (extra_args or [])):
         raise RuntimeError(
@@ -177,7 +177,7 @@ def run_lumi(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
             "task 6.")
     import os
     env = dict(os.environ)
-    env["QT_ENABLE_HIGHDPI_SCALING"] = "0"  # logische == physische Pixel
+    env["QT_ENABLE_HIGHDPI_SCALING"] = "0"  # logical == physical pixels
     extra = ["--beat-period", str(beat_period)] if beat_period > 0 else []
     if pattern != "klassisch":
         extra += ["--audio-muster", pattern]
@@ -216,7 +216,7 @@ def compare(ref: np.ndarray, lumi: np.ndarray) -> dict:
 
 
 def montage(ref: np.ndarray, lumi: np.ndarray, out_png: Path) -> None:
-    """ref | lumiviz | absdiff (Diff 4x verstaerkt) nebeneinander."""
+    """ref | lumiviz | absdiff (diff amplified 4x) side by side."""
     diff = np.clip(np.abs(ref - lumi) * 4.0, 0.0, 1.0)
     gap = np.ones((ref.shape[0], 4, 3)) * 0.5
     row = np.concatenate([ref, gap, lumi, gap, diff], axis=1)
@@ -239,30 +239,30 @@ def main() -> int:
                          "monitor:DISPLAYn, WxH. Replaces --size")
     ap.add_argument("--ape-dir", default=str(APE_DIR),
                     help="APE directory for AvsRef (empty = no APEs)")
-    # Vorgabe 30 statt 0 (S52): mit dem EIGENEN Beat-Detektor ist keiner der
-    # beiden Renderer reproduzierbar — beide Detektoren haengen an der Wanduhr
-    # (bpm.cpp ruft GetTickCount, unser BeatEstimator ebenso). Gemessen ueber
-    # vier Laeufe, jeder Renderer mit sich selbst verglichen: mit `0` streuten
-    # wir bis 0,21 MAE, mit erzwungenem Beat sind wir **0,0000** ueber alle
-    # Paarungen. Wer den echten Detektor messen will, setzt ausdruecklich `0` —
-    # muss die Werte dann aber mehrfach erheben.
+    # Default 30 instead of 0 (S52): with its OWN beat detector neither of the
+    # two renderers is reproducible — both detectors depend on the wall clock
+    # (bpm.cpp calls GetTickCount, our BeatEstimator likewise). Measured over
+    # four runs, each renderer compared with itself: with `0` we scattered
+    # up to 0.21 MAE, with a forced beat we are at **0.0000** across all
+    # pairings. To measure the real detector, set `0` explicitly —
+    # but then the values must be collected several times.
     ap.add_argument("--beat-period", type=int, default=30,
                     help="deterministic beat every N frames (both renderers); "
                          "0 = each renderer detects by itself (NOT reproducible)")
-    # Vorgabe 60 (S59): AvsRefs EEL-gettime() liest sonst die WANDUHR — der
-    # Batch-Renderer schafft 120 Frames in Sekundenbruchteilen, und ein Preset,
-    # das seine eigene Bildrate misst (el-vis_hypno07: 1s-Zaehlfenster ->
-    # Laufmittel-Laenge), sieht dort fps=0 statt 60. Unsere Seite tickt fest
-    # mit frame/60 (LuaScriptEngine::m_scriptTime) — nur mit derselben
-    # Frame-Uhr messen beide dasselbe Preset-Verhalten.
+    # Default 60 (S59): otherwise AvsRef's EEL gettime() reads the WALL CLOCK — the
+    # batch renderer manages 120 frames in fractions of a second, and a preset
+    # that measures its own frame rate (el-vis_hypno07: 1s counting window ->
+    # moving average length) sees fps=0 instead of 60 there. Our side ticks fixed
+    # at frame/60 (LuaScriptEngine::m_scriptTime) — only with the same
+    # frame clock do both measure the same preset behavior.
     ap.add_argument("--tick-hz", type=int, default=60,
                     help="gettime() frame clock for AvsRef (0 = wall clock as in the "
                          "original — NOT comparable for gettime presets)")
-    # S74: das synthetische Signal gibt es in zwei Mustern. `musik` leitet
-    # Bandhuellkurven und Beat-Spur aus einer echten Aufnahme ab und
-    # synthetisiert daraus neu — BEIDE Renderer binden dazu dieselbe
-    # SynthAudio.hpp ein, der Vergleich bleibt also gueltig. Das ist etwas
-    # ganz anderes als `--audio-datei` (echte Musik, in run_lumi gesperrt).
+    # S74: the synthetic signal comes in two patterns. `music` derives
+    # band envelopes and a beat track from a real recording and resynthesizes
+    # from them — BOTH renderers include the same SynthAudio.hpp for this,
+    # so the comparison stays valid. That is something entirely
+    # different from `--audio-datei` (real music, blocked in run_lumi).
     ap.add_argument("--audio-muster", default="klassisch",
                     choices=["klassisch", "musik"],
                     help="synthetic signal: klassisch (sine + beat pulse, "
@@ -293,8 +293,8 @@ def main() -> int:
         _, failures = run_name(presets, args.size, args, out)
         return 1 if failures else 0
 
-    # --formate (S81): derselbe Vergleich je Format, danach EIN Bericht, der
-    # die Formate nebeneinanderstellt (measurement_run.py erklaert die Reihe)
+    # --formate (S81): the same comparison per format, then ONE report that
+    # puts the formats side by side (measurement_run.py explains the series)
     try:
         formate = measurement_run.resolve_formats(args.formate)
     except ValueError as e:
@@ -313,11 +313,11 @@ def main() -> int:
 
 def format_report(presets: list, formate: list, results: dict,
                   out: Path) -> None:
-    """Formate nebeneinander: Urteil + MAE je Format, dazu das Format-Urteil.
-    FORMATABHAENGIG = in mindestens einem Format gruen (MAE <= OK_MAE), in
-    einem anderen ein Befund (MAE > BEFUND_MAE) — der Fehler haengt an Form
-    oder Groesse, nicht am Preset allein. Gleiche Logik wie compare_milkref.py,
-    mit den AVS-Schwellen."""
+    """Formats side by side: verdict + MAE per format, plus the format verdict.
+    FORMATABHAENGIG = green in at least one format (MAE <= OK_MAE), a finding
+    in another (MAE > FINDING_MAE) — the error depends on shape or size,
+    not on the preset alone. Same logic as compare_milkref.py,
+    with the AVS thresholds."""
     rows_md = []
     dependent_count = 0
     for avs in presets:
@@ -360,10 +360,10 @@ def format_report(presets: list, formate: list, results: dict,
 
 
 def check_size(img: np.ndarray, size: str, who: str) -> None:
-    """Das Bild muss GENAU die verlangte Groesse haben (S81). Sonst waere die
-    Zahl ein Vergleich zweier anderer Formate — sauber melden statt messen.
-    Typisch: das Standalone-Fenster passt nicht auf den Monitor (Windows
-    kuerzt es auf die Arbeitsflaeche) oder High-DPI skaliert."""
+    """The image must have EXACTLY the requested size (S81). Otherwise the
+    number would be a comparison of two other formats — report cleanly instead of measuring.
+    Typical: the standalone window does not fit the monitor (Windows
+    shrinks it to the work area) or high DPI scales it."""
     w, h = (int(v) for v in size.lower().split("x"))
     if img.shape[1] != w or img.shape[0] != h:
         raise RuntimeError(
@@ -374,10 +374,10 @@ def check_size(img: np.ndarray, size: str, who: str) -> None:
 
 
 def run_name(presets: list, size: str, args, out: Path) -> tuple[list, int]:
-    """EIN Vergleichslauf in EINEM Format; schreibt report.md.
+    """ONE comparison run in ONE format; writes report.md.
 
     @return (rows, failures) — rows = [(name, dMean, dMaxLuma, MAE, urteil,
-            grund)]; Metriken None bei FEHLER, grund = Fehlertext (kurz).
+            grund)]; metrics None on FEHLER, grund = error text (short).
     """
     (out / "ref").mkdir(parents=True, exist_ok=True)
     (out / "lumi").mkdir(exist_ok=True)
@@ -385,13 +385,13 @@ def run_name(presets: list, size: str, args, out: Path) -> tuple[list, int]:
 
     rows = []
     failures = 0
-    # ASCII-Kopien teilen sich alle Formate — sie haengen nicht an der Groesse
+    # All formats share the ASCII copies — they do not depend on the size
     stage = args.out.resolve() / "_ascii"
     for avs in presets:
         rel = avs.name
         try:
-            # Rendern IMMER ueber den ASCII-sicheren Pfad (s. ascii_safe); der
-            # Originalname bleibt fuer Bericht und Montage.
+            # ALWAYS render via the ASCII-safe path (see ascii_safe); the
+            # original name is kept for report and montage.
             src = ascii_safe(avs, stage)
             ref_img = load_rgb(run_ref(src, args.frames, size, out / "ref",
                                        args.beat_period, args.ape_dir,
@@ -411,9 +411,9 @@ def run_name(presets: list, size: str, args, out: Path) -> tuple[list, int]:
             rows.append((rel, d["d_mean"], d["d_maxluma"], d["mae"], verdict, ""))
             print(f"  {verdict:7s} {rel}  dMean={d['d_mean']:.3f} "
                   f"dMaxLuma={d['d_maxluma']:.3f} MAE={d['mae']:.3f}")
-        except Exception as e:  # noqa: BLE001 — je Preset weitermachen
+        except Exception as e:  # noqa: BLE001 — carry on per preset
             failures += 1
-            # Kurzgrund fuer formate.md: die ersten zwei Zeilen (rc + Meldung)
+            # Short reason for formate.md: the first two lines (rc + message)
             parts = [z.strip() for z in str(e).splitlines() if z.strip()]
             reason = " / ".join(parts[:2])[:160] or type(e).__name__
             rows.append((rel, None, None, None, "FEHLER", reason))

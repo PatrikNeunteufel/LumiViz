@@ -1,16 +1,16 @@
-"""Datei-Icons bauen: `lyrics_lrc.svg` erzeugen und alle SVG-Icons als .ico ablegen.
+"""Build file icons: create `lyrics_lrc.svg` and store all SVG icons as .ico.
 
-Aufruf (normales Python mit PySide6 und Pillow):
+Usage (plain Python with PySide6 and Pillow):
 
     python asset/img/logo/icons/build_icons.py
 
-- schreibt `lyrics_lrc.svg` (Songtext-Datei, im Stil der `audio_*.svg`);
-- legt zu jeder `*.svg` in diesem Ordner eine gleichnamige `.ico` mit den
-  Groessen 16–256 px ab — das Format, das Windows fuer Datei-Icons braucht.
+- writes `lyrics_lrc.svg` (lyrics file, in the style of `audio_*.svg`);
+- stores for every `*.svg` in this folder an `.ico` of the same name with the
+  sizes 16–256 px — the format Windows needs for file icons.
 
-Die Zuordnung Endung -> Icon und der Hinweis fuer einen spaeteren Installer
-stehen in `README.md` daneben. `avs.ico`, `milkdrop.ico` und `lumiviz.ico`
-sind Handarbeit und werden hier nicht angefasst.
+The mapping extension -> icon and the hint for a later installer
+are in `README.md` next to it. `avs.ico`, `milkdrop.ico` and `lumiviz.ico`
+are handmade and are not touched here.
 """
 import io
 import pathlib
@@ -23,12 +23,12 @@ from PySide6.QtSvg import QSvgRenderer
 
 FOLDER = pathlib.Path(__file__).parent
 SIZES = (16, 24, 32, 48, 64, 128, 256)
-HAND = {"avs", "milkdrop", "lumiviz"}  # diese .ico gibt es schon, nicht ueberschreiben
+HAND = {"avs", "milkdrop", "lumiviz"}  # these .ico files exist already, do not overwrite
 
 
 def lrc_svg() -> str:
-    """Rahmen und Grund wie die Audio-Icons; statt der Welle vier Textzeilen,
-    die zweite als laufende Zeile hervorgehoben (zur Haelfte „gesungen")."""
+    """Frame and background like the audio icons; instead of the wave four lines of text,
+    the second highlighted as the running line (half of it "sung")."""
     color, bright = "#ff4fa3", "#ffc2df"
     rows = [(30, 62, 0.35), (44, 76, 1.0), (58, 54, 0.35), (72, 68, 0.35)]
     parts = []
@@ -82,7 +82,7 @@ def als_png(renderer: QSvgRenderer, edge: int) -> Image.Image:
 
 
 def main() -> int:
-    app = QGuiApplication(sys.argv)  # Schriften fuer den SVG-Text
+    app = QGuiApplication(sys.argv)  # Fonts for the SVG text
     (FOLDER / "lyrics_lrc.svg").write_text(lrc_svg(), encoding="utf-8", newline="\n")
     for svg in sorted(FOLDER.glob("*.svg")):
         if svg.stem in HAND:

@@ -1,41 +1,41 @@
-"""Schreibt den Bauplan der Laute `lute.lvinstbodyplan` (Stufe 34k-5, S197; KQ4 a, KQ6 a, KQ11 a, KQ12 a; seit S232
-LK1 a bis LK5 a).
+"""Writes the build plan of the lute `lute.lvinstbodyplan` (stage 34k-5, S197; KQ4 a, KQ6 a, KQ11 a, KQ12 a; since S232
+LK1 a to LK5 a).
 
-Aufruf (vom Projekt-Root):
-    python -I -B asset/loop/instrument_bodies/make_lute.py [--umriss <laute_umriss.json>] [--ziel <ordner>]
+Usage (from the project root):
+    python -I -B asset/loop/instrument_bodies/make_lute.py [--umriss <laute_umriss.json>] [--ziel <folder>]
 
-**Massgebend ist die Datei im Repo, nicht ein neuer Lauf** — zuerst mit `--ziel` in eine Kopie schreiben und
-vergleichen. Danach den Koerper neu rechnen (README.md hier).
+**The file in the repo is authoritative, not a new run** — first write to a copy with `--ziel` and
+compare. Then recompute the body (README.md here).
 
-Ein **Ersatz-Bauplan** (KQ6 a) aus zwei Quellen, die verschiedene Lauten beschreiben:
-  Form     J. Santa Maria Bouquet, Messzeichnung der Laute von Sixtus Rauwolf 1598 (CL.93), Musikmuseet Kopenhagen,
-           2020 (Vektor-PDF 1:1; gelesen mit `…/gezupfte-saite/proben/2026-11-13_S197_laute_umriss.py`)
-  Ziel     J. Woodhouse, „The acoustics of double decays“, JASA 150 (2021), Abb. 1: gemessene Stegadmittanz einer
-           8-choerigen Renaissancelaute mit 0,625 m Mensur (aus dem Bild gelesen, `…_laute_abb1_kurve.txt`)
-Die Rauwolf-Laute hat 677,4 mm Mensur (Masszahl Steg–Sattel); nach KQ12 a gehen alle Laengen mal 625/677,4 ein.
-Zielgroessen nach LK1 a (erweitert KQ11 a), gerechnet am Messpunkt der Quelle (Steg, zwischen Chor 1 und 2) mit der
-Last der gedaempften Saiten (2,47 N s/m): je Terzband 100-1000 Hz das Mittel Modell minus Messung <= 3 dB; die Spitzen
-132 / 277 / 341 / 476 Hz in Lage (5 %) und Hoehe (±6 dB); die Breite bei -3 dB der Spitzen 132 / 341 / 476 Hz auf ±30 %.
-Herleitung: `projects/apps/LumiViz/docs/modellierung/gezupfte-saite/2026-11-13_S197_laute.md`; die Groessen der Decke
-aus der dritten Suche S231 (LK5 a, LK6 a, `…/proben/2026-12-02_S231_laute_suche/suche3_beste.txt`, Geruest
-`…/proben/2026-12-02_S231_laute_suche.py`, das diesen Schreiber ueber die Konstanten unten aendert).
+A **substitute build plan** (KQ6 a) from two sources that describe different lutes:
+  Shape    J. Santa Maria Bouquet, measured drawing of the lute by Sixtus Rauwolf 1598 (CL.93), Musikmuseet Copenhagen,
+           2020 (vector PDF 1:1; read with `…/gezupfte-saite/proben/2026-11-13_S197_laute_umriss.py`)
+  Target   J. Woodhouse, "The acoustics of double decays", JASA 150 (2021), Fig. 1: measured bridge admittance of an
+           8-course Renaissance lute with 0.625 m scale length (read from the image, `…_laute_abb1_kurve.txt`)
+The Rauwolf lute has 677.4 mm scale length (dimension bridge–nut); after KQ12 a all lengths go in times 625/677.4.
+Target quantities after LK1 a (extends KQ11 a), computed at the measuring point of the source (bridge, between course 1 and 2)
+with the load of the damped strings (2.47 N s/m): per third-octave band 100-1000 Hz the mean model minus measurement <= 3 dB; the
+peaks 132 / 277 / 341 / 476 Hz in position (5 %) and height (±6 dB); the width at -3 dB of the peaks 132 / 341 / 476 Hz to ±30 %.
+Derivation: `projects/apps/LumiViz/docs/modellierung/gezupfte-saite/2026-11-13_S197_laute.md`; the quantities of the top plate
+from the third search S231 (LK5 a, LK6 a, `…/proben/2026-12-02_S231_laute_suche/suche3_beste.txt`, scaffold
+`…/proben/2026-12-02_S231_laute_suche.py`, which changes this writer through the constants below).
 
-Was woher kommt:
-  Umriss, Rose      Rauwolf-Zeichnung (475 x 326,5 mm; Rose 110 mm, Mitte 287,4 mm ueber dem unteren Ende), mal Massstab
-  Steg              Lage 89 mm ueber dem unteren Ende, 139 mm lang, 12 mm breit (Masszahlen der Zeichnung)
-  Hohlraum          aus den sieben Querschnitten der Zeichnung 14,0 l, mal Massstab hoch drei
-  Holz              Sitka-Fichte wie bei der Oud (Abdallah u. a. 2026 Tab. 1) — Annahme (LK2 a: die Querwerte streuten
-                    unter den guten Fassungen ueber den ganzen Bereich, festgehalten)
-  Stegpunkte        je Chor einer, Taste = die leere Saite (8-choerig in G: Woodhouse & Lynch-Aird 2019 Tab. II);
-                    Spanne der Saiten 122,5 mm (Masszahl am Steg der Zeichnung, dort fuer elf Choere) — Annahme
-  Suche S231        gegen Woodhouse 2021 Abb. 1 angepasst (LK5 a): Decke 2,86 mm; Balken 11,7 mm in der Mitte, 6,2 mm an
-                    den Enden, der zweite zu 82 %, der unterste 15,0 mm hoeher, der zweite 6,8 mm tiefer (Lagen am
-                    Original); Stegleiste 14,6 g und 12,6 mm hoch am Original (nach dem Massstab im Bauplan 12,4 g, die
-                    Hoehe bleibt); Rose zu 84 % offen; Rand als Drehfeder 2,6e4 N
-  Daempfung, Luft   alpha = 0,00008 f + 39,07 1/s, Guete der Luft 30,2: zur Decke aus der Suche angepasst, am Netz des
-                    Koerpers (LK6 a, S232; am Netz der Suche waren es 53,57 1/s und 26,5)
-Bekannte Abweichungen (LK6 a): Baender 159-200, 252-317, 317-400 und 504-800 Hz, Breiten 341 / 476 Hz — sie haengen am
-Modell der Decke auf starrer Muschel.
+What comes from where:
+  Outline, rose     Rauwolf drawing (475 x 326.5 mm; rose 110 mm, center 287.4 mm above the lower end), times scale
+  Bridge            position 89 mm above the lower end, 139 mm long, 12 mm wide (dimensions of the drawing)
+  Cavity            from the seven cross-sections of the drawing 14.0 l, times scale cubed
+  Wood              Sitka spruce as for the oud (Abdallah et al. 2026 Tab. 1) — assumption (LK2 a: the transverse values
+                    scattered over the whole range among the good versions, held fixed)
+  Bridge points     one per course, key = the open string (8 courses in G: Woodhouse & Lynch-Aird 2019 Tab. II);
+                    span of the strings 122.5 mm (dimension at the bridge of the drawing, for eleven courses there) — assumption
+  Search S231       fitted to Woodhouse 2021 Fig. 1 (LK5 a): top plate 2.86 mm; beams 11.7 mm in the center, 6.2 mm at
+                    the ends, the second at 82 %, the lowest 15.0 mm higher, the second 6.8 mm lower (positions on the
+                    original); bridge bar 14.6 g and 12.6 mm high on the original (after the scale 12.4 g in the build plan, the
+                    height stays); rose 84 % open; rim as a torsion spring 2.6e4 N
+  Damping, air      alpha = 0.00008 f + 39.07 1/s, Q factor of the air 30.2: fitted to go with the top plate from the search, on the
+                    mesh of the body (LK6 a, S232; on the mesh of the search they were 53.57 1/s and 26.5)
+Known deviations (LK6 a): bands 159-200, 252-317, 317-400 and 504-800 Hz, widths 341 / 476 Hz — they depend on the
+model of the top plate on a rigid bowl.
 """
 import json
 import math
@@ -47,36 +47,36 @@ SOURCE = ("Shape: J. Santa Maria Bouquet, measured drawing of the lute by Sixtus
           "Copenhagen, 2020, scaled by 625/677.4. Targets: J. Woodhouse, The acoustics of double decays, JASA 150 "
           "(2021), Fig. 1 (bridge admittance of an 8-course Renaissance lute, CC BY 4.0), read from the figure")
 
-SCALE = 625.0 / 677.4   # Mensur der gemessenen Laute durch die der Rauwolf-Laute (KQ12 a)
-# Die Groessen der dritten Suche S231 (LK5 a) mit den Stellen aus `suche3_beste.txt`
+SCALE = 625.0 / 677.4   # Scale length of the measured lute divided by that of the Rauwolf lute (KQ12 a)
+# The quantities of the third search S231 (LK5 a) with the digits from `suche3_beste.txt`
 THICKNESS = 2.86002            # mm
-BEAM_HEIGHT = 11.7099     # mm in der Mitte
-SECOND_SHARE = 0.818621  # Hoehe des zweiten Balkens durch die der uebrigen
+BEAM_HEIGHT = 11.7099     # mm in the center
+SECOND_SHARE = 0.818621  # Height of the second beam divided by that of the others
 BEAMS = [(128.0 + 14.9805, BEAM_HEIGHT), (190.0 - 6.78883, BEAM_HEIGHT * SECOND_SHARE)] + \
          [(y, BEAM_HEIGHT) for y in (228.0, 287.4, 347.0, 392.0, 432.0)]  # mm am Original
 BEAM_END = 6.24654      # mm
-BEAM_WIDTH = 4.5        # mm, Annahme
-ROSE_OPEN = 0.839032      # Anteil der Kreisflaeche
-VOLUME_M3 = 14.0             # l am Original (Querschnitte der Zeichnung)
-BRIDGE_Y = 89.0 + 6.0        # mm: Vorderkante 89 (Masszahl), Leiste 12 mm breit
-BRIDGE_LENGTH = 139.0        # mm (Masszahl)
-BRIDGE_WIDTH = 12.0         # mm (Masszahl)
-BRIDGE_MASS = 0.0145515     # kg am Original (im Bauplan mal Massstab hoch zwei, die Hoehe wird nicht skaliert)
+BEAM_WIDTH = 4.5        # mm, assumption
+ROSE_OPEN = 0.839032      # Share of the circle area
+VOLUME_M3 = 14.0             # l on the original (cross-sections of the drawing)
+BRIDGE_Y = 89.0 + 6.0        # mm: front edge 89 (dimension), bar 12 mm wide
+BRIDGE_LENGTH = 139.0        # mm (dimension)
+BRIDGE_WIDTH = 12.0         # mm (dimension)
+BRIDGE_MASS = 0.0145515     # kg on the original (in the build plan times scale squared, the height is not scaled)
 BRIDGE_HEIGHT = 12.5756       # mm
-BRIDGE_DENSITY = BRIDGE_MASS / (BRIDGE_HEIGHT / 1000.0 * BRIDGE_LENGTH / 1000.0 * BRIDGE_WIDTH / 1000.0)  # kg/m3, so wie die Suche
-RIM_TORSION_SPRING = 10.0 ** 4.41164   # N, ein Wert fuer den ganzen Rand (LK4 a)
-# LK6 a (S232): Daempfung und Guete der Luft am Netz des Koerpers angepasst (5 kHz, Moden bis 1,5 kHz;
-# `…/proben/2026-12-03_S232_laute_feinnetz.py fall`), nicht am Netz der Suche
+BRIDGE_DENSITY = BRIDGE_MASS / (BRIDGE_HEIGHT / 1000.0 * BRIDGE_LENGTH / 1000.0 * BRIDGE_WIDTH / 1000.0)  # kg/m3, as in the search
+RIM_TORSION_SPRING = 10.0 ** 4.41164   # N, one value for the whole rim (LK4 a)
+# LK6 a (S232): damping and Q factor of the air fitted on the mesh of the body (5 kHz, modes up to 1.5 kHz;
+# `…/proben/2026-12-03_S232_laute_feinnetz.py fall`), not on the mesh of the search
 DAMPING_B = 0.00008      # alpha = b f + c (1/s, f in Hz)
 DAMPING_C = 39.074
 Q_FACTOR_AIR = 30.16
-STRING_SPAN = 122.5      # mm (Masszahl)
+STRING_SPAN = 122.5      # mm (dimension)
 OPEN_STRINGS = [(38, "D2"), (41, "F2"), (43, "G2"), (48, "C3"), (53, "F3"), (57, "A3"), (62, "D4"), (67, "G4")]
 
 
 def build(mass):
     s = SCALE
-    half = [(p[0], (p[2] - p[1]) / 2.0) for p in mass["umriss"]]   # halbe Breite je Station (mm), symmetrisch
+    half = [(p[0], (p[2] - p[1]) / 2.0) for p in mass["umriss"]]   # half width per station (mm), symmetric
 
     def half_width(y):
         for k in range(len(half) - 1):
@@ -88,7 +88,7 @@ def build(mass):
     def m(v):
         return round(v * s / 1000.0, 5)
 
-    # Umriss: unten rund (feiner), dann alle 10 mm, oben am Halsansatz gerade
+    # Outline: round at the bottom (finer), then every 10 mm, straight at the top at the neck joint
     stations = [0.0, 2.5, 5.0, 7.5, 10.0, 15.0, 20.0, 30.0] + [float(v) for v in range(40, 470, 10)] + [472.5]
     right = [(max(half_width(y), 0.0), y) for y in stations]
     right[0] = (0.0, 0.0)
@@ -99,7 +99,7 @@ def build(mass):
     rose_y, rose_r = mass["rose"]["x"], mass["rose"]["durchmesser"] / 2.0
     hole_r = rose_r * math.sqrt(ROSE_OPEN)
     corners = 48
-    rr = hole_r * math.sqrt(2.0 * math.pi / (corners * math.sin(2.0 * math.pi / corners)))  # Vieleck mit der Kreisflaeche
+    rr = hole_r * math.sqrt(2.0 * math.pi / (corners * math.sin(2.0 * math.pi / corners)))  # Polygon with the area of the circle
     hole = [[round(rr * math.cos(2 * math.pi * k / corners) * s / 1000, 6),
              round((rose_y + rr * math.sin(2 * math.pi * k / corners)) * s / 1000, 6)] for k in range(corners)]
 
@@ -111,8 +111,8 @@ def build(mass):
 
     ribs = []
     for n, (y, rise) in enumerate(BEAMS, 1):
-        b = half_width(y) - 1.0             # bis an die Muschel (1 mm vor dem Umriss)
-        if abs(y - rose_y) < hole_r + 2.0:    # schneidet die Rose: geteilt, 3 mm vor ihrem Rand endend
+        b = half_width(y) - 1.0             # up to the bowl (1 mm before the outline)
+        if abs(y - rose_y) < hole_r + 2.0:    # cuts the rose: split, ending 3 mm before its rim
             a = math.sqrt(max((hole_r + 3.0) ** 2 - (y - rose_y) ** 2, 0.0))
             ribs.append(rib(f"bar {n} bass", y, -b, -a, rise))
             ribs.append(rib(f"bar {n} treble", y, a, b, rise))

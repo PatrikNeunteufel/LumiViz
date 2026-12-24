@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Drift-Sonde (S80): steht ein einmaliger Shape-Blitz ohne jede Preset-
-Bewegung still? MilkdropRef (Original-Kern) gegen MilkdropStandalone.
+"""Drift probe (S80): does a single shape flash stand still without any preset
+motion? MilkdropRef (original core) against MilkdropStandalone.
 
-`DriftSonde.milk`: kein Shader (PSVERSION 0), decay=1, zoom=1, warp=0, keine
-Wave; eine weisse Shape leuchtet nur in den Frames 1-3 (Zaehler ueber q1).
-Danach darf sich im Bild NICHTS mehr tun — die Referenz steht pixelgenau.
+`DriftSonde.milk`: no shader (PSVERSION 0), decay=1, zoom=1, warp=0, no
+wave; a white shape lights up only in frames 1-3 (counter via q1).
+After that NOTHING may happen in the image any more — the reference stands pixel-exact.
 
-Befund S80 (vor dem Fix): wir wanderten exakt 0,5 px je Frame nach oben links
-und verloren bis Frame 120 29 % Energie — der D3D9-Halbtexel-Versatz im
-Warp-Mesh, unter GL ein echter Versatz (Offene_Punkte §3).
+Finding S80 (before the fix): ours drifted exactly 0.5 px per frame to the top left
+and lost 29 % of its energy by frame 120 — the D3D9 half-texel offset in the
+warp mesh, a real offset under GL (Offene_Punkte §3).
 
-Aufruf:  python drift_probe.py [marken]        # Vorgabe 3,10,30,60,120
-Ausgabe: out/milkref_drift/ (Montagen je Marke) + Tabelle auf stdout.
-Urteil:  Schwerpunkt-Wanderung <= 1 px und Energieverlust <= 5 % bei der
-         letzten Marke = STEHT, sonst DRIFTET.
+Usage:   python drift_probe.py [markers]        # default 3,10,30,60,120
+Output:  out/milkref_drift/ (montages per marker) + table on stdout.
+Verdict: centroid drift <= 1 px and energy loss <= 5 % at the
+         last marker = STEHT, otherwise DRIFTET.
 """
 import sys
 from pathlib import Path

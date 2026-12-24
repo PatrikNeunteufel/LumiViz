@@ -1,25 +1,25 @@
-"""Erzeugt Beispiel-Loops fuer viele Genres und die Instrumente, die dafuer
-fehlten (S111, Wunsch Patrik: Loops fuer Trance, Funk, Reggaeton, Reggae und
-viele mehr; fehlende Instrumente dazu).
+"""Creates example loops for many genres and the instruments that were missing
+for them (S111, Patrik's request: loops for trance, funk, reggaeton, reggae and
+many more; missing instruments as well).
 
     python asset/loop/make_genres.py
 
-Schreibt nach `asset/loop/instruments/*.lvinst` (siebzehn Instrumente; Cowbell
-und Clave kommen seit S128 aus Samples, `make_sample_instruments.py`) und
-`asset/loop/genres/*.lvloop` (neunzehn Loops). Kein Zufall: zwei Laeufe ergeben
-dieselben Dateien. Massgebend sind die Dateien im Repo, nicht ein neuer Lauf.
-**Seit S133 (Stufe 23g):** Clavinet, Slap Bass, Clean, Muted und Nylon Guitar und
-Upright Bass schreibt dieses Skript als Classic — danach
-`make_string_instruments.py` laufen lassen, das sie auf die Saiten umstellt.
+Writes to `asset/loop/instruments/*.lvinst` (seventeen instruments; cowbell
+and clave have come from samples since S128, `make_sample_instruments.py`) and
+`asset/loop/genres/*.lvloop` (nineteen loops). No randomness: two runs give
+the same files. The files in the repo are authoritative, not a new run.
+**Since S133 (stage 23g):** this script writes Clavinet, Slap Bass, Clean, Muted and Nylon Guitar and
+Upright Bass as Classic — afterwards run
+`make_string_instruments.py`, which switches them to the strings.
 
-Alles ist nach Rechnung gesetzt, nicht nach Gehoer: Rhythmus, Tonart und
-Besetzung folgen dem, was das Genre ueblicherweise ausmacht — ob es so klingt,
-muss ein Mensch hoeren.
+Everything is set by calculation, not by ear: rhythm, key and
+instrumentation follow what usually makes up the genre — whether it sounds like it
+has to be heard by a human.
 """
 
 from make_examples import HERE, als_text, instrument, layer
 
-# --- Instrumente -------------------------------------------------------------
+# --- Instruments -------------------------------------------------------------
 
 INSTRUMENTS = {
     # Trance
@@ -104,21 +104,21 @@ INSTRUMENTS = {
         layer("Pan", "sine", harmonics=[0.5, 0, 0.3], attack=1, decay=420, sustain=0.05, release=260),
         layer("Ring", "sine", transpose=12, voices=2, detune=18, attack=1, decay=260, sustain=0, release=200, level=0.4),
         layer("Hit", "triangle", transpose=24, attack=1, decay=30, sustain=0, release=20, level=0.2)),
-    # Schlagwerk als Instrument: die Tonhoehe der Note ist die Tonhoehe des Schlags
-    # (Cowbell und Clave waren bis S128 hier gerechnet — Entscheid Patrik C2 a)
+    # Percussion as an instrument: the pitch of the note is the pitch of the strike
+    # (cowbell and clave were computed here until S128 — decision Patrik C2 a)
     "synth_conga": instrument(
         "Synth Conga", 0.85,
         layer("Skin", "sine", harmonics=[0.15], attack=1, decay=150, sustain=0, release=60),
         layer("Slap", "string", transpose=12, damping=0.94, attack=1, release=30, level=0.35)),
 }
 
-# --- Bausteine ---------------------------------------------------------------
+# --- Building blocks ---------------------------------------------------------
 
 _STRENGTH = {"x": 1.0, "o": 0.7, "-": 0.4}
 
 
 class Build:
-    """Ein Loop im Bau: `schritte` je Takt (4 Schlaege mal 4, oder 3 mal 4, oder 4 mal 3)."""
+    """A loop under construction: `steps` per bar (4 beats times 4, or 3 times 4, or 4 times 3)."""
 
     def __init__(self, title, genre, bpm, loudness, beats=4, per_beat=4, swing=0.0):
         self.header = (title, genre, bpm, loudness, beats, per_beat, swing)
@@ -127,8 +127,8 @@ class Build:
         self.channels = []
 
     def drums(self, name, lane_list):
-        """spuren: (Name, Klang, Lautstaerke, Panorama, Takte) — Takte ist eine Zeichenkette fuer jeden der vier
-        Takte oder eine Liste von vier; x laut, o mittel, - leise, sonst nichts."""
+        """spuren: (name, sound, volume, pan, bars) — bars is one string for each of the four
+        bars or a list of four; x loud, o medium, - soft, anything else nothing."""
         tracks, rows = [], []
         for title, sound, loudness, pan, bars in lane_list:
             if isinstance(bars, str):
@@ -148,12 +148,12 @@ class Build:
         return name
 
     def bars(self, sequence, tu):
-        """tu(takt, eintrag) -> Noten mit Schritten im Takt; `folge` hat vier Eintraege."""
+        """tu(bar, entry) -> notes with steps in the bar; `sequence` has four entries."""
         assert len(sequence) == 4
         return [(t * self.steps + s, l, h, v) for t, e in enumerate(sequence) for s, l, h, v in tu(t, e)]
 
     def channel(self, name, *clips):
-        """clips: (Muster, Start-Takt, Wiederholungen)"""
+        """clips: (pattern, start bar, repeats)"""
         self.channels.append((name, clips))
 
     def done(self):
@@ -169,14 +169,14 @@ class Build:
 
 
 def strike(steps, length, pitches, strength=0.8):
-    """Dieselben Tonhoehen an mehreren Schritten."""
+    """The same pitches at several steps."""
     if isinstance(pitches, int):
         pitches = (pitches,)
     return [(s, length, h, strength) for s in steps for h in pitches]
 
 
 def run_name(steps, length, pitches, strength=0.8, emphasized=()):
-    """Je Schritt eine Tonhoehe aus der Folge (wiederholt sich)."""
+    """One pitch from the sequence per step (repeats)."""
     return [(s, length, pitches[i % len(pitches)], 1.0 if s in emphasized else strength) for i, s in enumerate(steps)]
 
 
@@ -226,7 +226,7 @@ def trance_acid():
 
 def trance_psy():
     b = Build("Full on", "Psytrance", 145, 0.24)
-    reason = [40, 40, 40, 41]  # E E E F — phrygisch
+    reason = [40, 40, 40, 41]  # E E E F — Phrygian
     beat = b.drums("Beat", [("Kick", "kit:kick", 1.0, 0.0, "x...x...x...x..."), ("Snare", "kit:snare", 0.4, 0.0, "....o.......o..."),
                             ("Open Hat", "kit:hat_open", 0.4, 0.2, "..x...x...x...x."), ("Hi-Hat", "kit:hat_closed", 0.4, -0.2, "-o-o-o-o-o-o-o-o")])
     bass = b.notes("Bass", "rolling_bass", b.bars(reason, lambda t, g: strike((1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15), 1, g - 12, 0.9)), 1.0)
@@ -427,7 +427,7 @@ def techno():
     return b.done()
 
 
-# --- Bossa, Blues, Walzer, Lo-Fi ---------------------------------------------
+# --- Bossa, blues, waltz, lo-fi ----------------------------------------------
 
 def bossa():
     b = Build("Praia", "Bossa Nova", 132, 0.3)
@@ -447,7 +447,7 @@ def bossa():
 
 
 def blues():
-    # Zwoelf Takte in A, im Dreier-Raster: drei Schritte je Schlag, der Shuffle liegt auf dem ersten und dritten
+    # Twelve bars in A, on a triplet grid: three steps per beat, the shuffle lies on the first and third
     b = Build("Twelve bars", "Blues", 96, 0.3, beats=4, per_beat=3)
     form = [[45, 45, 45, 45], [50, 50, 45, 45], [52, 50, 45, 52]]  # I I I I | IV IV I I | V IV I V
     beat = b.drums("Shuffle", [("Kick", "kit:kick", 0.9, 0.0, "x.....x....."), ("Snare", "kit:snare", 0.8, 0.0, ["...x.....x.."] * 3 + ["...x.....x.x"]),
@@ -461,10 +461,10 @@ def blues():
         b.channels.append(("Bass" if i == 0 else None, bass, i))
         b.channels.append(("Guitar" if i == 0 else None, guitar, i))
         b.channels.append(("Organ" if i == 0 else None, organ, i))
-    # a-Moll-Pentatonik passt ueber alle drei Stufen
+    # A minor pentatonic fits all three degrees
     sax = b.notes("Sax", "sax", [(0, 5, 69, 0.9), (5, 1, 72, 0.7), (6, 6, 74, 0.9), (12, 3, 76, 0.9), (15, 2, 74, 0.8), (17, 1, 72, 0.7), (18, 6, 69, 0.9),
                                  (24, 2, 72, 0.8), (26, 1, 74, 0.7), (27, 3, 76, 0.9), (30, 6, 79, 0.9), (36, 3, 76, 0.9), (39, 3, 74, 0.8), (42, 6, 69, 0.9)], 0.7, -0.1)
-    # die Kanaele aus den drei Abschnitten zusammensetzen
+    # put the channels together from the three sections
     series = {}
     for name, pattern, section in b.channels:
         art = pattern.split(" ")[0]
@@ -478,7 +478,7 @@ def blues():
 
 
 def waltz():
-    # Drei Schlaege je Takt
+    # Three beats per bar
     b = Build("Three steps", "Jazz Waltz", 138, 0.3, beats=3, per_beat=4)
     akk = [(60, 64, 67), (57, 60, 64), (50, 53, 57), (55, 59, 62)]  # C Am Dm G
     beat = b.drums("Brushes", [("Kick", "kit:kick", 0.7, 0.0, "x..........."), ("Hi-Hat", "kit:hat_closed", 0.45, 0.25, "....o...o.-."),
@@ -565,7 +565,7 @@ def metal():
                             ("Open Hat", "kit:hat_open", 0.45, 0.25, "x...x...x...x..."), ("Tom", "kit:tom", 0.6, -0.3, ["................"] * 3 + ["..........x.x..."])])
     riff = b.notes("Riff", "overdrive_guitar", b.bars(reason, lambda t, g: [(s, 1, g + 12 + (3 if s in (6, 14) else 5 if s == 11 else 0), 1.0 if s in (0, 6, 11, 14) else 0.7) for s in range(16)]), 0.8, -0.3)
     bass = b.notes("Bass", "growl_bass", b.bars(reason, lambda t, g: strike(range(0, 16, 2), 2, g, 0.9)), 0.8)
-    harm = (0, 2, 3, 5, 7, 8, 11, 12)  # harmonisch Moll
+    harm = (0, 2, 3, 5, 7, 8, 11, 12)  # harmonic minor
     solo = b.notes("Solo", "lead", b.bars(reason, lambda t, g: [(s, 1, 76 + harm[(s * (3 if t % 2 else 1) + 2 * t) % 8], 0.85) for s in range(12)] + [(12, 4, 76 + harm[(7 - t) % 8], 0.9)]), 0.5, 0.25)
     course = b.notes("Choir", "strings", b.bars(reason, lambda t, g: [(0, 16, g + 24, 0.6), (0, 16, g + 31, 0.5)]), 0.5)
     b.channel("Drums", (beat, 0, 4))
@@ -586,7 +586,7 @@ LOOPS = {
 
 
 def main():
-    # erst die Loops: die Genres eines Instruments werden aus ihnen gezaehlt
+    # the loops first: the genres of an instrument are counted from them
     folder = HERE / "genres"
     folder.mkdir(exist_ok=True)
     for name, build in LOOPS.items():

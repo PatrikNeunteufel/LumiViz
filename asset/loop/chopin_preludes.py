@@ -1,19 +1,19 @@
-"""Chopin, Préludes Op. 28 Nr. 4 (e-Moll, Largo) und Nr. 15 (Des-Dur, Sostenuto) als Daten — uebertragen aus der
-Gesamtausgabe *Friedrich Chopin's Werke*, Band VI (Präludien), hg. von Woldemar Bargiel, Breitkopf & Haertel, Leipzig
-[1878–80], Plate C. VI. 1-24 (IMSLP #254000; Nr. 4 S. 4, Nr. 15 S. 16–18), gegen die deutsche Erstausgabe Breitkopf &
-Haertel 1839, Platte 6088 (IMSLP #85374) geprueft. Beide gemeinfrei. Gelesen Takt fuer Takt am Seitenbild 300 dpi mit
-den Koepfen der Notenerkennung (Audiveris 5.11.0) als Lesehilfe, je Stueck ein Agent (ZA1 a, S264), zusammengefuehrt
-und gegengelesen in der Hauptsitzung. Auswahl nach CH5 a (beide im Tempo durchgehend; Tempoangaben unter `anm` fuer
-die Tempo-Spur TP1 a), Tempo nach CH6 a ueber Auftrag 52 der Werkbank: keine Ausgabe traegt eine Zahl, belegt sind
-Cortots Aufnahmen 1926–1933 — Nr. 4 ♩ = 59 (CH6-1 a), Nr. 15 ♩ = 75 mit dem Mittelteil ♩ = 87 als `tempo` ab Takt 28
-und a tempo ab Takt 76 (CH6-2 a, als `bpm` die Tempo-Spur seit SPT-6a). Bericht unter
+"""Chopin, Préludes Op. 28 No. 4 (E minor, Largo) and No. 15 (D-flat major, Sostenuto) as data — transcribed from the
+complete edition *Friedrich Chopin's Werke*, Volume VI (Präludien), ed. by Woldemar Bargiel, Breitkopf & Haertel, Leipzig
+[1878–80], Plate C. VI. 1-24 (IMSLP #254000; No. 4 p. 4, No. 15 pp. 16–18), checked against the German first edition Breitkopf &
+Haertel 1839, plate 6088 (IMSLP #85374). Both public domain. Read bar by bar from the page image at 300 dpi with
+the heads of the note recognition (Audiveris 5.11.0) as a reading aid, one agent per piece (ZA1 a, S264), merged
+and proofread in the main session. Selection after CH5 a (both steady in tempo; tempo markings under `anm` for
+the tempo lane TP1 a), tempo after CH6 a through job 52 of the workbench: no edition carries a number, sourced are
+Cortot's recordings 1926–1933 — No. 4 ♩ = 59 (CH6-1 a), No. 15 ♩ = 75 with the middle section ♩ = 87 as `tempo` from bar 28
+and a tempo from bar 76 (CH6-2 a, as `bpm` the tempo lane since SPT-6a). Report under
 `docs/modellierung/hammer-saite/recherche/2026-12-11_S265_chopin_preludes_tempo_werkbank.md`.
 
-Einheiten: Schritte zu je einem Sechzehntel; ein Takt hat 16 Schritte (Nr. 4 Alla breve, Nr. 15 4/4). Felder wie
-`nocturne_op9_2.py`: `rh`, `lh` = Liste (Anfang, Dauer, [Tonnamen klingend, mit Vorzeichen], optional ">" Akzent);
-Bruchteile fuer Vorschlaege und freie Laeufe (N1 a); `ped` = Liste (Anfang, 1|0) nach *Ped.* und Stern; `dyn` = Liste
-(Anfang, Zeichen), ">" / "<" sind Gabeln; `anm` = Bemerkungen zur Lesung (EA: Abweichung der Erstausgabe);
-`unsicher` = was die Lesung offen laesst und wie es entschieden ist. Nr. 4: Takt 0 ist der Auftakt (ein Viertel).
+Units: steps of one sixteenth each; a bar has 16 steps (No. 4 alla breve, No. 15 4/4). Fields as in
+`nocturne_op9_2.py`: `rh`, `lh` = list (start, duration, [tone names sounding, with accidentals], optional ">" accent);
+fractions for grace notes and free runs (N1 a); `ped` = list (start, 1|0) after *Ped.* and star; `dyn` = list
+(start, sign), ">" / "<" are hairpins; `anm` = remarks on the reading (EA: deviation of the first edition);
+`uncertain` = what the reading leaves open and how it was decided. No. 4: bar 0 is the pickup (one quarter).
 """
 
 BARS_4 = {
@@ -853,13 +853,15 @@ BARS_15 = {
 }
 
 
-# --- Agogik (SPT-6b, S267): Faktoren zum Grundtempo (Nr. 4 ♩ = 59, Nr. 15 ♩ = 75; AG3 a), gemessen nach AG6 a an Cortot
-# (Nr. 4 drei Aufnahmen, Nr. 15 1926 und 1933), Bericht 53 (docs/modellierung/hammer-saite/recherche/2026-12-12_S267_agogik_ganze_stuecke_werkbank.md); Mittel ueber die Strecke gegen dieselbe Strecke davor, Median,
-# Rampe mit q = 3 gleicher Dauer.
-# Nr. 4: Takte 14-16 bis zum stretto Mittel 1,304 (Bezug T. 5-11) -> Ende 1,566; Takt 17 fest 1,191, Takt 18 wieder 1;
-# smorz. Takte 21-22 Mittel 0,861 (Bezug T. 18-20) -> Ende 0,705; Takt 23 (Halbe und Pause mit Fermate, keine Dehnung)
-# 1,062 des Mittels von T. 21-22 = 0,913; Takt 24 0,763 dieses Mittels = 0,657; Schlussfermate (Ganze) x 1,28 (AG4 a,
-# Schlussfermaten der Messung) = 0,513.
+# --- Agogics (SPT-6b, S267): factors to the base tempo (No. 4 ♩ = 59, No. 15 ♩ = 75; AG3 a), measured after AG6 a on Cortot
+# (No. 4 three recordings, No. 15 1926 and 1933), report 53
+# (docs/modellierung/hammer-saite/recherche/2026-12-12_S267_agogik_ganze_stuecke_werkbank.md); mean over the stretch
+# against the same stretch before, median,
+# ramp with q = 3 of the same duration.
+# No. 4: bars 14-16 up to the stretto mean 1.304 (reference bars 5-11) -> end 1.566; bar 17 fixed 1.191, bar 18 again 1;
+# smorz. bars 21-22 mean 0.861 (reference bars 18-20) -> end 0.705; bar 23 (half note and rest with fermata, no stretching)
+# 1.062 of the mean of bars 21-22 = 0.913; bar 24 0.763 of this mean = 0.657; final fermata (whole note) x 1.28 (AG4 a,
+# final fermatas of the measurement) = 0.513.
 BARS_4[14]["agogik"] = [(0, 1.0)]
 BARS_4[17]["agogik"] = [(0, 1.566, 3), (0, 1.191)]
 BARS_4[18]["agogik"] = [(0, 1.0)]
@@ -867,8 +869,8 @@ BARS_4[21]["agogik"] = [(0, 1.0)]
 BARS_4[23]["agogik"] = [(0, 0.705, 3), (0, 0.913)]
 BARS_4[24]["agogik"] = [(0, 0.657)]
 BARS_4[25]["agogik"] = [(0, 0.513)]
-# Nr. 15: smorzando Takte 79-80 Mittel 0,818 -> Ende 0,604; slentando 81.1-82.3 fest 0,599; Takte 83-86 (nur 1933) fest
-# 0,852, bis zum ritenuto; ritenuto Takt 88 (nur 1933) 0,631 davon = 0,538; Schlussfermate x 1,28 = 0,420.
+# No. 15: smorzando bars 79-80 mean 0.818 -> end 0.604; slentando 81.1-82.3 fixed 0.599; bars 83-86 (1933 only) fixed
+# 0.852, up to the ritenuto; ritenuto bar 88 (1933 only) 0.631 of it = 0.538; final fermata x 1.28 = 0.420.
 BARS_15[79]["agogik"] = [(0, 1.0)]
 BARS_15[81]["agogik"] = [(0, 0.604, 3), (0, 0.599)]
 BARS_15[82]["agogik"] = [(8, 0.852)]

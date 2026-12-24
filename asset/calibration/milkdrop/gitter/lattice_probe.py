@@ -1,22 +1,22 @@
 # -*- coding: utf-8 -*-
-"""Gitter-Sonde (S80): in welcher Reihenfolge rechnen die Gitterpunkte ihren
-per_pixel-Code — im Original und bei uns?
+"""Lattice probe (S80): in which order do the lattice points compute their
+per_pixel code — in the original and in ours?
 
-Anlass: Presets, die JE GITTERPUNKT wuerfeln (`Rock The House`:
-`zoom=1+0.1*sin(…)*(rand(3)-1)`), passen mit dem Original-rand() schlechter,
-obwohl der Generator nachweislich exakt ist (`test_NseelZufall`). Verdacht:
-die Punkte ziehen in anderer Reihenfolge, jeder bekommt die Zahl eines anderen.
+Cause: presets that roll the dice PER LATTICE POINT (`Rock The House`:
+`zoom=1+0.1*sin(…)*(rand(3)-1)`) match worse with the original rand(),
+although the generator is demonstrably exact (`test_NseelZufall`). Suspicion:
+the points draw in a different order, each one gets the number of another.
 
-Aufbau je Probe (`Gitter_K<k>.milk`, erzeugt von diesem Skript):
-- eine grosse Shape malt in den Frames 1-3 einen radialen Verlauf, danach
-  steht das Bild (decay=1, zoom=1, warp=0, kein Shader);
-- `per_pixel` zaehlt die Punkte mit (`idx` 0..824 je Frame bei 32x24);
-- NUR Punkt `idx == K` bekommt einen Schub `dx` — dort verzerrt sich das Bild.
+Setup per probe (`Gitter_K<k>.milk`, created by this script):
+- a large shape paints a radial gradient in frames 1-3, after that
+  the image stands still (decay=1, zoom=1, warp=0, no shader);
+- `per_pixel` counts the points (`idx` 0..824 per frame at 32x24);
+- ONLY point `idx == K` gets a push `dx` — the image is distorted there.
 
-Gemessen wird der Schwerpunkt der Differenz zur Kontrolle (ohne Schub) — die
-Lage von Punkt K auf dem Schirm. Beide Seiten: Referenz mit `--mesh 32x24`.
+Measured is the centroid of the difference to the control (without push) — the
+position of point K on the screen. Both sides: reference with `--mesh 32x24`.
 
-Aufruf:  python lattice_probe.py            -> Tabelle Referenz | LumiViz je K
+Usage:  python lattice_probe.py            -> table reference | LumiViz per K
 """
 import shutil
 import sys
@@ -31,8 +31,8 @@ import compare_milkref as cm  # noqa: E402
 OUT = cm.REPO / "out/milkref_gitter"
 SIZE = "320x240"
 FRAMES = int(__import__("os").environ.get("GITTER_FRAMES", "30"))
-KS = [-1, 0, 1, 34, 35, 67, 100, 250, 412, 413, 445, 600, 790, 824]  # -1 = Kontrolle
-COLUMNS = 33  # 32x24-Mesh = 33x25 Punkte
+KS = [-1, 0, 1, 34, 35, 67, 100, 250, 412, 413, 445, 600, 790, 824]  # -1 = control
+COLUMNS = 33  # 32x24 mesh = 33x25 points
 
 TEMPLATE = """MILKDROP_PRESET_VERSION=201
 PSVERSION=0
@@ -167,15 +167,15 @@ def placement(image: np.ndarray, control: np.ndarray) -> str:
 
 
 def effect(image: np.ndarray, control: np.ndarray) -> np.ndarray:
-    """Was der Schub am Bild aendert (Luma, mit Vorzeichen)."""
+    """What the push changes in the image (luma, signed)."""
     lum = lambda x: 0.2126 * x[..., 0] + 0.7152 * x[..., 1] + 0.0722 * x[..., 2]  # noqa: E731
     return lum(image) - lum(control)
 
 
 def equality(a: np.ndarray, b: np.ndarray) -> float:
-    """Korrelation zweier Wirkungsbilder: 1 = wirkt identisch, 0 = unabhaengig.
-    Robust gegen den kleinen Unterschied der Kontrollbilder (Shape 1 px
-    versetzt, Offene_Punkte §3) — verglichen wird die Aenderung, nicht das Bild."""
+    """Correlation of two effect images: 1 = identical effect, 0 = independent.
+    Robust against the small difference of the control images (shape offset by
+    1 px, Offene_Punkte §3) — the change is compared, not the image."""
     a = a.ravel() - a.mean()
     b = b.ravel() - b.mean()
     n = float(np.sqrt((a * a).sum() * (b * b).sum()))
@@ -183,9 +183,9 @@ def equality(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def random_probe() -> None:
-    """Teil 2: Zufall JE GITTERPUNKT. Jeder Punkt schiebt um 0,004*(rand(3)-1).
-    Stimmen Generator, Strom und Reihenfolge, wirkt das Muster wie im Original
-    — mit dem bisherigen rand() (ganze Zahlen) nicht."""
+    """Part 2: randomness PER LATTICE POINT. Every point pushes by 0.004*(rand(3)-1).
+    If generator, stream and order are right, the pattern acts as in the original
+    — with the previous rand() (whole numbers) it does not."""
     import os
     text = TEMPLATE.format(K=-1, punkte=COLUMNS * 25).replace(
         "per_pixel_2=dx=dx+0.02*equal(idx,-1)*above(q1,3.5);",
@@ -207,8 +207,8 @@ def random_probe() -> None:
 
 
 def pattern_probe() -> None:
-    """Teil 3: dasselbe Schubmuster OHNE Zufall ((idx%3)-1) — prueft, ob der
-    Versatz je Gitterpunkt auf beiden Seiten gleich wirkt."""
+    """Part 3: the same push pattern WITHOUT randomness ((idx%3)-1) — checks whether the
+    offset per lattice point has the same effect on both sides."""
     text = TEMPLATE.format(K=-1, punkte=COLUMNS * 25).replace(
         "per_pixel_2=dx=dx+0.02*equal(idx,-1)*above(q1,3.5);",
         "per_pixel_2=dx=dx+0.004*((idx%3)-1)*above(q1,3.5);\n"

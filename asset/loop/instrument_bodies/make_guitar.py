@@ -1,67 +1,67 @@
-"""Schreibt den gemessenen Koerper der klassischen Gitarre: `classical_guitar.lvinstbodyfit` (Beschreibung) und
-`classical_guitar.lvinstbody` (Stufe 34k-5, S199; KQ3 a, KQ23 a, KQ24 a, KQ25 a, KQ26 a; Schritt 4 nach KQ28 a, S201;
-Schritte 7 und 8 nach KQ35-1 a und KQ35-2 a, S206).
+"""Writes the measured body of the classical guitar: `classical_guitar.lvinstbodyfit` (description) and
+`classical_guitar.lvinstbody` (stage 34k-5, S199; KQ3 a, KQ23 a, KQ24 a, KQ25 a, KQ26 a; step 4 after KQ28 a, S201;
+steps 7 and 8 after KQ35-1 a and KQ35-2 a, S206).
 
-Aufruf (vom Projekt-Root; braucht numpy und scipy):
-    python -B asset/loop/instrument_bodies/make_guitar.py <qualified_selected_impulses.mat> [--ziel <ordner>]
+Usage (from the project root; needs numpy and scipy):
+    python -B asset/loop/instrument_bodies/make_guitar.py <qualified_selected_impulses.mat> [--ziel <folder>]
 
-Die Messdatei liegt ausserhalb des Repos (Archiv, Wechselplatte):
-`...\\cmake\\samples\\Klasse 2 - Gezupfte Saite\\Mores_2021_Zenodo4604577\\qualified_selected_impulses.mat`.
-**Massgebend sind die Dateien im Repo, nicht ein neuer Lauf** — zuerst mit `--ziel` in eine Kopie schreiben und
-vergleichen. Laufzeit rund 5 min.
+The measurement file is outside the repo (archive, removable disk):
+`...\\cmake\\samples\\FieldClass 2 - Gezupfte String\\Mores_2021_Zenodo4604577\\qualified_selected_impulses.mat`.
+**The files in the repo are authoritative, not a new run** — first write to a copy with `--ziel` and
+compare. Run time about 5 min.
 
-Quelle: R. Mores, „Archive for the acoustical documentation of classical Spanish guitars, flamenco guitars and romantic
-guitars - bridge mobility“, Zenodo 4604577 (2021), CC BY 4.0 — Gitarre g34 (Manuel Contreras 1971; KQ23 a).
-Weg nach Ducceschi, Russo & Webb, DAFx26 (2026) Par. 3.4, mit Abweichungen. Herleitung und Zahlen:
+Source: R. Mores, "Archive for the acoustical documentation of classical Spanish guitars, flamenco guitars and romantic
+guitars - bridge mobility", Zenodo 4604577 (2021), CC BY 4.0 — guitar g34 (Manuel Contreras 1971; KQ23 a).
+Approach after Ducceschi, Russo & Webb, DAFx26 (2026) sec. 3.4, with deviations. Derivation and numbers:
 `projects/apps/LumiViz/docs/modellierung/gezupfte-saite/2026-11-15_S199_gitarre_modalfit.md`.
 
-Der Fit in acht Schritten (FIT_FASSUNG = `kFitFassung` in `InstrumentBody/Koerper.hpp`; hochzaehlen, wenn sich bei
-gleicher Messung ein anderer Koerper ergaebe):
-  1 Kurven       Accelerance A/F und Druck P/F je Schlagort aus 1 s, Exponentialfenster 3 1/s ab dem Schlag (wird von
-                 der Daempfung abgezogen), die Kraft nur 5 ms um den Schlag
-  2 Pole         ESPRIT ueber alle sechs Stegkurven gemeinsam, je Terzband 60 Hz - 5 kHz; Moden unter -25 dB gegen ihr
-                 Band und doppelte Pole fallen heraus
-  3 Paare        unter 300 Hz: ein Paar, dessen Abstand kleiner ist als die mittlere Breite, wird ein Pol (Frequenz und
-                 Daempfung nachgestellt), wenn der Fehler im Band dadurch um hoechstens 0,2 dB steigt
-  4 Steg         Normalmoden mit einer Form phi(x) = a + b x + c x^2 laengs der Stegeinlage (starrer Stab mit
-                 Biegung). Zuerst an den sechs Stegkurven allein (R(Schlag, Aufnehmer) = phi(x_Schlag)
-                 phi(x_Aufnehmer), Gauss-Newton) - das ist der Start. Dann an den Stegkurven und den neun Schallkurven
-                 (drei Schlagorte, drei Mikrofone: P/F = Summe phi(x_Schlag) G) gemeinsam, beide mit gleichem Gewicht,
-                 abwechselnd die Gewichte je Mikrofon und die Form, acht Runden (KQ28 a): die zwei Aufnehmer an den
-                 Enden der Stegeinlage allein legen die Form zwischen 500 und 1000 Hz nicht fest. Daraus phi an jeder
-                 Saite
-  5 Abstrahlung  je Hoerort (Mikrofon bass = left, treble = right, 10 cm ueber der Decke): bis zur Grenze ein komplexes
-                 Gewicht je Mode aus dem Fit an P/F fuer alle drei Schlagorte; darueber ein Betrag je Terzband mit
-                 gezogenem Vorzeichen (Samen 1), so gestellt, dass der Terzpegel im Mittel ueber die Schlagorte stimmt
-                 (KQ24 a). Die Grenze (500 Hz oder 1 kHz) nach dem kleineren Fehler ueber beide Hoerorte.
-  6 Daempfung    das Daempfungsgesetz alpha(f) = a f^2 + b f + c aus dem Abklingen der Mikrofone je Terzband
-                 2,5-10 kHz (Schroeder-Kurve, -5 ... -25 dB) - fuer die gezogenen Moden (KQ26 a)
-  7 Dichte       (KQ35 a, S205/S206) ESPRIT findet ueber 2,2 kHz nur die Moden, die an den Messpunkten stark sind.
-                 2,2-5 kHz: die gefitteten Moden bleiben; dazu gezogene Moden bis zur Dichte der Gitarre vom
-                 Gitarrenbauer nach Elie u. a. 2011 Abb. 4b (0,027 / 0,026 / 0,0235 /Hz bis 3 / 4 / 5 kHz; Samen 1).
-                 Sind die Formwerte normalverteilt und ist nur der Anteil r der Moden gefunden, fehlen die mit
-                 |z| < t, P(|z| > t) = r; ihr Anteil an der Energie ist m = erf(t / sqrt 2) - t sqrt(2 / pi)
-                 exp(-t^2 / 2). Eine gezogene Mode ist eine zufaellig gewaehlte gefittete Mode desselben Bands (Form
-                 laengs der Stegeinlage und Abstrahlgewicht bleiben beisammen), ihr Formwert mal
-                 sqrt((m / (1 - r)) / ((1 - m) / r)), Vorzeichen gezogen, Daempfung nach dem Gesetz; die Phase des
-                 Abstrahlgewichts gezogen, sein Betrag je Band so gestellt, dass der Terzpegel Druck je Kraft wieder
-                 liegt wie mit den gefitteten Moden allein (hoechstens der Betrag der kopierten Mode).
-                 Ab 5 kHz der statistische Teil bis 20 kHz: Dichte 0,0215 /Hz (Elie 5-6 kHz, darueber fortgesetzt -
-                 Annahme), Streuung am Steg = die der gefitteten Moden 2,5-5 kHz mal sqrt(r / (1 - m)) (die mittlere
-                 Admittanz bleibt); der Betrag der Abstrahlung je Hoerort so gestellt, dass der Terzpegel 6,3 / 8 /
-                 10 kHz im Mittel stimmt - gerechnet mit den Moden, die `ziehe` daraus zieht (hier nachgebaut:
-                 SplitMix64, Rayleigh, Box-Muller; Samen 1). Die Messung traegt bis rund 10 kHz (Stoerabstand an den
-                 Mikrofonen 11-16 dB); darueber ist das Gesetz fortgesetzt, nicht geprueft.
-  8 Richtung     (KQ35-1 a, KQ35-2 a) die Messung gibt nur die Bewegung senkrecht zur Decke. Je Mode ein Winkel
-                 gegen die Senkrechte: |tan| = 10^((Yzy - Yzz) / 20) des Bands nach Elie 2012 Abb. 3.17 (Yamaha
-                 CG131S, 183 Hz - 4 kHz; unter 150 Hz die Werte von 150-300 Hz, ueber 4 kHz die von 1-4 kHz - Annahme),
-                 Vorzeichen gezogen (Samen 7). Dazu je Mode eine zweite, die den Steg nur parallel zur Decke bewegt
-                 (Winkel 90 Grad): auf halbem Weg zur naechsten Mode, Daempfung wie die Mode, ohne Abstrahlung,
-                 Formwert = kappa^(1/4) mal der senkrechte Formwert der Mode, kappa = 10^(dYyy / 10) -
-                 10^(2 dYzy / 10) des Bands - sie traegt, was Yyy ueber einem Winkel je Mode liegt. Zahl, Lage und
-                 Daempfung dieser Moden sind Annahme. Der statistische Teil traegt Winkel und Anteil fuer die
-                 gezogenen Moden. In der Datei steht je Mode der Formwert laengs ihrer Richtung (`bridge`) und der
-                 Winkel (`bridgeAngle`): senkrecht bridge cos, parallel bridge sin.
+The fit in eight steps (FIT_VERSION = `kFitVersion` in `InstrumentBody/Body.hpp`; increment it if the
+same measurement would yield a different body):
+  1 Curves       accelerance A/F and pressure P/F per strike point from 1 s, exponential window 3 1/s from the strike (is
+                 subtracted from the damping), the force only 5 ms around the strike
+  2 Poles        ESPRIT over all six bridge curves together, per third-octave band 60 Hz - 5 kHz; modes below -25 dB against
+                 their band and duplicate poles are dropped
+  3 Pairs        below 300 Hz: a pair whose distance is smaller than the mean width becomes one pole (frequency and
+                 damping readjusted) if the error in the band rises by at most 0.2 dB because of it
+  4 Bridge       normal modes with a shape phi(x) = a + b x + c x^2 along the bridge saddle (rigid bar with
+                 bending). First on the six bridge curves alone (R(strike, accelerometer) = phi(x_strike)
+                 phi(x_accelerometer), Gauss-Newton) - that is the start. Then on the bridge curves and the nine sound
+                 curves (three strike points, three microphones: P/F = sum phi(x_strike) G) together, both with equal
+                 weight, alternating the weights per microphone and the shape, eight rounds (KQ28 a): the two accelerometers
+                 at the ends of the bridge saddle alone do not determine the shape between 500 and 1000 Hz. From this phi at
+                 every string
+  5 Radiation    per listening point (microphone bass = left, treble = right, 10 cm above the top plate): up to the limit one
+                 complex weight per mode from the fit to P/F for all three strike points; above it one magnitude per
+                 third-octave band with a drawn sign (seed 1), set so that the third-octave level is right on average over the
+                 strike points (KQ24 a). The limit (500 Hz or 1 kHz) by the smaller error over both listening points.
+  6 Damping      the damping law alpha(f) = a f^2 + b f + c from the decay at the microphones per third-octave band
+                 2.5-10 kHz (Schroeder curve, -5 ... -25 dB) - for the drawn modes (KQ26 a)
+  7 Density      (KQ35 a, S205/S206) above 2.2 kHz ESPRIT finds only the modes that are strong at the measuring points.
+                 2.2-5 kHz: the fitted modes stay; in addition modes drawn up to the density of the luthier's guitar
+                 after Elie et al. 2011 Fig. 4b (0.027 / 0.026 / 0.0235 /Hz up to 3 / 4 / 5 kHz; seed 1).
+                 If the shape values are normally distributed and only the share r of the modes is found, those with
+                 |z| < t are missing, P(|z| > t) = r; their share of the energy is m = erf(t / sqrt 2) - t sqrt(2 / pi)
+                 exp(-t^2 / 2). A drawn mode is a randomly chosen fitted mode of the same band (shape
+                 along the bridge saddle and radiation weight stay together), its shape value times
+                 sqrt((m / (1 - r)) / ((1 - m) / r)), sign drawn, damping by the law; the phase of the
+                 radiation weight drawn, its magnitude per band set so that the third-octave level pressure per force
+                 is again where it is with the fitted modes alone (at most the magnitude of the copied mode).
+                 From 5 kHz the statistical part up to 20 kHz: density 0.0215 /Hz (Elie 5-6 kHz, continued above -
+                 assumption), spread at the bridge = that of the fitted modes 2.5-5 kHz times sqrt(r / (1 - m)) (the mean
+                 admittance stays); the magnitude of the radiation per listening point set so that the third-octave level
+                 6.3 / 8 / 10 kHz is right on average - computed with the modes that `draw_modes` draws from it (replicated
+                 here: SplitMix64, Rayleigh, Box-Muller; seed 1). The measurement carries up to about 10 kHz (signal-to-noise
+                 ratio at the microphones 11-16 dB); above that the law is continued, not checked.
+  8 Direction    (KQ35-1 a, KQ35-2 a) the measurement only gives the motion perpendicular to the top plate. Per mode an angle
+                 against the perpendicular: |tan| = 10^((Yzy - Yzz) / 20) of the band after Elie 2012 Fig. 3.17 (Yamaha
+                 CG131S, 183 Hz - 4 kHz; below 150 Hz the values of 150-300 Hz, above 4 kHz those of 1-4 kHz - assumption),
+                 sign drawn (seed 7). In addition per mode a second one that moves the bridge only parallel to the top plate
+                 (angle 90 degrees): halfway to the next mode, damping like the mode, without radiation,
+                 shape value = kappa^(1/4) times the perpendicular shape value of the mode, kappa = 10^(dYyy / 10) -
+                 10^(2 dYzy / 10) of the band - it carries the amount by which Yyy exceeds one angle per mode. Number, position
+                 and damping of these modes are assumptions. The statistical part carries angle and share for the
+                 drawn modes. The file holds per mode the shape value along its direction (`bridge`) and the
+                 angle (`bridgeAngle`): perpendicular bridge cos, parallel bridge sin.
 """
 import hashlib
 import json
@@ -76,32 +76,32 @@ import scipy.signal as sig
 from scipy.optimize import least_squares, minimize, nnls
 
 FIT_VERSION = 4
-BODY_VERSION = 8                      # `kKoerperFassung` in InstrumentBody/Koerper.hpp
+BODY_VERSION = 8                      # `kBodyVersion` in InstrumentBody/Body.hpp
 GUITAR = 34
 MAT_SHA256 = "8a016fab0b3f086a49b2e740c2588fc61938fd09251aab5314413ea4bab72fb6"
 FS = 48000
-N_FULL = (10000 / 92.90) * 4.4482        # N je Vollausschlag (Hammer 92,90 mV/lbf, +-10 V)
-A_FULL = (10000 / 10.64) * 9.80665       # m/s2 je Vollausschlag (Aufnehmer 10,64 mV/g)
-P_FULL = 10000 / 50.0                    # Pa je Vollausschlag (Mikrofon 50 mV/Pa)
+N_FULL = (10000 / 92.90) * 4.4482        # N per full scale (hammer 92.90 mV/lbf, +-10 V)
+A_FULL = (10000 / 10.64) * 9.80665       # m/s2 per full scale (accelerometer 10.64 mV/g)
+P_FULL = 10000 / 50.0                    # Pa per full scale (microphone 50 mV/Pa)
 PLACES = ("bass", "center", "treble")
 WINDOW_S = 3.0
 FROM, TO = 60.0, 5000.0
-STAT_TO = 20000.0                       # Ende des statistischen Teils
-STAT_BAND = (2500.0, 5000.0)             # woraus Dichte und Streuung am Steg geschaetzt werden
+STAT_TO = 20000.0                       # End of the statistical part
+STAT_BAND = (2500.0, 5000.0)             # what density and spread at the bridge are estimated from
 STAT_SEED = 1
-# Schritt 7 (KQ35 a): Soll der Modendichte nach Elie u. a. 2011 Abb. 4b (Gitarre vom Gitarrenbauer; abgelesen in
-# Bericht 23 der Research-Werkbank): von, bis, Moden je Hz; ab 5 kHz der Wert von 5-6 kHz
+# Step 7 (KQ35 a): target of the mode density after Elie et al. 2011 Fig. 4b (the luthier's guitar; read off in
+# report 23 of the research workbench): from, to, modes per Hz; from 5 kHz the value of 5-6 kHz
 TARGET_DENSITY = [(2200.0, 3000.0, 0.027), (3000.0, 4000.0, 0.026), (4000.0, 5000.0, 0.0235)]
 TARGET_DENSITY_FROM_5K = 0.0215
 FILL_SEED = 1
-# Betrag der Abstrahlung der gezogenen Moden: je Auffuellband die Terzbaender (2,5; 3,15; 4; 5 kHz), an denen er haengt
-# - das Band 4 kHz reicht in zwei Auffuellbaender -, Schritt je Runde in dB mal FUELL_RELAX, hoechstens der Betrag der
-# kopierten Mode. S206 ueber acht Samen verglichen: mit ([0], [1, 2], [3]), 3 und ohne Deckel (Probe S205) liegt das
-# Band 4 kHz je Samen bis 8,6 dB ueber der Messung, so hoechstens 1,3 dB.
+# Magnitude of the radiation of the drawn modes: per fill band the third-octave bands (2.5; 3.15; 4; 5 kHz) it depends on
+# - the 4 kHz band reaches into two fill bands -, step per round in dB times FILL_RELAX, at most the magnitude of the
+# copied mode. S206 compared over eight seeds: with ([0], [1, 2], [3]), 3 and without a cap (probe S205) the
+# 4 kHz band is up to 8.6 dB above the measurement depending on the seed, this way at most 1.3 dB.
 FILL_THIRD = ([0], [1, 2], [2, 3])
 FILL_RELAX = 1.0
 FILL_MAX = 1.0
-# Schritt 8 (KQ35-1 a): Elie 2012 Abb. 3.17 (Bericht 23 Tab. 2.2): von, bis, Yzy - Yzz, Yyy - Yzz in dB
+# Step 8 (KQ35-1 a): Elie 2012 Fig. 3.17 (report 23 Tab. 2.2): from, to, Yzy - Yzz, Yyy - Yzz in dB
 ELIE = [(150, 300, -14.2, -22.1), (300, 500, -18.3, -23.7), (500, 1000, -13.5, -10.4), (1000, 1500, -19.3, -19.2),
         (1500, 2000, -9.5, -11.7), (2000, 2500, -13.5, -15.1), (2500, 3000, -16.9, -16.2), (3000, 3500, -12.9, -18.9),
         (3500, 4000, -9.2, -14.2)]
@@ -112,11 +112,12 @@ PAIRS = [("bass", "bass"), ("bass", "treble"), ("center", "bass"), ("center", "t
 STRING_SPACING = 0.0116
 X_STRIKE = {"bass": -2 * STRING_SPACING, "center": 0.0, "treble": 2 * STRING_SPACING}
 X_AUFN = {"bass": -0.036, "treble": 0.036}
-X_STRINGS = [(k - 2.5) * STRING_SPACING for k in range(6)]     # Saite 6 (E2) ... 1 (E4), Bass negativ
+X_STRINGS = [(k - 2.5) * STRING_SPACING for k in range(6)]     # String 6 (E2) ... 1 (E4), bass negative
 KEYS = [40, 45, 50, 55, 59, 64]
 STRING_NAMES = ["6 (E2)", "5 (A2)", "4 (D3)", "3 (G3)", "2 (B3)", "1 (E4)"]
 MICROPHONES = (("left", "mbass"), ("right", "mtreble"))
-SHAPE_MICROPHONES = ("mbass", "mtreble", "east")           # Schritt 4: alle drei Mikrofone tragen die Form am Schlagort
+SHAPE_MICROPHONES = ("mbass", "mtreble", "east")           # Step 4: all three microphones carry the shape at the strike
+                                                           # point
 JOINT_ROUNDS = 8
 SOURCE = ("R. Mores, Archive for the acoustical documentation of classical Spanish guitars, flamenco guitars and "
           "romantic guitars - bridge mobility, Zenodo 4604577 (2021), CC BY 4.0; guitar g34: Manuel Contreras, Madrid "
@@ -124,7 +125,7 @@ SOURCE = ("R. Mores, Archive for the acoustical documentation of classical Spani
           "of the Hamburg University of Applied Sciences on 3 Dec. 2018")
 
 
-# ---------------------------------------------------------------- 1 Kurven
+# ---------------------------------------------------------------- 1 Curves
 def frfs(data):
     result = {}
     hz = np.fft.rfftfreq(FS, 1 / FS)
@@ -232,7 +233,7 @@ def pole(hz, acc, mob, sel):
     return f, s
 
 
-# ---------------------------------------------------------------- 3 Paare
+# ---------------------------------------------------------------- 3 Pairs
 def merge_pairs(hz, mob, f, s, sel, report_text):
     i = 0
     while i < len(f) - 1:
@@ -255,7 +256,7 @@ def merge_pairs(hz, mob, f, s, sel, report_text):
             if accepts:
                 f1[i], s1[i] = los.x[0], abs(los.x[1])
                 f, s = f1, s1
-                continue        # dieselbe Stelle noch einmal gegen den naechsten Pol pruefen
+                continue        # check the same position again against the next pole
         i += 1
     sort_order = np.argsort(f)
     return f[sort_order], s[sort_order]
@@ -321,9 +322,9 @@ def bridge_fit(hz, mob, f, s, sel, R, rest):
 
 
 def shared(hz, H, mob, f, s, sel, a, b, c):
-    """KQ28 a: die Form je Mode an den sechs Stegkurven UND den neun Schallkurven gemeinsam. Abwechselnd die Gewichte je
-    Mikrofon (linear, ohne Restterm - die Koerperdatei traegt keinen) und a, b, c je Mode mit dem Rest der Stegkurven
-    (Gauss-Newton auf jeder zweiten Frequenz); Fehler relativ, beide Kurvenarten mit gleichem Gewicht."""
+    """KQ28 a: the shape per mode on the six bridge curves AND the nine sound curves together. Alternating the weights per
+    microphone (linear, without a residual term - the body file carries none) and a, b, c per mode with the residual of the
+    bridge curves (Gauss-Newton on every second frequency); errors relative, both kinds of curves with equal weight."""
     J = len(f)
     hzs = hz[sel]
     w = 2 * np.pi * hzs
@@ -347,7 +348,7 @@ def shared(hz, H, mob, f, s, sel, a, b, c):
     n2 = len(hzs[i2])
 
     def weights(k):
-        fm = k.T @ pm_h                                             # (J, Schlagorte)
+        fm = k.T @ pm_h                                             # (J, strike points)
         G = {}
         for mik in SHAPE_MICROPHONES:
             rows = [q for q, (_, m) in enumerate(speed_of_sound) if m == mik]
@@ -371,7 +372,7 @@ def shared(hz, H, mob, f, s, sel, a, b, c):
     contour = []
     for _ in range(JOINT_ROUNDS):
         G = weights(k)
-        Gq = np.array([G[m] for _, m in speed_of_sound])                    # (Schallkurven, J)
+        Gq = np.array([G[m] for _, m in speed_of_sound])                    # (sound curves, J)
 
         def res(p):
             kk, rest = parts(p)
@@ -410,7 +411,7 @@ def shared(hz, H, mob, f, s, sel, a, b, c):
     return k[0], k[1], k[2], fits, contour
 
 
-# ---------------------------------------------------------------- 5 Abstrahlung
+# ---------------------------------------------------------------- 5 Radiation
 def radiation(hz, H, f, s, a, b, c, sel):
     w = 2 * np.pi * hz[sel]
     B = basis(hz[sel], f, s) * (1j * w[:, None])              # -w^2 / (w_j^2 - w^2 + 2 i s_j w)
@@ -447,7 +448,8 @@ def radiation(hz, H, f, s, a, b, c, sel):
                         diff = 10 * np.log10(np.mean(10 ** (measured_text[:, ib] / 10)) / np.mean(10 ** (syn[:, ib] / 10)))
                         G[jm] *= 10 ** (np.clip(diff, -6, 6) / 20)
             syn = np.array([third((B * phi[k][None, :]) @ G) for k in range(3)])
-            d = (syn - measured_text)[:, mm >= 95]                       # ab dem Band 100 Hz (die tiefste Saite liegt bei 82 Hz)
+            d = (syn - measured_text)[:, mm >= 95]                       # from the 100 Hz band on (the lowest string is
+                                                                         # at 82 Hz)
             weights.append(G)
             failures.append({"all": float(np.sqrt(np.mean(d ** 2))),
                          "bands": {name: round(float(np.sqrt(np.mean((syn - measured_text)[:, (mm >= lo) & (mm < hi)] ** 2))), 2)
@@ -459,9 +461,9 @@ def radiation(hz, H, f, s, a, b, c, sel):
                                           for g, v in per_limit.items()}
 
 
-# ---------------------------------------------------------------- 6 Statistik
+# ---------------------------------------------------------------- 6 Statistics
 class Random:
-    """SplitMix64 und die Umrechnungen wie `lumi::koerper::Zufall` (InstrumentBody/Statistik.hpp)."""
+    """SplitMix64 and the conversions like `lumi::body::Random` (InstrumentBody/Statistics.hpp)."""
     M64 = (1 << 64) - 1
 
     def __init__(self, seed):
@@ -487,9 +489,9 @@ class Random:
 
 
 def drag(st):
-    """Wie `lumi::koerper::ziehe`: f, sigma, Formwerte laengs der Richtung (Moden x Saiten), Gewichte (Moden x
-    Hoerorte), Winkel in Grad. Mit `bridgeAngle` traegt jede Mode den Winkel mit gezogenem Vorzeichen; mit
-    `parallelFactor` kommt je Mode eine zweite nur parallel zur Decke dazu (KQ35-1 a, KQ35-2 a)."""
+    """Like `lumi::body::draw_modes`: f, sigma, shape values along the direction (modes x strings), weights (modes x
+    listening points), angles in degrees. With `bridgeAngle` every mode carries the angle with a drawn sign; with
+    `parallelFactor` a second one per mode, only parallel to the top plate, is added (KQ35-1 a, KQ35-2 a)."""
     z = Random(st["seed"])
     a, b, c = st["damping"]
     angle0, share = st.get("bridgeAngle", 0.0), st.get("parallelFactor", 0.0)
@@ -513,13 +515,13 @@ def drag(st):
     n = len(fs_)
     fy = 0.5 * (fs_[:-1] + fs_[1:])
     all_ = lambda own, add: np.concatenate([own, add])[np.argsort(np.concatenate([2 * np.arange(n), 2 * np.arange(n - 1) + 1]))]  # noqa: E731
-    return (all_(fs_, fy), all_(ss_, ss_[:-1] * fy / fs_[:-1]),                 # derselbe Verlustfaktor wie die Mode
+    return (all_(fs_, fy), all_(ss_, ss_[:-1] * fy / fs_[:-1]),                 # the same loss factor as the mode
             all_(bridge, share * bridge[:-1] * np.cos(np.radians(wi[:-1]))[:, None]),
             all_(G, np.zeros_like(G[:-1])), all_(wi, np.full(n - 1, 90.0)))
 
 
 def decay(x, ip, center):
-    """alpha (1/s, Energie ~ exp(-alpha t)) aus der Schroeder-Kurve des Terzbands, -5 ... -25 dB, Rauschen abgezogen."""
+    """alpha (1/s, energy ~ exp(-alpha t)) from the Schroeder curve of the third-octave band, -5 ... -25 dB, noise subtracted."""
     sos = sig.butter(4, [center / 2 ** (1 / 6), center * 2 ** (1 / 6)], btype="band", fs=FS, output="sos")
     y = sig.sosfilt(sos, x)[ip:] ** 2
     n = int(0.25 * FS)
@@ -531,7 +533,7 @@ def decay(x, ip, center):
 
 
 def damping_law(data):
-    """Schritt 6: alpha(f) = a f^2 + b f + c aus dem Abklingen an den Mikrofonen je Terzband 2,5 ... 10 kHz."""
+    """Step 6: alpha(f) = a f^2 + b f + c from the decay at the microphones per third-octave band 2.5 ... 10 kHz."""
     centers = [1000 * 2 ** (k / 3) for k in range(4, 11)]
     alpha = []
     for m in centers:
@@ -546,7 +548,7 @@ def damping_law(data):
 
 
 def cut_off(r):
-    """t mit P(|z| > t) = r und der Energieanteil m der Moden mit |z| < t (z normalverteilt)."""
+    """t with P(|z| > t) = r and the energy share m of the modes with |z| < t (z normally distributed)."""
     lo, hi = 0.0, 8.0
     for _ in range(60):
         t = 0.5 * (lo + hi)
@@ -555,12 +557,12 @@ def cut_off(r):
 
 
 def form(q, x):
-    """phi(x) = a + b x + c x^2 je Mode (Zeilen von q) an den Orten x."""
+    """phi(x) = a + b x + c x^2 per mode (rows of q) at the places x."""
     return q[:, 0:1] + q[:, 1:2] * x[None, :] + q[:, 2:3] * x[None, :] ** 2
 
 
 def bridge_error(hz, mob, fa, sa, qa, from_, to):
-    """rms von 20 lg |Modell / Messung| ueber die sechs Stegkurven im Band, mit zwei Resttermen je Kurve."""
+    """rms of 20 lg |model / measurement| over the six bridge curves in the band, with two residual terms per curve."""
     sel = (hz >= from_) & (hz < to)
     w = 2 * np.pi * hz[sel]
     B = basis(hz[sel], fa, sa)
@@ -579,18 +581,18 @@ def bridge_error(hz, mob, fa, sa, qa, from_, to):
 
 
 def elie_band(x):
-    """Yzy - Yzz, Yyy - Yzz in dB fuer eine Mode bei x Hz."""
+    """Yzy - Yzz, Yyy - Yzz in dB for a mode at x Hz."""
     return next(((a, b) for lo, hi, a, b in ELIE if lo <= x < hi), ELIE[0][2:] if x < 150 else ELIE_TOTAL)
 
 
 def parallel_share(dzy, dyy):
-    """Formwert der Mode nur parallel zur Decke gegen den senkrechten Formwert ihrer Mode (KQ35-1 a)."""
+    """Shape value of the mode only parallel to the top plate against the perpendicular shape value of its mode (KQ35-1 a)."""
     return max(0.0, 10 ** (dyy / 10) - 10 ** (2 * dzy / 10)) ** 0.25
 
 
 def density_and_statistics(hz, H, mob, f, s, abc, G, centers, alpha, law):
-    """Schritt 7: fuellt 2,2-5 kHz auf und stellt den statistischen Teil. -> f, sigma, abc, G je Mode (gefittete
-    zuerst, dann die gezogenen), der statistische Teil, die Pruefzahlen."""
+    """Step 7: fills up 2.2-5 kHz and sets the statistical part. -> f, sigma, abc, G per mode (fitted ones
+    first, then the drawn ones), the statistical part, the check figures."""
     xs = np.array(X_STRINGS)
     bridge = form(abc, xs)
     w = 2 * np.pi * np.maximum(hz, 1e-9)
@@ -615,7 +617,7 @@ def density_and_statistics(hz, H, mob, f, s, abc, G, centers, alpha, law):
                ("2500-5000", 2500, 5000))
     error_before = {n: round(bridge_error(hz, mob, f, s, abc, lo, hi), 2) for n, lo, hi in bands}
 
-    # 2,2-5 kHz: je Band der Anteil r der gefundenen Moden und der Formwert der fehlenden
+    # 2.2-5 kHz: per band the share r of the modes found and the shape value of the missing ones
     plan = []
     for lo, hi, target in TARGET_DENSITY:
         im = np.where((f >= lo) & (f < hi))[0]
@@ -641,7 +643,7 @@ def density_and_statistics(hz, H, mob, f, s, abc, G, centers, alpha, law):
             bn.append(nr)
     fa, sa = np.concatenate([f, fn]), np.concatenate([s, sn])
     qa, gn, bn = np.concatenate([abc, np.array(qn)]), np.array(gn), np.array(bn)
-    # der Betrag der Abstrahlung der gezogenen Moden je Band: der Terzpegel wie mit den gefitteten allein
+    # the magnitude of the radiation of the drawn modes per band: the third-octave level as with the fitted ones alone
     only = loudness_level(f, s, bridge, G)
     scale = np.ones(len(plan))
     for _ in range(12):
@@ -651,7 +653,7 @@ def density_and_statistics(hz, H, mob, f, s, abc, G, centers, alpha, law):
             scale[b] = min(FILL_MAX, max(0.02, scale[b] * 10 ** (-FILL_RELAX * np.mean(ab[tb]) / 20)))
     ga = np.concatenate([G, gn * scale[bn][:, None]])
 
-    # ab 5 kHz: Dichte nach Elie, Streuung am Steg so, dass die mittlere Admittanz bleibt
+    # from 5 kHz: density after Elie, spread at the bridge such that the mean admittance stays
     from_, to = STAT_BAND
     band = (f >= from_) & (f < to)
     r_st = band.sum() / sum(target * (min(hi, to) - max(lo, from_)) for lo, hi, target in TARGET_DENSITY)
@@ -659,7 +661,7 @@ def density_and_statistics(hz, H, mob, f, s, abc, G, centers, alpha, law):
     factor = math.sqrt(r_st / (1 - m_st))
     angle_value = math.degrees(math.atan(10 ** (ELIE_TOTAL[0] / 20)))
     st = {"fromHz": TO, "toHz": STAT_TO, "density": TARGET_DENSITY_FROM_5K, "rise": 0.0,
-          # in der Datei der Formwert laengs der Richtung: senkrecht ist er um cos kleiner
+          # in the file the shape value along the direction: perpendicular it is smaller by cos
           "bridgeSpread": [float(v) for v in np.sqrt(np.mean(bridge[band] ** 2, axis=0)) * factor / math.cos(math.radians(angle_value))],
           "bridgeAngle": angle_value, "parallelFactor": parallel_share(*ELIE_TOTAL),
           "radiation": [float(v) for v in np.sqrt(np.mean(np.abs(G[band]) ** 2, axis=0))],
@@ -701,8 +703,8 @@ def density_and_statistics(hz, H, mob, f, s, abc, G, centers, alpha, law):
 
 
 def direction(fa, sa, qa, ga, fitted, st):
-    """Schritt 8: je Mode der Winkel und die Moden nur parallel zur Decke. -> die Moden der Datei (aufsteigend), die
-    Pruefzahlen. `gefittet`: so viele Moden am Anfang sind gefittet, die uebrigen gezogen."""
+    """Step 8: per mode the angle and the modes only parallel to the top plate. -> the modes of the file (ascending), the
+    check figures. `fitted`: how many modes at the start are fitted, the others drawn."""
     xs = np.array(X_STRINGS)
     order = np.argsort(fa, kind="stable")
     f, s, vertical, g = fa[order], sa[order], form(qa, xs)[order], ga[order]
@@ -715,8 +717,8 @@ def direction(fa, sa, qa, ga, fitted, st):
               "materialShares": [],
               "bridge": [float(v) for v in vertical[j] / math.cos(math.radians(angle_value[j]))], "bridgeAngle": float(angle_value[j]),
               "radiation": [[float(v.real), float(v.imag)] for v in g[j]]} for j in range(len(f))]
-    # je Mode eine zweite nur parallel zur Decke, auf halbem Weg zur naechsten; die letzte gegen die erste gezogene
-    # Mode des statistischen Teils, wenn sie noch im Fenster liegt
+    # per mode a second one only parallel to the top plate, halfway to the next; the last one against the first drawn
+    # mode of the statistical part, if it is still within the window
     next_ = np.append(f[1:], drag(st)[0][0])
     parallel = 0
     for j in range(len(f)):
@@ -730,7 +732,7 @@ def direction(fa, sa, qa, ga, fitted, st):
         parallel += 1
     modes.sort(key=lambda m: m["f"])
 
-    # Pruefung an der Saite 1 (E4) gegen Elie: Yzy - Yzz und Yyy - Yzz je Band, alle Moden (auch die gezogenen)
+    # Check on string 1 (E4) against Elie: Yzy - Yzz and Yyy - Yzz per band, all modes (including the drawn ones)
     fz, sz, stegz, _, wz = drag(st)
     fn = np.concatenate([[m["f"] for m in modes], fz])
     en = np.concatenate([[m["eta"] for m in modes], sz / (np.pi * fz)])
@@ -758,7 +760,7 @@ def direction(fa, sa, qa, ga, fitted, st):
     return modes, check_result
 
 
-# ---------------------------------------------------------------- Dateien
+# ---------------------------------------------------------------- Files
 def description_text(check_result):
     return {
         "format": "lumiviz-instrument-body-fit",
@@ -890,7 +892,7 @@ def body(modes, st, fit_file, fingerprint, seconds):
 
 
 def fingerprint_of(content: bytes) -> str:
-    """Wie `messungAbdruck` in `loop/Koerper`: SHA-256 ueber die Bytes ohne Wagenruecklauf."""
+    """Like `measurementFingerprint` in `loop/Koerper`: SHA-256 over the bytes without carriage returns."""
     return hashlib.sha256(content.replace(b"\r", b"")).hexdigest()
 
 

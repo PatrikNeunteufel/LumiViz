@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""EEL-Divisions-Sonde fuer AvsRef (S67): baut sonde_div.avs.
+"""EEL division probe for AvsRef (S67): builds sonde_div.avs.
 
-Klaert den AVS-EEL-Divisions-Vertrag (Pendant zur MilkdropRef-Sonde
-asset/Milkdrop3/sonden/): Ein Superscope zeichnet eine Linie, deren Farbe
-das Ergebnis von 2/0 kodiert —
-  ROT   = inf   (above(abs(v), 1e6))
-  GRUEN = exakt 0 (equal(v, 0))
-  BLAU  = NaN   (equal(z/z, z/z) ist dann 0)
-Auswertung: mean-RGB-Verhaeltnis von AvsRef vs. AvsStandalone.
-Format nach AvsParser (readCodeQuartet: Version 1 + 4 laengen-praefixierte
-Strings [point, frame, beat, init], dann which_ch/num_colors/colors/drawmode).
+Clarifies the AVS EEL division contract (counterpart to the MilkdropRef probe
+asset/Milkdrop3/sonden/): a superscope draws a line whose color
+encodes the result of 2/0 —
+  RED   = inf   (above(abs(v), 1e6))
+  GREEN = exactly 0 (equal(v, 0))
+  BLUE  = NaN   (equal(z/z, z/z) is then 0)
+Evaluation: mean RGB ratio of AvsRef vs. AvsStandalone.
+Format according to AvsParser (readCodeQuartet: version 1 + 4 length-prefixed
+strings [point, frame, beat, init], then which_ch/num_colors/colors/drawmode).
 """
 from pathlib import Path
 import struct
@@ -26,16 +26,16 @@ POINT = (b"x=i*2-1; y=0;"
 
 
 def s(code: bytes) -> bytes:
-    """save_string-Format: int32-Laenge inkl. NUL + Bytes + NUL."""
+    """save_string format: int32 length incl. NUL + bytes + NUL."""
     return struct.pack("<i", len(code) + 1) + code + b"\x00"
 
 
 def main() -> None:
     blob = b"\x01" + s(POINT) + s(FRAME) + s(BEAT) + s(INIT)
-    blob += struct.pack("<i", 0)          # which_ch (Quelle)
+    blob += struct.pack("<i", 0)          # which_ch (source)
     blob += struct.pack("<i", 1)          # num_colors
-    blob += struct.pack("<i", 0xFFFFFF)   # Farbe (wird per point ueberschrieben)
-    blob += struct.pack("<i", 1)          # drawmode: Linien
+    blob += struct.pack("<i", 0xFFFFFF)   # color (overwritten per point)
+    blob += struct.pack("<i", 1)          # drawmode: lines
     entry = struct.pack("<ii", 36, len(blob)) + blob   # 36 = SuperScope
 
     preset = b"Nullsoft AVS Preset 0.2\x1a" + b"\x01" + entry  # Mode 1 = clear

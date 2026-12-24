@@ -1,67 +1,67 @@
-"""Erzeugt den Bauplan des Resonanzbodens eines Steinway D aus RT-0425 (S147, Stufe 31c-1;
-Entscheide Patrik BM1 a, BM2 a, BM3 a, GB1 a).
+"""Creates the build plan of the soundboard of a Steinway D from RT-0425 (S147, stage 31c-1;
+Patrik's decisions BM1 a, BM2 a, BM3 a, GB1 a).
 
-    python -I asset/loop/instrument_bodies/make_steinway_d.py <RT-0425.pdf> [--ziel <ordner>] [--bild <datei.png>]
-    python -I asset/loop/instrument_bodies/make_steinway_d.py <RT-0425.pdf> --maesstro <MAESSTRO.pdf> [--ziel <ordner>] [--bild <datei.png>]
+    python -I asset/loop/instrument_bodies/make_steinway_d.py <RT-0425.pdf> [--ziel <folder>] [--bild <file.png>]
+    python -I asset/loop/instrument_bodies/make_steinway_d.py <RT-0425.pdf> --maesstro <MAESSTRO.pdf> [--ziel <folder>] [--bild <file.png>]
 
-Mit `--maesstro` (S150, PF1 a, PF2 a) entsteht statt des Steinway der Pruefstein von MAESSTRO
-(Elie, Cotte & Boutillon, Acta Acustica 6 (2022) 30, „RP"): `maesstro_rp.lvinstbodyplan`, von
-sich aus unter den Testdaten `projects/apps/LumiViz/tests/common/TestSupport/koerper/` (nicht
-mitgeliefert). Umriss, Rippenlinien und Stegpunkte wie im Steinway; Platte 8 mm, zwei Stege
-(Bass 60 mm fuer die Tasten 21–40, Diskant 20 mm fuer 41–108, je 32 mm breit; der Haken von
-RT-0425 entfaellt), Rippen ohne Verjuengung 27 → 17 mm hoch und 25 → 21 mm breit, Faser 135
-Grad, Sitka und Buche aus Tab. 2 mit η = 2 %. `--bild` legt den Pruefstein dann auf Abb. 4 (a)
-(Umriss orange, Rippen schwarz, Bass-Steg rot, Diskant-Steg lila, Rib15 aus der Liste der
-Oberflaeche hellblau) und misst Zahl, Winkel und Abstand der Rippen von MAESSTRO im Bild.
-Derselbe Lauf schreibt die drei Varianten aus MAESSTRO §3.2 (S151, Stufe 31c-8, VA1 a) daneben:
-`maesstro_mp1` (Platte 16 mm), `maesstro_mp2` (doppelter Rippenabstand — jede zweite Rippe ab
-der Bass-Rippe, 9 von 17 wie Abb. 4 b), `maesstro_mp3` (ohne Rippen); mit `--bild` liegt MP2
-zusaetzlich auf Abb. 4 (b) (`<bild>_mp2.png`).
+With `--maesstro` (S150, PF1 a, PF2 a) the touchstone of MAESSTRO is created instead of the Steinway
+(Elie, Cotte & Boutillon, Acta Acustica 6 (2022) 30, "RP"): `maesstro_rp.lvinstbodyplan`, by
+default under the test data `projects/apps/LumiViz/tests/common/TestSupport/koerper/` (not
+bundled). Outline, rib lines and bridge points as in the Steinway; plate 8 mm, two bridges
+(bass 60 mm for the keys 21–40, treble 20 mm for 41–108, 32 mm wide each; the hook of
+RT-0425 is dropped), ribs without tapering 27 → 17 mm high and 25 → 21 mm wide, grain 135
+degrees, Sitka and beech from Tab. 2 with η = 2 %. `--bild` then lays the touchstone over Fig. 4 (a)
+(outline orange, ribs black, bass bridge red, treble bridge purple, Rib15 from the list of the
+user interface light blue) and measures number, angle and distance of the ribs of MAESSTRO in the image.
+The same run writes the three variants from MAESSTRO §3.2 (S151, stage 31c-8, VA1 a) next to it:
+`maesstro_mp1` (plate 16 mm), `maesstro_mp2` (double rib distance — every second rib from
+the bass rib on, 9 of 17 as in Fig. 4 b), `maesstro_mp3` (without ribs); with `--bild` MP2 is
+additionally laid over Fig. 4 (b) (`<image>_mp2.png`).
 
-Quelle: J. Chabassier, M. Duruflé, „Physical parameters for piano modeling", Inria RT-0425
-(2012), hal-00688679 — die PDF liegt nur lokal unter
-`projects/apps/LumiViz/docs/modellierung/hammer-saite/quellen/` (nicht im Repo). Gebraucht
-werden `pdftotext` und `pdfimages` (Poppler), dazu numpy, scipy, Pillow.
+Source: J. Chabassier, M. Duruflé, "Physical parameters for piano modeling", Inria RT-0425
+(2012), hal-00688679 — the PDF is only stored locally under
+`projects/apps/LumiViz/docs/modellierung/hammer-saite/quellen/` (not in the repo). Needed
+are `pdftotext` and `pdfimages` (Poppler), plus numpy, scipy, Pillow.
 
-Schreibt `steinway_d.lvinstbodyplan` (Format `lumiviz-instrument-body-plan`, Fassung 2) neben
-dieses Skript oder nach `--ziel`, dazu die zwei Glasboeden aus dem Steinway (S151, Stufe 31c-8,
-GB1 a, GL1 a): `steinway_d_glass` (Dicke wie Holz) und `steinway_d_glass_same_mass` (gleiche Masse
-der Platte). Kein Zufall: zwei Laeufe ergeben dieselbe Datei.
-**Massgebend ist die Datei im Repo, nicht ein neuer Lauf** — zuerst mit `--ziel` in eine Kopie
-schreiben und vergleichen.
+Writes `steinway_d.lvinstbodyplan` (format `lumiviz-instrument-body-plan`, version 2) next to
+this script or to `--ziel`, plus the two glass soundboards from the Steinway (S151, stage 31c-8,
+GB1 a, GL1 a): `steinway_d_glass` (thickness as for wood) and `steinway_d_glass_same_mass` (same mass
+of the plate). No randomness: two runs yield the same file.
+**The file in the repo is authoritative, not a new run** — first write to a copy with `--ziel`
+and compare.
 
-Was woher kommt:
+What comes from where:
 
-- **Umriss:** Abb. 2 (a), die einzige Ansicht ohne Achsen — (c) und (d) schneiden den Boden an
-  den Achsen ab (unten rechts liegt B7 bei y = -0,03 m). (a) wird so gelegt, dass die
-  Stegpunkte aus Anhang A auf ihrem Steg (magenta) liegen und der Rand von (c), wo er nicht
-  abgeschnitten ist, auf ihrem Rand (zwei Stuetzen; Massstab und Versatz je Achse).
-- **Achsen von (c) und (d):** 290 px/m in beiden Richtungen; x = 0,2 m beim Teilstrich 276,5 px,
-  y = 0 bei 617,5 px (Teilstriche rechts alle 58 px = 0,2 m). Ein Pixel rund 3,4 mm.
-- **Dicke der Platte:** Abb. 2 (c), Farbe gegen die Farbskala des Bildes (6–10 mm; die
-  Bildunterschrift sagt „AU", die Skala traegt Zahlen), je Zelle von 2 cm der Median; Zellen
-  unter Rippen und Steg aus den Nachbarn, Zellen ausserhalb von (c) vom naechsten Wert.
-  §2.1 nennt „between 6 mm and 9 mm"; das Bild zeigt in der Mitte bis 9,9 mm.
-- **Rippen und Steg:** Abb. 2 (d), Farbe gegen ihre Skala (0,01–0,09 m) = Dicke **gesamt**
-  (Platte und Leiste, so rechnet RT-0425); die Hoehe der Leiste ist gesamt minus Platte an
-  derselben Stelle. Rippen: Richtung aus der schaerfsten Haeufung, je Rippe das laengste
-  Stueck (der Steg kreuzt), neun Stuetzpunkte. Steg: ein Zug vom Ende des Bass-Arms ueber den
-  Haken bis ins Diskant; wo (d) ihn abschneidet, aus (a) verlaengert (Hoehe dort wie der
-  letzte Wert). Ausreisser (Kreuzungen) per gleitendem Median.
-- **Breiten:** RT-0425 nennt keine. Rippen 25 mm (Bass) bis 21 mm (Diskant), Steg 32 mm —
+- **Outline:** Fig. 2 (a), the only view without axes — (c) and (d) cut the soundboard off at
+  the axes (at the bottom right B7 is at y = -0.03 m). (a) is placed such that the
+  bridge points from appendix A lie on its bridge (magenta) and the rim of (c), where it is not
+  cut off, on its rim (two supports; scale and offset per axis).
+- **Axes of (c) and (d):** 290 px/m in both directions; x = 0.2 m at the tick 276.5 px,
+  y = 0 at 617.5 px (ticks on the right every 58 px = 0.2 m). One pixel is about 3.4 mm.
+- **Thickness of the plate:** Fig. 2 (c), color against the color scale of the image (6–10 mm; the
+  caption says "AU", the scale carries numbers), per cell of 2 cm the median; cells
+  below ribs and bridge from the neighbors, cells outside (c) from the nearest value.
+  §2.1 says "between 6 mm and 9 mm"; the image shows up to 9.9 mm in the center.
+- **Ribs and bridge:** Fig. 2 (d), color against its scale (0.01–0.09 m) = thickness **total**
+  (plate and rib, this is how RT-0425 computes); the height of the rib is total minus plate at
+  the same position. Ribs: direction from the sharpest clustering, per rib the longest
+  piece (the bridge crosses), nine support points. Bridge: one stroke from the end of the bass arm via the
+  hook into the treble; where (d) cuts it off, extended from (a) (height there like the
+  last value). Outliers (crossings) by a moving median.
+- **Widths:** RT-0425 gives none. Ribs 25 mm (bass) to 21 mm (treble), bridge 32 mm —
   MAESSTRO Tab. 1 (Elie, Cotté & Boutillon 2022), BM2 a.
-- **Holz:** Chabassier, Joly & Chaigne 2013 (JASA) Tab. I, „Spruce for the table and the
-  ribs, Beech for the bridge" — die zweite Fichtenzeile von RT-0425 §2.1. Verlustfaktor 0 =
-  keine Angabe (die modale Daempfung nach RT-0425 Gl. 1 legt 31c-5 fest).
-- **Faser:** quer zu den Rippen (Annahme: im Klavierbau laufen Rippen quer zur Faser);
-  MAESSTRO setzt fuer seinen vereinfachten Steinway D 135 Grad.
-- **Stegpunkte:** RT-0425 Anhang A (x0, y0) fuer C1 … B7 (Anhang B traegt dieselben Werte).
-  A0, A#0, B0 und C8 fehlen dort: entlang des Stegs verlaengert, im Abstand der drei
-  naechsten Noten, Quelle „extended along the bridge".
-- **Hoerorte** (S148, BM6 a, BM6-1 a): ein Stereopaar `left`/`right` 12 cm ueber den Saiten
-  (die Readme von *Salamander*: „~12cm above the strings"), ueber den Stegpunkten der Tasten
-  am ersten und dritten Viertel der Tastatur (MIDI 43 und 86). z ueber der Mittelflaeche der
-  Platte: halbe Plattendicke plus Hoehe des Stegs dort plus 12 cm.
+- **Wood:** Chabassier, Joly & Chaigne 2013 (JASA) Tab. I, "Spruce for the table and the
+  ribs, Beech for the bridge" — the second spruce row of RT-0425 §2.1. Loss factor 0 =
+  not specified (the modal damping after RT-0425 Eq. 1 is set by 31c-5).
+- **Grain:** transverse to the ribs (assumption: in piano making ribs run across the grain);
+  MAESSTRO sets 135 degrees for its simplified Steinway D.
+- **Bridge points:** RT-0425 appendix A (x0, y0) for C1 … B7 (appendix B carries the same values).
+  A0, A#0, B0 and C8 are missing there: extended along the bridge, at the distance of the three
+  nearest notes, source "extended along the bridge".
+- **Listening points** (S148, BM6 a, BM6-1 a): a stereo pair `left`/`right` 12 cm above the strings
+  (the readme of *Salamander*: "~12cm above the strings"), above the bridge points of the keys
+  at the first and third quarter of the keyboard (MIDI 43 and 86). z above the mid-plane of the
+  plate: half the plate thickness plus the height of the bridge there plus 12 cm.
 """
 import copy
 import json
@@ -76,14 +76,14 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage, optimize, spatial
 
-# --- Eichung von Abb. 2 (c) und (d) ---------------------------------------------------
+# --- Calibration of Fig. 2 (c) and (d) ------------------------------------------------
 PX_JE_M = 290.0
 X_REFERENCE_PX, X_REFERENCE_M = 276.5, 0.2
 Y_NULL_PX = 617.5
-FRAME_FIELDS = (233, 55, 623, 621)  # x0, y0, x1, y1 innen
+FRAME_FIELDS = (233, 55, 623, 621)  # x0, y0, x1, y1 inside
 SCALE_X = 676
 GRID_M = 0.02
-RIM_THICKNESS = 0.006  # §2.1: am Rand 6 mm
+RIM_THICKNESS = 0.006  # §2.1: 6 mm at the rim
 MICROPHONE_ABOVE_STRINGS = 0.12  # Salamander: „~12cm above the strings" (BM6-1 a)
 
 NOTES = {"C": 0, "Cd": 1, "D": 2, "Dd": 3, "E": 4, "F": 5, "Fd": 6, "G": 7, "Ab": 8, "A": 9, "Ad": 10, "B": 11}
@@ -94,12 +94,12 @@ def piano_key(name):
     return 12 * (int(m.group(2)) + 1) + NOTES[m.group(1)]
 
 
-# --- Stegpunkte aus Anhang A ------------------------------------------------------------
+# --- Bridge points from appendix A -----------------------------------------------------
 def bridge_points(pdf):
     count = re.compile(r"^-?\d\.\d\d$")
     note = re.compile(r"^[A-G](?:d|b)?\d$")
     points = {}
-    for side_name in range(11, 19):  # Anhang A
+    for side_name in range(11, 19):  # Appendix A
         text = subprocess.run(["pdftotext", "-layout", "-f", str(side_name), "-l", str(side_name), pdf, "-"],
                               capture_output=True, text=True, encoding="latin-1", check=True).stdout
         block = None
@@ -122,7 +122,7 @@ def bridge_points(pdf):
     return points
 
 
-# --- Bilder -----------------------------------------------------------------------------
+# --- Images ----------------------------------------------------------------------------
 def images(pdf, folder):
     subprocess.run(["pdfimages", "-f", "9", "-l", "9", "-png", pdf, str(Path(folder) / "b")], check=True)
 
@@ -214,7 +214,7 @@ def sliding_median(value_list, breadth):
     return result
 
 
-# --- Platte aus (c) ---------------------------------------------------------------------
+# --- Plate from (c) --------------------------------------------------------------------
 def plate_from_c(c):
     white = (c > 245).all(axis=2)
     frame = inner_frame(white.shape)
@@ -229,11 +229,11 @@ def plate_from_c(c):
     return plate, value_list
 
 
-# --- Rippen und Steg aus (d) ------------------------------------------------------------
+# --- Ribs and bridge from (d) ----------------------------------------------------------
 def ribs_from_d(values_d, mask):
     ys, xs = np.nonzero(mask)
     best = None
-    for degree in np.arange(-50.0, -15.0, 0.25):  # sie steigen nach rechts: im Bild negativ
+    for degree in np.arange(-50.0, -15.0, 0.25):  # they rise to the right: negative in the image
         w = np.radians(degree)
         transverse = -xs * np.sin(w) + ys * np.cos(w)
         h, _ = np.histogram(transverse, bins=np.arange(transverse.min(), transverse.max() + 2, 2.0))
@@ -265,7 +265,7 @@ def ribs_from_d(values_d, mask):
         l = np.sort(longitudinal[is_open])
         if len(l) < 20:
             continue
-        pieces = np.split(l, np.nonzero(np.diff(l) > 25)[0] + 1)  # der Steg kreuzt: bis 25 px
+        pieces = np.split(l, np.nonzero(np.diff(l) > 25)[0] + 1)  # the bridge crosses: up to 25 px
         piece = max(pieces, key=lambda s: s[-1] - s[0])
         a, b = piece[0], piece[-1]
         points, total = [], []
@@ -313,7 +313,7 @@ def bridge_from_d(values_d, core, connected_mask):
         g = np.array(sorted(groups[k]))
         g = g[core[g[:, 1], g[:, 0]]]
         if len(g) < 3:
-            continue  # eine Kreuzung mit einer Rippe
+            continue  # a crossing with a rib
         line_shape.append(px_zu_m(g[:, 0].mean(), g[:, 1].mean()))
         v = values_d[g[:, 1], g[:, 0]]
         v = v[~np.isnan(v)]
@@ -321,7 +321,7 @@ def bridge_from_d(values_d, core, connected_mask):
     return line_shape, list(sliding_median(total, 7))
 
 
-# --- Abb. 2 (a) auflegen ----------------------------------------------------------------
+# --- Overlay Fig. 2 (a) ----------------------------------------------------------------
 def outline_from_a(a, points_m, rim_c_m):
     magenta = (a[:, :, 0] > 180) & (a[:, :, 2] > 180) & (a[:, :, 1] < 170)
     brett = ndimage.binary_fill_holes(ndimage.binary_opening(a.sum(axis=2) < 700, iterations=1))
@@ -356,7 +356,7 @@ def outline_from_a(a, points_m, rim_c_m):
     return contour, magenta_m
 
 
-# --- Bauplan ----------------------------------------------------------------------------
+# --- Build plan ------------------------------------------------------------------------
 def distance_to_line(p, line_shape):
     best = np.inf
     for k in range(len(line_shape) - 1):
@@ -368,7 +368,7 @@ def distance_to_line(p, line_shape):
 
 
 def position_on_line(p, line_shape):
-    """Bogenlaenge des naechsten Punktes der Linie."""
+    """Arc length of the nearest point of the line."""
     best, s_best, s = np.inf, 0.0, 0.0
     for k in range(len(line_shape) - 1):
         a, b = np.array(line_shape[k]), np.array(line_shape[k + 1])
@@ -393,7 +393,7 @@ def point_on_line(s, line_shape):
 
 
 def value_on_line(p, line_shape, value_list):
-    """Der Wert am naechsten Punkt der Linie, linear zwischen ihren Stuetzpunkten."""
+    """The value at the nearest point of the line, linear between its support points."""
     best, v_best = np.inf, value_list[0]
     for k in range(len(line_shape) - 1):
         a, b = np.array(line_shape[k]), np.array(line_shape[k + 1])
@@ -443,7 +443,7 @@ def build(pdf, image_path=None):
     p_m = np.array([points[k] for k in sorted(points)])
     contour, magenta_m = outline_from_a(a, p_m, rim_c)
 
-    # den Steg so legen, dass er am Ende des Bass-Arms beginnt und im Diskant endet
+    # place the bridge such that it begins at the end of the bass arm and ends in the treble
     if np.hypot(*(np.array(bridge[0]) - p_m[-1])) < np.hypot(*(np.array(bridge[-1]) - p_m[-1])):
         bridge, bridge_total = bridge[::-1], bridge_total[::-1]
     end = np.array(bridge[-1])
@@ -464,7 +464,7 @@ def build(pdf, image_path=None):
     bridge = [bridge[i] for i in keep]
     bridge_total = [bridge_total[i] for i in keep]
 
-    # Dickenraster ueber den ganzen Umriss
+    # Thickness grid over the whole outline
     um = np.array(contour)
     x0, y0 = um.min(axis=0)
     x1, y1 = um.max(axis=0)
@@ -507,7 +507,7 @@ def build(pdf, image_path=None):
             g[np.isnan(g)] = np.interp(k[np.isnan(g)], k[~np.isnan(g)], g[~np.isnan(g)])
         return [round_(max(0.0, gk - plate_thickness(p))) for p, gk in zip(points_l, g)]
 
-    # Rippen von oben (Bass) nach unten (Diskant), Breite 25 → 21 mm (MAESSTRO Tab. 1)
+    # Ribs from top (bass) to bottom (treble), width 25 → 21 mm (MAESSTRO Tab. 1)
     ribs.sort(key=lambda r: -np.mean([p[1] for p in r["punkte"]]))
     ribs_r = []
     for k, rp in enumerate(ribs):
@@ -527,7 +527,7 @@ def build(pdf, image_path=None):
         "width": [0.032] * len(bridge),
     }]
 
-    # Stegpunkte: C1 … B7 aus Anhang A, A0 … B0 und C8 entlang des Stegs verlaengert
+    # Bridge points: C1 … B7 from appendix A, A0 … B0 and C8 extended along the bridge
     s = {k: position_on_line(points[k], bridge) for k in points}
     bass = np.mean([abs(s[k + 1] - s[k]) for k in (24, 25, 26)])
     treble = np.mean([abs(s[k] - s[k - 1]) for k in (105, 106, 107)])
@@ -542,9 +542,9 @@ def build(pdf, image_path=None):
             x, y = point_on_line(target_path, bridge)
             all_.append({"key": k, "x": round_(x, 3), "y": round_(y, 3), "source": "extended along the bridge"})
 
-    # Hoerorte (BM6-1 a): ein Stereopaar 12 cm ueber den Saiten (wie Salamander), ueber den
-    # Stegpunkten der Tasten am ersten und dritten Viertel der Tastatur; z ueber der Mittelflaeche
-    # der Platte — die Oberseite des Stegs liegt eine halbe Plattendicke plus die Steghoehe darueber
+    # Listening points (BM6-1 a): a stereo pair 12 cm above the strings (like Salamander), above the
+    # bridge points of the keys at the first and third quarter of the keyboard; z above the mid-plane
+    # of the plate — the top of the bridge lies half a plate thickness plus the bridge height above it
     listening_points = []
     for name, share in (("left", 0.25), ("right", 0.75)):
         k = int(round(21 + share * (108 - 21)))
@@ -589,15 +589,15 @@ def build(pdf, image_path=None):
                 "ny": ny,
                 "values": [None if np.isnan(v) else round_(float(v), 6) for v in grid.ravel()],
             },
-            # Fassung 4 (S196, KQ7 a): Loecher in der Platte — der Boden des Fluegels hat keine
+            # Version 4 (S196, KQ7 a): holes in the plate — the soundboard of the grand piano has none
             "holes": [],
         },
         "ribs": ribs_r,
         "bridges": ribs_s,
         "bridgePoints": all_,
         "listeningPoints": listening_points,
-        # Fassung 3 (S160): die Rueckseite (HU4 a, aus — an den Hoerorten 12 cm ueber den Saiten wirkt der
-        # Kurzschluss nicht, Befund HU4) und das Daempfungsgesetz (HU4-1 a)
+        # Version 3 (S160): the back side (HU4 a, off — at the listening points 12 cm above the strings the
+        # short circuit has no effect, finding HU4) and the damping law (HU4-1 a)
         "backside": {"rimDepth": 0.0, "shadowHz": 0.0,
                      "source": "off (HU4 a, S160): at listening points 12 cm above the strings the acoustic short "
                                "circuit does not act (near field); kept for far-field listening points"},
@@ -606,8 +606,8 @@ def build(pdf, image_path=None):
                               "(finding S148); c = 4.5 1/s (HU4-1 a, S160) lifts the lowest modes to the loss factors "
                               "measured on soundboards, 1 to 3 % with a mean of 2.3 % (Ege, Boutillon & Rebillat 2013): "
                               "eta 3.0 % at 38 Hz, 2.3 % at 61 Hz, 1.5 % at 300 Hz to 1 kHz, 2.1 % at 3 kHz"},
-        # Fassung 4 (S196, F-K1 a): der Hohlraum hinter der Platte — der Boden des Fluegels schliesst keinen ab
-        # Fassung 5 (S197, KQ17 a): `openings` — Oeffnungen des Hohlraums ausserhalb der Platte, hier keine
+        # Version 4 (S196, F-K1 a): the cavity behind the plate — the soundboard of the grand piano encloses none
+        # Version 5 (S197, KQ17 a): `openings` — openings of the cavity outside the plate, none here
         "cavity": {"volume": 0.0, "endCorrection": 1.7, "q": 30.0,
                    "source": "none: a piano soundboard closes no cavity", "openings": [], "kind": "singlePressure", "tube": {"sections": [], "q": 30.0, "source": ""},
                    "openingModel": "endCorrection", "surroundings": "wall",
@@ -617,7 +617,7 @@ def build(pdf, image_path=None):
         "pointSprings": [],
     }
 
-    # Pruefung: jeder Stegpunkt auf dem Steg (halbe Breite), Bericht der Zahlen
+    # Check: every bridge point on the bridge (half the width), report of the numbers
     point_distances = [distance_to_line((p["x"], p["y"]), bridge) for p in all_]
     print(f"Outline {len(contour)} points, area {area(contour):.3f} m²; grid {nx} x {ny} je {GRID_M} m")
     v = grid[~np.isnan(grid)]
@@ -652,9 +652,9 @@ def area(contour):
     return abs(np.dot(u[:, 0], np.roll(u[:, 1], -1)) - np.dot(u[:, 1], np.roll(u[:, 0], -1))) / 2
 
 
-# --- Glasboeden (S151, Stufe 31c-8, GB1 a, GL1 a, VA1 a) ------------------------------------
-# Kalk-Natron-Floatglas, monolithisch, isotrop: Datenblaetter nach EN 572 (gegengelesen NGA FM05-12:
-# 71,7 GPa, ν 0,22); η nach Cremer/Heckl ueber Irvine 2010 Tab. 7 (Spanne 0,6–2·10⁻³, die Mitte)
+# --- Glass soundboards (S151, stage 31c-8, GB1 a, GL1 a, VA1 a) ------------------------------
+# Soda-lime float glass, monolithic, isotropic: data sheets after EN 572 (cross-read with NGA FM05-12:
+# 71.7 GPa, ν 0.22); η after Cremer/Heckl via Irvine 2010 Tab. 7 (span 0.6–2·10⁻³, the middle)
 GLASS_DENSITY = 2500.0
 GLASS_E = 70.0e9
 GLASS_NU = 0.2
@@ -666,8 +666,8 @@ GLASS_SOURCE = ("soda-lime float glass, monolithic: density, E and Poisson's rat
 
 
 def thickness_in_grid(plate, p):
-    """Die Plattendicke an p wie `plattendicke` in `baue`: die naechste Zelle des Rasters, ausserhalb
-    der Wert `thickness`."""
+    """The plate thickness at p like `plate_thickness` in `build`: the nearest cell of the grid, outside
+    it the value `thickness`."""
     r = plate["thicknessGrid"]
     i = min(max(int(round((p[0] - r["origin"][0]) / r["step"])), 0), r["nx"] - 1)
     j = min(max(int(round((p[1] - r["origin"][1]) / r["step"])), 0), r["ny"] - 1)
@@ -676,11 +676,11 @@ def thickness_in_grid(plate, p):
 
 
 def glass_soundboards(steinway):
-    """Zwei gedachte Instrumente (GB1 a, GL1 a): der Steinway D mit einer Platte aus Glas, Rippen und Steg
-    bleiben Fichte und Buche. `steinway_d_glass` mit der Dicke des Holzbodens (9 → 6 mm),
-    `steinway_d_glass_same_mass` mit dem Verlauf mal 380/2500 (gleiche Masse der Platte, 1,4 → 0,9 mm).
-    Die Hoerorte behalten x, y; z folgt der halben Plattendicke. Bruch unter der Saitenlast ist nicht
-    gerechnet; in der Daempfung fehlen Rand und Abstrahlung (DM1 a)."""
+    """Two imaginary instruments (GB1 a, GL1 a): the Steinway D with a plate of glass, ribs and bridge
+    stay spruce and beech. `steinway_d_glass` with the thickness of the wooden soundboard (9 → 6 mm),
+    `steinway_d_glass_same_mass` with the thickness profile times 380/2500 (same mass of the plate, 1.4 → 0.9 mm).
+    The listening points keep x, y; z follows half the plate thickness. Breakage under the string load is not
+    computed; in the damping, rim and radiation are missing (DM1 a)."""
     wood = next(m for m in steinway["materials"] if m["name"] == steinway["plate"]["material"])
     g = GLASS_E / (2.0 * (1.0 + GLASS_NU))
     glass = {"name": "glass", "kind": "isotropic", "density": GLASS_DENSITY, "ex": GLASS_E, "ey": GLASS_E, "gxy": g,
@@ -712,7 +712,7 @@ def glass_soundboards(steinway):
 
 
 def check_glass_soundboards(steinway, plans):
-    """Bericht: Dicke und Masse der Platte je Glasboden gegen den Holzboden."""
+    """Report: thickness and mass of the plate per glass soundboard against the wooden soundboard."""
     def plate(plan):
         p = plan["plate"]
         density = {m["name"]: m["density"] for m in plan["materials"]}[p["material"]]
@@ -726,26 +726,26 @@ def check_glass_soundboards(steinway, plans):
               f"listening points z {z} mm")
 
 
-# --- MAESSTRO-Pruefstein (S150, PF1 a, PF2 a) ---------------------------------------------
+# --- MAESSTRO touchstone (S150, PF1 a, PF2 a) ---------------------------------------------
 MAESSTRO_PLATE = 0.008                  # Tab. 1: Panel 8 mm
 MAESSTRO_BRIDGE_BASS = 0.060               # Tab. 1: Bridge #1 (bass) 60 mm
 MAESSTRO_BRIDGE_TREBLE = 0.020            # Tab. 1: Bridge #2 (treble) 20 mm
-MAESSTRO_BRIDGE_WIDTH = 0.032             # Tab. 1: beide 32 mm
-MAESSTRO_RIB_HEIGHT = (0.027, 0.017)    # Tab. 1: 27 (bass rib) bis 17 mm (treble rib)
-MAESSTRO_RIB_WIDTH = (0.025, 0.021)   # Tab. 1: 25 (bass rib) bis 21 mm (treble rib)
+MAESSTRO_BRIDGE_WIDTH = 0.032             # Tab. 1: both 32 mm
+MAESSTRO_RIB_HEIGHT = (0.027, 0.017)    # Tab. 1: 27 (bass rib) to 17 mm (treble rib)
+MAESSTRO_RIB_WIDTH = (0.025, 0.021)   # Tab. 1: 25 (bass rib) to 21 mm (treble rib)
 MAESSTRO_GRAIN = 135.0                   # Tab. 1
-MAESSTRO_ETA = 0.02                      # Tab. 2: 2 % je Werkstoff
-LAST_BASS_KEY = 40                   # PF2 a: der Bass-Arm traegt 21–40 (Anhang A, Abb. 6)
-# Abb. 4 (a), Liste der Rippen: „Rib15", Enden in mm (der Stichprobe nach PF1 a)
+MAESSTRO_ETA = 0.02                      # Tab. 2: 2 % per material
+LAST_BASS_KEY = 40                   # PF2 a: the bass arm carries 21–40 (appendix A, Fig. 6)
+# Fig. 4 (a), list of ribs: "Rib15", ends in mm (of the spot check after PF1 a)
 MAESSTRO_RIB15 = ((0.147, 1.694), (0.336, 1.850))
-# PF3 a (S150): MAESSTRO hat 17 Rippen, RT-0425 16 — die siebzehnte liegt in der Diskant-Ecke, im
-# Bild 23 px (rund 105 mm) hinter der sechzehnten (`--bild` misst die Abstaende); parallel zu
-# unserer letzten Rippe, am Umriss so weit zurueck wie diese
+# PF3 a (S150): MAESSTRO has 17 ribs, RT-0425 16 — the seventeenth lies in the treble corner, in the
+# image 23 px (about 105 mm) behind the sixteenth (`--bild` measures the distances); parallel to
+# our last rib, set back from the outline as far as that one
 MAESSTRO_CORNER_RIB_DISTANCE = 0.105
 
 
 def intersection_with_outline(a, direction, contour):
-    """Die Parameter t, bei denen die Gerade a + t·richtung den Umriss schneidet, aufsteigend."""
+    """The parameters t at which the straight line a + t·direction intersects the outline, ascending."""
     ts = []
     n = len(contour)
     for k in range(n):
@@ -760,9 +760,9 @@ def intersection_with_outline(a, direction, contour):
 
 
 def corner_rib(ribs, contour, treble_bridge):
-    """Die siebzehnte Rippe (PF3 a): parallel zur letzten, um MAESSTRO_ECKRIPPE_ABSTAND weiter von der
-    vorletzten weg; das Stueck im Umriss, das den Diskant-Steg kreuzt, an beiden Enden so weit
-    zurueck wie die letzte Rippe im Mittel vom Rand."""
+    """The seventeenth rib (PF3 a): parallel to the last one, further away from the second to last by
+    MAESSTRO_CORNER_RIB_DISTANCE; the piece within the outline that crosses the treble bridge, set back at both
+    ends as far as the last rib is from the rim on average."""
     last, second_to_last = np.array(ribs[-1], float), np.array(ribs[-2], float)
     direction = (last[-1] - last[0]) / np.hypot(*(last[-1] - last[0]))
     transverse = np.array([-direction[1], direction[0]])
@@ -773,7 +773,7 @@ def corner_rib(ribs, contour, treble_bridge):
     bridge = [tuple(p) for p in treble_bridge]
     pieces = [(ts[i], ts[i + 1]) for i in range(0, len(ts) - 1, 2)]
     t0, t1 = min(pieces, key=lambda s: distance_to_line(tuple(a + 0.5 * (s[0] + s[1]) * direction), bridge))
-    # wie weit die letzte Rippe laengs ihrer Linie vor dem Umriss endet
+    # how far before the outline the last rib ends along its line
     tl = intersection_with_outline(last[0], direction, contour)
     end = float(np.dot(last[-1] - last[0], direction))
     cleaned = max(t for t in tl if t <= 1e-9)
@@ -783,7 +783,7 @@ def corner_rib(ribs, contour, treble_bridge):
 
 
 def point_extended(s, line_shape):
-    """Der Punkt bei Bogenlaenge s; vor dem Anfang und hinter dem Ende geradeaus weiter."""
+    """The point at arc length s; before the start and behind the end straight on."""
     length = position_on_line(line_shape[-1], line_shape)
     if s < 0.0:
         a, b = np.array(line_shape[0]), np.array(line_shape[1])
@@ -795,7 +795,7 @@ def point_extended(s, line_shape):
 
 
 def partial_line(line_shape, sa, sb):
-    """Das Stueck der Linie zwischen den Bogenlaengen sa < sb, mit den Endpunkten (auch ueber die Linie hinaus)."""
+    """The piece of the line between the arc lengths sa < sb, with the end points (also beyond the line)."""
     piece = [point_extended(sa, line_shape)]
     if sa < 0.0 < sb:
         piece.append(tuple(line_shape[0]))
@@ -809,28 +809,28 @@ def partial_line(line_shape, sa, sb):
 
 
 def maesstro(steinway):
-    """Der Pruefstein von MAESSTRO (Elie, Cotte & Boutillon 2022, „RP"): Umriss, Rippenlinien und
-    Stegpunkte wie im Steinway D aus RT-0425, darauf die Vereinfachungen aus Text und Tab. 1–2.
+    """The touchstone of MAESSTRO (Elie, Cotte & Boutillon 2022, "RP"): outline, rib lines and
+    bridge points as in the Steinway D from RT-0425, on top of that the simplifications from the text and Tab. 1–2.
 
-    Der Steg wird geteilt (PF2 a): RT-0425 zeichnet ihn mit einem Haken durchgehend, MAESSTRO
-    Abb. 4 und 6 zeigen zwei Stege. Der Bass-Steg traegt die Tasten 21–40 (der Bass-Arm, auf dem
-    Anhang A sie hat; Abb. 6 springt zwischen Index 17 und 18 = MIDI 40 und 41, Index 1 = C1), der
-    Diskant-Steg 41–108. Jeder endet einen Tastenabstand hinter seiner aeussersten Taste; der Haken
-    dazwischen entfaellt."""
+    The bridge is split (PF2 a): RT-0425 draws it continuously with a hook, MAESSTRO
+    Fig. 4 and 6 show two bridges. The bass bridge carries the keys 21–40 (the bass arm, on which
+    appendix A has them; Fig. 6 jumps between index 17 and 18 = MIDI 40 and 41, index 1 = C1), the
+    treble bridge 41–108. Each ends one key distance behind its outermost key; the hook
+    in between is dropped."""
     line_shape = [tuple(p) for p in steinway["bridges"][0]["line"]]
     points = {p["key"]: (p["x"], p["y"]) for p in steinway["bridgePoints"]}
     s = {k: position_on_line(p, line_shape) for k, p in points.items()}
     bass = [k for k in points if k <= LAST_BASS_KEY]
     treble = [k for k in points if k > LAST_BASS_KEY]
-    # der Bass-Steg laeuft von Taste 40 (Anfang der Linie) zu A0, der Diskant-Steg von F2 zu C8; jedes der
-    # vier Enden einen Tastenabstand hinter der aeussersten Taste (PF2 a), wo noetig ueber die Linie hinaus
+    # the bass bridge runs from key 40 (start of the line) to A0, the treble bridge from F2 to C8; each of the
+    # four ends one key distance behind the outermost key (PF2 a), beyond the line where necessary
     def step(k, neighbor):
         return abs(s[k] - s[neighbor])
 
-    high, low = max(bass), min(bass)  # 40 und 21
+    high, low = max(bass), min(bass)  # 40 and 21
     bass_start = s[high] - step(high, high - 1)
     bass_end = s[low] + step(low, low + 1)
-    first, last = min(treble), max(treble)  # 41 und 108
+    first, last = min(treble), max(treble)  # 41 and 108
     treble_start = s[first] - step(first, first + 1)
     treble_end = s[last] + step(last, last - 1)
     if not (max(s[k] for k in bass) < bass_end < treble_start < min(s[k] for k in treble)):
@@ -848,8 +848,8 @@ def maesstro(steinway):
 
     bridges = [rib("bass bridge", "beech", bridge_bass, MAESSTRO_BRIDGE_BASS, MAESSTRO_BRIDGE_WIDTH),
              rib("treble bridge", "beech", bridge_treble, MAESSTRO_BRIDGE_TREBLE, MAESSTRO_BRIDGE_WIDTH)]
-    # die 16 Rippen von RT-0425 (von Bass nach Diskant sortiert) und die siebzehnte in der Diskant-Ecke
-    # (PF3 a); Hoehe und Breite nach Tab. 1 von der Bass- bis zur Diskant-Rippe ueber alle 17
+    # the 16 ribs of RT-0425 (sorted from bass to treble) and the seventeenth in the treble corner
+    # (PF3 a); height and width after Tab. 1 from the bass rib to the treble rib across all 17
     lines = [(r["name"], [tuple(p) for p in r["line"]]) for r in steinway["ribs"]]
     lines.append((f"rib {len(lines) + 1}",
                    corner_rib([l for _, l in lines], steinway["plate"]["outline"], bridge_treble)))
@@ -861,7 +861,7 @@ def maesstro(steinway):
         breadth = MAESSTRO_RIB_WIDTH[0] + t * (MAESSTRO_RIB_WIDTH[1] - MAESSTRO_RIB_WIDTH[0])
         ribs.append(rib(name, "sitka", line_r, rise, breadth))
 
-    # Hoerorte an denselben Stellen, z mit der Steghoehe des Steges, auf dem die Taste liegt
+    # Listening points at the same places, z with the bridge height of the bridge on which the key lies
     listening_points = []
     for h in steinway["listeningPoints"]:
         place = (h["x"], h["y"])
@@ -906,8 +906,8 @@ def maesstro(steinway):
 
 
 def check_maesstro(plan):
-    """Bericht der Zahlen, die PF1 a gegen Abb. 4 (a) prueft; bricht ab, wenn ein Stegpunkt nicht
-    auf seinem Steg liegt."""
+    """Report of the numbers that PF1 a checks against Fig. 4 (a); aborts if a bridge point does not
+    lie on its bridge."""
     bass, treble = ([tuple(p) for p in l["line"]] for l in plan["bridges"])
     largest = 0.0
     for p in plan["bridgePoints"]:
@@ -942,11 +942,11 @@ def check_maesstro(plan):
 
 
 def variants(rp):
-    """Die drei veraenderten Fluegel aus MAESSTRO §3.2 (S151, VA1 a), je „similar to the reference piano
-    RP except …“: MP1 die Platte doppelt so dick (16 mm), MP2 „inter-rib spacing twice as RP (see
-    Fig. 4b)“ — Abb. 4 (b) zeigt 9 Rippen, die Bass-Rippe und jede zweite danach bis zur Eckrippe,
-    jede mit ihren Massen aus RP —, MP3 „without ribs: all ribs have been removed and the bridges are
-    the only superstructures“. Die Hoerorte behalten x, y; z folgt der Plattendicke."""
+    """The three modified grand pianos from MAESSTRO §3.2 (S151, VA1 a), each "similar to the reference piano
+    RP except …": MP1 the plate twice as thick (16 mm), MP2 "inter-rib spacing twice as RP (see
+    Fig. 4b)" — Fig. 4 (b) shows 9 ribs, the bass rib and every second one after it up to the corner rib,
+    each with its dimensions from RP —, MP3 "without ribs: all ribs have been removed and the bridges are
+    the only superstructures". The listening points keep x, y; z follows the plate thickness."""
     sec = "Elie, Cotte & Boutillon, Acta Acustica 6 (2022) 30, Sect. 3.2"
     mp1 = copy.deepcopy(rp)
     mp1["plate"]["thickness"] = 2 * MAESSTRO_PLATE
@@ -974,7 +974,7 @@ def variants(rp):
 
 
 def check_variants(rp, plans):
-    """Bericht: Masse und Rippen je Variante gegen RP (Masse ueber Flaeche und Leisten, wie `masse`)."""
+    """Report: mass and ribs per variant against RP (mass over area and ribs, like `mass`)."""
     def mass(plan):
         density = {m["name"]: m["density"] for m in plan["materials"]}
         m = area(plan["plate"]["outline"]) * plan["plate"]["thickness"] * density[plan["plate"]["material"]]
@@ -994,17 +994,17 @@ def check_variants(rp, plans):
 
 
 def maesstro_image(plan, maesstro_pdf, image_path, columns=(222, 610)):
-    """Legt den Pruefstein auf Abb. 4 (a) — mit `spalten=(650, 1094)` eine Variante auf Abb. 4 (b): der
-    Umriss (blau im Bildschirmfoto) bestimmt Massstab und Versatz (ein Massstab fuer beide Achsen,
-    eingepasst ueber den Abstand der Randpunkte)."""
+    """Lays the touchstone over Fig. 4 (a) — with `columns=(650, 1094)` a variant over Fig. 4 (b): the
+    outline (blue in the screenshot) determines scale and offset (one scale for both axes,
+    fitted through the distance of the rim points)."""
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["pdfimages", "-f", "6", "-l", "6", "-png", maesstro_pdf, str(Path(tmp) / "a")], check=True)
         filled = np.asarray(Image.open(Path(tmp) / "a-000.png").convert("RGB")).astype(int)
-    a = filled[:, columns[0]:columns[1]]  # (a) rechts der Bedienleiste, (b) die rechte Haelfte
+    a = filled[:, columns[0]:columns[1]]  # (a) to the right of the control bar, (b) the right half
     r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
-    blue = (b > 215) & (b - r > 30)  # der Umriss ist blass, etwa (195, 220, 245)
-    blue[:60, :] = False  # Kopf des Fensters
-    blue[:, :25] = False  # Rand der Bedienleiste; die Linie zerfaellt im JPEG in Stuecke — alle zaehlen
+    blue = (b > 215) & (b - r > 30)  # the outline is pale, about (195, 220, 245)
+    blue[:60, :] = False  # Header of the window
+    blue[:, :25] = False  # Edge of the control bar; the line breaks into pieces in the JPEG — all count
     field = ndimage.distance_transform_edt(~blue)
     um = np.array(plan["plate"]["outline"] + [plan["plate"]["outline"][0]], float)
     density = []
@@ -1023,7 +1023,7 @@ def maesstro_image(plan, maesstro_pdf, image_path, columns=(222, 610)):
     in_image = np.column_stack([xs, ys])[::3].astype(float)
 
     def cost(t):
-        # in beide Richtungen: unser Umriss zum Rand im Bild und der Rand im Bild zu unserem Umriss
+        # in both directions: our outline to the rim in the image and the rim in the image to our outline
         px, py = placement(t, rim)
         if not ((px >= 0) & (px < a.shape[1] - 1) & (py >= 0) & (py < a.shape[0] - 1)).all():
             return 1e9
@@ -1038,7 +1038,7 @@ def maesstro_image(plan, maesstro_pdf, image_path, columns=(222, 610)):
     print(f"Abb. 4 {part} placed: {1e3 / t[0]:.1f} mm per pixel; outline to the edge in the image median {np.median(d):.1f} px, "
           f"largest {d.max():.1f} px")
 
-    # die Rippen von MAESSTRO (gruen): Richtung aus der schaerfsten Haeufung, Abstand der Spitzen
+    # the ribs of MAESSTRO (green): direction from the sharpest clustering, distance of the peaks
     green = (g - r > 12) & (g - b > 12) & (g < 230)
     green[:60, :] = False
     gy, gx = np.nonzero(green)
@@ -1056,7 +1056,7 @@ def maesstro_image(plan, maesstro_pdf, image_path, columns=(222, 610)):
     smooth = ndimage.uniform_filter1d(h.astype(float), 3)
     peaks = []
     for k in range(2, len(smooth) - 2):
-        if smooth[k] == smooth[k - 2:k + 3].max() and smooth[k] > 0.1 * smooth.max():  # die kurzen im Diskant
+        if smooth[k] == smooth[k - 2:k + 3].max() and smooth[k] > 0.1 * smooth.max():  # the short ones in the treble
             if peaks and k - peaks[-1] < 6:
                 if smooth[k] > smooth[peaks[-1]]:
                     peaks[-1] = k
@@ -1067,8 +1067,8 @@ def maesstro_image(plan, maesstro_pdf, image_path, columns=(222, 610)):
     print(f"Ribs in Fig. 4 {part} (green, in (a) with the selected Rib15): {len(placements)}, angle {-best[1]:.1f} Grad, "
           f"distance {min(point_distances):.0f} … {max(point_distances):.0f} mm")
 
-    # die Stege von MAESSTRO (rosa) gegen unsere: Abstand jedes rosa Pixels zum naechsten Steg
-    rosa = (r - g > 15) & (b - g > 10)  # etwa (249, 220, 242); der blasse Umriss hat r < g
+    # the bridges of MAESSTRO (pink) against ours: distance of every pink pixel to the nearest bridge
+    rosa = (r - g > 15) & (b - g > 10)  # about (249, 220, 242); the pale outline has r < g
     rosa[:60, :] = False
     ry, rx = np.nonzero(rosa)
     ours = []

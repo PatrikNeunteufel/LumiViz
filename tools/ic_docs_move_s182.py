@@ -1,15 +1,15 @@
-"""Umzug U3 (S182, Aufloesung_IC_Plan.md): die Doku von InstrumentsCalculation (IC) nach `docs/modellierung/…`.
+"""Move U3 (S182, Aufloesung_IC_Plan.md): the documentation of InstrumentsCalculation (IC) to `docs/modellierung/…`.
 
-    python tools/ic_docs_move_s182.py --trocken     # nur zeigen: Ziele, Links, ungeloeste Links
-    python tools/ic_docs_move_s182.py               # kopieren und die Links richten
+    python tools/ic_docs_move_s182.py --trocken     # only show: targets, links, unresolved links
+    python tools/ic_docs_move_s182.py               # copy and fix the links
 
-Quelle sind die in IC versionierten Markdown-Dateien (Stand `4409088`) ohne `rechnung/`, `hoertest/`,
-`gemeinsam/vorbild-lumiviz/`, `gemeinsam/cloud-global/` und ohne die Begleitdateien unter `klassen/*/aufnahmen|daten/`
-(die bringt U4). Ziele nach AU1 a und AU1-1 a, je in einem Unterordner `ic/`. Der Wortlaut bleibt; geaendert werden nur
-relative Links: auf ein Dokument, das mitkommt oder in einem spaeteren Schritt kommt (U4 Begleitdateien, U5 Code nach
-`harvest/`, U6 Hoerlisten), zeigt der Link auf den neuen Ort; auf eine Datei ausserhalb des Repos (PDF unter
-`cmake\\quellen`, Klaenge unter `cmake\\samples`) wird der Link zu Text mit dem Ort in Backticks; auf etwas, das
-entfaellt, zu Text mit Vermerk. In IC wird nichts geaendert. Ein Ziel, das es schon gibt, bricht ab.
+The source are the Markdown files versioned in IC (revision `4409088`) without `rechnung/`, `hoertest/`,
+`gemeinsam/vorbild-lumiviz/`, `gemeinsam/cloud-global/` and without the accompanying files under `klassen/* /aufnahmen|daten/`
+(U4 brings those). Targets according to AU1 a and AU1-1 a, each in a subfolder `ic/`. The wording stays; only
+relative links are changed: to a document that comes along or comes in a later step (U4 accompanying files, U5 code to
+`harvest/`, U6 listening lists), the link points to the new place; to a file outside the repo (PDF under
+`cmake\\sources`, sounds under `cmake\\samples`) the link becomes text with the place in backticks; to something that
+is dropped, text with a remark. Nothing is changed in IC. A target that already exists aborts.
 """
 
 import argparse
@@ -34,7 +34,7 @@ FAMILY = {
     "Klasse 9 - Luftstrahl und Rohr": "luftstrahl-rohr", "Klasse 10 - Durchschlagende Zunge": "zunge",
     "Klasse 11 - Tonrad": "tonrad",
 }
-# AU1-1 a: die gemeinsamen Dokumente nach Thema
+# AU1-1 a: the shared documents by topic
 SHARED = {
     "koerper.md": "koerper", "recherche/2026-10-26_koerper_abstrahlung.md": "koerper",
     "rohr.md": "rohr", "recherche/2026-10-26_rohr_verfahren.md": "rohr",
@@ -55,7 +55,7 @@ def ic_files():
 
 
 def pdf_targets():
-    """IC-Pfad eines PDF -> Ort unter cmake\\quellen (aus U1)."""
+    """IC path of a PDF -> place under cmake\\quellen (from U1)."""
     result = {}
     for z in SOURCES_LIST.read_text(encoding="utf-8").splitlines()[1:]:
         h, target_path, source, _ = (z.split("\t") + [""])[:4]
@@ -69,8 +69,8 @@ PDF = None
 
 
 def target_path(p):
-    """IC-Pfad (Datei oder Ordner, POSIX, ohne fuehrendes /) -> ("repo", Pfad im LumiViz-Repo) | ("extern", Ort) |
-    ("weg", Grund) | None (keine Regel)."""
+    """IC path (file or folder, POSIX, without a leading /) -> ("repo", path in the LumiViz repo) | ("extern", place) |
+    ("weg", reason) | None (no rule)."""
     global PDF
     PDF = PDF if PDF is not None else pdf_targets()
     p = p.rstrip("/")
@@ -87,7 +87,7 @@ def target_path(p):
         if slug is None:
             return None
         rest = parts[2:]
-        if rest[:1] in (["aufnahmen"], ["daten"]):  # U4: Begleitdateien
+        if rest[:1] in (["aufnahmen"], ["daten"]):  # U4: accompanying files
             return ("repo", "/".join([MOD, slug] + rest))
         if rest[:1] == ["quellen"]:
             return ("extern", "…\\cmake\\quellen\\" + slug + ("\\" + "\\".join(rest[1:]) if rest[1:] else ""))
@@ -125,7 +125,7 @@ def target_path(p):
 
 
 def files_to_take(files):
-    """Die Dokumente von U3: Markdown in IC, ohne Code, Hoertest, Cloud-Kopien und Begleitdateien (U4)."""
+    """The documents of U3: Markdown in IC, without code, listening test, cloud copies and accompanying files (U4)."""
     for d in files:
         if not d.endswith(".md"):
             continue
@@ -137,7 +137,7 @@ def files_to_take(files):
 
 
 def sanitize(text, source, target_rel, missing):
-    """Die relativen Links in `text` (Datei `quelle` in IC, kuenftig `ziel_rel` im Repo) richten."""
+    """Fix the relative links in `text` (file `source` in IC, in future `target_rel` in the repo)."""
     def replace_tags(m):
         image, word, raw, title = m.group(1), m.group(2), m.group(3), m.group(4) or ""
         file_path = raw[1:-1] if raw.startswith("<") else raw
@@ -145,7 +145,7 @@ def sanitize(text, source, target_rel, missing):
             return m.group(0)
         file_path, _, anchor = file_path.partition("#")
         filled = posixpath.normpath(posixpath.join(posixpath.dirname(source), unquote(file_path)))
-        if filled.startswith("../"):  # ausserhalb von IC: nach LumiViz oder sonst unter cmake
+        if filled.startswith("../"):  # outside IC: to LumiViz or otherwise under cmake
             except_ = posixpath.normpath(posixpath.join("InstrumentsCalculation", filled))
             if except_.startswith("LumiViz/"):
                 fresh = posixpath.relpath(except_[len("LumiViz/"):], posixpath.dirname(target_rel))

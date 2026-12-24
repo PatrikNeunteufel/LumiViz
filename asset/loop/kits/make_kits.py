@@ -1,38 +1,38 @@
-"""Die mitgelieferten Kits schreiben (S123, Stufe 21a; Entscheide Patrik K3 a, K5 a, K6 a, K6b a).
+"""Write the bundled kits (S123, stage 21a; Patrik's decisions K3 a, K5 a, K6 a, K6b a).
 
     python asset/loop/kits/make_kits.py
 
-Schreibt neben dieses Skript je Kit eine `.lvkit` (Fassung 1, `loop/DrumKit.hpp`). Der
-Dateiname ist der Name im Loop: `808.lvkit` ist das Kit `808`. Kein Zufall: zwei Laeufe
-ergeben dieselben Dateien.
+Writes one `.lvkit` per kit next to this script (version 1, `loop/DrumKit.hpp`). The
+file name is the name in the loop: `808.lvkit` is the kit `808`. No randomness: two runs
+yield the same files.
 
-Je Rolle ein Klang: `kit:` (das gerechnete Kit), `lib:` (die Samples unter `../samples`)
-oder ein Instrument der Art Drums (`drum_*`, auf C2 gebaut; Note 36, Length 250). Seit Fassung 2
-(S179, Stufe 34h-5, TM2 a) traegt eine Instrument-Rolle immer `coreTracks`, die Spielweise ihres
-Kerns — geschrieben als `snare_drum:kstroke=4` wie der Zusatz `:k` im Namen eines Tons; unter
-demselben Namen steht sie in `PEGEL`.
+One sound per role: `kit:` (the computed kit), `lib:` (the samples under `../samples`)
+or an instrument of the kind Drums (`drum_*`, built on C2; note 36, length 250). Since version 2
+(S179, stage 34h-5, TM2 a) an instrument role always carries `coreTracks`, the articulation of its
+core — written as `snare_drum:kstroke=4` like the suffix `:k` in the name of a tone; under
+the same name it stands in `LEVELS`.
 
-**Volume** ist gemessen, nicht gehoert — seit Stufe 27d (S139, Entscheide Patrik LL4 a, LL9 a,
-LL10 a, LL11 a; docs/audio/Loop_Konzept.md §4n) nach EBU R128: die **Kick** jedes Kits kommt
-mit der Drum-Probe (`loop/Pegel.hpp`, Short-term-Maximum, wie die Instrumente) auf
-`DRUM_ANKER_LUFS`; jede andere Rolle kommt als **Schlag** (Momentary-Maximum) auf die Kick
-ihres Kits plus `ABSTAND_DB` ihrer Art — so, wie die Kits vor 27d klangen. Volume ist
-hoechstens 1; was darueber muesste, wird gekappt und am Ende genannt (LL11 a).
+**Volume** is measured, not judged by ear — since stage 27d (S139, Patrik's decisions LL4 a, LL9 a,
+LL10 a, LL11 a; docs/audio/Loop_Konzept.md §4n) after EBU R128: the **kick** of every kit is brought
+with the drum probe (`loop/Level.hpp`, short-term maximum, like the instruments) to
+`DRUM_ANCHOR_LUFS`; every other role is brought as a **strike** (momentary maximum) to the kick
+of its kit plus `DISTANCE_DB` of its kind — the way the kits sounded before 27d. Volume is
+at most 1; whatever would have to be above that is capped and named at the end (LL11 a).
 
-`PEGEL` ist, was der Fall „Loop Kits: Pegel" in `test_LoopKits.cpp` je Klang bei Volume 1
-gemessen hat. Wer einen Klang tauscht oder aendert:
+`LEVELS` is what the case "Loop Kits: levels" in `test_LoopKits.cpp` measured per sound at
+volume 1. Whoever swaps or changes a sound:
 
-    LUMIVIZ_KIT_PEGEL_DATEI=<datei.tsv> LumiViz.IntegrationTests --test-case="Loop Kits: Pegel*"
-    python asset/loop/kits/make_kits.py --messung <datei.tsv>
+    LUMIVIZ_KIT_PEGEL_DATEI=<file.tsv> LumiViz.IntegrationTests --test-case="Loop Kits: levels*"
+    python asset/loop/kits/make_kits.py --messung <file.tsv>
 
-`--messung` traegt die Werte hier ein (beim ersten Lauf auch den Anker: der Median der
-Kicks, wie sie vor 27d standen) und schreibt die Kits. Ohne Argument schreibt das Skript die
-Kits aus der Tabelle.
+`--messung` enters the values here (on the first run also the anchor: the median of the
+kicks as they stood before 27d) and writes the kits. Without an argument the script writes the
+kits from the table.
 
-Seit Stufe 21d (S124) dazu Rock'n'Roll, Hardrock, Heavy Metal und Jazz Brushes: akustische
-Aufnahmen aus DrumGizmo (`lib:drs_*`, `lib:crocell_*`, `../samples/make_drumgizmo.py`, Stereo) und
-drei gerechnete Besen (`drum_brush_*`, `../make_drums.py`). Ein Stereo-Sample traegt seine Lage im
-Raum schon (die Overheads): Hats und Becken stehen dort auf Pan 0, nur die Toms werden verteilt.
+Since stage 21d (S124) also Rock'n'Roll, Hardrock, Heavy Metal and Jazz Brushes: acoustic
+recordings from DrumGizmo (`lib:drs_*`, `lib:crocell_*`, `../samples/make_drumgizmo.py`, stereo) and
+three computed brushes (`drum_brush_*`, `../make_drums.py`). A stereo sample already carries its place in
+the room (the overheads): hats and cymbals stand at pan 0 there, only the toms are spread.
 """
 import argparse
 import json
@@ -43,18 +43,18 @@ import statistics
 
 FOLDER = pathlib.Path(__file__).parent
 
-# Der Anker (LL10 a): so laut misst die Kick jedes Kits auf der Drum-Probe (LUFS S max) — der Median
-# der Kicks vor Stufe 27d; `--messung` setzt ihn beim ersten Lauf und laesst ihn danach stehen.
+# The anchor (LL10 a): how loud the kick of every kit measures on the drum probe (LUFS S max) — the median
+# of the kicks before stage 27d; `--messung` sets it on the first run and leaves it alone afterwards.
 DRUM_ANCHOR_LUFS = -21.89
 
-# Der Abstand je Art zur Kick des Kits, als Schlag (LU, M max; LL9 a): der Median ueber die Kits,
-# wie sie vor Stufe 27d klangen (gemessen S139, Release-clang).
+# The distance per kind to the kick of the kit, as a strike (LU, M max; LL9 a): the median over the kits
+# as they sounded before stage 27d (measured S139, Release-clang).
 DISTANCE_DB = {
     "kick": 0.0, "snare": 1.0, "clap": -1.2, "rim": -2.9, "hat": -2.4, "open hat": 4.0,
     "ride": -1.6, "crash": 6.4, "tom": 3.6, "perc": 0.5, "fx": 2.6,
 }
 
-# --- PEGEL: geschrieben von --messung; Klang: (Schlag M max, Probe S max), bei Volume 1 ---
+# --- LEVELS: written by --messung; sound: (strike M max, probe S max), at volume 1 ---
 LEVELS = {
     "bass_drum": (-13.4, -14.37),
     "bongo": (-16.5, -17.47),
@@ -150,10 +150,10 @@ LEVELS = {
     "snare_drum:kstroke=4": (-28.68, -29.65),
     "tabla": (-16.21, -17.17),
 }
-# --- Ende PEGEL ---
+# --- end of LEVELS ---
 
-TRUNCATED = []  # (Kit, Rolle, fehlt in dB) — am Ende genannt
-UNMEASURED = []  # Kits mit einem Klang ohne Messung — am Ende genannt
+TRUNCATED = []  # (kit, role, missing dB) — listed at the end
+UNMEASURED = []  # kits with a sound without a measurement — listed at the end
 
 PAN = {"hat": 0.2, "open hat": 0.2, "ride": 0.25, "crash": -0.15}
 PAN_NUMBERED = {"tom": (-0.25, 0.25, 0.0, 0.1), "perc": (0.3, -0.3, 0.15, -0.15)}
@@ -165,12 +165,12 @@ def kind_of(role):
 
 
 def is_stereo(sound):
-    """Die akustischen Aufnahmen aus DrumGizmo: Stereo mit dem Bild der Overheads."""
+    """The acoustic recordings from DrumGizmo: stereo with the image of the overheads."""
     return sound.startswith(("lib:drs_", "lib:crocell_"))
 
 
 def instrument_and_articulation(sound):
-    """`snare_drum:kstroke=4` -> ("snare_drum", {"stroke": 4}) — wie der Zusatz `:k` im Namen eines Tons (Stufe 34h-5)."""
+    """`snare_drum:kstroke=4` -> ("snare_drum", {"stroke": 4}) — like the suffix `:k` in the name of a tone (stage 34h-5)."""
     if ":k" not in sound:
         return sound, {}
     name, value_list = sound.split(":k", 1)
@@ -186,13 +186,13 @@ def entry(role, sound, volume):
     r = {"role": role}
     if sound.startswith(("kit:", "lib:")):
         r["sound"] = sound
-    else:  # ein Instrument der Art Drums
+    else:  # an instrument of the kind Drums
         instrument, articulation = instrument_and_articulation(sound)
         r["sound"] = ""
         r["instrument"] = instrument
         r["note"] = 36
         r["length"] = 250
-        r["coreTracks"] = articulation  # seit Fassung 2 (Stufe 34h-5, TM2 a), immer geschrieben
+        r["coreTracks"] = articulation  # since version 2 (stage 34h-5, TM2 a), always written
     r["volume"] = round(volume, 3)
     if art in PAN_NUMBERED:
         number = int(role.split(" ")[-1])
@@ -203,11 +203,11 @@ def entry(role, sound, volume):
 
 
 def volumes(name, roles):
-    """Je Rolle das Volume (s. oben): die Kick auf den Anker, die anderen auf die Kick plus Abstand."""
+    """The volume per role (see above): the kick to the anchor, the others to the kick plus distance."""
     if DRUM_ANCHOR_LUFS is None or not LEVELS:
-        return {role: 0.8 for role, _ in roles}  # noch nicht gemessen
+        return {role: 0.8 for role, _ in roles}  # not measured yet
     if any(sound not in LEVELS for _, sound in roles):
-        UNMEASURED.append(name)  # ein neues Kit (S179): vorlaeufig 0,8, bis seine Klaenge gemessen sind
+        UNMEASURED.append(name)  # a new kit (S179): provisionally 0.8 until its sounds are measured
         return {role: 0.8 for role, _ in roles}
     kick = dict(roles)["kick"]
     kick_volume = min(1.0, 10 ** ((DRUM_ANCHOR_LUFS - LEVELS[kick][1]) / 20))
@@ -247,7 +247,7 @@ def build_kits():
         "electro": kit("electro", "Electro", "Layered drums: punch kick, fat snare, clap stack and hat shake.", [
             ("kick", "drum_kick_punch"), ("snare", "drum_snare_fat"), ("clap", "drum_clap_stack"), ("hat", "drum_hat_shake"),
             ("open hat", "drum_hat_open"), ("tom 1", "drum_tom_low"), ("tom 2", "drum_tom_high"), ("crash", "drum_crash")]),
-        # S128 (Entscheid Patrik C2 a): Hand drums mit Clave als perc 4, Reggaeton mit Cowbell als perc 3
+        # S128 (decision Patrik C2 a): Hand drums with the clave as perc 4, Reggaeton with the cowbell as perc 3
         "hand_drums": kit("hand_drums", "Hand drums", "Djembe, conga, darbuka, claves, tambourine and shaker; kick and snare are the low and the bright stroke.", [
             ("kick", "lib:djembe_low"), ("snare", "lib:djembe_slap"), ("hat", "drum_shaker"), ("open hat", "lib:tambourine"),
             ("perc 1", "lib:conga_high"), ("perc 2", "lib:darbuka_doom"), ("perc 3", "lib:darbuka_tak"), ("perc 4", "lib:clave")]),
@@ -267,7 +267,7 @@ def build_kits():
             ("kick", "drum_beatbox_kick"), ("snare", "lib:snap"), ("hat", "lib:beatbox_hat_closed"), ("open hat", "drum_crash"),
             ("perc 1", "shape_cat"), ("perc 2", "lib:voice_female_gliss"), ("fx", "lib:voice_male_hey"),
             ("tom 1", "shape_atom_bell")]),
-        # --- S124, Stufe 21d (K6b a, K6c a)
+        # --- S124, stage 21d (K6b a, K6c a)
         "rock_n_roll": kit("rock_n_roll", "Rock'n'Roll", "An acoustic kit (DRSKit, DrumGizmo), played medium: cross-stick, three toms, ride and crash.", [
             ("kick", "lib:drs_kick"), ("snare", "lib:drs_snare"), ("rim", "lib:drs_rim"), ("hat", "lib:drs_hat"),
             ("open hat", "lib:drs_hat_open"), ("ride", "lib:drs_ride"), ("crash", "lib:drs_crash_left"),
@@ -286,9 +286,9 @@ def build_kits():
         "jazz_brushes": kit("jazz_brushes", "Jazz Brushes", "Computed brushes on the snare (tap, slap, sweep) with a soft acoustic kick, hi-hat foot and ride (DRSKit).", [
             ("kick", "lib:drs_kick_soft"), ("snare", "drum_brush_tap"), ("snare 2", "drum_brush_slap"),
             ("hat", "lib:drs_hat_foot"), ("ride", "lib:drs_ride_soft"), ("perc 1", "drum_brush_sweep")]),
-        # --- S179, Stufe 34h-6 (TM3 a): nur die Klasse 5 (Kern `membrane`, ungemessen); Hats und Becken kommen mit Klasse 6
-        # in dieses Kit — bis dahin behaelt eine Spur sie beim Kitwechsel (K2 a). Die Rolle rim ist die Snare mit
-        # Cross-Stick, snare 2 die Snare mit Randschlag (Spielweise als `coreTracks`, TM2 a)
+        # --- S179, stage 34h-6 (TM3 a): only family 5 (core `membrane`, unmeasured); hats and cymbals join this
+        # kit with family 6 — until then a track keeps them when the kit changes (K2 a). The role rim is the snare with
+        # cross-stick, snare 2 the snare with rimshot (articulation as `coreTracks`, TM2 a)
         "modelled_drums": kit("modelled_drums", "Modelled drums",
                               "Drums computed from their heads, shell and stick (class 5, unmeasured): bass drum, snare with "
                               "cross-stick and rimshot, low tom, conga, bongo and tabla. Hats and cymbals stay as they are.", [
@@ -297,14 +297,14 @@ def build_kits():
     }
 
 
-# Wo ein Instrument nicht auf C2 gebaut ist, steht die Note hier (MIDI)
+# Where an instrument is not built on C2, the note is given here (MIDI)
 NOTES = {("strange", "perc 1"): 64, ("strange", "tom 1"): 48}
-# Wo ein Instrument laenger gehalten wird als 250 ms (Length, ms): der Besen kreist einen halben Takt
+# Where an instrument is held longer than 250 ms (Length, ms): the brush circles for half a bar
 LENGTHS = {("jazz_brushes", "perc 1"): 500}
 
 
 def read_measurement(tsv):
-    """Die TSV aus test_LoopKits: je Klang (Schlag M max, Probe S max) und je Kit die Kick mit Volume."""
+    """The TSV from test_LoopKits: per sound (strike M max, probe S max) and per kit the kick with volume."""
     loudness_level, kicks = {}, []
     for row in pathlib.Path(tsv).read_text(encoding="utf-8").splitlines():
         if row.startswith("#") or not row.strip():

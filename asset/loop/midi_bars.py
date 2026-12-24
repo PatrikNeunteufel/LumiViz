@@ -1,21 +1,21 @@
-"""Liest eine Standard-MIDI-Datei (Format 0 oder 1) und gibt die Noten je Takt in der Form der ganzen Stuecke aus
-(Teilplan GS-3, S255; Entscheid GS6 a: ein gemeinfreier Mutopia-Satz ist die Grundlage der Tonhoehen und Dauern,
-Takt fuer Takt gegen die Erstausgabe geprueft). Kein fremdes Paket — nur die Teile der Norm, die ein Mutopia-Satz
-benutzt (Noten, Tempo, Takt, laufender Status, SysEx und Meta ueberspringen).
+"""Reads a standard MIDI file (format 0 or 1) and prints the notes per bar in the form of the whole pieces
+(subplan GS-3, S255; decision GS6 a: a public domain Mutopia typeset is the basis of the pitches and durations,
+checked bar by bar against the first edition). No third-party package — only the parts of the standard that a Mutopia
+typeset uses (notes, tempo, time signature, running status, skipping SysEx and meta).
 
-    python asset/loop/midi_bars.py <datei.mid> <schritte je Viertel> [<auftakt in Vierteln>] > <ausgabe.py>
+    python asset/loop/midi_bars.py <file.mid> <steps per quarter> [<pickup in quarters>] > <output.py>
 
-Schreibt ein Python-Modul `TAKTE = {takt: dict(<stimme>=[(anfang, dauer, [toene]), ...], ped=[], dyn=[])}`; die
-Stimmen heissen nach den Spuren (`spur1`, `spur2`, ...). Gleichzeitige Toene gleicher Dauer in einer Spur werden ein
-Akkord. Toene, die ueber den Takt reichen, bleiben im Takt ihres Anfangs mit voller Dauer (wie in der Nocturne).
-Takt 0 ist der Auftakt, falls einer angegeben ist. Dynamik und Pedal fehlen im MIDI eines Mutopia-Satzes (der
-`Dynamic_performer` ist dort entfernt) — sie kommen von Hand aus der Erstausgabe.
+Writes a Python module `BARS = {bar: dict(<voice>=[(beginning, duration, [tones]), ...], ped=[], dyn=[])}`; the
+voices are named after the tracks (`spur1`, `spur2`, ...). Simultaneous tones of equal duration in one track become a
+chord. Tones that reach beyond the bar stay in the bar of their start with full duration (as in the nocturne).
+Bar 0 is the pickup, if one is given. Dynamics and pedal are missing in the MIDI of a Mutopia typeset (the
+`Dynamic_performer` is removed there) — they come by hand from the first edition.
 """
 
 import sys
 from collections import defaultdict
 
-# Namen mit b (die Ragtimes stehen in b-Tonarten); das MIDI kennt keine Schreibweise, gegen die Ausgabe zaehlt der Ton
+# Names with b (the ragtimes are in flat keys); the MIDI knows no spelling, against the edition only the tone counts
 NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
 
 
@@ -34,7 +34,7 @@ def varlen(data, i):
 
 
 def read_in(file_path):
-    """-> (ticks je Viertel, Liste der Spuren mit (start, ende, hoehe)), Taktangaben [(tick, zaehler, nenner)]."""
+    """-> (ticks per quarter, list of tracks with (start, end, pitch)), time signatures [(tick, numerator, denominator)]."""
     data = open(file_path, "rb").read()
     assert data[:4] == b"MThd"
     division = int.from_bytes(data[12:14], "big")
@@ -95,7 +95,7 @@ def main():
     assert all((z, n) == (counter, denominator) for _, z, n in time_signatures), f"Taktwechsel: {time_signatures}"
     bar_q = counter * 4 / denominator
     bar_steps = bar_q * per_quarter
-    step = division / per_quarter  # Ticks je Schritt
+    step = division / per_quarter  # ticks per step
     offset = (bar_q - pickup_q) * per_quarter if pickup_q else 0.0
     bars = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for n, lane in enumerate(lane_list, 1):

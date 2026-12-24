@@ -1,23 +1,23 @@
-"""Index der externen Ablagen (S182): was unter `cmake/samples`, `cmake/quellen` und `cmake/hoerproben` liegt — auf der
-Systemplatte und im Archiv auf der Wechselplatte —, auch wenn das Archiv nicht eingesteckt ist.
+"""Index of the external stores (S182): what lies under `cmake/samples`, `cmake/quellen` and `cmake/hoerproben` — on the
+system drive and in the archive on the removable drive — even when the archive is not plugged in.
 
-    python tools/archive_index.py [--archiv <Laufwerk>]     z. B.  --archiv E
+    python tools/archive_index.py [--archiv <drive>]     e.g.  --archiv E
 
-Je Ablage zwei Abschnitte: **Systemplatte** (`…\\Visuals_Project\\cmake\\<ablage>`) und **Wechselplatte**
-(seit S224 `<Laufwerk>:\\archive\\LumiViz\\samples` und `<Laufwerk>:\\archive\\LumiViz\\quellen`; gesucht werden in
-dieser Reihenfolge auch die frueheren Orte `<Laufwerk>:\\samples` und `<Laufwerk>:\\samples\\quellen` (S189) bzw.
-`<Laufwerk>:\\quellen`; ohne Angabe wird D: bis Z: gesucht). Ein Ordner `quellen` direkt in der Ablage der Samples ist das
-Archiv der Quellen (bis S224) und zaehlt nicht zu den Samples. Ist ein Ort nicht da, bleibt sein Abschnitt aus dem
-vorigen Index stehen (mit dem Datum, an dem er geschrieben wurde). Schreibt
-`projects/apps/LumiViz/docs/archiv/Index_samples.md`, `Index_quellen.md` und `Index_hoerproben.md`.
+Two sections per store: **system drive** (`…\\Visuals_Project\\cmake\\<store>`) and **removable drive**
+(since S224 `<drive>:\\archive\\LumiViz\\samples` and `<drive>:\\archive\\LumiViz\\sources`; the earlier places
+`<drive>:\\samples` and `<drive>:\\samples\\sources` (S189) or `<drive>:\\sources` are searched as well, in
+this order; without the option D: to Z: is searched). A folder `sources` directly in the store of the samples is the
+archive of the sources (until S224) and does not count as samples. If a place is not there, its section from the
+previous index stays (with the date on which it was written). Writes
+`projects/apps/LumiViz/docs/archiv/Index_samples.md`, `Index_quellen.md` and `Index_hoerproben.md`.
 
-Samples: je Quelle (ein Ordner mit `HERKUNFT.md`, sonst die Ordner der ersten Ebene) Zahl und Groesse der Dateien,
-Endungen, die erste Ueberschrift und die Zeilen zu Lizenz und Herkunft aus `HERKUNFT.md`/`README.md`. Hoerproben (seit
-S263, HP2 a, eine eigene Ablage; vorher `samples\\Hoerproben`): `<gruppe>\\<liste>` (AU3) je Liste mit Zustand —
-**abgeschlossen**, wenn eine `abgeschlossen.pass` darin liegt (erst dann darf sie ins Archiv); **bleibt**, wenn eine
-`BLEIBT.md` darin liegt (Arbeitsvorlage mit festen Verweisen, nicht verschieben; S275, TI1 a). Quellen: je Datei Name
-und Groesse, nach Ordner; eine `NOTIZ.md` im Ordner wird mit ihrer ersten Zeile genannt. Liest nur, schreibt nur die
-drei Index-Dateien.
+Samples: per source (a folder with `HERKUNFT.md`, otherwise the folders of the first level) number and size of the files,
+extensions, the first heading and the lines on licence and origin from `HERKUNFT.md`/`README.md`. Audio probes (since
+S263, HP2 a, a store of their own; before that `samples\\Hoerproben`): `<group>\\<list>` (AU3) per list with its state —
+**abgeschlossen** (finished) when it holds an `abgeschlossen.pass` (only then may it go to the archive); **bleibt** (stays)
+when it holds a `BLEIBT.md` (working template with fixed links, do not move; S275, TI1 a). Sources: per file name
+and size, by folder; a `NOTIZ.md` in the folder is named with its first line. Only reads, writes only the
+three index files.
 """
 
 import argparse
@@ -32,9 +32,9 @@ CMAKE = REPO.parent
 TARGET = REPO / "projects" / "apps" / "LumiViz" / "docs" / "archiv"
 COMPANIONS = ("HERKUNFT.md", "README.md", "readme.txt", "Readme.txt")
 CHARACTERISTIC = re.compile(r"lizenz|license|licence|herkunft|quelle|source|url|doi|zenodo|cc[- ]by|cc0|public domain", re.I)
-WITHOUT = {"README.md"}  # die Beschreibung der Ablage selbst
-SOURCES_IN_SAMPLES = "quellen"  # S189 bis S224: das Archiv der Quellen lag unter dem der Samples
-# wo eine Ablage auf der Wechselplatte liegt, in dieser Reihenfolge gesucht (S224: unter `archive\LumiViz`)
+WITHOUT = {"README.md"}  # the description of the store itself
+SOURCES_IN_SAMPLES = "quellen"  # S189 to S224: the archive of the sources lay under that of the samples
+# where a store lies on the removable drive, searched in this order (S224: under `archive\LumiViz`)
 ARCHIVE = {"samples": ("archive/LumiViz/samples", "samples"),
           "quellen": ("archive/LumiViz/quellen", "samples/" + SOURCES_IN_SAMPLES, "quellen"),
           "hoerproben": ("archive/LumiViz/hoerproben",)}
@@ -73,7 +73,7 @@ def image_size(n):
 
 
 def files(folder, without=None):
-    """Alle Dateien unter `ordner`; `ohne` ein Unterordner, der nicht mitzaehlt."""
+    """All files under `folder`; `without` is a subfolder that does not count."""
     return [p for p in folder.rglob("*") if p.is_file() and (without is None or without not in p.parents)]
 
 
@@ -102,8 +102,8 @@ def companion_lines(folder):
 
 
 def samples_entries(root_node):
-    """Quellen: Ordner mit HERKUNFT.md; ohne solche ein Ordner der ersten Ebene als Ganzes (ohne das Archiv der
-    Quellen)."""
+    """Sources: folders with HERKUNFT.md; without any, a folder of the first level as a whole (without the archive of the
+    sources)."""
     result = []
     for top in sorted(p for p in root_node.iterdir()
                        if p.is_dir() and not p.name.startswith("$") and p.name != SOURCES_IN_SAMPLES):
@@ -118,7 +118,7 @@ def samples_entries(root_node):
 
 
 def listening_samples_section(root_node):
-    """Je Liste `<gruppe>/<liste>` Zahl der Klaenge, Groesse und Zustand; dazu die Dateien direkt in der Ablage."""
+    """Per list `<group>/<list>` the number of sounds, size and state; plus the files directly in the store."""
     z = []
     for group in sorted(p for p in root_node.iterdir() if p.is_dir()):
         for list_ in sorted(p for p in group.iterdir() if p.is_dir()):
@@ -233,7 +233,7 @@ def main():
                 z += old if old else [f"## {title}", "", "*(nicht eingesteckt und noch nie indexiert)*", ""]
                 print(f"{name} / {title}: not there — {'previous section stays' if old else 'empty'}")
             while z and z[-1] == "":
-                z.pop()  # gleich, ob frisch geschrieben oder aus dem vorigen Index uebernommen
+                z.pop()  # the same whether freshly written or taken from the previous index
             z.append(marker(place, "ENDE"))
             z.append("")
         file.write_text("\n".join(z).rstrip("\n") + "\n", encoding="utf-8", newline="\n")

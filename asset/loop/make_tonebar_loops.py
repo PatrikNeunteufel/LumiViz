@@ -1,19 +1,19 @@
-"""Das mitgelieferte Beispiel des Kerns `bar` (S178, Stufe 34g; docs/audio/Instrumente_IC_Konzept.md 34g-6, IK2-8 a:
-„je Klasse ein Beispiel <name>_demo“).
+"""The bundled example of the core `bar` (S178, stage 34g; docs/audio/Instrumente_IC_Konzept.md 34g-6, IK2-8 a:
+"one example <name>_demo per family").
 
     python asset/loop/make_tonebar_loops.py
     python asset/loop/instrument_levels.py --loops
     python asset/loop/instrument_catalog.py
 
-Schreibt `asset/loop/modelled_instruments/bars_demo.lvloop` (seit S182 dort, IL3 a): acht Takte, 96 bpm, zweimal C – Am – F – G. Die ersten vier Takte die
-Stabspiele mit Schlaegel (Marimba gebrochen, Vibraphon in Akkorden, Xylophon und Glockenspiel mit der Melodie, die
-Roehrenglocken auf der Eins von Takt 1 und 3), die letzten vier die mit Tastatur oder Zunge (Celesta mit der Melodie,
-Kalimba gebrochen, die beiden elektrischen Klaviere in Akkorden und im Bass). Keine Spuren (Motor, Bogen und Pedale
-kommen mit 31g in den Editor). Je Instrument ein Kanal, Pan nach Lage. Selbst gesetzt, kein fremdes Werk.
+Writes `asset/loop/modelled_instruments/bars_demo.lvloop` (there since S182, IL3 a): eight bars, 96 bpm, twice C – Am – F – G. The first four bars the
+instruments with mallets (marimba broken, vibraphone in chords, xylophone and glockenspiel with the melody, the
+tubular bells on beat one of bars 1 and 3), the last four those with a keyboard or a tongue (celesta with the melody,
+kalimba broken, the two electric pianos in chords and in the bass). No lanes (motor, bow and pedals
+enter the editor with 31g). One channel per instrument, pan by register. Our own composition, no third-party work.
 
-Die Lautstaerken sind fuer den Pegel der Instrumente auf dem Bezug gesetzt (`instrument_pegel.PEGEL`: alt = neu, wie
-bei `grand_piano`). Kein mitgelieferter Loop wird auf die neuen Instrumente umgestellt (IK2-8 a). Kein Zufall: zwei
-Laeufe ergeben dieselbe Datei.
+The volumes are set for the level of the instruments at the reference (`instrument_levels.LEVELS`: old = new, as
+for `grand_piano`). No bundled loop is switched to the new instruments (IK2-8 a). No randomness: two
+runs give the same file.
 """
 
 from pathlib import Path
@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 
 # C – Am – F – G
 CHORDS = [(60, 64, 67), (57, 60, 64), (53, 57, 60), (55, 59, 62)]
-# (Schritt, Laenge, Hoehe, Anschlag) je Takt; Viertel = 4 Schritte
+# (step, length, pitch, velocity) per bar; quarter = 4 steps
 MELODY = [
     [(0, 4, 76, 0.8), (4, 4, 79, 0.7), (8, 6, 84, 0.85), (14, 2, 83, 0.6)],
     [(0, 4, 81, 0.8), (4, 4, 76, 0.65), (8, 8, 72, 0.7)],

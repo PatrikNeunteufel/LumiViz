@@ -1,19 +1,20 @@
 @echo off
-rem Release-clang bauen — in der Umgebung von Visual Studio 18 (2026).
+rem Build Release-clang — in the environment of Visual Studio 18 (2026).
 rem
-rem   tools\build_clang.bat [Ziel ...]
-rem   tools\build_clang.bat --neu     (einmal frisch konfigurieren, etwa nach einem neuen Clang)
+rem   tools\build_clang.bat [target ...]
+rem   tools\build_clang.bat --neu     (configure afresh once, e.g. after a new Clang)
 rem
-rem Ohne Ziel alles, sonst etwa: tools\build_clang.bat LumiViz.UnitTests (dazu LumiViz.IntegrationTests, LumiViz.ReferenceTests)
+rem Without a target everything, otherwise e.g.: tools\build_clang.bat LumiViz.UnitTests (plus LumiViz.IntegrationTests,
+rem LumiViz.ReferenceTests)
 rem
-rem Warum so (S105, CLAUDE.md): ohne diese Umgebung scheitert LumiViz.rc ohne
-rem Meldung, mit der von Visual Studio 2022 das Linken. Vier Auftraege zugleich:
-rem mit mehr bricht clang beim Bau aller Tests mit "out of memory" ab.
-rem Ein offener Tester oder ein laufendes LumiViz sperrt Dateien neben der Exe —
-rem dann wird nicht gebaut (Rueckgabe 3).
-rem Clang kommt aus Visual Studio selbst (VC\Tools\Llvm, Entscheid Patrik BU1, S265): die
-rem Standardbibliothek von MSVC verlangt einen passenden Clang (14.52: Clang 22 oder neuer) -
-rem Microsoft liefert beide zusammen aus, ein Update bricht den Bau so nicht.
+rem Why this way (S105, CLAUDE.md): without this environment LumiViz.rc fails without
+rem a message, with that of Visual Studio 2022 linking fails. Four jobs at a time:
+rem with more, clang aborts with "out of memory" when building all tests.
+rem An open tester or a running LumiViz locks files next to the exe —
+rem then nothing is built (return value 3).
+rem Clang comes from Visual Studio itself (VC\Tools\Llvm, decision Patrik BU1, S265): the
+rem standard library of MSVC requires a matching Clang (14.52: Clang 22 or newer) -
+rem Microsoft ships both together, so an update does not break the build.
 setlocal
 tasklist /FI "IMAGENAME eq Sichttest.exe" | find /I "Sichttest.exe" >nul && (echo LAEUFT: Sichttest - nicht gebaut & exit /b 3)
 tasklist /FI "IMAGENAME eq LumiViz.exe" | find /I "LumiViz.exe" >nul && (echo LAEUFT: LumiViz - nicht gebaut & exit /b 3)

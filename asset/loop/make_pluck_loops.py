@@ -1,21 +1,21 @@
-"""Das mitgelieferte Beispiel des Kerns `pluckedString` (S244, Stufe 34k-10; docs/audio/Instrumente_IC_Konzept.md 34k-10,
-IK2-8 a: „je Klasse ein Beispiel <name>_demo“).
+"""The bundled example of the core `pluckedString` (S244, stage 34k-10; docs/audio/Instrumente_IC_Konzept.md 34k-10,
+IK2-8 a: "one example <name>_demo per family").
 
-    python asset/loop/make_pluck_loops.py [--wurzel <kopie von asset/loop>]
-    python asset/loop/instrument_levels.py --loops [--wurzel <kopie>]
+    python asset/loop/make_pluck_loops.py [--wurzel <copy of asset/loop>]
+    python asset/loop/instrument_levels.py --loops [--wurzel <copy>]
     python asset/loop/instrument_catalog.py
 
-Schreibt `asset/loop/modelled_instruments/plucked_strings_demo.lvloop`: acht Takte, 92 bpm, zweimal Am – Dm – E – Am,
-alle fuenf Zupfinstrumente. Durchgehend die Harfe mit Arpeggien in Achteln (die Lage des Basses) und das Cembalo mit
-Akkorden auf 1 und 3. Die ersten vier Takte spielt die **Laute** die Melodie, in Takt 3 mit einem **Bend** um einen Ganzton
-auf die Quinte von E; die letzten vier schlaegt die **Gitarre** die Akkorde (D D U U D U aus der Hand des Strum,
-`halfBeat`) und die **Oud** spielt eine Linie mit Pull-off und Slide. Jede Note von Laute, Gitarre und Oud liegt fest auf
-einer Saite (Tabs; die Saite ab der tiefsten wie `Note::saite`, der Satz aus dem Kern: `InstrumentModels/src/zupf/Saiten.cpp`).
-Je Muster ein Kanal, Pan nach Lage. Selbst gesetzt, kein fremdes Werk.
+Writes `asset/loop/modelled_instruments/plucked_strings_demo.lvloop`: eight bars, 92 bpm, twice Am – Dm – E – Am,
+all five plucked instruments. Throughout, the harp with arpeggios in eighths (the register of the bass) and the harpsichord
+with chords on 1 and 3. In the first four bars the **lute** plays the melody, in bar 3 with a **bend** by a whole tone
+onto the fifth of E; in the last four the **guitar** strums the chords (D D U U D U from the hand of the Strum,
+`halfBeat`) and the **oud** plays a line with pull-off and slide. Every note of lute, guitar and oud is fixed to
+one string (tabs; the string counted from the lowest like `Note::stringIndex`, the set from the core: `InstrumentModels/src/zupf/StringSets.cpp`).
+One channel per pattern, pan by register. Our own composition, no third-party work.
 
-Die Lautstaerken der Muster sind fuer den Pegel der Instrumente auf dem Bezug gesetzt (`instrument_pegel.PEGEL`: alt =
-neu); die Lautstaerke des Loops kommt aus der gemessenen Tafel `loop_lautstaerke.LAUT` (LV1 a). Kein mitgelieferter Loop
-wird auf die neuen Instrumente umgestellt (IK2-8 a). Kein Zufall: zwei Laeufe ergeben dieselbe Datei.
+The volumes of the patterns are set for the level of the instruments at the reference (`instrument_levels.LEVELS`: old =
+new); the volume of the loop comes from the measured table `loop_volume.VOLUMES` (LV1 a). No bundled loop
+is switched to the new instruments (IK2-8 a). No randomness: two runs give the same file.
 """
 
 import argparse
@@ -27,27 +27,27 @@ from make_examples import BAR, als_text, per_bar, loop, pattern
 
 HERE = Path(__file__).resolve().parent
 
-LEGATO, SLIDE = 16, 32  # `Artikulation` (Spielweise.hpp)
+LEGATO, SLIDE = 16, 32  # `Articulation` (Articulation.hpp)
 # Am – Dm – E – Am
 CHORDS = [(57, 60, 64), (57, 62, 65), (56, 59, 64), (57, 60, 64)]
 ARPEGGIO = [(45, 52, 57, 60, 64, 60, 57, 52), (38, 45, 50, 53, 57, 53, 50, 45), (40, 47, 52, 56, 59, 56, 52, 47),
             (45, 52, 57, 60, 64, 60, 57, 52)]
 BASS = [45, 38, 40, 45]
 
-# Laute (leer 38 41 43 48 53 57 62 67): (Schritt, Laenge, Hoehe, Staerke, Saite[, Artikulationen[, Bend]])
+# Lute (open 38 41 43 48 53 57 62 67): (step, length, pitch, strength, string[, articulations[, bend]])
 LUTE = [
     (0, 4, 64, 0.8, 6), (4, 2, 60, 0.65, 5), (6, 2, 62, 0.7, 6), (8, 4, 64, 0.8, 6), (12, 4, 69, 0.85, 7),
     (16, 6, 65, 0.85, 6), (22, 2, 64, 0.65, 6), (24, 4, 62, 0.75, 6), (28, 4, 57, 0.7, 5),
     (32, 4, 59, 0.8, 5), (36, 2, 56, 0.65, 4), (38, 2, 59, 0.7, 5), (40, 8, 62, 0.85, 6, 0, [[0.0, 0.0], [0.3, 2.0]]),
     (48, 6, 60, 0.8, 5), (54, 2, 59, 0.65, 5), (56, 8, 57, 0.8, 5),
 ]
-# Gitarre (leer 40 45 50 55 59 64): die Griffe (Hoehe, Saite)
+# Guitar (open 40 45 50 55 59 64): the grips (pitch, string)
 GRIPS = [[(45, 1), (52, 2), (57, 3), (60, 4), (64, 5)],
           [(50, 2), (57, 3), (62, 4), (65, 5)],
           [(40, 0), (47, 1), (52, 2), (56, 3), (59, 4), (64, 5)],
           [(45, 1), (52, 2), (57, 3), (60, 4), (64, 5)]]
 STRUM = [(0, 4, 0.8), (4, 2, 0.65), (6, 4, 0.6), (10, 2, 0.55), (12, 2, 0.7), (14, 2, 0.55)]  # D D U U D U
-# Oud (leer 36 41 45 50 55 60, bundlos)
+# Oud (open 36 41 45 50 55 60, fretless)
 OUD = [
     (0, 4, 57, 0.8, 4), (4, 4, 60, 0.75, 5), (8, 2, 59, 0.7, 4), (10, 2, 57, 0.7, 4, LEGATO), (12, 4, 52, 0.75, 3),
     (16, 4, 53, 0.8, 3), (20, 4, 57, 0.75, 4), (24, 4, 62, 0.8, 5), (28, 4, 60, 0.7, 5),
@@ -72,7 +72,7 @@ def key_range(name):
 
 
 def string_pattern(name, inst, notes, volume_, pan):
-    """Ein Instrument-Muster mit Saiten (Tabs): `noten` wie `LAUTE`; Saitenwahl und Strum aus der Datei des Instruments."""
+    """An instrument pattern with strings (tabs): `notes` like `LUTE`; string choice and Strum from the file of the instrument."""
     lo, hi = key_range(inst)
     rows = []
     for n in notes:

@@ -1,26 +1,26 @@
-"""Liest die Kurven des Pruefsteins „Reference piano" (RP) aus MAESSTRO ab (S150, 31c-6 Teil 5;
-Entscheide Patrik PS1 a, PF2 a) und schreibt sie als Bezug fuer die Tests.
+"""Reads the curves of the touchstone "Reference piano" (RP) off MAESSTRO (S150, 31c-6 part 5;
+Patrik's decisions PS1 a, PF2 a) and writes them as a reference for the tests.
 
-    python -I asset/loop/instrument_bodies/maesstro_read_off.py <MAESSTRO.pdf> [--bild <ordner>]
+    python -I asset/loop/instrument_bodies/maesstro_read_off.py <MAESSTRO.pdf> [--bild <folder>]
 
-Quelle: B. Elie, B. Cotté, X. Boutillon, „Physically-based sound synthesis software for
-Computer-Aided-Design of piano soundboards", Acta Acustica 6 (2022) 30 — die PDF liegt nur lokal
-unter `projects/apps/LumiViz/docs/modellierung/hammer-saite/quellen/`. Gebraucht werden
+Source: B. Elie, B. Cotté, X. Boutillon, "Physically-based sound synthesis software for
+Computer-Aided-Design of piano soundboards", Acta Acustica 6 (2022) 30 — the PDF is only stored locally
+under `projects/apps/LumiViz/docs/modellierung/hammer-saite/quellen/`. Needed are
 `pdftoppm` (Poppler), numpy, Pillow.
 
-Schreibt nach `projects/apps/LumiViz/tests/common/TestSupport/werte/`:
+Writes to `projects/apps/LumiViz/tests/common/TestSupport/werte/`:
 
-- `maesstro_abb6_rp.txt` — Abb. 6 unten, die blaue Kurve: je „Note index" 1–84 die mittlere
-  Mobilitaet nach Gl. 12 in dB re 1 s/kg. Index 1 = C1 (MIDI 24): die 84 Noten C1–B7 aus RT-0425
-  Anhang A, der Text nennt „notes from C1 to G#7" (PF2 a). Abgelesen an den Ecken der Linie:
-  flach die Mitte, an einer Spitze die obere Kante plus die halbe Linienbreite, in einem Tal die
-  untere Kante minus die halbe Linienbreite.
-- `maesstro_abb5_rp.txt` — Abb. 5, die blaue Kurve: die Modendichte (Gl. 6, gleitendes Mittel ueber
-  sechs Moden) je Frequenz, alle 50 Hz von 100 bis 4950 Hz.
+- `maesstro_abb6_rp.txt` — Fig. 6 bottom, the blue curve: per "Note index" 1–84 the mean
+  mobility after Eq. 12 in dB re 1 s/kg. Index 1 = C1 (MIDI 24): the 84 notes C1–B7 from RT-0425
+  appendix A, the text says "notes from C1 to G#7" (PF2 a). Read off at the corners of the line:
+  the middle where it is flat, at a peak the upper edge plus half the line width, in a trough the
+  lower edge minus half the line width.
+- `maesstro_abb5_rp.txt` — Fig. 5, the blue curve: the mode density (Eq. 6, moving average over
+  six modes) per frequency, every 50 Hz from 100 to 4950 Hz.
 
-Beide Seiten werden mit 600 dpi gerendert (1 dB in Abb. 6 sind 34 px, 0,01 /Hz in Abb. 5 sind 16 px);
-der Rahmen jedes Diagramms wird gesucht. `--bild` legt je Diagramm ein Kontrollbild mit den
-abgelesenen Punkten ab — zuerst ansehen, dann den Bezug glauben.
+Both pages are rendered at 600 dpi (1 dB in Fig. 6 is 34 px, 0.01 /Hz in Fig. 5 is 16 px);
+the frame of each diagram is searched for. `--bild` stores a control image per diagram with the
+points read off — look at it first, then believe the reference.
 """
 import subprocess
 import sys
@@ -42,7 +42,7 @@ def side_name(pdf, number, folder):
 
 
 def frame_x(a, y_top, y_bottom, from_, to):
-    """Die senkrechten Linien des Rahmens zwischen den Spalten `von` und `bis`."""
+    """The vertical lines of the frame between the columns `from_` and `to`."""
     dark = a.sum(axis=2) < 450
     columns = dark[int(y_top):int(y_bottom)].sum(axis=0)
     return [x for x in range(from_, min(to, a.shape[1])) if columns[x] > 0.8 * (y_bottom - y_top)]
@@ -58,10 +58,10 @@ def control(a, x0, y0, x1, y1, points, file_path):
 
 
 def figure6(a, image):
-    """Abb. 6 unten: y = 2274,5 (-55 dB) bis 3131 (-80 dB), Index 0 am linken Rahmen, 90 am rechten."""
+    """Fig. 6 bottom: y = 2274.5 (-55 dB) to 3131 (-80 dB), index 0 at the left frame, 90 at the right."""
     y55, y80 = 2274.5, 3131.0
     x0 = float(np.mean(frame_x(a, y55 + 300, y80 - 20, 500, 900)))
-    x90 = float(np.mean(frame_x(a, y55 + 300, y80 - 20, 4200, 4500)))  # unter der Legende
+    x90 = float(np.mean(frame_x(a, y55 + 300, y80 - 20, 4200, 4500)))  # below the legend
     r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
     blue = (r < 60) & (np.abs(g - 114) < 45) & (np.abs(b - 189) < 50)  # MATLAB (0, 114, 189)
     blue[: int(y55) - 5] = False
@@ -70,7 +70,7 @@ def figure6(a, image):
     def x_px(i):
         return x0 + i * (x90 - x0) / 90.0
 
-    blue[: int(y55 + 9 / 25 * (y80 - y55)), int(x_px(80.5)):] = False  # die Legende rechts oben
+    blue[: int(y55 + 9 / 25 * (y80 - y55)), int(x_px(80.5)):] = False  # the legend at the top right
 
     def run_name(x):
         ys = np.nonzero(blue[:, x])[0]
@@ -83,7 +83,7 @@ def figure6(a, image):
     breadth = float(np.percentile(lengths, 10))
     edges = {}
     for i in range(1, 85):
-        for dx in (0, -2, -4):  # die Linie endet am letzten Index
+        for dx in (0, -2, -4):  # the line ends at the last index
             l = run_name(int(round(x_px(i))) + dx)
             if l is not None:
                 edges[i] = (float(l[0]), float(l[-1]))
@@ -108,7 +108,7 @@ def figure6(a, image):
 
 
 def figure5(a, image):
-    """Abb. 5: y = 652,5 (0,6 /Hz) bis 1641,5 (0 /Hz), 0 Hz am linken Rahmen, 5000 Hz am rechten."""
+    """Fig. 5: y = 652.5 (0.6 /Hz) to 1641.5 (0 /Hz), 0 Hz at the left frame, 5000 Hz at the right."""
     y06, y0 = 652.5, 1641.5
     frame = frame_x(a, y06 + 20, y0 - 20, 300, a.shape[1])
     left = float(np.mean([x for x in frame if x < 2000]))
@@ -117,7 +117,7 @@ def figure5(a, image):
     blue = (r < 80) & (b > 150) & (b - g > 50)
     blue[: int(y06) + 5] = False
     blue[int(y0) - 2:] = False
-    blue[: int(y0 - 0.38 / 0.6 * (y0 - y06)), : int(left + 0.2 * (right - left))] = False  # Legende
+    blue[: int(y0 - 0.38 / 0.6 * (y0 - y06)), : int(left + 0.2 * (right - left))] = False  # Legend
 
     def x_px(f):
         return left + f / 5000.0 * (right - left)

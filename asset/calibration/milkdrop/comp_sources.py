@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
-"""Comp-Quellen-Sonde (S80): welche Bildquelle des Comp-Shaders weicht ab?
+"""Comp source probe (S80): which image source of the comp shader deviates?
 
-Anlass: bei `martin - stratospheric turbulences` leuchten im Original gelbe
-Kugeln, bei uns gruene/keine — der Comp-Shader ist eingegrenzt (ohne ihn stimmt
-die Szene auf 0,004-0,012). Er holt Licht aus drei Quellen: GetPixel (das
-Feedback-Bild), GetBlur1 und GetBlur2 (die Blur-Pyramide).
+Cause: in `martin - stratospheric turbulences` yellow spheres glow in the original,
+ours are green/absent — the comp shader has been isolated (without it the scene
+matches to 0.004-0.012). It takes light from three sources: GetPixel (the
+feedback image), GetBlur1 and GetBlur2 (the blur pyramid).
 
-Die Sonde ersetzt den Comp-Shader eines Presets durch Minimal-Shader, die je
-genau EINE Quelle zeigen, und vergleicht mit dem Original (MilkdropRef
---zufall-lumiviz: gleicher Zufall auf beiden Seiten; Skript-Zufall bei uns
-Original = Standard seit S80). Alles andere am Preset bleibt.
+The probe replaces the comp shader of a preset by minimal shaders that each
+show exactly ONE source, and compares with the original (MilkdropRef
+--zufall-lumiviz: same randomness on both sides; script randomness on our side
+original = default since S80). Everything else in the preset stays.
 
-Aufruf:  python comp_sources.py [preset.milk] [--frames N]
+Usage:  python comp_sources.py [preset.milk] [--frames N]
 """
 import argparse
 import re

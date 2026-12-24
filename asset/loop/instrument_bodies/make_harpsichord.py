@@ -1,41 +1,41 @@
-"""Schreibt den Bauplan des Cembalos `harpsichord.lvinstbodyplan` (Stufe 34k-5, S197; KQ2 a, KQ13 a, KQ14 a).
+"""Writes the build plan of the harpsichord `harpsichord.lvinstbodyplan` (stage 34k-5, S197; KQ2 a, KQ13 a, KQ14 a).
 
-Aufruf (vom Projekt-Root):
-    python -I -B asset/loop/instrument_bodies/make_harpsichord.py [--geometrie <json>] [--dicke <json>] [--ziel <ordner>]
-                                                              [--tiefe <m>] [--offen <anteil>]
+Usage (from the project root):
+    python -I -B asset/loop/instrument_bodies/make_harpsichord.py [--geometrie <json>] [--dicke <json>] [--ziel <folder>]
+                                                              [--tiefe <m>] [--offen <share>]
 
-**Massgebend ist die Datei im Repo, nicht ein neuer Lauf** — zuerst mit `--ziel` in eine Kopie schreiben und
-vergleichen. Danach den Koerper neu rechnen (README.md hier).
+**The file in the repo is authoritative, not a new run** — first write to a copy with `--ziel` and
+compare. Then recompute the body (README.md here).
 
-Der Boden ist der des Cembalos von Johann Daniel Dulcken, Antwerpen 1755 (MK&G Hamburg, 2000.526), nach
-R. Bader, N. Plath & K. Kontopidis, „Dulcken 1755 harpsichord …“, arXiv 2511.09037 (2025), CC BY 4.0:
-  Abb. 2  Eingabe ihres Rechenmodells: Umriss, Stegstifte 8' und 4', Anhangleiste des 4', Querleiste, vier Rippen
-          (gelesen mit `…/gezupfte-saite/proben/2026-11-13_S197_dulcken_geometrie.py`, 14 px je cm)
-  Abb. 1  gemessene Dicke des Bodens, 497 Punkte, Farbstufen von 0,5 mm (`…_dulcken_dicke.py`)
-  Text    Rippen und Querleiste „about 2 cm“, Stege „1.9 - 1.2 cm“, Anhangleiste 1 cm; Holz der Rechnung:
-          E laengs 11 GPa, laengs/quer 8, Dichte 430, Querzahl 0,3; gemessen: Luftresonanz 37 Hz, Abklingzeit des
-          Bodens am 8'-Steg 235 ms
-Die Saiten des `harpsichord` sind die des Taskin 1769 (KQ2 a) — der Koerper ist der eines anderen Instruments.
+The soundboard is that of the harpsichord by Johann Daniel Dulcken, Antwerp 1755 (MK&G Hamburg, 2000.526), after
+R. Bader, N. Plath & K. Kontopidis, "Dulcken 1755 harpsichord …", arXiv 2511.09037 (2025), CC BY 4.0:
+  Fig. 2  input of their numerical model: outline, bridge pins 8' and 4', hitchpin rail of the 4', cutoff bar, four ribs
+          (read with `…/gezupfte-saite/proben/2026-11-13_S197_dulcken_geometrie.py`, 14 px per cm)
+  Fig. 1  measured thickness of the soundboard, 497 points, color steps of 0.5 mm (`…_dulcken_dicke.py`)
+  Text    ribs and cutoff bar "about 2 cm", bridges "1.9 - 1.2 cm", hitchpin rail 1 cm; wood of the calculation:
+          E longitudinal 11 GPa, longitudinal/transverse 8, density 430, Poisson ratio 0.3; measured: air resonance 37 Hz,
+          decay time of the soundboard at the 8' bridge 235 ms
+The strings of the `harpsichord` are those of the Taskin 1769 (KQ2 a) — the body is that of another instrument.
 
-Was woher kommt:
-  Umriss, Stege, Stifte, Leisten   Abb. 2; die Treppe des Rechenmodells geglaettet
-  Dicke                            Abb. 1 als Raster von 2 cm (`plate.thicknessGrid`); wo die Karte nichts zeigt, der
-                                   naechste gelesene Wert
-  Hoehe der Leisten                Text (2 cm; Anhangleiste 1 cm); Breiten: Anhangleiste aus Abb. 2 (5,5 cm),
-                                   Rippen 1 cm, Querleiste 1,5 cm — Annahme
-  Stege                            8' 19 mm (Bass) bis 12 mm (Diskant) hoch (Lesart von „1.9 - 1.2 cm“), 13 bis 9 mm
-                                   breit; 4' 12 bis 9 mm hoch, 9 bis 7 mm breit; Buche — Annahme
-  Holz                             wie die Rechnung der Quelle; Schubmoduln im Verhaeltnis wie bei Chabassier 2013
-  Rose                             Lage und Durchmesser (7,7 cm) aus dem Foto unter Abb. 1; offener Anteil — Annahme
-  Hohlraum                         Flaeche des Bodens mal Tiefe; das Instrument ist 256 mm hoch (Sammlung online
-                                   MK&G), die Tiefe unter dem Boden ist nicht belegt — Annahme 20,7 cm (KQ15 a):
-                                   Helmholtz bei starrer Wand 37,0 Hz wie die Rechnung der Quelle; mit dem
-                                   nachgiebigen Boden liegt die Luftmode bei 31,7 Hz, 14 % unter den gemessenen 37 Hz
-  Stegpunkte                       je Taste des Dulcken (H1 bis d''', 35 bis 86) ein Punkt auf der Linie des 8'-Stegs,
-                                   quer gleichmaessig verteilt wie die Stifte des 4'-Stegs (13,0 mm); die neun
-                                   Tasten des Taskin ausserhalb (29 bis 34, 87 bis 89) am Punkt der naechsten
-                                   Randtaste (KQ16 a); dazu je Taste ein Punkt auf der Linie des 4'-Stegs (GZ12 a)
-  Daempfung                        alpha = 13,8 / T60 mit T60 = 235 ms (gemessen am 8'-Steg), fuer alle Frequenzen
+What comes from where:
+  Outline, bridges, pins, ribs     Fig. 2; the staircase of the numerical model smoothed
+  Thickness                        Fig. 1 as a grid of 2 cm (`plate.thicknessGrid`); where the map shows nothing, the
+                                   nearest value read
+  Height of the ribs               text (2 cm; hitchpin rail 1 cm); widths: hitchpin rail from Fig. 2 (5.5 cm),
+                                   ribs 1 cm, cutoff bar 1.5 cm — assumption
+  Bridges                          8' 19 mm (bass) to 12 mm (treble) high (reading of "1.9 - 1.2 cm"), 13 to 9 mm
+                                   wide; 4' 12 to 9 mm high, 9 to 7 mm wide; beech — assumption
+  Wood                             as in the calculation of the source; shear moduli in the ratio of Chabassier 2013
+  Rose                             position and diameter (7.7 cm) from the photo below Fig. 1; open share — assumption
+  Cavity                           area of the soundboard times depth; the instrument is 256 mm high (online collection
+                                   MK&G), the depth below the soundboard is not sourced — assumption 20.7 cm (KQ15 a):
+                                   Helmholtz with rigid walls 37.0 Hz like the calculation of the source; with the
+                                   compliant soundboard the air mode is at 31.7 Hz, 14 % below the measured 37 Hz
+  Bridge points                    per key of the Dulcken (B1 to d''', 35 to 86) one point on the line of the 8' bridge,
+                                   evenly distributed transversely like the pins of the 4' bridge (13.0 mm); the nine
+                                   keys of the Taskin outside (29 to 34, 87 to 89) at the point of the nearest
+                                   edge key (KQ16 a); in addition one point per key on the line of the 4' bridge (GZ12 a)
+  Damping                          alpha = 13.8 / T60 with T60 = 235 ms (measured at the 8' bridge), for all frequencies
 """
 import json
 import math
@@ -49,14 +49,14 @@ SOURCE = ("R. Bader, N. Plath, K. Kontopidis, Dulcken 1755 harpsichord, arXiv 25
           "(geometry), Fig. 1 (measured thickness), both read from the figures; overall size from the online "
           "collection of the Museum fuer Kunst und Gewerbe Hamburg (2000.526)")
 
-DEPTH = 0.207           # m, Hohlraum unter dem Boden — Annahme (KQ15 a): mit ihr gibt die Formel fuer starre Waende
-                        # die 37 Hz, die die Quelle aus Lochradius und Volumen selbst rechnet
-TASKIN_FROM, TASKIN_TO = 29, 89   # F1 bis f''' — der Umfang des `harpsichord` (KQ2 a)
-ROSE = (1.402, 0.209)   # m, Mitte
+DEPTH = 0.207           # m, cavity below the soundboard — assumption (KQ15 a): with it the formula for rigid walls gives
+                        # the 37 Hz that the source itself computes from hole radius and volume
+TASKIN_FROM, TASKIN_TO = 29, 89   # F1 to f''' — the key range of the `harpsichord` (KQ2 a)
+ROSE = (1.402, 0.209)   # m, center
 ROSE_RADIUS = 0.0385    # m
-ROSE_OPEN = 1.0        # Anteil der Kreisflaeche
-T60 = 0.235             # s, gemessen (Bader u. a. 2025, 3.1)
-FIRST_KEY = 35        # H1 (HH), 52 Tasten bis d''' (86)
+ROSE_OPEN = 1.0        # Share of the circle area
+T60 = 0.235             # s, measured (Bader et al. 2025, 3.1)
+FIRST_KEY = 35        # B1 (BB), 52 keys up to d''' (86)
 KEYS = 52
 
 
@@ -68,7 +68,7 @@ def thinned(line_shape, every_nth):
 
 
 def smoothed(line_shape, half=2):
-    """Gleitendes Mittel entlang der Stiftreihe (die Stifte springen im Bild um ein Pixel)."""
+    """Moving average along the row of pins (the pins jump by one pixel in the image)."""
     result = []
     for k in range(len(line_shape)):
         part = line_shape[max(0, k - half):k + half + 1]
@@ -86,10 +86,10 @@ def rib(name, material, line_shape, height_from, height_to, width_from, width_to
 
 
 def keys_at_bridge(bridge8, bridge4, keys):
-    """Je Taste ein Punkt auf der Linie des 8'-Stegs. Die Saiten laufen laengs und liegen quer gleich weit
-    auseinander; die Flecken des 8'-Stegs lassen sich im Bild nicht einzelnen Tasten zuordnen (im Bass zwei
-    Stifte je Taste, sonst einer). Quer liegt Taste k deshalb dort, wo die Reihe des 4'-Stegs (ein Stift je
-    Taste) sie hinlegt: gleichmaessig zwischen ihrem ersten und letzten Stift."""
+    """One point per key on the line of the 8' bridge. The strings run longitudinally and are equally far
+    apart transversely; the spots of the 8' bridge cannot be assigned to individual keys in the image (in the bass two
+    pins per key, otherwise one). Transversely key k therefore lies where the row of the 4' bridge (one pin per
+    key) puts it: evenly between its first and last pin."""
     y0, y1 = bridge4[0][1], bridge4[-1][1]
     line_shape = sorted(bridge8, key=lambda p: p[1])
     result = []
@@ -105,7 +105,7 @@ def keys_at_bridge(bridge8, bridge4, keys):
 
 
 def grid(thickness):
-    """Das gelesene Raster in mm -> m; Luecken mit dem naechsten gelesenen Wert gefuellt."""
+    """The grid read in mm -> m; gaps filled with the nearest value read."""
     nx, ny, w = thickness["nx"], thickness["ny"], thickness["werte"]
     known = [(i, j, w[j][i]) for j in range(ny) for i in range(nx) if w[j][i] is not None]
     value_list = []
@@ -131,7 +131,7 @@ def build(geo, thickness, nesting, open_):
                      0.010, 0.010, geo["anhangleiste4"]["breite"], geo["anhangleiste4"]["breite"]),
               rib("cutoff bar", "spruce", geo["querleiste"], 0.020, 0.020, 0.015, 0.015)]
     for n, rp in enumerate(geo["rippen"], 1):
-        # die Rippe endet 1 cm vor der Querleiste und 5 mm vor der Wand (die Linie muss in der Platte liegen)
+        # the rib ends 1 cm before the cutoff bar and 5 mm before the wall (the line must lie within the plate)
         (x0, y0), (x1, y1) = rp
         long_length = math.dist(rp[0], rp[1])
         a, b = 0.005 / long_length, 1.0 - 0.012 / long_length
@@ -143,13 +143,14 @@ def build(geo, thickness, nesting, open_):
                "source": f"key {k + 1} of 52 of the Dulcken 1755 on the line of the 8' bridge (Bader et al. 2025 Fig. 2, read "
                          "from the figure); across the strings evenly spaced as the pins of the 4' bridge"}
               for k, p in enumerate(keys)]
-    # KQ16 a: die neun Tasten des Taskin ausserhalb des Dulcken bekommen den Punkt der naechsten Randtaste
+    # KQ16 a: the nine keys of the Taskin outside the Dulcken get the point of the nearest edge key
     rim = "outside the 52 keys of the Dulcken 1755 (KQ16 a): the point of key {} of 52, the nearest one; the soundboard ends there"
     bottom = [{"key": t, "x": points[0]["x"], "y": points[0]["y"], "source": rim.format(1)} for t in range(TASKIN_FROM, FIRST_KEY)]
     top = [{"key": t, "x": points[-1]["x"], "y": points[-1]["y"], "source": rim.format(KEYS)}
             for t in range(FIRST_KEY + KEYS, TASKIN_TO + 1)]
     points = [{**p, "bridge": 0} for p in bottom + points + top]
-    # GZ12 a, RG1 a (S304): je Taste ein zweiter Punkt auf dem 4'-Steg, quer wie auf dem 8'-Steg, die Randtasten nach KQ16 a
+    # GZ12 a, RG1 a (S304): per key a second point on the 4' bridge, transversely as on the 8' bridge, the edge keys
+    # after KQ16 a
     four = keys_at_bridge(bridge4, bridge4, KEYS)
     for t in range(TASKIN_FROM, TASKIN_TO + 1):
         k = min(max(t - FIRST_KEY, 0), KEYS - 1)

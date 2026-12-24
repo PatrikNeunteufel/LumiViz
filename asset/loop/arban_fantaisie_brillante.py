@@ -1,42 +1,42 @@
-"""Jean-Baptiste Arban (1825–1889), *Fantaisie brillante* fuer Cornet in B und Klavier — die Solostimme und das
-Klavier als Daten (Teilschritt 34m-10b, GSB2 a; docs/audio/Instrumente_IC_Konzept.md §6, Spielweisen_Konzept §5), fuer
-`trumpet` und `grand_piano` (Regel „Ganze Stuecke mit Begleitung“, S276).
+"""Jean-Baptiste Arban (1825–1889), *Fantaisie brillante* for cornet in B-flat and piano — the solo part and the
+piano as data (substage 34m-10b, GSB2 a; docs/audio/Instrumente_IC_Konzept.md §6, Spielweisen_Konzept §5), for
+`trumpet` and `grand_piano` (rule "Whole pieces with accompaniment", S276).
 
-Quelle: Paris, Richault, [1861], Platte 3775.R. (IMSLP #859720, 12 S.: S. 2–10 Partitur, S. 11–12 Stimme „Piston en
-Si♭“), unter `…\\cmake\\quellen\\ganze-stuecke\\Arban_1861_Fantaisie_brillante_Richault_IMSLP859720.pdf` (SHA256SUMS).
-Gemeinfrei (Arban † 1889). Uebertragen von LumiViz (S276).
+Source: Paris, Richault, [1861], plate 3775.R. (IMSLP #859720, 12 pp.: pp. 2–10 score, pp. 11–12 part "Piston en
+Si♭"), under `…\\cmake\\sources\\ganze-stuecke\\Arban_1861_Fantaisie_brillante_Richault_IMSLP859720.pdf` (SHA256SUMS).
+Public domain (Arban † 1889). Transcribed by LumiViz (S276).
 
-Gelesen (S276): die Stimme an der Stimme (S. 11–12, 130 dpi) mit einer Kopferkennung, die jeden Kopf an den gemessenen
-Linien benennt; Rhythmus und Zweifel an der Partitur (S. 2–10, 120 dpi) gegen die Schlaege des Klaviers geprueft;
-jeder Takt geht auf (`pruefe()`). Audiveris 5.11.0 lieferte an diesem Stich keine brauchbare Vorauswahl.
-Das Klavier: je zwei Seiten ein Agent (S. 2–3, 4–5, 6–7, 8–10, KL wie beim Guilmant, AR1 a), danach unabhaengig
-geprueft: jede Stimme geht in jedem Takt auf, die Taktlaengen gleich wie die Stimme, Stichproben am Bild (Takte 22, 24,
-60, 141, 158, 162), Abgleich der Harmonie gegen das Cornet je Viertel (die Abweichungen sind Durchgaenge, Wechsel- und
-Vorhaltsnoten, die Sechzehntelfiguren der Variationen).
+Read (S276): the part from the part (pp. 11–12, 130 dpi) with a note head detection that names every head from the
+measured lines; rhythm and doubts checked in the score (pp. 2–10, 120 dpi) against the beats of the piano;
+every bar adds up (`check()`). Audiveris 5.11.0 gave no usable preselection on this engraving.
+The piano: one agent per two pages (pp. 2–3, 4–5, 6–7, 8–10, KL as for the Guilmant, AR1 a), then checked
+independently: every voice adds up in every bar, the bar lengths equal those of the part, spot checks on the image
+(bars 22, 24, 60, 141, 158, 162), harmony compared with the cornet per quarter (the deviations are passing tones,
+neighbor notes and suspensions, the sixteenth figures of the variations).
 
-Einheiten: Schritte zu je einem Sechzehntel, ein Takt C hat 16; Triolen in Dritteln, Sextolen zu 2/3. Takte nach dem
-Notenbild gezaehlt (1–162), kurze Takte an Doppelstrich, *Fin* und Auftakt mit `takte` < 1. `TAKTE[t]["tb"]` =
-(Anfang, Dauer, [Tonname KLINGEND]) — die Stimme steht in B und klingt eine grosse Sekunde tiefer (notiert c-Moll /
-C-Dur, klingend b-Moll / B-Dur); in `anm` stehen Orte notiert. `FORM` = Spielfolge der notierten Takte mit allen
-*Fin* / *D.C.* / *al Coda* (Thema und drei Variationen je A bis *Fin*, B, *D.C.* auf A, dann das Tutti zum naechsten
-𝄋; die 3. Variation nach dem *D.C.* bis zum Coda-Zeichen nach Takt 147, dann die Coda).
+Units: steps of one sixteenth each, a C bar has 16; triplets in thirds, sextuplets at 2/3. Bars counted by the
+printed music (1–162), short bars at a double bar line, *Fin* and pickup with `bars` < 1. `TAKTE[t]["tb"]` =
+(start, duration, [tone name SOUNDING]) — the part is in B-flat and sounds a major second lower (written C minor /
+C major, sounding B-flat minor / B-flat major); in `anm` places are given as written. `FORM` = playing order of the
+written bars with all *Fin* / *D.C.* / *al Coda* (theme and three variations, each A to *Fin*, B, *D.C.* to A, then the
+tutti to the next 𝄋; the 3rd variation after the *D.C.* up to the coda sign after bar 147, then the coda).
 
-Lesarten (S276):
-- Takt 28: Halbe auf der B-Linie (notiert B4, klingend As4), nicht C5 — gegen den Des-Dur-Akkord des Klaviers geprueft.
-- Takt 47 (Kadenz): die gedruckten Werte, als 61 Sechzehntel gezaehlt; das Klavier haelt eine Halbe mit Fermate.
-- Takt 59: Auftakt zwei Achtel (notiert E4 F4) wie vor jedem *D.C.*.
-- Takt 75: die vier Sechzehntel vor der Fermate (notiert C5 F4 H4 A4) sind am Stich nicht sicher.
-- Takt 99: das letzte Viertel als punktiertes Achtel E5 und zwei Zweiunddreissigstel (notiert E5 G4 E5).
-- Takt 100: notiert Eis4 (♯ vor E) — ungewoehnlich, wie gelesen.
-- Berichtigt in S297 (S276 anders gelesen): Takt 38 notiert C4 H3 C4 (nicht A3; wie Takt 34); Takt 70 dritter Schlag
-  notiert C5 (nicht D5); Takte 100 und 127: das ♯ vor D5 und F4 gilt bis Taktende, auch in der anderen Oktave — klingend
-  A–Cis–E ueber dem A7 des Klaviers (nicht A–C–Es).
-- Variationen: Vorschlaege weggelassen; das Wiederholungszeichen der 3. Variation (Takte 141, 145) ausgeschrieben.
-- Klavier Takte 22 rh, 24 und 26 lh: As statt A (Takt 22 ist das ♭ gedruckt, 24/26 wie die rechte Hand).
-- Klavier: Boegen zwischen gleichen Toenen als Haltebogen gelesen; die unsicheren Stellen der Agenten stehen in deren
-  Berichten (Scratchpad S276), hier wie gelesen.
+Readings (S276):
+- Bar 28: half note on the B line (written Bb4, sounding Ab4), not C5 — checked against the D-flat major chord of the piano.
+- Bar 47 (cadenza): the printed values, counted as 61 sixteenths; the piano holds a half note with a fermata.
+- Bar 59: pickup of two eighths (written E4 F4) as before every *D.C.*.
+- Bar 75: the four sixteenths before the fermata (written C5 F4 B4 A4) are not certain in the engraving.
+- Bar 99: the last quarter as a dotted eighth E5 and two thirty-seconds (written E5 G4 E5).
+- Bar 100: written E#4 (♯ before E) — unusual, as read.
+- Corrected in S297 (read differently in S276): bar 38 written C4 B3 C4 (not A3; like bar 34); bar 70 third beat
+  written C5 (not D5); bars 100 and 127: the ♯ before D5 and F4 holds to the end of the bar, in the other octave too —
+  sounding A–C#–E over the A7 of the piano (not A–C–Eb).
+- Variations: grace notes left out; the repeat sign of the 3rd variation (bars 141, 145) written out.
+- Piano bars 22 rh, 24 and 26 lh: A-flat instead of A (in bar 22 the ♭ is printed, 24/26 like the right hand).
+- Piano: arcs between equal tones read as ties; the uncertain places of the agents are in their
+  reports (scratchpad S276), here as read.
 
-Tempo: die Ausgabe nennt keine Zahl (Thema *Andante*, *a Tempo*, *Tempo*); `TEMPO` wird mit dem Loop entschieden.
+Tempo: the edition gives no number (theme *Andante*, *a Tempo*, *Tempo*); `TEMPO` is decided together with the loop.
 """
 
 FOUR = 16
@@ -1416,8 +1416,8 @@ BARS = {1: {'tb': [], 'takte': 1, 'dyn': [], 'anm': ''},
        'anm': ''},
  162: {'tb': [(0, 16, ['Bb4'])], 'takte': 1, 'dyn': [], 'anm': 'Fermate'}}
 
-# Haltebogen der Stimme (34m-10h-5, S297): je Takt die Anfaenge der Noten, die an die vorige gleicher Hoehe gehalten sind.
-# Oben stehen sie als eigene Noten, wie gedruckt; hier werden sie mit ihr zu einer. Bis S297 stiess der Loop sie neu an.
+# Ties of the part (34m-10h-5, S297): per bar the starts of the notes that are held over from the previous one of the same
+# pitch. Above they are notes of their own, as printed; here they become one with it. Until S297 the loop struck them anew.
 HOLDS = {
     9: [4, 12], 11: [4], 13: [8], 14: [8], 17: [8], 29: [8], 30: [8], 31: [8], 32: [8], 33: [8], 34: [8], 35: [8],
     36: [8], 37: [8], 38: [8], 39: [4], 63: [8], 67: [8], 76: [8], 87: [8], 91: [8], 92: [8], 96: [8], 98: [8], 100: [8],
@@ -1425,15 +1425,15 @@ HOLDS = {
 
 
 def _triplets(*pairs):
-    """Boegen in Triolenachteln gezaehlt."""
+    """Arcs counted in triplet eighths."""
     return [(a * 4 / 3, e * 4 / 3) for a, e in pairs]
 
 
-# Bindeboegen der Stimme (34m-10h-5, S297; S. 11–12 systemweise gelesen, Stichproben an der Partitur): je Takt (Anfang,
-# Ende[, so viele Takte weiter]) — vom Beginn der ersten bis zum Beginn der letzten Note unter dem Bogen. Ein Bogen mit
-# Strichen oder Punkten kommt nicht vor; die Punkte der Kadenz (Takt 47, notiert F5 Es5 D5 C5) stehen ohne Bogen. Takt 37:
-# der Bogen beginnt zwischen E5 und F5, gelesen wie Takt 33 (ab F5). Die Partitur bindet in Takt 98 Fis4 G4 D5, die Stimme
-# nur Fis4 G4 — genommen ist die Stimme. Vorschlaege fehlen weiter, ihre Boegen mit ihnen.
+# Slurs of the part (34m-10h-5, S297; pp. 11–12 read system by system, spot checks in the score): per bar (start,
+# end[, so many bars later]) — from the start of the first to the start of the last note under the arc. An arc with
+# dashes or dots does not occur; the dots of the cadenza (bar 47, written F5 Eb5 D5 C5) are without an arc. Bar 37:
+# the arc begins between E5 and F5, read like bar 33 (from F5). In bar 98 the score slurs F#4 G4 D5, the part
+# only F#4 G4 — the part is taken. Grace notes are still missing, and their arcs with them.
 SLURS = {
     9: [(4, 5), (12, 15)], 10: [(0, 8)], 11: [(4, 5), (6, 7), (8, 9), (10, 11), (12, 13)], 13: [(10, 14)],
     14: [(10, 14)], 15: [(0, 12)], 16: [(0, 8)], 17: [(10, 0, 1)], 18: [(4, 12)], 19: [(8, 14)], 21: [(0, 6), (8, 14)],
@@ -1456,13 +1456,13 @@ SLURS = {
     118: [(0, 3), (4, 7), (8, 11), (12, 15)], 119: [(0, 1), (8, 9)], 120: [(0, 3), (4, 5), (8, 9), (14, 15)],
     121: [(0, 3), (4, 5)], 123: [(2, 3), (4, 5), (8, 9)], 124: [(0, 1)], 125: [(0, 1), (8, 9)], 126: [(0, 1)],
     129: [(4, 5), (8, 9), (12, 13)], 130: [(2, 3), (4, 7)],
-    # 3. Variation: nur die Auftakte
+    # 3rd variation: only the pickups
     140: [(0, 2)], 144: [(12, 14)], 157: [(12, 14)],
 }
 
 
 def stop(notes, starts):
-    """Die Noten eines Takts, die gehaltenen (`HALTEN`) an ihre vorige gleicher Hoehe angehaengt."""
+    """The notes of a bar, the held ones (`HOLDS`) appended to their previous one of the same pitch."""
     done = []
     for n in notes:
         if n[0] in starts:
@@ -1673,7 +1673,7 @@ FORM = [1,
  161,
  162]
 
-# Das Klavier der Partitur, Takte wie die Stimme; Lesart und Verfahren im Kopf der Datei
+# The piano of the score, bars as in the part; reading and method in the header of the file
 PIANO = {1: {'rh': [(0, 9, ['Db6']),
             (9, 1, ['Eb6']),
             (10, 1, ['Db6']),
@@ -4176,8 +4176,8 @@ PIANO = {1: {'rh': [(0, 9, ['Db6']),
 
 
 def check():
-    """Jeder Takt geht auf (Stimme und jede Klavierstimme lueckenlos, Klavier mit Haltebogen ueber den Takt), die
-    Takte 1–162 lueckenlos, die Form nur aus vorhandenen Takten. Gibt die Liste der Fehler zurueck (leer = gut)."""
+    """Every bar adds up (the part and every piano voice without gaps, the piano with ties across the bar), the
+    bars 1–162 without gaps, the form only from existing bars. Returns the list of errors (empty = good)."""
     error_text = []
     if sorted(BARS) != list(range(1, 163)) or sorted(PIANO) != list(range(1, 163)):
         error_text.append("Takte nicht 1-162")

@@ -1,27 +1,27 @@
-"""Die mitgelieferten Formen schreiben (Klang aus einer Form, Stufe 19a, Session 120).
+"""Write the bundled shapes (sound from a shape, stage 19a, session 120).
 
-Aufruf (normales Python, ohne weitere Pakete):
+Usage (plain Python, no further packages):
 
     python asset/contours/make_contours.py
 
-Schreibt neben dieses Skript je Form eine `.lvcontour` (Fassung 1, das Format
-aus `projects/apps/LumiViz/include/shape/Kontur.hpp`). Die Koordinaten sind die
-der Zeichnung: y nach unten, eine Flaeche von rund 200 mal 200.
+Writes one `.lvcontour` per shape next to this script (version 1, the format
+from `projects/apps/LumiViz/include/shape/Contour.hpp`). The coordinates are those
+of the drawing: y downward, an area of about 200 by 200.
 
-Wer eine Form dazulegt, traegt sie hier ein und stellt im Test die Zahl nach
-(`test_ShapeKontur.cpp`).
+Whoever adds a shape enters it here and updates the number in the test
+(`test_ShapeContour.cpp`).
 """
 import json
 import math
 import pathlib
 
 FOLDER = pathlib.Path(__file__).parent
-KAPPA = 0.5522847498307936  # ein Viertelkreis als kubische Kurve
+KAPPA = 0.5522847498307936  # a quarter circle as a cubic curve
 COLORS = ["#00e5ff", "#ff4fa3", "#ffb020", "#7f77dd"]
 
 
 def z(number_value):
-    """Eine Zahl kurz: drei Stellen hinter dem Komma, ohne ueberfluessige Nullen."""
+    """A number in short form: three decimal places, without superfluous zeros."""
     text = f"{round(number_value, 3):.3f}".rstrip("0").rstrip(".")
     return "0" if text in ("-0", "") else text
 
@@ -57,7 +57,7 @@ def star(cx, cy, outer, inner, tips=5):
 
 
 def heart(cx, cy, image_size):
-    """Vier Kurven; die Vorlage ist auf eine Breite von 88 und eine Hoehe von 108 gezeichnet."""
+    """Four curves; the template is drawn to a width of 88 and a height of 108."""
     f = image_size / 108.0
     template_value = [
         (100, 28, 56, 24, 56, 58),
@@ -75,7 +75,7 @@ def heart(cx, cy, image_size):
 
 
 def smooth(points):
-    """Ein geschlossener, glatter Pfad durch die Punkte: Catmull-Rom als kubische Kurven."""
+    """A closed, smooth path through the points: Catmull-Rom as cubic curves."""
     n = len(points)
     parts = [f"M {z(points[0][0])} {z(points[0][1])}"]
     for i in range(n):
@@ -98,7 +98,7 @@ def ellipse(cx, cy, rx, ry, rotation=0.0, steps=24):
 
 
 def bow(cx, cy, r, from_, to, steps):
-    """Punkte auf einem Kreisbogen, Winkel in Grad (y nach unten), beide Enden eingeschlossen."""
+    """Points on an arc of a circle, angles in degrees (y downward), both ends included."""
     return [
         (cx + r * math.cos(math.radians(from_ + (to - from_) * i / steps)),
          cy + r * math.sin(math.radians(from_ + (to - from_) * i / steps)))
@@ -107,15 +107,15 @@ def bow(cx, cy, r, from_, to, steps):
 
 
 def moon(cx, cy, r):
-    """Eine Sichel: aussen ein Halbkreis nach links, innen ein flacherer Bogen zurueck."""
+    """A crescent: outside a semicircle to the left, inside a flatter arc back."""
     outer = bow(cx, cy, r, -70, -290, 22)
-    # der innere Bogen: ein groesserer Kreis rechts, der durch beide Spitzen geht
+    # the inner arc: a larger circle on the right that passes through both tips
     a, b = outer[0], outer[-1]
     half = abs(b[1] - a[1]) / 2
     mx = cx + r * 0.62
     ri = math.hypot(a[0] - mx, half)
     w = math.degrees(math.atan2(half, a[0] - mx))
-    inner = bow(mx, cy, ri, w, 360 - w, 16)[1:-1]  # von der unteren Spitze ueber links zur oberen
+    inner = bow(mx, cy, ri, w, 360 - w, 16)[1:-1]  # from the lower tip via the left to the upper one
     return polygon(outer + inner)
 
 
@@ -128,12 +128,12 @@ def blitz():
 
 
 def note():
-    """Eine Achtelnote als ein Umriss: Kopf, Hals, Faehnchen."""
+    """An eighth note as one outline: head, stem, flag."""
     cx, cy, rx, ry = 74, 152, 30, 21
-    left = 96  # linke Kante des Halses, rechte = cx + rx
-    w0 = math.degrees(math.acos((left - cx) / rx))  # hier trifft der Hals den Kopf oben
+    left = 96  # left edge of the stem, right = cx + rx
+    w0 = math.degrees(math.acos((left - cx) / rx))  # here the stem meets the head at the top
     header = [(cx + rx * math.cos(math.radians(w)), cy + ry * math.sin(math.radians(w)))
-            for w in [i * (360 - w0) / 20 for i in range(21)]]  # von rechts unten herum bis an den Hals
+            for w in [i * (360 - w0) / 20 for i in range(21)]]  # from the bottom right around to the stem
     right = cx + rx
     parts = [f"M {z(header[0][0])} {z(header[0][1])}"]
     parts += [f"L {z(x)} {z(y)}" for x, y in header[1:]]
@@ -176,7 +176,7 @@ def house():
 
 
 def infinity(cx, cy, a):
-    """Die Lemniskate, als Acht gezeichnet: der Pfad kreuzt sich in der Mitte."""
+    """The lemniscate, drawn as an eight: the path crosses itself in the center."""
     points = []
     for i in range(24):
         t = 2 * math.pi * i / 24
@@ -186,11 +186,11 @@ def infinity(cx, cy, a):
 
 
 def cat(cx, cy, r):
-    """Ein runder Kopf mit zwei spitzen Ohren."""
+    """A round head with two pointed ears."""
     points = []
     for i in range(36):
         w = i * 10
-        # die Ohren: je eine Spitze ueber einem Bogen von 30 Grad (220 bis 250, 290 bis 320)
+        # the ears: one tip each above an arc of 30 degrees (220 to 250, 290 to 320)
         if w in (240, 300):
             continue
         if w in (230, 310):
@@ -202,17 +202,17 @@ def cat(cx, cy, r):
 
 
 def mouth(cx, cy, r):
-    """Ein laechelnder Mund: unten ein Bogen, oben ein flacherer zurueck."""
+    """A smiling mouth: an arc at the bottom, a flatter one back at the top."""
     bottom = bow(cx, cy, r, 20, 160, 14)
     top = bow(cx, cy - r * 0.55, r * 1.25, 150, 30, 12)[1:-1]
     return polygon(bottom + top)
 
 
 def yin_wave(cx, cy, r):
-    """Die dunkle Haelfte des Yin-Yang: grosser Halbkreis links, zwei kleine Halbkreise in der Mitte."""
-    large = bow(cx, cy, r, -90, -270, 18)                  # oben ueber links nach unten
-    bottom = bow(cx, cy + r / 2, r / 2, 90, -90, 9)[1:]     # unten: kleiner Halbkreis rechts herum nach oben
-    top = bow(cx, cy - r / 2, r / 2, 90, 270, 9)[1:-1]    # oben: kleiner Halbkreis links herum
+    """The dark half of the yin-yang: large semicircle on the left, two small semicircles in the center."""
+    large = bow(cx, cy, r, -90, -270, 18)                  # from the top via the left to the bottom
+    bottom = bow(cx, cy + r / 2, r / 2, 90, -90, 9)[1:]     # bottom: small semicircle around the right to the top
+    top = bow(cx, cy - r / 2, r / 2, 90, 270, 9)[1:-1]    # top: small semicircle around the left
     return smooth(large + bottom + top)
 
 
@@ -242,7 +242,7 @@ SHAPES = {
     "heart_and_star": drawing(
         "Heart and star", [("Heart", heart(100, 100, 140)), ("Star", star(290, 102, 80, 33))], usage="onePath"
     ),
-    # --- S123: vierzehn weitere, zehn mit einer Kontur und vier mit mehreren
+    # --- S123: fourteen more, ten with one contour and four with several
     "moon": drawing("Moon", [("Moon", moon(100, 100, 82))]),
     "drop": drawing("Drop", [("Drop", drop(100, 120, 58))]),
     "bolt": drawing("Bolt", [("Bolt", blitz())]),

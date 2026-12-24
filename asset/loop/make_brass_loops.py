@@ -1,24 +1,24 @@
-"""Das mitgelieferte Beispiel des Kerns `lipReed` (S273, Stufe 34m-10, AL1 a; docs/audio/Instrumente_IC_Konzept.md 34m-10,
-IK2-8 a: „je Klasse ein Beispiel <name>_demo“).
+"""The bundled example of the core `lipReed` (S273, stage 34m-10, AL1 a; docs/audio/Instrumente_IC_Konzept.md 34m-10,
+IK2-8 a: "one example <name>_demo per family").
 
-    python asset/loop/make_brass_loops.py [--wurzel <kopie von asset/loop>]
-    python asset/loop/instrument_levels.py --loops [--wurzel <kopie>]
+    python asset/loop/make_brass_loops.py [--wurzel <copy of asset/loop>]
+    python asset/loop/instrument_levels.py --loops [--wurzel <copy>]
     python asset/loop/instrument_catalog.py
 
-Schreibt `asset/loop/modelled_instruments/brass_demo.lvloop`: acht Takte, 96 bpm, zweimal B – Gm – Es – F. Die Trompete
-spielt die Melodie zweimal, in Takt 3 mit **Growl**, am Ende jeder Phrase mit einem **Fall** (BW1 a, BW2 a). Die Posaune
-spielt in den ersten vier Takten offen den Bass, mit einem **Crescendo ueber die Expression am Clip** (an der Lippe ist die
-Expression der Blasdruck, SK4 a), in den letzten vier mit dem **Cup-Daempfer** (Schalter-Spur `mute` 2, BW3 a, SR2 a) eine
-Gegenstimme in langen Toenen, das Wah des Harmon zum Schluss. Die Toene der Posaune liegen auf ihren spielbaren Tasten (die
-Luecke 35–40, NT1 a). Je Muster ein Kanal, Pan nach Lage. Selbst gesetzt, kein fremdes Werk.
+Writes `asset/loop/modelled_instruments/brass_demo.lvloop`: eight bars, 96 bpm, twice Bb – Gm – Eb – F. The trumpet
+plays the melody twice, in bar 3 with **Growl**, at the end of every phrase with a **Fall** (BW1 a, BW2 a). The trombone
+plays the bass open in the first four bars, with a **crescendo through the expression on the clip** (at the lip the
+expression is the blowing pressure, SK4 a), in the last four with the **cup mute** (switch lane `mute` 2, BW3 a, SR2 a) a
+countermelody in long tones, with the wah of the harmon at the end. The tones of the trombone lie on its playable keys (the
+gap 35–40, NT1 a). One channel per pattern, pan by register. Our own composition, no third-party work.
 
-Seit S274 (34m-10 nach LR11-2 a) dazu `alphorn_demo.lvloop`: zwei Alphoerner, acht Takte, 66 bpm — die Melodie in den
-Naturtoenen 6–16 mit dem „Alphorn-Fa“ (11. Naturton) und gebundenen Abgaengen, ein Anschwellen der Expression je Phrase
-am Clip; darunter lange Toene der Naturtoene 4–6 und zum Schluss der 2. Naturton im Piano. Selbst gesetzt.
+Since S274 (34m-10 according to LR11-2 a) also `alphorn_demo.lvloop`: two alphorns, eight bars, 66 bpm — the melody in the
+natural tones 6–16 with the "alphorn fa" (11th natural tone) and slurred descents, a swell of the expression per phrase
+on the clip; below it long tones of the natural tones 4–6 and at the end the 2nd natural tone in piano. Our own composition.
 
-Die Lautstaerken der Muster sind fuer den Pegel der Instrumente auf dem Bezug gesetzt (`instrument_pegel.PEGEL`: alt =
-neu); die Lautstaerke des Loops kommt aus der gemessenen Tafel `loop_lautstaerke.LAUT` (LV1 a). Kein Zufall: zwei Laeufe
-ergeben dieselbe Datei.
+The volumes of the patterns are set for the level of the instruments at the reference (`instrument_levels.LEVELS`: old =
+new); the volume of the loop comes from the measured table `loop_volume.VOLUMES` (LV1 a). No randomness: two runs
+give the same file.
 """
 
 import argparse
@@ -29,23 +29,23 @@ from make_examples import BAR, als_text, loop
 
 HERE = Path(__file__).resolve().parent
 
-FALL, GROWL = 64, 256  # `Artikulation` (Spielweise.hpp)
+FALL, GROWL = 64, 256  # `Articulation` (Articulation.hpp)
 
-# (Schritt, Laenge, Hoehe, Anschlag, Artikulationen) je Takt; Viertel = 4 Schritte
+# (step, length, pitch, velocity, articulations) per bar; quarter = 4 steps
 MELODY = [
     [(0, 4, 70, 0.75, 0), (4, 2, 74, 0.6, 0), (6, 2, 77, 0.7, 0), (8, 8, 74, 0.8, 0)],
     [(0, 4, 74, 0.7, 0), (4, 4, 72, 0.6, 0), (8, 4, 70, 0.65, 0), (12, 4, 67, 0.6, 0)],
     [(0, 6, 70, 0.75, 0), (6, 2, 72, 0.6, 0), (8, 4, 75, 0.8, GROWL), (12, 4, 74, 0.65, 0)],
     [(0, 4, 72, 0.7, 0), (4, 4, 69, 0.6, 0), (8, 7, 72, 0.8, FALL)],
 ]
-# der Bass der Posaune: Grundton und Quinte; Es als Es3 (Es2 liegt in der Luecke der Posaune)
+# the bass of the trombone: root and fifth; Eb as Eb3 (Eb2 lies in the gap of the trombone)
 BASS = [(46, 53), (43, 50), (51, 58), (41, 48)]
-# die Gegenstimme mit Daempfer: je Takt ein langer Ton
+# the countermelody with the mute: one long tone per bar
 COUNTER_MELODY = [62, 58, 55, 57]
 
 
 def notes(list_, articulations=True, bars=4):
-    """Noten als [Schritt, Laenge, Hoehe, Staerke, Saite, Artikulationen] (Saite −1: keine)."""
+    """Notes as [step, length, pitch, strength, string, articulations] (string −1: none)."""
     result = []
     for s, l, h, w, art in list_:
         assert 0 <= s and s + l <= bars * BAR and 21 <= h <= 108 and 0 < w <= 1, (s, l, h, w)
@@ -67,14 +67,14 @@ def brass_demo():
     counterpart = [(t * BAR, BAR, h, 0.65, 0) for t, h in enumerate(COUNTER_MELODY)]
     trumpet = pattern("Trumpet", "trumpet", melody, 0.7, 0.2)
     trombone = pattern("Trombone", "trombone", bass, 0.7, -0.25)
-    # Cup (2) von Anfang an; im letzten Takt der Harmon (3) mit der Hand zu und nach einem Viertel auf
+    # Cup (2) from the start; in the last bar the harmon (3) with the hand closed and open after a quarter
     damped = pattern("Trombone muted", "trombone", counterpart, 0.65, -0.15,
                        {"mute": [(0, 2), (3 * BAR, 3)], "wah": [(3 * BAR, 0), (3 * BAR + 4, 1)]})
     channels = [("Trumpet", [("Trumpet", 0, 2)]), ("Trombone", [("Trombone", 0, 1)]),
                ("Trombone muted", [("Trombone muted", 4, 1)])]
     data = loop("Brass demo", "Jazz", 96, loudness("modelled_instruments/brass_demo", 0.3),  # LV1 a
                  [trumpet, trombone, damped], channels)
-    # das Crescendo am Clip (in Takten ab dem Beginn des Clips)
+    # the crescendo on the clip (in bars from the start of the clip)
     curves = {"Trombone": [[0.0, 0.4], [4.0, 1.0]]}
     for k in data["channels"]:
         for c in k["clips"]:
@@ -82,12 +82,12 @@ def brass_demo():
     return data
 
 
-# --- das Alphorn (S274, 34m-10 nach LR11-2 a) ---------------------------------------------------------------------------
-LEGATO = 16  # `Artikulation` (Spielweise.hpp): gebunden
-# die Naturtoene des Alphorns in Fis auf ihren Tasten (LR19 a, LR10 a): Naturton -> Taste
+# --- the alphorn (S274, 34m-10 according to LR11-2 a) -------------------------------------------------------------------
+LEGATO = 16  # `Articulation` (Articulation.hpp): slurred
+# the natural tones of the alphorn in F# on their keys (LR19 a, LR10 a): natural tone -> key
 NATURAL_TONE = {2: 42, 3: 49, 4: 54, 5: 58, 6: 61, 7: 64, 8: 66, 9: 68, 10: 70, 11: 72, 12: 73, 13: 74, 14: 76, 15: 77, 16: 78}
-# die Melodie in Naturtoenen: (Schritt, Laenge, Naturton, Anschlag, gebunden) je Takt; Viertel = 4 Schritte. Zwei Phrasen
-# in der Lage 8–16 mit dem „Alphorn-Fa“ (11. Naturton) in Takt 3 und 7, gebundene Abgaenge.
+# the melody in natural tones: (step, length, natural tone, velocity, slurred) per bar; quarter = 4 steps. Two phrases
+# in the register 8–16 with the "alphorn fa" (11th natural tone) in bars 3 and 7, slurred descents.
 ALPHORN_MELODY = [
     [(0, 8, 8, 0.6, 0), (8, 4, 10, 0.65, 1), (12, 4, 12, 0.7, 1)],
     [(0, 12, 16, 0.85, 0), (12, 4, 14, 0.65, 1)],
@@ -98,13 +98,13 @@ ALPHORN_MELODY = [
     [(0, 4, 11, 0.65, 0), (4, 4, 10, 0.6, 1), (8, 4, 9, 0.6, 1), (12, 4, 8, 0.55, 1)],
     [(0, 4, 6, 0.5, 0), (4, 12, 8, 0.5, 1)],
 ]
-# das zweite Alphorn: je Takt ein langer Ton in der tiefen Lage, zum Schluss der 2. Naturton leise (LR11-2 a)
+# the second alphorn: one long tone per bar in the low register, at the end the 2nd natural tone softly (LR11-2 a)
 ALPHORN_LOW = [(4, 0.5), (6, 0.55), (5, 0.5), (4, 0.45), (6, 0.55), (6, 0.5), (5, 0.45), (2, 0.4)]
 
 
 def alphorn_demo():
-    """Zwei Alphoerner, acht Takte, 66 bpm: die Melodie in den Naturtoenen 6–16, gebunden absteigend, darunter lange
-    Toene der Naturtoene 4–6 und zum Schluss der 2. Naturton im Piano. Alle Toene auf den spielbaren Tasten (NT1 a)."""
+    """Two alphorns, eight bars, 66 bpm: the melody in the natural tones 6–16, slurred descending, below it long
+    tones of the natural tones 4–6 and at the end the 2nd natural tone in piano. All tones on the playable keys (NT1 a)."""
     top = [(t * BAR + s, l, NATURAL_TONE[n], w, LEGATO if g else 0)
             for t, bar in enumerate(ALPHORN_MELODY) for s, l, n, w, g in bar]
     bottom = [(t * BAR, BAR, NATURAL_TONE[n], w, 0) for t, (n, w) in enumerate(ALPHORN_LOW)]
@@ -112,7 +112,7 @@ def alphorn_demo():
     low = pattern("Alphorn 2", "alphorn", bottom, 0.65, -0.25, bars=8)
     channels = [("Alphorn 1", [("Alphorn 1", 0, 1)]), ("Alphorn 2", [("Alphorn 2", 0, 1)])]
     data = loop("Alphorn demo", "Folk", 66, loudness("modelled_instruments/alphorn_demo", 0.3), [melody, low], channels)  # LV1 a
-    # ein Anschwellen der Expression in jeder Phrase der Melodie (am Clip, in Takten)
+    # a swell of the expression in every phrase of the melody (on the clip, in bars)
     curves = {"Alphorn 1": [[0.0, 0.55], [1.0, 1.0], [3.5, 0.6], [4.0, 0.55], [5.0, 1.0], [7.5, 0.5]]}
     for k in data["channels"]:
         for c in k["clips"]:

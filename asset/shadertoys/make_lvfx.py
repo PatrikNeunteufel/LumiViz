@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Generiert .lvfx-Vorlagen aus den portablen Shadertoy-.glsl-Dateien (S65).
+"""Generates .lvfx templates from the portable Shadertoy .glsl files (S65).
 
-SSOT sind die .glsl-Dateien in diesem Ordner (reiner Shadertoy-Code,
-Standard-Uniforms). Dieses Skript wickelt sie in Ein-Node-Chains unter
-asset/effectchain/shadertoys/ — dort per Import Browser doppelklicken oder
-mit AvsStandalone --auto vermessen. Generierte .lvfx NICHT von Hand editieren.
+The SSOT are the .glsl files in this folder (pure Shadertoy code,
+standard uniforms). This script wraps them into one-node chains under
+asset/effectchain/shadertoys/ — there double-click them in the Import Browser or
+measure them with AvsStandalone --auto. Do NOT edit generated .lvfx by hand.
 
-Konventionen:
-  NN_name.glsl                       Single-Pass, iChannel0 = Audio
-  NN_name.image.glsl + .bufferA.glsl Multipass: Buffer A liest sich selbst auf
-                                     iChannel0 + Audio auf iChannel1; Image
-                                     liest Buffer A auf iChannel0
+Conventions:
+  NN_name.glsl                       single pass, iChannel0 = audio
+  NN_name.image.glsl + .bufferA.glsl multipass: buffer A reads itself on
+                                     iChannel0 + audio on iChannel1; image
+                                     reads buffer A on iChannel0
 
-Aufruf (Repo-Root oder hier): python asset/shadertoys/make_lvfx.py
+Usage (repo root or here): python asset/shadertoys/make_lvfx.py
 """
 
 from __future__ import annotations
@@ -23,8 +23,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "effectchain" / "shadertoys"
 
-# Kanal-Kodierung des Shadertoy-Nodes (EffectChain.hpp): -1 nichts,
-# 0..3 = Buffer A..D, 4 = Audio.
+# Channel encoding of the Shadertoy node (EffectChain.hpp): -1 nothing,
+# 0..3 = buffer A..D, 4 = audio.
 AUDIO = 4
 NONE = -1
 

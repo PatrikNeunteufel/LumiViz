@@ -1,20 +1,20 @@
-"""Y-Sonden auswerten — am Bild, nicht an der MAE (S130).
+"""Evaluate the Y probes — on the image, not on the MAE (S130).
 
-Die Sonden zeichnen wenig (ein Verlauf, ein kleines Quadrat): ein gespiegeltes
-Quadrat ergibt eine winzige MAE, das Vergleichsskript meldet dann „OK“. Dieses
-Skript liest die Montagen von `compare_milkref.py` (Referenz | LumiViz | Diff)
-und urteilt je Sonde:
+The probes draw little (a gradient, a small square): a mirrored
+square gives a tiny MAE, the comparison script then reports "OK". This
+script reads the montages of `compare_milkref.py` (reference | LumiViz | diff)
+and gives a verdict per probe:
 
-- Verlauf (`Y_comp`, `Y_warp*` ausser `_samp`): Rot im oberen und unteren
-  Zehntel, Referenz gegen LumiViz.
-- Quadrat (`Y_dy`, `Y_warp_samp`, `Y_comp_samp`, `Y_shape_*`): Schwerpunkt des
-  Rots (x, y; 0 = links/oben), Referenz gegen LumiViz.
+- Gradient (`Y_comp`, `Y_warp*` except `_samp`): red in the top and bottom
+  tenth, reference against LumiViz.
+- Square (`Y_dy`, `Y_warp_samp`, `Y_comp_samp`, `Y_shape_*`): centroid of the
+  red (x, y; 0 = left/top), reference against LumiViz.
 
-Aufruf (nach dem Lauf, den die README nennt):
+Usage (after the run named in the README):
 
     python asset/calibration/milkdrop/ysonde/yprobe_evaluate.py out/ysonde --size 640x480
 
-Rueckgabe 0, wenn alle Sonden stimmen, sonst 1.
+Returns 0 if all probes match, otherwise 1.
 """
 import argparse
 import sys
@@ -23,11 +23,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-LIMIT = 0.03  # erlaubte Abweichung (Anteil der Bildhoehe/-breite bzw. Rotwert)
+LIMIT = 0.03  # allowed deviation (share of the image height/width or red value)
 
 
 def field_list(montage: Path, breadth: int):
-    """Die drei Felder der Montage: Referenz, LumiViz (Diff wird nicht gebraucht)."""
+    """The three fields of the montage: reference, LumiViz (diff is not needed)."""
     a = np.asarray(Image.open(montage).convert("RGB"), dtype=np.float64) / 255.0
     gap = (a.shape[1] - 3 * breadth) // 2
     return a[:, :breadth], a[:, breadth + gap:2 * breadth + gap]

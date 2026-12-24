@@ -1,19 +1,19 @@
-"""Das mitgelieferte Beispiel der Klasse 1 ohne Fluegel (S181, Stufe 34i; docs/audio/Instrumente_IC_Konzept.md 34i-6,
-IK2-8 a: „je Klasse ein Beispiel <name>_demo“, KL2 a: `keys_demo`).
+"""The bundled example of family 1 without the grand piano (S181, stage 34i; docs/audio/Instrumente_IC_Konzept.md 34i-6,
+IK2-8 a: "one example <name>_demo per family", KL2 a: `keys_demo`).
 
     python asset/loop/make_family1_loops.py
     python asset/loop/instrument_levels.py --loops
     python asset/loop/instrument_catalog.py
 
-Schreibt `asset/loop/modelled_instruments/keys_demo.lvloop` (seit S182 dort, IL3 a): acht Takte, 104 bpm, zweimal F – Dm – Bb – C mit leichtem Swing. Die ersten
-vier Takte die Klaviere mit Hammer (das Upright in Akkorden und Bass, das Honky-tonk mit der Melodie eine Oktave hoeher),
-die letzten vier die elektrischen (der CP-70 in Akkorden, das Clavinet modal mit einem Riff in Sechzehnteln). Keine
-Spuren (Pedale, Daempferschieber und Tonabnehmer kommen mit 31g in den Editor). Je Instrument ein Kanal, Pan nach Lage.
-Selbst gesetzt, kein fremdes Werk. Der Umfang: CP-70 E1–E7 (28–100), Clavinet F1–E6 (29–88).
+Writes `asset/loop/modelled_instruments/keys_demo.lvloop` (there since S182, IL3 a): eight bars, 104 bpm, twice F – Dm – Bb – C with a light swing. The first
+four bars the pianos with hammers (the upright in chords and bass, the honky-tonk with the melody an octave higher),
+the last four the electric ones (the CP-70 in chords, the clavinet modal with a riff in sixteenths). No
+lanes (pedals, damper sliders and pickups enter the editor with 31g). One channel per instrument, pan by register.
+Our own composition, no third-party work. The key range: CP-70 E1–E7 (28–100), clavinet F1–E6 (29–88).
 
-Die Lautstaerken sind fuer den Pegel der Instrumente auf dem Bezug gesetzt (`instrument_pegel.PEGEL`: alt = neu, wie bei
-`grand_piano`). Kein mitgelieferter Loop wird auf die neuen Instrumente umgestellt (IK2-8 a). Kein Zufall: zwei Laeufe
-ergeben dieselbe Datei.
+The volumes are set for the level of the instruments at the reference (`instrument_levels.LEVELS`: old = new, as for
+`grand_piano`). No bundled loop is switched to the new instruments (IK2-8 a). No randomness: two runs
+give the same file.
 """
 
 from pathlib import Path
@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 
 # F – Dm – Bb – C
 CHORDS = [(53, 57, 60), (50, 53, 57), (46, 50, 53), (48, 52, 55)]
-# (Schritt, Laenge, Hoehe, Anschlag) je Takt; Viertel = 4 Schritte
+# (step, length, pitch, velocity) per bar; quarter = 4 steps
 MELODY = [
     [(0, 3, 72, 0.8), (3, 1, 74, 0.6), (4, 4, 77, 0.75), (8, 2, 76, 0.65), (10, 6, 72, 0.7)],
     [(0, 4, 69, 0.75), (4, 2, 72, 0.6), (6, 2, 74, 0.6), (8, 8, 77, 0.8)],

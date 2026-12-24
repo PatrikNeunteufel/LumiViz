@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
-"""Spektrum-Wave-Sonde (S80): liefern Custom-Waves mit bSpectrum=1 dieselben
-value1/value2 wie das Original?
+"""Spectrum wave probe (S80): do custom waves with bSpectrum=1 return the same
+value1/value2 as the original?
 
-Anlass: `martin - stratospheric turbulences` baut seine Teilchen-Positionen aus
-einer UNSICHTBAREN Spektrum-Wave (per_point: gmegabuf(t1) = … value1+value2).
-Stimmen die Werte nicht, landen alle Leuchtkugeln woanders.
+Cause: `martin - stratospheric turbulences` builds its particle positions from
+an INVISIBLE spectrum wave (per_point: gmegabuf(t1) = … value1+value2).
+If the values are wrong, all glowing spheres land somewhere else.
 
-Die Sonde zeichnet eine Spektrum-Wave SICHTBAR als Kurve: x = sample,
-y = 0.1 + k·(value1+value2). Gemessen wird je Bildspalte die Hoehe der Kurve
-(Schwerpunkt der hellen Pixel) — ein Profil, das man direkt vergleichen kann.
-Zweite Probe mit bSpectrum=0 (Wellenform) als Gegenprobe.
+The probe draws a spectrum wave VISIBLY as a curve: x = sample,
+y = 0.1 + k·(value1+value2). Measured is the height of the curve per image column
+(centroid of the bright pixels) — a profile that can be compared directly.
+Second probe with bSpectrum=0 (waveform) as a cross-check.
 
-Aufruf:  python spectrum_wave.py [--frames N]
+Usage:  python spectrum_wave.py [--frames N]
 """
 import argparse
 import shutil
@@ -85,7 +85,7 @@ def lumi(milk: Path, frames: int, size: str) -> np.ndarray:
 
 
 def profile(img: np.ndarray) -> np.ndarray:
-    """Hoehe der Kurve je Bildspalte, 0 = unten, 1 = oben (NaN = nichts)."""
+    """Height of the curve per image column, 0 = bottom, 1 = top (NaN = nothing)."""
     lum = img.mean(axis=2)
     h = lum.shape[0]
     ys = np.arange(h)[:, None]
@@ -117,7 +117,7 @@ def main() -> int:
               flush=True)
         bow = np.concatenate([r, np.ones((r.shape[0], 4, 3)) * 0.5, l], axis=1)
         Image.fromarray((bow * 255).astype(np.uint8)).save(OUT / f"{name}.png")
-        # Profil in Achteln fuer den Ueberblick
+        # Profile in eighths for an overview
         parts = np.array_split(np.arange(len(pr)), 8)
         print("   Eighths original: " + " ".join(f"{np.nanmean(pr[t]):.2f}" for t in parts))
         print("   Eighths LumiViz : " + " ".join(f"{np.nanmean(pl[t]):.2f}" for t in parts))

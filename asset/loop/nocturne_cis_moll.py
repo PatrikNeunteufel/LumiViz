@@ -1,17 +1,17 @@
-"""Chopin, Nocturne cis-Moll (Lento con gran espressione, op. posth., KK IVa/16, Brown 49) als Daten — uebertragen aus
-der Ausgabe Benicke, Leipzig 1875 (IMSLP #1005676, S. 9–11 der Ausgabe; gemeinfrei). Gelesen Takt fuer Takt am
-Seitenbild in der Hauptsitzung (BA2 a, S268), die Koepfe der Notenerkennung (Audiveris 5.11.0) als Lesehilfe, danach
-mit `check_image_bars.py` Lage fuer Lage gegen die Erkennung abgeglichen (Abweichungen nur an Vorschlaegen, an 8va
-und an gebundenen Koepfen, die die Erkennung zaehlt). Eine zweite Ausgabe liegt nicht vor.
+"""Chopin, Nocturne in C sharp minor (Lento con gran espressione, op. posth., KK IVa/16, Brown 49) as data — transcribed from
+the edition Benicke, Leipzig 1875 (IMSLP #1005676, pp. 9–11 of the edition; public domain). Read bar by bar on the
+page image in the main session (BA2 a, S268), the heads of the music recognition (Audiveris 5.11.0) as a reading aid, then
+matched position by position against the recognition with `check_image_bars.py` (deviations only at grace notes, at 8va
+and at tied heads, which the recognition counts). A second edition is not available.
 
-Einheiten: Schritte zu je einem Sechzehntel; ein 4/4-Takt hat 16 Schritte, die Takte 33–43 stehen im 3/4 (12 Schritte,
-`takte` = 0,75). Felder wie `nocturne_op9_2.py` und `chopin_preludes.py`: `rh`, `lh` = Liste (Anfang, Dauer,
-[Tonnamen klingend, mit Vorzeichen], optional ">" Akzent); 8va ist klingend eingetragen; Bruchteile fuer Vorschlaege,
-Triolen und freie Gruppen (N1 a: 18, 35, 11, 13 Noten gleich verteilt); Triller ausgeschrieben in Zweiunddreissigsteln
-nach VZ1 a (Vorschlag auf dem Schlag, dann Haupt- und Nebennote, zuletzt die Hauptnote gehalten); Haltebogen als eine
-Note ueber den Taktstrich. `ped` = Liste (Anfang, 1|0) nach *Ped.* und Stern; `dyn` = Liste (Anfang, Zeichen), ">" /
-"<" sind Gabeln; `tempo` = Tempo- und Vortragsworte, Fermaten als Text; `anm` = Bemerkungen zur Lesung; `unsicher` =
-was die Lesung offen laesst und wie es entschieden ist.
+Units: steps of one sixteenth each; a 4/4 bar has 16 steps, bars 33–43 are in 3/4 (12 steps,
+`bars` = 0.75). Fields as in `nocturne_op9_2.py` and `chopin_preludes.py`: `rh`, `lh` = list (start, duration,
+[tone names as sounding, with accidentals], optional ">" accent); 8va is entered at sounding pitch; fractions for grace notes,
+triplets and free groups (N1 a: 18, 35, 11, 13 notes evenly distributed); trills written out in thirty-second notes
+according to VZ1 a (grace note on the beat, then main and neighbor note, finally the main note held); ties as one
+note across the bar line. `ped` = list (start, 1|0) according to *Ped.* and star; `dyn` = list (start, mark), ">" /
+"<" are hairpins; `tempo` = tempo and performance words, fermatas as text; `anm` = remarks on the reading; `uncertain` =
+what the reading leaves open and how it was decided.
 """
 
 BARS = {
@@ -498,11 +498,11 @@ BARS = {
     ),
 }
 
-# Agogik (S302, BA4 a): Faktoren zum Grundtempo, gemessen an Jonas 1946, Dumont 2018, Munteanu 2016 — Bericht 54 und die
-# Gegenprobe docs/modellierung/hammer-saite/proben/2026-12-21_S302_gegenprobe_nocturne_cis_moll.md (dort je Wert die drei
-# Verhaeltnisse und die Belegkraft); Median, Rampe mit q = 3 gleichen Mittels (AG3 a, AG6 a). Die Fermate in Takt 16 dehnt
-# keine der Aufnahmen. Nicht gemessen: Takt 64 (Tafel AG4 a, Dauer x 1,28). Annahme: Takt 32 bis zur Fermate im Grundtempo,
-# *a tempo* ab dem Auftakt zu Takt 46. Schwach belegt: Takt 21 (0,83 / 1,23 / 1,03).
+# Agogics (S302, BA4 a): factors to the basic tempo, measured on Jonas 1946, Dumont 2018, Munteanu 2016 — report 54 and the
+# cross-check docs/modellierung/hammer-saite/proben/2026-12-21_S302_gegenprobe_nocturne_cis_moll.md (there, per value,
+# the three ratios and the evidence level); median, ramp with q = 3 of equal mean (AG3 a, AG6 a). None of the recordings
+# stretches the fermata in bar 16. Not measured: bar 64 (table AG4 a, duration x 1.28). Assumption: bar 32 up to the
+# fermata in the basic tempo, *a tempo* from the pickup to bar 46. Weakly sourced: bar 21 (0.83 / 1.23 / 1.03).
 BARS[1]["agogik"] = [(0, 0.835)]
 BARS[5]["agogik"] = [(0, 1.0)]
 BARS[21]["agogik"] = [(0, 1.03)]

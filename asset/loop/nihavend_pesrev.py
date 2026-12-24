@@ -1,37 +1,37 @@
-"""Nihâvend Peşrev (Usûl Devr-i kebîr) von Tanburi Büyük Osmân Bey (1816–1885) fuer die Oud als Daten (Teilplan GS,
+"""Nihâvend Peşrev (usûl Devr-i kebîr) by Tanburi Büyük Osmân Bey (1816–1885) for the oud as data (subplan GS,
 Spielweisen_Konzept §5, GS7 a, GS-6).
 
-Quelle: Corpus Musicae Ottomanicae, CMO1-I/11.54, „Nihâvend ʿOsmān Beğ devr-i kebīr“, Transkription und Kritischer
-Bericht von Semih Pelen, DOI 10.60670/CMO.00000851 (Handschrift TR-Iüne 214-12, Hampartsum-Notation; Werk-Nr. CMOi0561).
-Dateien unter `…\\cmake\\quellen\\ganze-stuecke\\CMO1-I_11.54_Nihavend_OsmanBey_Pesrev_*.pdf` (SHA256SUMS).
+Source: Corpus Musicae Ottomanicae, CMO1-I/11.54, "Nihâvend ʿOsmān Beğ devr-i kebīr", transcription and critical
+report by Semih Pelen, DOI 10.60670/CMO.00000851 (manuscript TR-Iüne 214-12, Hampartsum notation; work no. CMOi0561).
+Files at `…\\cmake\\sources\\ganze-stuecke\\CMO1-I_11.54_Nihavend_OsmanBey_Pesrev_*.pdf` (SHA256SUMS).
 
-Lizenz: Die Ausgabe steht unter Creative Commons Attribution-ShareAlike 4.0 International
-(https://creativecommons.org/licenses/by-sa/4.0/). Diese Datei und der daraus geschriebene Loop
-`modelled_instruments/full/nihavend_pesrev_demo.lvloop` sind eine Bearbeitung der Transkription (Uebertragung in das
-Format von LumiViz) und stehen unter derselben Lizenz, CC BY-SA 4.0 (GS8 a). Bearbeitung: LumiViz (2026).
+Licence: the edition is under Creative Commons Attribution-ShareAlike 4.0 International
+(https://creativecommons.org/licenses/by-sa/4.0/). This file and the loop written from it,
+`modelled_instruments/full/nihavend_pesrev_demo.lvloop`, are an adaptation of the transcription (transfer into the
+format of LumiViz) and are under the same licence, CC BY-SA 4.0 (GS8 a). Adaptation: LumiViz (2026).
 
-Gelesen (S263): die Toene aus den Zeichen der Notenschrift im PDF (Schrift Opus: Kopf, Faehnchen, Punkt, Pause mit
-Lage; Stufe = Abstand zum G-Schluessel / 2,3 pt), die Dauern am Seitenbild (300 dpi, Balken sind Grafik); die Folge der
-Tonhoehen gegen die Koepfe des PDF abgeglichen (gleich bis auf die Haltebogen). Jeder Takt geht auf.
+Read (S263): the tones from the characters of the music font in the PDF (font Opus: head, flag, dot, rest with
+position; step = distance to the G clef / 2.3 pt), the durations on the page image (300 dpi, beams are graphics); the
+sequence of the pitches matched against the heads of the PDF (equal except for the ties). Every bar adds up.
 
-Einheiten: Schritte zu je einem Sechzehntel; ein Partiturtakt hat 32 Schritte (8 Viertel), der vierte jedes Umlaufs 16
-(`takte` = 0,5). Ein Umlauf des Usûl = 4 Partiturtakte = 112 Schritte = 28 Viertel (Ausgabe: „14“, „1 = Halbe“). Je
-Takt `rh` = Liste (Anfang, Dauer, [Tonname klingend nach Lesart, geschrieben eine Oktave hoeher als gespielt]); `dyn`
-leer (die Ausgabe hat keine Dynamik). Takte in eigener Zaehlung 1–68 ohne Wiederholung (die Ausgabe zaehlt 62 Abschnitte
-der Handschrift); die gespielte Folge steht in `FOLGE`.
+Units: steps of one sixteenth each; a score bar has 32 steps (8 quarters), the fourth of every cycle 16
+(`bars` = 0.5). One cycle of the usûl = 4 score bars = 112 steps = 28 quarters (edition: "14", "1 = half note"). Per
+bar `rh` = list (start, duration, [tone name as sounding according to the reading, written an octave higher than played]);
+`dyn` empty (the edition has no dynamics). Bars in our own numbering 1–68 without repeats (the edition counts 62 sections
+of the manuscript); the sequence played is in `SEQUENCE`.
 
-Lesarten (S263, Befund GS-6 im Spielweisen_Konzept):
-- Vorzeichnung B♭, E♭. Die Vorzeichen der Ausgabe (Schrift TSM: `a` Kreuz mit einem Strich, `s` Kreuz mit zwei
-  Strichen, `e` Be, `w` Be mit Schraegstrich) liegen hoechstens ein Komma neben dem gleichstufigen Ton und werden nach
-  GS7 a gleichstufig gelesen: `a`, `s` = ♯; `e` = ♭ (A♭); `w` vor B = B (Segâh, gegen das vorgezeichnete B♭ ein eigener,
-  hoeherer Ton; einzig in Takt 44).
-- Ein Vorzeichen gilt bis zum Taktende (Notensatz-Konvention; die Editionsrichtlinien des CMO sind nicht gelesen). Dafuer
-  spricht der Notentext: in Takt 13 steht „F♯5“ mit Zeichen und gleich danach „F5.“ ohne — nach der Taktregel ein
-  wiederholtes F♯ in D–E♭–F♯–G (Hicaz-Tetrachord auf D im Nihâvend), nach der Regel je Ton ein chromatischer Schritt.
+Readings (S263, finding GS-6 in Spielweisen_Konzept):
+- Key signature B♭, E♭. The accidentals of the edition (font TSM: `a` sharp with one stroke, `s` sharp with two
+  strokes, `e` flat, `w` flat with a slash) lie at most one comma off the equal-tempered tone and are read as
+  equal-tempered according to GS7 a: `a`, `s` = ♯; `e` = ♭ (A♭); `w` before B = B (segâh, against the B♭ of the key
+  signature a higher tone of its own; only in bar 44).
+- An accidental applies to the end of the bar (engraving convention; the editorial guidelines of the CMO have not been
+  read). The score speaks for this: bar 13 has "F♯5" with the sign and right after it "F5." without — by the bar rule a
+  repeated F♯ in D–E♭–F♯–G (hicaz tetrachord on D in nihâvend), by the rule per tone a chromatic step.
 """
 
-# Der Usûl Devr-i kebîr wie in der Zeile der Ausgabe (oben Düm, unten Tek), Schritte in einem Umlauf (112): je Schlag
-# der Anfang; lange Werte klingen aus.
+# The usûl Devr-i kebîr as in the line of the edition (düm above, tek below), steps in one cycle (112): per stroke
+# the start; long values ring out.
 USUL = dict(
     duem=[0, 8, 24, 32, 36, 64, 72, 80, 96, 104],
     tek=[16, 28, 34, 40, 56, 80, 100, 108],
@@ -151,11 +151,11 @@ BARS = {
     68: dict(rh=[(0, 12, ["G5"])], dyn=[], takte=0.5),
 }
 
-# Der Teslîm (Takte 12–15) steht in jeder Hâne Ton fuer Ton gleich; ebenso der dritte Abschnitt der Umlaeufe in Takt 62.
+# The teslîm (bars 12–15) is tone for tone the same in every hâne; so is the third section of the cycles in bar 62.
 SAME = {29: 12, 30: 13, 31: 14, 32: 15, 46: 12, 47: 13, 48: 14, 49: 15, 62: 11, 63: 12, 64: 13, 65: 14, 66: 15}
 BARS.update({t: BARS[v] for t, v in SAME.items()})
 
-# Bemerkungen zur Lesung je Takt
+# Remarks on the reading per bar
 ANM = {
     1: "Hâne 1; D5 auf 4 uebergebunden (Viertel und Achtel)",
     10: "F♯5 bis Taktende (Zeichen auf Schritt 8)",
@@ -177,8 +177,8 @@ ANM = {
 for t, text in ANM.items():
     BARS[t] = dict(BARS[t], anm=text)
 
-# Bericht „Structure“: je Hâne „|: 3 | 1(T) :|“ — drei Umlaeufe und der Teslîm (ein Umlauf), wiederholt, mit erstem und
-# zweitem Schluss.
+# Report "Structure": per hâne "|: 3 | 1(T) :|" — three cycles and the teslîm (one cycle), repeated, with first and
+# second ending.
 HAENE = [(1, 15, 16, 17), (18, 32, 33, 34), (35, 49, 50, 51), (52, 66, 67, 68)]
 SEQUENCE = [t for beginning, end, first, second in HAENE
          for t in [*range(beginning, end + 1), first, *range(beginning, end + 1), second]]
