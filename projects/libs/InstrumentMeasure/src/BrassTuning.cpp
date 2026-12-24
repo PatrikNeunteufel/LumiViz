@@ -483,7 +483,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
         r.thresholdPa = place.pm;
         if (place.pm <= 0.0)
         {
-            r.endReason = "das Register spricht bei keiner Lippenfrequenz zuerst an";
+            r.endReason = "the register speaks first at no lip frequency";
             r.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
             return;
         }
@@ -520,7 +520,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
         };
         double laPrevious = r.strength[1].isSteady ? r.strength[1].levelDbA : -200.0;
         double lastGood = times[1] * sKey;
-        r.endReason = "kein Ende";
+        r.endReason = "no end";
         bool hasFallen = false;
         const double highest = s.pressureMaxPa > 0.0 ? s.pressureMaxPa : kMaxPa;
         bool atCap = s.pressureMaxPa > 0.0 && times[1] * sKey >= highest;
@@ -536,7 +536,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
             const bool holds = x.isFinite && x.hz > 0.0 && x.correct && x.strokeRel > 0.5;
             if (!holds || (laPrevious > -199.0 && x.la < laPrevious - 3.0))
             {
-                r.endReason = holds ? "Pegel faellt" : "Ton haelt nicht";
+                r.endReason = holds ? "level drops" : "tone does not hold";
                 r.endFactor = m;
                 hasFallen = true;
                 break;

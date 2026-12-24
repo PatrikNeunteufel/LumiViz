@@ -41,13 +41,13 @@ import re
 import sys
 from pathlib import Path
 
-HIER = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
 
-BEZUG_LUFS = -13.4
+REFERENCE_LUFS = -13.4
 LEVEL_MAX = 10 ** (24 / 20)  # +24 dB, `kInstrumentLautMax`
 
 # --- PEGEL: geschrieben von --messung; Name: (alt, neu) ---
-PEGEL = {
+LEVELS = {
     "accordion": (0.8904, 0.8904),  # S192 (34j-8): neu, -12.392 LUFS bei 1.0 -> 0.8904 (alt = neu, die Loops fuer den Bezug geschrieben)
     "acid_bass": (1.0, 2.423),
     "alien_choir": (0.6, 0.4009),
@@ -175,119 +175,119 @@ PEGEL = {
 # --- Ende PEGEL ---
 
 
-def level(name, gebaut):
+def level(name, built):
     """Das `level` eines mitgelieferten Instruments: aus `PEGEL`, sonst wie gebaut."""
-    eintrag = PEGEL.get(name)
-    return eintrag[1] if eintrag else gebaut
+    entry = LEVELS.get(name)
+    return entry[1] if entry else built
 
 
-def fassung(level_wert, version):
+def revision(level_value, version):
     """Die Fassung bleibt, wie gebaut (s. oben) — auch ueber 1."""
     return version
 
 
-def lies_messung(tsv):
-    werte = {}
-    for zeile in Path(tsv).read_text(encoding="utf-8").splitlines():
-        teile = zeile.split("\t")
-        if len(teile) < 5 or teile[0] != "instrument" or teile[4] == "drums":
+def read_measurement(tsv):
+    value_list = {}
+    for row in Path(tsv).read_text(encoding="utf-8").splitlines():
+        parts = row.split("\t")
+        if len(parts) < 5 or parts[0] != "instrument" or parts[4] == "drums":
             continue
-        werte[teile[1]] = (float(teile[2]), float(teile[3]))  # gemessen, Volume dabei
-    return werte
+        value_list[parts[1]] = (float(parts[2]), float(parts[3]))  # gemessen, Volume dabei
+    return value_list
 
 
-def schreibe_pegel(pegel, datei=Path(__file__)):
-    text = datei.read_text(encoding="utf-8")
-    zeilen = "".join(f"    {json.dumps(n)}: ({a!r}, {b!r}),\n" for n, (a, b) in sorted(pegel.items()))
-    neu, anzahl = re.subn(r"(# --- PEGEL: [^\n]*\nPEGEL = \{\n).*?(\}\n# --- Ende PEGEL ---)",
-                          lambda m: m.group(1) + zeilen + m.group(2), text, flags=re.S)
-    if anzahl != 1:
-        raise SystemExit("Marken von PEGEL nicht gefunden")
-    datei.write_text(neu, encoding="utf-8", newline="\n")
+def write_levels(loudness_level, file=Path(__file__)):
+    text = file.read_text(encoding="utf-8")
+    rows = "".join(f"    {json.dumps(n)}: ({a!r}, {b!r}),\n" for n, (a, b) in sorted(loudness_level.items()))
+    fresh, count = re.subn(r"(# --- PEGEL: [^\n]*\nPEGEL = \{\n).*?(\}\n# --- Ende PEGEL ---)",
+                          lambda m: m.group(1) + rows + m.group(2), text, flags=re.S)
+    if count != 1:
+        raise SystemExit("Marks of LEVELS not found")
+    file.write_text(fresh, encoding="utf-8", newline="\n")
 
 
 def messung(tsv):
-    gemessen = lies_messung(tsv)
-    pegel = dict(PEGEL)
-    for name, (lufs, volume) in sorted(gemessen.items()):
-        alt = pegel[name][0] if name in pegel else volume
-        neu = volume * 10 ** ((BEZUG_LUFS - lufs) / 20)
-        if neu > LEVEL_MAX:
-            raise SystemExit(f"{name}: braeuchte {neu:.2f}, mehr als +24 dB")
-        pegel[name] = (alt, round(neu, 4))
-    schreibe_pegel(pegel)
-    PEGEL.clear()
-    PEGEL.update(pegel)
-    print(len(gemessen), "Instrumente gemessen;", sum(1 for _, n in pegel.values() if n > 1.0), "ueber 1")
+    measured = read_measurement(tsv)
+    loudness_level = dict(LEVELS)
+    for name, (lufs, volume) in sorted(measured.items()):
+        old = loudness_level[name][0] if name in loudness_level else volume
+        fresh = volume * 10 ** ((REFERENCE_LUFS - lufs) / 20)
+        if fresh > LEVEL_MAX:
+            raise SystemExit(f"{name}: would need {fresh:.2f}, more than +24 dB")
+        loudness_level[name] = (old, round(fresh, 4))
+    write_levels(loudness_level)
+    LEVELS.clear()
+    LEVELS.update(loudness_level)
+    print(len(measured), "instruments measured;", sum(1 for _, n in loudness_level.values() if n > 1.0), "above 1")
     # alle Instrumente neu schreiben: `ergaenze` liest PEGEL frisch aus dieser Datei
-    sys.path.insert(0, str(HIER))
-    from instrument_catalog import main as katalog
-    katalog()
+    sys.path.insert(0, str(HERE))
+    from instrument_catalog import main as catalog
+    catalog()
 
 
-def mitgelieferte_loops(wurzel):
+def bundled_loops(wurzel):
     # dieselben Muster wie `lumi_asset(loop …)` in asset/Asset.cmake (S182: modelled_instruments/, …/full/)
-    muster = ("genres/*.lvloop", "vergleich/*.lvloop", "modelled_instruments/*.lvloop", "modelled_instruments/full/*.lvloop",
+    pattern = ("genres/*.lvloop", "vergleich/*.lvloop", "modelled_instruments/*.lvloop", "modelled_instruments/full/*.lvloop",
               "*_demo.lvloop")
-    return sorted({p for m in muster for p in wurzel.glob(m)})
+    return sorted({p for m in pattern for p in wurzel.glob(m)})
 
 
-def ziehe_nach(daten):
+def bring_up_to_date(data):
     """Einen Loop nachziehen (s. oben, 3); gibt zurueck, wie viele Kanaele einen Fader bekamen."""
-    faktor = {name: alt / neu for name, (alt, neu) in PEGEL.items() if neu > 0}
-    noetig = {}
-    for m in daten.get("patterns", []):
-        if m.get("kind") == "instrument" and m.get("instrument") in faktor:
-            noetig[m["name"]] = m.get("volume", 1.0) * faktor[m["instrument"]]
-        for spur in m.get("tracks", []):
+    factor = {name: old / fresh for name, (old, fresh) in LEVELS.items() if fresh > 0}
+    needed = {}
+    for m in data.get("patterns", []):
+        if m.get("kind") == "instrument" and m.get("instrument") in factor:
+            needed[m["name"]] = m.get("volume", 1.0) * factor[m["instrument"]]
+        for lane in m.get("tracks", []):
             # S179 (34h): eine Drum-Spur mit einem Instrument auf dem Bezug (alt = neu, die Kit-Trommeln des Kerns
             # membrane) braucht nichts; nachziehen kann das Skript eine Drum-Spur nicht
-            if spur.get("instrument") in faktor and faktor[spur["instrument"]] != 1.0:
-                raise SystemExit(f"Drum-Spur mit Instrument {spur['instrument']}: nicht vorgesehen")
-    fader_von = {}
-    mit_fader = 0
-    for k in daten.get("channels", []):
-        namen = {c["pattern"] for c in k.get("clips", [])}
-        groesstes = max([noetig.get(n, 0.0) for n in namen] + [1.0])
+            if lane.get("instrument") in factor and factor[lane["instrument"]] != 1.0:
+                raise SystemExit(f"Drum track with instrument {lane['instrument']}: not supported")
+    fader_of = {}
+    with_fader = 0
+    for k in data.get("channels", []):
+        names = {c["pattern"] for c in k.get("clips", [])}
+        largest = max([needed.get(n, 0.0) for n in names] + [1.0])
         # auf zwei Stellen aufgerundet, damit keine Lautstaerke ueber 1 kommt
-        gain = math.ceil(20 * math.log10(groesstes) * 100) / 100 if groesstes > 1.0 else 0.0
+        gain = math.ceil(20 * math.log10(largest) * 100) / 100 if largest > 1.0 else 0.0
         k["gain"] = gain  # immer geschrieben (Fassung 11)
         if gain > 0.0:
-            mit_fader += 1
-        for n in namen:
-            if fader_von.setdefault(n, gain) != gain:
-                raise SystemExit(f"Muster {n} in Kanaelen mit verschiedenem Fader")
-    for m in daten.get("patterns", []):
-        if m["name"] in noetig:
-            fader = 10 ** (fader_von.get(m["name"], 0.0) / 20)
-            m["volume"] = min(1.0, round(noetig[m["name"]] / fader, 4))
-    daten["version"] = 11
-    return mit_fader
+            with_fader += 1
+        for n in names:
+            if fader_of.setdefault(n, gain) != gain:
+                raise SystemExit(f"Pattern {n} in channels with different faders")
+    for m in data.get("patterns", []):
+        if m["name"] in needed:
+            fader = 10 ** (fader_of.get(m["name"], 0.0) / 20)
+            m["volume"] = min(1.0, round(needed[m["name"]] / fader, 4))
+    data["version"] = 11
+    return with_fader
 
 
 def loops(wurzel):
-    sys.path.insert(0, str(HIER))
+    sys.path.insert(0, str(HERE))
     from make_examples import als_text
-    gezogen = uebrig = 0
-    for pfad in mitgelieferte_loops(wurzel):
-        daten = json.loads(pfad.read_text(encoding="utf-8"))
-        if int(daten.get("version", 1)) >= 11:
-            uebrig += 1
+    dragged = remaining = 0
+    for file_path in bundled_loops(wurzel):
+        data = json.loads(file_path.read_text(encoding="utf-8"))
+        if int(data.get("version", 1)) >= 11:
+            remaining += 1
             continue
-        mit_fader = ziehe_nach(daten)
-        pfad.write_text(als_text(daten), encoding="utf-8", newline="\n")
-        gezogen += 1
-        if mit_fader:
-            print(f"  {pfad.relative_to(wurzel).as_posix()}: {mit_fader} Kanaele mit Fader")
-    print(gezogen, "Loops nachgezogen,", uebrig, "waren es schon")
+        with_fader = bring_up_to_date(data)
+        file_path.write_text(als_text(data), encoding="utf-8", newline="\n")
+        dragged += 1
+        if with_fader:
+            print(f"  {file_path.relative_to(wurzel).as_posix()}: {with_fader} channels with fader")
+    print(dragged, "loops updated,", remaining, "were already up to date")
 
 
 def main():
-    teile = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    teile.add_argument("--messung", help="TSV aus test_LoopPegel (LUMIVIZ_PEGEL_DATEI)")
-    teile.add_argument("--loops", action="store_true", help="die mitgelieferten Loops nachziehen")
-    teile.add_argument("--wurzel", default=str(HIER), help="Ordner asset/loop (oder eine Kopie)")
-    args = teile.parse_args()
+    parts = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parts.add_argument("--messung", help="TSV from test_LoopPegel (LUMIVIZ_PEGEL_DATEI)")
+    parts.add_argument("--loops", action="store_true", help="update the bundled loops")
+    parts.add_argument("--wurzel", default=str(HERE), help="folder asset/loop (or a copy)")
+    args = parts.parse_args()
     if args.messung:
         messung(args.messung)
     if args.loops:

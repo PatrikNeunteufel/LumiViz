@@ -31,130 +31,130 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 Image.MAX_IMAGE_PIXELS = None
-WERTE = Path(__file__).resolve().parents[3] / "projects/apps/LumiViz/tests/common/TestSupport/werte"
+VALUES = Path(__file__).resolve().parents[3] / "projects/apps/LumiViz/tests/common/TestSupport/werte"
 
 
-def seite(pdf, nummer, ordner):
-    subprocess.run(["pdftoppm", "-r", "600", "-f", str(nummer), "-l", str(nummer), "-png", pdf,
-                    str(Path(ordner) / "s")], check=True)
-    datei = next(Path(ordner).glob(f"s-*{nummer}.png"))
-    return np.asarray(Image.open(datei).convert("RGB")).astype(int)
+def side_name(pdf, number, folder):
+    subprocess.run(["pdftoppm", "-r", "600", "-f", str(number), "-l", str(number), "-png", pdf,
+                    str(Path(folder) / "s")], check=True)
+    file = next(Path(folder).glob(f"s-*{number}.png"))
+    return np.asarray(Image.open(file).convert("RGB")).astype(int)
 
 
-def rahmen_x(a, y_oben, y_unten, von, bis):
+def frame_x(a, y_top, y_bottom, from_, to):
     """Die senkrechten Linien des Rahmens zwischen den Spalten `von` und `bis`."""
-    dunkel = a.sum(axis=2) < 450
-    spalten = dunkel[int(y_oben):int(y_unten)].sum(axis=0)
-    return [x for x in range(von, min(bis, a.shape[1])) if spalten[x] > 0.8 * (y_unten - y_oben)]
+    dark = a.sum(axis=2) < 450
+    columns = dark[int(y_top):int(y_bottom)].sum(axis=0)
+    return [x for x in range(from_, min(to, a.shape[1])) if columns[x] > 0.8 * (y_bottom - y_top)]
 
 
-def kontrolle(a, x0, y0, x1, y1, punkte, pfad):
-    bild = Image.fromarray(a[int(y0) - 40:int(y1) + 40, int(x0) - 40:int(x1) + 40].astype(np.uint8))
-    z = ImageDraw.Draw(bild)
-    for x, y in punkte:
+def control(a, x0, y0, x1, y1, points, file_path):
+    image = Image.fromarray(a[int(y0) - 40:int(y1) + 40, int(x0) - 40:int(x1) + 40].astype(np.uint8))
+    z = ImageDraw.Draw(image)
+    for x, y in points:
         x, y = x - (int(x0) - 40), y - (int(y0) - 40)
         z.ellipse([x - 9, y - 9, x + 9, y + 9], outline=(255, 0, 255), width=3)
-    bild.resize((bild.width // 2, bild.height // 2)).save(pfad)
+    image.resize((image.width // 2, image.height // 2)).save(file_path)
 
 
-def abb6(a, bild):
+def figure6(a, image):
     """Abb. 6 unten: y = 2274,5 (-55 dB) bis 3131 (-80 dB), Index 0 am linken Rahmen, 90 am rechten."""
     y55, y80 = 2274.5, 3131.0
-    x0 = float(np.mean(rahmen_x(a, y55 + 300, y80 - 20, 500, 900)))
-    x90 = float(np.mean(rahmen_x(a, y55 + 300, y80 - 20, 4200, 4500)))  # unter der Legende
+    x0 = float(np.mean(frame_x(a, y55 + 300, y80 - 20, 500, 900)))
+    x90 = float(np.mean(frame_x(a, y55 + 300, y80 - 20, 4200, 4500)))  # unter der Legende
     r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
-    blau = (r < 60) & (np.abs(g - 114) < 45) & (np.abs(b - 189) < 50)  # MATLAB (0, 114, 189)
-    blau[: int(y55) - 5] = False
-    blau[int(y80) + 5:] = False
+    blue = (r < 60) & (np.abs(g - 114) < 45) & (np.abs(b - 189) < 50)  # MATLAB (0, 114, 189)
+    blue[: int(y55) - 5] = False
+    blue[int(y80) + 5:] = False
 
     def x_px(i):
         return x0 + i * (x90 - x0) / 90.0
 
-    blau[: int(y55 + 9 / 25 * (y80 - y55)), int(x_px(80.5)):] = False  # die Legende rechts oben
+    blue[: int(y55 + 9 / 25 * (y80 - y55)), int(x_px(80.5)):] = False  # die Legende rechts oben
 
-    def lauf(x):
-        ys = np.nonzero(blau[:, x])[0]
+    def run_name(x):
+        ys = np.nonzero(blue[:, x])[0]
         if len(ys) == 0:
             return None
-        stuecke = np.split(ys, np.nonzero(np.diff(ys) > 3)[0] + 1)
-        return max(stuecke, key=len)
+        pieces = np.split(ys, np.nonzero(np.diff(ys) > 3)[0] + 1)
+        return max(pieces, key=len)
 
-    laengen = [len(l) for l in (lauf(x) for x in range(int(x_px(45)), int(x_px(50)))) if l is not None]
-    breite = float(np.percentile(laengen, 10))
-    kanten = {}
+    lengths = [len(l) for l in (run_name(x) for x in range(int(x_px(45)), int(x_px(50)))) if l is not None]
+    breadth = float(np.percentile(lengths, 10))
+    edges = {}
     for i in range(1, 85):
         for dx in (0, -2, -4):  # die Linie endet am letzten Index
-            l = lauf(int(round(x_px(i))) + dx)
+            l = run_name(int(round(x_px(i))) + dx)
             if l is not None:
-                kanten[i] = (float(l[0]), float(l[-1]))
+                edges[i] = (float(l[0]), float(l[-1]))
                 break
-    werte, punkte = [], []
+    value_list, points = [], []
     for i in range(1, 85):
-        oben, unten = kanten[i]
-        mitte = (oben + unten) / 2
-        nach = [sum(kanten[k]) / 2 for k in (i - 1, i + 1) if k in kanten]
-        y = mitte
-        if unten - oben > 1.5 * breite and len(nach) == 2:
-            if all(n > mitte for n in nach):
-                y = oben + breite / 2
-            elif all(n < mitte for n in nach):
-                y = unten - breite / 2
-        werte.append((i, -55.0 - (y - y55) / (y80 - y55) * 25.0))
-        punkte.append((x_px(i), y))
-    print(f"Abb. 6: Rahmen x {x0:.1f} … {x90:.1f}, Linienbreite {breite:.0f} px")
-    if bild:
-        kontrolle(a, x0, y55, x90, y80, punkte, Path(bild) / "maesstro_abb6_kontrolle.png")
-    return werte
+        top, bottom = edges[i]
+        center = (top + bottom) / 2
+        target = [sum(edges[k]) / 2 for k in (i - 1, i + 1) if k in edges]
+        y = center
+        if bottom - top > 1.5 * breadth and len(target) == 2:
+            if all(n > center for n in target):
+                y = top + breadth / 2
+            elif all(n < center for n in target):
+                y = bottom - breadth / 2
+        value_list.append((i, -55.0 - (y - y55) / (y80 - y55) * 25.0))
+        points.append((x_px(i), y))
+    print(f"Fig. 6: frame x {x0:.1f} … {x90:.1f}, line width {breadth:.0f} px")
+    if image:
+        control(a, x0, y55, x90, y80, points, Path(image) / "maesstro_abb6_kontrolle.png")
+    return value_list
 
 
-def abb5(a, bild):
+def figure5(a, image):
     """Abb. 5: y = 652,5 (0,6 /Hz) bis 1641,5 (0 /Hz), 0 Hz am linken Rahmen, 5000 Hz am rechten."""
     y06, y0 = 652.5, 1641.5
-    rahmen = rahmen_x(a, y06 + 20, y0 - 20, 300, a.shape[1])
-    links = float(np.mean([x for x in rahmen if x < 2000]))
-    rechts = float(np.mean([x for x in rahmen if x > 2000]))
+    frame = frame_x(a, y06 + 20, y0 - 20, 300, a.shape[1])
+    left = float(np.mean([x for x in frame if x < 2000]))
+    right = float(np.mean([x for x in frame if x > 2000]))
     r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
-    blau = (r < 80) & (b > 150) & (b - g > 50)
-    blau[: int(y06) + 5] = False
-    blau[int(y0) - 2:] = False
-    blau[: int(y0 - 0.38 / 0.6 * (y0 - y06)), : int(links + 0.2 * (rechts - links))] = False  # Legende
+    blue = (r < 80) & (b > 150) & (b - g > 50)
+    blue[: int(y06) + 5] = False
+    blue[int(y0) - 2:] = False
+    blue[: int(y0 - 0.38 / 0.6 * (y0 - y06)), : int(left + 0.2 * (right - left))] = False  # Legende
 
     def x_px(f):
-        return links + f / 5000.0 * (rechts - links)
+        return left + f / 5000.0 * (right - left)
 
-    werte, punkte = [], []
+    value_list, points = [], []
     for f in range(100, 5000, 50):
-        ys = np.nonzero(blau[:, int(round(x_px(f))) - 1:int(round(x_px(f))) + 2].any(axis=1))[0]
+        ys = np.nonzero(blue[:, int(round(x_px(f))) - 1:int(round(x_px(f))) + 2].any(axis=1))[0]
         if not len(ys):
-            raise SystemExit(f"Abb. 5: bei {f} Hz keine Kurve")
+            raise SystemExit(f"Fig. 5: at {f} Hz no curve")
         y = float(np.median(ys))
-        werte.append((f, (y0 - y) / (y0 - y06) * 0.6))
-        punkte.append((x_px(f), y))
-    print(f"Abb. 5: Rahmen x {links:.1f} … {rechts:.1f}")
-    if bild:
-        kontrolle(a, links, y06, rechts, y0, punkte, Path(bild) / "maesstro_abb5_kontrolle.png")
-    return werte
+        value_list.append((f, (y0 - y) / (y0 - y06) * 0.6))
+        points.append((x_px(f), y))
+    print(f"Fig. 5: frame x {left:.1f} … {right:.1f}")
+    if image:
+        control(a, left, y06, right, y0, points, Path(image) / "maesstro_abb5_kontrolle.png")
+    return value_list
 
 
 def main(argv):
     if not argv or argv[0].startswith("--"):
         raise SystemExit(__doc__)
-    pdf, bild = argv[0], None
+    pdf, image = argv[0], None
     if len(argv) >= 3 and argv[1] == "--bild":
-        bild = argv[2]
-        Path(bild).mkdir(parents=True, exist_ok=True)
+        image = argv[2]
+        Path(image).mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        w6 = abb6(seite(pdf, 9, tmp), bild)
+        w6 = figure6(side_name(pdf, 9, tmp), image)
     with tempfile.TemporaryDirectory() as tmp:
-        w5 = abb5(seite(pdf, 8, tmp), bild)
-    kopf = "# MAESSTRO (Elie et al., Acta Acustica 6 (2022) 30), Reference piano - abgelesen von maesstro_ablesen.py\n"
-    (WERTE / "maesstro_abb6_rp.txt").write_text(
-        kopf + "# Abb. 6 unten: Note index (1 = C1 = MIDI 24), mittlere Mobilitaet Gl. 12 in dB re 1 s/kg\n"
+        w5 = figure5(side_name(pdf, 8, tmp), image)
+    header = "# MAESSTRO (Elie et al., Acta Acustica 6 (2022) 30), Reference piano - abgelesen von maesstro_ablesen.py\n"
+    (VALUES / "maesstro_abb6_rp.txt").write_text(
+        header + "# Abb. 6 unten: Note index (1 = C1 = MIDI 24), mittlere Mobilitaet Gl. 12 in dB re 1 s/kg\n"
         + "".join(f"{i} {db:.2f}\n" for i, db in w6), encoding="utf-8", newline="\n")
-    (WERTE / "maesstro_abb5_rp.txt").write_text(
-        kopf + "# Abb. 5: Frequenz in Hz, Modendichte in 1/Hz (Gl. 6, gleitend ueber sechs Moden)\n"
+    (VALUES / "maesstro_abb5_rp.txt").write_text(
+        header + "# Abb. 5: Frequenz in Hz, Modendichte in 1/Hz (Gl. 6, gleitend ueber sechs Moden)\n"
         + "".join(f"{f} {d:.4f}\n" for f, d in w5), encoding="utf-8", newline="\n")
-    print(f"geschrieben: {WERTE / 'maesstro_abb6_rp.txt'}, {WERTE / 'maesstro_abb5_rp.txt'}")
+    print(f"written: {VALUES / 'maesstro_abb6_rp.txt'}, {VALUES / 'maesstro_abb5_rp.txt'}")
 
 
 if __name__ == "__main__":

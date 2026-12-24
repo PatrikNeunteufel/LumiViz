@@ -97,7 +97,7 @@ struct ReedPerformance
 
 /// The levels of the curves velocity level → strength (ZV10 a): −2, −4 … −20 dB.
 inline constexpr int kStrengthLevels = dynamics::kLevels;
-static_assert(kStrengthLevels == 10, "ZungenSpiel::staerkeJeStufe mitziehen");
+static_assert(kStrengthLevels == 10, "adapt ReedPerformance::strengthPerLevel as well");
 [[nodiscard]] constexpr int strengthLevelDb(int k) { return dynamics::velocityLevelDb(k); }  ///< k = 0 … kStrengthLevels − 1
 /// Strength and level of a key at a velocity level in dB (ZV10 a, BD3 a; `dynamics::atLevel`): 1 at 0 dB,
 /// linear between the tuned levels down to (−dynamics, 0), below that strength 0 and the rest as level; without
@@ -110,7 +110,7 @@ static_assert(kStrengthLevels == 10, "ZungenSpiel::staerkeJeStufe mitziehen");
 
 /// The valve openings of the grid (ZV8 a): 2^(−k/4), k = 1 … 7 (0.84 … 0.30; the lowest limit is at about 0.26).
 inline constexpr int kBendSteps = 7;
-static_assert(kBendSteps == 7, "ZungenSpiel::bendCentJeStufe mitziehen");
+static_assert(kBendSteps == 7, "adapt ReedPerformance::bendCentPerStep as well");
 [[nodiscard]] double bendStep(int k);  ///< k = 0 … kBendSteps − 1
 
 /// The bend of a key, read from the tuned curves: the points (opening, cents) from open to the limit.

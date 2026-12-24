@@ -128,7 +128,7 @@ inline bool findRefScreen(RefMonitor& matchedMonitor, const char* tool)
         if (detail::refUpper(m.name) == request)
         {
             matchedMonitor = m;
-            std::printf("%s Bildschirm %s (%s=%s)\n", tool, m.name.c_str(),
+            std::printf("%s screen %s (%s=%s)\n", tool, m.name.c_str(),
                         kRefScreenVar, raw);
             return true;
         }
@@ -138,15 +138,15 @@ inline bool findRefScreen(RefMonitor& matchedMonitor, const char* tool)
     if (end != raw && *end == '\0' && idx >= 0 && idx < static_cast<long>(list.size()))
     {
         matchedMonitor = list[static_cast<size_t>(idx)];
-        std::printf("%s Bildschirm %s (%s=%s, Index)\n", tool, matchedMonitor.name.c_str(),
+        std::printf("%s screen %s (%s=%s, index)\n", tool, matchedMonitor.name.c_str(),
                     kRefScreenVar, raw);
         return true;
     }
-    std::fprintf(stderr, "%s WARNUNG: %s=%s passt auf keinen Monitor — Standardort. "
-                         "Vorhanden:\n", tool, kRefScreenVar, raw);
+    std::fprintf(stderr, "%s WARNING: %s=%s matches no monitor — default position. "
+                         "Present:\n", tool, kRefScreenVar, raw);
     for (size_t i = 0; i < list.size(); ++i)
         std::fprintf(stderr, "  [%d] %s%s\n", static_cast<int>(i), list[i].name.c_str(),
-                     list[i].primary ? " (primaer)" : "");
+                     list[i].primary ? " (primary)" : "");
     return false;
 }
 

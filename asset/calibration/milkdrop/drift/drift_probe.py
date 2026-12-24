@@ -20,11 +20,11 @@ from pathlib import Path
 
 import numpy as np
 
-HIER = Path(__file__).parent
-sys.path.insert(0, str(HIER.parent))
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE.parent))
 import compare_milkref as cm  # noqa: E402
 
-MILK = HIER / "DriftSonde.milk"
+MILK = HERE / "DriftSonde.milk"
 SIZE = "640x480"
 OUT = cm.REPO / "out/milkref_drift"
 
@@ -40,31 +40,31 @@ def mass(path: Path) -> dict:
 
 
 def main() -> int:
-    marken = [int(a) for a in (sys.argv[1] if len(sys.argv) > 1
+    markers = [int(a) for a in (sys.argv[1] if len(sys.argv) > 1
                                else "3,10,30,60,120").split(",")]
     refroot = OUT / "refroot"
-    erste = {}
-    letzte = {}
-    for f in marken:
-        ref_bmp, stumm, _ = cm.run_ref(MILK, f, SIZE, OUT / f"ref_f{f}", refroot,
+    first = {}
+    last = {}
+    for f in markers:
+        ref_bmp, muted, _ = cm.run_ref(MILK, f, SIZE, OUT / f"ref_f{f}", refroot,
                                        "klassisch", True, 180)
         lumi_png = cm.run_lumi(MILK, f, SIZE, OUT / f"lumi_f{f}", "klassisch", True, 180)
-        seiten = {"REF ": mass(ref_bmp), "LUMI": mass(lumi_png)}
+        sides = {"REF ": mass(ref_bmp), "LUMI": mass(lumi_png)}
         cm.montage(cm.load_rgb(ref_bmp), cm.load_rgb(lumi_png),
                    OUT / f"montage_f{f:03d}.png")
-        for name, m in seiten.items():
-            erste.setdefault(name, m)
-            letzte[name] = m
+        for name, m in sides.items():
+            first.setdefault(name, m)
+            last[name] = m
             print(f"f{f:4d} {name} sum={m['sum']:8.1f} max={m['max']:.3f} "
                   f"c=({m['cx']:7.2f},{m['cy']:7.2f})"
-                  f"{'  REF-STUMM' if stumm and name == 'REF ' else ''}", flush=True)
-    for name in erste:
-        a, b = erste[name], letzte[name]
-        weg = float(np.hypot(b["cx"] - a["cx"], b["cy"] - a["cy"]))
-        verlust = 1.0 - b["sum"] / a["sum"] if a["sum"] > 0 else float("nan")
-        urteil = "STEHT" if weg <= 1.0 and verlust <= 0.05 else "DRIFTET"
-        print(f"{name}: Wanderung {weg:.2f} px, Energieverlust {verlust * 100:.1f} % "
-              f"-> {urteil}")
+                  f"{'  REF-STUMM' if muted and name == 'REF ' else ''}", flush=True)
+    for name in first:
+        a, b = first[name], last[name]
+        way = float(np.hypot(b["cx"] - a["cx"], b["cy"] - a["cy"]))
+        loss = 1.0 - b["sum"] / a["sum"] if a["sum"] > 0 else float("nan")
+        verdict = "STEHT" if way <= 1.0 and loss <= 0.05 else "DRIFTET"
+        print(f"{name}: drift {way:.2f} px, energy loss {loss * 100:.1f} % "
+              f"-> {verdict}")
     return 0
 
 

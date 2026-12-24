@@ -32,12 +32,12 @@ GENERATOR = "LumiViz MultiEffect"
 # Grundfarbe des Untergrunds — dunkel, aber nicht schwarz: `drawn()` in
 # run_module_probes.py nimmt den haeufigsten Farbwert als Hintergrund, ein
 # echtes Schwarz wuerde jeden dunklen Effekt verschlucken.
-GRUND_FARBE = 0x101010
+BACKGROUND_COLOR = 0x101010
 
 
-def node(typ: str, name: str = "", **params) -> dict:
+def node(type_: str, name: str = "", **params) -> dict:
     """Ein Knoten. `enabled` ist immer true — abgeschaltete Knoten messen nichts."""
-    n = {"type": typ, "enabled": True, "name": name or typ}
+    n = {"type": type_, "enabled": True, "name": name or type_}
     n.update(params)
     return n
 
@@ -56,7 +56,7 @@ def write(path: Path, doc: dict) -> None:
                     encoding="utf-8")
 
 
-def _balken(y: float, r: int, g: int, b: int) -> dict:
+def _beam(y: float, r: int, g: int, b: int) -> dict:
     """Ein waagrechtes Farbfeld — dicke Linie, feste Farbe, keine Zeitabhaengigkeit."""
     return node("superScope", f"Feld {r}{g}{b}",
                 initCode="n=2",
@@ -65,7 +65,7 @@ def _balken(y: float, r: int, g: int, b: int) -> dict:
                 spectrumSource=False, colorCycleFrames=0)
 
 
-def untergrund(clear_nur_erst: bool = False) -> list[dict]:
+def background(clear_only_first: bool = False) -> list[dict]:
     """Die Knoten des statischen Untergrunds, in Zeichenreihenfolge.
 
     `clear_nur_erst` loescht nur im ERSTEN Frame. Das braucht, wer je Frame nur
@@ -74,12 +74,12 @@ def untergrund(clear_nur_erst: bool = False) -> list[dict]:
     (s. UNTERGRUND_JE_TYP in make_field_probes.py).
     """
     return [
-        node("clear", "Grund", color=GRUND_FARBE, onlyFirst=clear_nur_erst,
+        node("clear", "Grund", color=BACKGROUND_COLOR, onlyFirst=clear_only_first,
              blend=0),
-        _balken(-0.6, 1, 0, 0),
-        _balken(-0.2, 0, 1, 0),
-        _balken(0.2, 0, 0, 1),
-        _balken(0.6, 1, 1, 1),
+        _beam(-0.6, 1, 0, 0),
+        _beam(-0.2, 0, 1, 0),
+        _beam(0.2, 0, 0, 1),
+        _beam(0.6, 1, 1, 1),
         node("superScope", "Diagonale",
              initCode="n=40",
              pointCode="x=i*1.8-0.9; y=i*1.6-0.8; red=1; green=1; blue=0;",

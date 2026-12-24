@@ -44,7 +44,7 @@ from pathlib import Path
 
 # Je Eintrag: (Ausdruck mit `a` als Argument, Normierung auf 0..1, Bemerkung)
 # Sechs Argumente a1..a6 tasten den Definitionsbereich ab.
-PROBEN = {
+PROBES = {
     "sin":     ("sin(a)",        "(r+1)/2",             ""),
     "cos":     ("cos(a)",        "(r+1)/2",             ""),
     "tan":     ("tan(a*0.4)",    "(r+2)/4",             "Pole gemieden"),
@@ -88,10 +88,10 @@ PROBEN = {
 
 # Sechs Abtaststellen, bewusst asymmetrisch (Vorzeichenfehler sollen auffallen),
 # aufgeteilt auf zwei Dateien zu je drei Kanaelen
-ARGUMENTE_A = [-2.5, -0.75, -0.1]
-ARGUMENTE_B = [0.3, 1.4, 2.8]
+ARGUMENTS_A = [-2.5, -0.75, -0.1]
+ARGUMENTS_B = [0.3, 1.4, 2.8]
 
-KOPF = """MILKDROP_PRESET_VERSION=201
+HEADER = """MILKDROP_PRESET_VERSION=201
 PSVERSION=2
 PSVERSION_WARP=2
 PSVERSION_COMP=2
@@ -158,19 +158,19 @@ mv_a=0.000
 """
 
 
-def probe_text(ausdruck: str, norm: str, argumente) -> str:
+def probe_text(expression: str, norm: str, arguments) -> str:
     """Per-Frame-Code, der die Funktion an drei Stellen auswertet.
 
     Die drei Werte landen in den Kanaelen des aeusseren Rahmens, der die
     ganze Flaeche fuellt. Klemmung auf 0..1, damit ein Ausreisser nicht als
     schwarz/weiss verschwindet, sondern an der Grenze sichtbar bleibt.
     """
-    zeilen = []
+    rows = []
     n = 1
 
     def add(code: str):
         nonlocal n
-        zeilen.append(f"per_frame_{n}={code}")
+        rows.append(f"per_frame_{n}={code}")
         n += 1
 
     # Speicher vorbereiten, damit megabuf/gmegabuf/memset/memcpy etwas vorfinden
@@ -187,14 +187,14 @@ def probe_text(ausdruck: str, norm: str, argumente) -> str:
     add("q1 = 0;")
     add("while( exec2( q1 = q1 + 1, below(q1, 5) ) );")
 
-    ziele = ["ob_r", "ob_g", "ob_b"]
-    for ziel, a in zip(ziele, argumente):
+    targets = ["ob_r", "ob_g", "ob_b"]
+    for ziel, a in zip(targets, arguments):
         add(f"a = {a};")
-        add(f"r = {ausdruck};")
+        add(f"r = {expression};")
         add(f"v = {norm};")
         add("v = if(below(v,0), 0, if(above(v,1), 1, v));")
         add(f"{ziel} = v;")
-    return "\n".join(zeilen) + "\n"
+    return "\n".join(rows) + "\n"
 
 
 def main() -> int:
@@ -203,17 +203,17 @@ def main() -> int:
     args = ap.parse_args()
     args.ziel.mkdir(parents=True, exist_ok=True)
 
-    zahl = 0
-    for name, (ausdruck, norm, bemerkung) in sorted(PROBEN.items()):
-        for suffix, argumente in (("a", ARGUMENTE_A), ("b", ARGUMENTE_B)):
-            text = KOPF + probe_text(ausdruck, norm, argumente)
+    count = 0
+    for name, (expression, norm, remark) in sorted(PROBES.items()):
+        for suffix, arguments in (("a", ARGUMENTS_A), ("b", ARGUMENTS_B)):
+            text = HEADER + probe_text(expression, norm, arguments)
             (args.ziel / f"eel_{name}_{suffix}.milk").write_text(text, encoding="ascii")
-            zahl += 1
-        if bemerkung:
-            print(f"  eel_{name:<10} {bemerkung}")
-    print(f"{zahl} Funktions-Proben ({len(PROBEN)} Funktionen x 2) -> {args.ziel}")
-    print("WICHTIG: ein Prozess je Preset — MilkDrop-Presets erben sonst das "
-          "Bild des Vorgaengers (Kalibrier-Plan §0.1).")
+            count += 1
+        if remark:
+            print(f"  eel_{name:<10} {remark}")
+    print(f"{count} function probes ({len(PROBES)} functions x 2) -> {args.ziel}")
+    print("IMPORTANT: one process per preset — otherwise MilkDrop presets inherit the "
+          "image of the previous one (calibration plan §0.1).")
     return 0
 
 

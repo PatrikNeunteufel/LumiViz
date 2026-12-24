@@ -427,9 +427,9 @@ void VisualizerRenderThread::run()
 
         if (m_waitingFrames > 0)
         {
-            BasicLogger::logInfo("RenderThread: Flaeche wieder bereit nach " +
+            BasicLogger::logInfo("RenderThread: surface ready again after " +
                                  std::to_string(m_waitingFrames) +
-                                 " Warterunden (je 20 ms)");
+                                 " wait rounds (20 ms each)");
             m_waitingFrames = 0;
         }
         if (step.elapsed() > kLongMs)
@@ -479,7 +479,7 @@ void VisualizerRenderThread::run()
             }
             step.restart();
             m_current->resize(pendingSize);
-            BasicLogger::logInfo("RenderThread: resize auf " +
+            BasicLogger::logInfo("RenderThread: resize to " +
                                  std::to_string(pendingSize.width()) + "x" +
                                  std::to_string(pendingSize.height()) + " in " +
                                  std::to_string(step.elapsed()) + " ms");

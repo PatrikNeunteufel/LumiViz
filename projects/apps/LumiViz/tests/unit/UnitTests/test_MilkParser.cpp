@@ -146,7 +146,7 @@ TEST_CASE("MilkParser: duplicate code line — the first wins; warning")
     REQUIRE(r.ok);
     CHECK(r.perPixelCode == "zoom=1;");
     REQUIRE(r.warnings.size() == 1);
-    CHECK(r.warnings[0].find("doppelte Code-Zeile") != std::string::npos);
+    CHECK(r.warnings[0].find("duplicate code line") != std::string::npos);
 }
 
 TEST_CASE("MilkParser: backtick lines keep line breaks (shader)")
@@ -333,7 +333,7 @@ TEST_CASE("MilkParser: lines without '=' are counted and reported; the rest pars
     REQUIRE(r.ok);
     CHECK(r.value("fRating", 0.0) == doctest::Approx(2.0));
     REQUIRE(r.warnings.size() == 1);
-    CHECK(r.warnings[0].find("2 Zeile(n) ohne '='") != std::string::npos);
+    CHECK(r.warnings[0].find("2 line(s) without '='") != std::string::npos);
 }
 
 TEST_CASE("MilkParser: an unknown section is skipped and parsing goes on after it")
@@ -348,7 +348,7 @@ TEST_CASE("MilkParser: an unknown section is skipped and parsing goes on after i
     CHECK(r.rawValue("geheim") == nullptr);
     CHECK(r.value("fDecay", 0.0) == doctest::Approx(0.9));
     REQUIRE(r.warnings.size() == 1);
-    CHECK(r.warnings[0].find("unbekannter Abschnitt") != std::string::npos);
+    CHECK(r.warnings[0].find("unknown section") != std::string::npos);
 }
 
 TEST_CASE("MilkParser: CRLF and UTF-8 BOM")
@@ -368,7 +368,7 @@ TEST_CASE("MilkParser: parseFile on a file that does not exist -> ok=false")
 {
     const ParseResult r = parseFile("Z:/gibts/nicht/nie.milk");
     CHECK_FALSE(r.ok);
-    CHECK(r.error.find("nicht lesbar") != std::string::npos);
+    CHECK(r.error.find("not readable") != std::string::npos);
 }
 
 // =============================================================================

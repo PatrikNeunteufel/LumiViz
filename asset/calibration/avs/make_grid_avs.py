@@ -66,14 +66,14 @@ def superscope_entry(point: str, frame: str, beat: str, init: str,
     return struct.pack("<i", SSCOPE_ID) + struct.pack("<i", len(blob)) + blob
 
 
-def verlauf_code(zeilen: int):
+def gradient_code(rows: int):
     """Vollflaechiger Farbverlauf: je Zeile eine waagrechte Linie von Rand zu Rand.
 
     Deckt auf, was ein Punktgitter nicht kann: Farbfehler, Gamma, Saettigung,
     Blend-Modi — alles, was eine FLAECHE braucht. Zwei Punkte je Zeile, also
     sparsam (240 Zeilen = 480 Punkte).
     """
-    init = f"n={zeilen * 2};z={zeilen}"
+    init = f"n={rows * 2};z={rows}"
     frame = "k=-1"
     point = ("k=k+1;"
              "zi=(k-k%2)/2;"
@@ -85,13 +85,13 @@ def verlauf_code(zeilen: int):
     return point, frame, "", init
 
 
-def keil_code(stufen: int):
+def wedge_code(levels: int):
     """Graukeil in `stufen` Stufen — fuer Gamma, Clipping und Helligkeitsskalen.
 
     Bewusst ohne Farbe: ein Helligkeitsfehler ist in Graustufen ablesbar, in
     Buntwerten vermischt er sich mit Farbfehlern.
     """
-    init = f"n={stufen * 2};z={stufen}"
+    init = f"n={levels * 2};z={levels}"
     frame = "k=-1"
     point = ("k=k+1;"
              "zi=(k-k%2)/2;"
@@ -103,7 +103,7 @@ def keil_code(stufen: int):
     return point, frame, "", init
 
 
-def kreuz_code():
+def cross_code():
     """Fadenkreuz + Rahmen — Ursprung, Achsrichtung und Seitenverhaeltnis.
 
     Beantwortet die Fragen, an denen ich mich in S74 verrannt habe: liegt der
@@ -123,7 +123,7 @@ def kreuz_code():
     return point, frame, "", init
 
 
-def raster_code(gitter: int):
+def grid_code(gitter: int):
     """Punktgitter gitter x gitter, Farbe kodiert die Herkunft.
 
     `k` zaehlt die Punkte des Frames durch (im Frame-Code auf -1 gesetzt).
@@ -148,50 +148,50 @@ def main() -> int:
     ap.add_argument("ziel", type=Path)
     ap.add_argument("--muster", default="gitter",
                     choices=["gitter", "verlauf", "keil", "kreuz"],
-                    help="gitter = Punktgitter mit Herkunftsfarbe (Verschiebung, "
-                         "Verzerrung) · verlauf = vollflaechiger Farbverlauf "
-                         "(Farbe, Gamma, Blend) · keil = Graukeil (Helligkeit, "
-                         "Clipping) · kreuz = Fadenkreuz + Rahmen (Ursprung, "
-                         "Achsrichtung, Seitenverhaeltnis)")
+                    help="gitter = dot grid with color of origin (shift, "
+                         "distortion) · verlauf = full-area color gradient "
+                         "(color, gamma, blend) · keil = gray wedge (brightness, "
+                         "clipping) · kreuz = crosshair + frame (origin, "
+                         "axis direction, aspect ratio)")
     ap.add_argument("--gitter", type=int, default=32,
-                    help="Punkte je Achse bzw. Zeilen/Stufen (Vorgabe 32)")
+                    help="points per axis or lines/steps (default 32)")
     ap.add_argument("--punkte", action="store_true",
-                    help="Punkte statt Linien (drawmode 0) — wenn die "
-                         "Linien-Verbinder am Zeilenende stoeren")
+                    help="points instead of lines (drawmode 0) — if the "
+                         "line connectors at the end of a row get in the way")
     args = ap.parse_args()
 
     if args.gitter < 2:
-        print("FEHLER: --gitter braucht mindestens 2")
+        print("ERROR: --gitter needs at least 2")
         return 2
 
     if args.muster == "gitter":
-        point, frame, beat, init = raster_code(args.gitter)
+        point, frame, beat, init = grid_code(args.gitter)
         punkte = args.gitter * args.gitter
     elif args.muster == "verlauf":
-        point, frame, beat, init = verlauf_code(args.gitter)
+        point, frame, beat, init = gradient_code(args.gitter)
         punkte = args.gitter * 2
     elif args.muster == "keil":
-        point, frame, beat, init = keil_code(args.gitter)
+        point, frame, beat, init = wedge_code(args.gitter)
         punkte = args.gitter * 2
     else:
-        point, frame, beat, init = kreuz_code()
+        point, frame, beat, init = cross_code()
         punkte = 10
 
     # Ein Messmittel darf nicht in einen bekannten Fehler laufen: LumiViz
     # klemmt die Punktzahl bei 4096, das Original erst bei 128*1024 (Befund
     # S74). Oberhalb misst man den Abbruch statt des Effekts.
     if punkte > 4096:
-        print(f"WARNUNG: {punkte} Punkte — LumiViz klemmt bei 4096, das "
-              f"Original erst bei 131072. Das Messmittel misst dann den "
-              f"eigenen Abbruch mit (S74-Befund).")
+        print(f"WARNING: {punkte} points — LumiViz clamps at 4096, the "
+              f"original only at 131072. The measuring tool then also measures "
+              f"its own cutoff (S74 finding).")
     entry = superscope_entry(point, frame, beat, init,
                              drawmode=0 if args.punkte else 1)
     args.ziel.parent.mkdir(parents=True, exist_ok=True)
     args.ziel.write_bytes(SIG + b"\x00" + entry)
-    print(f"{args.ziel.name}: Muster '{args.muster}', {punkte} Punkte, "
-          f"{'Punkte' if args.punkte else 'Linien'}")
-    print("PRUEFEN, bevor damit gemessen wird: das Raster ALLEIN muss gegen "
-          "AvsRef ~0 liefern.")
+    print(f"{args.ziel.name}: pattern '{args.muster}', {punkte} points, "
+          f"{'points' if args.punkte else 'lines'}")
+    print("CHECK before measuring with it: the grid ALONE must give ~0 "
+          "against AvsRef.")
     return 0
 
 

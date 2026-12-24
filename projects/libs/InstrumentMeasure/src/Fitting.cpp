@@ -502,29 +502,29 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
 std::string Report::text() const
 {
     std::ostringstream s;
-    s << "Vorschlag (L18): gesetzt erst nach bestandener Probe und Gehoer\n";
+    s << "Suggestion (L18): set only after a passed probe and by ear\n";
     for (const GroupReport& g : groups)
     {
-        s << g.name << ": Rest " << g.residualStart << " → " << g.rest << ", Treffer " << g.hitCount << ", hoerbar getroffen " << g.audiblyHit << ", Iterationen "
+        s << g.name << ": Rest " << g.residualStart << " → " << g.rest << ", matches " << g.hitCount << ", audibly hit " << g.audiblyHit << ", iterations "
           << g.iterations << " (" << g.end << ")";
         if (!g.ineffective.empty())
         {
-            s << "; wirkungslos:";
+            s << "; without effect:";
             for (const auto& n : g.ineffective) s << ' ' << n;
         }
         if (!g.noisy.empty())
         {
-            s << "; verrauscht:";
+            s << "; noisy:";
             for (const auto& n : g.noisy) s << ' ' << n;
         }
         if (!g.notStaggered.empty())
         {
-            s << "; nicht gestaffelt (L16):";
+            s << "; not staggered (L16):";
             for (const auto& n : g.notStaggered) s << ' ' << n;
         }
         if (!g.atLimit.empty())
         {
-            s << "; am Rand:";
+            s << "; at the limit:";
             for (const auto& n : g.atLimit) s << ' ' << n;
         }
         s << '\n';
@@ -686,22 +686,22 @@ Probe probe(const std::vector<Group>& defaultValue, const MultiStart& m, const M
 std::string Probe::text() const
 {
     std::ostringstream s;
-    s << "Probe (HW3 a): " << (passed() ? "bestanden" : "verfehlt") << "\n  (2) glatt " << smooth << " / " << groups << (smoothnessHolds() ? " — haelt" : " — verfehlt");
+    s << "Probe (HW3 a): " << (passed() ? "passed" : "failed") << "\n  (2) smooth " << smooth << " / " << groups << (smoothnessHolds() ? " — holds" : " — failed");
     if (!notSmooth.empty())
     {
-        s << " (nicht glatt:";
+        s << " (not smooth:";
         for (const auto& n : notSmooth) s << ' ' << n;
         s << ')';
     }
-    s << "\n  (3) eindeutig " << unique << " / " << measurable << (uniqueEnough() ? " — haelt" : " — verfehlt");
+    s << "\n  (3) unique " << unique << " / " << measurable << (uniqueEnough() ? " — holds" : " — failed");
     if (!notReachable.empty())
     {
-        s << " (nicht erreichbar, zaehlen nicht:";
+        s << " (not reachable, do not count:";
         for (const auto& n : notReachable) s << ' ' << n;
         s << ')';
     }
-    s << "\n  hoerbar getroffen am besten Punkt " << audibleBest << ", an der Vorgabe " << audibleDefault
-      << (betterThanDefault() ? " — besser" : " — nicht besser") << '\n';
+    s << "\n  audibly hit at the best point " << audibleBest << ", at the default " << audibleDefault
+      << (betterThanDefault() ? " — better" : " — not better") << '\n';
     return s.str();
 }
 

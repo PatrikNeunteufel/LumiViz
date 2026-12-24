@@ -287,7 +287,7 @@ struct TranspileError
 
 [[noreturn]] inline void fail(int line, const std::string& what)
 {
-    throw TranspileError{"Zeile " + std::to_string(line) + ": " + what};
+    throw TranspileError{"Line " + std::to_string(line) + ": " + what};
 }
 
 // =============================================================================
@@ -391,10 +391,10 @@ inline bool expandMacrosOnce(std::string& text,
             }
             current += a;
         }
-        if (depth != 0) fail(1, "Makro '" + word + "': Klammern unbalanciert");
+        if (depth != 0) fail(1, "Makro '" + word + "': unbalanced parentheses");
         args.push_back(current);
         if (args.size() != m.params.size())
-            fail(1, "Makro '" + word + "': falsche Argumentzahl");
+            fail(1, "Makro '" + word + "': wrong number of arguments");
         // Replace parameters word by word
         std::string expanded;
         std::size_t k = 0;
@@ -481,7 +481,7 @@ inline bool expandMacrosOnce(std::string& text,
                 const char* b = a.c_str();
                 char* endp = nullptr;
                 v = std::strtod(b, &endp);
-                if (endp == b) fail(line, "#if: nur konstante Bedingungen (0/1)");
+                if (endp == b) fail(line, "#if: constant conditions only (0/1)");
                 const bool cond = v != 0.0;
                 condStack.push_back(cond);
                 takenStack.push_back(cond);
@@ -489,21 +489,21 @@ inline bool expandMacrosOnce(std::string& text,
             }
             else if (trimmed.rfind("else", 0) == 0)
             {
-                if (condStack.empty()) fail(line, "#else ohne #if");
+                if (condStack.empty()) fail(line, "#else without #if");
                 condStack.back() = !takenStack.back();
                 takenStack.back() = true;
                 out += "\n";
             }
             else if (trimmed.rfind("endif", 0) == 0)
             {
-                if (condStack.empty()) fail(line, "#endif ohne #if");
+                if (condStack.empty()) fail(line, "#endif without #if");
                 condStack.pop_back();
                 takenStack.pop_back();
                 out += "\n";
             }
             else if (trimmed.rfind("define", 0) != 0)
             {
-                fail(line, "Praeprozessor-Direktive wird nicht unterstuetzt");
+                fail(line, "preprocessor directive is not supported");
             }
             else if (!active())
             {
@@ -516,7 +516,7 @@ inline bool expandMacrosOnce(std::string& text,
                 trimmed.remove_prefix(1);
             std::size_t n = 0;
             while (n < trimmed.size() && isIdentChar(trimmed[n])) ++n;
-            if (n == 0) fail(line, "#define ohne Namen");
+            if (n == 0) fail(line, "#define without a name");
             Macro m;
             const std::string name(trimmed.substr(0, n));
             trimmed.remove_prefix(n);
@@ -539,7 +539,7 @@ inline bool expandMacrosOnce(std::string& text,
                         param += c;
                     }
                 }
-                if (trimmed.empty()) fail(line, "#define: ')' fehlt");
+                if (trimmed.empty()) fail(line, "#define: ')' missing");
                 trimmed.remove_prefix(1);
                 if (!param.empty()) m.params.push_back(param);
             }
@@ -547,7 +547,7 @@ inline bool expandMacrosOnce(std::string& text,
             while (!m.body.empty() && (m.body.front() == ' ' || m.body.front() == '\t'))
                 m.body.erase(m.body.begin());
             if (!m.body.empty() && m.body.back() == '\\')
-                fail(line, "mehrzeilige #define werden nicht unterstuetzt");
+                fail(line, "multi-line #define is not supported");
             macros[name] = std::move(m);
             out += "\n";  // Keep line numbers stable
             }
@@ -561,7 +561,7 @@ inline bool expandMacrosOnce(std::string& text,
         pos = nl + 1;
         ++line;
     }
-    if (!condStack.empty()) fail(line, "#endif fehlt");
+    if (!condStack.empty()) fail(line, "#endif missing");
     if (!macros.empty())
     {
         for (int pass = 0; pass < 8; ++pass)
@@ -797,7 +797,7 @@ public:
                 continue;
             }
             if (t.kind != Token::Kind::Ident)
-                fail(t.line, "Deklaration oder shader_body erwartet ('" + t.text + "')");
+                fail(t.line, "expected a declaration or shader_body ('" + t.text + "')");
             if (t.text == "shader_body")
             {
                 m_lex.next();
@@ -816,11 +816,11 @@ public:
             if (typeTok.kind != Token::Kind::Ident ||
                 !typeFromKeyword(typeTok.text, declType))
             {
-                fail(typeTok.line, "unbekannter Typ '" + typeTok.text + "'");
+                fail(typeTok.line, "unknown type '" + typeTok.text + "'");
             }
             const Token nameTok = m_lex.next();
             if (nameTok.kind != Token::Kind::Ident)
-                fail(nameTok.line, "Bezeichner erwartet");
+                fail(nameTok.line, "expected an identifier");
             if (m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == "(")
             {
                 functions.push_back(parseFunctionRest(declType, nameTok));
@@ -830,7 +830,7 @@ public:
                 globals.push_back(parseDeclTail(declType, nameTok));
             }
         }
-        fail(m_lex.peek().line, "shader_body nicht gefunden");
+        fail(m_lex.peek().line, "shader_body not found");
     }
 
 private:
@@ -839,7 +839,7 @@ private:
         while (!(m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == endPunct))
         {
             if (m_lex.peek().kind == Token::Kind::End)
-                fail(m_lex.peek().line, "unerwartetes Ende (fehlt '}')");
+                fail(m_lex.peek().line, "unexpected end (missing '}')");
             out.push_back(parseStmt());
         }
         m_lex.next();  // endPunct
@@ -877,7 +877,7 @@ private:
                 parseBranch(s.thenBody);
                 if (!(m_lex.peek().kind == Token::Kind::Ident &&
                       m_lex.peek().text == "while"))
-                    fail(s.line, "do: 'while' erwartet");
+                    fail(s.line, "do: expected 'while'");
                 m_lex.next();
                 expectPunct("(");
                 s.expr = parseExpr();
@@ -944,11 +944,11 @@ private:
                 if (pType.kind != Token::Kind::Ident ||
                     !typeFromKeyword(pType.text, paramType))
                 {
-                    fail(pType.line, "Parametertyp erwartet");
+                    fail(pType.line, "expected a parameter type");
                 }
                 const Token pName = m_lex.next();
                 if (pName.kind != Token::Kind::Ident)
-                    fail(pName.line, "Parametername erwartet");
+                    fail(pName.line, "expected a parameter name");
                 skipSemantic();  // ": TEXCOORD0" etc.
                 fn.params.emplace_back(pName.text, paramType);
                 fn.paramQual.push_back(qual);
@@ -975,14 +975,14 @@ private:
             m_lex.next();
             const Token sem = m_lex.next();
             if (sem.kind != Token::Kind::Ident)
-                fail(sem.line, "Semantik-Bezeichner erwartet");
+                fail(sem.line, "expected a semantic identifier");
             if (m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == "(")
             {
                 int depth = 0;
                 do {
                     const Token t = m_lex.next();
                     if (t.kind == Token::Kind::End)
-                        fail(sem.line, "')' fehlt in Semantik");
+                        fail(sem.line, "')' missing in the semantic");
                     if (t.kind == Token::Kind::Punct && t.text == "(") ++depth;
                     if (t.kind == Token::Kind::Punct && t.text == ")") --depth;
                 } while (depth > 0);
@@ -1000,16 +1000,16 @@ private:
         for (;;)
         {
             if (nameTok.kind != Token::Kind::Ident)
-                fail(nameTok.line, "Bezeichner erwartet");
+                fail(nameTok.line, "expected an identifier");
             int arraySize = 0;  // C3-Rest: `float w[4]`
             if (m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == "[")
             {
                 m_lex.next();
                 const Token n = m_lex.next();
                 if (n.kind != Token::Kind::Number)
-                    fail(nameTok.line, "Array-Groesse: Zahl erwartet");
+                    fail(nameTok.line, "array size: expected a number");
                 arraySize = std::atoi(n.text.c_str());
-                if (arraySize <= 0) fail(nameTok.line, "Array-Groesse > 0 erwartet");
+                if (arraySize <= 0) fail(nameTok.line, "expected an array size > 0");
                 expectPunct("]");
             }
             skipSemantic();  // ": register(cN)" on global declarations
@@ -1141,7 +1141,7 @@ private:
         const Token typeTok = m_lex.next();
         Type declType;
         if (!typeFromKeyword(typeTok.text, declType))
-            fail(typeTok.line, "unbekannter Typ '" + typeTok.text + "'");
+            fail(typeTok.line, "unknown type '" + typeTok.text + "'");
         return parseDeclTail(declType, m_lex.next());
     }
 
@@ -1266,7 +1266,7 @@ private:
                 m_lex.next();
                 const Token member = m_lex.next();
                 if (member.kind != Token::Kind::Ident)
-                    fail(member.line, "Swizzle/Member erwartet");
+                    fail(member.line, "expected a swizzle/member");
                 Expr m;
                 m.kind = Expr::Kind::Member;
                 m.text = member.text;
@@ -1375,14 +1375,14 @@ private:
             e.line = t.line;
             return e;
         }
-        fail(t.line, "unerwartetes Token '" + t.text + "'");
+        fail(t.line, "unexpected token '" + t.text + "'");
     }
 
     void expectPunct(const char* p)
     {
         const Token t = m_lex.next();
         if (t.kind != Token::Kind::Punct || t.text != p)
-            fail(t.line, std::string("'") + p + "' erwartet, gefunden '" + t.text + "'");
+            fail(t.line, std::string("'") + p + "' expected, found '" + t.text + "'");
     }
 
     Lexer m_lex;
@@ -1413,7 +1413,7 @@ public:
         for (const Stmt& s : globals)
         {
             if (s.kind != Stmt::Kind::Decl)
-                fail(s.line, "nur Deklarationen vor shader_body erlaubt");
+                fail(s.line, "only declarations are allowed before shader_body");
             if (s.declType.base == Base::Sampler2D || s.declType.base == Base::Sampler3D)
             {
                 for (const auto& [name, init] : s.decls)
@@ -1431,7 +1431,7 @@ public:
                     {
                         m_out.usesTex3d = true;
                         fail(s.line,
-                             "sampler3D: nur die eingebauten noisevol-Sampler");
+                             "sampler3D: only the built-in noisevol samplers");
                     }
                     m_out.customSamplers.push_back(name);
                 }
@@ -1457,7 +1457,7 @@ public:
                     {
                         // {…} list → GLSL array constructor (literal init)
                         if (init.kind != Expr::Kind::Ctor)
-                            fail(s.line, "Array-Init: {…}-Liste erwartet");
+                            fail(s.line, "array init: expected a {…} list");
                         g += " = " + std::string(s.declType.glsl()) + "[" +
                              std::to_string(arr) + "](";
                         Expr initCopy = init;
@@ -1497,7 +1497,7 @@ public:
         for (const FunctionDef& fn : functions)
         {
             if (m_functions.count(fn.name) != 0)
-                fail(fn.line, "Funktion '" + fn.name + "' doppelt definiert");
+                fail(fn.line, "function '" + fn.name + "' defined twice");
             FunctionSig sig;
             sig.returnType = fn.returnType;
             for (const auto& [pname, ptype] : fn.params) sig.params.push_back(ptype);
@@ -1558,7 +1558,7 @@ public:
             Type t;
             if (!lookup(name, t)) continue;
             s += "    " + std::string(t.glsl()) + " " + name + " = " + name +
-                 ";  // Preset schreibt Uniform\n";
+                 ";  // preset writes the uniform\n";
         }
         return s;
     }
@@ -1747,7 +1747,7 @@ private:
                     if (s.hasInit[i])
                     {
                         if (init.kind != Expr::Kind::Ctor)
-                            fail(s.line, "Array-Init: {…}-Liste erwartet");
+                            fail(s.line, "array init: expected a {…} list");
                         std::string ctor = std::string(s.declType.glsl()) + "[" +
                                            std::to_string(arr) + "](";
                         Expr initCopy = init;
@@ -1868,7 +1868,7 @@ private:
         case Stmt::Kind::Return:
         {
             if (!m_inFunction)
-                fail(s.line, "return im shader_body wird nicht unterstuetzt");
+                fail(s.line, "return in shader_body is not supported");
             if (s.hasExpr)
             {
                 Expr e = s.expr;
@@ -1957,14 +1957,14 @@ private:
             r.type = target;
             return r;
         }
-        fail(line, std::string("Typkonflikt: ") + r.type.glsl() + " -> " + target.glsl());
+        fail(line, std::string("type conflict: ") + r.type.glsl() + " -> " + target.glsl());
     }
 
     [[nodiscard]] std::string boolify(EmitResult& r, int line) const
     {
         if (r.type.base == Base::Bool) return r.code;
         if (r.type.base == Base::Float) return "((" + r.code + ") != 0.0)";
-        fail(line, "Bedingung muss skalar sein (Vektor-Vergleiche sind Stufe C3)");
+        fail(line, "the condition must be scalar (vector comparisons are stage C3)");
     }
 
     // --- Expressions --------------------------------------------------------------------
@@ -1978,7 +1978,7 @@ private:
         case Expr::Kind::Ident:
         {
             Type t;
-            if (!lookup(e.text, t)) fail(e.line, "unbekannter Bezeichner '" + e.text + "'");
+            if (!lookup(e.text, t)) fail(e.line, "unknown identifier '" + e.text + "'");
             return {outName(e.text), t};
         }
 
@@ -2021,7 +2021,7 @@ private:
             }
             else
             {
-                fail(e.line, "Index auf Nicht-Array");
+                fail(e.line, "index on a non-array");
             }
             return {base.code + "[int(" + idx.code + ")]", elem};
         }
@@ -2061,7 +2061,7 @@ private:
             return emitAssign(e);
 
         default:
-            fail(e.line, "nicht unterstuetzter Ausdruck");
+            fail(e.line, "unsupported expression");
         }
     }
 
@@ -2070,13 +2070,13 @@ private:
         EmitResult base = emitExpr(e.args[0]);
         const std::string& sw = e.text;
         if (!base.type.isVec() && base.type.base != Base::Float)
-            fail(e.line, "Swizzle auf Nicht-Vektor");
+            fail(e.line, "swizzle on a non-vector");
         for (char c : sw)
         {
             if (std::string("xyzwrgba").find(c) == std::string::npos)
-                fail(e.line, "unbekanntes Swizzle '" + sw + "'");
+                fail(e.line, "unknown swizzle '" + sw + "'");
         }
-        if (sw.size() > 4) fail(e.line, "Swizzle zu lang");
+        if (sw.size() > 4) fail(e.line, "swizzle too long");
         // float.xxx (HLSL allows a splat swizzle on a scalar) → constructor
         if (base.type.base == Base::Float)
         {
@@ -2143,7 +2143,7 @@ private:
             }
             else
             {
-                fail(e.line, e.text + ": Zeilen-Vektoren oder Skalare erwartet");
+                fail(e.line, e.text + ": expected row vectors or scalars");
             }
             code += ")";
             return {code, target};
@@ -2255,7 +2255,7 @@ private:
     {
         if (a.base == Base::Bool) a = {Base::Float};
         if (b.base == Base::Bool) b = {Base::Float};
-        if (!a.isNumeric() || !b.isNumeric()) fail(line, "numerischer Ausdruck erwartet");
+        if (!a.isNumeric() || !b.isNumeric()) fail(line, "expected a numeric expression");
         if (a.base == b.base) return a;
         if (a.base == Base::Float) return b;
         if (b.base == Base::Float) return a;
@@ -2321,7 +2321,7 @@ private:
         {
             if (e.args.size() != fn->second.params.size())
                 fail(e.line, name + ": " + std::to_string(fn->second.params.size()) +
-                                 " Argument(e) erwartet");
+                                 " argument(s) expected");
             std::string code = outName(name) + "(";
             for (std::size_t i = 0; i < e.args.size(); ++i)
             {
@@ -2343,7 +2343,7 @@ private:
         {
             requireArgs(e, 2);
             EmitResult s = emitExpr(e.args[0]);
-            if (s.type.base != Base::Sampler2D) fail(e.line, "tex2D: Sampler erwartet");
+            if (s.type.base != Base::Sampler2D) fail(e.line, "tex2D: expected a sampler");
             EmitResult uvArg = emitExpr(e.args[1]);
             uvArg = convertTo(uvArg, {Base::Vec2}, e.line);
             return {std::string(m_opts.referenceSpace ? "lv_tex2D(" : "texture(") + s.code + ", " + uvArg.code + ")",
@@ -2353,7 +2353,7 @@ private:
         {
             requireArgs(e, 2);
             EmitResult s = emitExpr(e.args[0]);
-            if (s.type.base != Base::Sampler2D) fail(e.line, "tex2Dlod: Sampler erwartet");
+            if (s.type.base != Base::Sampler2D) fail(e.line, "tex2Dlod: expected a sampler");
             EmitResult a = emitExpr(e.args[1]);
             a = convertTo(a, {Base::Vec4}, e.line);
             return {std::string(m_opts.referenceSpace ? "lv_tex2Dlod(" : "textureLod(") + s.code + ", (" + a.code +
@@ -2368,7 +2368,7 @@ private:
             requireArgs(e, 2);
             EmitResult s = emitExpr(e.args[0]);
             if (s.type.base != Base::Sampler3D && s.type.base != Base::Sampler2D)
-                fail(e.line, "tex3D: Sampler erwartet");
+                fail(e.line, "tex3D: expected a sampler");
             EmitResult c = emitExpr(e.args[1]);
             c = convertTo(c, {Base::Vec3}, e.line);
             return {"texture(" + s.code + ", " + c.code + ")", {Base::Vec4}};
@@ -2464,7 +2464,7 @@ private:
         {
             if (lower != in.hlsl) continue;
             if (static_cast<int>(e.args.size()) != in.args)
-                fail(e.line, name + ": " + std::to_string(in.args) + " Argument(e) erwartet");
+                fail(e.line, name + ": " + std::to_string(in.args) + " argument(s) expected");
 
             std::vector<EmitResult> args;
             args.reserve(e.args.size());
@@ -2473,7 +2473,7 @@ private:
             {
                 EmitResult r = emitExpr(a);
                 if (r.type.base == Base::Bool) r = convertTo(r, {Base::Float}, e.line);
-                if (!r.type.isNumeric()) fail(e.line, name + ": numerisches Argument erwartet");
+                if (!r.type.isNumeric()) fail(e.line, name + ": expected a numeric argument");
                 if (r.type.isVec())
                     minVec = (minVec == 0) ? r.type.size()
                                            : std::min(minVec, r.type.size());
@@ -2541,13 +2541,13 @@ private:
             return {code, result};
         }
 
-        fail(e.line, "unbekannte Funktion '" + name + "'");
+        fail(e.line, "unknown function '" + name + "'");
     }
 
     static void requireArgs(const Expr& e, std::size_t n)
     {
         if (e.args.size() != n)
-            fail(e.line, e.text + ": " + std::to_string(n) + " Argument(e) erwartet");
+            fail(e.line, e.text + ": " + std::to_string(n) + " argument(s) expected");
     }
 
     struct FunctionSig

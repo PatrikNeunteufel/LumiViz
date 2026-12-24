@@ -18,29 +18,29 @@ import warnings
 
 from PIL import Image
 
-ORDNER = pathlib.Path(__file__).parent
-ZIEL = ORDNER.parents[3] / "projects" / "apps" / "LumiViz" / "docs" / "bilder" / "handbuch" / "icons"
-KANTE = 64
+FOLDER = pathlib.Path(__file__).parent
+TARGET = FOLDER.parents[3] / "projects" / "apps" / "LumiViz" / "docs" / "bilder" / "handbuch" / "icons"
+EDGE = 64
 
 
-def vorschau(ico: pathlib.Path) -> Image.Image:
+def preview(ico: pathlib.Path) -> Image.Image:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # die Handarbeit-Icons melden eine abweichende Groesse
-        bild = Image.open(ico)
-        bild.size = max(bild.info["sizes"])  # die groesste enthaltene Stufe
-        bild.load()
-    bild = bild.convert("RGBA")
-    f = KANTE / max(bild.size)
-    klein = bild.resize((max(1, round(bild.width * f)), max(1, round(bild.height * f))), Image.LANCZOS)
-    out = Image.new("RGBA", (KANTE, KANTE), (0, 0, 0, 0))
-    out.alpha_composite(klein, ((KANTE - klein.width) // 2, (KANTE - klein.height) // 2))
+        image = Image.open(ico)
+        image.size = max(image.info["sizes"])  # die groesste enthaltene Stufe
+        image.load()
+    image = image.convert("RGBA")
+    f = EDGE / max(image.size)
+    tiny = image.resize((max(1, round(image.width * f)), max(1, round(image.height * f))), Image.LANCZOS)
+    out = Image.new("RGBA", (EDGE, EDGE), (0, 0, 0, 0))
+    out.alpha_composite(tiny, ((EDGE - tiny.width) // 2, (EDGE - tiny.height) // 2))
     return out
 
 
 def main() -> int:
-    ZIEL.mkdir(parents=True, exist_ok=True)
-    for ico in sorted(ORDNER.glob("*.ico")):
-        vorschau(ico).save(ZIEL / (ico.stem + ".png"))
+    TARGET.mkdir(parents=True, exist_ok=True)
+    for ico in sorted(FOLDER.glob("*.ico")):
+        preview(ico).save(TARGET / (ico.stem + ".png"))
         print(f"{ico.stem}.png")
     return 0
 

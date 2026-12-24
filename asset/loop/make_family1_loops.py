@@ -18,15 +18,15 @@ ergeben dieselbe Datei.
 
 from pathlib import Path
 
-from loop_volume import laut
-from make_examples import TAKT, als_text, je_takt, loop, muster
+from loop_volume import loudness
+from make_examples import BAR, als_text, per_bar, loop, pattern
 
-HIER = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
 
 # F – Dm – Bb – C
-AKKORDE = [(53, 57, 60), (50, 53, 57), (46, 50, 53), (48, 52, 55)]
+CHORDS = [(53, 57, 60), (50, 53, 57), (46, 50, 53), (48, 52, 55)]
 # (Schritt, Laenge, Hoehe, Anschlag) je Takt; Viertel = 4 Schritte
-MELODIE = [
+MELODY = [
     [(0, 3, 72, 0.8), (3, 1, 74, 0.6), (4, 4, 77, 0.75), (8, 2, 76, 0.65), (10, 6, 72, 0.7)],
     [(0, 4, 69, 0.75), (4, 2, 72, 0.6), (6, 2, 74, 0.6), (8, 8, 77, 0.8)],
     [(0, 3, 74, 0.75), (3, 1, 72, 0.6), (4, 4, 70, 0.7), (8, 4, 74, 0.7), (12, 4, 77, 0.65)],
@@ -34,40 +34,40 @@ MELODIE = [
 ]
 
 
-def melodie(versatz=0):
-    return [(t * TAKT + s, l, h + versatz, a) for t, takt in enumerate(MELODIE) for s, l, h, a in takt]
+def melody(offset=0):
+    return [(t * BAR + s, l, h + offset, a) for t, bar in enumerate(MELODY) for s, l, h, a in bar]
 
 
 def hammer():
-    upright = je_takt(AKKORDE, lambda t, a: [(0, 2, a[0] - 12, 0.75), (4, 2, a[0] - 5, 0.55), (8, 2, a[0] - 12, 0.7), (12, 2, a[0] - 5, 0.55)]
+    upright = per_bar(CHORDS, lambda t, a: [(0, 2, a[0] - 12, 0.75), (4, 2, a[0] - 5, 0.55), (8, 2, a[0] - 12, 0.7), (12, 2, a[0] - 5, 0.55)]
                       + [(s, 2, h + 12, 0.5) for s in (2, 6, 10, 14) for h in a])
-    honky = [(s, l, h + 12, a) for s, l, h, a in melodie() if h + 12 <= 96]
+    honky = [(s, l, h + 12, a) for s, l, h, a in melody() if h + 12 <= 96]
     return [
-        muster("Upright piano", "upright_piano", upright, laut=0.7, pan=-0.2),
-        muster("Honky-tonk piano", "honky_tonk_piano", honky, laut=0.6, pan=0.25),
+        pattern("Upright piano", "upright_piano", upright, loudness=0.7, pan=-0.2),
+        pattern("Honky-tonk piano", "honky_tonk_piano", honky, loudness=0.6, pan=0.25),
     ]
 
 
-def elektrisch():
-    cp70 = je_takt(AKKORDE, lambda t, a: [(0, 6, h + 12, 0.6) for h in a] + [(8, 4, h + 12, 0.5) for h in a] + [(0, 8, a[0] - 12, 0.7)])
-    riff = je_takt(AKKORDE, lambda t, a: [(s, 1, (a[0], a[0] + 12, a[1] + 12, a[0] + 12)[i % 4], 0.8 if i % 4 == 0 else 0.55)
+def electric():
+    cp70 = per_bar(CHORDS, lambda t, a: [(0, 6, h + 12, 0.6) for h in a] + [(8, 4, h + 12, 0.5) for h in a] + [(0, 8, a[0] - 12, 0.7)])
+    riff = per_bar(CHORDS, lambda t, a: [(s, 1, (a[0], a[0] + 12, a[1] + 12, a[0] + 12)[i % 4], 0.8 if i % 4 == 0 else 0.55)
                                           for i, s in enumerate((0, 2, 3, 6, 8, 10, 11, 14))])
     return [
-        muster("Electric grand", "electric_grand_piano", cp70, laut=0.6, pan=0.15),
-        muster("Clavinet modal", "clavinet_modal", riff, laut=0.6, pan=-0.3),
+        pattern("Electric grand", "electric_grand_piano", cp70, loudness=0.6, pan=0.15),
+        pattern("Clavinet modal", "clavinet_modal", riff, loudness=0.6, pan=-0.3),
     ]
 
 
 def keys_demo():
-    erste, zweite = hammer(), elektrisch()
-    kanaele = [(m["name"], [(m["name"], 0, 1)]) for m in erste] + [(m["name"], [(m["name"], 4, 1)]) for m in zweite]
-    return loop("Keys demo", "Jazz", 104, laut("modelled_instruments/keys_demo", 0.3), erste + zweite, kanaele,
+    first, second = hammer(), electric()
+    channels = [(m["name"], [(m["name"], 0, 1)]) for m in first] + [(m["name"], [(m["name"], 4, 1)]) for m in second]
+    return loop("Keys demo", "Jazz", 104, loudness("modelled_instruments/keys_demo", 0.3), first + second, channels,
                 swing=0.15)  # LV1 a
 
 
 def main():
-    (HIER / "modelled_instruments" / "keys_demo.lvloop").write_text(als_text(keys_demo()), encoding="utf-8", newline="\n")
-    print("1 Loop der Klasse 1")
+    (HERE / "modelled_instruments" / "keys_demo.lvloop").write_text(als_text(keys_demo()), encoding="utf-8", newline="\n")
+    print("1 loop of family 1")
 
 
 if __name__ == "__main__":

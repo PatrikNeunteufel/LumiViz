@@ -29,14 +29,14 @@ import subprocess
 import sys
 
 # Ohne Konsole starten (nur Windows kennt das Flag)
-OHNE_KONSOLE = ({"creationflags": subprocess.CREATE_NO_WINDOW}
+WITHOUT_CONSOLE = ({"creationflags": subprocess.CREATE_NO_WINDOW}
                 if os.name == "nt" else {})
 
 
 def run(cmd, **kw) -> subprocess.CompletedProcess:
     """`subprocess.run` ohne Konsolenfenster — fuer JEDEN Werkzeugstart."""
     flags = kw.pop("creationflags", 0)
-    return subprocess.run(cmd, creationflags=flags | OHNE_KONSOLE.get("creationflags", 0),
+    return subprocess.run(cmd, creationflags=flags | WITHOUT_CONSOLE.get("creationflags", 0),
                           **kw)
 
 
@@ -46,46 +46,46 @@ def run(cmd, **kw) -> subprocess.CompletedProcess:
 # Presets gar nicht (Helix, Beauty, Starfield-edit — „stumm" seit S75), die
 # 4090 schon. Standard ist die 4090; `610m` bei Bedarf.
 #   Name -> (Kennung im Adapternamen, Windows-GpuPreference)
-KARTEN = {
+CARDS = {
     "4090": ("4090", 2),   # Hohe Leistung
     "610m": ("610M", 1),   # Energiesparen
 }
-GPU_SCHLUESSEL = r"Software\Microsoft\DirectX\UserGpuPreferences"
+GPU_KEY = r"Software\Microsoft\DirectX\UserGpuPreferences"
 
 
-def pruefe_python() -> None:
+def check_python() -> None:
     """Die Store-Fassung von Python reicht den GPU-Eintrag NICHT an gestartete
     Prozesse weiter (Paket-Kontext, S81) — die Karte waere dann Zufall."""
     if "WindowsApps" in sys.executable:
         raise SystemExit(
-            "FEHLER: Store-Python (" + sys.executable + ") reicht die GPU-Wahl "
-            "nicht an die Werkzeuge weiter. Mit dem normalen Python starten, "
+            "ERROR: Store Python (" + sys.executable + ") does not pass the GPU choice "
+            "on to the tools. Start with the normal Python, "
             r"z. B. C:\Users\patri\AppData\Local\Programs\Python\Python312\python.exe")
 
 
-def gpu_eintrag(exe: str) -> str | None:
+def gpu_entry(exe: str) -> str | None:
     """Aktueller UserGpuPreferences-Wert fuer `exe` (None = kein Eintrag)."""
     import winreg
     try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, GPU_SCHLUESSEL) as k:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, GPU_KEY) as k:
             return winreg.QueryValueEx(k, exe)[0]
     except OSError:
         return None
 
 
-def gpu_eintrag_setzen(exe: str, wert: str | None) -> None:
+def set_gpu_entry(exe: str, number_value: str | None) -> None:
     """Eintrag setzen (`"GpuPreference=2;"`) oder mit None loeschen."""
     import winreg
-    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, GPU_SCHLUESSEL) as k:
-        if wert is None:
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, GPU_KEY) as k:
+        if number_value is None:
             with contextlib.suppress(OSError):
                 winreg.DeleteValue(k, exe)
         else:
-            winreg.SetValueEx(k, exe, 0, winreg.REG_SZ, wert)
+            winreg.SetValueEx(k, exe, 0, winreg.REG_SZ, number_value)
 
 
 @contextlib.contextmanager
-def wach_halten():
+def keep_awake():
     """Standby verhindern, solange der Block laeuft (S81) — wie ein
     Videoplayer, ueber SetThreadExecutionState; endet mit dem Block bzw. dem
     Prozess. Vorsorge: ein Messlauf soll nicht in den Standby fallen. (Der
@@ -107,7 +107,7 @@ def wach_halten():
 # /data.json, wenn er laeuft (Options → Remote Web Server, als Administrator
 # gestartet — sonst fehlen die CPU-Sensoren). Spalte → SensorId.
 LHM_URL = "http://localhost:8085/data.json"
-LHM_SENSOREN = {
+LHM_SENSORS = {
     "cpu_tctl_C": "/amdcpu/0/temperature/2",
     "cpu_package_W": "/amdcpu/0/power/0",
     "cpu_last_pct": "/amdcpu/0/load/0",
@@ -116,33 +116,33 @@ LHM_SENSOREN = {
     "ccd1_C": "/amdcpu/0/temperature/3",
     "ccd2_C": "/amdcpu/0/temperature/4",
 }
-LHM_SPALTEN = list(LHM_SENSOREN)
+LHM_COLUMNS = list(LHM_SENSORS)
 
 
-def lhm_werte() -> list[str]:
+def lhm_values() -> list[str]:
     """Aktuelle LHM-Werte in LHM_SPALTEN-Reihenfolge; leer, wenn LHM fehlt."""
     import json
     import urllib.request
     try:
-        with urllib.request.urlopen(LHM_URL, timeout=2) as antwort:
-            daten = json.load(antwort)
+        with urllib.request.urlopen(LHM_URL, timeout=2) as response:
+            data = json.load(response)
     except Exception:  # noqa: BLE001 — LHM laeuft nicht: Spalten bleiben leer
-        return [""] * len(LHM_SPALTEN)
-    gefunden: dict[str, str] = {}
+        return [""] * len(LHM_COLUMNS)
+    found: dict[str, str] = {}
 
-    def gehe(knoten):
-        sid = knoten.get("SensorId")
+    def walk(nodes):
+        sid = nodes.get("SensorId")
         if sid:
-            gefunden[sid] = str(knoten.get("Value", "")).split(" ")[0].replace(",", ".")
-        for kind in knoten.get("Children", []):
-            gehe(kind)
+            found[sid] = str(nodes.get("Value", "")).split(" ")[0].replace(",", ".")
+        for kind in nodes.get("Children", []):
+            walk(kind)
 
-    gehe(daten)
-    return [gefunden.get(sid, "") for sid in LHM_SENSOREN.values()]
+    walk(data)
+    return [found.get(sid, "") for sid in LHM_SENSORS.values()]
 
 
 @contextlib.contextmanager
-def gpu_protokoll(ziel):
+def gpu_log(target_path):
     """NVIDIA-Karte je Sekunde mitschreiben (S81), solange der Block laeuft.
 
     Anlass: Absturz mitten im Kalibrierlauf (29.09. 16:21, Kernel-Power 41
@@ -157,32 +157,32 @@ def gpu_protokoll(ziel):
         return
     # Je Sekunde EINE Abfrage, Zeile sofort auf die Platte (flush + fsync) —
     # `nvidia-smi -l -f` puffert und verliert beim Beenden bzw. Absturz alles
-    felder = ("timestamp,temperature.gpu,power.draw,clocks.gr,utilization.gpu,"
+    field_list = ("timestamp,temperature.gpu,power.draw,clocks.gr,utilization.gpu,"
               "pstate,clocks_throttle_reasons.active")
-    stopp = threading.Event()
+    stop = threading.Event()
 
-    def schreiben():
-        with open(ziel, "w", encoding="utf-8") as f:
-            f.write(felder + "," + ",".join(LHM_SPALTEN) + "\n")
-            while not stopp.is_set():
+    def write_out():
+        with open(target_path, "w", encoding="utf-8") as f:
+            f.write(field_list + "," + ",".join(LHM_COLUMNS) + "\n")
+            while not stop.is_set():
                 with contextlib.suppress(Exception):
-                    zeile = subprocess.run(
-                        [exe, f"--query-gpu={felder}", "--format=csv,noheader"],
+                    row = subprocess.run(
+                        [exe, f"--query-gpu={field_list}", "--format=csv,noheader"],
                         capture_output=True, text=True, timeout=5,
-                        **OHNE_KONSOLE).stdout.strip()
-                    if zeile:
-                        f.write(zeile + "," + ",".join(lhm_werte()) + "\n")
+                        **WITHOUT_CONSOLE).stdout.strip()
+                    if row:
+                        f.write(row + "," + ",".join(lhm_values()) + "\n")
                         f.flush()
                         os.fsync(f.fileno())
-                stopp.wait(1.0)
+                stop.wait(1.0)
 
-    faden = threading.Thread(target=schreiben, daemon=True)
-    faden.start()
+    thread = threading.Thread(target=write_out, daemon=True)
+    thread.start()
     try:
         yield True
     finally:
-        stopp.set()
-        faden.join(timeout=10)
+        stop.set()
+        thread.join(timeout=10)
 
 
 # --- Kerne (S82) ------------------------------------------------------------------------
@@ -191,10 +191,10 @@ def gpu_protokoll(ziel):
 # bei 66–70 °C, und Tctl meldet den heisseren. `kerne("ccd2")` beschraenkt den
 # Harness-Prozess — gestartete Werkzeuge ERBEN die Affinitaet (CreateProcess).
 # Die CCDs kommen aus den L3-Caches (je CCD einer), nicht aus festen Nummern.
-KERNE_WAHL = ("alle", "ccd1", "ccd2")
+CORES_CHOICE = ("alle", "ccd1", "ccd2")
 
 
-def ccd_masken() -> list[int]:
+def ccd_masks() -> list[int]:
     """Affinitaetsmasken der L3-Caches (Prozessorgruppe 0), aufsteigend —
     auf dem Ryzen 9 7945HX = [CCD1, CCD2]. Leer ausserhalb von Windows."""
     if os.name != "nt":
@@ -203,27 +203,27 @@ def ccd_masken() -> list[int]:
     import struct
     k32 = ctypes.windll.kernel32
     relation_cache = 2
-    laenge = ctypes.c_uint32(0)
-    k32.GetLogicalProcessorInformationEx(relation_cache, None, ctypes.byref(laenge))
-    puffer = ctypes.create_string_buffer(laenge.value)
-    if not k32.GetLogicalProcessorInformationEx(relation_cache, puffer,
-                                                ctypes.byref(laenge)):
+    length = ctypes.c_uint32(0)
+    k32.GetLogicalProcessorInformationEx(relation_cache, None, ctypes.byref(length))
+    buffer = ctypes.create_string_buffer(length.value)
+    if not k32.GetLogicalProcessorInformationEx(relation_cache, buffer,
+                                                ctypes.byref(length)):
         return []
-    daten, pos, masken = puffer.raw, 0, []
-    while pos < laenge.value:
-        _, groesse = struct.unpack_from("<II", daten, pos)
+    data, pos, masks = buffer.raw, 0, []
+    while pos < length.value:
+        _, image_size = struct.unpack_from("<II", data, pos)
         # CACHE_RELATIONSHIP: Level @+8 · GroupMask.Mask @+40 · Group @+48
-        stufe = daten[pos + 8]
-        maske, gruppe = struct.unpack_from("<QH", daten, pos + 40)
-        if stufe == 3 and gruppe == 0:
-            masken.append(maske)
-        pos += groesse
-    return sorted(masken)
+        velocity_level = data[pos + 8]
+        mask, group = struct.unpack_from("<QH", data, pos + 40)
+        if velocity_level == 3 and group == 0:
+            masks.append(mask)
+        pos += image_size
+    return sorted(masks)
 
 
-def maske_text(maske: int) -> str:
+def mask_text(mask: int) -> str:
     """Maske → „16–31" (zusammenhaengend) bzw. Liste."""
-    bits = [i for i in range(64) if maske >> i & 1]
+    bits = [i for i in range(64) if mask >> i & 1]
     if bits and bits == list(range(bits[0], bits[-1] + 1)):
         return f"{bits[0]}–{bits[-1]}"
     return ",".join(map(str, bits))
@@ -233,28 +233,28 @@ def maske_text(maske: int) -> str:
 def kerne(name: str):
     """Harness (und damit alle Werkzeuge) fuer die Dauer des Blocks auf
     `name` beschraenken; liefert die Beschreibung fuer Log und Bericht."""
-    if name not in KERNE_WAHL:
-        raise ValueError(f"unbekannte Kernwahl '{name}' (bekannt: {', '.join(KERNE_WAHL)})")
+    if name not in CORES_CHOICE:
+        raise ValueError(f"unknown core choice '{name}' (bekannt: {', '.join(CORES_CHOICE)})")
     if name == "alle" or os.name != "nt":
         yield "alle (Windows verteilt)"
         return
-    masken = ccd_masken()
-    nummer = int(name[-1])
-    if len(masken) < nummer:
-        raise SystemExit(f"FEHLER: --kerne {name}, aber nur {len(masken)} L3-Cache(s) gefunden")
+    masks = ccd_masks()
+    number = int(name[-1])
+    if len(masks) < number:
+        raise SystemExit(f"ERROR: --kerne {name}, but only {len(masks)} L3 cache(s) found")
     import ctypes
     k32 = ctypes.windll.kernel32
     k32.GetCurrentProcess.restype = ctypes.c_void_p
-    ich = ctypes.c_void_p(k32.GetCurrentProcess())
-    alt, system = ctypes.c_size_t(), ctypes.c_size_t()
-    k32.GetProcessAffinityMask(ich, ctypes.byref(alt), ctypes.byref(system))
-    neu = masken[nummer - 1]
-    if not k32.SetProcessAffinityMask(ich, ctypes.c_size_t(neu)):
-        raise SystemExit(f"FEHLER: Affinitaet {name} ({maske_text(neu)}) nicht setzbar")
+    self = ctypes.c_void_p(k32.GetCurrentProcess())
+    old, system = ctypes.c_size_t(), ctypes.c_size_t()
+    k32.GetProcessAffinityMask(self, ctypes.byref(old), ctypes.byref(system))
+    fresh = masks[number - 1]
+    if not k32.SetProcessAffinityMask(self, ctypes.c_size_t(fresh)):
+        raise SystemExit(f"ERROR: affinity {name} ({mask_text(fresh)}) cannot be set")
     try:
-        yield f"{name} (Prozessoren {maske_text(neu)})"
+        yield f"{name} (Prozessoren {mask_text(fresh)})"
     finally:
-        k32.SetProcessAffinityMask(ich, alt)
+        k32.SetProcessAffinityMask(self, old)
 
 
 @contextlib.contextmanager
@@ -262,22 +262,22 @@ def karte(name: str, exes: list[str]):
     """Alle `exes` fuer die Dauer des Laufs auf die Karte `name` stellen und
     danach den vorherigen Stand wiederherstellen. Die Windows-Pfade muessen
     exakt stimmen (Backslashes, absoluter Pfad) — der Eintrag ist der Pfad."""
-    if name not in KARTEN:
-        raise ValueError(f"unbekannte Karte '{name}' (bekannt: {', '.join(KARTEN)})")
-    pfade = [str(os.path.abspath(e)).replace("/", "\\") for e in exes]
-    vorher = {p: gpu_eintrag(p) for p in pfade}
-    for p in pfade:
-        gpu_eintrag_setzen(p, f"GpuPreference={KARTEN[name][1]};")
+    if name not in CARDS:
+        raise ValueError(f"unknown card '{name}' (bekannt: {', '.join(CARDS)})")
+    paths = [str(os.path.abspath(e)).replace("/", "\\") for e in exes]
+    previous = {p: gpu_entry(p) for p in paths}
+    for p in paths:
+        set_gpu_entry(p, f"GpuPreference={CARDS[name][1]};")
     try:
-        yield KARTEN[name][0]
+        yield CARDS[name][0]
     finally:
-        for p, alt in vorher.items():
-            gpu_eintrag_setzen(p, alt)
+        for p, old in previous.items():
+            set_gpu_entry(p, old)
 
 
 # Aspekt-Reihe: ~gleiche Pixelzahl, Kanten Vielfache von 16. Reihenfolge =
 # Berichtsspalten; das erste Format ist die quadratische Kontrolle.
-FORMATE_ASPEKT = [
+ASPECT_FORMATS = [
     ("1:1", "560x560"),
     ("4:3", "640x480"),
     ("16:9", "736x416"),
@@ -286,7 +286,7 @@ FORMATE_ASPEKT = [
 ]
 
 
-def monitor_groesse(name: str | None = None) -> str | None:
+def monitor_size(name: str | None = None) -> str | None:
     """Physische Aufloesung „WxH" des Monitors `name` (Vorgabe:
     `LUMIVIZ_REF_BILDSCHIRM`; Geraetename `DISPLAYn` oder Index)."""
     name = name or os.environ.get("LUMIVIZ_REF_BILDSCHIRM", "")
@@ -305,30 +305,30 @@ def monitor_groesse(name: str | None = None) -> str | None:
                     ("arbeit", wintypes.RECT), ("flags", wintypes.DWORD),
                     ("geraet", ctypes.c_wchar * 32)]
 
-    liste = []
+    list_ = []
     proto = ctypes.WINFUNCTYPE(ctypes.c_int, wintypes.HMONITOR, wintypes.HDC,
                                ctypes.POINTER(wintypes.RECT), wintypes.LPARAM)
 
-    def sammeln(h, _dc, _r, _l):
+    def collect(h, _dc, _r, _l):
         i = Info()
         i.cb = ctypes.sizeof(Info)
         if user32.GetMonitorInfoW(h, ctypes.byref(i)):
-            liste.append((i.geraet.replace("\\\\.\\", "").upper(),
+            list_.append((i.device.replace("\\\\.\\", "").upper(),
                           i.mon.right - i.mon.left, i.mon.bottom - i.mon.top))
         return 1
 
-    user32.EnumDisplayMonitors(None, None, proto(sammeln), 0)
-    wunsch = name.upper().replace("\\\\.\\", "")
-    for geraet, w, h in liste:
-        if geraet == wunsch:
+    user32.EnumDisplayMonitors(None, None, proto(collect), 0)
+    wish = name.upper().replace("\\\\.\\", "")
+    for device, w, h in list_:
+        if device == wish:
             return f"{w}x{h}"
-    if wunsch.isdigit() and int(wunsch) < len(liste):
-        _, w, h = liste[int(wunsch)]
+    if wish.isdigit() and int(wish) < len(list_):
+        _, w, h = list_[int(wish)]
         return f"{w}x{h}"
     return None
 
 
-def formate_aufloesen(text: str) -> list[tuple[str, str]]:
+def resolve_formats(text: str) -> list[tuple[str, str]]:
     """`--formate`-Wert → [(Bezeichnung, "WxH")].
 
     Bausteine (Komma-getrennt, frei kombinierbar):
@@ -337,27 +337,27 @@ def formate_aufloesen(text: str) -> list[tuple[str, str]]:
     - `monitor:DISPLAY1` — physische Groesse eines bestimmten Monitors
     - `WxH`     — ein festes Format
     """
-    formate: list[tuple[str, str]] = []
-    for teil in (t.strip() for t in text.split(",") if t.strip()):
-        low = teil.lower()
+    formats: list[tuple[str, str]] = []
+    for part in (t.strip() for t in text.split(",") if t.strip()):
+        low = part.lower()
         if low == "aspekt":
-            formate += FORMATE_ASPEKT
+            formats += ASPECT_FORMATS
         elif low.startswith("monitor"):
-            name = teil.split(":", 1)[1] if ":" in teil else None
-            groesse = monitor_groesse(name)
-            if groesse is None:
-                raise ValueError(f"--formate {teil}: Monitor nicht gefunden "
-                                 "(LUMIVIZ_REF_BILDSCHIRM gesetzt?)")
-            formate.append((f"Monitor {name or os.environ.get('LUMIVIZ_REF_BILDSCHIRM')}",
-                            groesse))
+            name = part.split(":", 1)[1] if ":" in part else None
+            image_size = monitor_size(name)
+            if image_size is None:
+                raise ValueError(f"--formate {part}: monitor not found "
+                                 "(LUMIVIZ_REF_BILDSCHIRM set?)")
+            formats.append((f"Monitor {name or os.environ.get('LUMIVIZ_REF_BILDSCHIRM')}",
+                            image_size))
         elif "x" in low:
-            formate.append((teil, teil))
+            formats.append((part, part))
         else:
-            raise ValueError(f"--formate: unbekannter Baustein '{teil}'")
+            raise ValueError(f"--formate: unknown building block '{part}'")
     # Doppelte Formate nur einmal messen
-    gesehen, eindeutig = set(), []
-    for bez, groesse in formate:
-        if groesse not in gesehen:
-            gesehen.add(groesse)
-            eindeutig.append((bez, groesse))
-    return eindeutig
+    seen, unique = set(), []
+    for label, image_size in formats:
+        if image_size not in seen:
+            seen.add(image_size)
+            unique.append((label, image_size))
+    return unique

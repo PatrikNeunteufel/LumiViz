@@ -13,7 +13,7 @@ offen laesst und wie es entschieden ist; `anm` = Bemerkungen zur Lesung.
 Takt 0 ist der Auftakt (nur sein letztes Achtel klingt; N7 a).
 """
 
-TAKTE = {
+BARS = {
     0: dict(rh=[(44, 4, ["Bb4"])], lh=[], ped=[], dyn=[], anm="Auftakt; espress. dolce; keine Dynamik am Anfang"),
     1: dict(
         rh=[(0, 12, ["G5"]), (12, 4, ["G5"]), (16, 4, ["F5"]), (20, 4, ["G5"]), (24, 12, ["F5"]), (36, 8, ["Eb5"]),
@@ -224,7 +224,7 @@ TAKTE = {
     16: dict(
         rh=[(0, 4, ["Bb4"]), (4, 4, ["D6"]), (8, 4, ["C#6"])]
            # Lauf: 13 Zweiunddreissigstel im Raum von 12 (Schlag 2), gleichmaessig verteilt
-           + [(12 + i * 12 / 13, 12 / 13, [ton]) for i, ton in enumerate(
+           + [(12 + i * 12 / 13, 12 / 13, [tone]) for i, tone in enumerate(
                ["C6", "B5", "Bb5", "A5", "Ab5", "F5", "D5", "Cb5", "Bb4", "D5", "G5", "F5", "Eb5"])]
            + [(24, 12, ["Eb5"]), (36, 4, ["Eb5"]), (40, 4, ["D5"]), (44, 4, ["Eb5"])],
         lh=[(0, 4, ["Bb2"]), (4, 4, ["F3", "Eb4"]), (8, 4, ["Bb3", "Eb4", "Ab4"]),
@@ -481,7 +481,7 @@ TAKTE = {
 }
 
 
-def _kadenz():
+def _cadence():
     """Takt 32, Kadenz senza Tempo (N8 a): in notierten Werten 216 Schritte — Akkord mit Arpeggio (32), Akkord mit
     Fermate (24, doppelt: 48), 15 Vierergruppen Sechzehntel (120), vier Achtel (16); aufgerundet auf 5 Takte (240),
     alles gleichmaessig gestreckt (Faktor 240/216). Rechts bis zu den vier Achteln 8va, klingend notiert."""
@@ -489,22 +489,22 @@ def _kadenz():
     rh = [(0, 32, ["Cb6", "Cb7"]), (32, 48, ["Bb5", "Cb7"])]
     lh = [(i * 4, 4, [t]) for i, t in enumerate(["Bb1", "Bb2", "F3", "Ab3", "D4", "Bb3", "F4", "Ab4"])]
     lh.append((32, 48, ["D5"]))
-    gruppen = [["Cb7", "Bb6", "C7", "A6"]] * 12 + [["Cb7", "Bb6", "D7", "C7"], ["Bb6", "A6", "Ab6", "G6"],
+    groups = [["Cb7", "Bb6", "C7", "A6"]] * 12 + [["Cb7", "Bb6", "D7", "C7"], ["Bb6", "A6", "Ab6", "G6"],
                                                     ["F6", "D6", "Eb6", "C6"]]
     s = 80
-    for gruppe in gruppen:
-        for ton in gruppe:
-            rh.append((s, 2, [ton]))
+    for group in groups:
+        for tone in group:
+            rh.append((s, 2, [tone]))
             s += 2
-    for ton in ["Bb5", "Ab5", "C5", "D5"]:  # loco
-        rh.append((s, 4, [ton]))
+    for tone in ["Bb5", "Ab5", "C5", "D5"]:  # loco
+        rh.append((s, 4, [tone]))
         s += 4
     assert s == 216
-    def strecke(liste):
-        return [(a * k, d * k, t) for a, d, t in liste]
+    def stretch(list_):
+        return [(a * k, d * k, t) for a, d, t in list_]
     return dict(
         takte=5,
-        rh=strecke(rh), lh=strecke(lh),
+        rh=stretch(rh), lh=stretch(lh),
         ped=[(0, 1), (round(214 * k), 0)],
         dyn=[(0, "ff"), (round(128 * k), "cresc."), (round(168 * k), ">")],
         tempo=[(0, "senza Tempo"), (round(184 * k), "rallent. smorz.")],
@@ -517,9 +517,9 @@ def _kadenz():
     )
 
 
-TAKTE[32] = _kadenz()
+BARS[32] = _cadence()
 
-TAKTE[33] = dict(
+BARS[33] = dict(
     rh=[e for s in (0, 12, 24, 36) for e in ((s, 4, ["G4", "Eb5"]), (s + 4, 4, ["Bb4"]), (s + 8, 4, ["G5"]))],
     lh=[e for s in (0, 12, 24, 36)
         for e in ((s, 4, ["Eb2" if s % 24 == 0 else "Eb3"]), (s + 4, 4, ["Bb3"]), (s + 8, 4, ["Bb2"]))],
@@ -530,7 +530,7 @@ TAKTE[33] = dict(
         "auf Schlag 1 ohne ✱ bis zum Schluss",
 )
 
-TAKTE[34] = dict(
+BARS[34] = dict(
     # SPT-6b: die Schlussfermate traegt die Tempo-Spur (`agogik` unten); der Takt mehr aus N8 a entfaellt
     rh=[(0, 12, ["G4", "Eb5"]), (12, 12, ["G5", "Eb6"]), (24, 24, ["Eb4"])],
     lh=[(0, 12, ["Eb3", "Bb3"]), (12, 12, ["Eb4", "Bb4"]), (24, 24, ["Eb2", "Bb2", "G3"])],
@@ -548,22 +548,22 @@ TAKTE[34] = dict(
 # Dauer. (Anfang, Faktor) ein Sprung, (Anfang, Faktor, q) eine Rampe vom Punkt davor bis hier (`whole_piece.py`).
 # Takt 10 poco ritard.: Mittel 0,929 -> Ende 0,854; Takt 12 2. Haelfte poco rallent.: 0,725 -> 0,342; Takt 20 2. Haelfte
 # poco rall.: 0,815 -> 0,597; jeweils Tempo I danach. Takt 26 poco rubato: nicht in der Spur (TP1-7 a).
-TAKTE[10]["agogik"] = [(0, 1.0)]
-TAKTE[11]["agogik"] = [(0, 0.854, 3), (0, 1.0)]
-TAKTE[12]["agogik"] = [(24, 1.0)]
-TAKTE[13]["agogik"] = [(0, 0.342, 3), (0, 1.0)]
-TAKTE[20]["agogik"] = [(24, 1.0)]
-TAKTE[21]["agogik"] = [(0, 0.597, 3), (0, 1.0)]
+BARS[10]["agogik"] = [(0, 1.0)]
+BARS[11]["agogik"] = [(0, 0.854, 3), (0, 1.0)]
+BARS[12]["agogik"] = [(24, 1.0)]
+BARS[13]["agogik"] = [(0, 0.342, 3), (0, 1.0)]
+BARS[20]["agogik"] = [(24, 1.0)]
+BARS[21]["agogik"] = [(0, 0.597, 3), (0, 1.0)]
 # Takt 30 Schlag 4 stretto: Mittel 30.10-31.10 1,153 -> Ende 1,293, gehalten bis zur Kadenz
-TAKTE[30]["agogik"] = [(36, 1.0)]
-TAKTE[31]["agogik"] = [(36, 1.293, 3)]
+BARS[30]["agogik"] = [(36, 1.0)]
+BARS[31]["agogik"] = [(36, 1.293, 3)]
 # Takt 32 Kadenz senza Tempo (nur Moiseiwitsch gemessen): 14,89 s bei seinem Tempo 103,5 = 25,69 Achtel des Grundtempos.
 # Die Noten bleiben auf dem Raum aus N8 a (240 Schritte = 60 Achtel); gleichmaessig bis rallent. smorz. (Schritt 184 der
 # Notation), dann eine Rampe auf 0,60 (Tafel AG6 a): 51,1 Achtel bei c, 8,9 Achtel im Mittel bei 0,8185 c
 # -> (51,1 + 10,87) / c = 25,69, c = 2,412 (♪ = 318). Die Lage der 15 Gruppen ist nicht gemessen.
 _K = 240 / 216
-TAKTE[32]["agogik"] = [(0, 2.412), (184 * _K, 2.412)]
+BARS[32]["agogik"] = [(0, 2.412), (184 * _K, 2.412)]
 # Takt 33 Tempo I: Moiseiwitsch 0,936 seines Mittels; Takt 34: 34.1-34.4 0,762, 34.4-34.7 0,533 des Tempos von Takt 33,
 # Schlussakkord 9 Achtel dieses Tempos fuer 6 notierte (bis zum Abdaempfen) -> 0,936 * 6 / 9
-TAKTE[33]["agogik"] = [(0, 1.448, 3), (0, 0.936)]
-TAKTE[34]["agogik"] = [(0, 0.713), (12, 0.499), (24, 0.624)]
+BARS[33]["agogik"] = [(0, 1.448, 3), (0, 0.936)]
+BARS[34]["agogik"] = [(0, 0.713), (12, 0.499), (24, 0.624)]

@@ -23,7 +23,7 @@ Nachpressung und ist die Absicht des Herstellers, nicht das gespielte Tempo.
 
 TEMPO = 122
 
-TAKTE = {
+BARS = {
     0: dict(lh=[(6, 2, ['Eb2', 'Eb3'])], ped=[], dyn=[]),
     1: dict(bpm=[(0, 121.0)], rh=[(1, 1, ['Ab4']), (2, 1, ['Eb4', 'Eb5']), (3, 1, ['Ab4']), (4, 1, ['C5']), (5, 2, ['Eb4', 'Eb5']), (7, 1, ['G4'])], lh=[(0, 2, ['Ab2', 'Ab3']), (2, 2, ['Eb3', 'Ab3', 'C4']), (4, 2, ['Eb3', 'Ab3', 'C4']), (6, 2, ['A2', 'A3'])], ped=[], dyn=[(0, 'f')]),
     2: dict(rh=[(0, 1, ['Eb4', 'Eb5']), (1, 1, ['G4']), (2, 1, ['Bb4']), (3, 5, ['Eb4', 'Eb5'])], lh=[(0, 2, ['Bb2', 'Bb3']), (2, 2, ['Eb3', 'G3', 'Db4']), (4, 2, ['Eb3', 'G3', 'Db4']), (6, 2, ['Eb2', 'Eb3'])], ped=[], dyn=[]),

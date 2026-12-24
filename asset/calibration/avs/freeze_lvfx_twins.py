@@ -44,14 +44,14 @@ def dump_chain(avs: Path) -> dict:
     out = proc.stdout
     start = out.find("[Chain]")
     if start < 0:
-        raise RuntimeError(f"{avs.name}: kein [Chain]-Block im Dump\n{out}")
+        raise RuntimeError(f"{avs.name}: no [Chain] block in the dump\n{out}")
     start = out.index("\n", start) + 1
     end = out.find("[Standalone]", start)
     text = out[start:end if end > 0 else len(out)].strip()
     warnings = [ln for ln in out.splitlines()
                 if ln.startswith("[Import]") and "ℹ" not in ln]
     for w in warnings:
-        print(f"    WARNUNG {avs.name}: {w}")
+        print(f"    WARNING {avs.name}: {w}")
     return json.loads(text)
 
 
@@ -63,12 +63,12 @@ def main() -> int:
     refreeze = "--refreeze" in sys.argv
     verify = "--verify" in sys.argv
     if not EXE.exists():
-        print(f"FEHLER: AvsStandalone.exe fehlt: {EXE}")
+        print(f"ERROR: AvsStandalone.exe is missing: {EXE}")
         return 2
 
     presets = sorted(ROOT.glob("s*/**/*.avs")) + sorted(ROOT.glob("matrix/**/*.avs"))
     if not presets:
-        print("FEHLER: keine .avs gefunden — erst make_calibration_presets.py")
+        print("ERROR: no .avs found — run make_calibration_presets.py first")
         return 2
 
     failures = 0
@@ -77,27 +77,27 @@ def main() -> int:
         rel = avs.relative_to(ROOT)
         if verify:
             if not twin.exists():
-                print(f"  FEHLT {rel.with_suffix('.lvfx')}")
+                print(f"  MISSING {rel.with_suffix('.lvfx')}")
                 failures += 1
                 continue
             current = canonical(dump_chain(avs))
             frozen = canonical(json.loads(twin.read_text(encoding="utf-8")))
             if current != frozen:
-                print(f"  DIFF {rel} — Uebersetzung weicht vom Zwilling ab")
+                print(f"  DIFF {rel} — translation deviates from the twin")
                 failures += 1
             else:
                 print(f"  ok   {rel}")
         else:
             if twin.exists() and not refreeze:
-                print(f"  uebersprungen (existiert): {rel.with_suffix('.lvfx')}")
+                print(f"  skipped (exists): {rel.with_suffix('.lvfx')}")
                 continue
             chain = dump_chain(avs)
             twin.write_text(canonical(chain) + "\n", encoding="utf-8")
-            print(f"  eingefroren: {rel.with_suffix('.lvfx')}")
+            print(f"  frozen: {rel.with_suffix('.lvfx')}")
 
     if verify:
-        print(f"\n{'GRUEN' if failures == 0 else 'ROT'}: "
-              f"{len(presets) - failures}/{len(presets)} Zwillinge stimmen")
+        print(f"\n{'GREEN' if failures == 0 else 'RED'}: "
+              f"{len(presets) - failures}/{len(presets)} twins match")
     return 1 if failures else 0
 
 

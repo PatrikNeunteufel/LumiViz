@@ -23,63 +23,63 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-GRENZE = 0.03  # erlaubte Abweichung (Anteil der Bildhoehe/-breite bzw. Rotwert)
+LIMIT = 0.03  # erlaubte Abweichung (Anteil der Bildhoehe/-breite bzw. Rotwert)
 
 
-def felder(montage: Path, breite: int):
+def field_list(montage: Path, breadth: int):
     """Die drei Felder der Montage: Referenz, LumiViz (Diff wird nicht gebraucht)."""
     a = np.asarray(Image.open(montage).convert("RGB"), dtype=np.float64) / 255.0
-    luecke = (a.shape[1] - 3 * breite) // 2
-    return a[:, :breite], a[:, breite + luecke:2 * breite + luecke]
+    gap = (a.shape[1] - 3 * breadth) // 2
+    return a[:, :breadth], a[:, breadth + gap:2 * breadth + gap]
 
 
-def oben_unten(bild):
-    z = max(1, bild.shape[0] // 10)
-    return bild[:z, :, 0].mean(), bild[-z:, :, 0].mean()
+def top_bottom(image):
+    z = max(1, image.shape[0] // 10)
+    return image[:z, :, 0].mean(), image[-z:, :, 0].mean()
 
 
-def schwerpunkt(bild):
-    rot = np.clip(bild[:, :, 0] - np.maximum(bild[:, :, 1], bild[:, :, 2]), 0.0, None)
-    summe = rot.sum()
-    if summe <= 0.0:
+def centroid(image):
+    rot = np.clip(image[:, :, 0] - np.maximum(image[:, :, 1], image[:, :, 2]), 0.0, None)
+    sum_ = rot.sum()
+    if sum_ <= 0.0:
         return None
-    ys, xs = np.mgrid[0:bild.shape[0], 0:bild.shape[1]]
-    return (xs * rot).sum() / summe / bild.shape[1], (ys * rot).sum() / summe / bild.shape[0]
+    ys, xs = np.mgrid[0:image.shape[0], 0:image.shape[1]]
+    return (xs * rot).sum() / sum_ / image.shape[1], (ys * rot).sum() / sum_ / image.shape[0]
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("lauf", type=Path, help="Ausgabeordner von compare_milkref.py (--out)")
+    ap.add_argument("lauf", type=Path, help="output folder of compare_milkref.py (--out)")
     ap.add_argument("--size", default="640x480")
     ap.add_argument("--frame", type=int, default=30)
     ap.add_argument("--saat", default="0")
     args = ap.parse_args()
-    breite = int(args.size.split("x")[0])
-    montagen = sorted((args.lauf / "montage").glob(f"Y_*_s{args.saat}_f{args.frame}.png"))
-    if not montagen:
-        print(f"keine Montagen in {args.lauf / 'montage'} (Frame {args.frame}, Saat {args.saat})")
+    breadth = int(args.size.split("x")[0])
+    montages = sorted((args.lauf / "montage").glob(f"Y_*_s{args.saat}_f{args.frame}.png"))
+    if not montages:
+        print(f"no montages in {args.lauf / 'montage'} (Frame {args.frame}, seed {args.saat})")
         return 1
-    fehler = 0
-    for m in montagen:
+    error_text = 0
+    for m in montages:
         name = m.name.split(f"_s{args.saat}_")[0]
-        ref, lumi = felder(m, breite)
+        ref, lumi = field_list(m, breadth)
         if name in ("Y_dy", "Y_warp_samp", "Y_comp_samp") or name.startswith("Y_shape"):
-            r, l = schwerpunkt(ref), schwerpunkt(lumi)
+            r, l = centroid(ref), centroid(lumi)
             if r is None or l is None:
-                print(f"  ?? {name}: kein Rot (Referenz {r}, LumiViz {l})")
-                fehler += 1
+                print(f"  ?? {name}: no red (reference {r}, LumiViz {l})")
+                error_text += 1
                 continue
-            ok = abs(r[0] - l[0]) <= GRENZE and abs(r[1] - l[1]) <= GRENZE
-            print(f"  {'OK' if ok else 'BEFUND'} {name}: Schwerpunkt Referenz ({r[0]:.3f}, {r[1]:.3f}), "
+            ok = abs(r[0] - l[0]) <= LIMIT and abs(r[1] - l[1]) <= LIMIT
+            print(f"  {'OK' if ok else 'FINDING'} {name}: centroid reference ({r[0]:.3f}, {r[1]:.3f}), "
                   f"LumiViz ({l[0]:.3f}, {l[1]:.3f})")
         else:
-            r, l = oben_unten(ref), oben_unten(lumi)
-            ok = abs(r[0] - l[0]) <= GRENZE and abs(r[1] - l[1]) <= GRENZE
-            print(f"  {'OK' if ok else 'BEFUND'} {name}: Rot oben/unten Referenz {r[0]:.3f}/{r[1]:.3f}, "
+            r, l = top_bottom(ref), top_bottom(lumi)
+            ok = abs(r[0] - l[0]) <= LIMIT and abs(r[1] - l[1]) <= LIMIT
+            print(f"  {'OK' if ok else 'FINDING'} {name}: red top/bottom reference {r[0]:.3f}/{r[1]:.3f}, "
                   f"LumiViz {l[0]:.3f}/{l[1]:.3f}")
-        fehler += 0 if ok else 1
-    print(f"{len(montagen) - fehler}/{len(montagen)} stimmen")
-    return 0 if fehler == 0 else 1
+        error_text += 0 if ok else 1
+    print(f"{len(montages) - error_text}/{len(montages)} match")
+    return 0 if error_text == 0 else 1
 
 
 sys.exit(main())

@@ -105,7 +105,7 @@ TEST_CASE("EelTranspiler: syntax error -> ok=false with position")
 {
     const auto result = transpile("x = = 2", Dialect::Avs);
     CHECK_FALSE(result.ok);
-    CHECK(result.error.find("Zeile") != std::string::npos);
+    CHECK(result.error.find("Line") != std::string::npos);
 }
 
 TEST_CASE("EelTranspiler: precedence and power")
@@ -369,7 +369,7 @@ bool hasAssignmentWarning(const std::vector<std::string>& warnings)
 {
     for (const std::string& w : warnings)
     {
-        if (w.find("Zuweisung innerhalb eines Ausdrucks") != std::string::npos) return true;
+        if (w.find("Assignment inside an expression") != std::string::npos) return true;
     }
     return false;
 }

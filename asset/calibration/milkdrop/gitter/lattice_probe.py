@@ -24,17 +24,17 @@ from pathlib import Path
 
 import numpy as np
 
-HIER = Path(__file__).parent
-sys.path.insert(0, str(HIER.parent))
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE.parent))
 import compare_milkref as cm  # noqa: E402
 
 OUT = cm.REPO / "out/milkref_gitter"
 SIZE = "320x240"
 FRAMES = int(__import__("os").environ.get("GITTER_FRAMES", "30"))
 KS = [-1, 0, 1, 34, 35, 67, 100, 250, 412, 413, 445, 600, 790, 824]  # -1 = Kontrolle
-SPALTEN = 33  # 32x24-Mesh = 33x25 Punkte
+COLUMNS = 33  # 32x24-Mesh = 33x25 Punkte
 
-VORLAGE = """MILKDROP_PRESET_VERSION=201
+TEMPLATE = """MILKDROP_PRESET_VERSION=201
 PSVERSION=0
 PSVERSION_WARP=0
 PSVERSION_COMP=0
@@ -134,20 +134,20 @@ per_pixel_2=dx=dx+0.02*equal(idx,{K})*above(q1,3.5);
 """
 
 
-def erzeuge(k: int) -> Path:
-    ziel = OUT / "presets" / f"Gitter_K{k if k >= 0 else 'X'}.milk"
-    ziel.parent.mkdir(parents=True, exist_ok=True)
-    ziel.write_text(VORLAGE.format(K=k, punkte=SPALTEN * 25), encoding="latin-1")
-    return ziel
+def create(k: int) -> Path:
+    target_path = OUT / "presets" / f"Gitter_K{k if k >= 0 else 'X'}.milk"
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    target_path.write_text(TEMPLATE.format(K=k, punkte=COLUMNS * 25), encoding="latin-1")
+    return target_path
 
 
 def ref(milk: Path) -> np.ndarray:
-    root = cm.refwurzel_bauen(OUT / "refroot")
-    kopie = root / milk.name
-    shutil.copy2(milk, kopie)
+    root = cm.build_ref_root(OUT / "refroot")
+    duplicate = root / milk.name
+    shutil.copy2(milk, duplicate)
     out = OUT / "ref"
     out.mkdir(parents=True, exist_ok=True)
-    cm.ref_starten([str(kopie), "--frames", str(FRAMES), "--size", SIZE,
+    cm.start_ref([str(duplicate), "--frames", str(FRAMES), "--size", SIZE,
                     "--out", str(out), "--zufall-lumiviz", "--mesh", "32x24"],
                    capture_output=True)
     return cm.load_rgb(out / f"{milk.stem}_ref.bmp")
@@ -157,8 +157,8 @@ def lumi(milk: Path) -> np.ndarray:
     return cm.load_rgb(cm.run_lumi(milk, FRAMES, SIZE, OUT / "lumi", "klassisch", True, 300))
 
 
-def lage(bild: np.ndarray, kontrolle: np.ndarray) -> str:
-    d = np.abs(bild - kontrolle).sum(axis=2)
+def placement(image: np.ndarray, control: np.ndarray) -> str:
+    d = np.abs(image - control).sum(axis=2)
     s = d.sum()
     if s < 1e-6:
         return "   (keine Wirkung)   "
@@ -166,13 +166,13 @@ def lage(bild: np.ndarray, kontrolle: np.ndarray) -> str:
     return f"x={float((d * xs).sum() / s):6.1f} y={float((d * ys).sum() / s):6.1f}"
 
 
-def wirkung(bild: np.ndarray, kontrolle: np.ndarray) -> np.ndarray:
+def effect(image: np.ndarray, control: np.ndarray) -> np.ndarray:
     """Was der Schub am Bild aendert (Luma, mit Vorzeichen)."""
     lum = lambda x: 0.2126 * x[..., 0] + 0.7152 * x[..., 1] + 0.0722 * x[..., 2]  # noqa: E731
-    return lum(bild) - lum(kontrolle)
+    return lum(image) - lum(control)
 
 
-def gleichheit(a: np.ndarray, b: np.ndarray) -> float:
+def equality(a: np.ndarray, b: np.ndarray) -> float:
     """Korrelation zweier Wirkungsbilder: 1 = wirkt identisch, 0 = unabhaengig.
     Robust gegen den kleinen Unterschied der Kontrollbilder (Shape 1 px
     versetzt, Offene_Punkte §3) — verglichen wird die Aenderung, nicht das Bild."""
@@ -182,60 +182,60 @@ def gleichheit(a: np.ndarray, b: np.ndarray) -> float:
     return float((a * b).sum() / n) if n > 0 else float("nan")
 
 
-def zufallsprobe() -> None:
+def random_probe() -> None:
     """Teil 2: Zufall JE GITTERPUNKT. Jeder Punkt schiebt um 0,004*(rand(3)-1).
     Stimmen Generator, Strom und Reihenfolge, wirkt das Muster wie im Original
     — mit dem bisherigen rand() (ganze Zahlen) nicht."""
     import os
-    text = VORLAGE.format(K=-1, punkte=SPALTEN * 25).replace(
+    text = TEMPLATE.format(K=-1, punkte=COLUMNS * 25).replace(
         "per_pixel_2=dx=dx+0.02*equal(idx,-1)*above(q1,3.5);",
         "per_pixel_2=dx=dx+0.004*(rand(3)-1)*above(q1,3.5);\n"
         "per_pixel_3=dy=dy+0.004*(rand(3)-1)*above(q1,3.5);")
     milk = OUT / "presets" / "Gitter_Zufall.milk"
     milk.write_text(text, encoding="latin-1")
-    kontrolle = erzeuge(-1)
-    wr = wirkung(ref(milk), ref(kontrolle))
-    lk = lumi(kontrolle)
+    control = create(-1)
+    wr = effect(ref(milk), ref(control))
+    lk = lumi(control)
     os.environ.pop("LUMIVIZ_MILKDROP_EEL_RAND", None)
-    wb = wirkung(lumi(milk), lk)
+    wb = effect(lumi(milk), lk)
     os.environ["LUMIVIZ_MILKDROP_EEL_RAND"] = "original"
-    wo = wirkung(lumi(milk), lk)
+    wo = effect(lumi(milk), lk)
     os.environ.pop("LUMIVIZ_MILKDROP_EEL_RAND", None)
-    print(f"Zufall je Gitterpunkt ({FRAMES} Frames) — Gleichheit der Wirkung mit dem "
-          f"Original: LumiViz bisher {gleichheit(wr, wb):+.3f} · Original-rand "
-          f"{gleichheit(wr, wo):+.3f}")
+    print(f"Randomness per grid point ({FRAMES} frames) — match of the effect with the "
+          f"original: LumiViz so far {equality(wr, wb):+.3f} · original rand "
+          f"{equality(wr, wo):+.3f}")
 
 
-def musterprobe() -> None:
+def pattern_probe() -> None:
     """Teil 3: dasselbe Schubmuster OHNE Zufall ((idx%3)-1) — prueft, ob der
     Versatz je Gitterpunkt auf beiden Seiten gleich wirkt."""
-    text = VORLAGE.format(K=-1, punkte=SPALTEN * 25).replace(
+    text = TEMPLATE.format(K=-1, punkte=COLUMNS * 25).replace(
         "per_pixel_2=dx=dx+0.02*equal(idx,-1)*above(q1,3.5);",
         "per_pixel_2=dx=dx+0.004*((idx%3)-1)*above(q1,3.5);\n"
         "per_pixel_3=dy=dy+0.004*((idx%5)-2)*above(q1,3.5);")
     milk = OUT / "presets" / "Gitter_Muster.milk"
     milk.write_text(text, encoding="latin-1")
-    kontrolle = erzeuge(-1)
-    wr = wirkung(ref(milk), ref(kontrolle))
-    wl = wirkung(lumi(milk), lumi(kontrolle))
-    print(f"Muster je Gitterpunkt, ohne Zufall ({FRAMES} Frames) — Gleichheit der "
-          f"Wirkung mit dem Original: {gleichheit(wr, wl):+.3f}")
+    control = create(-1)
+    wr = effect(ref(milk), ref(control))
+    wl = effect(lumi(milk), lumi(control))
+    print(f"Pattern per grid point, without randomness ({FRAMES} frames) — match of the "
+          f"effect with the original: {equality(wr, wl):+.3f}")
 
 
 def main() -> int:
     if "zufall" in sys.argv[1:]:
-        zufallsprobe()
+        random_probe()
         return 0
     if "muster" in sys.argv[1:]:
-        musterprobe()
+        pattern_probe()
         return 0
-    presets = {k: erzeuge(k) for k in KS}
+    presets = {k: create(k) for k in KS}
     r0, l0 = ref(presets[-1]), lumi(presets[-1])
-    print(f"Kontrolle: Referenz-Luma {r0.mean():.3f}, LumiViz-Luma {l0.mean():.3f}")
-    print(f"{'K':>5} {'erwartet (Zeile, Spalte)':>26} | {'Referenz':^22} | {'LumiViz':^22}")
+    print(f"Check: reference luma {r0.mean():.3f}, LumiViz-Luma {l0.mean():.3f}")
+    print(f"{'K':>5} {'expected (row, column)':>26} | {'Reference':^22} | {'LumiViz':^22}")
     for k in KS[1:]:
-        print(f"{k:5d} {'(' + str(k // SPALTEN) + ', ' + str(k % SPALTEN) + ')':>26} | "
-              f"{lage(ref(presets[k]), r0):22s} | {lage(lumi(presets[k]), l0):22s}", flush=True)
+        print(f"{k:5d} {'(' + str(k // COLUMNS) + ', ' + str(k % COLUMNS) + ')':>26} | "
+              f"{placement(ref(presets[k]), r0):22s} | {placement(lumi(presets[k]), l0):22s}", flush=True)
     return 0
 
 

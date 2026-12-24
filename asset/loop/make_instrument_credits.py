@@ -18,11 +18,11 @@ import json
 import sys
 from pathlib import Path
 
-HIER = Path(__file__).resolve().parent
-REGISTER = HIER / "instrument_quellen.json"
-ZIEL = HIER / "instruments" / "CREDITS.md"
-MARKE = "<!-- Instrument sources: from here on written by make_instrument_credits.py -->"
-KOPF = """# Instruments — sources and credits
+HERE = Path(__file__).resolve().parent
+REGISTER = HERE / "instrument_quellen.json"
+TARGET = HERE / "instruments" / "CREDITS.md"
+MARKER = "<!-- Instrument sources: from here on written by make_instrument_credits.py -->"
+HEADER = """# Instruments — sources and credits
 
 The built-in instruments under `instruments/` are LumiViz's own work. Some of their values are taken from published
 measurements and models, or were set by measuring recordings through LumiViz's own model. The recordings themselves are
@@ -32,60 +32,60 @@ not shipped — only the values. Each value names its sources in the file (`sour
 """
 
 
-def benutzte(register):
+def used_sources(register):
     """Je Schluessel die Instrumente (und Kurven), die ihn nennen; dazu die Fehler."""
-    bekannt = {q["key"]: q for q in register["sources"]}
-    nutzung, fehler = {}, []
-    for datei in sorted((HIER / "instruments").glob("*.lvinst")):
-        daten = json.loads(datei.read_text(encoding="utf-8"))
-        for schicht in daten.get("layers", []):
-            if "core" not in schicht:
+    known = {q["key"]: q for q in register["sources"]}
+    usage, error_text = {}, []
+    for file in sorted((HERE / "instruments").glob("*.lvinst")):
+        data = json.loads(file.read_text(encoding="utf-8"))
+        for layer in data.get("layers", []):
+            if "core" not in layer:
                 continue
             # die Kurven tragen `sources`, die Werte ohne Kurve stehen in `coreSources` (QM1 a)
-            jeWert = [(name, wert.get("sources", [])) for name, wert in schicht.get("coreParams", {}).items()
-                      if isinstance(wert, dict) and "points" in wert]
-            jeWert += list(schicht.get("coreSources", {}).items())
-            for name, quellen in sorted(jeWert):
-                if not quellen:
-                    fehler.append(f"{datei.stem}: {name} nennt keine Quelle")
-                for key in quellen:
-                    if key not in bekannt:
-                        fehler.append(f"{datei.stem}: {name} nennt {key!r}, das nicht im Register steht")
-                    elif not bekannt[key]["shippable"]:
-                        fehler.append(f"{datei.stem}: {name} stammt aus {key!r} — daraus darf nichts ausgeliefert werden")
-                    nutzung.setdefault(key, {}).setdefault(datei.stem, []).append(name)
-    return bekannt, nutzung, fehler
+            per_value = [(name, number_value.get("sources", [])) for name, number_value in layer.get("coreParams", {}).items()
+                      if isinstance(number_value, dict) and "points" in number_value]
+            per_value += list(layer.get("coreSources", {}).items())
+            for name, sources in sorted(per_value):
+                if not sources:
+                    error_text.append(f"{file.stem}: {name} nennt keine Quelle")
+                for key in sources:
+                    if key not in known:
+                        error_text.append(f"{file.stem}: {name} nennt {key!r}, das nicht im Register steht")
+                    elif not known[key]["shippable"]:
+                        error_text.append(f"{file.stem}: {name} stammt aus {key!r} — daraus darf nichts ausgeliefert werden")
+                    usage.setdefault(key, {}).setdefault(file.stem, []).append(name)
+    return known, usage, error_text
 
 
-def text(bekannt, nutzung):
-    pflicht = [k for k in sorted(nutzung) if bekannt.get(k, {}).get("creditRequired")]
-    frei = [k for k in sorted(nutzung) if k in bekannt and not bekannt[k].get("creditRequired")]
-    zeilen = [MARKE, "", "## Credits", "", "| Source | License | Used in |", "|---|---|---|"]
-    for k in pflicht:
-        q = bekannt[k]
-        wo = "; ".join(f"`{inst}` ({', '.join(sorted(kurven))})" for inst, kurven in sorted(nutzung[k].items()))
-        zeilen.append(f"| {q['credit']} | {q['license']} | {wo} |")
-    if frei:
-        zeilen += ["", "Also used, no credit required: " + ", ".join(f"{bekannt[k]['credit']} ({bekannt[k]['license']})" for k in frei) + "."]
-    return "\n".join(zeilen) + "\n"
+def text(known, usage):
+    required = [k for k in sorted(usage) if known.get(k, {}).get("creditRequired")]
+    free = [k for k in sorted(usage) if k in known and not known[k].get("creditRequired")]
+    rows = [MARKER, "", "## Credits", "", "| Source | License | Used in |", "|---|---|---|"]
+    for k in required:
+        q = known[k]
+        wo = "; ".join(f"`{inst}` ({', '.join(sorted(curves))})" for inst, curves in sorted(usage[k].items()))
+        rows.append(f"| {q['credit']} | {q['license']} | {wo} |")
+    if free:
+        rows += ["", "Also used, no credit required: " + ", ".join(f"{known[k]['credit']} ({known[k]['license']})" for k in free) + "."]
+    return "\n".join(rows) + "\n"
 
 
 def main():
     register = json.loads(REGISTER.read_text(encoding="utf-8"))
-    bekannt, nutzung, fehler = benutzte(register)
-    if fehler:
-        raise SystemExit("Quellen stimmen nicht:\n  " + "\n  ".join(fehler))
-    alt = ZIEL.read_text(encoding="utf-8") if ZIEL.exists() else KOPF
-    vorne = alt.split(MARKE, 1)[0] if MARKE in alt else alt
-    neu = vorne + text(bekannt, nutzung)
+    known, usage, error_text = used_sources(register)
+    if error_text:
+        raise SystemExit("Sources do not match:\n  " + "\n  ".join(error_text))
+    old = TARGET.read_text(encoding="utf-8") if TARGET.exists() else HEADER
+    front = old.split(MARKER, 1)[0] if MARKER in old else old
+    fresh = front + text(known, usage)
     if "--pruefe" in sys.argv:
-        if neu != alt:
-            print(f"{ZIEL.name} ist veraltet — make_instrument_credits.py neu laufen lassen")
+        if fresh != old:
+            print(f"{TARGET.name} is out of date — run make_instrument_credits.py again")
             return 1
-        print(f"{ZIEL.name} stimmt")
+        print(f"{TARGET.name} is up to date")
         return 0
-    ZIEL.write_text(neu, encoding="utf-8", newline="\n")
-    print(f"{ZIEL.name}: {len(nutzung)} Quellen benutzt")
+    TARGET.write_text(fresh, encoding="utf-8", newline="\n")
+    print(f"{TARGET.name}: {len(usage)} sources used")
     return 0
 
 

@@ -67,7 +67,7 @@ OK_MAE = 0.03
 # knappes PRUEFEN neben einem knappen OK nicht schon als formatabhaengig gilt.
 # Entscheid Patrik a (S81): 0,06 bleibt, bis Formatlaeufe viele knappe Faelle
 # zwischen 0,03 und 0,06 zeigen — dann aus einer Messreihe ableiten.
-BEFUND_MAE = 0.06
+FINDING_MAE = 0.06
 
 STATS_RE = re.compile(
     r"mean RGB=\(([\d.]+), ([\d.]+), ([\d.]+)\), Luma min=([\d.]+) max=([\d.]+)")
@@ -103,7 +103,7 @@ def ascii_safe(avs: Path, stage: Path) -> Path:
 
 
 def run_ref(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
-            ape_dir: Path = None, tick_hz: int = 0, muster: str = "klassisch") -> Path:
+            ape_dir: Path = None, tick_hz: int = 0, pattern: str = "klassisch") -> Path:
     """AvsRef rendern; liefert den BMP-Pfad des letzten Frames.
 
     `muster` waehlt das synthetische Signal (S74). Beide Renderer binden
@@ -111,8 +111,8 @@ def run_ref(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
     gueltig, anders als bei `--audio-datei` (echte Musik, gesperrt).
     """
     extra = ["--beat-period", str(beat_period)] if beat_period > 0 else []
-    if muster != "klassisch":
-        extra += ["--audio-muster", muster]
+    if pattern != "klassisch":
+        extra += ["--audio-muster", pattern]
     if tick_hz > 0:
         extra += ["--tick-hz", str(tick_hz)]
     if ape_dir and Path(ape_dir).is_dir():
@@ -127,11 +127,11 @@ def run_ref(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
     base = avs.name.replace(".", "_")
     bmp = out / f"{base}_f{frames:04d}_ref.bmp"
     if not bmp.exists():
-        raise RuntimeError(f"AvsRef-BMP fehlt: {bmp}\n{proc.stdout}")
+        raise RuntimeError(f"AvsRef BMP is missing: {bmp}\n{proc.stdout}")
     return bmp
 
 
-def run_lumi_dir(ordner: Path, frames: int, size: str, out: Path,
+def run_lumi_dir(folder: Path, frames: int, size: str, out: Path,
                  beat_period: int = 0) -> None:
     """Ein GANZES Verzeichnis in EINEM Prozess rendern (`--auto` kann das).
 
@@ -146,7 +146,7 @@ def run_lumi_dir(ordner: Path, frames: int, size: str, out: Path,
     extra = ["--beat-period", str(beat_period)] if beat_period > 0 else []
     out.mkdir(parents=True, exist_ok=True)
     proc = measurement_run.run(
-        [str(LUMI_EXE), str(ordner), "--auto", "--frames", str(frames),
+        [str(LUMI_EXE), str(folder), "--auto", "--frames", str(frames),
          "--size", size, "--out", str(out)] + extra,
         capture_output=True, text=True, encoding="utf-8", errors="replace",
         timeout=1800, env=env)
@@ -156,7 +156,7 @@ def run_lumi_dir(ordner: Path, frames: int, size: str, out: Path,
 
 
 def run_lumi(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
-             extra_args: list[str] | None = None, muster: str = "klassisch") -> Path:
+             extra_args: list[str] | None = None, pattern: str = "klassisch") -> Path:
     """AvsStandalone --auto rendern; liefert den PNG-Pfad des Screenshots.
 
     `extra_args` reicht weitere Schalter durch — gedacht fuer Sonden, die ein
@@ -171,16 +171,16 @@ def run_lumi(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
     """
     if any(str(a).startswith("--audio-datei") for a in (extra_args or [])):
         raise RuntimeError(
-            "--audio-datei ist im Referenzvergleich gesperrt: AvsRef erzeugt "
-            "sein Audio selbst (synthetisch). Echte Musik nur fuer Schaufenster "
-            "und Augenschein — siehe Kalibrier_Plan_Mitgelieferte_Presets.md, "
-            "Aufgabe 6.")
+            "--audio-datei is blocked in the reference comparison: AvsRef generates "
+            "its audio itself (synthetic). Real music only for showcases "
+            "and visual inspection — see Kalibrier_Plan_Mitgelieferte_Presets.md, "
+            "task 6.")
     import os
     env = dict(os.environ)
     env["QT_ENABLE_HIGHDPI_SCALING"] = "0"  # logische == physische Pixel
     extra = ["--beat-period", str(beat_period)] if beat_period > 0 else []
-    if muster != "klassisch":
-        extra += ["--audio-muster", muster]
+    if pattern != "klassisch":
+        extra += ["--audio-muster", pattern]
     extra += list(extra_args or [])
     proc = measurement_run.run(
         [str(LUMI_EXE), str(avs), "--auto", "--frames", str(frames),
@@ -193,7 +193,7 @@ def run_lumi(avs: Path, frames: int, size: str, out: Path, beat_period: int = 0,
     base = avs.name.replace(".", "_")
     png = out / f"{base}_auto.png"
     if not png.exists():
-        raise RuntimeError(f"AvsStandalone-PNG fehlt: {png}\n{proc.stdout}")
+        raise RuntimeError(f"AvsStandalone PNG is missing: {png}\n{proc.stdout}")
     return png
 
 
@@ -227,18 +227,18 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("presets", nargs="*", type=Path)
     ap.add_argument("--tests", action="store_true",
-                    help="auch ../tests/*.avs (P-Presets) vergleichen")
+                    help="also compare ../tests/*.avs (P presets)")
     ap.add_argument("--frames", type=int, default=120)
     ap.add_argument("--size", default="320x240")
     ap.add_argument("--formate", default=None,
-                    help="S81: denselben Vergleich in mehreren Formaten, dazu "
-                         "formate.md mit Format-Urteil (FORMATABHAENGIG). "
-                         "Bausteine, Komma: aspekt (1:1, 4:3, 16:9, 3,4:1, "
-                         "3:4 hoch bei ~gleicher Pixelzahl), monitor (physische "
-                         "Groesse des Monitors aus LUMIVIZ_REF_BILDSCHIRM), "
-                         "monitor:DISPLAYn, WxH. Ersetzt --size")
+                    help="S81: the same comparison in several formats, plus "
+                         "formate.md with a format verdict (FORMATABHAENGIG). "
+                         "Building blocks, comma: aspekt (1:1, 4:3, 16:9, 3.4:1, "
+                         "3:4 portrait at ~equal pixel count), monitor (physical "
+                         "size of the monitor from LUMIVIZ_REF_BILDSCHIRM), "
+                         "monitor:DISPLAYn, WxH. Replaces --size")
     ap.add_argument("--ape-dir", default=str(APE_DIR),
-                    help="APE-Verzeichnis fuer AvsRef (leer = keine APEs)")
+                    help="APE directory for AvsRef (empty = no APEs)")
     # Vorgabe 30 statt 0 (S52): mit dem EIGENEN Beat-Detektor ist keiner der
     # beiden Renderer reproduzierbar — beide Detektoren haengen an der Wanduhr
     # (bpm.cpp ruft GetTickCount, unser BeatEstimator ebenso). Gemessen ueber
@@ -247,8 +247,8 @@ def main() -> int:
     # Paarungen. Wer den echten Detektor messen will, setzt ausdruecklich `0` —
     # muss die Werte dann aber mehrfach erheben.
     ap.add_argument("--beat-period", type=int, default=30,
-                    help="deterministischer Beat alle N Frames (beide Renderer); "
-                         "0 = jeder Renderer erkennt selbst (NICHT reproduzierbar)")
+                    help="deterministic beat every N frames (both renderers); "
+                         "0 = each renderer detects by itself (NOT reproducible)")
     # Vorgabe 60 (S59): AvsRefs EEL-gettime() liest sonst die WANDUHR — der
     # Batch-Renderer schafft 120 Frames in Sekundenbruchteilen, und ein Preset,
     # das seine eigene Bildrate misst (el-vis_hypno07: 1s-Zaehlfenster ->
@@ -256,8 +256,8 @@ def main() -> int:
     # mit frame/60 (LuaScriptEngine::m_scriptTime) — nur mit derselben
     # Frame-Uhr messen beide dasselbe Preset-Verhalten.
     ap.add_argument("--tick-hz", type=int, default=60,
-                    help="gettime()-Frame-Uhr fuer AvsRef (0 = Wanduhr wie im "
-                         "Original — bei gettime-Presets NICHT vergleichbar)")
+                    help="gettime() frame clock for AvsRef (0 = wall clock as in the "
+                         "original — NOT comparable for gettime presets)")
     # S74: das synthetische Signal gibt es in zwei Mustern. `musik` leitet
     # Bandhuellkurven und Beat-Spur aus einer echten Aufnahme ab und
     # synthetisiert daraus neu — BEIDE Renderer binden dazu dieselbe
@@ -265,10 +265,10 @@ def main() -> int:
     # ganz anderes als `--audio-datei` (echte Musik, in run_lumi gesperrt).
     ap.add_argument("--audio-muster", default="klassisch",
                     choices=["klassisch", "musik"],
-                    help="synthetisches Signal: klassisch (Sinus+Beat-Puls, "
-                         "Vorgabe) oder musik (aus einer Aufnahme abgeleitet). "
-                         "Im Muster musik kommt der Beat aus der Beat-SPUR der "
-                         "Vorlage, --beat-period wird dann nicht gebraucht")
+                    help="synthetic signal: klassisch (sine + beat pulse, "
+                         "default) or musik (derived from a recording). "
+                         "In the pattern musik the beat comes from the beat TRACK of the "
+                         "template, --beat-period is not needed then")
     ap.add_argument("--out", type=Path,
                     default=ROOT / "../../../out/avsref_compare")
     args = ap.parse_args()
@@ -276,7 +276,7 @@ def main() -> int:
     for exe, name in ((REF_EXE, "AvsRef (tools/AvsRef, -A Win32 bauen)"),
                       (LUMI_EXE, "AvsStandalone (build-ninja-release-clang)")):
         if not exe.exists():
-            print(f"FEHLER: {name} fehlt: {exe}")
+            print(f"ERROR: {name} is missing: {exe}")
             return 2
 
     presets = list(args.presets)
@@ -285,81 +285,81 @@ def main() -> int:
         if args.tests:
             presets += sorted((ROOT / "../tests").glob("*.avs"))
     if not presets:
-        print("FEHLER: keine Presets gefunden")
+        print("ERROR: no presets found")
         return 2
 
     out: Path = args.out.resolve()
     if not args.formate:
-        _, failures = lauf(presets, args.size, args, out)
+        _, failures = run_name(presets, args.size, args, out)
         return 1 if failures else 0
 
     # --formate (S81): derselbe Vergleich je Format, danach EIN Bericht, der
     # die Formate nebeneinanderstellt (measurement_run.py erklaert die Reihe)
     try:
-        formate = measurement_run.formate_aufloesen(args.formate)
+        formate = measurement_run.resolve_formats(args.formate)
     except ValueError as e:
-        print(f"FEHLER: {e}")
+        print(f"ERROR: {e}")
         return 2
-    ergebnisse = {}
+    results = {}
     failures = 0
-    for bez, groesse in formate:
-        print(f"\n=== Format {bez} ({groesse})", flush=True)
-        rows, f = lauf(presets, groesse, args, out / groesse)
+    for label, image_size in formate:
+        print(f"\n=== Format {label} ({image_size})", flush=True)
+        rows, f = run_name(presets, image_size, args, out / image_size)
         failures += f
-        ergebnisse[groesse] = {r[0]: r for r in rows}
-    formatbericht(presets, formate, ergebnisse, out)
+        results[image_size] = {r[0]: r for r in rows}
+    format_report(presets, formate, results, out)
     return 1 if failures else 0
 
 
-def formatbericht(presets: list, formate: list, ergebnisse: dict,
+def format_report(presets: list, formate: list, results: dict,
                   out: Path) -> None:
     """Formate nebeneinander: Urteil + MAE je Format, dazu das Format-Urteil.
     FORMATABHAENGIG = in mindestens einem Format gruen (MAE <= OK_MAE), in
     einem anderen ein Befund (MAE > BEFUND_MAE) — der Fehler haengt an Form
     oder Groesse, nicht am Preset allein. Gleiche Logik wie compare_milkref.py,
     mit den AVS-Schwellen."""
-    zeilen_md = []
-    abh = 0
+    rows_md = []
+    dependent_count = 0
     for avs in presets:
-        zellen, maes, hinweise = [], [], []
-        for _bez, groesse in formate:
-            r = ergebnisse.get(groesse, {}).get(avs.name)
+        cells, maes, hints = [], [], []
+        for _label, image_size in formate:
+            r = results.get(image_size, {}).get(avs.name)
             if r is None:
-                zellen.append("–")
+                cells.append("–")
                 continue
-            _rel, _dm, _dl, mae, urteil, grund = r
-            zellen.append(f"{urteil} {mae:.3f}" if mae is not None else urteil)
+            _rel, _dm, _dl, mae, verdict, reason = r
+            cells.append(f"{verdict} {mae:.3f}" if mae is not None else verdict)
             if mae is not None:
                 maes.append(mae)
-            if grund:
-                hinweise.append(f"{groesse}: {grund}")
-        if len(maes) >= 2 and min(maes) <= OK_MAE and max(maes) > BEFUND_MAE:
-            fu, abh = "FORMATABHAENGIG", abh + 1
+            if reason:
+                hints.append(f"{image_size}: {reason}")
+        if len(maes) >= 2 and min(maes) <= OK_MAE and max(maes) > FINDING_MAE:
+            fu, dependent_count = "FORMATABHAENGIG", dependent_count + 1
         elif len(maes) >= 2:
             fu = f"Spanne {max(maes) - min(maes):.3f}"
         else:
             fu = "–"
-        hinweis = "; ".join(hinweise).replace("|", "/")
-        zeilen_md.append(f"| {avs.name} | " + " | ".join(zellen)
-                         + f" | {fu} | {hinweis} |")
-        print(f"  {fu:16s} {avs.name}  " + " · ".join(zellen), flush=True)
-    bericht = out / "formate.md"
-    with bericht.open("w", encoding="utf-8") as f:
+        hint = "; ".join(hints).replace("|", "/")
+        rows_md.append(f"| {avs.name} | " + " | ".join(cells)
+                         + f" | {fu} | {hint} |")
+        print(f"  {fu:16s} {avs.name}  " + " · ".join(cells), flush=True)
+    report_text = out / "formate.md"
+    with report_text.open("w", encoding="utf-8") as f:
         f.write("# AvsRef-Vergleich über Formate\n\n")
         f.write("Je Zelle: Urteil des Einzellaufs und MAE des Endbilds. "
                 f"**FORMATABHAENGIG** = in einem Format grün (MAE ≤ {OK_MAE}), "
-                f"in einem anderen Befund (MAE > {BEFUND_MAE}): der Fehler hängt "
+                f"in einem anderen Befund (MAE > {FINDING_MAE}): der Fehler hängt "
                 "an Form oder Größe. Beide Seiten rendern nativ (kein "
                 "Render-Scale-Divisor). Einzelberichte je Format in den "
                 "Unterordnern.\n\n")
         f.write("| Preset | " + " | ".join(f"{b} ({g})" for b, g in formate)
                 + " | Format-Urteil | Hinweise |\n")
         f.write("|---" * (len(formate) + 3) + "|\n")
-        f.write("\n".join(zeilen_md) + "\n")
-    print(f"\nFormat-Bericht: {bericht} — {abh} formatabhaengig")
+        f.write("\n".join(rows_md) + "\n")
+    print(f"\nFormat report: {report_text} — {dependent_count} format-dependent")
 
 
-def pruefe_groesse(img: np.ndarray, size: str, wer: str) -> None:
+def check_size(img: np.ndarray, size: str, who: str) -> None:
     """Das Bild muss GENAU die verlangte Groesse haben (S81). Sonst waere die
     Zahl ein Vergleich zweier anderer Formate — sauber melden statt messen.
     Typisch: das Standalone-Fenster passt nicht auf den Monitor (Windows
@@ -367,13 +367,13 @@ def pruefe_groesse(img: np.ndarray, size: str, wer: str) -> None:
     w, h = (int(v) for v in size.lower().split("x"))
     if img.shape[1] != w or img.shape[0] != h:
         raise RuntimeError(
-            f"{wer} lieferte {img.shape[1]}x{img.shape[0]} statt {w}x{h}"
-            + (" — Fenstergroesse vom System geaendert (Mindestbreite der "
-               "Titelleiste, Monitorgrenze)? DPI-Skalierung?"
-               if wer == "AvsStandalone" else ""))
+            f"{who} delivered {img.shape[1]}x{img.shape[0]} instead of {w}x{h}"
+            + (" — window size changed by the system (minimum width of the "
+               "title bar, monitor limit)? DPI scaling?"
+               if who == "AvsStandalone" else ""))
 
 
-def lauf(presets: list, size: str, args, out: Path) -> tuple[list, int]:
+def run_name(presets: list, size: str, args, out: Path) -> tuple[list, int]:
     """EIN Vergleichslauf in EINEM Format; schreibt report.md.
 
     @return (rows, failures) — rows = [(name, dMean, dMaxLuma, MAE, urteil,
@@ -396,43 +396,43 @@ def lauf(presets: list, size: str, args, out: Path) -> tuple[list, int]:
             ref_img = load_rgb(run_ref(src, args.frames, size, out / "ref",
                                        args.beat_period, args.ape_dir,
                                        args.tick_hz,
-                                       muster=args.audio_muster))
+                                       pattern=args.audio_muster))
             lumi_img = load_rgb(run_lumi(src, args.frames, size, out / "lumi",
                                          args.beat_period,
-                                         muster=args.audio_muster))
-            pruefe_groesse(ref_img, size, "AvsRef")
-            pruefe_groesse(lumi_img, size, "AvsStandalone")
+                                         pattern=args.audio_muster))
+            check_size(ref_img, size, "AvsRef")
+            check_size(lumi_img, size, "AvsStandalone")
             d = compare(ref_img, lumi_img)
             mont = out / "montage" / f"{avs.stem}.png"
             montage(ref_img, lumi_img, mont)
-            urteil = "OK" if (d["d_mean"] <= OK_DMEAN
+            verdict = "OK" if (d["d_mean"] <= OK_DMEAN
                               and d["d_maxluma"] <= OK_DMAXLUMA
                               and d["mae"] <= OK_MAE) else "PRUEFEN"
-            rows.append((rel, d["d_mean"], d["d_maxluma"], d["mae"], urteil, ""))
-            print(f"  {urteil:7s} {rel}  dMean={d['d_mean']:.3f} "
+            rows.append((rel, d["d_mean"], d["d_maxluma"], d["mae"], verdict, ""))
+            print(f"  {verdict:7s} {rel}  dMean={d['d_mean']:.3f} "
                   f"dMaxLuma={d['d_maxluma']:.3f} MAE={d['mae']:.3f}")
         except Exception as e:  # noqa: BLE001 — je Preset weitermachen
             failures += 1
             # Kurzgrund fuer formate.md: die ersten zwei Zeilen (rc + Meldung)
-            teile = [z.strip() for z in str(e).splitlines() if z.strip()]
-            grund = " / ".join(teile[:2])[:160] or type(e).__name__
-            rows.append((rel, None, None, None, "FEHLER", grund))
-            print(f"  FEHLER  {rel}: {e}")
+            parts = [z.strip() for z in str(e).splitlines() if z.strip()]
+            reason = " / ".join(parts[:2])[:160] or type(e).__name__
+            rows.append((rel, None, None, None, "FEHLER", reason))
+            print(f"  ERROR  {rel}: {e}")
 
     report = out / "report.md"
     with report.open("w", encoding="utf-8") as f:
         f.write(f"# AvsRef-Vergleich — {args.frames} Frames, {size}\n\n")
         f.write("| Preset | dMean | dMaxLuma | MAE | Urteil |\n|---|---|---|---|---|\n")
-        for rel, dm, dl, mae, urteil, _grund in rows:
+        for rel, dm, dl, mae, verdict, _reason in rows:
             if dm is None:
-                f.write(f"| {rel} | – | – | – | {urteil} |\n")
+                f.write(f"| {rel} | – | – | – | {verdict} |\n")
             else:
-                f.write(f"| {rel} | {dm:.3f} | {dl:.3f} | {mae:.3f} | {urteil} |\n")
+                f.write(f"| {rel} | {dm:.3f} | {dl:.3f} | {mae:.3f} | {verdict} |\n")
         f.write("\nMontagen (ref | lumiviz | 4x-Diff): `montage/`\n")
     print(f"\nReport: {report}")
-    pruefen = sum(1 for r in rows if r[4] != "OK")
-    print(f"{len(rows) - pruefen}/{len(rows)} OK, {pruefen} zu pruefen"
-          f" (davon {failures} Fehler)")
+    to_check = sum(1 for r in rows if r[4] != "OK")
+    print(f"{len(rows) - to_check}/{len(rows)} OK, {to_check} to check"
+          f" (davon {failures} errors)")
     return rows, failures
 
 

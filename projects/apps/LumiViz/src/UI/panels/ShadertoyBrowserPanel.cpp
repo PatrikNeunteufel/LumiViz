@@ -300,6 +300,6 @@ void ShadertoyBrowserPanel::importShader(const QString& id)
         if (!result.report.isEmpty())
             note += QLatin1Char('\n') + result.report.join(QLatin1Char('\n'));
         setStatus(note);
-        BasicLogger::logInfo("ShadertoyBrowser: importiert " + path.toStdString());
+        BasicLogger::logInfo("ShadertoyBrowser: importing " + path.toStdString());
     });
 }

@@ -55,7 +55,7 @@ Lesarten der Begleitung (Agenten, wie gelesen genommen):
 Tempo: die Ausgabe nennt keine Zahl; `make_whole_pieces.py` (`KUEH_TEMPO`).
 """
 
-TAKTE = {1: {'quelle': 'S27-1-1',
+BARS = {1: {'quelle': 'S27-1-1',
      'takte': 1 / 2,
      'st': [(0, 2, ['G4']),
             (2, 2, ['A4']),
@@ -2566,36 +2566,36 @@ TAKTE = {1: {'quelle': 'S27-1-1',
 # 70, 106, 116) wiederholt nur die laufende Silbe. Die kleinen Bogen mit „3“ sind Triolenklammern; der eine Bogen ohne
 # Ziffer (Takt 31) deckt sich mit seiner Silbe. Ob das Alphorn so bindet, steht nicht in der Quelle: Annahme KH7 a (S297) —
 # Noten auf einer Silbe sind gebunden, jede neue Silbe wird angestossen.
-BOEGEN = {
+SLURS = {
     2: [(2, 3), (6, 7)], 3: [(2, 3), (6, 7)], 4: [(2, 3), (6, 7)], 5: [(0, 2, 1)], 15: [(0, 4)], 16: [(4, 2, 6)],
     25: [(0, 0, 1)], 27: [(0, 3, 1)], 31: [(4, 5)], 32: [(0, 1)], 36: [(0, 2)], 43: [(0, 2, 6)], 58: [(0, 2, 1)],
     60: [(0, 6, 11)], 76: [(0, 2, 2)], 96: [(4, 2, 4)], 103: [(0, 2, 13)], 118: [(8, 10), (12, 13)], 119: [(0, 10, 3)],
 }
-for _t, _v in TAKTE.items():
-    _v["bogen"] = BOEGEN.get(_t, [])
+for _t, _v in BARS.items():
+    _v["bogen"] = SLURS.get(_t, [])
 
 
-def pruefe():
+def check():
     """Jede Stimme jedes Takts schliesst lueckenlos an und fuellt den Takt; die Singstimme bleibt in den Naturtoenen
     6 und 8–16 ueber G (D4, G4 … G5 ohne F4 / Fis4)."""
-    erlaubt = {"D4", "G4", "A4", "B4", "C5", "C#5", "D5", "E5", "F5", "F#5", "G5"}
-    fehler = []
-    for t, takt in TAKTE.items():
-        laenge = takt["takte"] * 16
-        for feld in ("st", "git", "git2", "rh", "rh2", "lh", "lh2"):
-            if feld not in takt:
+    allowed = {"D4", "G4", "A4", "B4", "C5", "C#5", "D5", "E5", "F5", "F#5", "G5"}
+    error_text = []
+    for t, bar in BARS.items():
+        length = bar["takte"] * 16
+        for field in ("st", "git", "git2", "rh", "rh2", "lh", "lh2"):
+            if field not in bar:
                 continue
-            ort = 0
-            for anfang, dauer, toene in takt[feld]:
-                if abs(anfang - ort) > 1e-6:
-                    fehler.append(f"Takt {t} {feld}: Luecke bei {anfang}")
-                ort = anfang + dauer
-            if abs(ort - laenge) > 1e-6:
-                fehler.append(f"Takt {t} {feld}: {ort} statt {laenge}")
-        fehler += [f"Takt {t}: {ton} ist kein Naturton" for _, _, toene in takt["st"] for ton in toene
-                   if ton not in erlaubt]
-    return fehler
+            place = 0
+            for beginning, duration, tones in bar[field]:
+                if abs(beginning - place) > 1e-6:
+                    error_text.append(f"Takt {t} {field}: Luecke bei {beginning}")
+                place = beginning + duration
+            if abs(place - length) > 1e-6:
+                error_text.append(f"Takt {t} {field}: {place} statt {length}")
+        error_text += [f"Takt {t}: {tone} ist kein Naturton" for _, _, tones in bar["st"] for tone in tones
+                   if tone not in allowed]
+    return error_text
 
 
 if __name__ == "__main__":
-    print(pruefe() or "gut")
+    print(check() or "good")

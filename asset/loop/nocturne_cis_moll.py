@@ -14,7 +14,7 @@ Note ueber den Taktstrich. `ped` = Liste (Anfang, 1|0) nach *Ped.* und Stern; `d
 was die Lesung offen laesst und wie es entschieden ist.
 """
 
-TAKTE = {
+BARS = {
     1: dict(
         rh=[(0, 4, ['E4', 'G#4', 'C#5']), (6, 6, ['C#4']), (6, 2, ['G#4', 'B4']), (8, 4, ['F#4', 'A4']), (14, 6, ['C#4']), (14, 2, ['E4', 'G#4'])],
         lh=[(0, 4, ['C#2']), (6, 2, ['C#3']), (8, 4, ['F#3']), (14, 2, ['C#3'])],
@@ -503,17 +503,17 @@ TAKTE = {
 # Verhaeltnisse und die Belegkraft); Median, Rampe mit q = 3 gleichen Mittels (AG3 a, AG6 a). Die Fermate in Takt 16 dehnt
 # keine der Aufnahmen. Nicht gemessen: Takt 64 (Tafel AG4 a, Dauer x 1,28). Annahme: Takt 32 bis zur Fermate im Grundtempo,
 # *a tempo* ab dem Auftakt zu Takt 46. Schwach belegt: Takt 21 (0,83 / 1,23 / 1,03).
-TAKTE[1]["agogik"] = [(0, 0.835)]
-TAKTE[5]["agogik"] = [(0, 1.0)]
-TAKTE[21]["agogik"] = [(0, 1.03)]
-TAKTE[32]["agogik"] = [(0, 1.0), (12, 0.75)]
-TAKTE[33]["agogik"] = [(0, 2.52)]
-TAKTE[41]["agogik"] = [(0, 2.52)]
-TAKTE[43]["agogik"] = [(0, 1.21, 3), (0, 1.13), (8, 0.39)]
-TAKTE[44]["agogik"] = [(0, 0.47)]
-TAKTE[45]["agogik"] = [(0, 0.51), (12, 1.0)]
-TAKTE[60]["agogik"] = [(8, 1.0)]
-TAKTE[61]["agogik"] = [(0, 0.74, 3), (0, 1.0)]
-TAKTE[62]["agogik"] = [(0, 1.0)]
-TAKTE[63]["agogik"] = [(0, 0.65, 3), (0, 0.525)]
-TAKTE[64]["agogik"] = [(0, 0.78)]
+BARS[1]["agogik"] = [(0, 0.835)]
+BARS[5]["agogik"] = [(0, 1.0)]
+BARS[21]["agogik"] = [(0, 1.03)]
+BARS[32]["agogik"] = [(0, 1.0), (12, 0.75)]
+BARS[33]["agogik"] = [(0, 2.52)]
+BARS[41]["agogik"] = [(0, 2.52)]
+BARS[43]["agogik"] = [(0, 1.21, 3), (0, 1.13), (8, 0.39)]
+BARS[44]["agogik"] = [(0, 0.47)]
+BARS[45]["agogik"] = [(0, 0.51), (12, 1.0)]
+BARS[60]["agogik"] = [(8, 1.0)]
+BARS[61]["agogik"] = [(0, 0.74, 3), (0, 1.0)]
+BARS[62]["agogik"] = [(0, 1.0)]
+BARS[63]["agogik"] = [(0, 0.65, 3), (0, 0.525)]
+BARS[64]["agogik"] = [(0, 0.78)]

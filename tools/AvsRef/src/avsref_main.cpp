@@ -284,7 +284,7 @@ int main(int argc, char** argv)
         {
             if (!lumi::synth::patternFromText(argv[++i], pattern))
             {
-                fprintf(stderr, "FEHLER: --audio-muster erwartet klassisch|musik\n");
+                fprintf(stderr, "ERROR: --audio-muster expects klassisch|musik\n");
                 return 2;
             }
         }
@@ -292,23 +292,23 @@ int main(int argc, char** argv)
         {
             if (sscanf(argv[++i], "%dx%d", &width, &height) != 2 || width < 64 || height < 64)
             {
-                fprintf(stderr, "FEHLER: --size erwartet WxH (min 64x64)\n");
+                fprintf(stderr, "ERROR: --size expects WxH (min 64x64)\n");
                 return 2;
             }
         }
         else if (target.empty()) target = a;
         else
         {
-            fprintf(stderr, "FEHLER: unbekanntes Argument '%s'\n", a.c_str());
+            fprintf(stderr, "ERROR: unknown argument '%s'\n", a.c_str());
             return 2;
         }
     }
     if (target.empty())
     {
         fprintf(stderr,
-                "Aufruf: AvsRef <preset.avs|ordner> [--frames N] [--out DIR]\n"
+                "Usage: AvsRef <preset.avs|folder> [--frames N] [--out DIR]\n"
                 "        [--size WxH] [--save-every M] [--beat-period N]\n"
-                "        [--tick-hz N: gettime() als Frame-Uhr statt Wanduhr]\n");
+                "        [--tick-hz N: gettime() as a frame clock instead of the wall clock]\n");
         return 2;
     }
 
@@ -317,7 +317,7 @@ int main(int argc, char** argv)
     const DWORD attr = GetFileAttributesA(target.c_str());
     if (attr == INVALID_FILE_ATTRIBUTES)
     {
-        fprintf(stderr, "FEHLER: '%s' nicht gefunden\n", target.c_str());
+        fprintf(stderr, "ERROR: '%s' not found\n", target.c_str());
         return 2;
     }
     if (attr & FILE_ATTRIBUTE_DIRECTORY)
@@ -341,7 +341,7 @@ int main(int argc, char** argv)
     }
     if (presets.empty())
     {
-        fprintf(stderr, "FEHLER: keine .avs-Presets unter '%s'\n", target.c_str());
+        fprintf(stderr, "ERROR: no .avs presets below '%s'\n", target.c_str());
         return 2;
     }
     printf("[AvsRef] %d Preset(s), %dx%d, %d Frames\n",
@@ -357,8 +357,8 @@ int main(int argc, char** argv)
     {
         const char* refScreen = getenv("LUMIVIZ_REF_BILDSCHIRM");
         if (refScreen != NULL && *refScreen != '\0')
-            printf("[AvsRef] LUMIVIZ_REF_BILDSCHIRM=%s ohne Wirkung: AvsRef "
-                   "rendert fensterlos\n", refScreen);
+            printf("[AvsRef] LUMIVIZ_REF_BILDSCHIRM=%s without effect: AvsRef "
+                   "renders without a window\n", refScreen);
     }
 
     CreateDirectoryA(outDir.c_str(), NULL);
@@ -372,7 +372,7 @@ int main(int argc, char** argv)
     {
         strncpy(g_path, apeDir.c_str(), 1023);
         g_path[1023] = 0;
-        printf("[AvsRef] APE-Verzeichnis: %s\n", g_path);
+        printf("[AvsRef] APE folder: %s\n", g_path);
     }
     else
     {
@@ -403,13 +403,13 @@ int main(int argc, char** argv)
         const int handle = AVS_EEL_IF_Compile((int)vm, "n=200");
         if (handle == 0)
         {
-            fprintf(stderr, "[dbg] EEL-Compile FEHLER: %s\n", last_error_string);
+            fprintf(stderr, "[dbg] EEL compile ERROR: %s\n", last_error_string);
         }
         else
         {
             char zeroVis[2][2][576] = {};
             AVS_EEL_IF_Execute((void*)handle, zeroVis);
-            fprintf(stderr, "[dbg] EEL-Selbsttest: n=%f (erwartet 200)\n", *nvar);
+            fprintf(stderr, "[dbg] EEL self-test: n=%f (expected 200)\n", *nvar);
             NSEEL_code_free((NSEEL_CODEHANDLE)handle);
         }
         AVS_EEL_IF_VM_free(vm);
@@ -494,7 +494,7 @@ int main(int argc, char** argv)
             // Print and flush BEFORE the compile: if the JIT runs into
             // 0xCC fill bytes (STATUS_BREAKPOINT), the process dies without any
             // further message — then the last line printed is the culprit.
-            fprintf(stderr, "[eel] pruefe %s ...\n", probe.expression);
+            fprintf(stderr, "[eel] checking %s ...\n", probe.expression);
             fflush(stderr);
             NSEEL_VMCTX fvm = NSEEL_VM_alloc();
             double* rvar = NSEEL_VM_regvar(fvm, "r");
@@ -502,7 +502,7 @@ int main(int argc, char** argv)
             const int fh = AVS_EEL_IF_Compile((int)fvm, (char*)probe.expression);
             if (fh == 0)
             {
-                fprintf(stderr, "[eel] %-14s COMPILE-FEHLER: %s\n", probe.expression,
+                fprintf(stderr, "[eel] %-14s COMPILE ERROR: %s\n", probe.expression,
                         last_error_string);
                 ++errorText;
             }
@@ -513,7 +513,7 @@ int main(int argc, char** argv)
                 const double deviation = fabs(*rvar - probe.expected);
                 if (deviation > probe.tolerance)
                 {
-                    fprintf(stderr, "[eel] %-14s FALSCH: %.15g statt %.15g\n",
+                    fprintf(stderr, "[eel] %-14s WRONG: %.15g instead of %.15g\n",
                             probe.expression, *rvar, probe.expected);
                     ++errorText;
                 }
@@ -521,7 +521,7 @@ int main(int argc, char** argv)
             }
             AVS_EEL_IF_VM_free(fvm);
         }
-        fprintf(stderr, "[eel] Funktions-Selbsttest: %d von %d fehlerhaft\n", errorText,
+        fprintf(stderr, "[eel] Function self-test: %d of %d wrong\n", errorText,
                 (int)(sizeof(probes) / sizeof(probes[0])));
     }
 
@@ -547,10 +547,10 @@ int main(int argc, char** argv)
         // The value itself is arbitrary, it only has to be constant; it is
         // set AFTER loading so that it overrides every load_config.
         srand(kRandSeed);
-        if (getenv("AVSREF_DEBUG")) fprintf(stderr, "[dbg] __LoadPreset zurueck\n");
+        if (getenv("AVSREF_DEBUG")) fprintf(stderr, "[dbg] __LoadPreset returned\n");
         if (g_render_effects->getNumRenders() == 0)
         {
-            fprintf(stderr, "[AvsRef] LADEN FEHLGESCHLAGEN (leere Renderliste)\n");
+            fprintf(stderr, "[AvsRef] LOADING FAILED (empty render list)\n");
             rc = 1;
             continue;
         }
@@ -612,7 +612,7 @@ int main(int argc, char** argv)
                 const FrameStats st = computeStats(result, width, height);
                 if (!writeBmp(file, result, width, height))
                 {
-                    fprintf(stderr, "[AvsRef] BMP-Schreibfehler: %s\n", file);
+                    fprintf(stderr, "[AvsRef] BMP write error: %s\n", file);
                     rc = 1;
                 }
                 printf("[AvsRef] Frame %d: %s — mean RGB=(%.3f, %.3f, %.3f), "
@@ -627,6 +627,6 @@ int main(int argc, char** argv)
     delete g_render_library;
     g_render_library = NULL;
     AVS_EEL_IF_quit();
-    printf("\n[AvsRef] fertig, rc=%d\n", rc);
+    printf("\n[AvsRef] done, rc=%d\n", rc);
     return rc;
 }

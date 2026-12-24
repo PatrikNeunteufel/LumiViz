@@ -170,8 +170,8 @@ bool GpuPreference::writeForExecutable(const std::wstring& exePath, Mode mode)
                         KEY_QUERY_VALUE | KEY_SET_VALUE, nullptr, &key,
                         nullptr) != ERROR_SUCCESS)
     {
-        BasicLogger::logError("GpuPreference: UserGpuPreferences-Schluessel "
-                              "nicht anlegbar/oeffenbar");
+        BasicLogger::logError("GpuPreference: UserGpuPreferences key "
+                              "cannot be created/opened");
         return false;
     }
 
@@ -204,13 +204,13 @@ bool GpuPreference::writeForExecutable(const std::wstring& exePath, Mode mode)
 
     if (status != ERROR_SUCCESS)
     {
-        BasicLogger::logError("GpuPreference: Schreiben fehlgeschlagen (Status " +
+        BasicLogger::logError("GpuPreference: writing failed (status " +
                               std::to_string(status) + ")");
         return false;
     }
 
     BasicLogger::logInfo(std::string("GpuPreference: ") + modeToString(mode) +
-                         " gespeichert (greift beim naechsten Start)");
+                         " saved (takes effect at the next start)");
     return true;
 }
 

@@ -21,13 +21,13 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-HIER = Path(__file__).parent
-sys.path.insert(0, str(HIER))
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE))
 import compare_milkref as cm  # noqa: E402
 
 OUT = cm.REPO / "out/milkref_spektrum"
 
-KOPF = """MILKDROP_PRESET_VERSION=201
+HEADER = """MILKDROP_PRESET_VERSION=201
 PSVERSION=0
 PSVERSION_WARP=0
 PSVERSION_COMP=0
@@ -63,18 +63,18 @@ wave_0_per_point2=y = 0.1 + {k}*(value1+value2);
 
 
 def preset(name: str, **p) -> Path:
-    ziel = OUT / "presets" / f"{name}.milk"
-    ziel.parent.mkdir(parents=True, exist_ok=True)
-    ziel.write_text(KOPF.format(**p), encoding="latin-1")
-    return ziel
+    target_path = OUT / "presets" / f"{name}.milk"
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    target_path.write_text(HEADER.format(**p), encoding="latin-1")
+    return target_path
 
 
 def ref(milk: Path, frames: int, size: str) -> np.ndarray:
-    root = cm.refwurzel_bauen(OUT / "refroot")
+    root = cm.build_ref_root(OUT / "refroot")
     shutil.copy2(milk, root / milk.name)
     out = OUT / "ref"
     out.mkdir(parents=True, exist_ok=True)
-    cm.ref_starten([str(root / milk.name), "--frames", str(frames), "--size",
+    cm.start_ref([str(root / milk.name), "--frames", str(frames), "--size",
                     size, "--out", str(out), "--zufall-lumiviz", "--mesh", "32x24"],
                    capture_output=True)
     return cm.load_rgb(out / f"{milk.stem}_ref.bmp")
@@ -84,15 +84,15 @@ def lumi(milk: Path, frames: int, size: str) -> np.ndarray:
     return cm.load_rgb(cm.run_lumi(milk, frames, size, OUT / "lumi", "klassisch", False, 300))
 
 
-def profil(img: np.ndarray) -> np.ndarray:
+def profile(img: np.ndarray) -> np.ndarray:
     """Hoehe der Kurve je Bildspalte, 0 = unten, 1 = oben (NaN = nichts)."""
     lum = img.mean(axis=2)
     h = lum.shape[0]
     ys = np.arange(h)[:, None]
-    gewicht = (lum > 0.5).astype(float)
-    s = gewicht.sum(axis=0)
+    weight = (lum > 0.5).astype(float)
+    s = weight.sum(axis=0)
     with np.errstate(invalid="ignore", divide="ignore"):
-        y = (gewicht * ys).sum(axis=0) / s
+        y = (weight * ys).sum(axis=0) / s
     return 1.0 - y / (h - 1)
 
 
@@ -101,26 +101,26 @@ def main() -> int:
     ap.add_argument("--frames", type=int, default=60)
     ap.add_argument("--size", default="640x480")
     a = ap.parse_args()
-    proben = [
+    probes = [
         ("spektrum", dict(samples=128, spektrum=1, scaling="3.54480", smoothing="0.13000", k=0.4)),
         ("wellenform", dict(samples=128, spektrum=0, scaling="1.00000", smoothing="0.00000", k=0.2)),
     ]
-    for name, p in proben:
+    for name, p in probes:
         milk = preset(f"Spektrum_{name}", **p)
         r, l = ref(milk, a.frames, a.size), lumi(milk, a.frames, a.size)
-        pr, pl = profil(r), profil(l)
-        gueltig = ~np.isnan(pr) & ~np.isnan(pl)
-        print(f"{name:10s}: Spalten mit Kurve Original {int((~np.isnan(pr)).sum())}, "
-              f"LumiViz {int((~np.isnan(pl)).sum())}; mittlere Hoehe Original "
+        pr, pl = profile(r), profile(l)
+        valid = ~np.isnan(pr) & ~np.isnan(pl)
+        print(f"{name:10s}: columns with a curve: original {int((~np.isnan(pr)).sum())}, "
+              f"LumiViz {int((~np.isnan(pl)).sum())}; mean height original "
               f"{np.nanmean(pr):.3f}, LumiViz {np.nanmean(pl):.3f}; "
-              f"Hoehen-Abweichung {np.abs(pr[gueltig] - pl[gueltig]).mean() if gueltig.any() else float('nan'):.3f}",
+              f"height deviation {np.abs(pr[valid] - pl[valid]).mean() if valid.any() else float('nan'):.3f}",
               flush=True)
-        bogen = np.concatenate([r, np.ones((r.shape[0], 4, 3)) * 0.5, l], axis=1)
-        Image.fromarray((bogen * 255).astype(np.uint8)).save(OUT / f"{name}.png")
+        bow = np.concatenate([r, np.ones((r.shape[0], 4, 3)) * 0.5, l], axis=1)
+        Image.fromarray((bow * 255).astype(np.uint8)).save(OUT / f"{name}.png")
         # Profil in Achteln fuer den Ueberblick
-        teile = np.array_split(np.arange(len(pr)), 8)
-        print("   Achtel Original: " + " ".join(f"{np.nanmean(pr[t]):.2f}" for t in teile))
-        print("   Achtel LumiViz : " + " ".join(f"{np.nanmean(pl[t]):.2f}" for t in teile))
+        parts = np.array_split(np.arange(len(pr)), 8)
+        print("   Eighths original: " + " ".join(f"{np.nanmean(pr[t]):.2f}" for t in parts))
+        print("   Eighths LumiViz : " + " ".join(f"{np.nanmean(pl[t]):.2f}" for t in parts))
     return 0
 
 

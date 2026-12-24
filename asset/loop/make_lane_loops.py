@@ -23,94 +23,94 @@ ueber die ganze Datei. Gemischt gegen die Pegel der Instrumente seit S139 (alle 
 Alles nach Rechnung gesetzt, nicht nach Gehoer.
 """
 
-from make_examples import HIER, als_text
-from make_genres import Bau
-from make_articulation_loops import saiten_muster
+from make_examples import HERE, als_text
+from make_genres import Build
+from make_articulation_loops import string_pattern
 
-TAKT = 16  # Schritte je Takt (4/4, Sechzehntel)
-SPUREN = ("sustain", "sostenuto", "expression", "vibrato", "pitch")
+BAR = 16  # Schritte je Takt (4/4, Sechzehntel)
+LANES = ("sustain", "sostenuto", "expression", "vibrato", "pitch")
 
 
-def setze_spuren(b, muster, **spuren):
+def set_lanes(b, pattern, **lane_list):
     """Die Spuren eines Musters setzen: je Name `[[stelle, wert], …]`, Stellen in Schritten."""
     for m in b.patterns:
-        if m["name"] == muster:
-            assert set(spuren) <= set(SPUREN), spuren
-            for name, punkte in spuren.items():
+        if m["name"] == pattern:
+            assert set(lane_list) <= set(LANES), lane_list
+            for name, points in lane_list.items():
                 # ein Punkt am Ende des Musters fiele beim Richten weg (Modell 28a)
-                assert all(0 <= s < m["bars"] * TAKT for s, _ in punkte), (muster, name)
-            m["lanes"] = {name: [list(p) for p in spuren.get(name, [])] for name in SPUREN}
+                assert all(0 <= s < m["bars"] * BAR for s, _ in points), (pattern, name)
+            m["lanes"] = {name: [list(p) for p in lane_list.get(name, [])] for name in LANES}
             m["lanes"]["switches"] = {}
             return
-    raise KeyError(muster)
+    raise KeyError(pattern)
 
 
-def fertig(b, kurven):
+def done(b, curves):
     """Fassung 12 mit allen Feldern; `kurven`: je Muster die Kurve seines Clips (in Takten)."""
-    loop = b.fertig()
+    loop = b.done()
     loop["version"] = 12
     loop["limiter"] = True
     for m in loop["patterns"]:
         if m["kind"] == "instrument":
-            m.setdefault("lanes", dict({name: [] for name in SPUREN}, switches={}))
+            m.setdefault("lanes", dict({name: [] for name in LANES}, switches={}))
     for k in loop["channels"]:
         k["gain"] = 0.0
         for c in k["clips"]:
-            c["expression"] = [list(p) for p in kurven.get(c["pattern"], [])]
+            c["expression"] = [list(p) for p in curves.get(c["pattern"], [])]
     return loop
 
 
 def lanes():
-    b = Bau("Slow Swell", "Ambient", 84, 0.45)
+    b = Build("Slow Swell", "Ambient", 84, 0.45)
     # die Akkorde: Cmaj7, Am7, Fmaj7, G — je ein Takt
-    akkorde = [(48, (52, 55, 59)), (45, (52, 55, 60)), (41, (57, 60, 64)), (43, (55, 59, 62))]
+    chord_list = [(48, (52, 55, 59)), (45, (52, 55, 60)), (41, (57, 60, 64)), (43, (55, 59, 62))]
 
     # Keys: gebrochen, kurz — das Pedal haelt sie; je Takt getreten, kurz vor dem naechsten gewechselt
-    keys = [(TAKT * t + s, 2, h, 0.6) for t, (_, toene) in enumerate(akkorde)
-            for s, h in zip((0, 2, 4, 6), (toene[0], toene[1], toene[2], toene[1] + 12))]
-    b.noten("Keys", "piano", keys, 0.7, -0.15)
-    setze_spuren(b, "Keys", sustain=[p for t in range(4) for p in ((TAKT * t + 0.5, 1.0), (TAKT * t + 15.0, 0.0))])
+    keys = [(BAR * t + s, 2, h, 0.6) for t, (_, tones) in enumerate(chord_list)
+            for s, h in zip((0, 2, 4, 6), (tones[0], tones[1], tones[2], tones[1] + 12))]
+    b.notes("Keys", "piano", keys, 0.7, -0.15)
+    set_lanes(b, "Keys", sustain=[p for t in range(4) for p in ((BAR * t + 0.5, 1.0), (BAR * t + 15.0, 0.0))])
 
     # Pad: liegend, zwei Bogen Expression je Durchlauf; der Clip blendet ueber zwei Takte ein
-    pad = [(TAKT * t, TAKT, h, 0.6) for t, (_, toene) in enumerate(akkorde) for h in toene]
-    b.noten("Pad", "warm_pad", pad, 0.6, 0.2)
-    setze_spuren(b, "Pad", expression=[(0, 0.35), (24, 1.0), (32, 0.5), (56, 1.0), (63, 0.7)])
+    pad = [(BAR * t, BAR, h, 0.6) for t, (_, tones) in enumerate(chord_list) for h in tones]
+    b.notes("Pad", "warm_pad", pad, 0.6, 0.2)
+    set_lanes(b, "Pad", expression=[(0, 0.35), (24, 1.0), (32, 0.5), (56, 1.0), (63, 0.7)])
 
     # Lead: Vibrato waechst in den langen Toenen, Pitch zieht den ersten an und laesst den letzten fallen
-    melodie = [(0, 8, 67, 0.75), (8, 4, 64, 0.7), (12, 4, 62, 0.7), (16, 12, 64, 0.8), (28, 4, 60, 0.7),
+    melody = [(0, 8, 67, 0.75), (8, 4, 64, 0.7), (12, 4, 62, 0.7), (16, 12, 64, 0.8), (28, 4, 60, 0.7),
                (32, 8, 65, 0.75), (40, 8, 64, 0.7), (48, 12, 62, 0.8), (60, 3, 59, 0.6)]
-    b.noten("Lead", "lead", melodie, 0.55, 0.0)
-    setze_spuren(b, "Lead",
+    b.notes("Lead", "lead", melody, 0.55, 0.0)
+    set_lanes(b, "Lead",
                  vibrato=[(0, 0), (4, 35), (8, 0), (16, 0), (22, 45), (28, 0), (48, 0), (54, 50), (60, 0)],
                  pitch=[(0, -1.0), (1.5, 0.0), (60, 0.0), (62.5, -2.0)])
 
     # Guitar: Volume-Swells ueber den Tonabnehmer — in jedem Ton von 0 an
-    gitarre = [(TAKT * t + s, 8, h, 0.7) for t, (_, toene) in enumerate(akkorde)
-               for s, h in ((0, toene[2] + 12), (8, toene[1] + 12))]
-    saiten_muster(b, "Guitar", "clean_guitar", gitarre, 0.6, -0.3)
-    setze_spuren(b, "Guitar", expression=[p for s in range(0, 4 * TAKT, 8) for p in ((s, 0.0), (s + 5, 1.0), (s + 7.5, 0.0))])
+    guitar = [(BAR * t + s, 8, h, 0.7) for t, (_, tones) in enumerate(chord_list)
+               for s, h in ((0, tones[2] + 12), (8, tones[1] + 12))]
+    string_pattern(b, "Guitar", "clean_guitar", guitar, 0.6, -0.3)
+    set_lanes(b, "Guitar", expression=[p for s in range(0, 4 * BAR, 8) for p in ((s, 0.0), (s + 5, 1.0), (s + 7.5, 0.0))])
 
     # Bass: Grundtoene, am Ende ein Fall (die Spur will 5 Halbtoene, der Bass hat 2)
-    bass = [(TAKT * t + s, 6, g, 0.8) for t, (g, _) in enumerate(akkorde) for s in (0, 8)]
-    b.noten("Bass", "round_bass", bass, 0.75, 0.0)
-    setze_spuren(b, "Bass", pitch=[(56, 0.0), (62, -5.0)])
+    bass = [(BAR * t + s, 6, g, 0.8) for t, (g, _) in enumerate(chord_list) for s in (0, 8)]
+    b.notes("Bass", "round_bass", bass, 0.75, 0.0)
+    set_lanes(b, "Bass", pitch=[(56, 0.0), (62, -5.0)])
 
     beat = b.drums("Brush", [("Kick", "kit:kick", 0.35, 0.0, "x.........x....."),
                              ("Snare", "kit:snare", 0.25, 0.0, "....x.......x..."),
                              ("Hat", "kit:hat_closed", 0.2, 0.3, "x.x.x.x.x.x.x.xx")])
-    for kanal, muster in (("Drums", beat), ("Keys", "Keys"), ("Pad", "Pad"), ("Lead", "Lead"), ("Guitar", "Guitar"),
+    for channel, pattern in (("Drums", beat), ("Keys", "Keys"), ("Pad", "Pad"), ("Lead", "Lead"), ("Guitar", "Guitar"),
                           ("Bass", "Bass")):
-        b.kanal(kanal, (muster, 0, 2))
-    return fertig(b, {"Pad": [(0.0, 0.2), (2.0, 1.0)]})
+        b.channel(channel, (pattern, 0, 2))
+    return done(b, {"Pad": [(0.0, 0.2), (2.0, 1.0)]})
 
 
-BEISPIELE = {"lanes_demo": lanes}
+EXAMPLES = {"lanes_demo": lanes}
 
 
 def main():
-    for name, bau in BEISPIELE.items():
-        (HIER / (name + ".lvloop")).write_text(als_text(bau()), encoding="utf-8", newline="\n")
-    print(len(BEISPIELE), "Beispiel zu den Spuren")
+    for name, build in EXAMPLES.items():
+        (HERE / (name + ".lvloop")).write_text(als_text(build()), encoding="utf-8", newline="\n")
+    print(len(EXAMPLES), "example(s) for the lanes")
 
 
 if __name__ == "__main__":

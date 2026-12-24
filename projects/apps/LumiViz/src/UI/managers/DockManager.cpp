@@ -686,7 +686,7 @@ void DockManager::closeAll()
 void DockManager::tearDown()
 {
     if (m_impl->pAdsDockManager == nullptr) return;
-    BasicLogger::logDebug("DockManager::baueAb() - panels go before the services");
+    BasicLogger::logDebug("DockManager::tearDown() - panels go before the services");
     // no more callbacks during the teardown (dockWidgetRemoved, floatingWidgetCreated …)
     m_impl->pAdsDockManager->disconnect(this);
     m_impl->visualizers.clear();

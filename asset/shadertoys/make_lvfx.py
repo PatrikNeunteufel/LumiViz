@@ -70,7 +70,7 @@ def main() -> int:
         stem = img.name.replace(".image.glsl", "")
         buf = HERE / (stem + ".bufferA.glsl")
         if not buf.exists():
-            print(f"WARNUNG: {img.name} ohne {stem}.bufferA.glsl — übersprungen")
+            print(f"WARNING: {img.name} without {stem}.bufferA.glsl — skipped")
             continue
         doc = chain_doc(
             stem,
@@ -84,7 +84,7 @@ def main() -> int:
             json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
         count += 1
 
-    print(f"[make_lvfx] {count} Vorlagen -> {OUT}")
+    print(f"[make_lvfx] {count} templates -> {OUT}")
     return 0
 
 

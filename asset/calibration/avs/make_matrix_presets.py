@@ -60,7 +60,7 @@ def write(rel: str, data: bytes) -> None:
 # ---------------------------------------------------------------- Die Matrix
 # (id, ordner, datei, preset-bytes) — ein Eintrag je Builtin-Variante.
 
-print("Erzeuge Modul-Matrix ->", OUT)
+print("Creating module matrix ->", OUT)
 
 # --- Render-Effekte (eigenes Bild, Root-Clear je Frame) -------------------------
 write("00_simple/01_default.avs", preset(simple(), clear_every_frame=True))
@@ -146,4 +146,4 @@ write("40_set_render_mode/01_breite5_additiv.avs", preset(
     BASE + set_render_mode(mode=1, width=5) + SPIRAL,
     clear_every_frame=False))
 
-print("Fertig.")
+print("Done.")

@@ -73,12 +73,12 @@ DEFAULT_PRESETS = (REPO / "asset/presets/milkdrop").resolve()
 # Texturfilterung und Rundung trennen die Seiten sichtbar, ohne dass ein
 # Port-Fehler vorliegt.
 # --zufall-lumiviz (S80): wird von main() gesetzt, run_ref reicht es weiter
-ZUFALL_LUMIVIZ = False
+RANDOM_LUMIVIZ = False
 # --fortsetzen (S81): vorhandene Bilder mit passender Begleitdatei uebernehmen
-FORTSETZEN = False
+CONTINUE_RUN = False
 
 OK_MAE = 0.08
-BEFUND_MAE = 0.15
+FINDING_MAE = 0.15
 
 
 # „Tot" heisst hier WIRKLICH schwarz, nicht „dunkel". Die erste Fassung nahm
@@ -87,19 +87,19 @@ BEFUND_MAE = 0.15
 # ueber der Schwelle lag (S75). Ein Urteil an einer Schwellenkante ist kein
 # Urteil. Ein echter „eine Seite zeichnet nicht"-Befund braucht deshalb ZWEI
 # Bedingungen: die eine Seite praktisch schwarz UND die andere deutlich hell.
-TOT_MAX = 0.02
-LEBT_MAX = 0.20
+DEAD_MAX = 0.02
+ALIVE_MAX = 0.20
 # Anlauf der Referenz (S81): Mittel unter diesem Anteil einer spaeteren,
 # hellen Marke — siehe urteil_bilden()
-ANLAUF_ANTEIL = 0.10
+START_UP_SHARE = 0.10
 
 
-def ist_tot(m: dict) -> bool:
+def is_dead(m: dict) -> bool:
     """Bild ohne verwertbaren Inhalt — praktisch schwarz."""
-    return m["lumaMax"] < TOT_MAX
+    return m["lumaMax"] < DEAD_MAX
 
 
-def kennzahlen(img: np.ndarray) -> dict:
+def key_figures(img: np.ndarray) -> dict:
     lum = 0.2126 * img[..., 0] + 0.7152 * img[..., 1] + 0.0722 * img[..., 2]
     quant = (img * 15).astype(np.uint8).reshape(-1, 3)
     _, counts = np.unique(quant, axis=0, return_counts=True)
@@ -110,7 +110,7 @@ def kennzahlen(img: np.ndarray) -> dict:
     }
 
 
-def refwurzel_bauen(ziel: Path) -> Path:
+def build_ref_root(target_path: Path) -> Path:
     """`<ziel>/data` + `<ziel>/textures` + `<ziel>/presets` anlegen.
 
     Der Original-Kern sucht seine Datendatei unter `<presetordner>/../data/`
@@ -118,12 +118,12 @@ def refwurzel_bauen(ziel: Path) -> Path:
     `sprites/` und `textures/` kommen mit, weil MilkdropRef
     `m_szMilkdrop2Path` auf den Grosseltern-Ordner des Presets setzt.
     """
-    ziel.mkdir(parents=True, exist_ok=True)
-    for teil in ("data", "textures", "sprites"):
-        quelle = ASSET / teil
-        if quelle.is_dir() and not (ziel / teil).exists():
-            shutil.copytree(quelle, ziel / teil)
-    presets = ziel / "presets"
+    target_path.mkdir(parents=True, exist_ok=True)
+    for part in ("data", "textures", "sprites"):
+        source = ASSET / part
+        if source.is_dir() and not (target_path / part).exists():
+            shutil.copytree(source, target_path / part)
+    presets = target_path / "presets"
     presets.mkdir(exist_ok=True)
     return presets
 
@@ -134,50 +134,50 @@ def refwurzel_bauen(ziel: Path) -> Path:
 # 4090 (Eintrag dauerhaft gesetzt), `--karte 610m` stellt beide Exes fuer den
 # Lauf um. Die Sonden starten die Referenz ueber ref_starten() und sind damit
 # ebenfalls abgesichert.
-ERWARTETE_KARTE = measurement_run.KARTEN["4090"][0]
+EXPECTED_CARD = measurement_run.CARDS["4090"][0]
 MD2_PS = {0: "keine", 2: "ps_2_0", 3: "ps_2_x", 4: "ps_3_0", 5: "ps_4_0"}
-KARTEN_GESEHEN: dict[str, set] = {}   # Werkzeug -> gesehene Adapter (Bericht)
-LETZTE_REF_SHADER: dict | None = None  # Shader-Befund des letzten Referenzlaufs
-LETZTER_REF_ADAPTER = ""
+CARDS_SEEN: dict[str, set] = {}   # Werkzeug -> gesehene Adapter (Bericht)
+LAST_REF_SHADERS: dict | None = None  # Shader-Befund des letzten Referenzlaufs
+LAST_REF_ADAPTER = ""
 # Karten, die ps_3_0 zusammen mit vs_1_1 still NICHT zeichnen (der Kern
 # kompiliert Vertex-Shader immer als vs_1_1, plugin.cpp:3350). Die Stufen
 # selbst sehen dort unauffaellig aus (Karte ps_3_0, Shader uebersetzt) — nur
 # das Bild bleibt schwarz. Belegt S81: Radeon 610M (Helix, Beauty,
 # Starfield-edit), die 4090 zeichnet sie.
-PS3_MIT_VS11_SCHWARZ = ("610M",)
+PS3_WITH_VS11_BLACK = ("610M",)
 
 
-class KartenFehler(RuntimeError):
+class CardError(RuntimeError):
     """Ein Werkzeug lief auf der falschen Karte — der ganze Lauf ist ungueltig."""
 
 
-def karte_pruefen(wer: str, adapter: str | None) -> None:
+def check_card(who: str, adapter: str | None) -> None:
     if adapter is None:
-        raise KartenFehler(f"{wer}: keine Adapter-Zeile im Log — Karte unbekannt")
-    KARTEN_GESEHEN.setdefault(wer, set()).add(adapter.strip())
-    if ERWARTETE_KARTE not in adapter:
-        raise KartenFehler(
-            f"{wer} lief auf '{adapter.strip()}', erwartet '{ERWARTETE_KARTE}' "
+        raise CardError(f"{who}: keine Adapter-Zeile im Log — Karte unbekannt")
+    CARDS_SEEN.setdefault(who, set()).add(adapter.strip())
+    if EXPECTED_CARD not in adapter:
+        raise CardError(
+            f"{who} lief auf '{adapter.strip()}', erwartet '{EXPECTED_CARD}' "
             "— GPU-Eintrag (UserGpuPreferences) pruefen; Store-Python?")
 
 
-def ref_starten(argumente: list, **kw) -> subprocess.CompletedProcess:
+def start_ref(arguments: list, **kw) -> subprocess.CompletedProcess:
     """MilkdropRef starten (ohne Konsole) und die Karte pruefen. Einzige
     Startstelle der Referenz — der Harness und die Sonden nutzen sie."""
-    measurement_run.pruefe_python()
+    measurement_run.check_python()
     kw.setdefault("capture_output", True)
     kw.setdefault("text", True)
     kw.setdefault("encoding", "utf-8")
     kw.setdefault("errors", "replace")
-    proc = measurement_run.run([str(REF_EXE)] + [str(a) for a in argumente], **kw)
+    proc = measurement_run.run([str(REF_EXE)] + [str(a) for a in arguments], **kw)
     m = re.search(r"\[MilkdropRef\] Adapter: (.*)", proc.stdout or "")
-    karte_pruefen("MilkdropRef", m.group(1) if m else None)
-    global LETZTER_REF_ADAPTER
-    LETZTER_REF_ADAPTER = m.group(1).strip()
+    check_card("MilkdropRef", m.group(1) if m else None)
+    global LAST_REF_ADAPTER
+    LAST_REF_ADAPTER = m.group(1).strip()
     return proc
 
 
-def shader_lesen(stdout: str) -> dict | None:
+def read_shaders(stdout: str) -> dict | None:
     """„Shader: karte K, max M, Preset warp W comp C, warp ok comp ok" →
     Stufen und Befund. `problem` ist gesetzt, wenn das Preset mehr verlangt,
     als der Kern nutzt oder die Karte kann, oder ein Shader fehlt — dann
@@ -192,11 +192,11 @@ def shader_lesen(stdout: str) -> dict | None:
         problem.append(f"Preset {MD2_PS.get(max(warp, comp))} > genutzt {MD2_PS.get(mx)}")
     if mx > karte:
         problem.append(f"genutzt {MD2_PS.get(mx)} > Karte {MD2_PS.get(karte)}")
-    for teil, ok in (("warp", m.group(5)), ("comp", m.group(6))):
-        if ok != "ok" and ((warp if teil == "warp" else comp) > 0):
-            problem.append(f"{teil}-Shader fehlt")
-    if max(warp, comp) >= 4 and any(k in LETZTER_REF_ADAPTER for k in PS3_MIT_VS11_SCHWARZ):
-        problem.append(f"ps_3_0 mit vs_1_1 zeichnet auf '{LETZTER_REF_ADAPTER}' nicht "
+    for part, ok in (("warp", m.group(5)), ("comp", m.group(6))):
+        if ok != "ok" and ((warp if part == "warp" else comp) > 0):
+            problem.append(f"{part}-Shader fehlt")
+    if max(warp, comp) >= 4 and any(k in LAST_REF_ADAPTER for k in PS3_WITH_VS11_BLACK):
+        problem.append(f"ps_3_0 mit vs_1_1 zeichnet auf '{LAST_REF_ADAPTER}' nicht "
                        "(--karte 4090)")
     return {"karte": karte, "max": mx, "warp": warp, "comp": comp,
             "text": f"w{warp}/c{comp} ≤{mx} (Karte {karte})",
@@ -204,62 +204,62 @@ def shader_lesen(stdout: str) -> dict | None:
 
 
 def run_ref(milk: Path, frames: int, size: str, out: Path, refroot: Path,
-            muster: str, silence: bool, timeout: int,
+            pattern: str, silence: bool, timeout: int,
             seed: int = 0) -> Path:
     """MilkdropRef rendern (eigener Prozess); liefert den BMP-Pfad."""
-    ziel_presets = refwurzel_bauen(refroot)
-    kopie = ziel_presets / milk.name
-    if not kopie.exists() or kopie.stat().st_mtime < milk.stat().st_mtime:
-        shutil.copy2(milk, kopie)
-    extra = ["--audio-muster", muster] if muster != "klassisch" else []
+    target_presets = build_ref_root(refroot)
+    duplicate = target_presets / milk.name
+    if not duplicate.exists() or duplicate.stat().st_mtime < milk.stat().st_mtime:
+        shutil.copy2(milk, duplicate)
+    extra = ["--audio-muster", pattern] if pattern != "klassisch" else []
     if silence:
         extra.append("--silence")
     extra += ["--saat", hex(seed)]
     # S80: gleicher Zufall wie LumiViz (Rausch-Texturen, rand_preset/rot_*,
     # EEL-rand-Strom ab Prozessstart) — sonst misst der Vergleich den Wuerfel
-    if ZUFALL_LUMIVIZ:
+    if RANDOM_LUMIVIZ:
         extra.append("--zufall-lumiviz")
     out.mkdir(parents=True, exist_ok=True)
-    global LETZTE_REF_SHADER
+    global LAST_REF_SHADERS
     bmp = out / f"{milk.stem}_ref.bmp"
-    begleit = out / f"{milk.stem}_ref.json"
+    companion = out / f"{milk.stem}_ref.json"
     # --fortsetzen (S81): schon gerenderte Marke uebernehmen — aber nur, wenn
     # ihre Begleitdatei dieselbe Karte nennt (sonst waere es ein Kartenmix)
-    if FORTSETZEN and bmp.exists() and begleit.exists():
-        info = json.loads(begleit.read_text(encoding="utf-8"))
-        if ERWARTETE_KARTE in info.get("adapter", ""):
-            KARTEN_GESEHEN.setdefault("MilkdropRef", set()).add(info["adapter"])
-            LETZTE_REF_SHADER = info.get("shader")
-            puffer = tuple(info["puffer"]) if info.get("puffer") else None
-            return bmp, info.get("stumm", False), puffer
-    proc = ref_starten(
-        [kopie, "--frames", frames, "--size", size, "--out", out] + extra,
+    if CONTINUE_RUN and bmp.exists() and companion.exists():
+        info = json.loads(companion.read_text(encoding="utf-8"))
+        if EXPECTED_CARD in info.get("adapter", ""):
+            CARDS_SEEN.setdefault("MilkdropRef", set()).add(info["adapter"])
+            LAST_REF_SHADERS = info.get("shader")
+            buffer = tuple(info["puffer"]) if info.get("puffer") else None
+            return bmp, info.get("stumm", False), buffer
+    proc = start_ref(
+        [duplicate, "--frames", frames, "--size", size, "--out", out] + extra,
         timeout=timeout)
-    LETZTE_REF_SHADER = shader_lesen(proc.stdout)
+    LAST_REF_SHADERS = read_shaders(proc.stdout)
     if not bmp.exists():
-        raise RuntimeError(f"MilkdropRef rc={proc.returncode}, BMP fehlt\n"
+        raise RuntimeError(f"MilkdropRef rc={proc.returncode}, BMP is missing\n"
                            f"{proc.stdout}{proc.stderr}")
     # Regel 8: die Referenz ist selbst ein Messgeraet. Konnte sie das Preset
     # nicht laden, faellt der Kern in seinen Preset-Browser und zeichnet ein
     # Verzeichnis-Overlay — jede Zahl dagegen waere Unsinn (Befund S75).
-    stumm = "PRESET-NICHT-GELADEN" in (proc.stdout or "")
+    muted = "PRESET-NICHT-GELADEN" in (proc.stdout or "")
     # Puffergroesse der Referenz mitlesen. Weicht sie von unserer ab, ergibt
     # DERSELBE Seed verschiedene Startbilder — und weil MilkDrop rueckkoppelt,
     # zieht sich das durch alle Frames: ein Scheinbefund ueber jedes Preset
     # (Frage Patrik, S75). Der Aufrufer bricht dann den Saat-Vergleich ab.
-    puffer = None
+    buffer = None
     m = re.search(r"Feedback-Puffer: (\d+)x(\d+)", proc.stdout or "")
     if m:
-        puffer = (int(m.group(1)), int(m.group(2)))
+        buffer = (int(m.group(1)), int(m.group(2)))
     # Begleitdatei fuer --fortsetzen: was sonst nur im Log stand
-    begleit.write_text(json.dumps({
-        "adapter": LETZTER_REF_ADAPTER, "shader": LETZTE_REF_SHADER,
-        "stumm": stumm, "puffer": list(puffer) if puffer else None}),
+    companion.write_text(json.dumps({
+        "adapter": LAST_REF_ADAPTER, "shader": LAST_REF_SHADERS,
+        "stumm": muted, "puffer": list(buffer) if buffer else None}),
         encoding="utf-8")
-    return bmp, stumm, puffer
+    return bmp, muted, buffer
 
 
-def run_lumi(milk: Path, frames: int, size: str, out: Path, muster: str,
+def run_lumi(milk: Path, frames: int, size: str, out: Path, pattern: str,
              silence: bool, timeout: int, seed: int = 0) -> Path:
     """MilkdropStandalone rendern (eigener Prozess); liefert den PNG-Pfad.
 
@@ -270,7 +270,7 @@ def run_lumi(milk: Path, frames: int, size: str, out: Path, muster: str,
     """
     env = dict(os.environ)
     env["QT_ENABLE_HIGHDPI_SCALING"] = "0"  # logische == physische Pixel
-    saat_args = []
+    seed_args = []
     if seed == 0:
         env["LUMIVIZ_MILKDROP_NOSEED"] = "1"
     else:
@@ -281,17 +281,17 @@ def run_lumi(milk: Path, frames: int, size: str, out: Path, muster: str,
         # (S75: ohne das Flag waren drei „verschiedene" Seeds bit-identisch.)
         env.pop("LUMIVIZ_MILKDROP_NOSEED", None)
         env["LUMIVIZ_MILKDROP_SEED"] = hex(seed)
-        saat_args = ["--seed"]
-    extra = ["--audio-muster", muster] if muster != "klassisch" else []
+        seed_args = ["--seed"]
+    extra = ["--audio-muster", pattern] if pattern != "klassisch" else []
     if silence:
         extra.append("--silence")
     out.mkdir(parents=True, exist_ok=True)
     png = out / f"{milk.stem}_auto.png"
-    begleit = out / f"{milk.stem}_auto.json"
-    if FORTSETZEN and png.exists() and begleit.exists():
-        info = json.loads(begleit.read_text(encoding="utf-8"))
-        if ERWARTETE_KARTE in info.get("renderer", ""):
-            KARTEN_GESEHEN.setdefault("MilkdropStandalone", set()).add(info["renderer"])
+    companion = out / f"{milk.stem}_auto.json"
+    if CONTINUE_RUN and png.exists() and companion.exists():
+        info = json.loads(companion.read_text(encoding="utf-8"))
+        if EXPECTED_CARD in info.get("renderer", ""):
+            CARDS_SEEN.setdefault("MilkdropStandalone", set()).add(info["renderer"])
             return png
     # --fps-grenze 60 (S81): der Pruefling ist sonst an den 240-Hz-Schirm
     # gekoppelt — viermal mehr Last ohne Nutzen; das Bild haengt nur an der
@@ -299,16 +299,16 @@ def run_lumi(milk: Path, frames: int, size: str, out: Path, muster: str,
     proc = measurement_run.run(
         [str(LUMI_EXE), str(milk), "--auto", "--frames", str(frames),
          "--size", size, "--out", str(out), "--fps-grenze", "60"]
-        + extra + saat_args,
+        + extra + seed_args,
         capture_output=True, text=True, encoding="utf-8", errors="replace",
         timeout=timeout, env=env)
     # Gleiche Karte wie die Referenz (S81): „GL initialisiert: <Version> | <Renderer>"
     m = re.search(r"GL initialisiert: .*\| (.*)", proc.stdout or "")
-    karte_pruefen("MilkdropStandalone", m.group(1) if m else None)
+    check_card("MilkdropStandalone", m.group(1) if m else None)
     if not png.exists():
-        raise RuntimeError(f"MilkdropStandalone rc={proc.returncode}, PNG fehlt\n"
+        raise RuntimeError(f"MilkdropStandalone rc={proc.returncode}, PNG is missing\n"
                            f"{proc.stdout}{proc.stderr}")
-    begleit.write_text(json.dumps({"renderer": m.group(1).strip()}), encoding="utf-8")
+    companion.write_text(json.dumps({"renderer": m.group(1).strip()}), encoding="utf-8")
     return png
 
 
@@ -325,29 +325,29 @@ def montage(ref: np.ndarray, lumi: np.ndarray, out_png: Path) -> None:
         .astype(np.uint8)).save(out_png)
 
 
-def urteil_bilden(marken: list[dict]) -> tuple[str, str]:
+def form_verdict(markers: list[dict]) -> tuple[str, str]:
     """Urteil je Preset aus den Frame-Marken. Liefert (Urteil, Begruendung).
 
     Die FRUEHESTE Marke wiegt am schwersten: dort ist der Phasenversatz noch
     klein, ein echter Fehler aber schon da (Kalibrier-Plan 0.2).
     """
-    if not marken:
+    if not markers:
         return "FEHLER", "keine Marke gemessen"
-    frueh = marken[0]
+    early = markers[0]
     # Die Referenz konnte das Preset nicht laden -> es gibt nichts zu messen.
-    if any(m["ref_stumm"] for m in marken):
+    if any(m["ref_stumm"] for m in markers):
         return "REF-STUMM", ("MilkdropRef hat das Preset nicht geladen — "
                              "kein Referenzbild, kein Urteil")
     # S81: verlangt das Preset mehr Shader-Stufe, als der Kern nutzt oder die
     # Karte kann (oder fehlt ein Shader), zeichnet die Referenz nicht das
     # Original — Helix & Co. blieben so auf der 610M schwarz
-    for m in marken:
+    for m in markers:
         sh = m.get("ref_shader")
         if sh and sh["problem"]:
             return "REF-SHADER", f"Referenz-Shader: {sh['problem']} — kein Urteil"
     # Zeigt KEINE Seite etwas, prueft die Probe nichts. Das ist ausdruecklich
     # kein Bestehen: ein untauglicher Pruefstand sieht aus wie ein gruener.
-    if all(m["tot_ref"] and m["tot_lumi"] for m in marken):
+    if all(m["tot_ref"] and m["tot_lumi"] for m in markers):
         return "BEIDE-STUMM", ("beide Seiten zeichnen nichts — kein Urteil "
                                "moeglich, Preset oder Anregung pruefen")
     # Eine Seite tot, die andere nicht — das ist immer ein Befund, unabhaengig
@@ -367,55 +367,55 @@ def urteil_bilden(marken: list[dict]) -> tuple[str, str]:
     # Referenz ist hier nicht hell UND ihr Mittel liegt unter ANLAUF_ANTEIL
     # einer SPAETEREN hellen Marke. Twisted (f10 30 % von f30) und Rock The
     # House (42 %) zeichnen dagegen schon — dort bleibt die Marke Messung.
-    ausgewertet = []
-    for i, m in enumerate(marken):
+    evaluated = []
+    for i, m in enumerate(markers):
         if not m["hell_ref"] and any(
-                x["hell_ref"] and m["ref_mean"] < ANLAUF_ANTEIL * x["ref_mean"]
-                for x in marken[i + 1:]):
+                x["hell_ref"] and m["ref_mean"] < START_UP_SHARE * x["ref_mean"]
+                for x in markers[i + 1:]):
             continue  # Anlauf der Referenz
-        ausgewertet.append(m)
-    if not ausgewertet:
+        evaluated.append(m)
+    if not evaluated:
         return "PRUEFEN", "nur Anlaufphase gemessen — spaeter messen"
-    verworfen = len(marken) - len(ausgewertet)
-    anlauf = (f" (Frame {marken[0]['frames']} verworfen: Anlauf der Referenz)"
-              if verworfen else "")
-    marken, frueh = ausgewertet, ausgewertet[0]
+    discarded = len(markers) - len(evaluated)
+    start_up = (f" (Frame {markers[0]['frames']} verworfen: Anlauf der Referenz)"
+              if discarded else "")
+    markers, early = evaluated, evaluated[0]
 
-    for m in marken:
+    for m in markers:
         if m["tot_ref"] and m["hell_lumi"]:
             return "BEFUND", (f"bei Frame {m['frames']} zeichnet die Referenz "
-                              f"nicht, wir schon{anlauf}")
+                              f"nicht, wir schon{start_up}")
         if m["tot_lumi"] and m["hell_ref"]:
             return "BEFUND", (f"bei Frame {m['frames']} zeichnet LumiViz "
-                              f"nicht, die Referenz schon{anlauf}")
-    if frueh["mae"] > BEFUND_MAE:
-        return "BEFUND", (f"schon Frame {frueh['frames']}: "
-                          f"MAE {frueh['mae']:.3f}{anlauf}")
-    if all(m["mae"] <= OK_MAE for m in marken):
-        return "OK", anlauf.strip()
-    if frueh["mae"] <= OK_MAE:
-        return "PRUEFEN", (f"Frame {frueh['frames']} gruen "
-                           f"({frueh['mae']:.3f}), spaeter nicht — "
+                              f"nicht, die Referenz schon{start_up}")
+    if early["mae"] > FINDING_MAE:
+        return "BEFUND", (f"schon Frame {early['frames']}: "
+                          f"MAE {early['mae']:.3f}{start_up}")
+    if all(m["mae"] <= OK_MAE for m in markers):
+        return "OK", start_up.strip()
+    if early["mae"] <= OK_MAE:
+        return "PRUEFEN", (f"Frame {early['frames']} gruen "
+                           f"({early['mae']:.3f}), spaeter nicht — "
                            f"Phasenversatz oder echter Fehler, Montage ansehen"
-                           f"{anlauf}")
-    return "PRUEFEN", f"Frame {frueh['frames']}: MAE {frueh['mae']:.3f}{anlauf}"
+                           f"{start_up}")
+    return "PRUEFEN", f"Frame {early['frames']}: MAE {early['mae']:.3f}{start_up}"
 
 
-def streuung(bilder: dict, saaten: list, marken: list, idx: int) -> float:
+def spread(images: dict, saaten: list, markers: list, idx: int) -> float:
     """Wie stark aendert sich EINE Seite, wenn nur der Startwert wechselt.
 
     @param idx  0 = Referenz, 1 = LumiViz.
     """
-    werte = []
-    for n in marken:
-        vorhanden = [bilder[(s, n)][idx] for s in saaten if (s, n) in bilder]
-        for a, b in zip(vorhanden, vorhanden[1:]):
-            werte.append(float(np.abs(a - b).mean()))
-    return max(werte) if werte else 0.0
+    value_list = []
+    for n in markers:
+        present = [images[(s, n)][idx] for s in saaten if (s, n) in images]
+        for a, b in zip(present, present[1:]):
+            value_list.append(float(np.abs(a - b).mean()))
+    return max(value_list) if value_list else 0.0
 
 
-def gesamturteil(je_saat: dict, bilder: dict, saaten: list,
-                 marken: list) -> tuple:
+def total_verdict(per_seed: dict, images: dict, saaten: list,
+                 markers: list) -> tuple:
     """Fasst die Seed-Laeufe zusammen — inkl. der Frage nach Startabhaengigkeit.
 
     Der Kern der Seed-Reihe (Vorgabe Patrik, S75): ein einzelner Startwert
@@ -426,57 +426,57 @@ def gesamturteil(je_saat: dict, bilder: dict, saaten: list,
     das Preset schlicht nicht pixelvergleichbar (die Dunkelklasse aus S67,
     hier gemessen statt vermutet).
     """
-    if not je_saat:
+    if not per_seed:
         return "FEHLER", "nichts gemessen"
-    urteile = [je_saat[s][0] for s in saaten if s in je_saat]
+    judge = [per_seed[s][0] for s in saaten if s in per_seed]
 
     if len(saaten) > 1:
-        str_ref = streuung(bilder, saaten, marken, 0)
-        str_lumi = streuung(bilder, saaten, marken, 1)
-        unterschied = max(
-            (w["mae"] for s in je_saat for w in je_saat[s][2]), default=0.0)
-        if max(str_ref, str_lumi) > max(unterschied, OK_MAE):
+        str_ref = spread(images, saaten, markers, 0)
+        str_lumi = spread(images, saaten, markers, 1)
+        difference = max(
+            (w["mae"] for s in per_seed for w in per_seed[s][2]), default=0.0)
+        if max(str_ref, str_lumi) > max(difference, OK_MAE):
             return "STARTABHAENGIG", (
                 f"Streuung ueber die Startwerte (Ref {str_ref:.3f} / "
                 f"LumiViz {str_lumi:.3f}) uebertrifft den Unterschied der "
-                f"Renderer ({unterschied:.3f}) — kein Treue-Urteil moeglich")
+                f"Renderer ({difference:.3f}) — kein Treue-Urteil moeglich")
 
     # Sonst das schlechteste Einzelurteil, mit dem Startwert, der es ausloest.
-    rang = ["FEHLER", "REF-STUMM", "REF-SHADER", "BEFUND", "PRUEFEN",
+    rank = ["FEHLER", "REF-STUMM", "REF-SHADER", "BEFUND", "PRUEFEN",
             "BEIDE-STUMM", "OK"]
-    schlecht = min(urteile, key=lambda u: rang.index(u) if u in rang else 0)
+    worst = min(judge, key=lambda u: rank.index(u) if u in rank else 0)
     for s in saaten:
-        if s in je_saat and je_saat[s][0] == schlecht:
-            grund = je_saat[s][1]
-            zusatz = f" [Saat 0x{s:X}]" if len(saaten) > 1 else ""
-            return schlecht, (grund + zusatz if grund else zusatz.strip())
-    return schlecht, ""
+        if s in per_seed and per_seed[s][0] == worst:
+            reason = per_seed[s][1]
+            extra_part = f" [Saat 0x{s:X}]" if len(saaten) > 1 else ""
+            return worst, (reason + extra_part if reason else extra_part.strip())
+    return worst, ""
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("presets", nargs="*", type=Path)
     ap.add_argument("--presets", dest="preset_dir", type=Path, default=None,
-                    help="ganzen Ordner vergleichen (Vorgabe: die 19 "
-                         "mitgelieferten aus asset/presets/milkdrop)")
+                    help="compare a whole folder (default: the 19 "
+                         "bundled ones from asset/presets/milkdrop)")
     ap.add_argument("--frames", default="10,30,120",
-                    help="Frame-Marken je Preset (Komma). Frueh wiegt schwerer: "
-                         "dort ist der Phasenversatz noch klein")
+                    help="frame marks per preset (comma). Early ones weigh more: "
+                         "the phase offset is still small there")
     ap.add_argument("--size", default="640x480")
     ap.add_argument("--formate", default=None,
-                    help="S81: denselben Vergleich in mehreren Formaten, dazu "
-                         "formate.md mit Format-Urteil (FORMATABHAENGIG). "
-                         "Bausteine, Komma: aspekt (1:1, 4:3, 16:9, 3,4:1, "
-                         "3:4 hoch bei ~gleicher Pixelzahl), monitor (physische "
-                         "Groesse des Monitors aus LUMIVIZ_REF_BILDSCHIRM), "
-                         "monitor:DISPLAYn, WxH. Ersetzt --size")
+                    help="S81: the same comparison in several formats, plus "
+                         "formate.md with a format verdict (FORMATABHAENGIG). "
+                         "Building blocks, comma: aspekt (1:1, 4:3, 16:9, 3.4:1, "
+                         "3:4 portrait at ~equal pixel count), monitor (physical "
+                         "size of the monitor from LUMIVIZ_REF_BILDSCHIRM), "
+                         "monitor:DISPLAYn, WxH. Replaces --size")
     ap.add_argument("--audio-muster", default="klassisch",
                     choices=["klassisch", "musik"],
-                    help="synthetisches Signal; beide Seiten binden dieselbe "
-                         "SynthAudio.hpp ein, der Vergleich bleibt gueltig")
+                    help="synthetic signal; both sides include the same "
+                         "SynthAudio.hpp, the comparison stays valid")
     ap.add_argument("--silence", action="store_true",
-                    help="Null-Signal (Hunger-Test: was zeichnet ein Preset "
-                         "ohne Ton)")
+                    help="null signal (starvation test: what does a preset draw "
+                         "without sound)")
     # S81: MilkdropRef speist die Saat jetzt VOR dem ersten Warp ein (vorher
     # einen Frame zu spaet); gesaete Laeufe sind damit vergleichbar. Vorbehalt:
     # die Anzeige der Referenz tastet ihren Puffer um 1 px gestreckt und
@@ -484,41 +484,41 @@ def main() -> int:
     # (Saat-Sonde: MAE ~0,2 bei identischem Puffer). Fruehe Marken gesaeter
     # Laeufe deshalb an der Montage beurteilen.
     ap.add_argument("--saaten", default="0,0x5EED63",
-                    help="Startwerte des Feedback-Puffers (Komma), auf BEIDEN "
-                         "Seiten gesetzt. 0 = saatlos (Kaltstart des "
-                         "Originals), 0x5EED63 = App-Vorgabe. Mehr Werte "
-                         "zeigen, ob ein Preset ueberhaupt ein "
-                         "startzustands-unabhaengiges Bild hat")
-    ap.add_argument("--timeout", type=int, default=180, help="Sekunden je Lauf")
+                    help="start values of the feedback buffer (comma), set on BOTH "
+                         "sides. 0 = without seed (cold start of the "
+                         "original), 0x5EED63 = app default. More values "
+                         "show whether a preset has an image at all that is "
+                         "independent of the start state")
+    ap.add_argument("--timeout", type=int, default=180, help="seconds per run")
     ap.add_argument("--zufall-lumiviz", action="store_true",
-                    help="Referenz wuerfelt wie LumiViz (MilkdropRef --zufall-lumiviz, "
-                         "S80): Rausch-Texturen, rand_preset/rot_*, EEL-rand ab "
-                         "Prozessstart. Macht Presets mit Zufall erst vergleichbar")
+                    help="reference draws random numbers like LumiViz (MilkdropRef --zufall-lumiviz, "
+                         "S80): noise textures, rand_preset/rot_*, EEL rand from "
+                         "process start. Only this makes presets with randomness comparable")
     ap.add_argument("--out", type=Path, default=REPO / "out/milkref_compare")
     ap.add_argument("--fortsetzen", action="store_true",
-                    help="S81: abgebrochenen Lauf mit derselben --out fortsetzen — "
-                         "Marken, deren Bilder samt Begleitdatei (gleiche Karte) "
-                         "schon da sind, werden uebernommen statt neu gerendert")
-    ap.add_argument("--karte", default="4090", choices=sorted(measurement_run.KARTEN),
-                    help="S81: Grafikkarte fuer Referenz UND Pruefling (beide "
-                         "gleich). 4090 = Vorgabe; 610m bei Bedarf — der Lauf "
-                         "stellt beide Exes um und danach zurueck. Auf der 610M "
-                         "zeichnet der Kern ps_3_0-Presets nicht (REF-SHADER "
-                         "bzw. schwarz)")
-    ap.add_argument("--kerne", default="alle", choices=measurement_run.KERNE_WAHL,
-                    help="S82: Referenz UND Pruefling auf einen CCD beschraenken "
-                         "(Affinitaet, von den Werkzeugen geerbt). ccd2 = den "
-                         "kuehlen CCD nutzen — Windows legt die Last sonst auf "
-                         "die Vorzugskerne von CCD1. Vorgabe: alle")
+                    help="S81: resume a cancelled run with the same --out — "
+                         "marks whose images including the companion file (same card) "
+                         "already exist are taken over instead of rendered again")
+    ap.add_argument("--karte", default="4090", choices=sorted(measurement_run.CARDS),
+                    help="S81: graphics card for reference AND test subject (both "
+                         "the same). 4090 = default; 610m if needed — the run "
+                         "switches both exes over and back afterwards. On the 610M "
+                         "the core does not draw ps_3_0 presets (REF-SHADER "
+                         "or black)")
+    ap.add_argument("--kerne", default="alle", choices=measurement_run.CORES_CHOICE,
+                    help="S82: restrict reference AND test subject to one CCD "
+                         "(affinity, inherited by the tools). ccd2 = use the "
+                         "cool CCD — otherwise Windows puts the load on "
+                         "the preferred cores of CCD1. Default: alle")
     args = ap.parse_args()
-    global ZUFALL_LUMIVIZ, FORTSETZEN
-    ZUFALL_LUMIVIZ = args.zufall_lumiviz
-    FORTSETZEN = args.fortsetzen
+    global RANDOM_LUMIVIZ, CONTINUE_RUN
+    RANDOM_LUMIVIZ = args.zufall_lumiviz
+    CONTINUE_RUN = args.fortsetzen
 
     for exe, name in ((REF_EXE, "MilkdropRef (tools/MilkdropRef, -A Win32)"),
                       (LUMI_EXE, "MilkdropStandalone (build-ninja-release-clang)")):
         if not exe.exists():
-            print(f"FEHLER: {name} fehlt: {exe}")
+            print(f"ERROR: {name} is missing: {exe}")
             return 2
 
     presets = [p for p in args.presets if p.suffix.lower() == ".milk"]
@@ -526,125 +526,125 @@ def main() -> int:
         if p.is_dir():
             presets += sorted(p.rglob("*.milk"))
     if not presets:
-        quelle = args.preset_dir or DEFAULT_PRESETS
+        source = args.preset_dir or DEFAULT_PRESETS
         # rekursiv: die mitgelieferten liegen in einem Sammlungs-Unterordner
-        presets = sorted(Path(quelle).rglob("*.milk"))
+        presets = sorted(Path(source).rglob("*.milk"))
     if not presets:
-        print("FEHLER: keine .milk-Presets gefunden")
+        print("ERROR: no .milk presets found")
         return 2
 
-    marken = [int(f) for f in str(args.frames).split(",") if f.strip()]
+    markers = [int(f) for f in str(args.frames).split(",") if f.strip()]
     saaten = [int(s, 0) for s in str(args.saaten).split(",") if s.strip()]
     out: Path = args.out.resolve()
 
     # Karte (S81): beide Exes fuer den Lauf auf dieselbe Karte stellen, danach
     # den vorherigen Eintrag wiederherstellen; jeder Start prueft seinen
     # Adapter. Falsche Karte = ganzer Lauf ungueltig → Abbruch statt Zahlen.
-    measurement_run.pruefe_python()
-    global ERWARTETE_KARTE
+    measurement_run.check_python()
+    global EXPECTED_CARD
     try:
         out.mkdir(parents=True, exist_ok=True)
         # Je Start eine eigene Datei — nvidia-smi ueberschreibt sonst den Verlauf
         # eines abgebrochenen Laufs, sobald --fortsetzen startet
-        protokoll_datei = out / f"gpu_protokoll_{time.strftime('%Y%m%d_%H%M%S')}.csv"
-        with measurement_run.karte(args.karte, [REF_EXE, LUMI_EXE]) as kennung, \
-                measurement_run.kerne(args.kerne) as kerne_text, \
-                measurement_run.wach_halten(), \
-                measurement_run.gpu_protokoll(protokoll_datei) as protokoll:
-            ERWARTETE_KARTE = kennung
-            print(f"Karte: {args.karte} (Referenz und Pruefling) — Kerne: {kerne_text}"
-                  + (f" — GPU-Protokoll: {protokoll_datei.name}" if protokoll else ""),
+        log_file = out / f"gpu_protokoll_{time.strftime('%Y%m%d_%H%M%S')}.csv"
+        with measurement_run.karte(args.karte, [REF_EXE, LUMI_EXE]) as id_, \
+                measurement_run.kerne(args.kerne) as cores_text, \
+                measurement_run.keep_awake(), \
+                measurement_run.gpu_log(log_file) as log:
+            EXPECTED_CARD = id_
+            print(f"Card: {args.karte} (reference and test subject) — cores: {cores_text}"
+                  + (f" — GPU log: {log_file.name}" if log else ""),
                   flush=True)
-            return vergleichen(presets, marken, saaten, args, out)
-    except KartenFehler as e:
-        print(f"ABBRUCH: {e}", flush=True)
+            return compare(presets, markers, saaten, args, out)
+    except CardError as e:
+        print(f"CANCELLED: {e}", flush=True)
         return 3
 
 
-def vergleichen(presets: list, marken: list, saaten: list, args, out: Path) -> int:
+def compare(presets: list, markers: list, saaten: list, args, out: Path) -> int:
     """Ein Format (`--size`) oder mehrere (`--formate`) — Rueckgabe = Exit-Code."""
     if not args.formate:
-        _, fehler = lauf(presets, args.size, marken, saaten, args, out)
-        return 1 if fehler else 0
+        _, error_text = run_name(presets, args.size, markers, saaten, args, out)
+        return 1 if error_text else 0
 
     # --formate (S81): derselbe Vergleich je Format, danach EIN Bericht, der
     # die Formate nebeneinanderstellt (measurement_run.py erklaert die Reihe)
     try:
-        formate = measurement_run.formate_aufloesen(args.formate)
+        formate = measurement_run.resolve_formats(args.formate)
     except ValueError as e:
-        print(f"FEHLER: {e}")
+        print(f"ERROR: {e}")
         return 2
-    ergebnisse = {}
-    fehler = 0
-    for bez, groesse in formate:
-        print(f"\n=== Format {bez} ({groesse})", flush=True)
-        zeilen, f = lauf(presets, groesse, marken, saaten, args, out / groesse)
-        fehler += f
-        ergebnisse[groesse] = {z[0]: z for z in zeilen}
-    formatbericht(presets, formate, ergebnisse, saaten, out)
-    return 1 if fehler else 0
+    results = {}
+    error_text = 0
+    for label, image_size in formate:
+        print(f"\n=== Format {label} ({image_size})", flush=True)
+        rows, f = run_name(presets, image_size, markers, saaten, args, out / image_size)
+        error_text += f
+        results[image_size] = {z[0]: z for z in rows}
+    format_report(presets, formate, results, saaten, out)
+    return 1 if error_text else 0
 
 
-def fruehe_mae(je_saat: dict, saaten: list) -> float | None:
+def early_mae(per_seed: dict, saaten: list) -> float | None:
     """MAE der fruehesten Marke beim ersten Startwert (None = nicht gemessen)."""
     for s in saaten:
-        if s in je_saat and je_saat[s][2]:
-            return je_saat[s][2][0]["mae"]
+        if s in per_seed and per_seed[s][2]:
+            return per_seed[s][2][0]["mae"]
     return None
 
 
-def formatbericht(presets: list, formate: list, ergebnisse: dict, saaten: list,
+def format_report(presets: list, formate: list, results: dict, saaten: list,
                   out: Path) -> None:
     """Formate nebeneinander: Urteil + frueheste MAE je Format, dazu das
     Format-Urteil. FORMATABHAENGIG = in mindestens einem Format gruen
     (<= OK_MAE), in einem anderen ein Befund (> BEFUND_MAE) — der Fehler
     haengt an Form oder Groesse, nicht am Preset allein."""
-    zeilen_md = []
-    abh = 0
+    rows_md = []
+    dependent_count = 0
     for milk in presets:
-        zellen, maes, puffer = [], [], []
-        for _bez, groesse in formate:
-            z = ergebnisse.get(groesse, {}).get(milk.stem)
+        cells, maes, buffer = [], [], []
+        for _label, image_size in formate:
+            z = results.get(image_size, {}).get(milk.stem)
             if z is None:
-                zellen.append("–")
+                cells.append("–")
                 continue
-            _stem, je_saat, urteil, _grund = z
-            mae = fruehe_mae(je_saat, saaten)
-            zellen.append(f"{urteil} {mae:.3f}" if mae is not None else urteil)
-            if mae is not None and urteil not in ("FEHLER", "REF-STUMM", "REF-SHADER",
+            _stem, per_seed, verdict, _reason = z
+            mae = early_mae(per_seed, saaten)
+            cells.append(f"{verdict} {mae:.3f}" if mae is not None else verdict)
+            if mae is not None and verdict not in ("FEHLER", "REF-STUMM", "REF-SHADER",
                                                   "BEIDE-STUMM"):
                 maes.append(mae)
             for s in saaten:
-                for w in (je_saat[s][2] if s in je_saat else []):
+                for w in (per_seed[s][2] if s in per_seed else []):
                     pr = w.get("puffer_ref")
                     if pr and tuple(pr) != tuple(w["puffer_lumi"]):
-                        puffer.append(f"{groesse}: Ref-Puffer {pr[0]}x{pr[1]}")
-        if len(maes) >= 2 and min(maes) <= OK_MAE and max(maes) > BEFUND_MAE:
-            fu, abh = "FORMATABHAENGIG", abh + 1
+                        buffer.append(f"{image_size}: Ref-Puffer {pr[0]}x{pr[1]}")
+        if len(maes) >= 2 and min(maes) <= OK_MAE and max(maes) > FINDING_MAE:
+            fu, dependent_count = "FORMATABHAENGIG", dependent_count + 1
         elif len(maes) >= 2:
             fu = f"Spanne {max(maes) - min(maes):.3f}"
         else:
             fu = "–"
-        hinweis = "; ".join(sorted(set(puffer)))
-        zeilen_md.append(f"| {milk.stem} | " + " | ".join(zellen)
-                         + f" | {fu} | {hinweis} |")
-        print(f"  {fu:16s} {milk.stem}  " + " · ".join(zellen), flush=True)
-    bericht = out / "formate.md"
-    with bericht.open("w", encoding="utf-8") as f:
+        hint = "; ".join(sorted(set(buffer)))
+        rows_md.append(f"| {milk.stem} | " + " | ".join(cells)
+                         + f" | {fu} | {hint} |")
+        print(f"  {fu:16s} {milk.stem}  " + " · ".join(cells), flush=True)
+    report_text = out / "formate.md"
+    with report_text.open("w", encoding="utf-8") as f:
         f.write("# MilkdropRef-Vergleich über Formate\n\n")
         f.write("Je Zelle: Urteil des Einzellaufs und MAE der frühesten Marke "
                 "(erster Startwert). **FORMATABHAENGIG** = in einem Format grün "
-                f"(≤ {OK_MAE}), in einem anderen Befund (> {BEFUND_MAE}): der "
+                f"(≤ {OK_MAE}), in einem anderen Befund (> {FINDING_MAE}): der "
                 "Fehler hängt an Form oder Größe. Einzelberichte je Format in "
                 "den Unterordnern.\n\n")
         f.write("| Preset | " + " | ".join(f"{b} ({g})" for b, g in formate)
                 + " | Format-Urteil | Puffer |\n")
         f.write("|---" * (len(formate) + 3) + "|\n")
-        f.write("\n".join(zeilen_md) + "\n")
-    print(f"\nFormat-Bericht: {bericht} — {abh} formatabhaengig")
+        f.write("\n".join(rows_md) + "\n")
+    print(f"\nFormat report: {report_text} — {dependent_count} format-dependent")
 
 
-def lauf(presets: list, size: str, marken: list, saaten: list, args,
+def run_name(presets: list, size: str, markers: list, saaten: list, args,
          out: Path) -> tuple[list, int]:
     """EIN Vergleichslauf in EINEM Format; schreibt report.md.
 
@@ -655,17 +655,17 @@ def lauf(presets: list, size: str, marken: list, saaten: list, args,
     refroot = args.out.resolve() / "_refwurzel"
     (out / "montage").mkdir(parents=True, exist_ok=True)
 
-    zeilen = []
-    fehler = 0
+    rows = []
+    error_text = 0
     for milk in presets:
-        je_saat = {}       # seed -> (urteil, grund, werte)
-        bilder = {}        # (seed, marke) -> (ref_img, lumi_img)
-        urteil, grund = "FEHLER", ""
+        per_seed = {}       # seed -> (urteil, grund, werte)
+        images = {}        # (seed, marke) -> (ref_img, lumi_img)
+        verdict, reason = "FEHLER", ""
         try:
             for seed in saaten:
-                werte = []
-                for n in marken:
-                    ref_bmp, ref_stumm, ref_puffer = run_ref(
+                value_list = []
+                for n in markers:
+                    ref_bmp, ref_muted, ref_buffer = run_ref(
                         milk, n, size, out / f"ref_s{seed:x}_f{n}",
                         refroot, args.audio_muster, args.silence,
                         args.timeout, seed)
@@ -675,56 +675,56 @@ def lauf(presets: list, size: str, marken: list, saaten: list, args,
                         args.audio_muster, args.silence, args.timeout, seed))
                     if ref_img.shape != lumi_img.shape:
                         raise RuntimeError(
-                            f"Groessen ungleich: ref{ref_img.shape} vs "
-                            f"lumi{lumi_img.shape} — DPI-Skalierung?")
+                            f"Sizes differ: ref{ref_img.shape} vs "
+                            f"lumi{lumi_img.shape} — DPI scaling?")
                     # Saat nur gueltig, wenn BEIDE Feedback-Puffer gleich gross
                     # sind — sonst ergibt derselbe Seed verschiedene
                     # Startbilder und jedes Preset meldet einen Scheinbefund.
-                    if seed != 0 and ref_puffer is not None:
-                        unser = (lumi_img.shape[1], lumi_img.shape[0])
-                        if ref_puffer != unser:
+                    if seed != 0 and ref_buffer is not None:
+                        ours = (lumi_img.shape[1], lumi_img.shape[0])
+                        if ref_buffer != ours:
                             raise RuntimeError(
-                                f"Feedback-Puffer ungleich: Referenz "
-                                f"{ref_puffer[0]}x{ref_puffer[1]} vs "
-                                f"{unser[0]}x{unser[1]} — mit Saat nicht "
-                                "vergleichbar")
-                    kr, kl = kennzahlen(ref_img), kennzahlen(lumi_img)
-                    werte.append({
+                                f"Feedback buffers differ: reference "
+                                f"{ref_buffer[0]}x{ref_buffer[1]} vs "
+                                f"{ours[0]}x{ours[1]} — not comparable "
+                                "with a seed")
+                    kr, kl = key_figures(ref_img), key_figures(lumi_img)
+                    value_list.append({
                         "frames": n,
                         "mae": float(np.abs(ref_img - lumi_img).mean()),
                         "d_mean": float(abs(kr["lumaMean"] - kl["lumaMean"])),
-                        "tot_ref": ist_tot(kr),
-                        "tot_lumi": ist_tot(kl),
-                        "hell_ref": kr["lumaMax"] > LEBT_MAX,
-                        "hell_lumi": kl["lumaMax"] > LEBT_MAX,
+                        "tot_ref": is_dead(kr),
+                        "tot_lumi": is_dead(kl),
+                        "hell_ref": kr["lumaMax"] > ALIVE_MAX,
+                        "hell_lumi": kl["lumaMax"] > ALIVE_MAX,
                         "ref_mean": kr["lumaMean"],
-                        "ref_stumm": ref_stumm,
-                        "ref_shader": LETZTE_REF_SHADER,
+                        "ref_stumm": ref_muted,
+                        "ref_shader": LAST_REF_SHADERS,
                         # S81: der Kern rundet krumme Kanten (734 -> 736);
                         # der Format-Bericht nennt das je Format
-                        "puffer_ref": ref_puffer,
+                        "puffer_ref": ref_buffer,
                         "puffer_lumi": (lumi_img.shape[1], lumi_img.shape[0]),
                     })
-                    bilder[(seed, n)] = (ref_img, lumi_img)
+                    images[(seed, n)] = (ref_img, lumi_img)
                     montage(ref_img, lumi_img,
                             out / "montage" / f"{milk.stem}_s{seed:x}_f{n}.png")
-                je_saat[seed] = urteil_bilden(werte) + (werte,)
-            urteil, grund = gesamturteil(je_saat, bilder, saaten, marken)
-        except KartenFehler:
+                per_seed[seed] = form_verdict(value_list) + (value_list,)
+            verdict, reason = total_verdict(per_seed, images, saaten, markers)
+        except CardError:
             raise  # falsche Karte: nicht je Preset weitermachen, ganzer Lauf ungueltig
         except Exception as e:  # noqa: BLE001 — je Preset weitermachen
-            fehler += 1
-            urteil, grund = "FEHLER", str(e).splitlines()[0]
-        zeilen.append((milk.stem, je_saat, urteil, grund))
-        zahlen = " · ".join(
-            f"s{seed:x}:" + ",".join(f"{w['mae']:.3f}" for w in je_saat[seed][2])
-            for seed in saaten if seed in je_saat)
-        print(f"  {urteil:14s} {milk.stem}  {zahlen}"
-              f"{'  — ' + grund if grund else ''}")
+            error_text += 1
+            verdict, reason = "FEHLER", str(e).splitlines()[0]
+        rows.append((milk.stem, per_seed, verdict, reason))
+        numbers = " · ".join(
+            f"s{seed:x}:" + ",".join(f"{w['mae']:.3f}" for w in per_seed[seed][2])
+            for seed in saaten if seed in per_seed)
+        print(f"  {verdict:14s} {milk.stem}  {numbers}"
+              f"{'  — ' + reason if reason else ''}")
 
     report = out / "report.md"
     with report.open("w", encoding="utf-8") as f:
-        f.write(f"# MilkdropRef-Vergleich — Marken {marken}, {size}, "
+        f.write(f"# MilkdropRef-Vergleich — Marken {markers}, {size}, "
                 f"Muster {args.audio_muster}\n\n")
         f.write("Ein Prozess je Preset, Marke und Startwert (Aufgabe 1 des "
                 "Kalibrier-Plans). Urteil an der Montage, Zahlen ordnen ein.\n\n")
@@ -738,34 +738,34 @@ def lauf(presets: list, size: str, marken: list, saaten: list, args,
                 "ist kein Treue-Urteil zu holen.\n\n")
         # S81: Karte beider Seiten (geprueft) und Shader-Stufen der Referenz
         f.write(f"Karte `{args.karte}` — gesehen: " + "; ".join(
-            f"{wer}: {', '.join(sorted(a))}" for wer, a in sorted(KARTEN_GESEHEN.items()))
+            f"{who}: {', '.join(sorted(a))}" for who, a in sorted(CARDS_SEEN.items()))
             + ". Shader-Spalte: Preset-Stufen warp/comp ≤ vom Kern genutzt "
               "(Karte kann) — 2 = ps_2_0, 3 = ps_2_x, 4 = ps_3_0. "
               "`REF-SHADER` = die Referenz zeichnet nicht das Original.\n\n")
-        kopf = [f"MAE 0x{s:X} f{n}" for s in saaten for n in marken]
-        f.write("| Preset | " + " | ".join(kopf) + " | Shader Ref | Urteil | Anmerkung |\n")
-        f.write("|---" * (len(kopf) + 4) + "|\n")
-        for stem, je_saat, urteil, grund in zeilen:
-            spalten = []
+        header = [f"MAE 0x{s:X} f{n}" for s in saaten for n in markers]
+        f.write("| Preset | " + " | ".join(header) + " | Shader Ref | Urteil | Anmerkung |\n")
+        f.write("|---" * (len(header) + 4) + "|\n")
+        for stem, per_seed, verdict, reason in rows:
+            columns = []
             shader = "–"
             for s in saaten:
-                maes = ({w["frames"]: w["mae"] for w in je_saat[s][2]}
-                        if s in je_saat else {})
-                spalten += [f"{maes[n]:.3f}" if n in maes else "–"
-                            for n in marken]
-                for w in (je_saat[s][2] if s in je_saat else []):
+                maes = ({w["frames"]: w["mae"] for w in per_seed[s][2]}
+                        if s in per_seed else {})
+                columns += [f"{maes[n]:.3f}" if n in maes else "–"
+                            for n in markers]
+                for w in (per_seed[s][2] if s in per_seed else []):
                     if w.get("ref_shader"):
                         shader = w["ref_shader"]["text"]
-            f.write(f"| {stem} | " + " | ".join(spalten)
-                    + f" | {shader} | {urteil} | {grund} |\n")
+            f.write(f"| {stem} | " + " | ".join(columns)
+                    + f" | {shader} | {verdict} | {reason} |\n")
         f.write("\nMontagen (ref | lumiviz | 4x-Diff): `montage/`\n")
     print(f"\nReport: {report}")
-    ok = sum(1 for z in zeilen if z[2] == "OK")
-    befunde = sum(1 for z in zeilen if z[2] == "BEFUND")
-    stumm = sum(1 for z in zeilen if z[2] in ("REF-STUMM", "REF-SHADER", "BEIDE-STUMM"))
-    print(f"{ok}/{len(zeilen)} OK, {befunde} Befunde, {stumm} ohne Urteil "
-          f"(stumm), {fehler} Fehler")
-    return zeilen, fehler
+    ok = sum(1 for z in rows if z[2] == "OK")
+    findings = sum(1 for z in rows if z[2] == "BEFUND")
+    muted = sum(1 for z in rows if z[2] in ("REF-STUMM", "REF-SHADER", "BEIDE-STUMM"))
+    print(f"{ok}/{len(rows)} OK, {findings} findings, {muted} without verdict "
+          f"(silent), {error_text} errors")
+    return rows, error_text
 
 
 if __name__ == "__main__":

@@ -17,11 +17,11 @@ from pathlib import Path
 C = Path(__file__).resolve().parents[2]
 R = C / "LumiViz"
 IC = C / "InstrumentsCalculation"
-ZIEL = C / "quellen"
-LISTE = ZIEL / "UMZUG_S182.tsv"
+TARGET = C / "quellen"
+LIST = TARGET / "UMZUG_S182.tsv"
 MOD = R / "projects/apps/LumiViz/docs/modellierung"
 
-KLASSE = {"Klasse 1 - Hammer-Saite": "hammer-saite", "Klasse 2 - Gezupfte Saite": "gezupfte-saite",
+FAMILY = {"Klasse 1 - Hammer-Saite": "hammer-saite", "Klasse 2 - Gezupfte Saite": "gezupfte-saite",
           "Klasse 3 - Bogen-Saite": "bogen-saite", "Klasse 7 - Lippe und Rohr": "lippe-rohr",
           "Klasse 8 - Rohrblatt und Rohr": "rohrblatt-rohr"}
 IC_DLD = {  # nach dem Titel der ersten Seite (pdftotext, S182)
@@ -34,7 +34,7 @@ IC_DLD = {  # nach dem Titel der ersten Seite (pdftotext, S182)
     "oboes_paper_revised_submitted.pdf": "rohrblatt-rohr",
     "real-time-emulation-of-the-clavinet.pdf": "hammer-saite",
 }
-GEMEINSAM = {"Weinzierl": "koerper", "Mores": "gezupfte-saite"}
+SHARED = {"Weinzierl": "koerper", "Mores": "gezupfte-saite"}
 
 
 def sha(p):
@@ -43,64 +43,64 @@ def sha(p):
 
 def plan():
     """(Quelle, Ziel-Ordner, loeschbar) — loeschbar nur, was in LumiViz liegt."""
-    aus = []
+    result = []
     for q in sorted(MOD.glob("*/quellen")):
-        aus += [(p, q.parent.name, True) for p in sorted(q.iterdir()) if p.is_file()]
+        result += [(p, q.parent.name, True) for p in sorted(q.iterdir()) if p.is_file()]
     for p in sorted((R / "dld").glob("*")):
-        aus.append((p, "noten/imslp" if p.name.startswith("IMSLP") else "hammer-saite", True))
-    aus += [(p, "noten/tabs", True) for p in sorted((R / "asset/free_Tabs").glob("*")) if p.is_file()]
-    for k, thema in KLASSE.items():
-        aus += [(p, thema, False) for p in sorted((IC / "klassen" / k / "quellen").glob("*")) if p.is_file() and p.name != "SHA256SUMS"]
+        result.append((p, "noten/imslp" if p.name.startswith("IMSLP") else "hammer-saite", True))
+    result += [(p, "noten/tabs", True) for p in sorted((R / "asset/free_Tabs").glob("*")) if p.is_file()]
+    for k, thema in FAMILY.items():
+        result += [(p, thema, False) for p in sorted((IC / "klassen" / k / "quellen").glob("*")) if p.is_file() and p.name != "SHA256SUMS"]
     for p in sorted((IC / "gemeinsam/quellen").glob("*")):
-        aus.append((p, next(t for n, t in GEMEINSAM.items() if p.name.startswith(n)), False))
+        result.append((p, next(t for n, t in SHARED.items() if p.name.startswith(n)), False))
     for p in sorted((IC / "dld").glob("*")):
-        aus.append((p, IC_DLD.get(p.name), False))  # None: ein Doppel, das schon kommt (geprueft unten)
-    return aus
+        result.append((p, IC_DLD.get(p.name), False))  # None: ein Doppel, das schon kommt (geprueft unten)
+    return result
 
 
-def kopiere():
-    angekommen = {}  # sha -> Ziel
-    zeilen = ["sha256\tziel\tquelle\tvermerk"]
-    for quelle, thema, _ in plan():
-        h = sha(quelle)
-        if h in angekommen:
-            zeilen.append(f"{h}\t{angekommen[h]}\t{quelle}\tdoppelt")
+def copy():
+    arrived = {}  # sha -> Ziel
+    rows = ["sha256\tziel\tquelle\tvermerk"]
+    for source, thema, _ in plan():
+        h = sha(source)
+        if h in arrived:
+            rows.append(f"{h}\t{arrived[h]}\t{source}\tdoppelt")
             continue
         if thema is None:
-            raise SystemExit(f"keine Zuordnung und kein Doppel: {quelle}")
-        ziel = ZIEL / thema / quelle.name
-        if ziel.exists() and sha(ziel) != h:
-            raise SystemExit(f"Ziel existiert mit anderem Inhalt: {ziel}")
-        ziel.parent.mkdir(parents=True, exist_ok=True)
-        if not ziel.exists():
-            shutil.copy2(quelle, ziel)
-        if sha(ziel) != h:
-            raise SystemExit(f"Pruefsumme weicht ab: {ziel}")
-        rel = ziel.relative_to(ZIEL).as_posix()
-        angekommen[h] = rel
-        zeilen.append(f"{h}\t{rel}\t{quelle}\t")
-    LISTE.write_text("\n".join(zeilen) + "\n", encoding="utf-8", newline="\n")
-    n = sum(1 for z in zeilen[1:] if not z.endswith("doppelt"))
-    print(f"{len(zeilen) - 1} Quellen, {n} Dateien angekommen, {len(zeilen) - 1 - n} doppelt; Liste {LISTE}")
+            raise SystemExit(f"no assignment and no duplicate: {source}")
+        target_path = TARGET / thema / source.name
+        if target_path.exists() and sha(target_path) != h:
+            raise SystemExit(f"Target exists with different content: {target_path}")
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        if not target_path.exists():
+            shutil.copy2(source, target_path)
+        if sha(target_path) != h:
+            raise SystemExit(f"Checksum differs: {target_path}")
+        rel = target_path.relative_to(TARGET).as_posix()
+        arrived[h] = rel
+        rows.append(f"{h}\t{rel}\t{source}\t")
+    LIST.write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+    n = sum(1 for z in rows[1:] if not z.endswith("doppelt"))
+    print(f"{len(rows) - 1} sources, {n} files arrived, {len(rows) - 1 - n} duplicate; list {LIST}")
 
 
-def loesche():
-    zeilen = LISTE.read_text(encoding="utf-8").splitlines()[1:]
-    weg = 0
-    for z in zeilen:
-        h, rel, quelle, _ = (z.split("\t") + [""])[:4]
-        q = Path(quelle)
+def delete_kit():
+    rows = LIST.read_text(encoding="utf-8").splitlines()[1:]
+    way = 0
+    for z in rows:
+        h, rel, source, _ = (z.split("\t") + [""])[:4]
+        q = Path(source)
         if R not in q.parents or not q.exists():
             continue
-        if sha(ZIEL / rel) != h or sha(q) != h:
-            raise SystemExit(f"nicht gleich, nichts geloescht ab: {q}")
+        if sha(TARGET / rel) != h or sha(q) != h:
+            raise SystemExit(f"not equal, nothing deleted from: {q}")
         q.unlink()
-        weg += 1
-    for leer in list(MOD.glob("*/quellen")) + [R / "dld", R / "asset/free_Tabs"]:
-        if leer.is_dir() and not any(leer.iterdir()):
-            leer.rmdir()
-    print(f"{weg} Dateien in LumiViz geloescht")
+        way += 1
+    for empty in list(MOD.glob("*/quellen")) + [R / "dld", R / "asset/free_Tabs"]:
+        if empty.is_dir() and not any(empty.iterdir()):
+            empty.rmdir()
+    print(f"{way} files deleted in LumiViz")
 
 
 if __name__ == "__main__":
-    {"kopiere": kopiere, "loesche": loesche}[sys.argv[1]]()
+    {"kopiere": copy, "loesche": delete_kit}[sys.argv[1]]()

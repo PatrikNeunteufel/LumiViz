@@ -45,26 +45,26 @@ import urllib.request
 import zlib
 from pathlib import Path
 
-HIER = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
 RATE = 44100
-SPITZE = 0.89
-ANFANG_DB = -50.0         # davor ist Stille: gegen die Spitze gemessen
-AUSBLENDEN_S = 0.010      # D6 a: nur das Ende der Datei
+PEAK = 0.89
+START_DB = -50.0         # davor ist Stille: gegen die Spitze gemessen
+FADE_OUT_S = 0.010      # D6 a: nur das Ende der Datei
 # Erst D3 a (bis -50 dB unter der Spitze), dann D5 a (bis -60 dB am Effektivwert): beides schnitt in den
 # Ausklang und sparte zuletzt nur 3 MB. Die Aufnahmen von DrumGizmo klingen selbst in Stille aus und sind
 # hoechstens 23,8 s lang (das Programm nimmt 30 s) — sie bleiben ganz (D6 a, S124).
-MARKE = "<!-- DrumGizmo: ab hier schreibt make_drumgizmo.py -->"
+MARKER = "<!-- DrumGizmo: ab hier schreibt make_drumgizmo.py -->"
 
 # Je Kit: Mikrofon -> (Art, Seite); Art nah = Nahmikrofon, oh = Overhead, raum = Raum
-MIKROFONE = {
+MICROPHONES = {
     "DRSKit": {"AmbL": ("raum", "L"), "AmbR": ("raum", "R"), "OHL": ("oh", "L"), "OHR": ("oh", "R")},
     "CrocellKit": {"AmbLeft": ("raum", "L"), "AmbRight": ("raum", "R"), "OHLeft": ("oh", "L"),
                    "OHRight": ("oh", "R"), "OHCenter": ("oh", "M")},
 }
-PEGEL_DB = {"nah": 0.0, "oh": -6.0, "raum": -12.0}
+LEVELS_DB = {"nah": 0.0, "oh": -6.0, "raum": -12.0}
 
 # Je Instrument die eigenen Nahmikrofone (das erste ist das Haupt-Mikrofon); keins = nur Overheads und Raum
-EIGENE = {
+OWN = {
     "Kdrum_without_contact": ["Kdrum_front", "Kdrum_back"],
     "Snare": ["Snare_top", "Snare_bottom", "SnareTop", "SnareBottom"],
     "Snare_rim": ["Snare_top", "Snare_bottom"],
@@ -76,7 +76,7 @@ EIGENE = {
 }
 
 # Was in CREDITS.md steht: Kit -> (Titel, Seite, Wer, Satz zur Herkunft)
-HERKUNFT = {
+ORIGIN = {
     "DRSKit": ("DRSKit 2.1", "https://drumgizmo.org/wiki/doku.php?id=kits:drskit", "the DrumGizmo team and Jes Eiler of DRSDrums",
                "A collaboration between the DrumGizmo team and Jes Eiler of DRSDrums, who lent the kit."),
     "CrocellKit": ("CrocellKit 1.1", "https://drumgizmo.org/wiki/doku.php?id=kits:crocellkit", "the DrumGizmo team",
@@ -91,24 +91,24 @@ KITS = {
 }
 
 
-def hole_bereich(url, von, bis):
+def get_range(url, from_, to):
     """Die Bytes von `von` bis `bis` (einschliesslich) — ein Teil-Abruf."""
-    anfrage = urllib.request.Request(url, headers={"Range": f"bytes={von}-{bis}", "User-Agent": "LumiViz-make_drumgizmo"})
-    with urllib.request.urlopen(anfrage, timeout=60) as antwort:
-        if antwort.status != 206:
-            raise SystemExit(f"{url}: der Server gibt keinen Teil heraus (HTTP {antwort.status})")
-        return antwort.read()
+    range_request = urllib.request.Request(url, headers={"Range": f"bytes={from_}-{to}", "User-Agent": "LumiViz-make_drumgizmo"})
+    with urllib.request.urlopen(range_request, timeout=60) as response:
+        if response.status != 206:
+            raise SystemExit(f"{url}: the server does not serve partial content (HTTP {response.status})")
+        return response.read()
 
 
-def groesse(url):
-    anfrage = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "LumiViz-make_drumgizmo"})
-    with urllib.request.urlopen(anfrage, timeout=60) as antwort:
-        return int(antwort.headers["Content-Length"])
+def image_size(url):
+    range_request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "LumiViz-make_drumgizmo"})
+    with urllib.request.urlopen(range_request, timeout=60) as response:
+        return int(response.headers["Content-Length"])
 
-STUFE = {"leise": 0.25, "mittel": 0.6, "voll": 0.9}  # Anteil der Spanne der Staerken
+SCALE_STEP = {"leise": 0.25, "mittel": 0.6, "voll": 0.9}  # Anteil der Spanne der Staerken
 
 # Name im Loop (lib:<name>) -> (Kit, Instrument im Kit, Staerke)
-WAHL = {
+SELECTION = {
     # DRSKit: Rock'n'Roll, Hardrock, Jazz Brushes
     "drs_kick": ("DRSKit", "Kdrum_without_contact", "mittel"),
     "drs_kick_hard": ("DRSKit", "Kdrum_without_contact", "voll"),
@@ -152,170 +152,170 @@ WAHL = {
 }
 
 
-def lies_verzeichnis(url):
+def read_directory(url):
     """Das zentrale Verzeichnis der ZIP (auch ZIP64): je Datei Name, Groessen, Lage."""
-    gesamt = groesse(url)
-    schwanz_laenge = min(gesamt, 65536 + 22)
-    schwanz = hole_bereich(url, gesamt - schwanz_laenge, gesamt - 1)
-    ende = schwanz.rfind(b"PK\x05\x06")
-    if ende < 0:
-        raise SystemExit(f"{url}: kein Ende des Verzeichnisses gefunden")
-    (_, _, _, _, anzahl, cd_groesse, cd_lage, _) = struct.unpack("<IHHHHIIH", schwanz[ende:ende + 22])
-    if anzahl == 0xFFFF or cd_groesse == 0xFFFFFFFF or cd_lage == 0xFFFFFFFF:
+    total = image_size(url)
+    tail_length = min(total, 65536 + 22)
+    tail = get_range(url, total - tail_length, total - 1)
+    end = tail.rfind(b"PK\x05\x06")
+    if end < 0:
+        raise SystemExit(f"{url}: no end of the directory found")
+    (_, _, _, _, count, cd_size, cd_offset, _) = struct.unpack("<IHHHHIIH", tail[end:end + 22])
+    if count == 0xFFFF or cd_size == 0xFFFFFFFF or cd_offset == 0xFFFFFFFF:
         # ZIP64: der Zeiger steht 20 Byte vor dem Ende des Verzeichnisses
-        zeiger = schwanz[ende - 20:ende]
-        if zeiger[:4] != b"PK\x06\x07":
-            raise SystemExit(f"{url}: ZIP64 ohne Zeiger")
-        (z64_lage,) = struct.unpack("<Q", zeiger[8:16])
-        z64 = hole_bereich(url, z64_lage, z64_lage + 55)
+        pointer = tail[end - 20:end]
+        if pointer[:4] != b"PK\x06\x07":
+            raise SystemExit(f"{url}: ZIP64 without pointer")
+        (z64_offset,) = struct.unpack("<Q", pointer[8:16])
+        z64 = get_range(url, z64_offset, z64_offset + 55)
         if z64[:4] != b"PK\x06\x06":
-            raise SystemExit(f"{url}: ZIP64-Ende nicht gefunden")
-        anzahl, cd_groesse, cd_lage = struct.unpack("<QQQ", z64[32:56])
-    verzeichnis = hole_bereich(url, cd_lage, cd_lage + cd_groesse - 1)
-    dateien = []
+            raise SystemExit(f"{url}: ZIP64 end not found")
+        count, cd_size, cd_offset = struct.unpack("<QQQ", z64[32:56])
+    directory = get_range(url, cd_offset, cd_offset + cd_size - 1)
+    files = []
     pos = 0
-    for _ in range(anzahl):
-        if verzeichnis[pos:pos + 4] != b"PK\x01\x02":
-            raise SystemExit(f"{url}: Verzeichnis kaputt bei {pos}")
-        (methode, crc, gepackt, ungepackt, nlen, elen, clen, lage) = struct.unpack(
-            "<H4xIIIHHH8xI", verzeichnis[pos + 10:pos + 46])  # Zeit und Datum uebersprungen
-        name = verzeichnis[pos + 46:pos + 46 + nlen].decode("utf-8", "replace")
-        extra = verzeichnis[pos + 46 + nlen:pos + 46 + nlen + elen]
+    for _ in range(count):
+        if directory[pos:pos + 4] != b"PK\x01\x02":
+            raise SystemExit(f"{url}: directory broken at {pos}")
+        (compression_method, crc, packed, unpacked, nlen, elen, clen, placement) = struct.unpack(
+            "<H4xIIIHHH8xI", directory[pos + 10:pos + 46])  # Zeit und Datum uebersprungen
+        name = directory[pos + 46:pos + 46 + nlen].decode("utf-8", "replace")
+        extra = directory[pos + 46 + nlen:pos + 46 + nlen + elen]
         # ZIP64-Feld: die grossen Werte in der Reihenfolge ungepackt, gepackt, Lage
         e = 0
         while e + 4 <= len(extra):
-            kennung, laenge = struct.unpack("<HH", extra[e:e + 4])
-            if kennung == 0x0001:
-                werte = extra[e + 4:e + 4 + laenge]
+            id_, length = struct.unpack("<HH", extra[e:e + 4])
+            if id_ == 0x0001:
+                value_list = extra[e + 4:e + 4 + length]
                 w = 0
-                if ungepackt == 0xFFFFFFFF:
-                    (ungepackt,) = struct.unpack("<Q", werte[w:w + 8]); w += 8
-                if gepackt == 0xFFFFFFFF:
-                    (gepackt,) = struct.unpack("<Q", werte[w:w + 8]); w += 8
-                if lage == 0xFFFFFFFF:
-                    (lage,) = struct.unpack("<Q", werte[w:w + 8]); w += 8
-            e += 4 + laenge
-        dateien.append({"name": name, "methode": methode, "crc": crc, "gepackt": gepackt,
-                        "ungepackt": ungepackt, "lage": lage})
+                if unpacked == 0xFFFFFFFF:
+                    (unpacked,) = struct.unpack("<Q", value_list[w:w + 8]); w += 8
+                if packed == 0xFFFFFFFF:
+                    (packed,) = struct.unpack("<Q", value_list[w:w + 8]); w += 8
+                if placement == 0xFFFFFFFF:
+                    (placement,) = struct.unpack("<Q", value_list[w:w + 8]); w += 8
+            e += 4 + length
+        files.append({"name": name, "methode": compression_method, "crc": crc, "gepackt": packed,
+                        "ungepackt": unpacked, "lage": placement})
         pos += 46 + nlen + elen + clen
-    return {"url": url, "groesse": gesamt, "verzeichnis_bytes": cd_groesse, "dateien": dateien}
+    return {"url": url, "groesse": total, "verzeichnis_bytes": cd_size, "dateien": files}
 
 
-def hole_datei(url, eintrag):
+def get_file(url, entry):
     """Eine Datei aus der ZIP holen — nur ihre Bytes, ueber den lokalen Kopf."""
-    kopf = hole_bereich(url, eintrag["lage"], eintrag["lage"] + 29)
-    if kopf[:4] != b"PK\x03\x04":
-        raise SystemExit(f"{eintrag['name']}: kein lokaler Kopf")
-    nlen, elen = struct.unpack("<HH", kopf[26:30])
-    anfang = eintrag["lage"] + 30 + nlen + elen
-    daten = hole_bereich(url, anfang, anfang + eintrag["gepackt"] - 1) if eintrag["gepackt"] else b""
-    if eintrag["methode"] == 8:
-        daten = zlib.decompress(daten, -15)
-    elif eintrag["methode"] != 0:
-        raise SystemExit(f"{eintrag['name']}: Packart {eintrag['methode']} unbekannt")
-    if zlib.crc32(daten) != eintrag["crc"]:
-        raise SystemExit(f"{eintrag['name']}: Pruefsumme falsch")
-    return daten
+    header = get_range(url, entry["lage"], entry["lage"] + 29)
+    if header[:4] != b"PK\x03\x04":
+        raise SystemExit(f"{entry['name']}: no local header")
+    nlen, elen = struct.unpack("<HH", header[26:30])
+    beginning = entry["lage"] + 30 + nlen + elen
+    data = get_range(url, beginning, beginning + entry["gepackt"] - 1) if entry["gepackt"] else b""
+    if entry["methode"] == 8:
+        data = zlib.decompress(data, -15)
+    elif entry["methode"] != 0:
+        raise SystemExit(f"{entry['name']}: Packart {entry['methode']} unknown")
+    if zlib.crc32(data) != entry["crc"]:
+        raise SystemExit(f"{entry['name']}: checksum wrong")
+    return data
 
 
-def verzeichnis(ordner):
-    ordner.mkdir(parents=True, exist_ok=True)
+def directory(folder):
+    folder.mkdir(parents=True, exist_ok=True)
     for kit, url in KITS.items():
-        inhalt = lies_verzeichnis(url)
-        ziel = ordner / f"{kit}_inhalt.json"
-        ziel.write_text(json.dumps(inhalt, indent=1), encoding="utf-8")
-        print(f"{kit}: {len(inhalt['dateien'])} Dateien, Verzeichnis {inhalt['verzeichnis_bytes']} Byte -> {ziel}")
-        xml = [e for e in inhalt["dateien"] if e["name"].lower().endswith(".xml")]
-        geholt = 0
-        for eintrag in xml:
-            datei = ordner / eintrag["name"]
-            if not datei.exists():
-                datei.parent.mkdir(parents=True, exist_ok=True)
-                datei.write_bytes(hole_datei(url, eintrag))
-            geholt += eintrag["gepackt"]
-        print(f"  {len(xml)} XML-Dateien, {geholt} Byte gepackt")
+        content = read_directory(url)
+        target_path = folder / f"{kit}_inhalt.json"
+        target_path.write_text(json.dumps(content, indent=1), encoding="utf-8")
+        print(f"{kit}: {len(content['dateien'])} files, directory {content['verzeichnis_bytes']} Byte -> {target_path}")
+        xml = [e for e in content["dateien"] if e["name"].lower().endswith(".xml")]
+        fetched = 0
+        for entry in xml:
+            file = folder / entry["name"]
+            if not file.exists():
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_bytes(get_file(url, entry))
+            fetched += entry["gepackt"]
+        print(f"  {len(xml)} XML files, {fetched} bytes packed")
 
 
-def waehle(ordner, kit, instrument, stufe):
+def select(folder, kit, instrument, velocity_level):
     """Der Anschlag nach `STUFE`: (Datei im Ordner des Instruments, power, Kanaele je Mikrofon)."""
-    wurzel = ET.parse(ordner / kit / instrument / f"{instrument}.xml").getroot()
-    proben = []
-    for probe in wurzel.iter("sample"):
-        dateien = probe.findall("audiofile")
-        kanaele = {a.get("channel"): int(a.get("filechannel")) for a in dateien}
-        proben.append((float(probe.get("power")), dateien[0].get("file"), kanaele))
-    proben.sort(key=lambda p: p[0])
-    ziel = proben[0][0] + STUFE[stufe] * (proben[-1][0] - proben[0][0])
-    power, datei, kanaele = min(proben, key=lambda p: abs(p[0] - ziel))
-    return datei, power, kanaele
+    root_node = ET.parse(folder / kit / instrument / f"{instrument}.xml").getroot()
+    probes = []
+    for probe in root_node.iter("sample"):
+        files = probe.findall("audiofile")
+        channels = {a.get("channel"): int(a.get("filechannel")) for a in files}
+        probes.append((float(probe.get("power")), files[0].get("file"), channels))
+    probes.sort(key=lambda p: p[0])
+    target_path = probes[0][0] + SCALE_STEP[velocity_level] * (probes[-1][0] - probes[0][0])
+    power, file, channels = min(probes, key=lambda p: abs(p[0] - target_path))
+    return file, power, channels
 
 
-def holen(ordner):
-    inhalt = {kit: {e["name"]: e for e in json.loads((ordner / f"{kit}_inhalt.json").read_text(encoding="utf-8"))["dateien"]}
+def fetch_job(folder):
+    content = {kit: {e["name"]: e for e in json.loads((folder / f"{kit}_inhalt.json").read_text(encoding="utf-8"))["dateien"]}
               for kit in KITS}
-    summe = 0
-    for name, (kit, instrument, stufe) in WAHL.items():
-        datei, power, _ = waehle(ordner, kit, instrument, stufe)
-        eintrag = inhalt[kit][f"{kit}/{instrument}/{datei}"]
-        ziel = ordner / eintrag["name"]
-        if ziel.exists() and ziel.stat().st_size == eintrag["ungepackt"]:
-            print(f"{name:22s} schon da: {eintrag['name']}")
+    sum_ = 0
+    for name, (kit, instrument, velocity_level) in SELECTION.items():
+        file, power, _ = select(folder, kit, instrument, velocity_level)
+        entry = content[kit][f"{kit}/{instrument}/{file}"]
+        target_path = folder / entry["name"]
+        if target_path.exists() and target_path.stat().st_size == entry["ungepackt"]:
+            print(f"{name:22s} already there: {entry['name']}")
             continue
-        ziel.parent.mkdir(parents=True, exist_ok=True)
-        ziel.write_bytes(hole_datei(KITS[kit], eintrag))
-        summe += eintrag["gepackt"]
-        print(f"{name:22s} {eintrag['name']}  power {power:.3f}  {eintrag['gepackt'] / 1e6:.2f} MB")
-    print(f"geholt: {summe} Byte ({summe / 1e6:.1f} MB)")
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        target_path.write_bytes(get_file(KITS[kit], entry))
+        sum_ += entry["gepackt"]
+        print(f"{name:22s} {entry['name']}  power {power:.3f}  {entry['gepackt'] / 1e6:.2f} MB")
+    print(f"fetched: {sum_} Byte ({sum_ / 1e6:.1f} MB)")
 
 
-def mische(kit, instrument, x, rate, kanaele, protokoll):
+def mix(kit, instrument, x, rate, channels, log):
     """Die Mikrofone eines Anschlags zu Stereo (Spalten L, R)."""
     import numpy as np
 
-    eigene = [m for m in EIGENE.get(instrument, []) if m in kanaele]
-    links = np.zeros(len(x))
-    rechts = np.zeros(len(x))
-    haupt = None
-    for mikrofon, kanal in kanaele.items():
-        spur = x[:, kanal - 1].astype(np.float64)
-        art, seite = MIKROFONE[kit].get(mikrofon, ("nah", "M"))
+    own = [m for m in OWN.get(instrument, []) if m in channels]
+    left = np.zeros(len(x))
+    right = np.zeros(len(x))
+    main_entry = None
+    for microphone, channel in channels.items():
+        lane = x[:, channel - 1].astype(np.float64)
+        art, side_name = MICROPHONES[kit].get(microphone, ("nah", "M"))
         if art == "nah":
-            if mikrofon not in eigene:
+            if microphone not in own:
                 continue  # eine fremde Trommel: nur Uebersprechen
-            if haupt is None and mikrofon == eigene[0]:
-                haupt = spur
-        g = 10 ** (PEGEL_DB[art] / 20)
-        if seite in ("L", "M"):
-            links += g * spur
-        if seite in ("R", "M"):
-            rechts += g * spur
+            if main_entry is None and microphone == own[0]:
+                main_entry = lane
+        g = 10 ** (LEVELS_DB[art] / 20)
+        if side_name in ("L", "M"):
+            left += g * lane
+        if side_name in ("R", "M"):
+            right += g * lane
     # ein zweites Nahmikrofon gegen das erste? Dann gedreht (in den ersten 30 ms nach dem Anschlag)
-    if len(eigene) > 1 and haupt is not None:
-        anschlag = int(np.argmax(np.abs(haupt) > 0.1 * np.abs(haupt).max()))
-        stueck = slice(anschlag, anschlag + int(0.030 * rate))
-        for mikrofon in eigene[1:]:
-            spur = x[:, kanaele[mikrofon] - 1].astype(np.float64)
-            if np.dot(haupt[stueck], spur[stueck]) < 0:
-                links -= 2 * spur
-                rechts -= 2 * spur
-                protokoll.append(f"{mikrofon} gedreht")
-    return np.stack([links, rechts], axis=1)
+    if len(own) > 1 and main_entry is not None:
+        stroke = int(np.argmax(np.abs(main_entry) > 0.1 * np.abs(main_entry).max()))
+        piece = slice(stroke, stroke + int(0.030 * rate))
+        for microphone in own[1:]:
+            lane = x[:, channels[microphone] - 1].astype(np.float64)
+            if np.dot(main_entry[piece], lane[piece]) < 0:
+                left -= 2 * lane
+                right -= 2 * lane
+                log.append(f"{microphone} gedreht")
+    return np.stack([left, right], axis=1)
 
 
-def kuerze(y, rate):
+def shorten(y, rate):
     """D6 a: ab 2 ms vor dem Anschlag bis zum Ende der Datei; die letzten 10 ms ausgeblendet."""
     import numpy as np
 
-    spitzen = np.abs(y).max(axis=1)
-    anfang = max(0, int(np.nonzero(spitzen > spitzen.max() * 10 ** (ANFANG_DB / 20))[0][0]) - int(0.002 * rate))
-    z = y[anfang:].copy()
-    aus = min(len(z), int(AUSBLENDEN_S * rate))
-    if aus > 1:
-        z[-aus:] *= (0.5 + 0.5 * np.cos(np.linspace(0.0, np.pi, aus)))[:, None]
-    return z * (SPITZE / np.abs(z).max())
+    peaks = np.abs(y).max(axis=1)
+    beginning = max(0, int(np.nonzero(peaks > peaks.max() * 10 ** (START_DB / 20))[0][0]) - int(0.002 * rate))
+    z = y[beginning:].copy()
+    result = min(len(z), int(FADE_OUT_S * rate))
+    if result > 1:
+        z[-result:] *= (0.5 + 0.5 * np.cos(np.linspace(0.0, np.pi, result)))[:, None]
+    return z * (PEAK / np.abs(z).max())
 
 
-def schreiben(ordner):
+def write_out(folder):
     import warnings
 
     import numpy as np
@@ -323,25 +323,25 @@ def schreiben(ordner):
     from scipy.signal import resample_poly
 
     warnings.filterwarnings("ignore", message="Chunk")  # DrumGizmo-WAVs tragen eigene Abschnitte
-    zeilen = {kit: [] for kit in KITS}
-    gesamt = 0
-    for name, (kit, instrument, stufe) in WAHL.items():
-        datei, power, kanaele = waehle(ordner, kit, instrument, stufe)
-        rate, x = wavfile.read(ordner / kit / instrument / datei)
-        protokoll = []
-        y = mische(kit, instrument, x, rate, kanaele, protokoll)
+    rows = {kit: [] for kit in KITS}
+    total = 0
+    for name, (kit, instrument, velocity_level) in SELECTION.items():
+        file, power, channels = select(folder, kit, instrument, velocity_level)
+        rate, x = wavfile.read(folder / kit / instrument / file)
+        log = []
+        y = mix(kit, instrument, x, rate, channels, log)
         if rate != RATE:
             from math import gcd
             t = gcd(RATE, rate)
             y = resample_poly(y, RATE // t, rate // t, axis=0)
-        y = kuerze(y, RATE)
-        ziel = HIER / f"{name}.wav"
-        wavfile.write(ziel, RATE, np.round(y * 32767).astype(np.int16))
-        gesamt += ziel.stat().st_size
-        print(f"{name:22s} {len(y) / RATE:5.2f} s  {ziel.stat().st_size / 1e6:5.2f} MB  {', '.join(protokoll)}")
-        zeilen[kit].append(f"| `{name}.wav` | {instrument.replace('_', ' ')}, {WAS[stufe]} hit | `{kit}/{instrument}/{datei}` |")
-    abschnitt = [MARKE, "", "## Acoustic drums — DrumGizmo", ""]
-    abschnitt += [
+        y = shorten(y, RATE)
+        target_path = HERE / f"{name}.wav"
+        wavfile.write(target_path, RATE, np.round(y * 32767).astype(np.int16))
+        total += target_path.stat().st_size
+        print(f"{name:22s} {len(y) / RATE:5.2f} s  {target_path.stat().st_size / 1e6:5.2f} MB  {', '.join(log)}")
+        rows[kit].append(f"| `{name}.wav` | {instrument.replace('_', ' ')}, {WAS[velocity_level]} hit | `{kit}/{instrument}/{file}` |")
+    section = [MARKER, "", "## Acoustic drums — DrumGizmo", ""]
+    section += [
         "These sounds come from two drum kits made for **DrumGizmo** (<https://drumgizmo.org>), released under",
         "**Creative Commons Attribution 4.0 International** (<https://creativecommons.org/licenses/by/4.0/>).",
         "When the samples are used in a composition, any context in which other credits (e.g. to performers) are",
@@ -354,26 +354,26 @@ def schreiben(ordner):
         "In LumiViz a sample `name.wav` is called `lib:name`.",
         "",
     ]
-    for kit, (titel, seite, wer, satz) in HERKUNFT.items():
-        abschnitt += [f"### {titel}", "", f"By {wer}. {satz} Source: <{seite}>, `{KITS[kit]}`.", "",
-                      "| File | What | File in the kit |", "|---|---|---|"] + zeilen[kit] + [""]
-    credits = HIER / "CREDITS.md"
-    alt = credits.read_text(encoding="utf-8") if credits.exists() else ""
-    vorne = alt.split(MARKE)[0].rstrip("\n") + "\n\n"
-    credits.write_text(vorne + "\n".join(abschnitt), encoding="utf-8", newline="\n")
-    print(f"{len(WAHL)} Samples, {gesamt / 1e6:.1f} MB, CREDITS.md")
+    for kit, (title, side_name, who, set_) in ORIGIN.items():
+        section += [f"### {title}", "", f"By {who}. {set_} Source: <{side_name}>, `{KITS[kit]}`.", "",
+                      "| File | What | File in the kit |", "|---|---|---|"] + rows[kit] + [""]
+    credits = HERE / "CREDITS.md"
+    old = credits.read_text(encoding="utf-8") if credits.exists() else ""
+    front = old.split(MARKER)[0].rstrip("\n") + "\n\n"
+    credits.write_text(front + "\n".join(section), encoding="utf-8", newline="\n")
+    print(f"{len(SELECTION)} Samples, {total / 1e6:.1f} MB, CREDITS.md")
 
 
 def main():
     if len(sys.argv) != 3 or sys.argv[1] not in ("verzeichnis", "holen", "schreiben"):
         raise SystemExit(__doc__)
-    ordner = Path(sys.argv[2])
+    folder = Path(sys.argv[2])
     if sys.argv[1] == "verzeichnis":
-        verzeichnis(ordner)
+        directory(folder)
     elif sys.argv[1] == "holen":
-        holen(ordner)
+        fetch_job(folder)
     elif sys.argv[1] == "schreiben":
-        schreiben(ordner)
+        write_out(folder)
 
 
 if __name__ == "__main__":

@@ -47,22 +47,22 @@ import math
 import pathlib
 import sys
 
-UMRISS = "projects/apps/LumiViz/docs/modellierung/gezupfte-saite/proben/2026-11-12_S195_oud_umriss.json"
-QUELLE = ("M. Abdallah, E. Dreik, A. Sassi, M. Paurobally, S. Sassi, Vibroacoustic sensitivity of an oud soundboard "
+OUTLINE = "projects/apps/LumiViz/docs/modellierung/gezupfte-saite/proben/2026-11-12_S195_oud_umriss.json"
+SOURCE = ("M. Abdallah, E. Dreik, A. Sassi, M. Paurobally, S. Sassi, Vibroacoustic sensitivity of an oud soundboard "
           "to bracing geometry, Meccanica 61:89 (2026), CC BY 4.0")
 
-DICKE = 0.00223       # m, Annahme (KQ45 a; angepasst)
-TIEFE = 0.21          # m, Schale (Abb. 3)
-STEG_Y = 0.09         # m vom unteren Ende: 50 − 41 cm (Abb. 3)
-STEG = (0.17, 0.0258, 0.0086)  # m: Laenge (Abb. 3), Breite, Hoehe (Annahme, angepasst)
-STEG_DICHTE = 650.0   # kg/m3, Annahme
-STEG_E = 10.0e9       # Pa, Annahme
-MUENDUNG = 1.52       # Radien, angepasst
-RAND_ABSTAND = 0.002  # m, Balkenenden vor dem Rand (KQ42 a, Annahme)
-CHOR_ABSTAND = 0.011  # m, Annahme
-LEERE_SAITEN = [(36, "C2"), (41, "F2"), (45, "A2"), (50, "D3"), (55, "G3"), (60, "C4")]
+THICKNESS = 0.00223       # m, Annahme (KQ45 a; angepasst)
+DEPTH = 0.21          # m, Schale (Abb. 3)
+BRIDGE_Y = 0.09         # m vom unteren Ende: 50 − 41 cm (Abb. 3)
+BRIDGE = (0.17, 0.0258, 0.0086)  # m: Laenge (Abb. 3), Breite, Hoehe (Annahme, angepasst)
+BRIDGE_DENSITY = 650.0   # kg/m3, Annahme
+BRIDGE_E = 10.0e9       # Pa, Annahme
+MOUTH_OPENING = 1.52       # Radien, angepasst
+RIM_DISTANCE = 0.002  # m, Balkenenden vor dem Rand (KQ42 a, Annahme)
+COURSE_SPACING = 0.011  # m, Annahme
+OPEN_STRINGS = [(36, "C2"), (41, "F2"), (45, "A2"), (50, "D3"), (55, "G3"), (60, "C4")]
 
-BALKEN = [  # Name, y cm, x von, x bis (cm; None = bis RAND_ABSTAND vor den Rand), c mm, Breite mm (Tab. 2)
+BEAMS = [  # Name, y cm, x von, x bis (cm; None = bis RAND_ABSTAND vor den Rand), c mm, Breite mm (Tab. 2)
     ("brace 1", 4.11, None, None, 10.0, 4.2),
     ("brace 2", 17.53, None, None, 8.0, 4.2),
     ("brace 3", 23.68, None, None, 7.0, 5.0),
@@ -71,79 +71,79 @@ BALKEN = [  # Name, y cm, x von, x bis (cm; None = bis RAND_ABSTAND vor den Rand
     ("brace 6", 36.38, None, None, 10.0, 4.2),
     ("brace 7", 39.82, None, None, 10.0, 4.2),
 ]
-BALKEN_MITTE = 16.5  # mm, Hoehe b in der Mitte (Tab. 2)
+BEAM_CENTER = 16.5  # mm, Hoehe b in der Mitte (Tab. 2)
 
-LOECHER = [  # x cm, y cm, Radius cm, Ecken
+HOLES = [  # x cm, y cm, Radius cm, Ecken
     (0.0, 30.0, 5.3, 48),
     (-10.3, 20.4, 2.0, 24),
     (10.3, 20.4, 2.0, 24),
 ]
-ROSETTEN = [("rosette", 11.4), ("rosette left", 1.0), ("rosette right", 1.0)]  # Name, Masse g (KQ44 a), je Loch
+ROSETTES = [("rosette", 11.4), ("rosette left", 1.0), ("rosette right", 1.0)]  # Name, Masse g (KQ44 a), je Loch
 RING = (0.003, 0.005, 0.010, 1.0e7, 48)  # m ausserhalb des Lochrands, Breite, Hoehe, E in Pa, Ecken
 
 
-def halbe_breite(umriss, y):
+def half_width(contour, y):
     """Halbe Breite der Decke auf der Hoehe y (m), aus dem Umriss."""
     xs = []
-    for a, b in zip(umriss, umriss[1:] + umriss[:1]):
+    for a, b in zip(contour, contour[1:] + contour[:1]):
         if (a[1] - y) * (b[1] - y) <= 0 and a[1] != b[1]:
             xs.append(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
     return max(xs)
 
 
-def leiste(umriss, name, y, x0, x1, c, breite):
-    rand = halbe_breite(umriss, y / 100) - RAND_ABSTAND
-    a = -rand if x0 is None else x0 / 100
-    b = rand if x1 is None else x1 / 100
+def rib(contour, name, y, x0, x1, c, breadth):
+    rim = half_width(contour, y / 100) - RIM_DISTANCE
+    a = -rim if x0 is None else x0 / 100
+    b = rim if x1 is None else x1 / 100
     return {"name": name, "material": "sitka",
             "line": [[round(a, 5), y / 100], [round((a + b) / 2, 5), y / 100], [round(b, 5), y / 100]],
-            "height": [c / 1000, BALKEN_MITTE / 1000, c / 1000],
-            "width": [breite / 1000] * 3}
+            "height": [c / 1000, BEAM_CENTER / 1000, c / 1000],
+            "width": [breadth / 1000] * 3}
 
 
-def loch(x, y, r, ecken):
+def hole(x, y, r, corners):
     # Vieleck mit der Flaeche des Kreises: R² · n/2 · sin(2π/n) = π r²
-    radius = r / 100.0 * math.sqrt(2.0 * math.pi / (ecken * math.sin(2.0 * math.pi / ecken)))
-    return [[round(x / 100.0 + radius * math.cos(2.0 * math.pi * k / ecken), 6),
-             round(y / 100.0 + radius * math.sin(2.0 * math.pi * k / ecken), 6)] for k in range(ecken)]
+    radius = r / 100.0 * math.sqrt(2.0 * math.pi / (corners * math.sin(2.0 * math.pi / corners)))
+    return [[round(x / 100.0 + radius * math.cos(2.0 * math.pi * k / corners), 6),
+             round(y / 100.0 + radius * math.sin(2.0 * math.pi * k / corners), 6)] for k in range(corners)]
 
 
 def ring_radius(r):
     return r / 100.0 + RING[0]
 
 
-def rosette_werkstoff(name, gramm, r):
-    _, breite, hoehe, e, _ = RING
-    dichte = gramm / 1000.0 / (2.0 * math.pi * ring_radius(r) * breite * hoehe)
-    return {"name": name, "kind": "orthotropic", "density": round(dichte, 2),
+def rosette_material(name, gramm, r):
+    _, breadth, rise, e, _ = RING
+    density = gramm / 1000.0 / (2.0 * math.pi * ring_radius(r) * breadth * rise)
+    return {"name": name, "kind": "orthotropic", "density": round(density, 2),
             "ex": e, "ey": e, "gxy": 0.4 * e, "gxz": 0.4 * e, "gyz": 0.4 * e, "nuxy": 0.3, "lossFactor": 0.0,
             "source": f"assumed (KQ44 a): carries the mass of the rosette in the hole ({gramm:g} g, not given in the "
                       "source) as a soft ring at the rim of the hole; the density follows from the mass, the modulus "
                       "is set so low that the ring adds almost no stiffness"}
 
 
-def rosette_leiste(name, x, y, r):
-    _, breite, hoehe, _, ecken = RING
+def rosette_rib(name, x, y, r):
+    _, breadth, rise, _, corners = RING
     rr = ring_radius(r)
-    linie = [[round(x / 100.0 + rr * math.cos(2.0 * math.pi * k / ecken), 6),
-              round(y / 100.0 + rr * math.sin(2.0 * math.pi * k / ecken), 6)] for k in range(ecken + 1)]
-    return {"name": name, "material": name, "line": linie, "height": [hoehe] * (ecken + 1), "width": [breite] * (ecken + 1)}
+    line_shape = [[round(x / 100.0 + rr * math.cos(2.0 * math.pi * k / corners), 6),
+              round(y / 100.0 + rr * math.sin(2.0 * math.pi * k / corners), 6)] for k in range(corners + 1)]
+    return {"name": name, "material": name, "line": line_shape, "height": [rise] * (corners + 1), "width": [breadth] * (corners + 1)}
 
 
-def baue(masse):
+def build(mass):
     # Umriss: rechts hinauf, links herunter; x quer (Mitte 0), y laengs vom unteren Ende, Meter
-    rechts = [(u[2] / 100.0, u[0] / 100.0) for u in masse["umriss"]]
-    links = [(u[1] / 100.0, u[0] / 100.0) for u in reversed(masse["umriss"])]
-    umriss = [[round(x, 5), round(y, 5)] for x, y in rechts + links]
+    right = [(u[2] / 100.0, u[0] / 100.0) for u in mass["umriss"]]
+    left = [(u[1] / 100.0, u[0] / 100.0) for u in reversed(mass["umriss"])]
+    contour = [[round(x, 5), round(y, 5)] for x, y in right + left]
 
     # Volumen der Schale: V = (π/2) · (Tiefe / halbe groesste Breite) · ∫ b(y)² dy, b = halbe Breite
-    halb = [(u[0] / 100.0, (u[2] - u[1]) / 200.0) for u in masse["umriss"]]
-    groesste = max(b for _, b in halb)
-    integral = sum((halb[k + 1][0] - halb[k][0]) * (halb[k][1] ** 2 + halb[k + 1][1] ** 2) / 2.0 for k in range(len(halb) - 1))
-    volumen = math.pi / 2.0 * (TIEFE / groesste) * integral
+    half = [(u[0] / 100.0, (u[2] - u[1]) / 200.0) for u in mass["umriss"]]
+    largest = max(b for _, b in half)
+    integral = sum((half[k + 1][0] - half[k][0]) * (half[k][1] ** 2 + half[k + 1][1] ** 2) / 2.0 for k in range(len(half) - 1))
+    volume_m3 = math.pi / 2.0 * (DEPTH / largest) * integral
 
-    mitte = (len(LEERE_SAITEN) - 1) / 2.0
-    steg_g = STEG[0] * STEG[1] * STEG[2] * STEG_DICHTE * 1000.0
+    center = (len(OPEN_STRINGS) - 1) / 2.0
+    bridge_g = BRIDGE[0] * BRIDGE[1] * BRIDGE[2] * BRIDGE_DENSITY * 1000.0
     return {
         "format": "lumiviz-instrument-body-plan",
         "version": 11,
@@ -160,36 +160,36 @@ def baue(masse):
                        "added; the plan describes the instrument without it (141 / 214 / 275 / 373 / 389 Hz). 139 Hz "
                        "is the air mode, 203 Hz the first mode of the soundboard; the measured peak at 101 Hz has no "
                        "counterpart (neck and bowl are rigid here).",
-        "source": QUELLE,
+        "source": SOURCE,
         "units": "SI: m, kg/m^3, Pa",
         "materials": [{
             "name": "sitka", "kind": "orthotropic", "density": 460.0,
             "ex": 10.34e9, "ey": 0.80e9, "gxy": 0.63e9, "gxz": 0.66e9, "gyz": 0.03e9, "nuxy": 0.467,
             "lossFactor": 0.0,
             "source": "Abdallah et al. 2026 Table 1 (x = L, y = R, z = T)"}, {
-            "name": "bridgewood", "kind": "orthotropic", "density": STEG_DICHTE,
-            "ex": STEG_E, "ey": STEG_E, "gxy": round(STEG_E / 2.6, 1), "gxz": round(STEG_E / 2.6, 1), "gyz": round(STEG_E / 2.6, 1),
+            "name": "bridgewood", "kind": "orthotropic", "density": BRIDGE_DENSITY,
+            "ex": BRIDGE_E, "ey": BRIDGE_E, "gxy": round(BRIDGE_E / 2.6, 1), "gxz": round(BRIDGE_E / 2.6, 1), "gyz": round(BRIDGE_E / 2.6, 1),
             "nuxy": 0.3, "lossFactor": 0.0,
             "source": "assumed: a hardwood bridge taken as isotropic (density and modulus not given in the source)"}]
-                     + [rosette_werkstoff(name, gramm, l[2]) for (name, gramm), l in zip(ROSETTEN, LOECHER)],
-        "plate": {"material": "sitka", "grainAngle": 90.0, "outline": umriss, "thickness": DICKE,
-                  "holes": [loch(*l) for l in LOECHER]},
-        "ribs": [leiste(umriss, *b) for b in BALKEN]
-                + [rosette_leiste(name, l[0], l[1], l[2]) for (name, _), l in zip(ROSETTEN, LOECHER)],
+                     + [rosette_material(name, gramm, l[2]) for (name, gramm), l in zip(ROSETTES, HOLES)],
+        "plate": {"material": "sitka", "grainAngle": 90.0, "outline": contour, "thickness": THICKNESS,
+                  "holes": [hole(*l) for l in HOLES]},
+        "ribs": [rib(contour, *b) for b in BEAMS]
+                + [rosette_rib(name, l[0], l[1], l[2]) for (name, _), l in zip(ROSETTES, HOLES)],
         "bridges": [{"name": "bridge", "material": "bridgewood",
-                     "line": [[-STEG[0] / 2, STEG_Y], [0.0, STEG_Y], [STEG[0] / 2, STEG_Y]],
-                     "height": [STEG[2]] * 3, "width": [STEG[1]] * 3}],
-        "bridgePoints": [{"key": taste, "x": round((k - mitte) * CHOR_ABSTAND, 5), "y": STEG_Y,
-                          "source": f"course {len(LEERE_SAITEN) - k} ({name}, open string; Arabic tuning, D'Addario EJ95A); "
+                     "line": [[-BRIDGE[0] / 2, BRIDGE_Y], [0.0, BRIDGE_Y], [BRIDGE[0] / 2, BRIDGE_Y]],
+                     "height": [BRIDGE[2]] * 3, "width": [BRIDGE[1]] * 3}],
+        "bridgePoints": [{"key": piano_key, "x": round((k - center) * COURSE_SPACING, 5), "y": BRIDGE_Y,
+                          "source": f"course {len(OPEN_STRINGS) - k} ({name}, open string; Arabic tuning, D'Addario EJ95A); "
                                     "bridge 41 cm below the top of the body (Fig. 3); courses 11 mm apart (assumed)"}
-                         for k, (taste, name) in enumerate(LEERE_SAITEN)],
+                         for k, (piano_key, name) in enumerate(OPEN_STRINGS)],
         "listeningPoints": [{"name": "front", "x": 0.0, "y": 0.25, "z": 0.5, "source": "assumed: 0.5 m in front of the soundboard"}],
         "backside": {"rimDepth": 0.0, "shadowHz": 0.0, "source": "off: the soundboard closes the bowl"},
         "damping": {"a": 0.0, "b": 0.06, "c": 23.0,
                     "source": "half-power widths of the isolated peaks of the measured response (Abdallah et al. 2026 "
                               "Fig. 6, read from the figure): eta 3.4 / 3.3 / 1.6 / 1.5 % at 139 / 280 / 362 / 385 Hz; "
                               "least squares for alpha = b f + c; extrapolated above 400 Hz"},
-        "cavity": {"volume": round(volumen, 6), "endCorrection": MUENDUNG, "q": 30.0,
+        "cavity": {"volume": round(volume_m3, 6), "endCorrection": MOUTH_OPENING, "q": 30.0,
                    "source": "bowl 21 cm deep (Abdallah et al. 2026 Fig. 3, side view); assumed: every cross-section half "
                              "an ellipse with its depth proportional to the width of the soundboard there; end correction "
                              "fitted to the measured air mode at 139 Hz (the holes carry rosettes), Q of the air assumed",
@@ -199,17 +199,17 @@ def baue(masse):
         "rim": {"support": "clamped", "rotationalStiffness": 0.0, "source": "rim clamped and bowl rigid, as in the FE model of the source (Abdallah et al. 2026); assumed", "sections": []},
         "barOverlap": "first",
         "pointSprings": [],
-        "_steg_g": steg_g,
+        "_steg_g": bridge_g,
     }
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    umriss = args[args.index("--umriss") + 1] if "--umriss" in args else UMRISS
-    ziel = pathlib.Path(args[args.index("--ziel") + 1]) if "--ziel" in args else pathlib.Path(__file__).resolve().parent
-    plan = baue(json.load(open(umriss, encoding="utf-8-sig")))
-    steg_g = plan.pop("_steg_g")
-    ziel.mkdir(parents=True, exist_ok=True)
-    datei = ziel / "oud.lvinstbodyplan"
-    datei.write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8", newline="\n")
-    print(datei, f"(cavity {plan['cavity']['volume'] * 1000:.2f} l, bridge {steg_g:.1f} g)")
+    contour = args[args.index("--umriss") + 1] if "--umriss" in args else OUTLINE
+    target_path = pathlib.Path(args[args.index("--ziel") + 1]) if "--ziel" in args else pathlib.Path(__file__).resolve().parent
+    plan = build(json.load(open(contour, encoding="utf-8-sig")))
+    bridge_g = plan.pop("_steg_g")
+    target_path.mkdir(parents=True, exist_ok=True)
+    file = target_path / "oud.lvinstbodyplan"
+    file.write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(file, f"(cavity {plan['cavity']['volume'] * 1000:.2f} l, bridge {bridge_g:.1f} g)")

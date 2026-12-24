@@ -450,7 +450,7 @@ TEST_CASE("HlslTranspiler: unknown identifier -> error with line")
     const HlslResult r = transpile(body("ret = nixda * 2;"), ShaderKind::Comp);
     CHECK_FALSE(r.ok);
     CHECK(contains(r.error, "nixda"));
-    CHECK(contains(r.error, "Zeile"));
+    CHECK(contains(r.error, "Line"));
 }
 
 // =============================================================================

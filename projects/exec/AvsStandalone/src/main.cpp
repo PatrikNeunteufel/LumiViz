@@ -132,7 +132,7 @@ void applyRefScreen(QWindow& window)
         window.setFramePosition(screen->availableGeometry().topLeft());
         return;
     }
-    std::fprintf(stderr, "[Standalone] WARNUNG: kein QScreen an (%d,%d) — Standardort\n",
+    std::fprintf(stderr, "[Standalone] WARNING: no QScreen at (%d,%d) — default position\n",
                  corner.x(), corner.y());
 #else
     (void)window;
@@ -389,7 +389,7 @@ private:
         m_lastWarnings = warnings;
         if (!ok)
         {
-            std::printf("[Standalone] LADEN FEHLGESCHLAGEN\n");
+            std::printf("[Standalone] LOADING FAILED\n");
             m_allLoaded = false;
         }
         if (m_noApe && !isChain)
@@ -401,7 +401,7 @@ private:
             if (off > 0)
             {
                 m_viz->recompileChain();
-                std::printf("[Standalone] --no-ape: %d APE-Knoten abgeschaltet\n", off);
+                std::printf("[Standalone] --no-ape: %d APE nodes switched off\n", off);
             }
         }
         if (m_dumpChain)
@@ -436,20 +436,20 @@ private:
         QStringList report;
         if (!lumi::multieffect::loadChainFromFile(m_editAfter, fresh, &report))
         {
-            std::fprintf(stderr, "FEHLER: --edit-nach nicht lesbar: %s\n",
+            std::fprintf(stderr, "ERROR: --edit-nach not readable: %s\n",
                          qPrintable(m_editAfter));
             m_allLoaded = false;
             return;
         }
         if (!applyParams(m_viz->chain(), fresh))
         {
-            std::fprintf(stderr, "FEHLER: --edit-nach hat eine andere Struktur "
-                                 "(das waere ein Preset-Wechsel, kein Feld-Edit)\n");
+            std::fprintf(stderr, "ERROR: --edit-nach has a different structure "
+                                 "(that would be a preset change, not a field edit)\n");
             m_allLoaded = false;
             return;
         }
         m_viz->recompileChain();
-        std::printf("[Standalone] Edit angewandt nach Frame %d\n", m_frameInPreset);
+        std::printf("[Standalone] Edit applied after frame %d\n", m_frameInPreset);
     }
 
     /// Start the audio output of the audio file (only if explicitly requested
@@ -465,7 +465,7 @@ private:
         const QAudioDevice device = QMediaDevices::defaultAudioOutput();
         if (device.isNull() || !device.isFormatSupported(fmt))
         {
-            std::printf("[Audio] kein passendes Ausgabegeraet — Lauf bleibt stumm\n");
+            std::printf("[Audio] no suitable output device — the run stays silent\n");
             std::fflush(stdout);
             return;
         }
@@ -475,7 +475,7 @@ private:
         m_sink->start(m_provider.get());
         // Flush: the interactive run often ends by being aborted, and then
         // the line would stay in the buffer — yet it is exactly the one you want to see
-        std::printf("[Audio] Klangausgabe laeuft (%s)\n", qPrintable(device.description()));
+        std::printf("[Audio] sound output running (%s)\n", qPrintable(device.description()));
         std::fflush(stdout);
     }
 
@@ -567,9 +567,9 @@ private:
     {
         const FrameStats stats = saveShot(QStringLiteral("auto"));
         const bool looksBlack = stats.maxLuma < 0.02;
-        std::printf("[Standalone] Ergebnis %s: Warnungen=%d, schwarz=%s\n",
+        std::printf("[Standalone] Result %s: warnings=%d, black=%s\n",
                     qPrintable(QFileInfo(m_presets[m_index]).fileName()),
-                    m_lastWarnings, looksBlack ? "JA(!)" : "nein");
+                    m_lastWarnings, looksBlack ? "YES(!)" : "no");
 
         if (m_index + 1 < m_presets.size())
         {
@@ -577,7 +577,7 @@ private:
         }
         else
         {
-            std::printf("\n[Standalone] --auto abgeschlossen (%d Presets), Ende.\n",
+            std::printf("\n[Standalone] --auto finished (%d presets), end.\n",
                         static_cast<int>(m_presets.size()));
             std::fflush(stdout);
             // Do NOT close directly from paintGL (Qt6Gui teardown crash) —
@@ -758,14 +758,14 @@ int main(int argc, char* argv[])
         if (!parser.isSet(optAudioFile))
         {
             std::fprintf(stderr,
-                         "FEHLER: --audio-profil-schreiben braucht --audio-datei\n");
+                         "ERROR: --audio-profil-schreiben needs --audio-datei\n");
             return 2;
         }
         lumi::tool::AudioFileSource source;
         QString errorText;
         if (!source.load(parser.value(optAudioFile), &errorText))
         {
-            std::fprintf(stderr, "FEHLER: Audiodatei nicht nutzbar — %s\n",
+            std::fprintf(stderr, "ERROR: audio file not usable — %s\n",
                          qPrintable(errorText));
             return 2;
         }
@@ -773,7 +773,7 @@ int main(int argc, char* argv[])
         if (!source.writeProfile(parser.value(optWriteProfile),
                                     parser.value(optProfileDuration).toDouble(), &errorText))
         {
-            std::fprintf(stderr, "FEHLER: Profil nicht geschrieben — %s\n",
+            std::fprintf(stderr, "ERROR: profile not written — %s\n",
                          qPrintable(errorText));
             return 2;
         }
@@ -783,14 +783,14 @@ int main(int argc, char* argv[])
     lumi::synth::Pattern pattern = lumi::synth::Pattern::Classic;
     if (!lumi::synth::patternFromText(qPrintable(parser.value(optPattern)), pattern))
     {
-        std::fprintf(stderr, "FEHLER: --audio-muster erwartet klassisch|musik\n");
+        std::fprintf(stderr, "ERROR: --audio-muster expects klassisch|musik\n");
         return 2;
     }
 
     if (parser.isSet(optCamera))
     {
         lumi::services::LiveVideoFeed::instance().allowCamera();
-        std::printf("[Standalone] Kamera FREIGEGEBEN (Messlauf)\n");
+        std::printf("[Standalone] Camera RELEASED (measurement run)\n");
     }
 
     // --- Build preset list ----------------------------------------------------------------
@@ -800,7 +800,7 @@ int main(int argc, char* argv[])
     if (target.isEmpty())
     {
         std::fprintf(stderr,
-                     "FEHLER: kein Preset angegeben und ref/vis_avs-Korpus nicht gefunden\n");
+                     "ERROR: no preset given and ref/vis_avs corpus not found\n");
         return 2;
     }
     QStringList presets;
@@ -822,7 +822,7 @@ int main(int argc, char* argv[])
     }
     if (presets.isEmpty())
     {
-        std::fprintf(stderr, "FEHLER: keine .avs-Presets unter '%s'\n", qPrintable(target));
+        std::fprintf(stderr, "ERROR: no .avs presets below '%s'\n", qPrintable(target));
         return 2;
     }
     std::printf("[Standalone] %d Preset(s)\n", static_cast<int>(presets.size()));
@@ -850,12 +850,12 @@ int main(int argc, char* argv[])
     if (pattern == lumi::synth::Pattern::Music)
     {
         const lumi::synth::MusicProfile& p = lumi::synth::builtInProfile();
-        std::printf("[Audio] Muster musik: %s, %d Bilder Schleife (%.2f s)\n", p.origin,
+        std::printf("[Audio] Pattern musik: %s, loop of %d frames (%.2f s)\n", p.origin,
                     p.frames, p.frames / lumi::synth::kFrameRate);
         if (p.frames <= 0)
         {
-            std::fprintf(stderr, "FEHLER: kein Musik-Profil eingebaut — erst mit "
-                                 "--audio-profil-schreiben erzeugen\n");
+            std::fprintf(stderr, "ERROR: no music profile built in — create one first with "
+                                 "--audio-profil-schreiben\n");
             return 2;
         }
     }
@@ -868,27 +868,27 @@ int main(int argc, char* argv[])
         audioSource.setGain(parser.value(optAudioGain).toDouble());
         if (!audioSource.load(parser.value(optAudioFile), &errorText))
         {
-            std::fprintf(stderr, "FEHLER: Audiodatei nicht nutzbar — %s\n",
+            std::fprintf(stderr, "ERROR: audio file not usable — %s\n",
                          qPrintable(errorText));
             return 2;
         }
         audioSource.setStartSeconds(parser.value(optAudioStart).toDouble());
-        std::printf("[Audio] '%s' geladen: %.1f s, Start bei %.1f s, Gain %.2f\n",
+        std::printf("[Audio] '%s' loaded: %.1f s, start at %.1f s, gain %.2f\n",
                     qPrintable(audioSource.source()), audioSource.durationSeconds(),
                     parser.value(optAudioStart).toDouble(),
                     parser.value(optAudioGain).toDouble());
         // Impossible to miss: with real music EVERY reference comparison is void
-        std::printf("[Audio] ACHTUNG: echte Musik — NICHT fuer Referenzvergleiche "
-                    "gegen AvsRef (dessen Audio ist synthetisch)\n");
+        std::printf("[Audio] CAUTION: real music — NOT for reference comparisons "
+                    "against AvsRef (its audio is synthetic)\n");
         window.setAudioSource(&audioSource);
         // Audible only in the interactive run: batch runs should be deterministic
         // and run silently
         const bool audible = !parser.isSet(optAuto) && !parser.isSet(optAudioMuted);
         window.setAudioAudible(audible);
-        std::printf("[Audio] hoerbare Ausgabe: %s\n",
-                    audible ? "ja"
-                            : (parser.isSet(optAuto) ? "nein (Stapellauf)"
-                                                     : "nein (--audio-stumm)"));
+        std::printf("[Audio] audible output: %s\n",
+                    audible ? "yes"
+                            : (parser.isSet(optAuto) ? "no (batch run)"
+                                                     : "no (--audio-stumm)"));
         // Flush: the interactive run usually ends by being aborted, and then
         // the whole audio block would stay in the buffer
         std::fflush(stdout);
@@ -910,14 +910,14 @@ int main(int argc, char* argv[])
         {
             std::printf("[Standalone] Feed-Teardown: %lld ms%s\n",
                         static_cast<long long>(ms),
-                        ms > 1000 ? "   << BLOCKIERT" : "");
+                        ms > 1000 ? "   << BLOCKED" : "");
             std::fflush(stdout);
         }
     }
 
     if (parser.isSet(optAuto) && !window.allLoaded())
     {
-        std::fprintf(stderr, "[Standalone] MINDESTENS EIN PRESET NICHT GELADEN\n");
+        std::fprintf(stderr, "[Standalone] AT LEAST ONE PRESET NOT LOADED\n");
         return 1;
     }
     // Marker S71: if this line appears, any hang after it is in
@@ -925,7 +925,7 @@ int main(int argc, char* argv[])
     // in our code. Only in the measurement run, so that probe runs stay quiet.
     if (parser.isSet(optFeedTime))
     {
-        std::printf("[Standalone] main() fertig — ab hier ~QGuiApplication\n");
+        std::printf("[Standalone] main() done — from here on ~QGuiApplication\n");
         std::fflush(stdout);
     }
     return rc;

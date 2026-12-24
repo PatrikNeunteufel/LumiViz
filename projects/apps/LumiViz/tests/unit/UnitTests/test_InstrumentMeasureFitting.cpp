@@ -160,8 +160,8 @@ TEST_CASE("InstrumentMeasure 34e Fitting: two carriers of the same perception ar
     const Report c = set(hh, model);
     REQUIRE(c.groups[0].notStaggered.size() == 1);
     CHECK(c.groups[0].notStaggered.front() == "delta");
-    CHECK(c.text().find("nicht gestaffelt (L16): delta") != std::string::npos);
-    CHECK(c.text().rfind("Vorschlag (L18)", 0) == 0);
+    CHECK(c.text().find("not staggered (L16): delta") != std::string::npos);
+    CHECK(c.text().rfind("Suggestion (L18)", 0) == 0);
     // the smoothness of the target: "schwebung" (index 4) is wavy in δ, smooth in f0
     const Group w = task("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true);
     CHECK(waviness(w, 0, 4, model)[4] >= 2);

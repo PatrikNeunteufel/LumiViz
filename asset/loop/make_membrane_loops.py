@@ -18,92 +18,92 @@ Kein Zufall: zwei Laeufe ergeben dieselbe Datei.
 
 from pathlib import Path
 
-from loop_volume import laut
-from make_examples import TAKT, als_text, loop, muster
+from loop_volume import loudness
+from make_examples import BAR, als_text, loop, pattern
 
-HIER = Path(__file__).resolve().parent
-KIT = HIER / "kits" / "modelled_drums.lvkit"
+HERE = Path(__file__).resolve().parent
+KIT = HERE / "kits" / "modelled_drums.lvkit"
 
 
-def kit_rollen():
+def kit_roles():
     """Rolle -> Eintrag des Kits (Instrument, Note, Laenge, Spielweise, Volume, Pan), aus der geschriebenen Datei."""
     import json
-    daten = json.loads(KIT.read_text(encoding="utf-8"))
-    return {r["role"]: r for r in daten["roles"]}
+    data = json.loads(KIT.read_text(encoding="utf-8"))
+    return {r["role"]: r for r in data["roles"]}
 
 
-def spur(name, rolle, kit, **anders):
-    r = dict(kit[rolle]) if rolle in kit else {}
-    r.update(anders)
-    eintrag = {"name": name, "sound": r.get("sound", ""), "volume": r.get("volume", 1.0), "pan": r.get("pan", 0.0), "mute": False,
+def lane(name, role, kit, **different):
+    r = dict(kit[role]) if role in kit else {}
+    r.update(different)
+    entry = {"name": name, "sound": r.get("sound", ""), "volume": r.get("volume", 1.0), "pan": r.get("pan", 0.0), "mute": False,
                "instrument": r["instrument"], "note": r.get("note", 36), "length": r.get("length", 250),
-               "coreTracks": r.get("coreTracks", {}), "role": rolle}
-    return eintrag
+               "coreTracks": r.get("coreTracks", {}), "role": role}
+    return entry
 
 
-def zeile(schlaege, takte):
+def row(beats, bars):
     """schlaege: {Schritt im Takt: Staerke} oder {(Takt, Schritt): Staerke}."""
-    z = [0] * (TAKT * takte)
-    for takt in range(takte):
-        for s, w in schlaege.items():
+    z = [0] * (BAR * bars)
+    for bar in range(bars):
+        for s, w in beats.items():
             if isinstance(s, tuple):
-                if s[0] == takt:
-                    z[takt * TAKT + s[1]] = w
+                if s[0] == bar:
+                    z[bar * BAR + s[1]] = w
             else:
-                z[takt * TAKT + s] = w
+                z[bar * BAR + s] = w
     return z
 
 
-def trommeln(kit, mit_haenden):
-    takte = 4
-    spuren = [
-        (spur("Bass drum", "kick", kit), {0: 1.0, 7: 0.6, 8: 0.9, (3, 14): 0.7}),
-        (spur("Snare", "snare", kit), {4: 1.0, 12: 1.0}),
-        (spur("Cross-stick", "rim", kit), {2: 0.6, 10: 0.6, 14: 0.5}),
-        (spur("Rimshot", "snare 2", kit), {(1, 12): 1.0, (3, 12): 1.0}),
-        (spur("Snare roll", "snare 3", kit, instrument="snare_drum", note=38, length=750, coreTracks={"roll": 1},
+def drumming(kit, with_hands):
+    bars = 4
+    lane_list = [
+        (lane("Bass drum", "kick", kit), {0: 1.0, 7: 0.6, 8: 0.9, (3, 14): 0.7}),
+        (lane("Snare", "snare", kit), {4: 1.0, 12: 1.0}),
+        (lane("Cross-stick", "rim", kit), {2: 0.6, 10: 0.6, 14: 0.5}),
+        (lane("Rimshot", "snare 2", kit), {(1, 12): 1.0, (3, 12): 1.0}),
+        (lane("Snare roll", "snare 3", kit, instrument="snare_drum", note=38, length=750, coreTracks={"roll": 1},
               sound="", volume=kit["snare"]["volume"] * 0.7, pan=0.0), {(3, 4): 0.8}),
-        (spur("Low tom", "tom 1", kit), {(1, 14): 0.8, (3, 15): 0.9}),
+        (lane("Low tom", "tom 1", kit), {(1, 14): 0.8, (3, 15): 0.9}),
     ]
-    if mit_haenden:
-        spuren += [
-            (spur("Conga", "perc 1", kit), {3: 0.7, 6: 0.9, 11: 0.7, 14: 0.9}),
-            (spur("Bongo", "perc 2", kit), {1: 0.6, 5: 0.5, 9: 0.6, 13: 0.5, 15: 0.7}),
+    if with_hands:
+        lane_list += [
+            (lane("Conga", "perc 1", kit), {3: 0.7, 6: 0.9, 11: 0.7, 14: 0.9}),
+            (lane("Bongo", "perc 2", kit), {1: 0.6, 5: 0.5, 9: 0.6, 13: 0.5, 15: 0.7}),
         ]
-    tracks = [s for s, _ in spuren]
-    rows = [zeile(z, takte) for _, z in spuren]
-    name = "Hands" if mit_haenden else "Kit"
-    return {"name": name, "kind": "drumkit", "bars": takte, "tracks": tracks, "rows": rows, "kit": "modelled_drums"}
+    tracks = [s for s, _ in lane_list]
+    rows = [row(z, bars) for _, z in lane_list]
+    name = "Hands" if with_hands else "Kit"
+    return {"name": name, "kind": "drumkit", "bars": bars, "tracks": tracks, "rows": rows, "kit": "modelled_drums"}
 
 
-def pauke():
+def timpani():
     # C3 und G3 auf der Eins und der Drei, am Ende ein kleiner Wirbel aus Achteln
-    noten = []
-    for takt in range(4):
-        noten += [(takt * TAKT, 8, 48, 0.9), (takt * TAKT + 8, 8, 55, 0.7)]
-    noten[-1] = (3 * TAKT + 8, 2, 55, 0.6)
-    noten += [(3 * TAKT + 10, 2, 55, 0.7), (3 * TAKT + 12, 2, 55, 0.8), (3 * TAKT + 14, 2, 48, 1.0)]
-    return muster("Timpani", "timpani", noten, laut=0.7, pan=-0.2)
+    notes = []
+    for bar in range(4):
+        notes += [(bar * BAR, 8, 48, 0.9), (bar * BAR + 8, 8, 55, 0.7)]
+    notes[-1] = (3 * BAR + 8, 2, 55, 0.6)
+    notes += [(3 * BAR + 10, 2, 55, 0.7), (3 * BAR + 12, 2, 55, 0.8), (3 * BAR + 14, 2, 48, 1.0)]
+    return pattern("Timpani", "timpani", notes, loudness=0.7, pan=-0.2)
 
 
 def tabla():
     # ein Theka-Gefuehl in Sechzehnteln, die Staerke wechselt (TM1 a)
-    staerken = (1.0, 0.35, 0.55, 0.35, 0.8, 0.35, 0.55, 0.45)
-    noten = [(takt * TAKT + 2 * i, 1, 62, staerken[i]) for takt in range(4) for i in range(8)]
-    return muster("Tabla", "tabla", noten, laut=0.6, pan=0.35)
+    strengths = (1.0, 0.35, 0.55, 0.35, 0.8, 0.35, 0.55, 0.45)
+    notes = [(bar * BAR + 2 * i, 1, 62, strengths[i]) for bar in range(4) for i in range(8)]
+    return pattern("Tabla", "tabla", notes, loudness=0.6, pan=0.35)
 
 
 def membrane_demo():
-    kit = kit_rollen()
-    erste, zweite = trommeln(kit, False), trommeln(kit, True)
-    patterns = [erste, zweite, pauke(), tabla()]
-    kanaele = [("Kit", [("Kit", 0, 1), ("Hands", 4, 1)]), ("Timpani", [("Timpani", 0, 2)]), ("Tabla", [("Tabla", 4, 1)])]
-    return loop("Membrane demo", "World", 100, laut("modelled_instruments/membrane_demo", 0.3), patterns, kanaele)  # LV1 a
+    kit = kit_roles()
+    first, second = drumming(kit, False), drumming(kit, True)
+    patterns = [first, second, timpani(), tabla()]
+    channels = [("Kit", [("Kit", 0, 1), ("Hands", 4, 1)]), ("Timpani", [("Timpani", 0, 2)]), ("Tabla", [("Tabla", 4, 1)])]
+    return loop("Membrane demo", "World", 100, loudness("modelled_instruments/membrane_demo", 0.3), patterns, channels)  # LV1 a
 
 
 def main():
-    (HIER / "modelled_instruments" / "membrane_demo.lvloop").write_text(als_text(membrane_demo()), encoding="utf-8", newline="\n")
-    print("1 Loop der Trommeln")
+    (HERE / "modelled_instruments" / "membrane_demo.lvloop").write_text(als_text(membrane_demo()), encoding="utf-8", newline="\n")
+    print("1 drum loop")
 
 
 if __name__ == "__main__":

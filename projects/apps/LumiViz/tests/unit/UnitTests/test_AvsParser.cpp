@@ -585,7 +585,7 @@ TEST_CASE("AvsParser: truncated blob -> warning and previous effects stay")
     CHECK(r.effectCount() == 1);
     CHECK(r.root.children[0].name == "Invert");
     REQUIRE_FALSE(r.warnings.empty());
-    CHECK(r.warnings[0].find("abgeschnitten") != std::string::npos);
+    CHECK(r.warnings[0].find("truncated") != std::string::npos);
 }
 
 TEST_CASE("AvsParser: negative blob length -> warning and no crash")

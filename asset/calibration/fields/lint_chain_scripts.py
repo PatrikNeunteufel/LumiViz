@@ -36,9 +36,9 @@ import re
 import sys
 from pathlib import Path
 
-HIER = Path(__file__).parent
-REPO = HIER.parents[2]
-INVENTORY = HIER / "inventory_docs.json"
+HERE = Path(__file__).parent
+REPO = HERE.parents[2]
+INVENTORY = HERE / "inventory_docs.json"
 DEFAULT_DIRS = [REPO / "asset/effectchain", REPO / "asset/examples",
                 REPO / "asset/composits"]
 
@@ -54,15 +54,15 @@ def contract_vars() -> dict[str, tuple[set[str], set[str]]]:
     """typkey -> (Skriptfeld-Namen, vom Modul gelesene Variablen)."""
     data = json.loads(INVENTORY.read_text(encoding="utf-8"))
     result: dict[str, tuple[set[str], set[str]]] = {}
-    for typ in data["typen"]:
+    for type_ in data["typen"]:
         slots: set[str] = set()
-        gelesen: set[str] = set()
-        for feld in typ["felder"]:
-            if feld.get("helfer") == "addScript" or (
-                    feld.get("panel") == "skript" and feld.get("art") == "text"):
-                slots.add(feld["name"])
-                gelesen.update(v.lower() for v in (feld.get("skriptvars") or []))
-        result[typ["typkey"]] = (slots, gelesen)
+        loaded: set[str] = set()
+        for field in type_["felder"]:
+            if field.get("helfer") == "addScript" or (
+                    field.get("panel") == "skript" and field.get("art") == "text"):
+                slots.add(field["name"])
+                loaded.update(v.lower() for v in (field.get("skriptvars") or []))
+        result[type_["typkey"]] = (slots, loaded)
     return result
 
 
@@ -87,8 +87,8 @@ def written_and_read(code: str) -> tuple[set[str], set[str]]:
             continue  # Funktionsname
         if re.match(r"\s*=(?![=])", rest):
             # linke Seite einer Zuweisung? Nur wenn am Ausdrucksanfang.
-            davor = code[:m.start()].rstrip()
-            if davor == "" or davor.endswith((";", "(")):
+            before = code[:m.start()].rstrip()
+            if before == "" or before.endswith((";", "(")):
                 continue
         read.add(name)
     return written, read
@@ -112,9 +112,9 @@ def lint_file(lvfx: Path, contracts) -> list[str]:
 
     findings = []
     for path, node in walk_nodes(root):
-        typ = node.get("type", "")
-        slots, modul_liest = contracts.get(typ, (set(), set()))
-        if typ not in contracts:
+        type_ = node.get("type", "")
+        slots, module_reads = contracts.get(type_, (set(), set()))
+        if type_ not in contracts:
             # Unbekannter Typ: generisch alle *Code-Stringfelder linten.
             slots = {k for k, v in node.items()
                      if isinstance(v, str) and k.endswith("Code")}
@@ -130,12 +130,12 @@ def lint_file(lvfx: Path, contracts) -> list[str]:
                 wo.setdefault(name, []).append(slot)
             written_all |= w
             read_all |= r
-        stumm = {name for name in written_all
+        muted = {name for name in written_all
                  if name not in read_all
-                 and name not in modul_liest
+                 and name not in module_reads
                  and not GLOBAL_RE.match(name)}
-        for name in sorted(stumm):
-            findings.append(f"{path} [{typ}]: '{name}' geschrieben "
+        for name in sorted(muted):
+            findings.append(f"{path} [{type_}]: '{name}' geschrieben "
                             f"({', '.join(wo[name])}), nie gelesen")
     return findings
 
@@ -151,20 +151,20 @@ def main() -> int:
         elif r.suffix == ".lvfx":
             files.append(r)
     if not files:
-        print("FEHLER: keine .lvfx gefunden")
+        print("ERROR: no .lvfx found")
         return 2
 
-    gesamt = 0
+    total = 0
     for f in files:
         findings = lint_file(f, contracts)
         if findings:
-            gesamt += len(findings)
+            total += len(findings)
             rel = f.relative_to(REPO) if f.is_relative_to(REPO) else f
             print(f"\n{rel}")
-            for zeile in findings:
-                print(f"  BEFUND  {zeile}")
-    print(f"\n{len(files)} Dateien geprueft, {gesamt} Befund(e)")
-    return 1 if gesamt else 0
+            for row in findings:
+                print(f"  FINDING  {row}")
+    print(f"\n{len(files)} files checked, {total} finding(s)")
+    return 1 if total else 0
 
 
 if __name__ == "__main__":

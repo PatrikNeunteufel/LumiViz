@@ -42,11 +42,11 @@ string(JSON _lumi_app_ver   GET "${_lumi_solution_json}" "apps" 0 "version")
 
 if(_lumi_app_name STREQUAL "" OR _lumi_app_ver STREQUAL "")
     message(FATAL_ERROR
-        "[AppInfo] Name oder Version fehlen in Solution.json (apps[0]) — "
-        "ohne sie kann der Code sie nicht anzeigen.")
+        "[AppInfo] Name or version is missing in Solution.json (apps[0]) — "
+        "without them the code cannot display them.")
 endif()
 
-message(STATUS "[AppInfo] ${_lumi_app_name} ${_lumi_app_ver} (aus Solution.json)")
+message(STATUS "[AppInfo] ${_lumi_app_name} ${_lumi_app_ver} (from Solution.json)")
 
 foreach(_t IN ITEMS "${_lumi_app_name}" "${_lumi_app_name}.Core")
     if(TARGET "${_t}")
@@ -76,18 +76,18 @@ endforeach()
 # dem Build-Ordner; install() liefe dabei nie.
 # ------------------------------------------------------------------------------
 
-set(_lumi_asset_liste "${CMAKE_CURRENT_LIST_DIR}/asset/Asset.cmake")
+set(_lumi_asset_list "${CMAKE_CURRENT_LIST_DIR}/asset/Asset.cmake")
 
-if(TARGET LumiViz AND EXISTS "${_lumi_asset_liste}")
+if(TARGET LumiViz AND EXISTS "${_lumi_asset_list}")
     add_custom_target(LumiViz_Assets
         COMMAND ${CMAKE_COMMAND}
-                "-DLUMI_ASSET_QUELLE=${CMAKE_CURRENT_LIST_DIR}/asset"
-                "-DLUMI_ASSET_ZIEL=$<TARGET_FILE_DIR:LumiViz>"
+                "-DLUMI_ASSET_SOURCE=${CMAKE_CURRENT_LIST_DIR}/asset"
+                "-DLUMI_ASSET_TARGET=$<TARGET_FILE_DIR:LumiViz>"
                 -P "${CMAKE_CURRENT_LIST_DIR}/asset/AssetSync.cmake"
         COMMENT "[Asset] asset/Asset.cmake -> $<TARGET_FILE_DIR:LumiViz>"
         VERBATIM)
     add_dependencies(LumiViz LumiViz_Assets)
-    message(STATUS "[Asset] Mitgeliefertes wird bei jedem Bau von LumiViz abgeglichen (asset/Asset.cmake)")
+    message(STATUS "[Asset] Bundled files are synchronized at every build of LumiViz (asset/Asset.cmake)")
 
     # --------------------------------------------------------------------------
     # Anwender-Dokumentation neben die Exe (S73)
@@ -106,7 +106,7 @@ if(TARGET LumiViz AND EXISTS "${_lumi_asset_liste}")
 
     foreach(_d IN LISTS _lumi_docs)
         if(NOT EXISTS "${_lumi_doc_src}/${_d}")
-            message(WARNING "[Docs] ${_d} fehlt — wird NICHT kopiert")
+            message(WARNING "[Docs] ${_d} is missing — it is NOT copied")
             continue()
         endif()
         add_custom_command(TARGET LumiViz POST_BUILD
@@ -116,7 +116,7 @@ if(TARGET LumiViz AND EXISTS "${_lumi_asset_liste}")
             COMMENT "[Docs] ${_d}"
             VERBATIM)
     endforeach()
-    message(STATUS "[Docs] Anwender-Dokumentation wird nach dem Build kopiert")
+    message(STATUS "[Docs] User documentation is copied after the build")
 
     # --------------------------------------------------------------------------
     # Lizenzen neben die Exe (S73) — PFLICHT bei Binaer-Weitergabe
@@ -135,15 +135,15 @@ if(TARGET LumiViz AND EXISTS "${_lumi_asset_liste}")
     #
     # Darum liegen diese vier Dateien ab jetzt IMMER neben der Exe — nicht
     # als Kuer, sondern damit ein ZIP aus dem Build-Ordner vollstaendig ist.
-    set(_lumi_lizenzen
+    set(_lumi_licenses
         "LICENSE"
         "LICENSE-MIT"
         "LICENSE-APACHE"
         "THIRD_PARTY_NOTICES.md")
 
-    foreach(_l IN LISTS _lumi_lizenzen)
+    foreach(_l IN LISTS _lumi_licenses)
         if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/${_l}")
-            message(WARNING "[Lizenz] ${_l} fehlt — das Binaerpaket waere unvollstaendig")
+            message(WARNING "[License] ${_l} is missing — the binary package would be incomplete")
             continue()
         endif()
         add_custom_command(TARGET LumiViz POST_BUILD
@@ -153,11 +153,11 @@ if(TARGET LumiViz AND EXISTS "${_lumi_asset_liste}")
             COMMENT "[Lizenz] ${_l}"
             VERBATIM)
     endforeach()
-    message(STATUS "[Lizenz] Lizenzdateien werden nach dem Build kopiert")
+    message(STATUS "[License] License files are copied after the build")
 elseif(NOT TARGET LumiViz)
-    message(WARNING "[Asset] Target LumiViz nicht gefunden — Mitgeliefertes wird NICHT kopiert")
+    message(WARNING "[Asset] Target LumiViz not found — bundled files are NOT copied")
 else()
-    message(WARNING "[Asset] ${_lumi_asset_liste} fehlt — Mitgeliefertes wird NICHT kopiert")
+    message(WARNING "[Asset] ${_lumi_asset_list} is missing — bundled files are NOT copied")
 endif()
 
 # ------------------------------------------------------------------------------
@@ -182,5 +182,5 @@ if(WIN32 AND TARGET LumiViz AND EXISTS "${_lumi_testing_lnk}")
                 -Exe "$<TARGET_FILE:LumiViz>"
         COMMENT "[Sichttest] LumiViz.exe - Testing.lnk"
         VERBATIM)
-    message(STATUS "[Sichttest] Verknuepfung 'LumiViz.exe - Testing' wird nach dem Build angelegt")
+    message(STATUS "[Sichttest] Shortcut 'LumiViz.exe - Testing' is created after the build")
 endif()

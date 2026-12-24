@@ -66,7 +66,7 @@ Lesarten des Klaviers (S276), wie gelesen genommen:
 """
 
 # Schritte je Partiturtakt nach Taktart
-VIER, DREI = 16, 12
+FOUR, THREE = 16, 12
 T = 4 / 3  # Triolenachtel in Sechzehnteln
 
 ANDANTE = {
@@ -123,28 +123,28 @@ ANDANTE = {
 
 # Takt 36: Fermate auf B3 (Halbe), dann *Cadenza ad lib.*: drei Gruppen Sechzehntel (B-Dur von B2 bis B4), B4 Halbe,
 # Achtelpause, Achtel abwaerts, *Rall.* in Vierteln bis D3. Geschriebene Werte; die Zeit der Kadenz ist frei.
-KADENZ = (["Bb2", "C3", "D3", "Eb3", "F3", "G3", "A3"]
+CADENCE = (["Bb2", "C3", "D3", "Eb3", "F3", "G3", "A3"]
           + ["Bb3", "F3", "G3", "A3", "Bb3", "C4", "D4", "Eb4"]
           + ["F4", "Bb3", "C4", "D4", "Eb4", "F4", "G4", "A4"])
-KADENZ_SCHLUSS = [("Bb4", 8), (None, 2), ("F4", 2), ("G4", 2), ("Ab4", 2), ("D4", 2), ("Eb4", 2), ("F4", 2),
+CADENCE_ENDING = [("Bb4", 8), (None, 2), ("F4", 2), ("G4", 2), ("Ab4", 2), ("D4", 2), ("Eb4", 2), ("F4", 2),
                   ("Bb3", 2), ("C4", 2), ("D4", 2), ("F3", 2), ("G3", 2), ("Bb3", 4), ("Ab3", 4), ("F3", 4),
                   ("D3", 4)]
 
 
-def kadenz():
-    noten, ort = [(0, 8, ["Bb3"])], 8
-    for ton in KADENZ:
-        noten.append((ort, 1, [ton]))
-        ort += 1
-    for ton, dauer in KADENZ_SCHLUSS:
-        if ton:
-            noten.append((ort, dauer, [ton]))
-        ort += dauer
-    return noten, ort
+def cadence():
+    notes, place = [(0, 8, ["Bb3"])], 8
+    for tone in CADENCE:
+        notes.append((place, 1, [tone]))
+        place += 1
+    for tone, duration in CADENCE_ENDING:
+        if tone:
+            notes.append((place, duration, [tone]))
+        place += duration
+    return notes, place
 
 
-_KADENZ, KADENZ_LAENGE = kadenz()
-ANDANTE[36] = dict(tb=_KADENZ, dyn=[], takte=KADENZ_LAENGE / VIER, anm="Fermate auf B3; Cadenza ad lib.; Rall.")
+_CADENCE, CADENCE_LENGTH = cadence()
+ANDANTE[36] = dict(tb=_CADENCE, dyn=[], takte=CADENCE_LENGTH / FOUR, anm="Fermate auf B3; Cadenza ad lib.; Rall.")
 ANDANTE[37] = dict(tb=[(0, 8, ["Bb2"])], dyn=[])
 ANDANTE[38] = dict(tb=[(0, 12, ["Bb1"])], dyn=[(0, "p")], anm="Fermate auf dem Ton und auf der Pause")
 
@@ -301,7 +301,7 @@ ALLEGRO_2 = {
 # Strichen oder Punkten kommt nicht vor. Takte 5/6 (Cb4) und 28 (Ab3): der Ton wiederholt sich unter dem Bogen — `binde`
 # stoesst ihn weich an. Takt 88: in der Partitur reicht der Bogen bis D3 in Takt 89, in der Stimme endet er mit Takt 88 —
 # genommen ist die Stimme.
-BOEGEN = {
+SLURS = {
     3: [(0, 4, 1)], 4: [(10, 0, 1)], 5: [(4, 8, 1)], 6: [(12, 0, 1)], 8: [(0, 8), (14, 12, 1)], 10: [(0, 8)],
     11: [(0, 14, 1)], 13: [(0, 4, 1)], 14: [(10, 0, 2)], 21: [(6, 7), (8, 10)], 22: [(0, 4)], 24: [(0, 1), (6, 9)],
     28: [(10, 0, 1)], 29: [(0, 0, 1)], 31: [(0, 0, 1)], 33: [(0, 0, 1)], 34: [(0, 14)], 35: [(0, 14)],
@@ -314,20 +314,20 @@ BOEGEN = {
     127: [(0, 4)], 152: [(0, 4)], 154: [(0, 11.5)],
 }
 
-TAKTE = {}
-for teil, laenge in ((ANDANTE, VIER), (ALLEGRO, DREI), (ANDANTE_2, VIER), (ALLEGRO_2, DREI)):
-    for t, v in teil.items():
-        takt = dict(v)
-        takt.setdefault("takte", laenge / VIER)
-        takt.setdefault("anm", "")
-        takt["bogen"] = BOEGEN.get(t, [])
-        TAKTE[t] = takt
+BARS = {}
+for part, length in ((ANDANTE, FOUR), (ALLEGRO, THREE), (ANDANTE_2, FOUR), (ALLEGRO_2, THREE)):
+    for t, v in part.items():
+        bar = dict(v)
+        bar.setdefault("takte", length / FOUR)
+        bar.setdefault("anm", "")
+        bar["bogen"] = SLURS.get(t, [])
+        BARS[t] = bar
 
 # Tempo (♩) je Teil nach der Ausgabe; Takt 110 nach der Bezeichnung wie der Anfang (Lesart oben)
 TEMPO = {1: 63, 39: 104, 110: 63, 120: 104}
 
 # Das Klavier der Partitur (G1 a), Takte wie die Posaune; Lesart und Verfahren im Kopf der Datei
-KLAVIER = {
+PIANO = {
     1: dict(rh=[(0, 4, ['Cb4']), (4, 8, ['A3']), (12, 4, ['Bb3'])],
             lh=[(0, 4, ['Cb3']), (4, 8, ['A2']), (12, 4, ['Bb2'])], dyn=[(0, 'p')],
             anm='Sostenuto; rh im Bassschluessel'),
@@ -938,48 +938,48 @@ KLAVIER = {
 }
 
 
-def pruefe():
+def check():
     """Jeder Takt geht auf: keine Note ueber das Taktende hinaus ausser uebergebundenen, keine Ueberlappung, und die
     Takte 1–159 sind lueckenlos. Gibt die Liste der Fehler zurueck (leer = gut)."""
-    fehler = []
-    if sorted(TAKTE) != list(range(1, 160)):
-        fehler.append("Takte nicht 1-159")
-    for t, v in sorted(TAKTE.items()):
-        laenge = v["takte"] * VIER
-        noten = sorted(v["tb"])
-        for (a, d, _t, *_), naechste in zip(noten, noten[1:] + [None]):
-            if a < -1e-9 or a >= laenge - 1e-9:
-                fehler.append(f"Takt {t}: Anfang {a} ausserhalb")
-            if naechste and a + d > naechste[0] + 1e-9:
-                fehler.append(f"Takt {t}: Ueberlappung bei {a}")
-    return fehler + pruefe_klavier()
+    error_text = []
+    if sorted(BARS) != list(range(1, 160)):
+        error_text.append("Takte nicht 1-159")
+    for t, v in sorted(BARS.items()):
+        length = v["takte"] * FOUR
+        notes = sorted(v["tb"])
+        for (a, d, _t, *_), next_ in zip(notes, notes[1:] + [None]):
+            if a < -1e-9 or a >= length - 1e-9:
+                error_text.append(f"Takt {t}: Anfang {a} ausserhalb")
+            if next_ and a + d > next_[0] + 1e-9:
+                error_text.append(f"Takt {t}: Ueberlappung bei {a}")
+    return error_text + check_piano()
 
 
-def pruefe_klavier():
+def check_piano():
     """Jede Stimme des Klaviers (`rh`, `rh2`, `lh`, `lh2`) laeuft lueckenlos ueber jeden Takt, ohne Ueberlappung;
     eine uebergebundene Note darf ueber das Taktende reichen, dann beginnt dieselbe Stimme im naechsten Takt dort, wo
     sie endet. Eine Stimme, die einem Takt fehlt, wird dort nicht geprueft."""
-    fehler = []
-    if sorted(KLAVIER) != list(range(1, 160)):
-        fehler.append("Klavier: Takte nicht 1-159")
-    uebertrag = dict.fromkeys(("rh", "rh2", "lh", "lh2"), 0.0)
-    for t in sorted(KLAVIER):
-        laenge = TAKTE[t]["takte"] * VIER
-        for s in uebertrag:
-            noten = sorted(KLAVIER[t].get(s, []), key=lambda e: e[0])
-            pos = uebertrag[s] if noten else 0.0
-            for a, d, *_ in noten:
+    error_text = []
+    if sorted(PIANO) != list(range(1, 160)):
+        error_text.append("Klavier: Takte nicht 1-159")
+    carry_over = dict.fromkeys(("rh", "rh2", "lh", "lh2"), 0.0)
+    for t in sorted(PIANO):
+        length = BARS[t]["takte"] * FOUR
+        for s in carry_over:
+            notes = sorted(PIANO[t].get(s, []), key=lambda e: e[0])
+            pos = carry_over[s] if notes else 0.0
+            for a, d, *_ in notes:
                 if abs(a - pos) > 1e-6 or d <= 0:
-                    fehler.append(f"Klavier Takt {t} {s}: Luecke oder Ueberlappung bei {a:g}")
+                    error_text.append(f"Klavier Takt {t} {s}: Luecke oder Ueberlappung bei {a:g}")
                 pos = a + d
-            if noten and pos < laenge - 1e-6:
-                fehler.append(f"Klavier Takt {t} {s}: endet bei {pos:g}")
-            uebertrag[s] = max(0.0, pos - laenge) if noten else 0.0
-    return fehler
+            if notes and pos < length - 1e-6:
+                error_text.append(f"Klavier Takt {t} {s}: endet bei {pos:g}")
+            carry_over[s] = max(0.0, pos - length) if notes else 0.0
+    return error_text
 
 
 if __name__ == "__main__":
-    f = pruefe()
-    noten = sum(len(v['tb']) for v in TAKTE.values())
-    klavier = sum(len(e[2]) for v in KLAVIER.values() for s in ("rh", "rh2", "lh", "lh2") for e in v.get(s, []))
-    print("\n".join(f) if f else f"gut: {len(TAKTE)} Takte, Posaune {noten} Noten, Klavier {klavier} Toene")
+    f = check()
+    notes = sum(len(v['tb']) for v in BARS.values())
+    keyboard = sum(len(e[2]) for v in PIANO.values() for s in ("rh", "rh2", "lh", "lh2") for e in v.get(s, []))
+    print("\n".join(f) if f else f"good: {len(BARS)} bars, trombone {notes} notes, piano {keyboard} tones")

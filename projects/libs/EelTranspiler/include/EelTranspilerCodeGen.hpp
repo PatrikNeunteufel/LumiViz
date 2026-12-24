@@ -403,7 +403,7 @@ private:
             {
                 return genAssignFromParts(*node.kids[0], *node.kids[1], out);
             }
-            warn(node.line, "assign(): Ziel ist kein L-Wert — Wert wird nur ausgewertet");
+            warn(node.line, "assign(): the target is not an lvalue — the value is only evaluated");
             return arg(1);
         }
 
@@ -484,13 +484,13 @@ private:
         // `freembuf(0)` (0.375 on both sides).
         if (fn == "getkbmouse" || fn == "setmousepos" || fn == "freembuf")
         {
-            warn(node.line, "'" + fn + "' wird nicht unterstuetzt — ersetzt durch 0.0");
+            warn(node.line, "'" + fn + "' is not supported — replaced by 0.0");
             for (const auto& kid : node.kids) genStatement(*kid, out);  // keep side effects
             return "0.0";
         }
 
         // --- unknown: warn + pass through (host may provide it) ---
-        warn(node.line, "unbekannte Funktion '" + fn + "' — wird durchgereicht");
+        warn(node.line, "unknown function '" + fn + "' — passed through");
         std::string call = mapIdent(fn) + "(";
         for (std::size_t k = 0; k < node.kids.size(); ++k)
         {
@@ -618,7 +618,7 @@ private:
 
     void warn(int line, const std::string& msg)
     {
-        m_warnings.push_back("Zeile " + std::to_string(line) + ": " + msg);
+        m_warnings.push_back("Line " + std::to_string(line) + ": " + msg);
     }
 
     /// AVS: only the first 8 characters were significant — report collisions (§10.2)
@@ -641,8 +641,8 @@ private:
                     list += n;
                 }
                 m_warnings.push_back(
-                    "AVS-8-Zeichen-Aliasing moeglich (Praefix '" + prefix + "'): " + list +
-                    " — Original haette dieselbe Variable verwendet, Import trennt sie");
+                    "AVS 8-character aliasing possible (prefix '" + prefix + "'): " + list +
+                    " — the original would have used the same variable, the import keeps them apart");
             }
         }
     }

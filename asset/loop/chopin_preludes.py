@@ -16,7 +16,7 @@ Bruchteile fuer Vorschlaege und freie Laeufe (N1 a); `ped` = Liste (Anfang, 1|0)
 `unsicher` = was die Lesung offen laesst und wie es entschieden ist. Nr. 4: Takt 0 ist der Auftakt (ein Viertel).
 """
 
-TAKTE_4 = {
+BARS_4 = {
     0: dict(
         rh=[(12, 3, ['B3']), (15, 1, ['B4'])],
         lh=[],
@@ -205,7 +205,7 @@ TAKTE_4 = {
     ),
 }
 
-TAKTE_15 = {
+BARS_15 = {
     1: dict(
         rh=[(0, 3, ['F5']), (3, 1, ['Db5']), (4, 8, ['Ab4']), (12, 4, ['Bb4'])],
         lh=[(0, 2, ['Db3']), (2, 2, ['Ab3']), (4, 8, ['Db4', 'F4']), (6, 2, ['Ab3']), (8, 2, ['Ab3']), (10, 2, ['Ab3']), (12, 4, ['Db4', 'F4']), (14, 2, ['Ab3'])],
@@ -860,17 +860,17 @@ TAKTE_15 = {
 # smorz. Takte 21-22 Mittel 0,861 (Bezug T. 18-20) -> Ende 0,705; Takt 23 (Halbe und Pause mit Fermate, keine Dehnung)
 # 1,062 des Mittels von T. 21-22 = 0,913; Takt 24 0,763 dieses Mittels = 0,657; Schlussfermate (Ganze) x 1,28 (AG4 a,
 # Schlussfermaten der Messung) = 0,513.
-TAKTE_4[14]["agogik"] = [(0, 1.0)]
-TAKTE_4[17]["agogik"] = [(0, 1.566, 3), (0, 1.191)]
-TAKTE_4[18]["agogik"] = [(0, 1.0)]
-TAKTE_4[21]["agogik"] = [(0, 1.0)]
-TAKTE_4[23]["agogik"] = [(0, 0.705, 3), (0, 0.913)]
-TAKTE_4[24]["agogik"] = [(0, 0.657)]
-TAKTE_4[25]["agogik"] = [(0, 0.513)]
+BARS_4[14]["agogik"] = [(0, 1.0)]
+BARS_4[17]["agogik"] = [(0, 1.566, 3), (0, 1.191)]
+BARS_4[18]["agogik"] = [(0, 1.0)]
+BARS_4[21]["agogik"] = [(0, 1.0)]
+BARS_4[23]["agogik"] = [(0, 0.705, 3), (0, 0.913)]
+BARS_4[24]["agogik"] = [(0, 0.657)]
+BARS_4[25]["agogik"] = [(0, 0.513)]
 # Nr. 15: smorzando Takte 79-80 Mittel 0,818 -> Ende 0,604; slentando 81.1-82.3 fest 0,599; Takte 83-86 (nur 1933) fest
 # 0,852, bis zum ritenuto; ritenuto Takt 88 (nur 1933) 0,631 davon = 0,538; Schlussfermate x 1,28 = 0,420.
-TAKTE_15[79]["agogik"] = [(0, 1.0)]
-TAKTE_15[81]["agogik"] = [(0, 0.604, 3), (0, 0.599)]
-TAKTE_15[82]["agogik"] = [(8, 0.852)]
-TAKTE_15[88]["agogik"] = [(0, 0.538)]
-TAKTE_15[89]["agogik"] = [(0, 0.420)]
+BARS_15[79]["agogik"] = [(0, 1.0)]
+BARS_15[81]["agogik"] = [(0, 0.604, 3), (0, 0.599)]
+BARS_15[82]["agogik"] = [(8, 0.852)]
+BARS_15[88]["agogik"] = [(0, 0.538)]
+BARS_15[89]["agogik"] = [(0, 0.420)]

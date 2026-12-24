@@ -39,52 +39,52 @@ spielt ohne Body mit der Mensur der Vorlage Bass 4.
 import copy
 import json
 
-from instrument_catalog import HIER, ergaenze, genres_aus_loops
-from make_examples import als_text, instrument, schicht
+from instrument_catalog import HERE, complete, genres_from_loops
+from make_examples import als_text, instrument, layer
 
-INSTRUMENTE = HIER / "instruments"
+INSTRUMENTS = HERE / "instruments"
 
-GITARRE = {"open": [40, 45, 50, 55, 59, 64], "capo": 0, "stringChoice": "perChord", "scale": 648}
-NYLON = dict(GITARRE, scale=650)
+GUITAR = {"open": [40, 45, 50, 55, 59, 64], "capo": 0, "stringChoice": "perChord", "scale": 648}
+NYLON = dict(GUITAR, scale=650)
 BASS4 = {"open": [28, 33, 38, 43], "capo": 0, "stringChoice": "perChord", "scale": 864}
 
 
-def abnehmer(art, mm):
+def pickup(art, mm):
     return {"type": art, "position": mm}
 
 
 # Name -> (Tuning oder None, was jede Saiten-Schicht bekommt, Faktor fuer `level`)
 # und, wo noetig, was eine andere Schicht bekommt (nach ihrem Namen): `ANDERE`
-UMSTELLUNG = {
-    "guitar": (GITARRE, dict(stringModel="extendedKS", body="parlor", bodyAmount=0.6), 1.0),
+CONVERSION = {
+    "guitar": (GUITAR, dict(stringModel="extendedKS", body="parlor", bodyAmount=0.6), 1.0),
     "nylon_guitar": (NYLON, dict(stringModel="extendedKS", body="classical", bodyAmount=0.6, pluck=0.35,
                                  pluckPosition=0.18, highDamping=0.5, stiffness=0.05), 0.851),
-    "clean_guitar": (GITARRE, dict(stringModel="waveguide", body="none", ringTime=2.5,
-                                   pickupNeck=abnehmer("singleCoil", 160), pickupBridge=abnehmer("singleCoil", 41),
+    "clean_guitar": (GUITAR, dict(stringModel="waveguide", body="none", ringTime=2.5,
+                                   pickupNeck=pickup("singleCoil", 160), pickupBridge=pickup("singleCoil", 41),
                                    pickupSelect="both", cable=500), 0.569),
     # an der Grenze `level` 1,0 waere es rund 3,7 dB leiser als vorher (Ring time, Pluck, Both und
     # Extended KS aendern daran nichts — S133 gemessen); S-G2 a: die Schicht Thud von 0,4 auf 0,6
-    "muted_guitar": (GITARRE, dict(stringModel="waveguide", body="none", ringTime=0.25, highDamping=0.8,
-                                   pickupNeck=abnehmer("none", 160), pickupBridge=abnehmer("singleCoil", 41),
+    "muted_guitar": (GUITAR, dict(stringModel="waveguide", body="none", ringTime=0.25, highDamping=0.8,
+                                   pickupNeck=pickup("none", 160), pickupBridge=pickup("singleCoil", 41),
                                    pickupSelect="bridge", cable=500), 1.25),
-    "overdrive_guitar": (GITARRE, dict(stringModel="waveguide", body="none", ringTime=4.0,
-                                       pickupNeck=abnehmer("none", 160), pickupBridge=abnehmer("humbucker", 41),
+    "overdrive_guitar": (GUITAR, dict(stringModel="waveguide", body="none", ringTime=4.0,
+                                       pickupNeck=pickup("none", 160), pickupBridge=pickup("humbucker", 41),
                                        pickupSelect="bridge", cable=500), 1.135),
     "upright_bass": (BASS4, dict(stringModel="extendedKS", body="none", pluck=0.3, pluckPosition=0.25, ringTime=2.0,
                                  highDamping=0.6), 1.122),
     # Pegel 1,25 statt 1,349: so bleibt A4 unter der Spitze 0,75, die jedes mitgelieferte Instrument
     # einhaelt (test_LoopInstrument); die Spur ist dafuer rund 0,5 dB leiser als vorher
     "slap_bass": (BASS4, dict(stringModel="waveguide", body="none", pluck=1.0, pluckPosition=0.35, ringTime=1.2,
-                              pickupNeck=abnehmer("none", 160), pickupBridge=abnehmer("singleCoil", 40),
+                              pickupNeck=pickup("none", 160), pickupBridge=pickup("singleCoil", 40),
                               pickupSelect="bridge", cable=500), 1.25),
     # ein Tasteninstrument: eine Saite je Taste, keine Tuning
     "clavinet": (None, dict(stringModel="waveguide", body="none", pluck=0.9, pluckPosition=0.1, ringTime=0.8,
-                            pickupNeck=abnehmer("singleCoil", 120), pickupBridge=abnehmer("singleCoil", 30),
+                            pickupNeck=pickup("singleCoil", 120), pickupBridge=pickup("singleCoil", 30),
                             pickupSelect="both", cable=500), 1.175),
 }
 
 
-ANDERE = {
+OTHERS = {
     "muted_guitar": {"Thud": {"level": 0.6}},  # S-G2 a (Patrik S133)
 }
 
@@ -96,18 +96,18 @@ ANDERE = {
 # Grenze 1,0 nicht: −2,6 dB und −4,6 dB — so belassen (S-G4 a, Patrik S133), nachgestellt nach Gehoer
 # an den Beispiel-Loops (§5l).
 UKULELE = {"open": [67, 60, 64, 69], "capo": 0, "stringChoice": "perChord", "scale": 381}
-VIOLINE = {"open": [55, 62, 69, 76], "capo": 0, "stringChoice": "perChord", "scale": 327}
-DROP_D = dict(GITARRE, open=[38, 45, 50, 55, 59, 64])
+VIOLIN = {"open": [55, 62, 69, 76], "capo": 0, "stringChoice": "perChord", "scale": 327}
+DROP_D = dict(GUITAR, open=[38, 45, 50, 55, 59, 64])
 
-NEU = {
-    "jazz_guitar": ("Jazz Guitar", GITARRE,
+NEW_INSTRUMENTS = {
+    "jazz_guitar": ("Jazz Guitar", GUITAR,
                     dict(stringModel="waveguide", body="none", pluck=0.45, pluckPosition=0.2, ringTime=2.5,
-                         highDamping=0.55, pickupNeck=abnehmer("humbucker", 160), pickupBridge=abnehmer("none", 41),
+                         highDamping=0.55, pickupNeck=pickup("humbucker", 160), pickupBridge=pickup("none", 41),
                          pickupSelect="neck", cable=700),
                     dict(attack=2, release=150), 0.51),
     "finger_bass": ("Finger Bass", BASS4,
                     dict(stringModel="waveguide", body="none", pluck=0.4, pluckPosition=0.2, ringTime=2.0,
-                         highDamping=0.5, pickupNeck=abnehmer("singleCoil", 150), pickupBridge=abnehmer("singleCoil", 40),
+                         highDamping=0.5, pickupNeck=pickup("singleCoil", 150), pickupBridge=pickup("singleCoil", 40),
                          pickupSelect="both", cable=500),
                     dict(attack=2, release=80), 1.0),
     "ukulele": ("Ukulele", UKULELE,
@@ -115,16 +115,16 @@ NEU = {
                      highDamping=0.4, stiffness=0.05),
                 dict(attack=2, release=100), 0.878),
     "drop_d_guitar": ("Drop D Guitar", DROP_D,
-                      dict(stringModel="waveguide", body="none", ringTime=4.0, pickupNeck=abnehmer("none", 160),
-                           pickupBridge=abnehmer("humbucker", 41), pickupSelect="bridge", cable=500, drive=0.6),
+                      dict(stringModel="waveguide", body="none", ringTime=4.0, pickupNeck=pickup("none", 160),
+                           pickupBridge=pickup("humbucker", 41), pickupSelect="bridge", cable=500, drive=0.6),
                       dict(attack=2, release=120), 0.795),
-    "pizzicato_violin": ("Pizzicato Violin", VIOLINE,
+    "pizzicato_violin": ("Pizzicato Violin", VIOLIN,
                          dict(stringModel="extendedKS", body="none", pluck=0.5, pluckPosition=0.3, ringTime=0.8,
                               highDamping=0.6),
                          dict(attack=1, release=80), 1.0),
-    "piezo_guitar": ("Piezo Guitar", GITARRE,
+    "piezo_guitar": ("Piezo Guitar", GUITAR,
                      dict(stringModel="waveguide", body="none", pluck=0.5, ringTime=3.0,
-                          pickupNeck=abnehmer("none", 160), pickupBridge=abnehmer("piezo", 0), pickupSelect="bridge",
+                          pickupNeck=pickup("none", 160), pickupBridge=pickup("piezo", 0), pickupSelect="bridge",
                           cable=500),
                      dict(attack=2, release=120), 0.505),
 }
@@ -153,102 +153,102 @@ STRUM = {"spread": 8.0, "hand": "halfBeat"}
 # ohne Buende (S-L9 a): ein Slide gleitet stetig
 FRETLESS = ("upright_bass", "pizzicato_violin")
 # die Beispiele der Spielweisen (S-W22 a, `make_articulation_loops.py`) setzen ihr Strum selbst
-EIGENES_STRUM = ("strum_demo", "palm_mute_demo", "harmonics_demo", "tapping_demo")
+OWN_STRUM = ("strum_demo", "palm_mute_demo", "harmonics_demo", "tapping_demo")
 
 
-def spielweisen(name, daten):
+def articulations(name, data):
     """Fassung 12: `strum` und `fretless` unter `strings`, `playing` an jeder Saite Extended KS /
     Waveguide, `inALegato` an jeder anderen Schicht."""
-    daten["version"] = max(12, int(daten.get("version", 1)))
-    if "strings" in daten:
-        daten["strings"] = dict(daten["strings"], strum=dict(STRUM, spread=SPREAD_MS[name]), fretless=name in FRETLESS)
-    for schicht in daten["layers"]:
-        if schicht.get("waveform") == "string" and schicht.get("stringModel") in ("extendedKS", "waveguide"):
-            schicht["playing"] = dict(PLAYING, mute=MUTE.get(name, PLAYING["mute"]))
+    data["version"] = max(12, int(data.get("version", 1)))
+    if "strings" in data:
+        data["strings"] = dict(data["strings"], strum=dict(STRUM, spread=SPREAD_MS[name]), fretless=name in FRETLESS)
+    for layer in data["layers"]:
+        if layer.get("waveform") == "string" and layer.get("stringModel") in ("extendedKS", "waveguide"):
+            layer["playing"] = dict(PLAYING, mute=MUTE.get(name, PLAYING["mute"]))
         else:
             # seit S137 (Stufe 25c-4, S-L12 a): jede andere Schicht spielt im Legato ihre Note
-            schicht["inALegato"] = schicht.get("inALegato", "ownNote")
-    return daten
+            layer["inALegato"] = layer.get("inALegato", "ownNote")
+    return data
 
 
 def strum_in_loops():
     """S-W21 a: jedes Muster eines mitgelieferten Loops mit Saiteninstrument bekommt dessen Vorgaben
     (String choice und Strum) wie ein neues Muster im Programm (`uebernimmVorgaben`); der Loop dann in
     Fassung 9. Mitgeliefert ist, was `asset/Asset.cmake` nennt: `*_demo`, `genres/`, `vergleich/`."""
-    vorgaben = {}
-    for datei in INSTRUMENTE.glob("*.lvinst"):
-        saiten = lies(datei).get("strings")
-        if saiten and "strum" in saiten:
-            vorgaben[datei.stem] = (saiten.get("stringChoice", "perChord"), saiten["strum"])
-    dateien = (sorted(HIER.glob("*_demo.lvloop")) + sorted((HIER / "genres").glob("*.lvloop"))
-               + sorted((HIER / "vergleich").glob("*.lvloop")))
-    zahl = 0
-    for datei in dateien:
-        if datei.stem in EIGENES_STRUM:
+    defaults = {}
+    for file in INSTRUMENTS.glob("*.lvinst"):
+        strings = read_in(file).get("strings")
+        if strings and "strum" in strings:
+            defaults[file.stem] = (strings.get("stringChoice", "perChord"), strings["strum"])
+    files = (sorted(HERE.glob("*_demo.lvloop")) + sorted((HERE / "genres").glob("*.lvloop"))
+               + sorted((HERE / "vergleich").glob("*.lvloop")))
+    count = 0
+    for file in files:
+        if file.stem in OWN_STRUM:
             continue
-        loop = lies(datei)
-        geaendert = False
-        for muster in loop.get("patterns", []):
-            vorgabe = vorgaben.get(muster.get("instrument")) if muster.get("kind") == "instrument" else None
-            if vorgabe is not None:
-                muster["stringChoice"], muster["strum"] = vorgabe[0], copy.deepcopy(vorgabe[1])
-                geaendert = True
-        if geaendert:
+        loop = read_in(file)
+        changed = False
+        for pattern in loop.get("patterns", []):
+            default_value = defaults.get(pattern.get("instrument")) if pattern.get("kind") == "instrument" else None
+            if default_value is not None:
+                pattern["stringChoice"], pattern["strum"] = default_value[0], copy.deepcopy(default_value[1])
+                changed = True
+        if changed:
             loop["version"] = max(9, int(loop.get("version", 2)))
-            schreibe(datei, loop)
-            zahl += 1
-    print(zahl, "Loops mit Strum der Instrumente")
+            write(file, loop)
+            count += 1
+    print(count, "loops with strum of the instruments")
 
 
-def baue_neu(name, titel, tuning, saite, huelle, level):
-    schichten = [schicht("String", "string", **huelle)]
-    schichten[0].update(copy.deepcopy(saite))
+def build_new(name, title, tuning, string_index, envelope_curve, level):
+    layers = [layer("String", "string", **envelope_curve)]
+    layers[0].update(copy.deepcopy(string_index))
     if name == "finger_bass":
         # wie Upright und Slap Bass: eine Sinus-Schicht unter der Saite — die des Upright
-        upright = lies(INSTRUMENTE / "upright_bass_old.lvinst")
-        schichten.append(copy.deepcopy([s for s in upright["layers"] if s.get("waveform") == "sine"][0]))
-    daten = instrument(titel, level, *schichten)
-    daten["version"] = 10
-    daten["strings"] = tuning
-    return daten
+        upright = read_in(INSTRUMENTS / "upright_bass_old.lvinst")
+        layers.append(copy.deepcopy([s for s in upright["layers"] if s.get("waveform") == "sine"][0]))
+    data = instrument(title, level, *layers)
+    data["version"] = 10
+    data["strings"] = tuning
+    return data
 
 
-def lies(pfad):
-    return json.loads(pfad.read_text(encoding="utf-8"))
+def read_in(file_path):
+    return json.loads(file_path.read_text(encoding="utf-8"))
 
 
-def schreibe(pfad, daten):
-    pfad.write_text(als_text(daten), encoding="utf-8", newline="\n")
+def write(file_path, data):
+    file_path.write_text(als_text(data), encoding="utf-8", newline="\n")
 
 
 def main():
-    genres = genres_aus_loops()
-    for name, (tuning, saite, pegel) in UMSTELLUNG.items():
-        alt_pfad = INSTRUMENTE / f"{name}_old.lvinst"
-        if not alt_pfad.exists():
-            alt = lies(INSTRUMENTE / f"{name}.lvinst")
-            alt["title"] = alt["title"] + " (old)"
-            schreibe(alt_pfad, ergaenze(f"{name}_old", alt, genres))
-        alt = lies(alt_pfad)
-        neu = copy.deepcopy(alt)
-        neu["title"] = alt["title"].removesuffix(" (old)")
-        neu["version"] = max(10, int(alt.get("version", 1)))
-        neu["level"] = round(min(1.0, alt.get("level", 1.0) * pegel), 3)
+    genres = genres_from_loops()
+    for name, (tuning, string_index, loudness_level) in CONVERSION.items():
+        old_path = INSTRUMENTS / f"{name}_old.lvinst"
+        if not old_path.exists():
+            old = read_in(INSTRUMENTS / f"{name}.lvinst")
+            old["title"] = old["title"] + " (old)"
+            write(old_path, complete(f"{name}_old", old, genres))
+        old = read_in(old_path)
+        fresh = copy.deepcopy(old)
+        fresh["title"] = old["title"].removesuffix(" (old)")
+        fresh["version"] = max(10, int(old.get("version", 1)))
+        fresh["level"] = round(min(1.0, old.get("level", 1.0) * loudness_level), 3)
         if tuning is not None:
-            neu["strings"] = tuning
-        for schicht in neu["layers"]:
-            if schicht.get("waveform") == "string":
-                schicht.update(copy.deepcopy(saite))
-            elif schicht.get("name") in ANDERE.get(name, {}):
-                schicht.update(copy.deepcopy(ANDERE[name][schicht["name"]]))
+            fresh["strings"] = tuning
+        for layer in fresh["layers"]:
+            if layer.get("waveform") == "string":
+                layer.update(copy.deepcopy(string_index))
+            elif layer.get("name") in OTHERS.get(name, {}):
+                layer.update(copy.deepcopy(OTHERS[name][layer["name"]]))
         if tuning is not None:
-            spielweisen(name, neu)  # das Clavinet hat keine Tuning: es bleibt in Fassung 10
-        schreibe(INSTRUMENTE / f"{name}.lvinst", ergaenze(name, neu, genres))
-        print(f"{name}: level {alt.get('level', 1.0)} -> {neu['level']}")
-    for name, (titel, tuning, saite, huelle, level) in NEU.items():
-        daten = spielweisen(name, baue_neu(name, titel, tuning, saite, huelle, level))
-        schreibe(INSTRUMENTE / f"{name}.lvinst", ergaenze(name, daten, genres))
-        print(f"{name}: neu, level {level}")
+            articulations(name, fresh)  # das Clavinet hat keine Tuning: es bleibt in Fassung 10
+        write(INSTRUMENTS / f"{name}.lvinst", complete(name, fresh, genres))
+        print(f"{name}: level {old.get('level', 1.0)} -> {fresh['level']}")
+    for name, (title, tuning, string_index, envelope_curve, level) in NEW_INSTRUMENTS.items():
+        data = articulations(name, build_new(name, title, tuning, string_index, envelope_curve, level))
+        write(INSTRUMENTS / f"{name}.lvinst", complete(name, data, genres))
+        print(f"{name}: new, level {level}")
     strum_in_loops()
 
 

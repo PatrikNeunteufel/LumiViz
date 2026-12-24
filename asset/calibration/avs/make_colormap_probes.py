@@ -120,12 +120,12 @@ def main() -> None:
                           adjust=128),
                 clear_every_frame=True))
             sweep += 1
-    print(f"{sweep} Sweep-Sonden -> {SWEEP}")
+    print(f"{sweep} sweep probes -> {SWEEP}")
 
     for name, data in files.items():
         (OUT / f"{name}.avs").write_bytes(data)
         print(f"  {name}.avs  ({len(data)} Bytes)")
-    print(f"{len(files)} Sonden -> {OUT}")
+    print(f"{len(files)} probes -> {OUT}")
 
 
 if __name__ == "__main__":

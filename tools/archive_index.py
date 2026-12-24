@@ -29,17 +29,17 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 CMAKE = REPO.parent
-ZIEL = REPO / "projects" / "apps" / "LumiViz" / "docs" / "archiv"
-BEGLEIT = ("HERKUNFT.md", "README.md", "readme.txt", "Readme.txt")
-MERKMAL = re.compile(r"lizenz|license|licence|herkunft|quelle|source|url|doi|zenodo|cc[- ]by|cc0|public domain", re.I)
-OHNE = {"README.md"}  # die Beschreibung der Ablage selbst
-QUELLEN_IN_SAMPLES = "quellen"  # S189 bis S224: das Archiv der Quellen lag unter dem der Samples
+TARGET = REPO / "projects" / "apps" / "LumiViz" / "docs" / "archiv"
+COMPANIONS = ("HERKUNFT.md", "README.md", "readme.txt", "Readme.txt")
+CHARACTERISTIC = re.compile(r"lizenz|license|licence|herkunft|quelle|source|url|doi|zenodo|cc[- ]by|cc0|public domain", re.I)
+WITHOUT = {"README.md"}  # die Beschreibung der Ablage selbst
+SOURCES_IN_SAMPLES = "quellen"  # S189 bis S224: das Archiv der Quellen lag unter dem der Samples
 # wo eine Ablage auf der Wechselplatte liegt, in dieser Reihenfolge gesucht (S224: unter `archive\LumiViz`)
-ARCHIV = {"samples": ("archive/LumiViz/samples", "samples"),
-          "quellen": ("archive/LumiViz/quellen", "samples/" + QUELLEN_IN_SAMPLES, "quellen"),
+ARCHIVE = {"samples": ("archive/LumiViz/samples", "samples"),
+          "quellen": ("archive/LumiViz/quellen", "samples/" + SOURCES_IN_SAMPLES, "quellen"),
           "hoerproben": ("archive/LumiViz/hoerproben",)}
 
-KOPF = {
+HEADER = {
     "samples": ["# Index: Samples und Messdaten", "",
                 "> Ablage `…\\Visuals_Project\\cmake\\samples`, aus Platzmangel archiviert auf der Wechselplatte",
                 "> (`<Laufwerk>:\\archive\\LumiViz\\samples` seit S224, vorher `<Laufwerk>:\\samples`; der Buchstabe kann",
@@ -62,182 +62,182 @@ KOPF = {
                 "> **Vor Gebrauch Patrik bitten, sie verfügbar zu machen.** Zitiert wird in den Berichten unter",
                 "> `docs/modellierung/` mit Seite. Erzeugt von `tools/archiv_index.py`."],
 }
-ORTE = (("system", "Systemplatte"), ("wechsel", "Wechselplatte"))
+PLACES = (("system", "Systemplatte"), ("wechsel", "Wechselplatte"))
 
 
-def groesse(n):
-    for einheit in ("B", "KB", "MB", "GB", "TB"):
-        if n < 1024 or einheit == "TB":
-            return f"{n:.0f} {einheit}" if einheit == "B" else f"{n:.1f} {einheit}"
+def image_size(n):
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or unit == "TB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
         n /= 1024
 
 
-def dateien(ordner, ohne=None):
+def files(folder, without=None):
     """Alle Dateien unter `ordner`; `ohne` ein Unterordner, der nicht mitzaehlt."""
-    return [p for p in ordner.rglob("*") if p.is_file() and (ohne is None or ohne not in p.parents)]
+    return [p for p in folder.rglob("*") if p.is_file() and (without is None or without not in p.parents)]
 
 
-def zusammenfassung(ordner, ohne=None):
-    fs = dateien(ordner, ohne)
-    endungen = Counter((p.suffix.lower() or "(ohne)") for p in fs)
-    return len(fs), sum(p.stat().st_size for p in fs), ", ".join(f"{e} {n}" for e, n in endungen.most_common(5))
+def summary(folder, without=None):
+    fs = files(folder, without)
+    extensions = Counter((p.suffix.lower() or "(ohne)") for p in fs)
+    return len(fs), sum(p.stat().st_size for p in fs), ", ".join(f"{e} {n}" for e, n in extensions.most_common(5))
 
 
-def begleitzeilen(ordner):
-    zeilen = []
-    for name in BEGLEIT:
-        p = ordner / name
+def companion_lines(folder):
+    rows = []
+    for name in COMPANIONS:
+        p = folder / name
         if not p.is_file():
             continue
         text = p.read_text(encoding="utf-8", errors="replace").splitlines()
-        kopf = next((z.strip("# ").strip() for z in text if z.strip()), "")
-        if kopf:
-            zeilen.append(f"{name}: {kopf[:140]}")
+        header = next((z.strip("# ").strip() for z in text if z.strip()), "")
+        if header:
+            rows.append(f"{name}: {header[:140]}")
         for z in text:
             z = z.strip().lstrip("-*> ").strip()
-            if z and MERKMAL.search(z) and not z.startswith("#") and len(zeilen) < 6:
-                zeilen.append(z[:160])
+            if z and CHARACTERISTIC.search(z) and not z.startswith("#") and len(rows) < 6:
+                rows.append(z[:160])
         break
-    return zeilen
+    return rows
 
 
-def eintraege_samples(wurzel):
+def samples_entries(root_node):
     """Quellen: Ordner mit HERKUNFT.md; ohne solche ein Ordner der ersten Ebene als Ganzes (ohne das Archiv der
     Quellen)."""
-    aus = []
-    for oben in sorted(p for p in wurzel.iterdir()
-                       if p.is_dir() and not p.name.startswith("$") and p.name != QUELLEN_IN_SAMPLES):
-        mit = sorted(oben.rglob("HERKUNFT.md"))
-        if mit:
-            aus.extend(h.parent for h in mit)
-            aus.extend(sorted(p for p in oben.iterdir()
-                              if p.is_dir() and not any(p == h.parent or p in h.parents for h in mit)))
+    result = []
+    for top in sorted(p for p in root_node.iterdir()
+                       if p.is_dir() and not p.name.startswith("$") and p.name != SOURCES_IN_SAMPLES):
+        with_ = sorted(top.rglob("HERKUNFT.md"))
+        if with_:
+            result.extend(h.parent for h in with_)
+            result.extend(sorted(p for p in top.iterdir()
+                              if p.is_dir() and not any(p == h.parent or p in h.parents for h in with_)))
         else:
-            aus.append(oben)
-    return aus
+            result.append(top)
+    return result
 
 
-def abschnitt_hoerproben(wurzel):
+def listening_samples_section(root_node):
     """Je Liste `<gruppe>/<liste>` Zahl der Klaenge, Groesse und Zustand; dazu die Dateien direkt in der Ablage."""
     z = []
-    for gruppe in sorted(p for p in wurzel.iterdir() if p.is_dir()):
-        for liste in sorted(p for p in gruppe.iterdir() if p.is_dir()):
-            wavs = [p for p in liste.rglob("*") if p.is_file() and p.suffix.lower() == ".wav"]
-            if not wavs and gruppe.name != "_werkzeug":
+    for group in sorted(p for p in root_node.iterdir() if p.is_dir()):
+        for list_ in sorted(p for p in group.iterdir() if p.is_dir()):
+            wavs = [p for p in list_.rglob("*") if p.is_file() and p.suffix.lower() == ".wav"]
+            if not wavs and group.name != "_werkzeug":
                 continue
-            zustand = ("Werkzeug" if gruppe.name == "_werkzeug"
-                       else "**bleibt** (`BLEIBT.md`)" if (liste / "BLEIBT.md").is_file()
-                       else "**abgeschlossen**" if (liste / "abgeschlossen.pass").is_file() else "offen")
-            z.append(f"| `{gruppe.name}/{liste.name}` | {len(wavs)} | {groesse(zusammenfassung(liste)[1])} | {zustand} |")
-    n_alle, b_alle, _ = zusammenfassung(wurzel)
-    aus = [f"**Gesamt:** {n_alle} Dateien, {groesse(b_alle)}.", ""]
+            state = ("Werkzeug" if group.name == "_werkzeug"
+                       else "**bleibt** (`BLEIBT.md`)" if (list_ / "BLEIBT.md").is_file()
+                       else "**abgeschlossen**" if (list_ / "abgeschlossen.pass").is_file() else "offen")
+            z.append(f"| `{group.name}/{list_.name}` | {len(wavs)} | {image_size(summary(list_)[1])} | {state} |")
+    n_all, b_all, _ = summary(root_node)
+    result = [f"**Gesamt:** {n_all} Dateien, {image_size(b_all)}.", ""]
     if z:
-        aus += ["| Liste | Klänge | Größe | Zustand |", "|---|---|---|---|"] + z + [""]
+        result += ["| Liste | Klänge | Größe | Zustand |", "|---|---|---|---|"] + z + [""]
     else:
-        aus += ["*(keine Listen)*", ""]
-    lose = sorted(p for p in wurzel.iterdir() if p.is_file() and p.name not in OHNE)
+        result += ["*(keine Listen)*", ""]
+    lose = sorted(p for p in root_node.iterdir() if p.is_file() and p.name not in WITHOUT)
     if lose:
-        aus += ["### Dateien direkt in der Ablage", ""] + [f"- `{p.name}` ({groesse(p.stat().st_size)})" for p in lose] + [""]
-    return aus
+        result += ["### Dateien direkt in der Ablage", ""] + [f"- `{p.name}` ({image_size(p.stat().st_size)})" for p in lose] + [""]
+    return result
 
 
-def abschnitt_samples(wurzel):
+def samples_section(root_node):
     z = []
-    eintraege = eintraege_samples(wurzel)
-    n_alle, b_alle, _ = zusammenfassung(wurzel, ohne=wurzel / QUELLEN_IN_SAMPLES)
-    z += [f"**Gesamt:** {n_alle} Dateien, {groesse(b_alle)}"
-          + (" (ohne das Archiv der Quellen in `quellen`)." if (wurzel / QUELLEN_IN_SAMPLES).is_dir() else "."), ""]
-    if eintraege:
+    entries = samples_entries(root_node)
+    n_all, b_all, _ = summary(root_node, without=root_node / SOURCES_IN_SAMPLES)
+    z += [f"**Gesamt:** {n_all} Dateien, {image_size(b_all)}"
+          + (" (ohne das Archiv der Quellen in `quellen`)." if (root_node / SOURCES_IN_SAMPLES).is_dir() else "."), ""]
+    if entries:
         z += ["| Quelle | Dateien | Größe | Endungen |", "|---|---|---|---|"]
-        for e in eintraege:
-            n, b, end = zusammenfassung(e)
-            z.append(f"| `{e.relative_to(wurzel).as_posix()}` | {n} | {groesse(b)} | {end} |")
+        for e in entries:
+            n, b, end = summary(e)
+            z.append(f"| `{e.relative_to(root_node).as_posix()}` | {n} | {image_size(b)} | {end} |")
         z.append("")
-    for e in eintraege:
-        z += [f"### {e.relative_to(wurzel).as_posix()}", ""]
-        zeilen = begleitzeilen(e)
-        z += [f"- {zl}" for zl in zeilen] or ["- *(keine HERKUNFT.md/README — Herkunft nicht vermerkt)*"]
-        unter = sorted(p for p in e.iterdir() if p.is_dir())
-        if unter:
-            z.append("- Unterordner: " + ", ".join(f"`{u.name}` ({zusammenfassung(u)[0]})" for u in unter[:12])
-                     + (f", … ({len(unter)} insgesamt)" if len(unter) > 12 else ""))
+    for e in entries:
+        z += [f"### {e.relative_to(root_node).as_posix()}", ""]
+        rows = companion_lines(e)
+        z += [f"- {zl}" for zl in rows] or ["- *(keine HERKUNFT.md/README — Herkunft nicht vermerkt)*"]
+        below = sorted(p for p in e.iterdir() if p.is_dir())
+        if below:
+            z.append("- Unterordner: " + ", ".join(f"`{u.name}` ({summary(u)[0]})" for u in below[:12])
+                     + (f", … ({len(below)} insgesamt)" if len(below) > 12 else ""))
         z.append("")
-    lose = sorted(p for p in wurzel.iterdir() if p.is_file() and p.name not in OHNE)
+    lose = sorted(p for p in root_node.iterdir() if p.is_file() and p.name not in WITHOUT)
     if lose:
-        z += ["### Dateien direkt in der Ablage", ""] + [f"- `{p.name}` ({groesse(p.stat().st_size)})" for p in lose] + [""]
+        z += ["### Dateien direkt in der Ablage", ""] + [f"- `{p.name}` ({image_size(p.stat().st_size)})" for p in lose] + [""]
     return z
 
 
-def abschnitt_quellen(wurzel):
-    fs = [p for p in dateien(wurzel) if p.relative_to(wurzel).as_posix() not in OHNE]
+def sources_section(root_node):
+    fs = [p for p in files(root_node) if p.relative_to(root_node).as_posix() not in WITHOUT]
     if not fs:
         return ["*(leer)*", ""]
-    z = [f"**Gesamt:** {len(fs)} Dateien, {groesse(sum(p.stat().st_size for p in fs))}.", ""]
+    z = [f"**Gesamt:** {len(fs)} Dateien, {image_size(sum(p.stat().st_size for p in fs))}.", ""]
     je = {}
     for p in fs:
         je.setdefault(p.parent, []).append(p)
-    for ordner in sorted(je):
-        z += [f"### {ordner.relative_to(wurzel).as_posix() or '.'}", ""]
-        notiz = ordner / "NOTIZ.md"
-        if notiz.is_file():
-            erste = next((l.strip("# ").strip() for l in notiz.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()), "")
-            z += [f"> {erste}", ""]
-        z += [f"- `{p.name}` ({groesse(p.stat().st_size)})" for p in sorted(je[ordner]) if p.name != "NOTIZ.md"] + [""]
+    for folder in sorted(je):
+        z += [f"### {folder.relative_to(root_node).as_posix() or '.'}", ""]
+        memo = folder / "NOTIZ.md"
+        if memo.is_file():
+            first = next((l.strip("# ").strip() for l in memo.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()), "")
+            z += [f"> {first}", ""]
+        z += [f"- `{p.name}` ({image_size(p.stat().st_size)})" for p in sorted(je[folder]) if p.name != "NOTIZ.md"] + [""]
     return z
 
 
-def marke(ort, teil):
-    return f"<!-- {ort.upper()}:{teil} -->"
+def marker(place, part):
+    return f"<!-- {place.upper()}:{part} -->"
 
 
-def alter_abschnitt(text, ort):
-    a, e = marke(ort, "ANFANG"), marke(ort, "ENDE")
+def old_section(text, place):
+    a, e = marker(place, "ANFANG"), marker(place, "ENDE")
     if a in text and e in text:
         return text[text.index(a) + len(a):text.index(e)].strip("\n").splitlines()
     return None
 
 
-def wurzeln(name, laufwerk):
+def roots(name, drive):
     system = CMAKE / name
-    wechsel = None
-    for lw in ([laufwerk] if laufwerk else string.ascii_uppercase[3:]):
-        for teil in ARCHIV[name]:
-            p = Path(f"{lw}:/") / teil
+    changes = None
+    for lw in ([drive] if drive else string.ascii_uppercase[3:]):
+        for part in ARCHIVE[name]:
+            p = Path(f"{lw}:/") / part
             if p.is_dir() and any(p.iterdir()):
-                wechsel = p
+                changes = p
                 break
-        if wechsel is not None:
+        if changes is not None:
             break
-    return {"system": system if system.is_dir() else None, "wechsel": wechsel}
+    return {"system": system if system.is_dir() else None, "wechsel": changes}
 
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    a.add_argument("--archiv", help="Laufwerksbuchstabe der Wechselplatte (ohne: D bis Z suchen)")
+    a.add_argument("--archiv", help="drive letter of the removable disk (without: search D to Z)")
     args = a.parse_args()
-    ZIEL.mkdir(parents=True, exist_ok=True)
-    heute = datetime.date.today().isoformat()
-    for name, bau in (("samples", abschnitt_samples), ("quellen", abschnitt_quellen),
-                      ("hoerproben", abschnitt_hoerproben)):
-        datei = ZIEL / f"Index_{name}.md"
-        vorher = datei.read_text(encoding="utf-8") if datei.is_file() else ""
-        z = KOPF[name] + [""]
-        for ort, titel in ORTE:
-            wurzel = wurzeln(name, args.archiv)[ort]
-            z.append(marke(ort, "ANFANG"))
-            if wurzel is not None:
-                z += [f"## {titel}: `{wurzel}`", "", f"*Stand {heute}.*", ""] + bau(wurzel)
-                print(f"{name} / {titel}: {wurzel}")
+    TARGET.mkdir(parents=True, exist_ok=True)
+    this_day = datetime.date.today().isoformat()
+    for name, build in (("samples", samples_section), ("quellen", sources_section),
+                      ("hoerproben", listening_samples_section)):
+        file = TARGET / f"Index_{name}.md"
+        previous = file.read_text(encoding="utf-8") if file.is_file() else ""
+        z = HEADER[name] + [""]
+        for place, title in PLACES:
+            root_node = roots(name, args.archiv)[place]
+            z.append(marker(place, "ANFANG"))
+            if root_node is not None:
+                z += [f"## {title}: `{root_node}`", "", f"*Stand {this_day}.*", ""] + build(root_node)
+                print(f"{name} / {title}: {root_node}")
             else:
-                alt = alter_abschnitt(vorher, ort)
-                z += alt if alt else [f"## {titel}", "", "*(nicht eingesteckt und noch nie indexiert)*", ""]
-                print(f"{name} / {titel}: nicht da — {'voriger Abschnitt bleibt' if alt else 'leer'}")
+                old = old_section(previous, place)
+                z += old if old else [f"## {title}", "", "*(nicht eingesteckt und noch nie indexiert)*", ""]
+                print(f"{name} / {title}: not there — {'previous section stays' if old else 'empty'}")
             while z and z[-1] == "":
                 z.pop()  # gleich, ob frisch geschrieben oder aus dem vorigen Index uebernommen
-            z.append(marke(ort, "ENDE"))
+            z.append(marker(place, "ENDE"))
             z.append("")
-        datei.write_text("\n".join(z).rstrip("\n") + "\n", encoding="utf-8", newline="\n")
-        print(f"  -> {datei.relative_to(REPO).as_posix()}")
+        file.write_text("\n".join(z).rstrip("\n") + "\n", encoding="utf-8", newline="\n")
+        print(f"  -> {file.relative_to(REPO).as_posix()}")
 
 
 if __name__ == "__main__":

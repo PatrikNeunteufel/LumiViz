@@ -20,11 +20,11 @@ Loop-Takte belegt ein Takt (freie Laeufe). Takte in der Zaehlung der Ausgabe.
 """
 
 # Einleitung, Andantino, 3/4 (12 Schritte)
-TAKT_EINLEITUNG = 12
+BAR_INTRODUCTION = 12
 # Thema, C (16 Schritte)
-TAKT_THEMA = 16
+BAR_THEME = 16
 
-TAKTE = {
+BARS = {
     # --- Seite 1 (Notenseite), System 1 -----------------------------------------------------------------------------
     1: dict(o=[(0, 12, ["D3", "A3", "D4"], "o7")], dyn=[],
             anm="„ar.“ (armónico): Flageoletts am 7. Bund der drei tiefen leeren Saiten (6 in D, 5, 4)"),
@@ -447,23 +447,23 @@ TAKTE = {
 # traegt kein ritar. (Vermerk in `anm` berichtigt); nach molto rit. Takt 60 beginnt Takt 61 die Reprise ohne gedrucktes
 # a tempo — von Claude als a tempo gesetzt; rit. Takt 52 unter Schlag 4, ritar. Takt 34 ab Schlag 3, molto rit. Takt 60
 # ab dem Takt, rit. Takt 72 ab Schlag 3.
-TAKTE[12]["agogik"] = [(0, 0.781), (8, 1.0)]
-TAKTE[20]["agogik"] = [(14, 0.781), (15.5, 1.0)]
-TAKTE[21]["agogik"] = [(8, 1.0)]
-TAKTE[23]["agogik"] = [(0, 1.29, 3), (0, 1.0)]
-TAKTE[30]["agogik"] = [(14, 0.781), (15.5, 1.0)]
-TAKTE[31]["agogik"] = [(8, 1.0)]
-TAKTE[33]["agogik"] = [(0, 1.29, 3)]
-TAKTE[34]["agogik"] = [(8, 1.29)]
-TAKTE[35]["agogik"] = [(0, 0.774, 3), (0, 1.0)]
-TAKTE[52]["agogik"] = [(12, 1.0)]
-TAKTE[53]["agogik"] = [(0, 0.60, 3), (0, 1.0)]
-TAKTE[58]["agogik"] = [(14, 0.781), (15.5, 1.0)]
-TAKTE[59]["agogik"] = [(12, 0.781), (15, 1.0)]
-TAKTE[60]["agogik"] = [(0, 1.0)]
-TAKTE[61]["agogik"] = [(0, 0.43, 3), (0, 1.0)]
-TAKTE[68]["agogik"] = [(14, 0.781), (15.5, 1.0)]
-TAKTE[69]["agogik"] = [(8, 1.0)]
-TAKTE[71]["agogik"] = [(0, 1.29, 3)]
-TAKTE[72]["agogik"] = [(8, 1.29), (14, 0.555, 3), (14, 0.433)]
-TAKTE[73]["agogik"] = [(0, 0.555), (8, 0.433)]
+BARS[12]["agogik"] = [(0, 0.781), (8, 1.0)]
+BARS[20]["agogik"] = [(14, 0.781), (15.5, 1.0)]
+BARS[21]["agogik"] = [(8, 1.0)]
+BARS[23]["agogik"] = [(0, 1.29, 3), (0, 1.0)]
+BARS[30]["agogik"] = [(14, 0.781), (15.5, 1.0)]
+BARS[31]["agogik"] = [(8, 1.0)]
+BARS[33]["agogik"] = [(0, 1.29, 3)]
+BARS[34]["agogik"] = [(8, 1.29)]
+BARS[35]["agogik"] = [(0, 0.774, 3), (0, 1.0)]
+BARS[52]["agogik"] = [(12, 1.0)]
+BARS[53]["agogik"] = [(0, 0.60, 3), (0, 1.0)]
+BARS[58]["agogik"] = [(14, 0.781), (15.5, 1.0)]
+BARS[59]["agogik"] = [(12, 0.781), (15, 1.0)]
+BARS[60]["agogik"] = [(0, 1.0)]
+BARS[61]["agogik"] = [(0, 0.43, 3), (0, 1.0)]
+BARS[68]["agogik"] = [(14, 0.781), (15.5, 1.0)]
+BARS[69]["agogik"] = [(8, 1.0)]
+BARS[71]["agogik"] = [(0, 1.29, 3)]
+BARS[72]["agogik"] = [(8, 1.29), (14, 0.555, 3), (14, 0.433)]
+BARS[73]["agogik"] = [(0, 0.555), (8, 0.433)]

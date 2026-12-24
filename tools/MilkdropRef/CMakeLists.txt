@@ -12,23 +12,23 @@ cmake_minimum_required(VERSION 3.21)
 project(MilkdropRef CXX C)
 
 if(NOT MSVC)
-    message(FATAL_ERROR "MilkdropRef braucht MSVC (Win32-C++, D3D9).")
+    message(FATAL_ERROR "MilkdropRef needs MSVC (Win32 C++, D3D9).")
 endif()
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR "MilkdropRef muss 32-bit gebaut werden: -A Win32 (ns-eel2-JIT).")
+    message(FATAL_ERROR "MilkdropRef must be built as 32-bit: -A Win32 (ns-eel2 JIT).")
 endif()
 
 # Reference source tree: ../ref next to the LumiViz repo (repo map)
 set(MD3_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../ref/MilkDrop3/code")
 if(NOT EXISTS "${MD3_ROOT}/vis_milk2/plugin.cpp")
-    message(FATAL_ERROR "ref/MilkDrop3 nicht gefunden unter ${MD3_ROOT}")
+    message(FATAL_ERROR "ref/MilkDrop3 not found under ${MD3_ROOT}")
 endif()
 
 set(VIS "${MD3_ROOT}/vis_milk2")
 set(NSEEL "${MD3_ROOT}/ns-eel2")
 set(DXSDK "${CMAKE_CURRENT_SOURCE_DIR}/third_party/dxsdk-d3dx/build/native")
 if(NOT EXISTS "${DXSDK}/include/d3dx9.h")
-    message(FATAL_ERROR "d3dx9 fehlt: NuGet Microsoft.DXSDK.D3DX nach third_party/dxsdk-d3dx entpacken (SETUP in README.md)")
+    message(FATAL_ERROR "d3dx9 is missing: unpack NuGet Microsoft.DXSDK.D3DX to third_party/dxsdk-d3dx (SETUP in README.md)")
 endif()
 
 # Render core as in plugin.vcxproj — WITHOUT Milkdrop2PcmVisualizer (replaced by

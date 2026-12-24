@@ -240,23 +240,23 @@ void setRelativeLevels(std::vector<KeyValues>& values,
 
 /// Header of the file: origin and licence (UF3 a, CC BY 3.0 requires the attribution).
 inline const char* const kSalamanderHeader =
-    "# Gemessen an Salamander Grand Piano V3 (Yamaha C5), Alexander Holm 2011, CC BY 3.0\n"
-    "# (http://creativecommons.org/licenses/by/3.0/), Fassung 48 kHz/24 bit von archive.org, SHA-256 des Archivs\n"
-    "# 04a4442f2432d846f7a6aaf7156e83e06a84342f4d7475e6e070587b3b28ef21. Nur Zahlen; geschrieben von\n"
-    "# test_LoopSalamander.cpp (LUMIVIZ_SALAMANDER=<Ordner>), Messung Teiltonmessung.hpp / Fluegelmessung.hpp.\n"
-    "# Zeile: Taste <Tab> Groesse <Tab> Wert <Tab> Zahl der Messungen (bei Listen: die Werte)\n"
-    "# Seit S159 (HU2 a): vorwaerts_t60[_k] = T60 aus der Geraden der ersten 0,5 s nach der Spitze des Teiltons,\n"
-    "# knick_tiefe_db[_k] = Pegel am Knick unter der Spitze, huelle_20/30/40_s = der ganze Ton ab seiner Spitze.\n";
+    "# Measured on Salamander Grand Piano V3 (Yamaha C5), Alexander Holm 2011, CC BY 3.0\n"
+    "# (http://creativecommons.org/licenses/by/3.0/), version 48 kHz/24 bit from archive.org, SHA-256 of the archive\n"
+    "# 04a4442f2432d846f7a6aaf7156e83e06a84342f4d7475e6e070587b3b28ef21. Numbers only; written by\n"
+    "# test_LoopSalamander.cpp (LUMIVIZ_SALAMANDER=<folder>), measurement PartialMeasurement.hpp / GrandPianoMeasurement.hpp.\n"
+    "# Line: key <Tab> quantity <Tab> value <Tab> number of measurements (for lists: the values)\n"
+    "# Since S159 (HU2 a): vorwaerts_t60[_k] = T60 from the straight line of the first 0.5 s after the peak of the partial,\n"
+    "# knick_tiefe_db[_k] = level at the kink below the peak, huelle_20/30/40_s = the whole tone from its peak on.\n";
 
 void writeLine(std::ostream& out, int midi, const char* size, const Value& w);
 
 /// Header for the same measurement on the model (31d-3 part 2): the velocity levels −30 … 0 dB in steps of 2 take
 /// the place of the layers v1 … v16 (V1 a).
 inline const char* const kModelHeader =
-    "# Gemessen am gerechneten Steinway D: Hammer-Saite mit Boden (lib:steinway_d, Hoerorte left/right), wie im\n"
-    "# Programm (rendereTon, 48 kHz); Anschlagstufen -30 ... 0 dB in Schritten von 2 an der Stelle der Ebenen\n"
-    "# v1 ... v16 (V1 a). Geschrieben von test_LoopSalamander.cpp (LUMIVIZ_31D3_MODELL=<Ordner>).\n"
-    "# Zeile: Taste <Tab> Groesse <Tab> Wert <Tab> Zahl der Messungen (bei Listen: die Werte)\n";
+    "# Measured on the computed Steinway D: hammer string with soundboard (lib:steinway_d, listening points left/right), as in the\n"
+    "# program (renderTone, 48 kHz); velocity levels -30 ... 0 dB in steps of 2 in place of the layers\n"
+    "# v1 ... v16 (V1 a). Written by test_LoopSalamander.cpp (LUMIVIZ_31D3_MODELL=<folder>).\n"
+    "# Line: key <Tab> quantity <Tab> value <Tab> number of measurements (for lists: the values)\n";
 
 bool writeValues(const std::filesystem::path& filePath, const std::vector<KeyValues>& values, const char* header = kSalamanderHeader);
 
@@ -288,14 +288,14 @@ struct CurveKey
 using CurveReference = std::map<CurveKey, PartialCurves>;
 
 inline const char* const kCurvesHeader =
-    "# Kurven von Salamander Grand Piano V3 (Yamaha C5), Alexander Holm 2011, CC BY 3.0\n"
-    "# (http://creativecommons.org/licenses/by/3.0/), Fassung 48 kHz/24 bit von archive.org, SHA-256 des Archivs\n"
-    "# 04a4442f2432d846f7a6aaf7156e83e06a84342f4d7475e6e070587b3b28ef21. Nur Zahlen; geschrieben von\n"
-    "# test_LoopSalamander.cpp (LUMIVIZ_SALAMANDER=<Ordner>), Messung Teiltonmessung.hpp / Fluegelmessung.hpp.\n"
-    "# Je Taste, Ebene v6-v16, Teilton 1-3 (beide Kanaele in der Energie gemittelt; Spielweisen_Konzept 7.5, K1 a-K6 a):\n"
-    "# Taste <Tab> Ebene <Tab> Teilton <Tab> schroeder <Tab> Bereich von <Tab> bis (Rahmen zu 10 ms ab dem Einsatz)\n"
-    "#   <Tab> erster Punkt <Tab> gueltig <Tab> L in dB je 0,05 s ab erster Punkt * 0,05 s\n"
-    "# Taste <Tab> Ebene <Tab> Teilton <Tab> kovarianz <Tab> C in dB^2 je 0,02 s ab 0\n";
+    "# Curves of Salamander Grand Piano V3 (Yamaha C5), Alexander Holm 2011, CC BY 3.0\n"
+    "# (http://creativecommons.org/licenses/by/3.0/), version 48 kHz/24 bit from archive.org, SHA-256 of the archive\n"
+    "# 04a4442f2432d846f7a6aaf7156e83e06a84342f4d7475e6e070587b3b28ef21. Numbers only; written by\n"
+    "# test_LoopSalamander.cpp (LUMIVIZ_SALAMANDER=<folder>), measurement PartialMeasurement.hpp / GrandPianoMeasurement.hpp.\n"
+    "# Per key, layer v6-v16, partial 1-3 (both channels averaged in energy; Spielweisen_Konzept 7.5, K1 a-K6 a):\n"
+    "# key <Tab> layer <Tab> partial <Tab> schroeder <Tab> range from <Tab> to (frames of 10 ms from the onset)\n"
+    "#   <Tab> first point <Tab> valid <Tab> L in dB per 0.05 s from first point * 0.05 s\n"
+    "# key <Tab> layer <Tab> partial <Tab> kovarianz <Tab> C in dB^2 per 0.02 s from 0\n";
 
 bool writeCurves(const std::filesystem::path& filePath, const CurveReference& reference);
 
@@ -426,16 +426,16 @@ using Targets = std::map<int, KeyTargets>;
 KeyTargets targets(const std::vector<QuantityPerLayer>& quantities);
 
 inline const char* const kTargetHeader =
-    "# Ziel und Toleranz von Salamander Grand Piano V3 (Yamaha C5), Alexander Holm 2011, CC BY 3.0\n"
-    "# (http://creativecommons.org/licenses/by/3.0/), Fassung 48 kHz/24 bit von archive.org, SHA-256 des Archivs\n"
-    "# 04a4442f2432d846f7a6aaf7156e83e06a84342f4d7475e6e070587b3b28ef21. Nur Zahlen; geschrieben von\n"
-    "# test_LoopSalamander.cpp (LUMIVIZ_SALAMANDER=<Ordner>), Messung Teiltonmessung.hpp / Fluegelmessung.hpp /\n"
-    "# Strukturmessung.hpp. 7.5.7 und 7.5.8 (Spielweisen_Konzept ZF1 a-ZF4 a): je Taste und Groesse, gemessen an der\n"
-    "# Struktur des Ziels (salamander_struktur.txt), in der Skala der Groesse — faktor = |ln(a/b)| (Zeiten), db, cent.\n"
-    "# ziel = Median ueber die Ebenen v6-v16 am Kanalmittel (anzahl Ebenen); ebenen = Median des Abstands benachbarter\n"
-    "# Ebenen am Kanalmittel; kanaele = Median des Abstands links/rechts derselben Ebene; toleranz = die groessere (ZF4 a).\n"
-    "# Zeile: Taste <Tab> Groesse <Tab> Skala <Tab> Ziel <Tab> Anzahl <Tab> Toleranz <Tab> Ebenen <Tab> Kanaele <Tab> Paare Ebenen\n"
-    "#   <Tab> Paare Kanaele\n";
+    "# Target and tolerance of Salamander Grand Piano V3 (Yamaha C5), Alexander Holm 2011, CC BY 3.0\n"
+    "# (http://creativecommons.org/licenses/by/3.0/), version 48 kHz/24 bit from archive.org, SHA-256 of the archive\n"
+    "# 04a4442f2432d846f7a6aaf7156e83e06a84342f4d7475e6e070587b3b28ef21. Numbers only; written by\n"
+    "# test_LoopSalamander.cpp (LUMIVIZ_SALAMANDER=<folder>), measurement PartialMeasurement.hpp / GrandPianoMeasurement.hpp /\n"
+    "# StructureMeasurement.hpp. 7.5.7 and 7.5.8 (Spielweisen_Konzept ZF1 a-ZF4 a): per key and quantity, measured on the\n"
+    "# structure of the target (salamander_struktur.txt), in the scale of the quantity — faktor = |ln(a/b)| (times), db, cent.\n"
+    "# target = median over the layers v6-v16 at the channel mean (count of layers); layers = median of the distance of neighboring\n"
+    "# layers at the channel mean; channels = median of the distance left/right of the same layer; tolerance = the larger one (ZF4 a).\n"
+    "# Line: key <Tab> quantity <Tab> scale <Tab> target <Tab> count <Tab> tolerance <Tab> layers <Tab> channels <Tab> layer pairs\n"
+    "#   <Tab> channel pairs\n";
 
 bool writeTargets(const std::filesystem::path& filePath, const Targets& targets);
 

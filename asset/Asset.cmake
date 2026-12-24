@@ -37,16 +37,16 @@
 # ------------------------------------------------------------------------------
 
 # Voreinstellungen der Effekt-Module (NodePresetStore)
-lumi_asset(nodepresets      OHNE "README.md")
+lumi_asset(nodepresets      WITHOUT "README.md")
 
 # Shader-Vorlagen (ShaderVorlagen)
-lumi_asset(shadertemplates  OHNE "README.md")
+lumi_asset(shadertemplates  WITHOUT "README.md")
 
 # Karaoke: Trail-Presets (TrailPresetStore) und die Karaoke-Presets daneben
-lumi_asset(karaoke          OHNE "README.md")
+lumi_asset(karaoke          WITHOUT "README.md")
 
 # Composer: Blenden, Formen, Mutes (FormPresets, Mute)
-lumi_asset(composer         OHNE "README.md")
+lumi_asset(composer         WITHOUT "README.md")
 
 # Loop: das Kit, die mitgelieferten Samples, die Instrumente, die gerechneten Koerper
 # (instrument_bodies/*.lvinstbody — die App liest nur Koerper, nie Bauplaene; BM5 a, S148), die Beispiel-Loops.
@@ -61,7 +61,7 @@ lumi_asset(composer         OHNE "README.md")
 # der Instrumente (IK2-12 a, S177; geschrieben von make_instrument_credits.py aus instrument_quellen.json — das Register
 # selbst geht nicht mit, WZ2 a). Unter midi/ die eigene MIDI-Datei zum Ausprobieren des Imports (S301, Stufe 35e).
 lumi_asset(loop
-    NUR "kit/*.wav"
+    ONLY "kit/*.wav"
         "samples/*.wav"
         "samples/noises/*.wav"
         "samples/CREDITS.md"
@@ -83,12 +83,12 @@ lumi_asset(loop
 # Formen (shape/Kontur): die mitgelieferten Zeichnungen. Nicht: make_contours.py
 # und README.md.
 lumi_asset(contours
-    NUR "*.lvcontour")
+    ONLY "*.lvcontour")
 
 # Format-Icons (PresetTypeIcons) und das Skript, das sie in Windows eintraegt.
 # Nicht: die Python-Skripte, die sie erzeugen.
 lumi_asset(img/logo/icons
-    NUR "*.ico"
+    ONLY "*.ico"
         "*.svg"
         "register_file_icons.ps1")
 
@@ -98,7 +98,7 @@ lumi_asset(img/logo/icons
 
 # Mitgelieferte Presets (S73) — Pflege: asset/presets/README.md.
 # UI/StartPreset.hpp nennt <Exe>/presets/avs/EyeCandy2/02_flowers.avs fest.
-lumi_asset(presets NACH "presets" OHNE "README.md")
+lumi_asset(presets TO "presets" WITHOUT "README.md")
 
 # Im Nachgang zu klaeren, ohne Prioritaet (Patrik S114): Beispiele aus
 # examples, composits, shadertoys, effectchain — je Ordner erst die Herkunft

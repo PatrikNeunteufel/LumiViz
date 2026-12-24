@@ -99,7 +99,7 @@ inline QStringList bundledLoops()
         }
     }
 
-    // lumi_asset ( loop [NUR <pattern>...] [OHNE <name>...] )
+    // lumi_asset ( loop [ONLY <pattern>...] [WITHOUT <name>...] )
     QStringList pattern;
     QStringList without;
     bool found = false;
@@ -111,9 +111,9 @@ inline QStringList bundledLoops()
         QStringList* target = nullptr;
         for (qsizetype j = i + 3; j < parts.size() && parts[j] != QLatin1String(")"); ++j)
         {
-            if (parts[j] == QLatin1String("NUR")) target = &pattern;
-            else if (parts[j] == QLatin1String("OHNE")) target = &without;
-            else if (parts[j] == QLatin1String("NACH")) target = nullptr;
+            if (parts[j] == QLatin1String("ONLY")) target = &pattern;
+            else if (parts[j] == QLatin1String("WITHOUT")) target = &without;
+            else if (parts[j] == QLatin1String("TO")) target = nullptr;
             else if (target != nullptr) *target << parts[j];
         }
     }
@@ -121,7 +121,7 @@ inline QStringList bundledLoops()
 
     const QDir range(repoRoot().filePath(QStringLiteral("asset/loop")));
     QStringList loops;
-    if (pattern.isEmpty())  // without NUR: everything, with all subfolders
+    if (pattern.isEmpty())  // without ONLY: everything, with all subfolders
     {
         QDirIterator run(range.path(), {QStringLiteral("*.lvloop")}, QDir::Files, QDirIterator::Subdirectories);
         while (run.hasNext()) loops << run.next();

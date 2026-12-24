@@ -32,71 +32,71 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-BREITE, HOEHE, FRAMES, FPS = 32, 32, 8, 10
+WIDTH, HEIGHT, FRAMES, FPS = 32, 32, 8, 10
 
 
-def zeilenlaenge(bits: int) -> int:
+def row_length(bits: int) -> int:
     """DIB-Zeilen sind auf 4 Bytes aufgerundet."""
-    return ((BREITE * (bits // 8)) + 3) & ~3
+    return ((WIDTH * (bits // 8)) + 3) & ~3
 
 
 def frame_bytes(i: int, bits: int) -> bytes:
     """Ein Frame als bottom-up BGR(X) — wandernder Balken auf Wechselgrund."""
-    x0 = (i * BREITE) // FRAMES
-    grund = (32, 32, 48) if i % 2 == 0 else (48, 32, 32)
-    fuell = b"\x00" * (zeilenlaenge(bits) - BREITE * (bits // 8))
-    zeilen = []
-    for _ in range(HOEHE):
+    x0 = (i * WIDTH) // FRAMES
+    reason = (32, 32, 48) if i % 2 == 0 else (48, 32, 32)
+    fill_image = b"\x00" * (row_length(bits) - WIDTH * (bits // 8))
+    rows = []
+    for _ in range(HEIGHT):
         px = bytearray()
-        for x in range(BREITE):
-            r, g, b = (255, 240, 80) if x0 <= x < x0 + 6 else grund
+        for x in range(WIDTH):
+            r, g, b = (255, 240, 80) if x0 <= x < x0 + 6 else reason
             px += bytes((b, g, r, 0)) if bits == 32 else bytes((b, g, r))
-        zeilen.append(bytes(px) + fuell)
-    return b"".join(reversed(zeilen))  # bottom-up
+        rows.append(bytes(px) + fill_image)
+    return b"".join(reversed(rows))  # bottom-up
 
 
-def liste(kennung: bytes, inhalt: bytes) -> bytes:
-    return b"LIST" + struct.pack("<I", len(inhalt) + 4) + kennung + inhalt
+def list_(id_: bytes, content: bytes) -> bytes:
+    return b"LIST" + struct.pack("<I", len(content) + 4) + id_ + content
 
 
-def block(kennung: bytes, inhalt: bytes) -> bytes:
-    pad = b"\x00" if len(inhalt) % 2 else b""
-    return kennung + struct.pack("<I", len(inhalt)) + inhalt + pad
+def block(id_: bytes, content: bytes) -> bytes:
+    pad = b"\x00" if len(content) % 2 else b""
+    return id_ + struct.pack("<I", len(content)) + content + pad
 
 
-def schreibe(bits: int, ziel: Path) -> None:
-    BILD = zeilenlaenge(bits) * HOEHE
-    avih = struct.pack("<14I", 1000000 // FPS, BILD * FPS, 0,
+def write(bits: int, target_path: Path) -> None:
+    IMAGE_SIZE = row_length(bits) * HEIGHT
+    avih = struct.pack("<14I", 1000000 // FPS, IMAGE_SIZE * FPS, 0,
                        0x10,            # AVIF_HASINDEX
-                       FRAMES, 0, 1, BILD, BREITE, HOEHE, 0, 0, 0, 0)
+                       FRAMES, 0, 1, IMAGE_SIZE, WIDTH, HEIGHT, 0, 0, 0, 0)
     # AVIStreamHeader ohne die beiden FOURCC am Anfang: dwFlags, wPriority,
     # wLanguage, dwInitialFrames, dwScale, dwRate, dwStart, dwLength,
     # dwSuggestedBufferSize, dwQuality, dwSampleSize — dann rcFrame (4 short).
     strh = (b"vids" + b"DIB " +
-            struct.pack("<I2H8I", 0, 0, 0, 0, 1, FPS, 0, FRAMES, BILD,
+            struct.pack("<I2H8I", 0, 0, 0, 0, 1, FPS, 0, FRAMES, IMAGE_SIZE,
                         0xFFFFFFFF, 0)
-            + struct.pack("<4h", 0, 0, BREITE, HOEHE))
-    strf = struct.pack("<I2i2H6I", 40, BREITE, HOEHE, 1, bits, 0, BILD, 0, 0, 0, 0)
-    hdrl = liste(b"hdrl", block(b"avih", avih) +
-                 liste(b"strl", block(b"strh", strh) + block(b"strf", strf)))
+            + struct.pack("<4h", 0, 0, WIDTH, HEIGHT))
+    strf = struct.pack("<I2i2H6I", 40, WIDTH, HEIGHT, 1, bits, 0, IMAGE_SIZE, 0, 0, 0, 0)
+    hdrl = list_(b"hdrl", block(b"avih", avih) +
+                 list_(b"strl", block(b"strh", strh) + block(b"strf", strf)))
 
-    daten, index, versatz = b"", b"", 4
+    data, index, offset = b"", b"", 4
     for i in range(FRAMES):
-        roh = frame_bytes(i, bits)
-        daten += block(b"00db", roh)
-        index += b"00db" + struct.pack("<3I", 0x10, versatz, len(roh))  # AVIIF_KEYFRAME
-        versatz += len(roh) + 8
+        raw = frame_bytes(i, bits)
+        data += block(b"00db", raw)
+        index += b"00db" + struct.pack("<3I", 0x10, offset, len(raw))  # AVIIF_KEYFRAME
+        offset += len(raw) + 8
 
-    rumpf = b"AVI " + hdrl + liste(b"movi", daten) + block(b"idx1", index)
-    ziel.write_bytes(b"RIFF" + struct.pack("<I", len(rumpf)) + rumpf)
-    print(f"{ziel.name}: {ziel.stat().st_size} Bytes, {bits} Bit, "
-          f"{FRAMES} Frames {BREITE}x{HOEHE} @ {FPS} fps")
+    code_body = b"AVI " + hdrl + list_(b"movi", data) + block(b"idx1", index)
+    target_path.write_bytes(b"RIFF" + struct.pack("<I", len(code_body)) + code_body)
+    print(f"{target_path.name}: {target_path.stat().st_size} Bytes, {bits} Bit, "
+          f"{FRAMES} Frames {WIDTH}x{HEIGHT} @ {FPS} fps")
 
 
 def main() -> None:
-    hier = Path(__file__).parent
-    schreibe(32, hier / "testvideo.avi")
-    schreibe(24, hier / "testvideo24.avi")
+    here = Path(__file__).parent
+    write(32, here / "testvideo.avi")
+    write(24, here / "testvideo24.avi")
 
 
 if __name__ == "__main__":

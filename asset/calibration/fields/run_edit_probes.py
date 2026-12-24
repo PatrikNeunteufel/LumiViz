@@ -75,18 +75,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "avs"))
 
 import compare_avsref as ca  # noqa: E402  (Pfad muss vorher stehen)
 
-from run_field_probes import (ARGS_JE_FELD, FRAMES_JE_FELD,  # noqa: E402
-                              FRAMES_JE_TYP)
+from run_field_probes import (ARGS_PER_FIELD, FRAMES_PER_FIELD,  # noqa: E402
+                              FRAMES_PER_TYPE)
 
-HIER = Path(__file__).parent
-PROBES = HIER / "probes"
+HERE = Path(__file__).parent
+PROBES = HERE / "probes"
 
 # Knoten, die Zustand ueber die Frames mitschleppen. Bei ihnen ist ein
 # Unterschied zwischen „geladen" und „editiert" KEIN Befund, sondern die
 # zwangslaeufige Folge davon, dass die erste Haelfte des Laufs mit der Vorgabe
 # gerechnet wurde. Wer hier trotzdem urteilen will, braucht eine Sonde, die den
 # Verlauf zuruecksetzt — die gibt es nicht.
-MIT_VERLAUF = {
+WITH_HISTORY = {
     "multiDelay",        # Verzoegerungsring
     "videoDelay",
     "bufferSave",        # Puffer-Inhalt
@@ -106,104 +106,104 @@ MIT_VERLAUF = {
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("typkeys", nargs="*", help="nur diese Typen (Default: alle)")
+    ap.add_argument("typkeys", nargs="*", help="only these types (default: all)")
     ap.add_argument("--frames", type=int, default=181)
     ap.add_argument("--size", default="320x240")
     ap.add_argument("--beat-period", type=int, default=30)
-    ap.add_argument("--out", type=Path, default=HIER / "../../../out/edit_probes")
+    ap.add_argument("--out", type=Path, default=HERE / "../../../out/edit_probes")
     args = ap.parse_args()
 
-    typen = sorted(d for d in PROBES.iterdir() if d.is_dir()) if PROBES.exists() else []
+    types = sorted(d for d in PROBES.iterdir() if d.is_dir()) if PROBES.exists() else []
     if args.typkeys:
-        typen = [d for d in typen if d.name in args.typkeys]
-    if not typen:
-        print("FEHLER: keine Sonden — erst make_field_probes.py laufen lassen")
+        types = [d for d in types if d.name in args.typkeys]
+    if not types:
+        print("ERROR: no probes — run make_field_probes.py first")
         return 2
 
     out: Path = args.out.resolve()
     (out / "bilder").mkdir(parents=True, exist_ok=True)
     (out / "montage").mkdir(exist_ok=True)
 
-    def frames_fuer(typ: str, feld: str) -> int:
-        return FRAMES_JE_FELD.get(f"{typ}.{feld}",
-                                  FRAMES_JE_TYP.get(typ, args.frames))
+    def frames_for(type_: str, field: str) -> int:
+        return FRAMES_PER_FIELD.get(f"{type_}.{field}",
+                                  FRAMES_PER_TYPE.get(type_, args.frames))
 
     rows: list[tuple[str, str, float, str]] = []
-    for tdir in typen:
+    for tdir in types:
         basis = tdir / "_default.lvfx"
         if not basis.exists():
             continue
-        ziel = out / "bilder" / tdir.name
-        ziel.mkdir(parents=True, exist_ok=True)
-        for alt in ziel.glob("*.png"):
-            alt.unlink()
+        target_path = out / "bilder" / tdir.name
+        target_path.mkdir(parents=True, exist_ok=True)
+        for old in target_path.glob("*.png"):
+            old.unlink()
 
-        for sonde in sorted(tdir.glob("*.lvfx")):
-            if sonde.name.startswith("_"):
+        for probe in sorted(tdir.glob("*.lvfx")):
+            if probe.name.startswith("_"):
                 continue
-            feld = sonde.stem
-            n = frames_fuer(tdir.name, feld)
-            extra = list(ARGS_JE_FELD.get(f"{tdir.name}.{feld}", []))
+            field = probe.stem
+            n = frames_for(tdir.name, field)
+            extra = list(ARGS_PER_FIELD.get(f"{tdir.name}.{field}", []))
             # Ein eigener Vergleichsgrund heisst: das Feld wirkt nur in
             # Gesellschaft. Der Edit muss dann von DIESEM Grund ausgehen.
-            grund = tdir / f"_grund_{feld}.lvfx"
-            start = grund if grund.exists() else basis
+            reason = tdir / f"_grund_{field}.lvfx"
+            start = reason if reason.exists() else basis
             try:
-                geladen = ca.load_rgb(ca.run_lumi(
-                    sonde, n, args.size, ziel / f"{feld}_geladen",
+                loaded = ca.load_rgb(ca.run_lumi(
+                    probe, n, args.size, target_path / f"{field}_geladen",
                     args.beat_period, extra))
-                editiert = ca.load_rgb(ca.run_lumi(
-                    start, n, args.size, ziel / f"{feld}_editiert",
-                    args.beat_period, extra + ["--edit-nach", str(sonde)]))
-                mae = ca.compare(geladen, editiert)["mae"]
+                edited = ca.load_rgb(ca.run_lumi(
+                    start, n, args.size, target_path / f"{field}_editiert",
+                    args.beat_period, extra + ["--edit-nach", str(probe)]))
+                mae = ca.compare(loaded, edited)["mae"]
                 if mae == 0.0:
-                    urteil = "GLEICH"
+                    verdict = "GLEICH"
                 else:
                     # Das dritte Bild NUR wenn noetig — es kostet einen
                     # Renderlauf und beantwortet genau eine Frage: hat der Edit
                     # ueberhaupt etwas bewirkt?
-                    vorgabe = ca.load_rgb(ca.run_lumi(
-                        start, n, args.size, ziel / f"{feld}_vorgabe",
+                    default_value = ca.load_rgb(ca.run_lumi(
+                        start, n, args.size, target_path / f"{field}_vorgabe",
                         args.beat_period, extra))
-                    if ca.compare(vorgabe, editiert)["mae"] != 0.0:
-                        urteil = "TEILWEISE"
+                    if ca.compare(default_value, edited)["mae"] != 0.0:
+                        verdict = "TEILWEISE"
                     else:
                         # Das VIERTE Bild — nur hier, und nur hier noetig: die
                         # Gegenrichtung trennt „kommt nicht an" von „wird von
                         # der Vorgeschichte verdeckt" (s. Modulkopf).
-                        rueck = ca.load_rgb(ca.run_lumi(
-                            sonde, n, args.size, ziel / f"{feld}_rueck",
+                        back = ca.load_rgb(ca.run_lumi(
+                            probe, n, args.size, target_path / f"{field}_rueck",
                             args.beat_period, extra + ["--edit-nach", str(start)]))
-                        if ca.compare(geladen, rueck)["mae"] != 0.0:
-                            urteil = "VERDECKT"
+                        if ca.compare(loaded, back)["mae"] != 0.0:
+                            verdict = "VERDECKT"
                         else:
-                            urteil = "WIRKUNGSLOS"
-                            ca.montage(geladen, editiert,
-                                       out / "montage" / f"{tdir.name}_{feld}.png")
+                            verdict = "WIRKUNGSLOS"
+                            ca.montage(loaded, edited,
+                                       out / "montage" / f"{tdir.name}_{field}.png")
             except Exception as e:  # noqa: BLE001 — je Sonde weitermachen
-                mae, urteil = 0.0, "FEHLER"
-                print(f"  FEHLER  {tdir.name}.{feld}: {e}")
-            rows.append((tdir.name, feld, mae, urteil))
-            if urteil not in ("GLEICH", "TEILWEISE"):
-                print(f"  {urteil:12s} {tdir.name}.{feld:24s} MAE {mae:.4f}")
+                mae, verdict = 0.0, "FEHLER"
+                print(f"  ERROR  {tdir.name}.{field}: {e}")
+            rows.append((tdir.name, field, mae, verdict))
+            if verdict not in ("GLEICH", "TEILWEISE"):
+                print(f"  {verdict:12s} {tdir.name}.{field:24s} MAE {mae:.4f}")
 
     # Jeder Lauf wird ARCHIVIERT (s. run_field_probes.py, gleicher Grund):
     # `logs/<zeitstempel>_…md` bleibt stehen, `report.md` ist der letzte Stand,
     # und ein Teillauf traegt seine Typen im Namen.
-    zahl = {u: sum(1 for r in rows if r[3] == u) for u in
+    count = {u: sum(1 for r in rows if r[3] == u) for u in
             ("GLEICH", "TEILWEISE", "VERDECKT", "WIRKUNGSLOS", "FEHLER")}
-    teil = "_".join(sorted(args.typkeys))[:60]
-    name = f"report{'_' + teil if teil else ''}.md"
-    stempel = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    part = "_".join(sorted(args.typkeys))[:60]
+    name = f"report{'_' + part if part else ''}.md"
+    stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
 
     text = ("# Edit-Sonden (S55) — wirkt ein Feld beim Editieren wie nach "
             "dem Laden?\n\n"
             f"**Lauf:** {datetime.now():%Y-%m-%d %H:%M:%S} · "
             f"{args.frames} Frames, {args.size} · "
             f"`--beat-period {args.beat_period}` · "
-            f"{'alle Typen' if not teil else 'nur ' + ', '.join(sorted(args.typkeys))}\n\n"
+            f"{'alle Typen' if not part else 'nur ' + ', '.join(sorted(args.typkeys))}\n\n"
             "**Ergebnis:** "
-            + " · ".join(f"{k} {v}" for k, v in zahl.items() if v) + "\n\n"
+            + " · ".join(f"{k} {v}" for k, v in count.items() if v) + "\n\n"
             "`GELADEN` = Wert steht im Preset · `EDITIERT` = Wert wird nach "
             "der halben Lauflaenge gesetzt (`--edit-nach`, bildet den "
             "Panel-Weg nach: Params tauschen + `recompileChain()`, KEIN "
@@ -216,17 +216,17 @@ def main() -> int:
             "verdeckt (`VERDECKT`, kein Befund). Aendert auch sie nichts, "
             "kommt der Wert nicht an (`WIRKUNGSLOS`, Befund).\n\n"
             "| Typ | Feld | MAE | Urteil |\n|---|---|---|---|\n"
-            + "".join(f"| {typ} | {feld} | {mae:.4f} | {urteil} |\n"
-                      for typ, feld, mae, urteil in rows))
+            + "".join(f"| {type_} | {field} | {mae:.4f} | {verdict} |\n"
+                      for type_, field, mae, verdict in rows))
 
     (out / "logs").mkdir(exist_ok=True)
-    for ziel in (out / name, out / "logs" / f"{stempel}_{name}"):
-        ziel.write_text(text, encoding="utf-8", newline="")
+    for target_path in (out / name, out / "logs" / f"{stamp}_{name}"):
+        target_path.write_text(text, encoding="utf-8", newline="")
 
     print(f"\nReport: {out / name}")
-    print(f"Log:    {out / 'logs' / f'{stempel}_{name}'}")
-    print("  " + " · ".join(f"{k} {v}" for k, v in zahl.items() if v))
-    return 0 if zahl["WIRKUNGSLOS"] == 0 and zahl["FEHLER"] == 0 else 1
+    print(f"Log:    {out / 'logs' / f'{stamp}_{name}'}")
+    print("  " + " · ".join(f"{k} {v}" for k, v in count.items() if v))
+    return 0 if count["WIRKUNGSLOS"] == 0 and count["FEHLER"] == 0 else 1
 
 
 if __name__ == "__main__":

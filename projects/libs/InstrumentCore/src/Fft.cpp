@@ -27,7 +27,7 @@ public:
     void forward(std::span<const double> time, std::span<std::complex<double>> spectrum) const override
     {
         const std::size_t n = time.size();
-        if (spectrum.size() < n / 2 + 1) throw std::invalid_argument("Fft::vorwaerts: spectrum too short");
+        if (spectrum.size() < n / 2 + 1) throw std::invalid_argument("Fft::forward: spectrum too short");
         if (n == 0) return;
         pocketfft::r2c<double>({n}, {static_cast<std::ptrdiff_t>(sizeof(double))},
                                {static_cast<std::ptrdiff_t>(sizeof(std::complex<double>))}, 0, pocketfft::FORWARD,
@@ -37,7 +37,7 @@ public:
     void backward(std::span<const std::complex<double>> spectrum, std::span<double> time) const override
     {
         const std::size_t n = time.size();
-        if (spectrum.size() < n / 2 + 1) throw std::invalid_argument("Fft::rueckwaerts: spectrum too short");
+        if (spectrum.size() < n / 2 + 1) throw std::invalid_argument("Fft::backward: spectrum too short");
         if (n == 0) return;
         pocketfft::c2r<double>({n}, {static_cast<std::ptrdiff_t>(sizeof(std::complex<double>))},
                                {static_cast<std::ptrdiff_t>(sizeof(double))}, 0, pocketfft::BACKWARD, spectrum.data(),
@@ -54,7 +54,7 @@ public:
     void forward(std::span<const double> time, std::span<std::complex<double>> spectrum) const override
     {
         const std::size_t n = time.size();
-        if (spectrum.size() < n / 2 + 1) throw std::invalid_argument("Fft::vorwaerts: spectrum too short");
+        if (spectrum.size() < n / 2 + 1) throw std::invalid_argument("Fft::forward: spectrum too short");
         for (std::size_t k = 0; k <= n / 2 && n > 0; ++k)
         {
             std::complex<double> sum(0.0, 0.0);
@@ -70,7 +70,7 @@ public:
     void backward(std::span<const std::complex<double>> spectrum, std::span<double> time) const override
     {
         const std::size_t n = time.size();
-        if (spectrum.size() < n / 2 + 1) throw std::invalid_argument("Fft::rueckwaerts: spectrum too short");
+        if (spectrum.size() < n / 2 + 1) throw std::invalid_argument("Fft::backward: spectrum too short");
         for (std::size_t t = 0; t < n; ++t)
         {
             double sum = 0.0;

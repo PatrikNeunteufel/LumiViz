@@ -47,16 +47,16 @@ std::vector<std::string> checkJob(const ToneJob& job)
 {
     std::vector<std::string> errorText;
     if (!(job.rate > 0.0) || !std::isfinite(job.rate)) errorText.push_back("rate must be positive");
-    if (job.velocityLevel < kVelocityLevelMin || job.velocityLevel > 0) errorText.push_back("stufe outside -40 ... 0");
+    if (job.velocityLevel < kVelocityLevelMin || job.velocityLevel > 0) errorText.push_back("velocityLevel outside -40 ... 0");
     if (job.frames < 0) errorText.push_back("frames negative");
     for (std::size_t i = 0; i < job.notes.size(); ++i)
     {
         const ChainNote& n = job.notes[i];
         const std::string wo = "note " + std::to_string(i);
-        if (n.end <= n.start) errorText.push_back(wo + ": ende not after beginn");
+        if (n.end <= n.start) errorText.push_back(wo + ": end not after start");
         if (n.note < 0 || n.note > 127) errorText.push_back(wo + ": note outside 0 ... 127");
         if (!(n.hz > 0.0) || !std::isfinite(n.hz)) errorText.push_back(wo + ": hz must be positive");
-        if (i > 0 && n.start < job.notes[i - 1].start) errorText.push_back(wo + ": not ordered by beginn");
+        if (i > 0 && n.start < job.notes[i - 1].start) errorText.push_back(wo + ": not ordered by start");
         if (n.stringIndex < -1) errorText.push_back(wo + ": string below -1");
         if (n.fret < -1) errorText.push_back(wo + ": fret below -1");
         if (n.fret >= 0 && n.stringIndex < 0) errorText.push_back(wo + ": fret without string");
@@ -68,10 +68,10 @@ std::vector<std::string> checkJob(const ToneJob& job)
         else if (i == 0 && n.slur != Slur::New) errorText.push_back(wo + ": the first note cannot be bound");
         if (n.endGesture != EndGesture::None && n.endGesture != EndGesture::Fall && n.endGesture != EndGesture::Doit)
             errorText.push_back(wo + ": unknown end gesture");
-        if (n.velocityLevel && (*n.velocityLevel < kVelocityLevelMin || *n.velocityLevel > 0)) errorText.push_back(wo + ": stufe outside -40 ... 0");
+        if (n.velocityLevel && (*n.velocityLevel < kVelocityLevelMin || *n.velocityLevel > 0)) errorText.push_back(wo + ": velocityLevel outside -40 ... 0");
     }
     if (job.bridge)
-        for (const std::string& f : checkBridge(*job.bridge)) errorText.push_back("steg: " + f);
+        for (const std::string& f : checkBridge(*job.bridge)) errorText.push_back("bridge: " + f);
     for (std::size_t i = 0; i < job.lanes.size(); ++i)
     {
         const Lane& s = job.lanes[i];

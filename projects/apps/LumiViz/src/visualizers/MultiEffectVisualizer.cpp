@@ -10595,8 +10595,8 @@ void MultiEffectVisualizer::runAvi(const ChainNode& node, const AviParams& param
                 // cannot be displayed looks exactly like a missing file.
                 rt.aviWarnedBpp = bpp;
                 BasicLogger::logWarning(
-                    "MultiEffect: AVI-Video mit " + std::to_string(bpp) +
-                    " Bit je Punkt wird nicht gezeichnet (unterstuetzt: 24, 32)");
+                    "MultiEffect: AVI video with " + std::to_string(bpp) +
+                    " bits per pixel is not drawn (supported: 24, 32)");
             }
         }
     }
@@ -11947,7 +11947,7 @@ void MultiEffectVisualizer::runParamScript(LeafRuntime& rt, const char* prefix,
         if (!rt.paramHost->compileAll())
         {
             rt.paramError = rt.paramHost->lastError();
-            BasicLogger::logWarning("MultiEffect: Parameter-Skript '" +
+            BasicLogger::logWarning("MultiEffect: parameter script '" +
                                     std::string(prefix) + "': " + rt.paramError);
         }
         else
@@ -12039,7 +12039,7 @@ void MultiEffectVisualizer::runParamScript(LeafRuntime& rt, const char* prefix,
         !err.empty() && err != rt.paramError)
     {
         rt.paramError = err;
-        BasicLogger::logWarning("MultiEffect: Parameter-Skript '" +
+        BasicLogger::logWarning("MultiEffect: parameter script '" +
                                 std::string(prefix) + "': " + err);
     }
 
@@ -12247,9 +12247,9 @@ void MultiEffectVisualizer::fieldBindingAfter(LeafRuntime& rt, bool fresh,
                     if (rt.structureReported.insert(maskKey).second)
                     {
                         BasicLogger::logInfo(
-                            "MultiEffect: Feld '" + maskKey +
-                            "' baut bei Aenderung neu auf — es folgt dem Skript nur "
-                            "aus Init, Song und Beat, nicht aus dem Frame-Slot (Block F, E3)");
+                            "MultiEffect: field '" + maskKey +
+                            "' rebuilds on every change — it follows the script only "
+                            "from Init, Song and Beat, not from the Frame slot (block F, E3)");
                     }
                     created = effectiveValue;
                 }
@@ -17269,7 +17269,7 @@ void MultiEffectVisualizer::runShadertoy(const ChainNode& node,
         }
         if (rt.stProgram == nullptr)
         {
-            BasicLogger::logWarning("MultiEffect: Shadertoy-Kompilierfehler: " +
+            BasicLogger::logWarning("MultiEffect: Shadertoy compile error: " +
                                     rt.stError.substr(0, 400));
         }
     }
@@ -17479,7 +17479,7 @@ void MultiEffectVisualizer::runMeshWarp(const ChainNode& node,
             !program->link())
         {
             rt.stError = "Warp: " + program->log().toStdString();
-            BasicLogger::logWarning("MultiEffect: Mesh-Warp-Kompilierfehler: " +
+            BasicLogger::logWarning("MultiEffect: mesh warp compile error: " +
                                     rt.stError.substr(0, 400));
             program.reset();
         }
@@ -17604,7 +17604,7 @@ void MultiEffectVisualizer::runPixelFilter(const ChainNode& node,
             !program->link())
         {
             rt.stError = "Filter: " + program->log().toStdString();
-            BasicLogger::logWarning("MultiEffect: Pixel-Filter-Kompilierfehler: " +
+            BasicLogger::logWarning("MultiEffect: pixel filter compile error: " +
                                     rt.stError.substr(0, 400));
             program.reset();
         }
@@ -17821,7 +17821,7 @@ void MultiEffectVisualizer::runIsfFilter(const ChainNode& node,
             !program->link())
         {
             rt.stError = "ISF: " + program->log().toStdString();
-            BasicLogger::logWarning("MultiEffect: ISF-Filter-Kompilierfehler: " +
+            BasicLogger::logWarning("MultiEffect: ISF filter compile error: " +
                                     rt.stError.substr(0, 400));
             program.reset();
         }
@@ -18161,7 +18161,7 @@ void MultiEffectVisualizer::runGpuParticles(const ChainNode& node,
         if (rt.gpRender == nullptr)
         {
             rt.gpUpdate.reset();
-            BasicLogger::logWarning("MultiEffect: GPU-Partikel-Kompilierfehler: " +
+            BasicLogger::logWarning("MultiEffect: GPU particles compile error: " +
                                     rt.stError.substr(0, 400));
         }
         rt.gpFresh = true;

@@ -25,8 +25,8 @@ std::vector<std::string> Factory::registerType(CoreType type)
 {
     std::vector<std::string> errors = checkTable(type.table);
     if (!type.create) errors.push_back("no create function");
-    if (type.info.stringSet && !type.stringSetFrom) errors.push_back("string set announced without saitensatzAus");
-    if (!type.info.stringSet && type.stringSetFrom) errors.push_back("saitensatzAus without string set in the information");
+    if (type.info.stringSet && !type.stringSetFrom) errors.push_back("string set announced without stringSetFrom");
+    if (!type.info.stringSet && type.stringSetFrom) errors.push_back("stringSetFrom without string set in the information");
     if (!type.table.core.empty() && this->type(type.table.core) != nullptr) errors.push_back("core registered twice: " + type.table.core);
     if (errors.empty()) m_types.push_back(std::move(type));
     return errors;

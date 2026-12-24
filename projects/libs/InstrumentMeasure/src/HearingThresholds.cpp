@@ -15,7 +15,7 @@ LoadedHearingThresholds readHearingThresholds(const std::filesystem::path& fileP
     std::ifstream in(filePath, std::ios::binary);
     if (!in)
     {
-        g.errorText = "Datei fehlt: " + filePath.string();
+        g.errorText = "File missing: " + filePath.string();
         return g;
     }
     HearingThresholds h;
@@ -31,16 +31,16 @@ LoadedHearingThresholds readHearingThresholds(const std::filesystem::path& fileP
         std::string part;
         while (std::getline(s, part, '\t')) f.push_back(part);
         const auto broken = [&](const std::string& was) {
-            g.errorText = filePath.string() + " Zeile " + std::to_string(number) + ": " + was;
+            g.errorText = filePath.string() + " line " + std::to_string(number) + ": " + was;
             return g;
         };
-        if (f.size() < 4) return broken("weniger als vier Spalten");
+        if (f.size() < 4) return broken("fewer than four columns");
         HearingThreshold w;
         w.pattern = f[0];
         if (f[1] == "faktor") w.scale = HearingScale::Factor;
         else if (f[1] == "db") w.scale = HearingScale::Decibel;
         else if (f[1] == "ewert") w.scale = HearingScale::Ewert;
-        else return broken("Skala " + f[1] + " unbekannt");
+        else return broken("scale " + f[1] + " unknown");
         if (w.scale != HearingScale::Ewert)
         {
             try
@@ -50,7 +50,7 @@ LoadedHearingThresholds readHearingThresholds(const std::filesystem::path& fileP
             }
             catch (const std::exception&)
             {
-                return broken("Grenzen keine Zahlen");
+                return broken("limits are not numbers");
             }
         }
         if (f.size() > 4) w.source = f[4];
@@ -58,7 +58,7 @@ LoadedHearingThresholds readHearingThresholds(const std::filesystem::path& fileP
     }
     if (h.rows.empty())
     {
-        g.errorText = "keine Zeilen in " + filePath.string();
+        g.errorText = "no lines in " + filePath.string();
         return g;
     }
     g.values = std::move(h);

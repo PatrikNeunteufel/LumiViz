@@ -114,8 +114,8 @@ LiveVideoFeed& LiveVideoFeed::instance()
                 d->m_mediaContext = new QObject();
                 d->m_mediaContext->moveToThread(d->m_mediaThread);
                 std::fprintf(stderr,
-                             "[LiveVideoFeed] MEDIEN-THREAD AN — Prozessende "
-                             "kann nach Kamera-Nutzung haengen (Befund S71)\n");
+                             "[LiveVideoFeed] MEDIA THREAD ON — the end of the process "
+                             "may hang after camera use (finding S71)\n");
             }
             else
             {
@@ -174,8 +174,8 @@ void LiveVideoFeed::shutDown()
     if (!onMediaThread([this] { stopAll(); }, 5000))
     {
         BasicLogger::logWarning(
-            "[LiveVideoFeed] Feed-Abbau auf dem Medien-Thread nicht "
-            "bestaetigt (5 s) — Thread wird trotzdem beendet");
+            "[LiveVideoFeed] Feed teardown on the media thread not "
+            "confirmed (5 s) — the thread is ended anyway");
     }
     if (m_mediaThread != nullptr && m_mediaThread->isRunning())
     {
@@ -199,7 +199,7 @@ void LiveVideoFeed::shutDown()
         }
         if (finished)
         {
-            BasicLogger::logDebug("[LiveVideoFeed] Wandler-Thread beendet nach " +
+            BasicLogger::logDebug("[LiveVideoFeed] Converter thread ended after " +
                                   std::to_string(clock.elapsed()) + " ms");
         }
         else
@@ -209,8 +209,8 @@ void LiveVideoFeed::shutDown()
             // the thread might still be using it. The deactivateFeed lines
             // above show WHICH feed is holding it (begun > done).
             BasicLogger::logWarning(
-                "[LiveVideoFeed] Wandler-Thread endete NICHT (25 Versuche) — "
-                "s. stilllegen-Zeilen oben");
+                "[LiveVideoFeed] Converter thread did NOT end (25 attempts) — "
+                "see the deactivate lines above");
             return;
         }
     }
@@ -251,13 +251,13 @@ void LiveVideoFeed::converterBarrier(int maxMs)
     if (!through->tryAcquire(1, maxMs))
     {
         BasicLogger::logWarning(
-            "[LiveVideoFeed] Wandler-Barriere TIMEOUT nach " +
+            "[LiveVideoFeed] Converter barrier TIMEOUT after " +
             std::to_string(maxMs) +
-            " ms — der Wandler-Thread arbeitet nicht mehr");
+            " ms — the converter thread no longer works");
     }
     else
     {
-        BasicLogger::logDebug("[LiveVideoFeed] Wandler-Barriere durch nach " +
+        BasicLogger::logDebug("[LiveVideoFeed] Converter barrier passed after " +
                               std::to_string(clock.elapsed()) + " ms");
     }
 }
@@ -271,10 +271,10 @@ void LiveVideoFeed::deactivateFeed(const std::shared_ptr<Feed>& feed)
     const auto beg = feed->begun.load(std::memory_order_acquire);
     const auto fer = feed->done.load(std::memory_order_acquire);
     BasicLogger::logDebug(
-        "[LiveVideoFeed] stilllegen: quelle=" + feed->source.toStdString() +
-        " frames_begonnen=" + std::to_string(beg) +
-        " fertig=" + std::to_string(fer) +
-        (beg != fer ? "  << WANDLER STECKT IN DIESEM FEED" : ""));
+        "[LiveVideoFeed] deactivate: source=" + feed->source.toStdString() +
+        " frames_begun=" + std::to_string(beg) +
+        " done=" + std::to_string(fer) +
+        (beg != fer ? "  << CONVERTER IS STUCK IN THIS FEED" : ""));
     // --- The SHUTDOWN CONTRACT (header). Order is everything here. ---
     // 1. Dead flag: from now on the converter leaves every frame of this feed
     //    alone instead of mapping it.
@@ -308,8 +308,8 @@ void LiveVideoFeed::stopAll()
         m_inBuild.clear();  // open build jobs lapse (the latch is set)
     }
     BasicLogger::logDebug(
-        "[LiveVideoFeed] alleStoppen: aktive Feeds=" +
-        std::to_string(feeds.size()) + " Friedhof=" + std::to_string(deadFeeds.size()));
+        "[LiveVideoFeed] stopAll: active feeds=" +
+        std::to_string(feeds.size()) + " graveyard=" + std::to_string(deadFeeds.size()));
     for (auto& [id, feed] : feeds) deadFeeds.push_back(feed);
     // The mutex is deliberately FREE here: the barrier in deactivateFeed waits
     // for the converter, and its handler wants exactly this mutex.
@@ -395,9 +395,9 @@ void LiveVideoFeed::stop(std::uint64_t nodeId)
         m_graveyard.push_back(it->second);
         m_feeds.erase(it);
         BasicLogger::logDebug(
-            "[LiveVideoFeed] stopp: node=" + std::to_string(nodeId) +
-            " -> Friedhof(" + std::to_string(m_graveyard.size()) +
-            ") aktive Feeds=" + std::to_string(m_feeds.size()));
+            "[LiveVideoFeed] stop: node=" + std::to_string(nodeId) +
+            " -> graveyard(" + std::to_string(m_graveyard.size()) +
+            ") active feeds=" + std::to_string(m_feeds.size()));
     }
     QMetaObject::invokeMethod(
         m_mediaContext, [this] { clearGraveyard(); }, Qt::QueuedConnection);
@@ -431,7 +431,7 @@ void LiveVideoFeed::cleanUpOldFeed(std::uint64_t nodeId)
     // DELIBERATELY WITHOUT MUTEX: deactivateFeed waits for the converter, and its
     // handler wants exactly this mutex — under the lock that would be a
     // certain deadlock (finding S71).
-    BasicLogger::logDebug("[LiveVideoFeed] Alt-Feed ersetzen: node=" +
+    BasicLogger::logDebug("[LiveVideoFeed] Replacing old feed: node=" +
                           std::to_string(nodeId));
     deactivateFeed(old);
 }
@@ -535,8 +535,8 @@ void LiveVideoFeed::buildFile(std::uint64_t nodeId, const QString& filePath,
     m_feeds[nodeId] = std::move(feed);
     m_inBuild.erase(nodeId);  // Build job done (see m_inBuild)
     BasicLogger::logDebug(
-        "[LiveVideoFeed] DATEI gebaut: node=" + std::to_string(nodeId) +
-        " aktive Feeds=" + std::to_string(m_feeds.size()) + " Friedhof=" +
+        "[LiveVideoFeed] FILE built: node=" + std::to_string(nodeId) +
+        " active feeds=" + std::to_string(m_feeds.size()) + " graveyard=" +
         std::to_string(m_graveyard.size()));
 }
 
@@ -570,7 +570,7 @@ void LiveVideoFeed::buildCamera(std::uint64_t nodeId, const QString& deviceId)
     {
         // No device — enter the feed nevertheless (change detection prevents
         // retry spam); the image stays empty, the node draws nothing.
-        std::fprintf(stderr, "[LiveVideoFeed] Kamera nicht gefunden: %s\n",
+        std::fprintf(stderr, "[LiveVideoFeed] Camera not found: %s\n",
                      qPrintable(deviceId));
         QMutexLocker lock(&m_mutex);
         m_feeds[nodeId] = std::move(feed);
@@ -611,8 +611,8 @@ void LiveVideoFeed::buildCamera(std::uint64_t nodeId, const QString& deviceId)
     m_feeds[nodeId] = std::move(feed);
     m_inBuild.erase(nodeId);  // Build job done (see m_inBuild)
     BasicLogger::logDebug(
-        "[LiveVideoFeed] KAMERA gebaut: node=" + std::to_string(nodeId) +
-        " aktive Feeds=" + std::to_string(m_feeds.size()) + " Friedhof=" +
+        "[LiveVideoFeed] CAMERA built: node=" + std::to_string(nodeId) +
+        " active feeds=" + std::to_string(m_feeds.size()) + " graveyard=" +
         std::to_string(m_graveyard.size()));
 }
 

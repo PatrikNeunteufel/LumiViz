@@ -17,9 +17,9 @@ sinngemaess nach VZ1 a (Annahme, fuer diese Musik nicht belegt).
 
 # Der Begleitrhythmus der Ausgabe (Nr. 1, Takte 1–5, danach *simile*): oben (hoch) ein Sechzehntel auf dem zweiten und
 # sechsten Sechzehntel, unten (tief) Achtel auf dem ersten, dritten und vierten Achtel — je Takt.
-RHYTHMUS = dict(hoch=[1, 5], tief=[0, 4, 6])
+RHYTHM = dict(hoch=[1, 5], tief=[0, 4, 6])
 
-TAKTE = {
+BARS = {
     # --- Nr. 1 (M.M. Achtel = 160) -----------------------------------------------------------------------------------
     1: dict(rh=[(0, 1, ["D5"]), (1, 1, ["E5"]), (2, 1, ["D5"]), (3, 1, ["E5"]), (4, 1, ["D5"]), (5, 1, ["E5"]),
                 (6, 1, ["D5"]), (7, 1, ["E5"])],
@@ -407,7 +407,7 @@ TAKTE = {
 }
 
 # Die gespielte Folge (Takte der Ausgabe): Wiederholungen ausgeschrieben
-FOLGE = [*range(1, 17), *range(1, 16), 17, 18,
+SEQUENCE = [*range(1, 17), *range(1, 16), 17, 18,
          *range(19, 35), *range(19, 33), 35,
          *range(36, 53), *range(36, 53),
          *range(53, 91),
@@ -417,4 +417,4 @@ FOLGE = [*range(1, 17), *range(1, 16), 17, 18,
 # --- Agogik (SPT-6b, S267): keine frei liegende Aufnahme (Bericht 53); Tafel nach AG4 a / AG6 a, Faktoren zum Grundtempo
 # ♪ = 160: Schlusstakt rall. e senza tempo als Schluss-Ritardando auf 0,43 bis zum letzten Ton, die Fermate darauf x 1,28
 # (0,43 / 1,28 = 0,336). più vivo (Takt 157) bleibt im Grundtempo bis SPT-6c (AG5 a).
-TAKTE[165]["agogik"] = [(0, 1.0), (42, 0.43, 3), (42, 0.336)]
+BARS[165]["agogik"] = [(0, 1.0), (42, 0.43, 3), (42, 0.336)]

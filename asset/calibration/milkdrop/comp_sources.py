@@ -22,14 +22,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-HIER = Path(__file__).parent
-sys.path.insert(0, str(HIER))
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE))
 import compare_milkref as cm  # noqa: E402
 
 OUT = cm.REPO / "out/milkref_compquellen"
-VORGABE = cm.REPO / "asset/Milkdrop3/presets/martin - stratospheric turbulences.milk"
+DEFAULT_VALUE = cm.REPO / "asset/Milkdrop3/presets/martin - stratospheric turbulences.milk"
 
-QUELLEN = {
+SOURCES = {
     "pixel": "ret = GetPixel(uv);",
     "blur1": "ret = GetBlur1(uv);",
     "blur2": "ret = GetBlur2(uv);",
@@ -37,24 +37,24 @@ QUELLEN = {
 }
 
 
-def variante(milk: Path, name: str, body: str | None) -> Path:
-    zeilen = milk.read_text(encoding="latin-1").splitlines()
-    out = [z for z in zeilen if not z.startswith("comp_")]
+def variant(milk: Path, name: str, body: str | None) -> Path:
+    rows = milk.read_text(encoding="latin-1").splitlines()
+    out = [z for z in rows if not z.startswith("comp_")]
     if body is not None:
         out += ["comp_1=`shader_body", "comp_2=`{", f"comp_3=`    {body}", "comp_4=`}"]
-    ziel = OUT / "presets" / f"{milk.stem}__{name}.milk"
-    ziel.parent.mkdir(parents=True, exist_ok=True)
-    ziel.write_text("\n".join(out) + "\n", encoding="latin-1")
-    return ziel
+    target_path = OUT / "presets" / f"{milk.stem}__{name}.milk"
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    target_path.write_text("\n".join(out) + "\n", encoding="latin-1")
+    return target_path
 
 
 def ref(milk: Path, frames: int, size: str) -> np.ndarray:
-    root = cm.refwurzel_bauen(OUT / "refroot")
-    kopie = root / milk.name
-    shutil.copy2(milk, kopie)
+    root = cm.build_ref_root(OUT / "refroot")
+    duplicate = root / milk.name
+    shutil.copy2(milk, duplicate)
     out = OUT / f"ref_f{frames}"
     out.mkdir(parents=True, exist_ok=True)
-    cm.ref_starten([str(kopie), "--frames", str(frames), "--size", size,
+    cm.start_ref([str(duplicate), "--frames", str(frames), "--size", size,
                     "--out", str(out), "--zufall-lumiviz"], capture_output=True)
     return cm.load_rgb(out / f"{milk.stem}_ref.bmp")
 
@@ -64,32 +64,32 @@ def lumi(milk: Path, frames: int, size: str) -> np.ndarray:
                                    False, 300))
 
 
-def kanal(img: np.ndarray) -> str:
+def channel(img: np.ndarray) -> str:
     m = img.reshape(-1, 3).mean(axis=0)
     return f"R{m[0]:.3f} G{m[1]:.3f} B{m[2]:.3f}"
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("preset", nargs="?", type=Path, default=VORGABE)
+    ap.add_argument("preset", nargs="?", type=Path, default=DEFAULT_VALUE)
     ap.add_argument("--frames", type=int, default=30)
     ap.add_argument("--size", default="640x480")
     a = ap.parse_args()
-    reihen = []
-    for name, body in [("voll", "__VOLL__")] + list(QUELLEN.items()):
-        milk = a.preset if body == "__VOLL__" else variante(a.preset, name, body)
+    series = []
+    for name, body in [("voll", "__VOLL__")] + list(SOURCES.items()):
+        milk = a.preset if body == "__VOLL__" else variant(a.preset, name, body)
         r, l = ref(milk, a.frames, a.size), lumi(milk, a.frames, a.size)
         mae = float(np.abs(r - l).mean())
-        print(f"{name:6s} MAE {mae:.3f}   Original {kanal(r)}   LumiViz {kanal(l)}", flush=True)
-        reihen.append((name, r, l))
-    h, w = reihen[0][1].shape[:2]
-    bogen = np.ones((h * len(reihen) + 4 * len(reihen), w * 2 + 4, 3)) * 0.5
-    for i, (_, r, l) in enumerate(reihen):
+        print(f"{name:6s} MAE {mae:.3f}   Original {channel(r)}   LumiViz {channel(l)}", flush=True)
+        series.append((name, r, l))
+    h, w = series[0][1].shape[:2]
+    bow = np.ones((h * len(series) + 4 * len(series), w * 2 + 4, 3)) * 0.5
+    for i, (_, r, l) in enumerate(series):
         y = i * (h + 4)
-        bogen[y:y + h, :w] = r
-        bogen[y:y + h, w + 4:] = l
-    Image.fromarray((bogen * 255).astype(np.uint8)).save(OUT / f"{a.preset.stem}_quellen.png")
-    print(f"Bogen: {OUT / (a.preset.stem + '_quellen.png')} (links Original, rechts LumiViz)")
+        bow[y:y + h, :w] = r
+        bow[y:y + h, w + 4:] = l
+    Image.fromarray((bow * 255).astype(np.uint8)).save(OUT / f"{a.preset.stem}_quellen.png")
+    print(f"Sheet: {OUT / (a.preset.stem + '_quellen.png')} (left original, right LumiViz)")
     return 0
 
 

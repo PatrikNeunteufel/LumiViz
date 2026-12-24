@@ -62,8 +62,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "avs"))
 
 import compare_avsref as ca  # noqa: E402  (Pfad muss vorher stehen)
 
-HIER = Path(__file__).parent
-PROBES = HIER / "probes"
+HERE = Path(__file__).parent
+PROBES = HERE / "probes"
 
 # Lauflaenge je Typ, wo die Vorgabe nicht passt. Drei Sekunden sind gut fuer
 # beat-gebundene Effekte und schlecht fuer AKKUMULIERENDE: Colorfade addiert je
@@ -72,7 +72,7 @@ PROBES = HIER / "probes"
 #
 # Die Zahl muss weiter auf einem Beat enden — `(frames-1) % beat_period == 0`.
 # Bei Periode 30 sind das 31, 61, 91, 121 …
-FRAMES_JE_TYP: dict[str, int] = {
+FRAMES_PER_TYPE: dict[str, int] = {
     "colorfade": 61,        # eine Sekunde, zwei Beats
     "fadeout": 61,          # dito: blendet sonst vollstaendig zur Zielfarbe
     "brightness": 61,
@@ -97,7 +97,7 @@ FRAMES_JE_TYP: dict[str, int] = {
 # `avi.persist` ist dieselbe Bauart wie `colorfade.onBeatFrames`, nur mit
 # anderen Zahlen: gemessen wird zehn Frames nach dem Beat auf Index 30 — das
 # Fenster der Vorgabe (6) ist dann zu, das der Sonde (32) noch offen.
-FRAMES_JE_FELD: dict[str, int] = {
+FRAMES_PER_FIELD: dict[str, int] = {
     "colorfade.faderR": 60,
     "colorfade.faderG": 60,
     "colorfade.faderB": 60,
@@ -158,7 +158,7 @@ FRAMES_JE_FELD: dict[str, int] = {
 # weiterhin deterministisch (nur eine andere Formel, kein echtes Material).
 # Sonde UND Vergleichsbild laufen mit denselben Schaltern, die Bilder liegen
 # in einem eigenen Ordner (s. bildordner()).
-ARGS_JE_FELD: dict[str, list[str]] = {
+ARGS_PER_FIELD: dict[str, list[str]] = {
     "timescope.channel": ["--stereo-spektrum"],
     "timescope.useChannel": ["--stereo-spektrum"],
     # Dieselbe Grenze bei jedem anderen Kanalfeld: das Standardsignal fuellt
@@ -174,7 +174,7 @@ ARGS_JE_FELD: dict[str, list[str]] = {
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("typkeys", nargs="*", help="nur diese Typen (Default: alle)")
+    ap.add_argument("typkeys", nargs="*", help="only these types (default: all)")
     # 181 Frames = rund drei Sekunden bei 60 fps, mit `--beat-period 30` also
     # SECHS Beats — und der letzte gerenderte Frame ist selbst einer
     # ((181-1) % 30 == 0). Beides zusammen ist noetig (Vorgabe Patrik, S54):
@@ -185,26 +185,26 @@ def main() -> int:
     ap.add_argument("--frames", type=int, default=181)
     ap.add_argument("--size", default="320x240")
     ap.add_argument("--beat-period", type=int, default=30)
-    ap.add_argument("--out", type=Path, default=HIER / "../../../out/field_probes")
+    ap.add_argument("--out", type=Path, default=HERE / "../../../out/field_probes")
     ap.add_argument("--verzeichnis", action="store_true",
-                    help="alle Sonden eines Typs in EINEM Prozess. Gemessen kein "
-                         "Zeitgewinn (s. Kopf der Datei) — nur fuer Gegenproben")
+                    help="all probes of a type in ONE process. Measured: no "
+                         "time gained (see the head of the file) — only for cross-checks")
     ap.add_argument("--jobs", type=int, default=1,
-                    help="gleichzeitige Renderprozesse. Vorgabe 1 — MESSEN, bevor "
-                         "man das erhoeht (s. Kopf der Datei)")
+                    help="simultaneous render processes. Default 1 — MEASURE before "
+                         "raising it (see the head of the file)")
     args = ap.parse_args()
 
     if args.beat_period > 0 and (args.frames - 1) % args.beat_period != 0:
-        naechste = ((args.frames - 1) // args.beat_period + 1) * args.beat_period + 1
-        print(f"WARNUNG: der letzte Frame ({args.frames - 1}) ist kein Beat — "
-              f"beat-gebundene Felder erscheinen dann stumm. "
-              f"Passend waeren {naechste} Frames.")
+        next_ = ((args.frames - 1) // args.beat_period + 1) * args.beat_period + 1
+        print(f"WARNING: the last frame ({args.frames - 1}) is not a beat — "
+              f"beat-bound fields then appear to do nothing. "
+              f"Suitable would be {next_} Frames.")
 
-    typen = sorted(d for d in PROBES.iterdir() if d.is_dir()) if PROBES.exists() else []
+    types = sorted(d for d in PROBES.iterdir() if d.is_dir()) if PROBES.exists() else []
     if args.typkeys:
-        typen = [d for d in typen if d.name in args.typkeys]
-    if not typen:
-        print("FEHLER: keine Sonden — erst make_field_probes.py laufen lassen")
+        types = [d for d in types if d.name in args.typkeys]
+    if not types:
+        print("ERROR: no probes — run make_field_probes.py first")
         return 2
 
     out: Path = args.out.resolve()
@@ -217,137 +217,137 @@ def main() -> int:
     # ein Lauf rechnet dieselben Bilder, egal wie schnell er drankommt. Nur
     # `customBpm.arbitrary` liest die echte Uhr; seine Sonde ist entsprechend
     # gekennzeichnet. Das Urteil selbst bleibt sequenziell, es ist billig.
-    def frames_fuer(typ: str, feld: str | None = None) -> int:
-        if feld is not None and f"{typ}.{feld}" in FRAMES_JE_FELD:
-            return FRAMES_JE_FELD[f"{typ}.{feld}"]
-        return FRAMES_JE_TYP.get(typ, args.frames)
+    def frames_for(type_: str, field: str | None = None) -> int:
+        if field is not None and f"{type_}.{field}" in FRAMES_PER_FIELD:
+            return FRAMES_PER_FIELD[f"{type_}.{field}"]
+        return FRAMES_PER_TYPE.get(type_, args.frames)
 
-    def args_fuer(typ: str, feld: str | None = None) -> list[str]:
-        return ARGS_JE_FELD.get(f"{typ}.{feld}", []) if feld is not None else []
+    def args_for(type_: str, field: str | None = None) -> list[str]:
+        return ARGS_PER_FIELD.get(f"{type_}.{field}", []) if field is not None else []
 
-    def vergleichsdatei(tdir: Path, feld: str) -> Path:
+    def comparison_file(tdir: Path, field: str) -> Path:
         """Womit die Sonde gehalten wird: eigener Grund, sonst `_default`."""
-        eigen = tdir / f"_grund_{feld}.lvfx"
-        return eigen if eigen.exists() else tdir / "_default.lvfx"
+        own = tdir / f"_grund_{field}.lvfx"
+        return own if own.exists() else tdir / "_default.lvfx"
 
-    def bildordner(typ: str, n: int, args_: list[str]) -> str:
+    def image_folder(type_: str, n: int, args_: list[str]) -> str:
         """Ein Ordner je (Lauflaenge, Testsignal) — sonst ueberschreiben sich
         zwei Laeufe DERSELBEN Datei unter verschiedenen Bedingungen."""
-        marke = "".join(a.lstrip("-")[:6] for a in args_)
-        return f"f{n}{'_' + marke if marke else ''}"
+        marker = "".join(a.lstrip("-")[:6] for a in args_)
+        return f"f{n}{'_' + marker if marker else ''}"
 
     # Ein Auftrag ist (Preset, Lauflaenge) — dieselbe Datei kann unter ZWEI
     # Laengen gebraucht werden (`_default` als Vergleich fuer eine Sonde mit
     # eigener Lauflaenge). Deshalb landet jedes Bild in `bilder/<typ>/f<N>/`.
-    aufgaben: list[tuple[Path, int, tuple]] = []
-    gesehen: set[tuple[Path, int, tuple]] = set()
-    for tdir in typen:
-        bilder = out / "bilder" / tdir.name
-        bilder.mkdir(parents=True, exist_ok=True)
-        for alt in bilder.rglob("*.png"):
-            alt.unlink()          # nie auf Bildern einer frueheren Fassung urteilen
-        for sonde in sorted(tdir.glob("*.lvfx")):
-            if sonde.name.startswith("_"):
+    tasks: list[tuple[Path, int, tuple]] = []
+    seen: set[tuple[Path, int, tuple]] = set()
+    for tdir in types:
+        images = out / "bilder" / tdir.name
+        images.mkdir(parents=True, exist_ok=True)
+        for old in images.rglob("*.png"):
+            old.unlink()          # nie auf Bildern einer frueheren Fassung urteilen
+        for probe in sorted(tdir.glob("*.lvfx")):
+            if probe.name.startswith("_"):
                 continue          # _default und die _grund_-Vergleichsbilder
-            n = frames_fuer(tdir.name, sonde.stem)
-            a = tuple(args_fuer(tdir.name, sonde.stem))
-            for datei in (sonde, vergleichsdatei(tdir, sonde.stem)):
-                if (datei, n, a) not in gesehen:
-                    gesehen.add((datei, n, a))
-                    aufgaben.append((datei, n, a))
+            n = frames_for(tdir.name, probe.stem)
+            a = tuple(args_for(tdir.name, probe.stem))
+            for file in (probe, comparison_file(tdir, probe.stem)):
+                if (file, n, a) not in seen:
+                    seen.add((file, n, a))
+                    tasks.append((file, n, a))
 
-    fertig: dict[tuple[Path, int, tuple], Path] = {}
-    fehler: dict[tuple[Path, int, tuple], str] = {}
+    done: dict[tuple[Path, int, tuple], Path] = {}
+    error_text: dict[tuple[Path, int, tuple], str] = {}
 
-    def rendere(auftrag: tuple[Path, int, tuple]) -> None:
-        lvfx, n, a = auftrag
+    def render(job: tuple[Path, int, tuple]) -> None:
+        lvfx, n, a = job
         try:
-            fertig[auftrag] = ca.run_lumi(
+            done[job] = ca.run_lumi(
                 lvfx, n, args.size,
-                out / "bilder" / lvfx.parent.name / bildordner(lvfx.parent.name, n, list(a)),
+                out / "bilder" / lvfx.parent.name / image_folder(lvfx.parent.name, n, list(a)),
                 args.beat_period, list(a))
         except Exception as e:  # noqa: BLE001 — je Sonde weitermachen
-            fehler[auftrag] = str(e)
+            error_text[job] = str(e)
 
-    def rendere_ordner(tdir: Path) -> None:
+    def render_folder(tdir: Path) -> None:
         """Alle Sonden EINES Typs in EINEM Prozess (`--auto` nimmt Verzeichnisse).
 
         Der Prozessstart kostet ~800 ms, das Rendern von 40 Frames nur ~160 ms
         (gemessen S54) — je Sonde ein eigener Prozess verschenkt also den
         Grossteil der Laufzeit an Qt- und GL-Initialisierung.
         """
-        n = frames_fuer(tdir.name)
-        ziel = out / "bilder" / tdir.name / bildordner(tdir.name, n, [])
+        n = frames_for(tdir.name)
+        target_path = out / "bilder" / tdir.name / image_folder(tdir.name, n, [])
         try:
-            ca.run_lumi_dir(tdir, n, args.size, ziel, args.beat_period)
+            ca.run_lumi_dir(tdir, n, args.size, target_path, args.beat_period)
         except Exception as e:  # noqa: BLE001 — je Typ weitermachen
             for f in tdir.glob("*.lvfx"):
-                fehler[(f, n, ())] = str(e)
+                error_text[(f, n, ())] = str(e)
             return
         for f in tdir.glob("*.lvfx"):
-            png = ziel / f"{f.name.replace('.', '_')}_auto.png"
+            png = target_path / f"{f.name.replace('.', '_')}_auto.png"
             if png.exists():
-                fertig[(f, n, ())] = png
+                done[(f, n, ())] = png
             else:
-                fehler[(f, n, ())] = f"kein Bild: {png.name}"
+                error_text[(f, n, ())] = f"no image: {png.name}"
 
     if args.verzeichnis:
         # Ein Verzeichnis = EINE Lauflaenge. Felder mit eigener Laenge wuerden
         # still unter der falschen gemessen — lieber abbrechen als falsch
         # urteilen.
-        betroffen = sorted(k for k in FRAMES_JE_FELD
-                           if k.split(".", 1)[0] in {t.name for t in typen})
-        if betroffen:
-            print("FEHLER: --verzeichnis kann keine feldweisen Lauflaengen "
-                  "(FRAMES_JE_FELD): " + ", ".join(betroffen))
+        affected = sorted(k for k in FRAMES_PER_FIELD
+                           if k.split(".", 1)[0] in {t.name for t in types})
+        if affected:
+            print("ERROR: --verzeichnis does not support run lengths per field "
+                  "(FRAMES_PER_FIELD): " + ", ".join(affected))
             return 2
-        print(f"Rendern: {len(aufgaben)} Sonden in {len(typen)} Prozessen "
-              f"(ein Verzeichnis je Typ) …")
+        print(f"Rendering: {len(tasks)} probes in {len(types)} processes "
+              f"(one directory per type) …")
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            list(pool.map(rendere_ordner, typen))
+            list(pool.map(render_folder, types))
     else:
-        print(f"Rendern: {len(aufgaben)} Bilder einzeln, {args.jobs} gleichzeitig …")
+        print(f"Rendering: {len(tasks)} images one by one, {args.jobs} at the same time …")
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            list(pool.map(rendere, aufgaben))
-    if fehler:
-        print(f"  {len(fehler)} Bilder konnten nicht gerendert werden")
+            list(pool.map(render, tasks))
+    if error_text:
+        print(f"  {len(error_text)} images could not be rendered")
 
-    def bild(p: Path, n: int, a: tuple = ()):
-        if (p, n, a) in fehler or (p, n, a) not in fertig:
-            raise RuntimeError(fehler.get((p, n, a), f"kein Bild: {p.name}"))
-        return ca.load_rgb(fertig[(p, n, a)])
+    def image(p: Path, n: int, a: tuple = ()):
+        if (p, n, a) in error_text or (p, n, a) not in done:
+            raise RuntimeError(error_text.get((p, n, a), f"no image: {p.name}"))
+        return ca.load_rgb(done[(p, n, a)])
 
     # ----------------------------------------------------------------- urteilen
     rows: list[tuple[str, str, int, float, str]] = []
-    for tdir in typen:
+    for tdir in types:
         if not (tdir / "_default.lvfx").exists():
-            print(f"  FEHLER  {tdir.name}: _default.lvfx fehlt")
+            print(f"  ERROR  {tdir.name}: _default.lvfx is missing")
             continue
 
-        for sonde in sorted(tdir.glob("*.lvfx")):
-            if sonde.name.startswith("_"):
+        for probe in sorted(tdir.glob("*.lvfx")):
+            if probe.name.startswith("_"):
                 continue           # _default und die _grund_-Vergleichsbilder
-            feld = sonde.stem
-            n = frames_fuer(tdir.name, feld)
-            a = tuple(args_fuer(tdir.name, feld))
+            field = probe.stem
+            n = frames_for(tdir.name, field)
+            a = tuple(args_for(tdir.name, field))
             try:
-                gemessen = bild(sonde, n, a)
+                measured = image(probe, n, a)
                 # Felder, die nur in Gesellschaft wirken, haben einen eigenen
                 # Vergleichsgrund (make_field_probes: GRUNDKONFIG) — sonst
                 # zaehlte der Nachbar als zweiter Unterschied mit.
-                vergleich = bild(vergleichsdatei(tdir, feld), n, a)
-                mae = ca.compare(vergleich, gemessen)["mae"]
-                urteil = ("STUMM" if mae == 0.0 else
+                comparison = image(comparison_file(tdir, field), n, a)
+                mae = ca.compare(comparison, measured)["mae"]
+                verdict = ("STUMM" if mae == 0.0 else
                           "SCHWACH" if mae < 0.001 else "WIRKT")
-                if urteil != "WIRKT":
-                    ca.montage(vergleich, gemessen,
-                               out / "montage" / f"{tdir.name}_{feld}.png")
+                if verdict != "WIRKT":
+                    ca.montage(comparison, measured,
+                               out / "montage" / f"{tdir.name}_{field}.png")
             except Exception as e:  # noqa: BLE001
-                mae, urteil = 0.0, "FEHLER"
-                print(f"  FEHLER  {tdir.name}.{feld}: {e}")
-            rows.append((tdir.name, feld, n, mae, urteil))
-            zusatz = "" if n == frames_fuer(tdir.name) else f"  [{n} Frames]"
-            print(f"  {urteil:7s} {tdir.name}.{feld:24s} MAE {mae:.4f}{zusatz}")
+                mae, verdict = 0.0, "FEHLER"
+                print(f"  ERROR  {tdir.name}.{field}: {e}")
+            rows.append((tdir.name, field, n, mae, verdict))
+            extra_part = "" if n == frames_for(tdir.name) else f"  [{n} Frames]"
+            print(f"  {verdict:7s} {tdir.name}.{field:24s} MAE {mae:.4f}{extra_part}")
 
     # Jeder Lauf wird ARCHIVIERT — `logs/<zeitstempel>_…md` bleibt stehen,
     # `report.md` ist immer der letzte Stand. Zwei Gruende (beide in S55
@@ -357,34 +357,34 @@ def main() -> int:
     #   * Die Konsolenausgabe war durch `tail` gefiltert, also liessen sich die
     #     Einzelurteile auch dort nicht mehr nachlesen — alles neu messen.
     # Zusaetzlich traegt der Teillauf seine Typen im Namen.
-    zahl = {u: sum(1 for r in rows if r[4] == u) for u in
+    count = {u: sum(1 for r in rows if r[4] == u) for u in
             ("WIRKT", "SCHWACH", "STUMM", "FEHLER")}
-    teil = "_".join(sorted(args.typkeys))[:60]
-    name = f"report{'_' + teil if teil else ''}.md"
-    stempel = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    part = "_".join(sorted(args.typkeys))[:60]
+    name = f"report{'_' + part if part else ''}.md"
+    stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
 
-    kopf = (f"# Feld-Sonden (Strang E) — {args.frames} Frames, {args.size}\n\n"
+    header = (f"# Feld-Sonden (Strang E) — {args.frames} Frames, {args.size}\n\n"
             f"**Lauf:** {datetime.now():%Y-%m-%d %H:%M:%S} · "
             f"`--beat-period {args.beat_period}` · "
-            f"{'alle Typen' if not teil else 'nur ' + ', '.join(sorted(args.typkeys))}\n\n"
+            f"{'alle Typen' if not part else 'nur ' + ', '.join(sorted(args.typkeys))}\n\n"
             "**Ergebnis:** "
-            + " · ".join(f"{k} {v}" for k, v in zahl.items() if v) + "\n\n"
+            + " · ".join(f"{k} {v}" for k, v in count.items() if v) + "\n\n"
             "Urteil gegen `_default` desselben Typs; beide Laeufe teilen "
             "Untergrund und Audio. Die Spalte `Frames` weicht ab, wo Typ "
             "oder Feld eine eigene Lauflaenge brauchen "
             "(FRAMES_JE_TYP / FRAMES_JE_FELD).\n\n"
             "| Typ | Feld | Frames | MAE | Urteil |\n|---|---|---|---|---|\n")
-    text = kopf + "".join(f"| {typ} | {feld} | {n} | {mae:.4f} | {urteil} |\n"
-                          for typ, feld, n, mae, urteil in rows)
+    text = header + "".join(f"| {type_} | {field} | {n} | {mae:.4f} | {verdict} |\n"
+                          for type_, field, n, mae, verdict in rows)
 
     (out / "logs").mkdir(exist_ok=True)
-    for ziel in (out / name, out / "logs" / f"{stempel}_{name}"):
-        ziel.write_text(text, encoding="utf-8", newline="")
+    for target_path in (out / name, out / "logs" / f"{stamp}_{name}"):
+        target_path.write_text(text, encoding="utf-8", newline="")
 
     print(f"\nReport: {out / name}")
-    print(f"Log:    {out / 'logs' / f'{stempel}_{name}'}")
-    print("  " + " · ".join(f"{k} {v}" for k, v in zahl.items() if v))
-    return 0 if zahl["STUMM"] == 0 and zahl["FEHLER"] == 0 else 1
+    print(f"Log:    {out / 'logs' / f'{stamp}_{name}'}")
+    print("  " + " · ".join(f"{k} {v}" for k, v in count.items() if v))
+    return 0 if count["STUMM"] == 0 and count["FEHLER"] == 0 else 1
 
 
 if __name__ == "__main__":

@@ -1008,7 +1008,7 @@ TEST_CASE("InstrumentCore 34k-7b The body at the bridge")
     a.bridge = std::make_shared<const Bridge>(wrong);
     const std::vector<std::string> f = checkJob(a);
     REQUIRE(f.size() == 8);
-    for (const std::string& t : f) CHECK(t.rfind("steg: ", 0) == 0);
+    for (const std::string& t : f) CHECK(t.rfind("bridge: ", 0) == 0);
 }
 
 TEST_CASE("InstrumentCore 34k-7b Force per bridge point")

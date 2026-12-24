@@ -584,7 +584,7 @@ bool AudioFileSource::writeProfile(const QString& targetFile, double seconds,
     out.flush();
     file.close();
 
-    std::printf("[Profil] %s: %d Bilder (%.2f s), %d Schlaege (~%.1f BPM), %d Baender\n",
+    std::printf("[Profile] %s: %d frames (%.2f s), %d beats (~%.1f BPM), %d bands\n",
                 qPrintable(QFileInfo(targetFile).fileName()), eventLoop, eventLoop / kFrameRate,
                 beatCount, bpm, kProfileBands);
     std::fflush(stdout);

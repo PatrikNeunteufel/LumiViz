@@ -94,7 +94,7 @@ void VideoFrameCache::shutDown()
     if (!m_thread->wait(5000))
     {
         std::fprintf(stderr,
-                     "[VideoFrameCache] Decoder-Thread endete nicht in 5 s\n");
+                     "[VideoFrameCache] Decoder thread did not end within 5 s\n");
     }
 }
 
@@ -133,7 +133,7 @@ void VideoFrameCache::load(const QString& filePath, std::shared_ptr<Clip> clip)
     }
     if (m_cancel.load(std::memory_order_acquire))
     {
-        std::fprintf(stderr, "[VideoFrameCache] Laden abgebrochen: %s\n",
+        std::fprintf(stderr, "[VideoFrameCache] Loading cancelled: %s\n",
                      qPrintable(filePath));
         clip->status.store(LOAD_FAILED);
         return;
@@ -141,7 +141,7 @@ void VideoFrameCache::load(const QString& filePath, std::shared_ptr<Clip> clip)
     if (mediaPlayer.mediaStatus() == QMediaPlayer::InvalidMedia ||
         mediaPlayer.duration() <= 0)
     {
-        std::fprintf(stderr, "[VideoFrameCache] nicht dekodierbar: %s\n",
+        std::fprintf(stderr, "[VideoFrameCache] cannot be decoded: %s\n",
                      qPrintable(filePath));
         clip->status.store(LOAD_FAILED);
         return;
@@ -161,7 +161,7 @@ void VideoFrameCache::load(const QString& filePath, std::shared_ptr<Clip> clip)
     {
         if (m_cancel.load(std::memory_order_acquire))
         {
-            std::fprintf(stderr, "[VideoFrameCache] Laden abgebrochen: %s\n",
+            std::fprintf(stderr, "[VideoFrameCache] Loading cancelled: %s\n",
                          qPrintable(filePath));
             clip->status.store(LOAD_FAILED);
             return;
@@ -181,8 +181,8 @@ void VideoFrameCache::load(const QString& filePath, std::shared_ptr<Clip> clip)
         if (bytes > kMaxBytes)
         {
             std::fprintf(stderr,
-                         "[VideoFrameCache] %s: Frame-Cache-Limit erreicht "
-                         "(%d/%d Frames)\n",
+                         "[VideoFrameCache] %s: frame cache limit reached "
+                         "(%d/%d frames)\n",
                          qPrintable(filePath), i, n);
             break;
         }
@@ -191,12 +191,12 @@ void VideoFrameCache::load(const QString& filePath, std::shared_ptr<Clip> clip)
 
     if (clip->frames.empty())
     {
-        std::fprintf(stderr, "[VideoFrameCache] keine Frames aus: %s\n",
+        std::fprintf(stderr, "[VideoFrameCache] no frames from: %s\n",
                      qPrintable(filePath));
         clip->status.store(LOAD_FAILED);
         return;
     }
-    std::printf("[VideoFrameCache] %s: %zu Frames @ %.3f fps dekodiert\n",
+    std::printf("[VideoFrameCache] %s: %zu frames @ %.3f fps decoded\n",
                 qPrintable(filePath), clip->frames.size(), fps);
     clip->fps = fps;  // write before switching over (reader contract, see Clip)
     clip->status.store(DONE);

@@ -106,7 +106,7 @@ bool initD3d(HWND hwnd, int width, int height)
                                             &g_device);
     if (FAILED(hr))
     {
-        std::fprintf(stderr, "FEHLER: CreateDevice 0x%08lx\n", hr);
+        std::fprintf(stderr, "ERROR: CreateDevice 0x%08lx\n", hr);
         return false;
     }
     // Which graphics card is measuring (S81)? The core pairs ps_3_0 with vs_1_1
@@ -507,7 +507,7 @@ int main(int argc, char** argv)
             if (!lumi::synth::patternFromText(argv[++i], pattern))
             {
                 std::fprintf(stderr,
-                             "FEHLER: --audio-muster erwartet klassisch|musik\n");
+                             "ERROR: --audio-muster expects klassisch|musik\n");
                 return 2;
             }
         }
@@ -526,11 +526,11 @@ int main(int argc, char** argv)
     if (target.empty())
     {
         std::fprintf(stderr,
-                     "Aufruf: MilkdropRef <preset.milk|ordner> [--frames N] [--out DIR] "
+                     "Usage: MilkdropRef <preset.milk|folder> [--frames N] [--out DIR] "
                      "[--size WxH] [--silence] [--show] "
                      "[--audio-muster klassisch|musik] [--zufall-lumiviz] "
                      "[--saat N] [--mesh WxH]\n"
-                     "Umgebung: LUMIVIZ_REF_BILDSCHIRM=DISPLAYn|Index (fester Monitor), "
+                     "Environment: LUMIVIZ_REF_BILDSCHIRM=DISPLAYn|index (fixed monitor), "
                      "MILKDROPREF_AUDIO_DUMP=N, MILKDROPREF_AUDIO_SEQ=N\n");
         return 2;
     }
@@ -553,14 +553,14 @@ int main(int argc, char** argv)
     }
     if (presets.empty())
     {
-        std::fprintf(stderr, "FEHLER: keine .milk-Presets unter '%s'\n", target.c_str());
+        std::fprintf(stderr, "ERROR: no .milk presets below '%s'\n", target.c_str());
         return 2;
     }
     fs::create_directories(outDir);
 
     std::printf("[MilkdropRef] %d Preset(s), %d Frames, %dx%d%s\n",
                 static_cast<int>(presets.size()), frames, width, height,
-                silence ? ", STILLE" : "");
+                silence ? ", SILENCE" : "");
 
     // --- Window (invisible, exact client size) ----------------------------------------
     const HINSTANCE inst = GetModuleHandleW(nullptr);
@@ -592,7 +592,7 @@ int main(int argc, char** argv)
                               rc.bottom - rc.top, nullptr, nullptr, inst, nullptr);
     if (hwnd == nullptr)
     {
-        std::fprintf(stderr, "FEHLER: CreateWindow\n");
+        std::fprintf(stderr, "ERROR: CreateWindow\n");
         return 3;
     }
     if (show) ShowWindow(hwnd, SW_SHOWNOACTIVATE);
@@ -644,14 +644,14 @@ int main(int argc, char** argv)
     if (!initD3d(hwnd, width, height)) return 3;
     if (g_plugin.PluginInitialize(g_device, &g_pp, hwnd, width, height) == 0)
     {
-        std::fprintf(stderr, "FEHLER: PluginInitialize\n");
+        std::fprintf(stderr, "ERROR: PluginInitialize\n");
         return 3;
     }
     if (randomLumiviz)
     {
         const int n = writeRandomTextures();
-        std::printf("[MilkdropRef] Zufall wie LumiViz: %d von 6 Rausch-Texturen "
-                    "ersetzt\n", n);
+        std::printf("[MilkdropRef] Random like LumiViz: %d of 6 noise textures "
+                    "replaced\n", n);
         std::fflush(stdout);
         if (n != 6) return 7;  // Measuring device not in the guaranteed state
     }
@@ -668,17 +668,17 @@ int main(int argc, char** argv)
         std::fflush(stdout);
         g_plugin.m_bInitialPresetSelected = true;  // no random start preset
         g_plugin.m_UI_mode = UI_REGULAR;
-        std::printf("[MilkdropRef] EEL-rand: %u Zuege vor LoadPreset\n", lumi_rand_zaehler);
+        std::printf("[MilkdropRef] EEL rand: %u draws before LoadPreset\n", lumi_rand_zaehler);
         // Stream to the process start: "fresh process, this preset first"
         // (the start preset has already drawn during start-up, S80)
         if (randomLumiviz) lumi_rand_reset();
         g_plugin.LoadPreset(preset.wstring().c_str(), 0.0f);
-        std::printf("[MilkdropRef] EEL-rand: %u Zuege nach LoadPreset\n", lumi_rand_zaehler);
+        std::printf("[MilkdropRef] EEL rand: %u draws after LoadPreset\n", lumi_rand_zaehler);
         loadSeed = lumi::randomness::lcg(loadSeed);
         if (randomLumiviz)
         {
             const auto rp = lumi::randomness::randPreset(loadSeed);
-            std::printf("[MilkdropRef] Zufall: Ladungs-Seed 0x%08x, rand_preset "
+            std::printf("[MilkdropRef] Random: load seed 0x%08x, rand_preset "
                         "%.6f %.6f %.6f %.6f\n", loadSeed, rp[0], rp[1], rp[2], rp[3]);
             std::fflush(stdout);
         }
@@ -720,7 +720,7 @@ int main(int argc, char** argv)
         {
             if (!seedOk)
             {
-                std::fprintf(stderr, "[MilkdropRef] FEHLER: Saat nicht eingespeist\n");
+                std::fprintf(stderr, "[MilkdropRef] ERROR: seed not fed in\n");
                 return 8;  // Measuring device not in the guaranteed state
             }
             g_plugin.m_nFramesSinceResize = 1;
@@ -751,12 +751,12 @@ int main(int argc, char** argv)
             const unsigned int drawsBefore = lumi_rand_zaehler;
             if (g_plugin.PluginRender(pcmL, pcmR) == 0)
             {
-                std::fprintf(stderr, "[MilkdropRef] RENDER-ABBRUCH bei Frame %d\n", f);
+                std::fprintf(stderr, "[MilkdropRef] RENDERING ABORTED at frame %d\n", f);
                 rc2 = 4;
                 break;
             }
             if (f < 5)
-                std::printf("[MilkdropRef] EEL-rand: Frame %d zog %u (Stand %u)\n", f,
+                std::printf("[MilkdropRef] EEL rand: frame %d drew %u (total %u)\n", f,
                             lumi_rand_zaehler - drawsBefore, lumi_rand_zaehler);
             // Audio sequence (S80): PCM of all frames < N, in the last one additionally the
             // aligned wave (AlignWaves) and mysound.imm — expected values for
@@ -838,8 +838,8 @@ int main(int argc, char** argv)
 
         if (uiToggles)
         {
-            std::printf("[MilkdropRef] UI-MENUE-KIPP in %d von %d Frames "
-                        "(zurueckgesetzt)\n", uiToggles, frames);
+            std::printf("[MilkdropRef] UI MENU FLIP in %d of %d frames "
+                        "(reset)\n", uiToggles, frames);
             std::fflush(stdout);
         }
 
@@ -854,7 +854,7 @@ int main(int argc, char** argv)
         }
         else
         {
-            std::fprintf(stderr, "[MilkdropRef] READBACK FEHLGESCHLAGEN\n");
+            std::fprintf(stderr, "[MilkdropRef] READBACK FAILED\n");
             rc2 = 4;
         }
         std::fflush(stdout);

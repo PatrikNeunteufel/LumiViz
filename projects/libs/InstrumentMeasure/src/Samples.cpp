@@ -18,14 +18,14 @@ std::optional<std::filesystem::path> samplesRootFrom(const char* variable, const
     const std::string name = variable != nullptr ? variable : "";
     if (value == nullptr || *value == '\0')
     {
-        message = name + " ist nicht gesetzt — die Aufnahmen liegen nur lokal; " + name + " auf den Ordner des Datensatzes setzen";
+        message = name + " is not set — the recordings exist only locally; set " + name + " to the folder of the data set";
         return std::nullopt;
     }
     const std::filesystem::path p(value);
     std::error_code errorText;
     if (!std::filesystem::is_directory(p, errorText))
     {
-        message = name + " zeigt auf keinen Ordner: " + p.string() + " (externe Festplatte nicht eingehaengt?)";
+        message = name + " does not point to a folder: " + p.string() + " (external drive not mounted?)";
         return std::nullopt;
     }
     return p;

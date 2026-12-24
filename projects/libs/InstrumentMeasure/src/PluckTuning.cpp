@@ -91,7 +91,7 @@ RoundTripTableDesign designRoundTripPedals(const core_models::pluck::PluckPerfor
     {
         if (h.naturalNote < from || h.naturalNote > to) continue;
         if (const std::optional<core_models::pluck::KeyString> s = core_models::pluck::keyStringFrom(performance, h))
-            designString(e, "Saite " + std::to_string(h.naturalNote) + (h.pedal < 0 ? " b" : " #"), *s, h.key(), h.naturalNote);
+            designString(e, "String " + std::to_string(h.naturalNote) + (h.pedal < 0 ? " b" : " #"), *s, h.key(), h.naturalNote);
     }
     e.seconds = secondsSince(t0);
     return e;
@@ -124,10 +124,10 @@ RoundTripTableDesign designRoundTripPerString(const core_models::pluck::StringSe
             u.table.frets = 0;  // come from the string set
             u.table.scaleLength = 0.0;
             e.entries.push_back(std::move(u));
-            e.ratings.emplace_back(name + " Buende", t->fretsRating);
-            e.ratings.emplace_back(name + " halb", t->halfRating);
-            e.ratings.emplace_back(name + " Achtel", t->eighthRating);
-            e.ratings.emplace_back(name + " fremd", t->foreignRating);
+            e.ratings.emplace_back(name + " frets", t->fretsRating);
+            e.ratings.emplace_back(name + " half", t->halfRating);
+            e.ratings.emplace_back(name + " eighth", t->eighthRating);
+            e.ratings.emplace_back(name + " foreign", t->foreignRating);
         }
     e.seconds = secondsSince(t0);
     return e;

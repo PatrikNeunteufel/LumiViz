@@ -128,7 +128,7 @@ private:
 
     bool fail(const std::string& msg)
     {
-        m_error = "Zeile " + std::to_string(m_line) + ":" + std::to_string(m_col) + ": " + msg;
+        m_error = "Line " + std::to_string(m_line) + ":" + std::to_string(m_col) + ": " + msg;
         return false;
     }
 
@@ -221,7 +221,7 @@ private:
         }
         catch (...)
         {
-            return fail("ungueltige Zahl '" + digits + "'");
+            return fail("invalid number '" + digits + "'");
         }
         out.push_back(t);
         return true;
@@ -253,7 +253,7 @@ private:
         if (c == 'x')  // $x1F (MilkDrop hex)
         {
             advance();
-            if (!isHexDigit(peek())) return fail("Hex-Ziffern nach $x erwartet");
+            if (!isHexDigit(peek())) return fail("expected hex digits after $x");
             double value = 0.0;
             while (isHexDigit(peek())) value = value * 16.0 + hexValue(advance());
             t.number = value;
@@ -261,9 +261,9 @@ private:
         else if (peek() == '\'')  // $'c' (char code)
         {
             advance();
-            if (atEnd()) return fail("Zeichen nach $' erwartet");
+            if (atEnd()) return fail("expected a character after $'");
             t.number = static_cast<double>(static_cast<unsigned char>(advance()));
-            if (peek() != '\'') return fail("schliessendes ' nach $'c erwartet");
+            if (peek() != '\'') return fail("expected a closing ' after $'c");
             advance();
         }
         else  // $PI / $E / $PHI
@@ -276,7 +276,7 @@ private:
             if (name == "pi")       t.number = 3.14159265358979323846;
             else if (name == "e")   t.number = 2.71828183;
             else if (name == "phi") t.number = 1.61803399;
-            else return fail("unbekannte $-Konstante '$" + name + "'");
+            else return fail("unknown $ constant '$" + name + "'");
         }
         out.push_back(t);
         return true;
@@ -316,7 +316,7 @@ private:
             case '?': return push1(Tok::Question);
             case ':': return push1(Tok::Colon);
             default:
-                return fail(std::string("unerwartetes Zeichen '") + c + "'");
+                return fail(std::string("unexpected character '") + c + "'");
         }
     }
 

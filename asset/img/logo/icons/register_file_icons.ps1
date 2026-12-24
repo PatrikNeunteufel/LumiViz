@@ -95,10 +95,10 @@ public static extern void SHChangeNotify(int eventId, uint flags, System.IntPtr 
     [LumiViz.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
 }
 
-if ($Apply -and $Remove) { throw 'Entweder -Apply oder -Remove, nicht beides.' }
-$mode = if ($Remove) { 'entfernen' } elseif ($Apply) { 'eintragen' } else { 'nur anzeigen (nichts wird geaendert)' }
-Write-Host "LumiViz Datei-Icons: $mode"
-Write-Host "Icon-Ordner: $iconDir"
+if ($Apply -and $Remove) { throw 'Either -Apply or -Remove, not both.' }
+$mode = if ($Remove) { 'remove' } elseif ($Apply) { 'register' } else { 'show only (nothing is changed)' }
+Write-Host "LumiViz file icons: $mode"
+Write-Host "Icon folder: $iconDir"
 Write-Host ''
 
 $changed = $false
@@ -113,11 +113,11 @@ foreach ($t in $types) {
 
     if ($Remove) {
         if ($ours) {
-            Write-Host ("{0,-10} entfernt (zeigte auf {1})" -f $t.Ext, $current)
+            Write-Host ("{0,-10} removed (pointed to {1})" -f $t.Ext, $current)
             Remove-Item -LiteralPath $extKey -Recurse -Force
             $changed = $true
         } else {
-            Write-Host ("{0,-10} nichts zu tun" -f $t.Ext)
+            Write-Host ("{0,-10} nothing to do" -f $t.Ext)
         }
         if (Test-Path -LiteralPath $progKey) {
             Remove-Item -LiteralPath $progKey -Recurse -Force
@@ -127,19 +127,19 @@ foreach ($t in $types) {
     }
 
     if (-not $t.Own -and -not $Foreign) {
-        Write-Host ("{0,-10} uebersprungen: fremde Endung (mit -Foreign eintragen)" -f $t.Ext)
+        Write-Host ("{0,-10} skipped: foreign extension (register with -Foreign)" -f $t.Ext)
         continue
     }
     if (-not (Test-Path -LiteralPath $iconPath)) {
-        Write-Host ("{0,-10} uebersprungen: {1} gibt es nicht" -f $t.Ext, $t.Icon)
+        Write-Host ("{0,-10} skipped: {1} does not exist" -f $t.Ext, $t.Icon)
         continue
     }
     if ($current -and -not $ours) {
-        Write-Host ("{0,-10} uebersprungen: gehoert schon '{1}'" -f $t.Ext, $current)
+        Write-Host ("{0,-10} skipped: already belongs to '{1}'" -f $t.Ext, $current)
         continue
     }
-    $hint = if ($hasChoice) { '  (Achtung: im Explorer ist "Oeffnen mit" fest gewaehlt - dessen Icon gilt)' } else { '' }
-    $state = if ($ours) { 'ist eingetragen' } else { 'noch nicht eingetragen' }
+    $hint = if ($hasChoice) { '  (Note: "Open with" is set to a fixed app in Explorer - its icon applies)' } else { '' }
+    $state = if ($ours) { 'is registered' } else { 'not registered yet' }
     Write-Host ("{0,-10} -> {1,-20} {2}  [{3}]{4}" -f $t.Ext, $t.ProgId, $t.Icon, $state, $hint)
     if ($Apply) {
         Set-DefaultValue $extKey $t.ProgId
@@ -152,9 +152,9 @@ foreach ($t in $types) {
 Write-Host ''
 if ($changed) {
     Update-Explorer
-    Write-Host 'Fertig. Der Explorer wurde benachrichtigt; zeigt er noch alte Icons, einmal ab- und wieder anmelden.'
+    Write-Host 'Done. Explorer has been notified; if it still shows old icons, sign out and in again once.'
 } elseif (-not $Apply -and -not $Remove) {
-    Write-Host 'Nichts geaendert. Mit -Apply eintragen, mit -Remove wieder entfernen.'
+    Write-Host 'Nothing changed. Register with -Apply, remove again with -Remove.'
 } else {
-    Write-Host 'Nichts zu aendern.'
+    Write-Host 'Nothing to change.'
 }

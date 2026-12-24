@@ -53,7 +53,7 @@ std::vector<std::string> checkBridge(const Bridge& bridge)
     const Bridge::Density& d = bridge.density;
     if (!(d.density >= 0.0) || !(d.rise >= 0.0) || !std::isfinite(d.density) || !std::isfinite(d.rise))
         errorText.push_back("density negative");
-    if (d.density > 0.0 && !(d.toHz > d.fromHz)) errorText.push_back("density: bisHz not above vonHz");
+    if (d.density > 0.0 && !(d.toHz > d.fromHz)) errorText.push_back("density: toHz not above fromHz");
     return errorText;
 }
 

@@ -111,15 +111,15 @@ std::vector<QuantityPerLayer> envelopeQuantities(const std::vector<std::array<Ch
 // ---------------------------------------------------------------------------------------
 
 inline const char* const kStructureHeader =
-    "# Struktur des Ziels von Salamander Grand Piano V3 (Yamaha C5), Alexander Holm 2011, CC BY 3.0\n"
-    "# (http://creativecommons.org/licenses/by/3.0/), Fassung 48 kHz/24 bit von archive.org, SHA-256 des Archivs\n"
-    "# 04a4442f2432d846f7a6aaf7156e83e06a84342f4d7475e6e070587b3b28ef21. Nur Zahlen; geschrieben von\n"
-    "# test_LoopSalamander.cpp (LUMIVIZ_SALAMANDER=<Ordner>), Messung Teiltonmessung.hpp / Strukturmessung.hpp.\n"
-    "# 7.5.8 (Spielweisen_Konzept ZF3 a): je Taste und Teilton 1-3 der Bereich in Rahmen zu 10 ms ab dem Einsatz\n"
-    "# (Median ueber die Ebenen v6-v16 am Kanalmittel), der Knick in s (0 = eine Gerade) und die Schwebung in Hz\n"
-    "# (0 = keine) - Knick und Schwebung nur, wo mindestens die Haelfte der Ebenen sie erkennt.\n"
-    "# Zeile: Taste <Tab> Teilton <Tab> von <Tab> bis <Tab> Knick s <Tab> Schwebung Hz <Tab> Ebenen <Tab> mit Knick\n"
-    "#   <Tab> mit Schwebung\n";
+    "# Structure of the target from Salamander Grand Piano V3 (Yamaha C5), Alexander Holm 2011, CC BY 3.0\n"
+    "# (http://creativecommons.org/licenses/by/3.0/), version 48 kHz/24 bit from archive.org, SHA-256 of the archive\n"
+    "# 04a4442f2432d846f7a6aaf7156e83e06a84342f4d7475e6e070587b3b28ef21. Numbers only; written by\n"
+    "# test_LoopSalamander.cpp (LUMIVIZ_SALAMANDER=<folder>), measurement PartialMeasurement.hpp / StructureMeasurement.hpp.\n"
+    "# 7.5.8 (Spielweisen_Konzept ZF3 a): per key and partial 1-3 the range in frames of 10 ms from the onset\n"
+    "# (median over the layers v6-v16 at the channel mean), the kink in s (0 = one straight line) and the beating in Hz\n"
+    "# (0 = none) - kink and beating only where at least half of the layers detect them.\n"
+    "# Line: key <Tab> partial <Tab> from <Tab> to <Tab> kink s <Tab> beating Hz <Tab> layers <Tab> with kink\n"
+    "#   <Tab> with beating\n";
 
 using Structures = std::map<int, ToneStructure>;
 

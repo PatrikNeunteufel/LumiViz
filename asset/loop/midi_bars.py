@@ -16,107 +16,107 @@ import sys
 from collections import defaultdict
 
 # Namen mit b (die Ragtimes stehen in b-Tonarten); das MIDI kennt keine Schreibweise, gegen die Ausgabe zaehlt der Ton
-NAMEN = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
+NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
 
 
-def tonname(midi):
-    return f"{NAMEN[midi % 12]}{midi // 12 - 1}"
+def tone_name(midi):
+    return f"{NAMES[midi % 12]}{midi // 12 - 1}"
 
 
-def varlen(daten, i):
-    wert = 0
+def varlen(data, i):
+    number_value = 0
     while True:
-        b = daten[i]
+        b = data[i]
         i += 1
-        wert = (wert << 7) | (b & 0x7F)
+        number_value = (number_value << 7) | (b & 0x7F)
         if not b & 0x80:
-            return wert, i
+            return number_value, i
 
 
-def lies(pfad):
+def read_in(file_path):
     """-> (ticks je Viertel, Liste der Spuren mit (start, ende, hoehe)), Taktangaben [(tick, zaehler, nenner)]."""
-    daten = open(pfad, "rb").read()
-    assert daten[:4] == b"MThd"
-    teilung = int.from_bytes(daten[12:14], "big")
-    assert not teilung & 0x8000, "SMPTE-Zeit nicht unterstuetzt"
-    i, spuren, takte = 14, [], []
-    while i < len(daten):
-        art, laenge = daten[i:i + 4], int.from_bytes(daten[i + 4:i + 8], "big")
-        j, ende_spur = i + 8, i + 8 + laenge
-        i = ende_spur
+    data = open(file_path, "rb").read()
+    assert data[:4] == b"MThd"
+    division = int.from_bytes(data[12:14], "big")
+    assert not division & 0x8000, "SMPTE-Zeit nicht unterstuetzt"
+    i, lane_list, bars = 14, [], []
+    while i < len(data):
+        art, length = data[i:i + 4], int.from_bytes(data[i + 4:i + 8], "big")
+        j, track_end = i + 8, i + 8 + length
+        i = track_end
         if art != b"MTrk":
             continue
-        tick, status, offen, noten = 0, 0, {}, []
-        while j < ende_spur:
-            delta, j = varlen(daten, j)
+        tick, status, open_, notes = 0, 0, {}, []
+        while j < track_end:
+            delta, j = varlen(data, j)
             tick += delta
-            b = daten[j]
+            b = data[j]
             if b == 0xFF:
-                typ = daten[j + 1]
-                l, k = varlen(daten, j + 2)
-                if typ == 0x58:
-                    takte.append((tick, daten[k], 2 ** daten[k + 1]))
+                type_ = data[j + 1]
+                l, k = varlen(data, j + 2)
+                if type_ == 0x58:
+                    bars.append((tick, data[k], 2 ** data[k + 1]))
                 j = k + l
                 continue
             if b in (0xF0, 0xF7):
-                l, k = varlen(daten, j + 1)
+                l, k = varlen(data, j + 1)
                 j = k + l
                 continue
             if b & 0x80:
                 status, j = b, j + 1
-            hoch = status & 0xF0
-            if hoch in (0x80, 0x90):
-                hoehe, staerke = daten[j], daten[j + 1]
+            high = status & 0xF0
+            if high in (0x80, 0x90):
+                rise, strength = data[j], data[j + 1]
                 j += 2
-                if hoch == 0x90 and staerke > 0:
-                    offen.setdefault((status & 0x0F, hoehe), []).append(tick)
+                if high == 0x90 and strength > 0:
+                    open_.setdefault((status & 0x0F, rise), []).append(tick)
                 else:
-                    starts = offen.get((status & 0x0F, hoehe))
+                    starts = open_.get((status & 0x0F, rise))
                     if starts:
-                        noten.append((starts.pop(0), tick, hoehe))
-            elif hoch in (0xA0, 0xB0, 0xE0):
+                        notes.append((starts.pop(0), tick, rise))
+            elif high in (0xA0, 0xB0, 0xE0):
                 j += 2
-            elif hoch in (0xC0, 0xD0):
+            elif high in (0xC0, 0xD0):
                 j += 1
-        if noten:
-            spuren.append(sorted(noten))
-    return teilung, spuren, takte
+        if notes:
+            lane_list.append(sorted(notes))
+    return division, lane_list, bars
 
 
-def zahl(x):
+def count(x):
     return int(x) if abs(x - round(x)) < 1e-9 else round(x, 6)
 
 
 def main():
-    pfad, je_viertel = sys.argv[1], int(sys.argv[2])
-    auftakt_v = float(sys.argv[3]) if len(sys.argv) > 3 else 0.0
-    teilung, spuren, taktangaben = lies(pfad)
-    zaehler, nenner = (taktangaben[0][1], taktangaben[0][2]) if taktangaben else (4, 4)
-    assert all((z, n) == (zaehler, nenner) for _, z, n in taktangaben), f"Taktwechsel: {taktangaben}"
-    takt_v = zaehler * 4 / nenner
-    takt_s = takt_v * je_viertel
-    schritt = teilung / je_viertel  # Ticks je Schritt
-    versatz = (takt_v - auftakt_v) * je_viertel if auftakt_v else 0.0
-    takte = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
-    for n, spur in enumerate(spuren, 1):
-        for start, ende, hoehe in spur:
-            s = start / schritt + versatz
-            t = int(s // takt_s) + (0 if auftakt_v else 1)
-            if not auftakt_v:
-                s += takt_s
-            anfang = s - (s // takt_s) * takt_s
-            takte[t][f"spur{n}"][(zahl(anfang), zahl((ende - start) / schritt))].append(hoehe)
-    print(f'"""Aus {pfad.replace(chr(92), "/").split("/")[-1]} gelesen von midi_takte.py: {zaehler}/{nenner}, '
-          f'{je_viertel} Schritte je Viertel, Auftakt {auftakt_v} Viertel."""')
+    file_path, per_quarter = sys.argv[1], int(sys.argv[2])
+    pickup_q = float(sys.argv[3]) if len(sys.argv) > 3 else 0.0
+    division, lane_list, time_signatures = read_in(file_path)
+    counter, denominator = (time_signatures[0][1], time_signatures[0][2]) if time_signatures else (4, 4)
+    assert all((z, n) == (counter, denominator) for _, z, n in time_signatures), f"Taktwechsel: {time_signatures}"
+    bar_q = counter * 4 / denominator
+    bar_steps = bar_q * per_quarter
+    step = division / per_quarter  # Ticks je Schritt
+    offset = (bar_q - pickup_q) * per_quarter if pickup_q else 0.0
+    bars = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    for n, lane in enumerate(lane_list, 1):
+        for start, end, rise in lane:
+            s = start / step + offset
+            t = int(s // bar_steps) + (0 if pickup_q else 1)
+            if not pickup_q:
+                s += bar_steps
+            beginning = s - (s // bar_steps) * bar_steps
+            bars[t][f"spur{n}"][(count(beginning), count((end - start) / step))].append(rise)
+    print(f'"""Aus {file_path.replace(chr(92), "/").split("/")[-1]} read by midi_bars.py: {counter}/{denominator}, '
+          f'{per_quarter} steps per quarter, pickup {pickup_q} quarters."""')
     print()
-    print("TAKTE = {")
-    for t in sorted(takte):
-        felder = []
-        for stimme in sorted(takte[t]):
-            eintraege = ", ".join(f"({a}, {d}, {[tonname(h) for h in sorted(hs)]})"
-                                  for (a, d), hs in sorted(takte[t][stimme].items()))
-            felder.append(f"{stimme}=[{eintraege}]")
-        print(f"    {t}: dict({', '.join(felder)}, ped=[], dyn=[]),")
+    print("BARS = {")
+    for t in sorted(bars):
+        field_list = []
+        for voice in sorted(bars[t]):
+            entries = ", ".join(f"({a}, {d}, {[tone_name(h) for h in sorted(hs)]})"
+                                  for (a, d), hs in sorted(bars[t][voice].items()))
+            field_list.append(f"{voice}=[{entries}]")
+        print(f"    {t}: dict({', '.join(field_list)}, ped=[], dyn=[]),")
     print("}")
 
 

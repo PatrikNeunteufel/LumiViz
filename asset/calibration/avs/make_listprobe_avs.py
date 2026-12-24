@@ -43,7 +43,7 @@ from pathlib import Path
 SIG = b"Nullsoft AVS Preset 0.2\x1a"
 LIST_ID = -2
 
-BLEND_NAMEN = {
+BLEND_NAMES = {
     1: "replace", 2: "50_50", 3: "maximum", 4: "additiv",
     5: "subtraktiv1", 6: "subtraktiv2", 7: "multi_kette", 8: "adj_variante",
     9: "xor", 10: "adjustable", 11: "multiply", 12: "buffer", 13: "minimum",
@@ -53,7 +53,7 @@ BLEND_NAMEN = {
 def list_entry(blendin: int, blendout: int = 1, inblendval: int = 128,
                outblendval: int = 128, bufferin: int = 0, bufferout: int = 0,
                ininvert: int = 0, outinvert: int = 0,
-               kinder: bytes = b"") -> bytes:
+               child_nodes: bytes = b"") -> bytes:
     """Listen-Entry mit ausgeschriebenem Kopf (immer erweitertes Format).
 
     **Das obere Byte von `mode` traegt die Groesse der erweiterten Daten** —
@@ -76,7 +76,7 @@ def list_entry(blendin: int, blendout: int = 1, inblendval: int = 128,
     """
     mode = (((blendin & 31) << 8) | (((blendout ^ 1) & 31) << 16)
             | (36 << 24))
-    kopf = (bytes([(mode & 0xFF) | 0x80])
+    header = (bytes([(mode & 0xFF) | 0x80])
             + struct.pack("<i", mode)
             + struct.pack("<i", inblendval)
             + struct.pack("<i", outblendval)
@@ -86,7 +86,7 @@ def list_entry(blendin: int, blendout: int = 1, inblendval: int = 128,
             + struct.pack("<i", outinvert)
             + struct.pack("<i", 0)      # beat_render
             + struct.pack("<i", 0))     # beat_render_frames
-    body = kopf + kinder
+    body = header + child_nodes
     return struct.pack("<i", LIST_ID) + struct.pack("<i", len(body)) + body
 
 
@@ -107,11 +107,11 @@ def parse_entries(data: bytes, pos: int, end: int):
     return entries
 
 
-def knoten_holen(spec: str) -> bytes:
+def get_node(spec: str) -> bytes:
     """`<preset.avs>#<index>` -> Rohbytes des Top-Level-Entries."""
-    pfad, _, idx = spec.rpartition("#")
-    data = Path(pfad).read_bytes()
-    assert data.startswith(SIG), f"kein .avs: {pfad}"
+    file_path, _, idx = spec.rpartition("#")
+    data = Path(file_path).read_bytes()
+    assert data.startswith(SIG), f"kein .avs: {file_path}"
     entries = parse_entries(data, len(SIG) + 1, len(data))
     return entries[int(idx)][1]
 
@@ -121,31 +121,31 @@ def main() -> int:
     ap.add_argument("ziel", type=Path)
     ap.add_argument("--raster", type=Path, required=True)
     ap.add_argument("--knoten", required=True,
-                    help="<preset.avs>#<top-level-index> — der Prüf-Knoten")
+                    help="<preset.avs>#<top-level-index> — the node under test")
     ap.add_argument("--reihenfolge", action="store_true",
-                    help="zusätzlich beide Reihenfolgen Raster/Knoten erzeugen")
+                    help="additionally create both orders of grid/node")
     args = ap.parse_args()
 
     rdata = args.raster.read_bytes()
     assert rdata.startswith(SIG), "Raster ist kein .avs"
     raster = rdata[len(SIG) + 1:]          # Signatur + Wurzel-Modus-Byte weg
-    knoten = knoten_holen(args.knoten)
+    knoten = get_node(args.knoten)
     args.ziel.mkdir(parents=True, exist_ok=True)
 
-    gebaut = []
+    built = []
     # --- Blend In: Raster auf Wurzelebene, Liste mit dem Knoten darüber -----------
-    for bi, name in sorted(BLEND_NAMEN.items()):
-        datei = args.ziel / f"blendin_{bi:02d}_{name}.avs"
-        datei.write_bytes(SIG + b"\x00" + raster
-                          + list_entry(blendin=bi, kinder=knoten))
-        gebaut.append(datei.name)
+    for bi, name in sorted(BLEND_NAMES.items()):
+        file = args.ziel / f"blendin_{bi:02d}_{name}.avs"
+        file.write_bytes(SIG + b"\x00" + raster
+                          + list_entry(blendin=bi, child_nodes=knoten))
+        built.append(file.name)
 
     # --- Adjustable über die ganze Skala: derselbe Modus, andere Staerke ----------
     for val in (0, 64, 128, 192, 255):
-        datei = args.ziel / f"adjustable_{val:03d}.avs"
-        datei.write_bytes(SIG + b"\x00" + raster
-                          + list_entry(blendin=10, inblendval=val, kinder=knoten))
-        gebaut.append(datei.name)
+        file = args.ziel / f"adjustable_{val:03d}.avs"
+        file.write_bytes(SIG + b"\x00" + raster
+                          + list_entry(blendin=10, inblendval=val, child_nodes=knoten))
+        built.append(file.name)
 
     # --- Buffer: blendin 12 zieht die Maske aus globalem Buffer N -----------------
     # Der Buffer ist hier UNBESCHRIEBEN. Das ist Absicht: was ein ungesetzter
@@ -155,25 +155,25 @@ def main() -> int:
     # Pruefstand, sobald dieser hier gruen ist.
     for buf in (0, 1, 2):
         for inv in (0, 1):
-            datei = args.ziel / f"buffer_{buf}_inv{inv}.avs"
-            datei.write_bytes(SIG + b"\x00" + raster
+            file = args.ziel / f"buffer_{buf}_inv{inv}.avs"
+            file.write_bytes(SIG + b"\x00" + raster
                               + list_entry(blendin=12, bufferin=buf,
-                                           ininvert=inv, kinder=knoten))
-            gebaut.append(datei.name)
+                                           ininvert=inv, child_nodes=knoten))
+            built.append(file.name)
 
     # --- Reihenfolge: beide Anordnungen im SELBEN Listen-Kontext ------------------
     if args.reihenfolge:
         for bi in (1, 2, 4):
-            for tag, kinder in (("raster_dann_knoten", raster + knoten),
+            for tag, child_nodes in (("raster_dann_knoten", raster + knoten),
                                 ("knoten_dann_raster", knoten + raster)):
-                datei = args.ziel / f"reihenfolge_{bi:02d}_{tag}.avs"
-                datei.write_bytes(SIG + b"\x00" + list_entry(blendin=bi,
-                                                             kinder=kinder))
-                gebaut.append(datei.name)
+                file = args.ziel / f"reihenfolge_{bi:02d}_{tag}.avs"
+                file.write_bytes(SIG + b"\x00" + list_entry(blendin=bi,
+                                                             child_nodes=child_nodes))
+                built.append(file.name)
 
-    print(f"{len(gebaut)} Proben -> {args.ziel}")
-    print("Erwartung: JEDE Probe muss gegen AvsRef ~0 liefern. Wo nicht, liegt "
-          "der Unterschied im Auftragen, nicht im Effekt.")
+    print(f"{len(built)} probes -> {args.ziel}")
+    print("Expected: EVERY probe must give ~0 against AvsRef. Where it does not, "
+          "the difference lies in the blending, not in the effect.")
     return 0
 
 

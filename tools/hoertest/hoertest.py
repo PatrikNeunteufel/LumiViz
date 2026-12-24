@@ -29,151 +29,151 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-SEITE = Path(__file__).resolve().parent / "index.html"
-ANTWORTEN = "antworten.jsonl"
+PAGE = Path(__file__).resolve().parent / "index.html"
+ANSWERS = "antworten.jsonl"
 
 
-def lies_test(ordner: Path) -> dict:
+def read_test(ordner: Path) -> dict:
     return json.loads((ordner / "hoertest.json").read_text(encoding="utf-8"))
 
 
-def lies_antworten(ordner: Path) -> dict:
+def read_answers(ordner: Path) -> dict:
     """Die Antworten je Vergleich; die letzte Zeile zu einem Vergleich gilt."""
-    antworten = {}
-    pfad = ordner / ANTWORTEN
-    if not pfad.exists():
-        return antworten
-    for zeile in pfad.read_text(encoding="utf-8").splitlines():
-        if zeile.strip():
-            eintrag = json.loads(zeile)
-            antworten[eintrag["id"]] = eintrag
-    return antworten
+    responses = {}
+    file_path = ordner / ANSWERS
+    if not file_path.exists():
+        return responses
+    for row in file_path.read_text(encoding="utf-8").splitlines():
+        if row.strip():
+            entry = json.loads(row)
+            responses[entry["id"]] = entry
+    return responses
 
 
-def handler_fuer(ordner: Path):
+def handler_for(ordner: Path):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):  # nur Fehler ausgeben
             pass
 
-        def schicke(self, inhalt: bytes, art: str, status=HTTPStatus.OK):
+        def send(self, content: bytes, art: str, status=HTTPStatus.OK):
             self.send_response(status)
             self.send_header("Content-Type", art)
-            self.send_header("Content-Length", str(len(inhalt)))
+            self.send_header("Content-Length", str(len(content)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            self.wfile.write(inhalt)
+            self.wfile.write(content)
 
         def do_GET(self):
-            pfad = self.path.split("?", 1)[0]
-            if pfad == "/":
-                self.schicke(SEITE.read_bytes(), "text/html; charset=utf-8")
-            elif pfad == "/hoertest.json":
-                self.schicke((ordner / "hoertest.json").read_bytes(), "application/json; charset=utf-8")
-            elif pfad == "/antworten":
-                ids = sorted(lies_antworten(ordner).keys())
-                self.schicke(json.dumps(ids).encode("utf-8"), "application/json; charset=utf-8")
-            elif pfad.startswith("/k/"):
-                datei = (ordner / pfad[3:]).resolve()
-                if not datei.is_relative_to(ordner) or not datei.is_file() or datei.suffix.lower() != ".wav":
-                    self.schicke(b"nicht gefunden", "text/plain", HTTPStatus.NOT_FOUND)
+            file_path = self.path.split("?", 1)[0]
+            if file_path == "/":
+                self.send(PAGE.read_bytes(), "text/html; charset=utf-8")
+            elif file_path == "/hoertest.json":
+                self.send((ordner / "hoertest.json").read_bytes(), "application/json; charset=utf-8")
+            elif file_path == "/antworten":
+                ids = sorted(read_answers(ordner).keys())
+                self.send(json.dumps(ids).encode("utf-8"), "application/json; charset=utf-8")
+            elif file_path.startswith("/k/"):
+                file = (ordner / file_path[3:]).resolve()
+                if not file.is_relative_to(ordner) or not file.is_file() or file.suffix.lower() != ".wav":
+                    self.send(b"nicht gefunden", "text/plain", HTTPStatus.NOT_FOUND)
                     return
-                self.schicke(datei.read_bytes(), "audio/wav")
+                self.send(file.read_bytes(), "audio/wav")
             else:
-                self.schicke(b"nicht gefunden", "text/plain", HTTPStatus.NOT_FOUND)
+                self.send(b"nicht gefunden", "text/plain", HTTPStatus.NOT_FOUND)
 
         def do_POST(self):
             if self.path != "/antwort":
-                self.schicke(b"nicht gefunden", "text/plain", HTTPStatus.NOT_FOUND)
+                self.send(b"nicht gefunden", "text/plain", HTTPStatus.NOT_FOUND)
                 return
-            laenge = int(self.headers.get("Content-Length", "0"))
+            length = int(self.headers.get("Content-Length", "0"))
             try:
-                eintrag = json.loads(self.rfile.read(laenge).decode("utf-8"))
-                if not isinstance(eintrag, dict) or "id" not in eintrag:
-                    raise ValueError("ohne id")
-            except ValueError as fehler:
-                self.schicke(str(fehler).encode("utf-8"), "text/plain", HTTPStatus.BAD_REQUEST)
+                entry = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(entry, dict) or "id" not in entry:
+                    raise ValueError("without id")
+            except ValueError as error_text:
+                self.send(str(error_text).encode("utf-8"), "text/plain", HTTPStatus.BAD_REQUEST)
                 return
-            eintrag["zeit"] = datetime.now().isoformat(timespec="seconds")
-            with (ordner / ANTWORTEN).open("a", encoding="utf-8") as aus:
-                aus.write(json.dumps(eintrag, ensure_ascii=False) + "\n")
-            print(f"Antwort {eintrag['id']}", flush=True)
-            self.schicke(b"ok", "text/plain")
+            entry["zeit"] = datetime.now().isoformat(timespec="seconds")
+            with (ordner / ANSWERS).open("a", encoding="utf-8") as result:
+                result.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            print(f"Answer {entry['id']}", flush=True)
+            self.send(b"ok", "text/plain")
 
     return Handler
 
 
-def mittel(werte):
-    werte = [w for w in werte if w is not None]
-    return f"{statistics.mean(werte):.1f}" if werte else "-"
+def average(value_list):
+    value_list = [w for w in value_list if w is not None]
+    return f"{statistics.mean(value_list):.1f}" if value_list else "-"
 
 
 def auswertung(ordner: Path) -> str:
-    test = lies_test(ordner)
-    klaenge = {k["id"]: k for k in test["klaenge"]}
-    vergleiche = {v["id"]: v for v in test["vergleiche"]}
-    fragen = [f["id"] for f in test["fragen"]]
-    antworten = lies_antworten(ordner)
-    zeilen = [f"Auswertung {test.get('titel', '')}: {len(antworten)} von {len(vergleiche)} Vergleichen beantwortet",
+    test = read_test(ordner)
+    sounds = {k["id"]: k for k in test["klaenge"]}
+    compare = {v["id"]: v for v in test["vergleiche"]}
+    prompts = [f["id"] for f in test["fragen"]]
+    responses = read_answers(ordner)
+    rows = [f"Auswertung {test.get('titel', '')}: {len(responses)} von {len(compare)} Vergleichen beantwortet",
               "Werte 1-5 je Frage (" + ", ".join(f"{f['id']} = {f['links']} .. {f['rechts']}" for f in test["fragen"]) + ")", ""]
 
-    je_fassung = {}  # (taste, fassung) -> frage -> [werte]
-    kontrolle = []   # |A - B| bei gleichem Klang
-    vorzug = {}      # paar -> {fassung: zahl}
-    zeilen.append("Je Vergleich (Fassung: Werte in der Reihenfolge der Fragen; Vorzug = klingt mehr nach echtem Fluegel)")
-    for vid in sorted(antworten, key=lambda i: list(vergleiche).index(i) if i in vergleiche else 999):
-        a = antworten[vid]
-        v = vergleiche.get(vid)
+    per_version = {}  # (taste, fassung) -> frage -> [werte]
+    control = []   # |A - B| bei gleichem Klang
+    preference = {}      # paar -> {fassung: zahl}
+    rows.append("Je Vergleich (Fassung: Werte in der Reihenfolge der Fragen; Vorzug = klingt mehr nach echtem Fluegel)")
+    for vid in sorted(responses, key=lambda i: list(compare).index(i) if i in compare else 999):
+        a = responses[vid]
+        v = compare.get(vid)
         if v is None:
             continue
-        ka, kb = klaenge[a["a"]], klaenge[a["b"]]
-        werte = a.get("werte", {})
-        for seite, k in (("A", ka), ("B", kb)):
-            ziel = je_fassung.setdefault((k["name"], k["fassung"]), {f: [] for f in fragen})
-            for f in fragen:
-                ziel[f].append(werte.get(seite, {}).get(f))
+        ka, kb = sounds[a["a"]], sounds[a["b"]]
+        value_list = a.get("werte", {})
+        for side_name, k in (("A", ka), ("B", kb)):
+            target_path = per_version.setdefault((k["name"], k["fassung"]), {f: [] for f in prompts})
+            for f in prompts:
+                target_path[f].append(value_list.get(side_name, {}).get(f))
         if v.get("kontrolle"):
-            for f in fragen:
-                wa, wb = werte.get("A", {}).get(f), werte.get("B", {}).get(f)
+            for f in prompts:
+                wa, wb = value_list.get("A", {}).get(f), value_list.get("B", {}).get(f)
                 if wa is not None and wb is not None:
-                    kontrolle.append(abs(wa - wb))
-        wahl = a.get("vorzug")
-        sieger = ka["fassung"] if wahl == "A" else kb["fassung"] if wahl == "B" else "gleich"
-        paar = " / ".join(sorted({ka["fassung"], kb["fassung"]}))
-        vorzug.setdefault(paar, {}).setdefault(sieger, 0)
-        vorzug[paar][sieger] += 1
-        text = lambda seite, k: k["fassung"] + " " + " ".join(str(werte.get(seite, {}).get(f) or "?") for f in fragen)
-        zeilen.append(f"  {ka['name']} {ka['staerke']:>2}: A {text('A', ka)} | B {text('B', kb)} | Vorzug {sieger}"
+                    control.append(abs(wa - wb))
+        choice = a.get("vorzug")
+        winner = ka["fassung"] if choice == "A" else kb["fassung"] if choice == "B" else "gleich"
+        pair = " / ".join(sorted({ka["fassung"], kb["fassung"]}))
+        preference.setdefault(pair, {}).setdefault(winner, 0)
+        preference[pair][winner] += 1
+        text = lambda side_name, k: k["fassung"] + " " + " ".join(str(value_list.get(side_name, {}).get(f) or "?") for f in prompts)
+        rows.append(f"  {ka['name']} {ka['staerke']:>2}: A {text('A', ka)} | B {text('B', kb)} | Vorzug {winner}"
                       + (" (Kontrolle)" if v.get("kontrolle") else "")
                       + (f" | {a['bemerkung']}" if a.get("bemerkung") else ""))
 
-    zeilen += ["", "Mittel je Taste und Fassung: " + " ".join(fragen)]
-    for (name, fassung) in sorted(je_fassung):
-        werte = je_fassung[(name, fassung)]
-        zeilen.append(f"  {name} {fassung:<10} " + " ".join(f"{mittel(werte[f]):>4}" for f in fragen))
-    zeilen += ["", "Vorzug je Paar (Anzahl Vergleiche)"]
-    for paar, zahlen in sorted(vorzug.items()):
-        zeilen.append(f"  {paar}: " + ", ".join(f"{s} {n}" for s, n in sorted(zahlen.items())))
-    zeilen += ["", "Kontrolle (zweimal derselbe Klang): mittlerer Abstand A-B "
-               + (f"{statistics.mean(kontrolle):.2f} Stufen ueber {len(kontrolle)} Werte" if kontrolle else "- (keine)")]
-    return "\n".join(zeilen) + "\n"
+    rows += ["", "Mittel je Taste und Fassung: " + " ".join(prompts)]
+    for (name, revision) in sorted(per_version):
+        value_list = per_version[(name, revision)]
+        rows.append(f"  {name} {revision:<10} " + " ".join(f"{average(value_list[f]):>4}" for f in prompts))
+    rows += ["", "Vorzug je Paar (Anzahl Vergleiche)"]
+    for pair, numbers in sorted(preference.items()):
+        rows.append(f"  {pair}: " + ", ".join(f"{s} {n}" for s, n in sorted(numbers.items())))
+    rows += ["", "Kontrolle (zweimal derselbe Klang): mittlerer Abstand A-B "
+               + (f"{statistics.mean(control):.2f} Stufen ueber {len(control)} Werte" if control else "- (keine)")]
+    return "\n".join(rows) + "\n"
 
 
 def main():
-    p = argparse.ArgumentParser(description="Blinde A/B-Hoervergleiche im Browser")
-    p.add_argument("ordner", type=Path, help="Ordner mit hoertest.json und den Klaengen")
+    p = argparse.ArgumentParser(description="Blind A/B listening comparisons in the browser")
+    p.add_argument("ordner", type=Path, help="folder with hoertest.json and the sounds")
     p.add_argument("--port", type=int, default=8765)
-    p.add_argument("--auswertung", action="store_true", help="Antworten auswerten statt den Server zu starten")
+    p.add_argument("--auswertung", action="store_true", help="evaluate the answers instead of starting the server")
     args = p.parse_args()
     ordner = args.ordner.resolve()
     if not (ordner / "hoertest.json").is_file():
-        sys.exit(f"hoertest.json fehlt in {ordner}")
+        sys.exit(f"hoertest.json is missing in {ordner}")
     if args.auswertung:
         text = auswertung(ordner)
         (ordner / "auswertung.txt").write_text(text, encoding="utf-8")
         print(text, end="")
         return
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler_fuer(ordner))
-    print(f"Hoertest: http://127.0.0.1:{args.port}/  (Ordner {ordner}; beenden mit Strg+C)", flush=True)
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler_for(ordner))
+    print(f"Listening test: http://127.0.0.1:{args.port}/  (folder {ordner}; quit with Ctrl+C)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

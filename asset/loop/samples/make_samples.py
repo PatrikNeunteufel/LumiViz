@@ -26,12 +26,12 @@ from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
 
-HIER = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
 RATE = 44100
-SPITZE = 0.89
+PEAK = 0.89
 
 # Name im Loop (lib:<name>) -> (Eintrag auf archive.org, ZIP, Datei im ZIP, Urheber laut Eintrag, Was, Ton?)
-QUELLEN = {
+SOURCES = {
     # --- Stimmen
     "voice_female_ha": ("ChenSokolovsky", "ChenSokolovsky44.zip", "ChenSokolovsky44/femVoice_ha-c2.wav", "Chen Sokolovsky", "female voice, sung \"ha\"", True),
     "voice_female_hum": ("ChenSokolovsky", "ChenSokolovsky44.zip", "ChenSokolovsky44/femVoice_hm-c2.wav", "Chen Sokolovsky", "female voice, hummed", True),
@@ -91,48 +91,48 @@ CLAVE = {
     "quelle": "https://commons.wikimedia.org/wiki/File:Clave_son_2-3.wav",
 }
 
-NOTEN =["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+NOTES =["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
 
-def lies(datei):
-    rate, x = wavfile.read(datei)
+def read_in(file):
+    rate, x = wavfile.read(file)
     if rate != RATE:
-        raise SystemExit(f"{datei.name}: {rate} Hz, erwartet {RATE}")
+        raise SystemExit(f"{file.name}: {rate} Hz, expected {RATE}")
     x = x.astype(np.float64)
     if x.ndim == 2:
         x = x.mean(axis=1)
     return x / 32768.0
 
 
-def schneide(x):
-    schwelle = 10 ** (-50 / 20) * np.abs(x).max()
-    laut = np.nonzero(np.abs(x) > schwelle)[0]
-    anfang = max(0, laut[0] - int(0.002 * RATE))
-    ende = min(len(x), laut[-1] + 1)
-    y = x[anfang:ende].copy()
-    aus = min(len(y), int(0.010 * RATE))
-    y[-aus:] *= np.linspace(1.0, 0.0, aus)
-    return y * (SPITZE / np.abs(y).max())
+def cut(x):
+    threshold = 10 ** (-50 / 20) * np.abs(x).max()
+    loudness = np.nonzero(np.abs(x) > threshold)[0]
+    beginning = max(0, loudness[0] - int(0.002 * RATE))
+    end = min(len(x), loudness[-1] + 1)
+    y = x[beginning:end].copy()
+    result = min(len(y), int(0.010 * RATE))
+    y[-result:] *= np.linspace(1.0, 0.0, result)
+    return y * (PEAK / np.abs(y).max())
 
 
-def clave_schlag(datei):
+def clave_strike(file):
     """Den Schlag im Fenster aus der Aufnahme nehmen: ab 2 ms vor dem Anschlag `laenge_s` lang."""
-    x = lies(datei)  # 24 Bit: der Massstab ist gleich, `schneide` hebt auf die Spitze
+    x = read_in(file)  # 24 Bit: der Massstab ist gleich, `schneide` hebt auf die Spitze
     a, b = (int(t * RATE) for t in CLAVE["fenster_s"])
-    fenster = np.abs(x[a:b])
-    anschlag = a + int(np.nonzero(fenster > 0.1 * fenster.max())[0][0])
-    anfang = max(0, anschlag - int(0.002 * RATE))
-    return schneide(x[anfang:anfang + int(CLAVE["laenge_s"] * RATE)])
+    window = np.abs(x[a:b])
+    stroke = a + int(np.nonzero(window > 0.1 * window.max())[0][0])
+    beginning = max(0, stroke - int(0.002 * RATE))
+    return cut(x[beginning:beginning + int(CLAVE["laenge_s"] * RATE)])
 
 
-def grundton(x):
+def root_note(x):
     """Grundton (MIDI, mit Bruchteil) aus der Mitte des Klangs: Autokorrelation mit YIN-Normierung."""
-    mitte = len(x) // 2
-    stueck = x[max(0, mitte - 4096):mitte + 4096]
-    stueck = stueck - stueck.mean()
-    n = len(stueck)
+    center = len(x) // 2
+    piece = x[max(0, center - 4096):center + 4096]
+    piece = piece - piece.mean()
+    n = len(piece)
     kmin, kmax = int(RATE / 1500), int(RATE / 55)
-    d = np.array([np.sum((stueck[:n - k] - stueck[k:]) ** 2) for k in range(kmax + 1)])
+    d = np.array([np.sum((piece[:n - k] - piece[k:]) ** 2) for k in range(kmax + 1)])
     cmnd = np.ones_like(d)
     cmnd[1:] = d[1:] * np.arange(1, len(d)) / np.maximum(np.cumsum(d[1:]), 1e-12)
     k = kmin + int(np.argmin(cmnd[kmin:]))
@@ -151,33 +151,33 @@ def grundton(x):
 def main():
     if len(sys.argv) != 3:
         raise SystemExit(__doc__)
-    roh = Path(sys.argv[1])
-    zeilen = []
-    for name, (eintrag, zip_, pfad, urheber, was, ton) in QUELLEN.items():
-        original = roh / f"{eintrag}__{Path(pfad).stem.replace(' ', '_')}.wav"
+    raw = Path(sys.argv[1])
+    rows = []
+    for name, (entry, zip_, file_path, author, was, tone) in SOURCES.items():
+        original = raw / f"{entry}__{Path(file_path).stem.replace(' ', '_')}.wav"
         if not original.is_file():
             # die Sitzung S123 hat zwei Namen beim Ablegen gekuerzt
-            ersatz = {"conga_high": "conga_high_open", "rim": "rim_mono_1"}.get(name)
-            original = roh / f"{eintrag}__{ersatz}.wav" if ersatz else original
-        y = schneide(lies(original))
-        wavfile.write(HIER / f"{name}.wav", RATE, np.round(y * 32767).astype(np.int16))
+            fallback = {"conga_high": "conga_high_open", "rim": "rim_mono_1"}.get(name)
+            original = raw / f"{entry}__{fallback}.wav" if fallback else original
+        y = cut(read_in(original))
+        wavfile.write(HERE / f"{name}.wav", RATE, np.round(y * 32767).astype(np.int16))
         info = f"{len(y) / RATE:5.2f} s"
-        if ton:
-            g = grundton(y)
-            info += f", Ton {NOTEN[int(round(g)) % 12]}{int(round(g)) // 12 - 1} (MIDI {g:.2f})"
+        if tone:
+            g = root_note(y)
+            info += f", Ton {NOTES[int(round(g)) % 12]}{int(round(g)) // 12 - 1} (MIDI {g:.2f})"
         print(f"{name:20s} {info}")
-        zeilen.append(f"| `{name}.wav` | {was} | {urheber} | [{eintrag}](https://archive.org/details/{eintrag}), "
-                      f"`{zip_}` → `{pfad}` |")
-    y = clave_schlag(Path(sys.argv[2]))
-    wavfile.write(HIER / f"{CLAVE['name']}.wav", RATE, np.round(y * 32767).astype(np.int16))
+        rows.append(f"| `{name}.wav` | {was} | {author} | [{entry}](https://archive.org/details/{entry}), "
+                      f"`{zip_}` → `{file_path}` |")
+    y = clave_strike(Path(sys.argv[2]))
+    wavfile.write(HERE / f"{CLAVE['name']}.wav", RATE, np.round(y * 32767).astype(np.int16))
     print(f"{CLAVE['name']:20s} {len(y) / RATE:5.2f} s")
     # was ab der ersten Marke steht, schreiben make_noises.py (Salamander) und make_drumgizmo.py — es bleibt stehen
-    marke = "<!-- DrumGizmo: ab hier schreibt make_drumgizmo.py -->"
-    alt = (HIER / "CREDITS.md").read_text(encoding="utf-8") if (HIER / "CREDITS.md").exists() else ""
+    marker = "<!-- DrumGizmo: ab hier schreibt make_drumgizmo.py -->"
+    old = (HERE / "CREDITS.md").read_text(encoding="utf-8") if (HERE / "CREDITS.md").exists() else ""
     salamander = "<!-- Salamander: ab hier schreibt make_noises.py -->"
-    marke = salamander if salamander in alt else marke
-    hinten = ("\n" + marke + alt.split(marke, 1)[1]) if marke in alt else ""
-    (HIER / "CREDITS.md").write_text(
+    marker = salamander if salamander in old else marker
+    back = ("\n" + marker + old.split(marker, 1)[1]) if marker in old else ""
+    (HERE / "CREDITS.md").write_text(
         "# Samples — sources and credits\n\n"
         "## OLPC Sound Samples\n\n"
         "These sounds come from the **OLPC Sound Samples** collection (One Laptop per Child music library,\n"
@@ -185,15 +185,15 @@ def main():
         "**Creative Commons Attribution 3.0** (<https://creativecommons.org/licenses/by/3.0/>).\n\n"
         "LumiViz changed them: silence at the ends removed, a 10 ms fade at the end, the level raised to a\n"
         "peak of 0.89, written as mono, 16 bit, 44100 Hz. In LumiViz a sample `name.wav` is called `lib:name`.\n\n"
-        "| File | What | By | Source |\n|---|---|---|---|\n" + "\n".join(zeilen) + "\n\n"
+        "| File | What | By | Source |\n|---|---|---|---|\n" + "\n".join(rows) + "\n\n"
         "## Claves — Wikimedia Commons\n\n"
         "This sound comes from a recording on Wikimedia Commons, released under **CC0 1.0** (public domain\n"
         "dedication, <https://creativecommons.org/publicdomain/zero/1.0/>). LumiViz took one stroke from it\n"
         "and changed it like the sounds above.\n\n"
         "| File | What | By | Source |\n|---|---|---|---|\n"
-        f"| `{CLAVE['name']}.wav` | {CLAVE['was']} | {CLAVE['urheber']} | <{CLAVE['quelle']}> |\n" + hinten,
+        f"| `{CLAVE['name']}.wav` | {CLAVE['was']} | {CLAVE['urheber']} | <{CLAVE['quelle']}> |\n" + back,
         encoding="utf-8", newline="\n")
-    print(len(QUELLEN) + 1, "Samples, CREDITS.md")
+    print(len(SOURCES) + 1, "Samples, CREDITS.md")
 
 
 if __name__ == "__main__":

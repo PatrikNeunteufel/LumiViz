@@ -22,17 +22,17 @@ wird auf die neuen Instrumente umgestellt (IK2-8 a). Kein Zufall: zwei Laeufe er
 import argparse
 from pathlib import Path
 
-from loop_volume import laut
-from make_examples import TAKT, als_text, je_takt, loop, muster
+from loop_volume import loudness
+from make_examples import BAR, als_text, per_bar, loop, pattern
 
-HIER = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
 
 # Am – Dm – E – Am, die rechte Hand ueber F3 (die Bass-Seite des Akkordeons liegt darunter, `bassBelow` 53)
-AKKORDE = [(57, 60, 64), (57, 62, 65), (56, 59, 64), (57, 60, 64)]
+CHORDS = [(57, 60, 64), (57, 62, 65), (56, 59, 64), (57, 60, 64)]
 # (Grundton, Quinte, Akkord) auf der Bass-Seite
 BASS = [(45, 40, (48, 52)), (38, 45, (45, 50)), (40, 35, (44, 47)), (45, 40, (48, 52))]
 # (Schritt, Laenge, Hoehe, Anschlag) je Takt; Viertel = 4 Schritte
-MELODIE = [
+MELODY = [
     [(0, 4, 76, 0.8), (4, 2, 72, 0.6), (6, 2, 74, 0.65), (8, 4, 76, 0.75), (12, 4, 81, 0.8)],
     [(0, 6, 77, 0.8), (6, 2, 76, 0.6), (8, 4, 74, 0.7), (12, 4, 69, 0.6)],
     [(0, 4, 71, 0.75), (4, 2, 68, 0.6), (6, 2, 71, 0.65), (8, 4, 76, 0.8), (12, 4, 74, 0.65)],
@@ -40,44 +40,44 @@ MELODIE = [
 ]
 
 
-def melodie():
-    return [(t * TAKT + s, l, h, a) for t, takt in enumerate(MELODIE) for s, l, h, a in takt]
+def melody():
+    return [(t * BAR + s, l, h, a) for t, bar in enumerate(MELODY) for s, l, h, a in bar]
 
 
 def bass():
-    noten = []
-    for t, (grund, quinte, akk) in enumerate(BASS):
-        noten += [(t * TAKT, 3, grund, 0.8), (t * TAKT + 8, 3, quinte, 0.7)]
-        noten += [(t * TAKT + s, 2, h, 0.55) for s in (4, 12) for h in akk]
-    return noten
+    notes = []
+    for t, (reason, fifth, akk) in enumerate(BASS):
+        notes += [(t * BAR, 3, reason, 0.8), (t * BAR + 8, 3, fifth, 0.7)]
+        notes += [(t * BAR + s, 2, h, 0.55) for s in (4, 12) for h in akk]
+    return notes
 
 
 def free_reeds_demo():
-    akkordeon = muster("Accordion", "accordion", melodie(), laut=0.7, pan=-0.1)
-    akkordeon_bass = muster("Accordion bass", "accordion", bass(), laut=0.6, pan=-0.25)
-    harmonium = muster("Harmonium", "harmonium", je_takt(AKKORDE, lambda t, a: [(0, 16, h, 0.6) for h in a]), laut=0.5, pan=0.3)
-    melodica = muster("Melodica", "melodica", melodie(), laut=0.65, pan=0.15)
-    harmonika = muster("Harmonica", "harmonica",
-                       je_takt(AKKORDE, lambda t, a: [(s, 2, h + 12, 0.55) for s in (2, 6, 10, 14) for h in a]), laut=0.5, pan=-0.3)
-    kanaele = [("Accordion", [("Accordion", 0, 1)]), ("Accordion bass", [("Accordion bass", 0, 2)]),
+    accordion = pattern("Accordion", "accordion", melody(), loudness=0.7, pan=-0.1)
+    accordion_bass = pattern("Accordion bass", "accordion", bass(), loudness=0.6, pan=-0.25)
+    harmonium = pattern("Harmonium", "harmonium", per_bar(CHORDS, lambda t, a: [(0, 16, h, 0.6) for h in a]), loudness=0.5, pan=0.3)
+    melodica = pattern("Melodica", "melodica", melody(), loudness=0.65, pan=0.15)
+    harmonica = pattern("Harmonica", "harmonica",
+                       per_bar(CHORDS, lambda t, a: [(s, 2, h + 12, 0.55) for s in (2, 6, 10, 14) for h in a]), loudness=0.5, pan=-0.3)
+    channels = [("Accordion", [("Accordion", 0, 1)]), ("Accordion bass", [("Accordion bass", 0, 2)]),
                ("Harmonium", [("Harmonium", 0, 2)]), ("Melodica", [("Melodica", 4, 1)]), ("Harmonica", [("Harmonica", 4, 1)])]
-    daten = loop("Free reeds demo", "Folk", 104, laut("modelled_instruments/free_reeds_demo", 0.3),  # LV1 a
-                 [akkordeon, akkordeon_bass, harmonium, melodica, harmonika], kanaele)
+    data = loop("Free reeds demo", "Folk", 104, loudness("modelled_instruments/free_reeds_demo", 0.3),  # LV1 a
+                 [accordion, accordion_bass, harmonium, melodica, harmonica], channels)
     # das Crescendo am Clip (in Takten ab dem Beginn des Clips; seit Fassung 12 gelesen)
-    kurven = {"Harmonium": [[0.0, 0.3], [6.0, 1.0]], "Accordion bass": [[0.0, 0.5], [1.0, 1.0]]}
-    for k in daten["channels"]:
+    curves = {"Harmonium": [[0.0, 0.3], [6.0, 1.0]], "Accordion bass": [[0.0, 0.5], [1.0, 1.0]]}
+    for k in data["channels"]:
         for c in k["clips"]:
-            c["expression"] = kurven.get(c["pattern"], [])
-    return daten
+            c["expression"] = curves.get(c["pattern"], [])
+    return data
 
 
 def main():
-    teile = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    teile.add_argument("--wurzel", default=str(HIER), help="Ordner asset/loop (oder eine Kopie)")
-    ziel = Path(teile.parse_args().wurzel) / "modelled_instruments"
-    ziel.mkdir(parents=True, exist_ok=True)
-    (ziel / "free_reeds_demo.lvloop").write_text(als_text(free_reeds_demo()), encoding="utf-8", newline="\n")
-    print("1 Loop der Zungen")
+    parts = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parts.add_argument("--wurzel", default=str(HERE), help="folder asset/loop (or a copy)")
+    target_path = Path(parts.parse_args().wurzel) / "modelled_instruments"
+    target_path.mkdir(parents=True, exist_ok=True)
+    (target_path / "free_reeds_demo.lvloop").write_text(als_text(free_reeds_demo()), encoding="utf-8", newline="\n")
+    print("1 reed loop")
 
 
 if __name__ == "__main__":

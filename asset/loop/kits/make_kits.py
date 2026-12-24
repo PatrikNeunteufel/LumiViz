@@ -41,21 +41,21 @@ import pathlib
 import re
 import statistics
 
-ORDNER = pathlib.Path(__file__).parent
+FOLDER = pathlib.Path(__file__).parent
 
 # Der Anker (LL10 a): so laut misst die Kick jedes Kits auf der Drum-Probe (LUFS S max) — der Median
 # der Kicks vor Stufe 27d; `--messung` setzt ihn beim ersten Lauf und laesst ihn danach stehen.
-DRUM_ANKER_LUFS = -21.89
+DRUM_ANCHOR_LUFS = -21.89
 
 # Der Abstand je Art zur Kick des Kits, als Schlag (LU, M max; LL9 a): der Median ueber die Kits,
 # wie sie vor Stufe 27d klangen (gemessen S139, Release-clang).
-ABSTAND_DB = {
+DISTANCE_DB = {
     "kick": 0.0, "snare": 1.0, "clap": -1.2, "rim": -2.9, "hat": -2.4, "open hat": 4.0,
     "ride": -1.6, "crash": 6.4, "tom": 3.6, "perc": 0.5, "fx": 2.6,
 }
 
 # --- PEGEL: geschrieben von --messung; Klang: (Schlag M max, Probe S max), bei Volume 1 ---
-PEGEL = {
+LEVELS = {
     "bass_drum": (-13.4, -14.37),
     "bongo": (-16.5, -17.47),
     "conga": (-16.51, -17.48),
@@ -152,88 +152,88 @@ PEGEL = {
 }
 # --- Ende PEGEL ---
 
-GEKAPPT = []  # (Kit, Rolle, fehlt in dB) — am Ende genannt
-UNGEMESSEN = []  # Kits mit einem Klang ohne Messung — am Ende genannt
+TRUNCATED = []  # (Kit, Rolle, fehlt in dB) — am Ende genannt
+UNMEASURED = []  # Kits mit einem Klang ohne Messung — am Ende genannt
 
 PAN = {"hat": 0.2, "open hat": 0.2, "ride": 0.25, "crash": -0.15}
-PAN_NUMMERIERT = {"tom": (-0.25, 0.25, 0.0, 0.1), "perc": (0.3, -0.3, 0.15, -0.15)}
+PAN_NUMBERED = {"tom": (-0.25, 0.25, 0.0, 0.1), "perc": (0.3, -0.3, 0.15, -0.15)}
 
 
-def art_von(rolle):
-    teile = rolle.split(" ")
-    return " ".join(teile[:-1]) if teile[-1].isdigit() else rolle
+def kind_of(role):
+    parts = role.split(" ")
+    return " ".join(parts[:-1]) if parts[-1].isdigit() else role
 
 
-def ist_stereo(klang):
+def is_stereo(sound):
     """Die akustischen Aufnahmen aus DrumGizmo: Stereo mit dem Bild der Overheads."""
-    return klang.startswith(("lib:drs_", "lib:crocell_"))
+    return sound.startswith(("lib:drs_", "lib:crocell_"))
 
 
-def instrument_und_spielweise(klang):
+def instrument_and_articulation(sound):
     """`snare_drum:kstroke=4` -> ("snare_drum", {"stroke": 4}) — wie der Zusatz `:k` im Namen eines Tons (Stufe 34h-5)."""
-    if ":k" not in klang:
-        return klang, {}
-    name, werte = klang.split(":k", 1)
-    spielweise = {}
-    for teil in werte.split(","):
-        schluessel, wert = teil.split("=")
-        spielweise[schluessel] = float(wert) if "." in wert else int(wert)
-    return name, dict(sorted(spielweise.items()))
+    if ":k" not in sound:
+        return sound, {}
+    name, value_list = sound.split(":k", 1)
+    articulation = {}
+    for part in value_list.split(","):
+        entry_key, number_value = part.split("=")
+        articulation[entry_key] = float(number_value) if "." in number_value else int(number_value)
+    return name, dict(sorted(articulation.items()))
 
 
-def eintrag(rolle, klang, volume):
-    art = art_von(rolle)
-    r = {"role": rolle}
-    if klang.startswith(("kit:", "lib:")):
-        r["sound"] = klang
+def entry(role, sound, volume):
+    art = kind_of(role)
+    r = {"role": role}
+    if sound.startswith(("kit:", "lib:")):
+        r["sound"] = sound
     else:  # ein Instrument der Art Drums
-        instrument, spielweise = instrument_und_spielweise(klang)
+        instrument, articulation = instrument_and_articulation(sound)
         r["sound"] = ""
         r["instrument"] = instrument
         r["note"] = 36
         r["length"] = 250
-        r["coreTracks"] = spielweise  # seit Fassung 2 (Stufe 34h-5, TM2 a), immer geschrieben
+        r["coreTracks"] = articulation  # seit Fassung 2 (Stufe 34h-5, TM2 a), immer geschrieben
     r["volume"] = round(volume, 3)
-    if art in PAN_NUMMERIERT:
-        nummer = int(rolle.split(" ")[-1])
-        r["pan"] = PAN_NUMMERIERT[art][(nummer - 1) % 4]
+    if art in PAN_NUMBERED:
+        number = int(role.split(" ")[-1])
+        r["pan"] = PAN_NUMBERED[art][(number - 1) % 4]
     else:
-        r["pan"] = 0.0 if ist_stereo(klang) else PAN.get(art, 0.0)
+        r["pan"] = 0.0 if is_stereo(sound) else PAN.get(art, 0.0)
     return r
 
 
-def volumes(name, rollen):
+def volumes(name, roles):
     """Je Rolle das Volume (s. oben): die Kick auf den Anker, die anderen auf die Kick plus Abstand."""
-    if DRUM_ANKER_LUFS is None or not PEGEL:
-        return {rolle: 0.8 for rolle, _ in rollen}  # noch nicht gemessen
-    if any(klang not in PEGEL for _, klang in rollen):
-        UNGEMESSEN.append(name)  # ein neues Kit (S179): vorlaeufig 0,8, bis seine Klaenge gemessen sind
-        return {rolle: 0.8 for rolle, _ in rollen}
-    kick = dict(rollen)["kick"]
-    kick_volume = min(1.0, 10 ** ((DRUM_ANKER_LUFS - PEGEL[kick][1]) / 20))
-    if kick_volume >= 1.0 and PEGEL[kick][1] < DRUM_ANKER_LUFS:
-        GEKAPPT.append((name, "kick", DRUM_ANKER_LUFS - PEGEL[kick][1]))
-    kick_schlag = PEGEL[kick][0] + 20 * math.log10(kick_volume)
-    ergebnis = {}
-    for rolle, klang in rollen:
-        if rolle == "kick":
-            ergebnis[rolle] = kick_volume
+    if DRUM_ANCHOR_LUFS is None or not LEVELS:
+        return {role: 0.8 for role, _ in roles}  # noch nicht gemessen
+    if any(sound not in LEVELS for _, sound in roles):
+        UNMEASURED.append(name)  # ein neues Kit (S179): vorlaeufig 0,8, bis seine Klaenge gemessen sind
+        return {role: 0.8 for role, _ in roles}
+    kick = dict(roles)["kick"]
+    kick_volume = min(1.0, 10 ** ((DRUM_ANCHOR_LUFS - LEVELS[kick][1]) / 20))
+    if kick_volume >= 1.0 and LEVELS[kick][1] < DRUM_ANCHOR_LUFS:
+        TRUNCATED.append((name, "kick", DRUM_ANCHOR_LUFS - LEVELS[kick][1]))
+    kick_strike = LEVELS[kick][0] + 20 * math.log10(kick_volume)
+    result = {}
+    for role, sound in roles:
+        if role == "kick":
+            result[role] = kick_volume
             continue
-        ziel = kick_schlag + ABSTAND_DB[art_von(rolle)]
-        volume = 10 ** ((ziel - PEGEL[klang][0]) / 20)
+        target_path = kick_strike + DISTANCE_DB[kind_of(role)]
+        volume = 10 ** ((target_path - LEVELS[sound][0]) / 20)
         if volume > 1.0:
-            GEKAPPT.append((name, rolle, 20 * math.log10(volume)))
-        ergebnis[rolle] = min(1.0, volume)
-    return ergebnis
+            TRUNCATED.append((name, role, 20 * math.log10(volume)))
+        result[role] = min(1.0, volume)
+    return result
 
 
-def kit(name, titel, beschreibung, rollen):
-    vol = volumes(name, rollen)
-    return {"format": "lumiviz-kit", "version": 2, "title": titel, "description": beschreibung,
-            "roles": [eintrag(rolle, klang, vol[rolle]) for rolle, klang in rollen]}
+def kit(name, title, description_text, roles):
+    vol = volumes(name, roles)
+    return {"format": "lumiviz-kit", "version": 2, "title": title, "description": description_text,
+            "roles": [entry(role, sound, vol[role]) for role, sound in roles]}
 
 
-def baue_kits():
+def build_kits():
     return {
         "classic": kit("classic", "Classic", "The six computed sounds of the original kit.", [
             ("kick", "kit:kick"), ("snare", "kit:snare"), ("clap", "kit:clap"), ("hat", "kit:hat_closed"),
@@ -298,66 +298,66 @@ def baue_kits():
 
 
 # Wo ein Instrument nicht auf C2 gebaut ist, steht die Note hier (MIDI)
-NOTEN = {("strange", "perc 1"): 64, ("strange", "tom 1"): 48}
+NOTES = {("strange", "perc 1"): 64, ("strange", "tom 1"): 48}
 # Wo ein Instrument laenger gehalten wird als 250 ms (Length, ms): der Besen kreist einen halben Takt
-LAENGEN = {("jazz_brushes", "perc 1"): 500}
+LENGTHS = {("jazz_brushes", "perc 1"): 500}
 
 
-def lies_messung(tsv):
+def read_measurement(tsv):
     """Die TSV aus test_LoopKits: je Klang (Schlag M max, Probe S max) und je Kit die Kick mit Volume."""
-    pegel, kicks = {}, []
-    for zeile in pathlib.Path(tsv).read_text(encoding="utf-8").splitlines():
-        if zeile.startswith("#") or not zeile.strip():
+    loudness_level, kicks = {}, []
+    for row in pathlib.Path(tsv).read_text(encoding="utf-8").splitlines():
+        if row.startswith("#") or not row.strip():
             continue
-        kit_name, rolle, klang, volume, schlag, probe = zeile.split("\t")
-        pegel[klang] = (round(float(schlag), 2), round(float(probe), 2))
-        if rolle == "kick":
+        kit_name, role, sound, volume, strike, probe = row.split("\t")
+        loudness_level[sound] = (round(float(strike), 2), round(float(probe), 2))
+        if role == "kick":
             kicks.append(float(probe) + 20 * math.log10(float(volume)))
-    return pegel, kicks
+    return loudness_level, kicks
 
 
-def schreibe_tabellen(pegel, anker):
-    datei = pathlib.Path(__file__)
-    text = datei.read_text(encoding="utf-8")
-    zeilen = "".join(f"    {json.dumps(k)}: {v!r},\n" for k, v in sorted(pegel.items()))
+def write_tables(loudness_level, anchor):
+    file = pathlib.Path(__file__)
+    text = file.read_text(encoding="utf-8")
+    rows = "".join(f"    {json.dumps(k)}: {v!r},\n" for k, v in sorted(loudness_level.items()))
     text, n = re.subn(r"(# --- PEGEL: [^\n]*\nPEGEL = \{\n).*?(\}\n# --- Ende PEGEL ---)",
-                      lambda m: m.group(1) + zeilen + m.group(2), text, flags=re.S)
-    text, n2 = re.subn(r"\nDRUM_ANKER_LUFS = [^\n]*\n", f"\nDRUM_ANKER_LUFS = {anker!r}\n", text, count=1)
+                      lambda m: m.group(1) + rows + m.group(2), text, flags=re.S)
+    text, n2 = re.subn(r"\nDRUM_ANKER_LUFS = [^\n]*\n", f"\nDRUM_ANKER_LUFS = {anchor!r}\n", text, count=1)
     if n != 1 or n2 != 1:
-        raise SystemExit("Marken nicht gefunden")
-    datei.write_text(text, encoding="utf-8", newline="\n")
+        raise SystemExit("Marks not found")
+    file.write_text(text, encoding="utf-8", newline="\n")
 
 
 def main():
-    global DRUM_ANKER_LUFS
-    teile = argparse.ArgumentParser(description="Die mitgelieferten Kits schreiben")
-    teile.add_argument("--messung", help="TSV aus test_LoopKits (LUMIVIZ_KIT_PEGEL_DATEI)")
-    teile.add_argument("--ordner", default=str(ORDNER), help="wohin die .lvkit (fuer eine Kopie)")
-    args = teile.parse_args()
+    global DRUM_ANCHOR_LUFS
+    parts = argparse.ArgumentParser(description="Write the bundled kits")
+    parts.add_argument("--messung", help="TSV from test_LoopKits (LUMIVIZ_KIT_PEGEL_DATEI)")
+    parts.add_argument("--ordner", default=str(FOLDER), help="where the .lvkit files go (for a copy)")
+    args = parts.parse_args()
     if args.messung:
-        pegel, kicks = lies_messung(args.messung)
-        if DRUM_ANKER_LUFS is None:
-            DRUM_ANKER_LUFS = round(statistics.median(kicks), 2)
-        PEGEL.clear()
-        PEGEL.update(pegel)
-        schreibe_tabellen(PEGEL, DRUM_ANKER_LUFS)
-    kits = baue_kits()
+        loudness_level, kicks = read_measurement(args.messung)
+        if DRUM_ANCHOR_LUFS is None:
+            DRUM_ANCHOR_LUFS = round(statistics.median(kicks), 2)
+        LEVELS.clear()
+        LEVELS.update(loudness_level)
+        write_tables(LEVELS, DRUM_ANCHOR_LUFS)
+    kits = build_kits()
     ordner = pathlib.Path(args.ordner)
-    for name, daten in kits.items():
-        for r in daten["roles"]:
-            if (name, r["role"]) in NOTEN:
-                r["note"] = NOTEN[(name, r["role"])]
+    for name, data in kits.items():
+        for r in data["roles"]:
+            if (name, r["role"]) in NOTES:
+                r["note"] = NOTES[(name, r["role"])]
                 r["length"] = 400
-            if (name, r["role"]) in LAENGEN:
-                r["length"] = LAENGEN[(name, r["role"])]
-        (ordner / f"{name}.lvkit").write_text(json.dumps(daten, indent=4) + "\n", encoding="utf-8", newline="\n")
-    fehlt = sorted({k for d in kits.values() for k in (r.get("instrument") or r["sound"] for r in d["roles"])} - set(PEGEL))
-    print(len(kits), "Kits; Anker", DRUM_ANKER_LUFS, "LUFS;", "ohne Messung:", ", ".join(fehlt) if fehlt else "keiner")
-    for name, rolle, fehlt_db in GEKAPPT:
-        print(f"  gekappt: {name}, {rolle} — fehlen {fehlt_db:.1f} dB")
-    print(len(GEKAPPT), "Rollen gekappt")
-    if UNGEMESSEN:
-        print("vorlaeufig 0,8 (Klaenge ohne Messung):", ", ".join(UNGEMESSEN))
+            if (name, r["role"]) in LENGTHS:
+                r["length"] = LENGTHS[(name, r["role"])]
+        (ordner / f"{name}.lvkit").write_text(json.dumps(data, indent=4) + "\n", encoding="utf-8", newline="\n")
+    missing = sorted({k for d in kits.values() for k in (r.get("instrument") or r["sound"] for r in d["roles"])} - set(LEVELS))
+    print(len(kits), "kits; anchor", DRUM_ANCHOR_LUFS, "LUFS;", "without measurement:", ", ".join(missing) if missing else "none")
+    for name, role, missing_db in TRUNCATED:
+        print(f"  capped: {name}, {role} — short by {missing_db:.1f} dB")
+    print(len(TRUNCATED), "roles capped")
+    if UNMEASURED:
+        print("provisionally 0.8 (sounds without measurement):", ", ".join(UNMEASURED))
 
 
 if __name__ == "__main__":

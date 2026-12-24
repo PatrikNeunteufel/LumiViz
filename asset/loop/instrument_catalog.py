@@ -26,14 +26,14 @@ es hier ein — `main` bricht ab, wenn eine Datei im Katalog fehlt.
 import json
 from pathlib import Path
 
-from instrument_levels import fassung as pegel_fassung, level as pegel_level
+from instrument_levels import revision as level_version, level as level_of
 
-HIER = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
 
-ARTEN = ("keys", "bass", "lead", "pads", "plucked", "wind", "percussion", "drums", "unusual")
+KINDS = ("keys", "bass", "lead", "pads", "plucked", "wind", "percussion", "drums", "unusual")
 
 # Name der Datei -> (Art, Beschreibung)
-KATALOG = {
+CATALOG = {
     # --- Keys
     "piano": ("keys", "A sine with five overtones that fades over a long decay."),
     "house_piano": ("keys", "A bright sine with seven overtones and no sustain, for short chords."),
@@ -255,77 +255,77 @@ KATALOG = {
                         "two modes after Cullen et al. 2000, the blowing pressure as the expression; unmeasured."),
 }
 
-_KOPF = ("format", "version", "title", "category", "genres", "description", "level", "layers")
+_HEADER = ("format", "version", "title", "category", "genres", "description", "level", "layers")
 
 
-def genres_aus_loops():
+def genres_from_loops():
     """Name eines Instruments -> sortierte Liste der Genres der Loops, in denen es steht."""
     je_instrument = {}
     # S182: auch die Loops der Instrumente mit Kern (modelled_instruments/, ganze Stuecke unter full/) — die Loops der
     # Nuancen tragen kein Genre und zaehlen deshalb nicht
-    dateien = (sorted(HIER.glob("*_demo.lvloop")) + sorted((HIER / "genres").glob("*.lvloop"))
-               + sorted((HIER / "modelled_instruments").glob("*.lvloop"))
-               + sorted((HIER / "modelled_instruments" / "full").glob("*.lvloop")))
-    for datei in dateien:
-        daten = json.loads(datei.read_text(encoding="utf-8"))
-        genre = daten.get("tags", {}).get("genre", "").strip()
+    files = (sorted(HERE.glob("*_demo.lvloop")) + sorted((HERE / "genres").glob("*.lvloop"))
+               + sorted((HERE / "modelled_instruments").glob("*.lvloop"))
+               + sorted((HERE / "modelled_instruments" / "full").glob("*.lvloop")))
+    for file in files:
+        data = json.loads(file.read_text(encoding="utf-8"))
+        genre = data.get("tags", {}).get("genre", "").strip()
         if not genre:
             continue
-        for muster in daten.get("patterns", []):
-            name = muster.get("instrument")
+        for pattern in data.get("patterns", []):
+            name = pattern.get("instrument")
             if name:
                 je_instrument.setdefault(name, set()).add(genre)
     return {name: sorted(genres) for name, genres in je_instrument.items()}
 
 
-def ergaenze(name, daten, genres=None):
+def complete(name, data, genres=None):
     """`daten` (eine `.lvinst` als dict, Fassung 1, 2 oder 3) als Fassung 3 mit Art, Genres, Beschreibung."""
-    if name not in KATALOG:
-        raise KeyError(f"{name}: fehlt in KATALOG (asset/loop/instrument_katalog.py)")
-    art, beschreibung = KATALOG[name]
-    if art not in ARTEN:
-        raise ValueError(f"{name}: unbekannte Art {art!r}")
+    if name not in CATALOG:
+        raise KeyError(f"{name}: is missing in CATALOG (asset/loop/instrument_catalog.py)")
+    art, description_text = CATALOG[name]
+    if art not in KINDS:
+        raise ValueError(f"{name}: unknown kind {art!r}")
     if genres is None:
-        genres = genres_aus_loops()
-    if "layers" in daten:
-        level, schichten = daten.get("level", 1.0), daten["layers"]
+        genres = genres_from_loops()
+    if "layers" in data:
+        level, layers = data.get("level", 1.0), data["layers"]
     else:
         # Fassung 1 ist flach: eine Schicht, `level` ist ihre Lautstaerke
-        level, schichten = 1.0, [{k: v for k, v in daten.items() if k not in _KOPF or k == "level"}]
+        level, layers = 1.0, [{k: v for k, v in data.items() if k not in _HEADER or k == "level"}]
     # der Pegel auf den Bezug (S139, Stufe 27c): aus instrument_pegel.PEGEL, ueber 1 in Fassung 13
-    level = pegel_level(name, level)
-    neu = {
+    level = level_of(name, level)
+    fresh = {
         # mindestens 3; eine Datei mit Feldern einer spaeteren Fassung (Drums: 6) behaelt ihre Zahl
-        "format": "lumiviz-instrument", "version": pegel_fassung(level, max(3, int(daten.get("version", 1)))),
-        "title": daten["title"],
-        "category": art, "genres": genres.get(name, []), "description": beschreibung,
-        "level": level, "layers": schichten,
+        "format": "lumiviz-instrument", "version": level_version(level, max(3, int(data.get("version", 1)))),
+        "title": data["title"],
+        "category": art, "genres": genres.get(name, []), "description": description_text,
+        "level": level, "layers": layers,
     }
     # die Saiten (Fassung 10, Stufe 23a) bleiben, wie sie sind — ohne das verloere ein Lauf sie still
-    if "strings" in daten:
-        neu["strings"] = daten["strings"]
+    if "strings" in data:
+        fresh["strings"] = data["strings"]
     # die Tastatur (Fassung 16, Stufe 31a) ebenso — S157 (31d-8): `grand_piano` traegt sie
-    if "keyboard" in daten:
-        neu["keyboard"] = daten["keyboard"]
-    return neu
+    if "keyboard" in data:
+        fresh["keyboard"] = data["keyboard"]
+    return fresh
 
 
 def main():
     from make_examples import als_text
 
-    genres = genres_aus_loops()
-    dateien = sorted((HIER / "instruments").glob("*.lvinst"))
-    fehlen = [d.stem for d in dateien if d.stem not in KATALOG]
-    if fehlen:
-        raise SystemExit("Nicht im KATALOG: " + ", ".join(fehlen))
-    verwaist = sorted(set(KATALOG) - {d.stem for d in dateien})
-    if verwaist:
-        raise SystemExit("Im KATALOG, aber ohne Datei: " + ", ".join(verwaist))
-    for datei in dateien:
-        alt = json.loads(datei.read_text(encoding="utf-8"))
-        datei.write_text(als_text(ergaenze(datei.stem, alt, genres)), encoding="utf-8", newline="\n")
-    ohne = [d.stem for d in dateien if not genres.get(d.stem)]
-    print(len(dateien), "Instrumente;", "ohne Genre:", ", ".join(ohne) if ohne else "keins")
+    genres = genres_from_loops()
+    files = sorted((HERE / "instruments").glob("*.lvinst"))
+    missing = [d.stem for d in files if d.stem not in CATALOG]
+    if missing:
+        raise SystemExit("Not in CATALOG: " + ", ".join(missing))
+    orphaned = sorted(set(CATALOG) - {d.stem for d in files})
+    if orphaned:
+        raise SystemExit("In CATALOG, but without a file: " + ", ".join(orphaned))
+    for file in files:
+        old = json.loads(file.read_text(encoding="utf-8"))
+        file.write_text(als_text(complete(file.stem, old, genres)), encoding="utf-8", newline="\n")
+    without = [d.stem for d in files if not genres.get(d.stem)]
+    print(len(files), "instruments;", "without genre:", ", ".join(without) if without else "none")
 
 
 if __name__ == "__main__":

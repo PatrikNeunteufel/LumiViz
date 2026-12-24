@@ -36,9 +36,9 @@ USUL = dict(
     duem=[0, 8, 24, 32, 36, 64, 72, 80, 96, 104],
     tek=[16, 28, 34, 40, 56, 80, 100, 108],
 )
-UMLAUF = 112
+CYCLE = 112
 
-TAKTE = {
+BARS = {
     1: dict(rh=[(0, 4, ["C5"]), (4, 6, ["D5"]), (10, 2, ["C5"]), (12, 2, ["Bb4"]), (14, 2, ["C5"]), (16, 8, ["Bb4"]),
                 (24, 3, ["F5"]), (27, 1, ["G5"]), (28, 2, ["F5"]), (30, 2, ["Eb5"])], dyn=[]),
     2: dict(rh=[(0, 3, ["Eb5"]), (3, 1, ["F#5"]), (4, 2, ["Eb5"]), (6, 2, ["D5"]), (8, 6, ["D5"]), (14, 2, ["C5"]),
@@ -152,8 +152,8 @@ TAKTE = {
 }
 
 # Der Teslîm (Takte 12–15) steht in jeder Hâne Ton fuer Ton gleich; ebenso der dritte Abschnitt der Umlaeufe in Takt 62.
-GLEICH = {29: 12, 30: 13, 31: 14, 32: 15, 46: 12, 47: 13, 48: 14, 49: 15, 62: 11, 63: 12, 64: 13, 65: 14, 66: 15}
-TAKTE.update({t: TAKTE[v] for t, v in GLEICH.items()})
+SAME = {29: 12, 30: 13, 31: 14, 32: 15, 46: 12, 47: 13, 48: 14, 49: 15, 62: 11, 63: 12, 64: 13, 65: 14, 66: 15}
+BARS.update({t: BARS[v] for t, v in SAME.items()})
 
 # Bemerkungen zur Lesung je Takt
 ANM = {
@@ -175,10 +175,10 @@ ANM = {
     67: "1. Schluss der Hâne 4", 68: "2. Schluss der Hâne 4, Ende („tamām“)",
 }
 for t, text in ANM.items():
-    TAKTE[t] = dict(TAKTE[t], anm=text)
+    BARS[t] = dict(BARS[t], anm=text)
 
 # Bericht „Structure“: je Hâne „|: 3 | 1(T) :|“ — drei Umlaeufe und der Teslîm (ein Umlauf), wiederholt, mit erstem und
 # zweitem Schluss.
 HAENE = [(1, 15, 16, 17), (18, 32, 33, 34), (35, 49, 50, 51), (52, 66, 67, 68)]
-FOLGE = [t for anfang, ende, erster, zweiter in HAENE
-         for t in [*range(anfang, ende + 1), erster, *range(anfang, ende + 1), zweiter]]
+SEQUENCE = [t for beginning, end, first, second in HAENE
+         for t in [*range(beginning, end + 1), first, *range(beginning, end + 1), second]]

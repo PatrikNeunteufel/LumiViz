@@ -32,13 +32,13 @@ import re
 import sys
 from pathlib import Path
 
-HIER = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
 
-ZIEL_DBFS = -1.05
-LAUT_MAX = 1.0
+TARGET_DBFS = -1.05
+VOLUME_MAX = 1.0
 
 # --- LAUT: geschrieben von --messung; Loop (ohne .lvloop, relativ zu asset/loop): Lautstaerke ---
-LAUT = {
+VOLUMES = {
     "modelled_instruments/accordion": 1.0,
     "modelled_instruments/alphorn": 1.0,  # S274 (34m-10): Spitze -20.884 dBFS bei 0.3
     "modelled_instruments/alphorn_demo": 1.0,  # S274 (34m-10): Spitze -25.338 dBFS bei 0.3
@@ -87,80 +87,80 @@ LAUT = {
 # --- Ende LAUT ---
 
 
-def laut(name, vorgabe):
+def loudness(name, default_value):
     """Die Lautstaerke des Loops `name` (z. B. ``modelled_instruments/kalimba``): aus `LAUT`, sonst `vorgabe`."""
-    return LAUT.get(name, vorgabe)
+    return VOLUMES.get(name, default_value)
 
 
-def lies_messung(tsv):
-    werte = {}
-    for zeile in Path(tsv).read_text(encoding="utf-8").splitlines():
-        if zeile.startswith("#") or not zeile.strip():
+def read_measurement(tsv):
+    value_list = {}
+    for row in Path(tsv).read_text(encoding="utf-8").splitlines():
+        if row.startswith("#") or not row.strip():
             continue
-        name, spitze, volume = zeile.split("\t")
-        werte[name.removesuffix(".lvloop")] = (float(spitze), float(volume))
-    return werte
+        name, peak, volume = row.split("\t")
+        value_list[name.removesuffix(".lvloop")] = (float(peak), float(volume))
+    return value_list
 
 
-def gehoert_dazu(name):
+def belongs_to_it(name):
     """Die Loops mit Kern nach LV1 a: alles unter modelled_instruments/, ohne die ganzen Stuecke (full/)."""
     return name.startswith("modelled_instruments/") and not name.startswith("modelled_instruments/full/")
 
 
-def schreibe_laut(tafel, datei=Path(__file__)):
-    text = datei.read_text(encoding="utf-8")
-    zeilen = "".join(f"    {json.dumps(n)}: {v!r},\n" for n, v in sorted(tafel.items()))
-    neu, anzahl = re.subn(r"(# --- LAUT: [^\n]*\nLAUT = \{\n).*?(\}\n# --- Ende LAUT ---)",
-                          lambda m: m.group(1) + zeilen + m.group(2), text, flags=re.S)
-    if anzahl != 1:
-        raise SystemExit("Marken von LAUT nicht gefunden")
-    datei.write_text(neu, encoding="utf-8", newline="\n")
+def write_volumes(parameter_table, file=Path(__file__)):
+    text = file.read_text(encoding="utf-8")
+    rows = "".join(f"    {json.dumps(n)}: {v!r},\n" for n, v in sorted(parameter_table.items()))
+    fresh, count = re.subn(r"(# --- LAUT: [^\n]*\nLAUT = \{\n).*?(\}\n# --- Ende LAUT ---)",
+                          lambda m: m.group(1) + rows + m.group(2), text, flags=re.S)
+    if count != 1:
+        raise SystemExit("Marks of VOLUMES not found")
+    file.write_text(fresh, encoding="utf-8", newline="\n")
 
 
-def setze_in_datei(pfad, wert):
+def set_in_file(file_path, number_value):
     """Nur das Feld `volume` auf oberster Ebene; der Rest der Datei bleibt Zeichen fuer Zeichen."""
-    text = pfad.read_text(encoding="utf-8")
-    neu, anzahl = re.subn(r'^(    "volume": )[-0-9.eE+]+(,?)$', lambda m: f"{m.group(1)}{json.dumps(wert)}{m.group(2)}", text,
+    text = file_path.read_text(encoding="utf-8")
+    fresh, count = re.subn(r'^(    "volume": )[-0-9.eE+]+(,?)$', lambda m: f"{m.group(1)}{json.dumps(number_value)}{m.group(2)}", text,
                           flags=re.M)
-    if anzahl != 1:
-        raise SystemExit(f"{pfad}: Lautstaerke des Loops {anzahl}-mal gefunden, erwartet einmal")
-    if json.loads(neu)["volume"] != wert:
-        raise SystemExit(f"{pfad}: Lautstaerke nicht gesetzt")
-    pfad.write_text(neu, encoding="utf-8", newline="\n")
+    if count != 1:
+        raise SystemExit(f"{file_path}: volume of the loop found {count} times, expected once")
+    if json.loads(fresh)["volume"] != number_value:
+        raise SystemExit(f"{file_path}: volume not set")
+    file_path.write_text(fresh, encoding="utf-8", newline="\n")
 
 
 def messung(tsv, wurzel):
-    gemessen = lies_messung(tsv)
-    tafel = dict(LAUT)
-    geaendert = 0
-    for name, (spitze, volume) in sorted(gemessen.items()):
-        if not gehoert_dazu(name):
+    measured = read_measurement(tsv)
+    parameter_table = dict(VOLUMES)
+    changed = 0
+    for name, (peak, volume) in sorted(measured.items()):
+        if not belongs_to_it(name):
             continue
-        neu = min(LAUT_MAX, math.floor(volume * 10 ** ((ZIEL_DBFS - spitze) / 20) * 10000) / 10000)
-        tafel[name] = neu
-        if neu != volume:
-            setze_in_datei(wurzel / (name + ".lvloop"), neu)
-            geaendert += 1
-            print(f"  {name}: {volume} -> {neu} ({20 * math.log10(neu / volume):+.2f} dB, Spitze {spitze:.2f} -> "
-                  f"{spitze + 20 * math.log10(neu / volume):.2f} dBFS)")
-    fehlt = sorted(n for n in tafel if n not in gemessen)
-    if fehlt:
-        raise SystemExit(f"in der Tafel, aber nicht gemessen: {', '.join(fehlt)}")
-    if wurzel == HIER:
-        schreibe_laut(tafel)
+        fresh = min(VOLUME_MAX, math.floor(volume * 10 ** ((TARGET_DBFS - peak) / 20) * 10000) / 10000)
+        parameter_table[name] = fresh
+        if fresh != volume:
+            set_in_file(wurzel / (name + ".lvloop"), fresh)
+            changed += 1
+            print(f"  {name}: {volume} -> {fresh} ({20 * math.log10(fresh / volume):+.2f} dB, peak {peak:.2f} -> "
+                  f"{peak + 20 * math.log10(fresh / volume):.2f} dBFS)")
+    missing = sorted(n for n in parameter_table if n not in measured)
+    if missing:
+        raise SystemExit(f"in the table, but not measured: {', '.join(missing)}")
+    if wurzel == HERE:
+        write_volumes(parameter_table)
     else:
-        kopie = wurzel / Path(__file__).name
-        if kopie.exists():
-            schreibe_laut(tafel, kopie)
-    print(len(tafel), "Loops in der Tafel,", geaendert, "geaendert")
+        duplicate = wurzel / Path(__file__).name
+        if duplicate.exists():
+            write_volumes(parameter_table, duplicate)
+    print(len(parameter_table), "loops in the table,", changed, "changed")
 
 
 def main():
-    teile = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    teile.add_argument("--messung", required=True, metavar="TSV", help="die Spitzen aus `Loop Spitze LV1 a`")
-    teile.add_argument("--wurzel", default=str(HIER), help="Ordner asset/loop (oder eine Kopie)")
-    argumente = teile.parse_args()
-    messung(argumente.messung, Path(argumente.wurzel).resolve())
+    parts = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parts.add_argument("--messung", required=True, metavar="TSV", help="the peaks from `Loop peak LV1 a`")
+    parts.add_argument("--wurzel", default=str(HERE), help="folder asset/loop (or a copy)")
+    arguments = parts.parse_args()
+    messung(arguments.messung, Path(arguments.wurzel).resolve())
 
 
 if __name__ == "__main__":

@@ -45,7 +45,7 @@ from make_grid_avs import SIG, superscope_entry   # noqa: E402
 
 # Je Eintrag: (Vorbereitung, Ergebnis-Ausdruck, Normierung auf 0..1, Bemerkung)
 # `i` laeuft 0..1 ueber die Punkte. `t` ist das Argument, `r` das Ergebnis.
-PROBEN = {
+PROBES = {
     # --- Kerntabelle nseel-compiler.c fnTable1 -------------------------------------
     "sin":      ("t=i*6.28318-3.14159", "sin(t)",           "(r+1)/2",        ""),
     "cos":      ("t=i*6.28318-3.14159", "cos(t)",           "(r+1)/2",        ""),
@@ -109,15 +109,15 @@ PROBEN = {
 }
 
 
-def probe_code(vorbereitung: str, ausdruck: str, norm: str, punkte: int) -> tuple:
+def probe_code(preparation: str, expression: str, norm: str, punkte: int) -> tuple:
     """SuperScope, der die Funktion ueber die Bildbreite abtastet.
 
     Waagrechter Durchlauf (x von -1 nach 1, y fest), damit jede Spalte eine
     andere Stelle des Definitionsbereichs zeigt. Die Farbe traegt den Wert.
     """
     init = f"n={punkte}"
-    point = (f"{vorbereitung};"
-             f"r={ausdruck};"
+    point = (f"{preparation};"
+             f"r={expression};"
              f"v={norm};"
              "v=if(below(v,0),0,if(above(v,1),1,v));"
              "x=i*2-1;y=0;"
@@ -131,18 +131,18 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("ziel", type=Path)
     ap.add_argument("--punkte", type=int, default=320,
-                    help="Abtaststellen je Funktion (Vorgabe 320 = eine je Spalte)")
+                    help="sampling points per function (default 320 = one per column)")
     args = ap.parse_args()
 
     args.ziel.mkdir(parents=True, exist_ok=True)
-    for name, (vorb, ausdruck, norm, bemerkung) in sorted(PROBEN.items()):
-        point, frame, beat, init = probe_code(vorb, ausdruck, norm, args.punkte)
+    for name, (vorb, expression, norm, remark) in sorted(PROBES.items()):
+        point, frame, beat, init = probe_code(vorb, expression, norm, args.punkte)
         entry = superscope_entry(point, frame, beat, init, drawmode=0)  # Punkte
         (args.ziel / f"eel_{name}.avs").write_bytes(SIG + b"\x00" + entry)
-        if bemerkung:
-            print(f"  eel_{name:<12} {bemerkung}")
-    print(f"{len(PROBEN)} Funktions-Proben -> {args.ziel}")
-    print("Erwartung: alle ~0 gegen AvsRef. Ausnahmen sind oben benannt.")
+        if remark:
+            print(f"  eel_{name:<12} {remark}")
+    print(f"{len(PROBES)} function probes -> {args.ziel}")
+    print("Expected: all ~0 against AvsRef. Exceptions are named above.")
     return 0
 
 

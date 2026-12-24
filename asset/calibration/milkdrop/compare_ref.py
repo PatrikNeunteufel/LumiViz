@@ -72,12 +72,12 @@ def main() -> int:
     global DIR
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", type=Path, default=DIR,
-                    help="Triage-Lauf-Ordner (klassen.json + shots/ + ref_shots/)")
+                    help="folder of the triage run (klassen.json + shots/ + ref_shots/)")
     DIR = ap.parse_args().dir
-    klassen = json.loads((DIR / "klassen.json").read_text(encoding="utf-8"))
+    pitch_classes = json.loads((DIR / "klassen.json").read_text(encoding="utf-8"))
     problem: list[tuple[str, str]] = []
     for cls in ("SCHWARZ", "MONOCHROM", "SCHWACH"):
-        problem += [(cls, name) for name in klassen.get(cls, [])]
+        problem += [(cls, name) for name in pitch_classes.get(cls, [])]
 
     rows = []
     pairs: dict[str, list[tuple[str, Path, Path]]] = {"PORT-BUG": [], "PRESET-IST-SO": [],
@@ -145,7 +145,7 @@ def main() -> int:
         lines.append("")
 
     (DIR / "VERGLEICH.md").write_text("\n".join(lines), encoding="utf-8")
-    print(f"[Vergleich] {DIR / 'VERGLEICH.md'}")
+    print(f"[Comparison] {DIR / 'VERGLEICH.md'}")
     for v, n in counts.items():
         print(f"  {v}: {n}")
     return 0

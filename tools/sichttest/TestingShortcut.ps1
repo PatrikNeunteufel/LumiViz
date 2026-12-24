@@ -19,7 +19,7 @@ param(
 try {
     $exePfad = [System.IO.Path]::GetFullPath($Exe)
     if (-not (Test-Path -LiteralPath $exePfad)) {
-        Write-Host "[Sichttest] Warnung: $exePfad fehlt - keine Verknuepfung angelegt"
+        Write-Host "[Sichttest] Warning: $exePfad is missing - no shortcut created"
         exit 0
     }
     $ordner = Split-Path -Parent $exePfad
@@ -31,11 +31,11 @@ try {
     $lnk.TargetPath = $exePfad
     $lnk.Arguments = '--testing'
     $lnk.WorkingDirectory = $ordner
-    $lnk.Description = 'LumiViz mit der Sichttest-Steuerung starten (--testing)'
+    $lnk.Description = 'Start LumiViz with the Sichttest control (--testing)'
     $lnk.Save()
     Write-Host "[Sichttest] $name"
 }
 catch {
-    Write-Host "[Sichttest] Warnung: Verknuepfung nicht angelegt - $($_.Exception.Message)"
+    Write-Host "[Sichttest] Warning: shortcut not created - $($_.Exception.Message)"
 }
 exit 0

@@ -55,14 +55,14 @@ inline void findInvalidAssignments(const Node& node, bool statement,
     if (node.kind == NodeKind::Assign && !statement)
     {
         warnings.push_back(
-            "Zeile " + std::to_string(node.line) +
-            ": Zuweisung innerhalb eines Ausdrucks (z. B. als Funktionsargument"
-            " oder im Rumpf von loop). AVS laesst das NICHT zu — dort scheitert"
-            " die Uebersetzung des ganzen Skripts, und der Effekt bleibt"
-            " unsichtbar. LumiViz fuehrt ihn aus; das Bild weicht damit vom"
-            " Original ab. Gleichstand erreicht man, indem man die Zuweisung"
-            " als eigene Anweisung davorzieht — oder den Knoten abschaltet,"
-            " denn genau das tut AVS.");
+            "Line " + std::to_string(node.line) +
+            ": Assignment inside an expression (e.g. as a function argument"
+            " or in the body of loop). AVS does NOT allow this — there the"
+            " compilation of the whole script fails, and the effect stays"
+            " invisible. LumiViz runs it; the image therefore differs from the"
+            " original. To match it, move the assignment in front"
+            " as a statement of its own — or switch the node off,"
+            " because that is exactly what AVS does.");
     }
     // Only the children of a statement list are in a statement
     // position again; everything else (arguments, operands, parentheses,

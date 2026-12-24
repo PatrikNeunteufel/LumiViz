@@ -18,15 +18,15 @@ Laeufe ergeben dieselbe Datei.
 
 from pathlib import Path
 
-from loop_volume import laut
-from make_examples import TAKT, als_text, je_takt, loop, muster
+from loop_volume import loudness
+from make_examples import BAR, als_text, per_bar, loop, pattern
 
-HIER = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
 
 # C – Am – F – G
-AKKORDE = [(60, 64, 67), (57, 60, 64), (53, 57, 60), (55, 59, 62)]
+CHORDS = [(60, 64, 67), (57, 60, 64), (53, 57, 60), (55, 59, 62)]
 # (Schritt, Laenge, Hoehe, Anschlag) je Takt; Viertel = 4 Schritte
-MELODIE = [
+MELODY = [
     [(0, 4, 76, 0.8), (4, 4, 79, 0.7), (8, 6, 84, 0.85), (14, 2, 83, 0.6)],
     [(0, 4, 81, 0.8), (4, 4, 76, 0.65), (8, 8, 72, 0.7)],
     [(0, 4, 77, 0.8), (4, 4, 81, 0.7), (8, 4, 84, 0.8), (12, 4, 81, 0.65)],
@@ -34,48 +34,48 @@ MELODIE = [
 ]
 
 
-def melodie(versatz=0):
-    return [(t * TAKT + s, l, h + versatz, a) for t, takt in enumerate(MELODIE) for s, l, h, a in takt]
+def melody(offset=0):
+    return [(t * BAR + s, l, h + offset, a) for t, bar in enumerate(MELODY) for s, l, h, a in bar]
 
 
 def mallets():
-    marimba = je_takt(AKKORDE, lambda t, a: [(s, 2, (a[0] - 12, a[1] - 12, a[2] - 12, a[1], a[0], a[2] - 12, a[1] - 12, a[0])[i], 0.8 if i % 2 == 0 else 0.6)
+    marimba = per_bar(CHORDS, lambda t, a: [(s, 2, (a[0] - 12, a[1] - 12, a[2] - 12, a[1], a[0], a[2] - 12, a[1] - 12, a[0])[i], 0.8 if i % 2 == 0 else 0.6)
                                              for i, s in enumerate(range(0, 16, 2))])
-    vibes = je_takt(AKKORDE, lambda t, a: [(0, 8, h, 0.6) for h in a] + [(8, 8, h, 0.5) for h in (a[1], a[2], a[0] + 12)])
-    xylophon = melodie()
-    glocke = [(n[0], n[1], n[2] + 12, n[3] * 0.8) for n in melodie() if n[2] + 12 <= 96]
-    roehren = [(0, 16, 60, 0.7), (2 * TAKT, 16, 57, 0.6)]
+    vibes = per_bar(CHORDS, lambda t, a: [(0, 8, h, 0.6) for h in a] + [(8, 8, h, 0.5) for h in (a[1], a[2], a[0] + 12)])
+    xylophone = melody()
+    harmonics_pattern = [(n[0], n[1], n[2] + 12, n[3] * 0.8) for n in melody() if n[2] + 12 <= 96]
+    tubes = [(0, 16, 60, 0.7), (2 * BAR, 16, 57, 0.6)]
     return [
-        muster("Marimba", "marimba", marimba, laut=0.8, pan=-0.3),
-        muster("Vibraphone", "vibraphone", vibes, laut=0.7, pan=0.2),
-        muster("Xylophone", "xylophone", xylophon, laut=0.6, pan=0.35),
-        muster("Glockenspiel", "glockenspiel", glocke, laut=0.45, pan=0.5),
-        muster("Tubular bells", "tubular_bells", roehren, laut=0.55, pan=-0.5),
+        pattern("Marimba", "marimba", marimba, loudness=0.8, pan=-0.3),
+        pattern("Vibraphone", "vibraphone", vibes, loudness=0.7, pan=0.2),
+        pattern("Xylophone", "xylophone", xylophone, loudness=0.6, pan=0.35),
+        pattern("Glockenspiel", "glockenspiel", harmonics_pattern, loudness=0.45, pan=0.5),
+        pattern("Tubular bells", "tubular_bells", tubes, loudness=0.55, pan=-0.5),
     ]
 
 
-def tasten():
-    celesta = melodie()
-    kalimba = je_takt(AKKORDE, lambda t, a: [(s, 2, (a[0], a[2], a[1], a[2])[i] + 12, 0.7) for i, s in enumerate((0, 4, 8, 12))])
-    tine = je_takt(AKKORDE, lambda t, a: [(0, 6, h - 12, 0.65) for h in a] + [(8, 6, h - 12, 0.55) for h in a])
-    reed = je_takt(AKKORDE, lambda t, a: [(0, 4, a[0] - 12, 0.8), (6, 2, a[0] - 5, 0.6), (8, 4, a[0] - 12, 0.7), (12, 4, a[0], 0.6)])
+def keys():
+    celesta = melody()
+    kalimba = per_bar(CHORDS, lambda t, a: [(s, 2, (a[0], a[2], a[1], a[2])[i] + 12, 0.7) for i, s in enumerate((0, 4, 8, 12))])
+    tine = per_bar(CHORDS, lambda t, a: [(0, 6, h - 12, 0.65) for h in a] + [(8, 6, h - 12, 0.55) for h in a])
+    reed = per_bar(CHORDS, lambda t, a: [(0, 4, a[0] - 12, 0.8), (6, 2, a[0] - 5, 0.6), (8, 4, a[0] - 12, 0.7), (12, 4, a[0], 0.6)])
     return [
-        muster("Celesta", "celesta", celesta, laut=0.6, pan=0.3),
-        muster("Kalimba", "kalimba", kalimba, laut=0.6, pan=-0.35),
-        muster("Tine piano", "tine_electric_piano", tine, laut=0.6, pan=-0.1),
-        muster("Reed piano", "reed_electric_piano", reed, laut=0.7, pan=0.1),
+        pattern("Celesta", "celesta", celesta, loudness=0.6, pan=0.3),
+        pattern("Kalimba", "kalimba", kalimba, loudness=0.6, pan=-0.35),
+        pattern("Tine piano", "tine_electric_piano", tine, loudness=0.6, pan=-0.1),
+        pattern("Reed piano", "reed_electric_piano", reed, loudness=0.7, pan=0.1),
     ]
 
 
 def bars_demo():
-    erste, zweite = mallets(), tasten()
-    kanaele = [(m["name"], [(m["name"], 0, 1)]) for m in erste] + [(m["name"], [(m["name"], 4, 1)]) for m in zweite]
-    return loop("Bars demo", "Ambient", 96, laut("modelled_instruments/bars_demo", 0.3), erste + zweite, kanaele)  # LV1 a
+    first, second = mallets(), keys()
+    channels = [(m["name"], [(m["name"], 0, 1)]) for m in first] + [(m["name"], [(m["name"], 4, 1)]) for m in second]
+    return loop("Bars demo", "Ambient", 96, loudness("modelled_instruments/bars_demo", 0.3), first + second, channels)  # LV1 a
 
 
 def main():
-    (HIER / "modelled_instruments" / "bars_demo.lvloop").write_text(als_text(bars_demo()), encoding="utf-8", newline="\n")
-    print("1 Loop der Stabspiele")
+    (HERE / "modelled_instruments" / "bars_demo.lvloop").write_text(als_text(bars_demo()), encoding="utf-8", newline="\n")
+    print("1 tone bar loop")
 
 
 if __name__ == "__main__":

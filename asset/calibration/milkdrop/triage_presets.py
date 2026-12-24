@@ -83,10 +83,10 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--frames", type=int, default=240)
     ap.add_argument("--size", default="640x480")
-    ap.add_argument("--timeout", type=int, default=120, help="Sekunden je Preset")
-    ap.add_argument("--limit", type=int, default=0, help="nur die ersten N (Testlauf)")
+    ap.add_argument("--timeout", type=int, default=120, help="seconds per preset")
+    ap.add_argument("--limit", type=int, default=0, help="only the first N (test run)")
     ap.add_argument("--nur-schwarz-zweitpass", action="store_true",
-                    help="nur den 30-Frame-Zweitpass fuer schwarz endende Presets fahren")
+                    help="only run the 30-frame second pass for presets that end black")
     args = ap.parse_args()
 
     shots = args.out / "shots"
@@ -106,7 +106,7 @@ def main() -> int:
 
     if not args.nur_schwarz_zweitpass:
         todo = [p for p in presets if p.name not in done]
-        print(f"[Triage] {len(presets)} Presets, {len(done)} fertig, {len(todo)} offen",
+        print(f"[Triage] {len(presets)} Presets, {len(done)} done, {len(todo)} open",
               flush=True)
         with results_path.open("a", encoding="utf-8") as sink:
             for i, preset in enumerate(todo, 1):
@@ -126,24 +126,24 @@ def main() -> int:
         early_done = {json.loads(l)["preset"]
                       for l in early_path.read_text(encoding="utf-8").splitlines()
                       if l.strip()}
-    schwarz = [p for p in presets
+    black = [p for p in presets
                if done.get(p.name, {}).get("lumaMax", 1.0) < 0.02
                and p.name not in early_done]
-    if schwarz:
+    if black:
         early_shots = args.out / "shots_early"
         early_shots.mkdir(parents=True, exist_ok=True)
-        print(f"[Triage] Zweitpass (30 Frames) fuer {len(schwarz)} schwarze Presets",
+        print(f"[Triage] Second pass (30 frames) for {len(black)} black presets",
               flush=True)
         with early_path.open("a", encoding="utf-8") as sink:
-            for i, preset in enumerate(schwarz, 1):
+            for i, preset in enumerate(black, 1):
                 row = run_one(args.exe, preset, early_shots, 30, args.size,
                               args.timeout)
                 sink.write(json.dumps(row, ensure_ascii=False) + "\n")
                 sink.flush()
-                print(f"[früh {i}/{len(schwarz)}] {preset.name}: "
+                print(f"[early {i}/{len(black)}] {preset.name}: "
                       f"lumaMax={row.get('lumaMax', '?')}", flush=True)
 
-    print("[Triage] fertig.", flush=True)
+    print("[Triage] done.", flush=True)
     return 0
 
 

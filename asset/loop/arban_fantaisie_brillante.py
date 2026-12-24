@@ -39,9 +39,9 @@ Lesarten (S276):
 Tempo: die Ausgabe nennt keine Zahl (Thema *Andante*, *a Tempo*, *Tempo*); `TEMPO` wird mit dem Loop entschieden.
 """
 
-VIER = 16
+FOUR = 16
 
-TAKTE = {1: {'tb': [], 'takte': 1, 'dyn': [], 'anm': ''},
+BARS = {1: {'tb': [], 'takte': 1, 'dyn': [], 'anm': ''},
  2: {'tb': [], 'takte': 1, 'dyn': [], 'anm': ''},
  3: {'tb': [], 'takte': 1, 'dyn': [], 'anm': ''},
  4: {'tb': [], 'takte': 1, 'dyn': [], 'anm': ''},
@@ -1418,15 +1418,15 @@ TAKTE = {1: {'tb': [], 'takte': 1, 'dyn': [], 'anm': ''},
 
 # Haltebogen der Stimme (34m-10h-5, S297): je Takt die Anfaenge der Noten, die an die vorige gleicher Hoehe gehalten sind.
 # Oben stehen sie als eigene Noten, wie gedruckt; hier werden sie mit ihr zu einer. Bis S297 stiess der Loop sie neu an.
-HALTEN = {
+HOLDS = {
     9: [4, 12], 11: [4], 13: [8], 14: [8], 17: [8], 29: [8], 30: [8], 31: [8], 32: [8], 33: [8], 34: [8], 35: [8],
     36: [8], 37: [8], 38: [8], 39: [4], 63: [8], 67: [8], 76: [8], 87: [8], 91: [8], 92: [8], 96: [8], 98: [8], 100: [8],
 }
 
 
-def _triolen(*paare):
+def _triplets(*pairs):
     """Boegen in Triolenachteln gezaehlt."""
-    return [(a * 4 / 3, e * 4 / 3) for a, e in paare]
+    return [(a * 4 / 3, e * 4 / 3) for a, e in pairs]
 
 
 # Bindeboegen der Stimme (34m-10h-5, S297; S. 11–12 systemweise gelesen, Stichproben an der Partitur): je Takt (Anfang,
@@ -1434,7 +1434,7 @@ def _triolen(*paare):
 # Strichen oder Punkten kommt nicht vor; die Punkte der Kadenz (Takt 47, notiert F5 Es5 D5 C5) stehen ohne Bogen. Takt 37:
 # der Bogen beginnt zwischen E5 und F5, gelesen wie Takt 33 (ab F5). Die Partitur bindet in Takt 98 Fis4 G4 D5, die Stimme
 # nur Fis4 G4 — genommen ist die Stimme. Vorschlaege fehlen weiter, ihre Boegen mit ihnen.
-BOEGEN = {
+SLURS = {
     9: [(4, 5), (12, 15)], 10: [(0, 8)], 11: [(4, 5), (6, 7), (8, 9), (10, 11), (12, 13)], 13: [(10, 14)],
     14: [(10, 14)], 15: [(0, 12)], 16: [(0, 8)], 17: [(10, 0, 1)], 18: [(4, 12)], 19: [(8, 14)], 21: [(0, 6), (8, 14)],
     22: [(0, 4), (4, 6), (8, 12)], 23: [(0, 6), (8, 10)], 24: [(12, 12, 1)], 26: [(0, 8), (12, 4, 1)], 27: [(8, 15)],
@@ -1447,10 +1447,10 @@ BOEGEN = {
     65: [(0, 4), (8, 14)], 66: [(0, 6), (8, 10)], 69: [(0, 6), (8, 14)], 70: [(0, 8), (8, 14)], 71: [(0, 6), (8, 14)],
     72: [(0, 8)], 73: [(0, 6)], 74: [(0, 4), (8, 15)],
     # 1. Variation
-    86: _triolen((0, 2)), 87: _triolen((1, 3)), 88: _triolen((1, 3)), 89: _triolen((0, 1), (6, 7)), 90: _triolen((0, 1)),
-    91: _triolen((2, 3)), 92: _triolen((2, 3)), 93: _triolen((0, 1), (6, 7)), 96: _triolen((1, 2), (7, 8)),
-    97: _triolen((1, 3), (4, 6), (7, 9)), 98: _triolen((1, 2)), 99: _triolen((0, 1)), 100: _triolen((1, 2), (7, 8)),
-    101: _triolen((1, 3), (4, 6), (7, 9)), 102: _triolen((3, 4), (6, 7)), 103: _triolen((3, 5)),
+    86: _triplets((0, 2)), 87: _triplets((1, 3)), 88: _triplets((1, 3)), 89: _triplets((0, 1), (6, 7)), 90: _triplets((0, 1)),
+    91: _triplets((2, 3)), 92: _triplets((2, 3)), 93: _triplets((0, 1), (6, 7)), 96: _triplets((1, 2), (7, 8)),
+    97: _triplets((1, 3), (4, 6), (7, 9)), 98: _triplets((1, 2)), 99: _triplets((0, 1)), 100: _triplets((1, 2), (7, 8)),
+    101: _triplets((1, 3), (4, 6), (7, 9)), 102: _triplets((3, 4), (6, 7)), 103: _triplets((3, 5)),
     # 2. Variation
     114: [(0, 3), (4, 7), (8, 11), (12, 15)], 115: [(0, 1), (8, 9)], 116: [(0, 1)], 117: [(0, 1), (12, 15)],
     118: [(0, 3), (4, 7), (8, 11), (12, 15)], 119: [(0, 1), (8, 9)], 120: [(0, 3), (4, 5), (8, 9), (14, 15)],
@@ -1461,23 +1461,23 @@ BOEGEN = {
 }
 
 
-def halte(noten, anfaenge):
+def stop(notes, starts):
     """Die Noten eines Takts, die gehaltenen (`HALTEN`) an ihre vorige gleicher Hoehe angehaengt."""
-    fertig = []
-    for n in noten:
-        if n[0] in anfaenge:
-            vorige = fertig[-1]
-            if vorige[2] != n[2] or abs(vorige[0] + vorige[1] - n[0]) > 1e-3:
-                raise ValueError(f"kein Haltebogen moeglich an {n}")
-            fertig[-1] = (vorige[0], n[0] + n[1] - vorige[0], *vorige[2:])
+    done = []
+    for n in notes:
+        if n[0] in starts:
+            previous = done[-1]
+            if previous[2] != n[2] or abs(previous[0] + previous[1] - n[0]) > 1e-3:
+                raise ValueError(f"no tie possible at {n}")
+            done[-1] = (previous[0], n[0] + n[1] - previous[0], *previous[2:])
         else:
-            fertig.append(n)
-    return fertig
+            done.append(n)
+    return done
 
 
-for _t, _v in TAKTE.items():
-    _v["tb"] = halte(_v["tb"], HALTEN.get(_t, []))
-    _v["bogen"] = BOEGEN.get(_t, [])
+for _t, _v in BARS.items():
+    _v["tb"] = stop(_v["tb"], HOLDS.get(_t, []))
+    _v["bogen"] = SLURS.get(_t, [])
 
 FORM = [1,
  2,
@@ -1674,7 +1674,7 @@ FORM = [1,
  162]
 
 # Das Klavier der Partitur, Takte wie die Stimme; Lesart und Verfahren im Kopf der Datei
-KLAVIER = {1: {'rh': [(0, 9, ['Db6']),
+PIANO = {1: {'rh': [(0, 9, ['Db6']),
             (9, 1, ['Eb6']),
             (10, 1, ['Db6']),
             (11, 1, ['C6']),
@@ -4175,36 +4175,36 @@ KLAVIER = {1: {'rh': [(0, 9, ['Db6']),
               '(evtl. nur Bb2)'}}
 
 
-def pruefe():
+def check():
     """Jeder Takt geht auf (Stimme und jede Klavierstimme lueckenlos, Klavier mit Haltebogen ueber den Takt), die
     Takte 1–162 lueckenlos, die Form nur aus vorhandenen Takten. Gibt die Liste der Fehler zurueck (leer = gut)."""
-    fehler = []
-    if sorted(TAKTE) != list(range(1, 163)) or sorted(KLAVIER) != list(range(1, 163)):
-        fehler.append("Takte nicht 1-162")
-    fehler += [f"Form: Takt {t} fehlt" for t in FORM if t not in TAKTE]
-    uebertrag = dict.fromkeys(("rh", "rh2", "lh", "lh2"), 0.0)
-    for t in sorted(TAKTE):
-        laenge = TAKTE[t]["takte"] * VIER
-        ort = 0.0
-        for a, d, _ in sorted(TAKTE[t]["tb"]):
-            if a < ort - 1e-3 or a + d > laenge + 1e-3:
-                fehler.append(f"Takt {t}: Ueberlappung oder ueber das Taktende bei {a:g}")
-            ort = a + d
-        for s in uebertrag:
-            noten = sorted(KLAVIER[t].get(s, []), key=lambda e: e[0])
-            pos = uebertrag[s] if noten else 0.0
-            for a, d, *_ in noten:
+    error_text = []
+    if sorted(BARS) != list(range(1, 163)) or sorted(PIANO) != list(range(1, 163)):
+        error_text.append("Takte nicht 1-162")
+    error_text += [f"Form: Takt {t} fehlt" for t in FORM if t not in BARS]
+    carry_over = dict.fromkeys(("rh", "rh2", "lh", "lh2"), 0.0)
+    for t in sorted(BARS):
+        length = BARS[t]["takte"] * FOUR
+        place = 0.0
+        for a, d, _ in sorted(BARS[t]["tb"]):
+            if a < place - 1e-3 or a + d > length + 1e-3:
+                error_text.append(f"Takt {t}: Ueberlappung oder ueber das Taktende bei {a:g}")
+            place = a + d
+        for s in carry_over:
+            notes = sorted(PIANO[t].get(s, []), key=lambda e: e[0])
+            pos = carry_over[s] if notes else 0.0
+            for a, d, *_ in notes:
                 if abs(a - pos) > 1e-3 or d <= 0:
-                    fehler.append(f"Klavier Takt {t} {s}: Luecke oder Ueberlappung bei {a:g}")
+                    error_text.append(f"Klavier Takt {t} {s}: Luecke oder Ueberlappung bei {a:g}")
                 pos = a + d
-            if noten and pos < laenge - 1e-3:
-                fehler.append(f"Klavier Takt {t} {s}: endet bei {pos:g}")
-            uebertrag[s] = max(0.0, pos - laenge) if noten else 0.0
-    return fehler
+            if notes and pos < length - 1e-3:
+                error_text.append(f"Klavier Takt {t} {s}: endet bei {pos:g}")
+            carry_over[s] = max(0.0, pos - length) if notes else 0.0
+    return error_text
 
 
 if __name__ == "__main__":
-    f = pruefe()
-    print("\n".join(f) if f else f"gut: {len(TAKTE)} Takte, Form {len(FORM)} Takte, "
-          f"Cornet {sum(len(v['tb']) for v in TAKTE.values())} Noten, "
-          f"Klavier {sum(len(n) for v in KLAVIER.values() for s in ('rh', 'rh2', 'lh', 'lh2') for _, _, n in v.get(s, []))} Toene")
+    f = check()
+    print("\n".join(f) if f else f"good: {len(BARS)} bars, form {len(FORM)} bars, "
+          f"Cornet {sum(len(v['tb']) for v in BARS.values())} notes, "
+          f"piano {sum(len(n) for v in PIANO.values() for s in ('rh', 'rh2', 'lh', 'lh2') for _, _, n in v.get(s, []))} tones")

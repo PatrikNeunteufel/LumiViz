@@ -98,8 +98,8 @@ inline void parseListBody(Reader& r, EffectNode& node, ParseResult& result,
     {
         if (r.remaining() < 4)
         {
-            warn(result, path, "abgeschnittene Daten am Listenende (" +
-                                   std::to_string(r.remaining()) + " Restbytes)");
+            warn(result, path, "truncated data at the end of the list (" +
+                                   std::to_string(r.remaining()) + " bytes left)");
             break;
         }
         const std::int32_t id = r.i32();
@@ -110,7 +110,7 @@ inline void parseListBody(Reader& r, EffectNode& node, ParseResult& result,
             const std::uint8_t* idBlock = nullptr;
             if (!r.tryBytes(32, idBlock))
             {
-                warn(result, path, "abgeschnittener APE-ID-Block");
+                warn(result, path, "truncated APE id block");
                 break;
             }
             apeId = r.fixedString(idBlock, 32);
@@ -119,14 +119,14 @@ inline void parseListBody(Reader& r, EffectNode& node, ParseResult& result,
         std::int32_t blobLen = 0;
         if (!r.tryI32(blobLen))
         {
-            warn(result, path, "abgeschnittener Effekt-Eintrag (Laenge fehlt)");
+            warn(result, path, "truncated effect entry (length missing)");
             break;
         }
         if (blobLen < 0 || r.remaining() < static_cast<std::size_t>(blobLen))
         {
             warn(result, path,
-                 "abgeschnittener Config-Blob (deklariert " + std::to_string(blobLen) +
-                     ", vorhanden " + std::to_string(r.remaining()) + ")");
+                 "truncated config blob (declared " + std::to_string(blobLen) +
+                     ", present " + std::to_string(r.remaining()) + ")");
             break;
         }
         const std::uint8_t* blob = nullptr;
@@ -156,8 +156,8 @@ inline void parseListBody(Reader& r, EffectNode& node, ParseResult& result,
             if (depth >= kMaxListDepth)
             {
                 warn(result, childPath,
-                     "Verschachtelungstiefe ueberschritten — Liste als Roh-Blob "
-                     "konserviert");
+                     "nesting depth exceeded — list kept as a raw "
+                     "blob");
             }
             else
             {
@@ -193,15 +193,15 @@ inline void parseListBody(Reader& r, EffectNode& node, ParseResult& result,
                 if (!decodeApe(apeId, config, child))
                 {
                     warn(result, childPath + " " + child.name,
-                         "unbekannter APE-Effekt — Roh-Blob konserviert");
+                         "unknown APE effect — raw blob kept");
                 }
             }
         }
         else
         {
             warn(result, childPath,
-                 "unbekannte Effekt-ID " + std::to_string(id) +
-                     " — Roh-Blob konserviert");
+                 "unknown effect id " + std::to_string(id) +
+                     " — raw blob kept");
         }
 
         node.children.push_back(std::move(child));
@@ -225,14 +225,14 @@ inline ParseResult parse(const std::uint8_t* data, std::size_t size)
     // as an empty preset — import tolerance, Import-Analyse §4.3.)
     if (data == nullptr || size < detail::kSignatureSize)
     {
-        result.error = "Datei zu kurz fuer ein AVS-Preset";
+        result.error = "file too short for an AVS preset";
         return result;
     }
     if (std::string_view(reinterpret_cast<const char*>(data),
                          detail::kSignaturePrefix.size()) != detail::kSignaturePrefix ||
         data[22] < '1' || data[22] > '2' || data[23] != 0x1a)
     {
-        result.error = "keine gueltige 'Nullsoft AVS Preset 0.1/0.2'-Signatur";
+        result.error = "no valid 'Nullsoft AVS Preset 0.1/0.2' signature";
         return result;
     }
 
@@ -265,7 +265,7 @@ inline ParseResult parseFile(const std::filesystem::path& path)
     if (!in)
     {
         ParseResult result;
-        result.error = "Datei nicht lesbar: " + path.string();
+        result.error = "File not readable: " + path.string();
         return result;
     }
     std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in),

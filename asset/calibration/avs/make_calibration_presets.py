@@ -50,7 +50,7 @@ def v_scope(which_ch: int) -> bytes:
                       which_ch=which_ch, colors=(V_SCOPE_COLORS[which_ch],))
 
 
-print("Erzeuge Kalibrier-Presets ->", ROOT)
+print("Creating calibration presets ->", ROOT)
 
 # --- s2_movement: d/r-Koordinatenraum (Befund S2, r_dmove.cpp:307-329) ----------
 # Korrekt (Pixel-Raum): Kreis-Feedback bleibt KREISFOERMIG (800x600).
@@ -118,4 +118,4 @@ write("s7_listen/01_xor_5050_liste.avs", preset(
         movement_user("d=d*0.9") + osc_star(),
         blend_in=9, blend_out=2)))
 
-print("Fertig.")
+print("Done.")

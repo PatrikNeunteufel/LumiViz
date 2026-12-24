@@ -122,7 +122,7 @@ def main() -> int:
 
     # Import-Warnungs-Cluster (normalisiert: Zahlen/Namen raus)
     warn_counter: Counter[str] = Counter()
-    warn_beispiel: dict[str, str] = {}
+    warning_example: dict[str, str] = {}
     for name, row in results.items():
         for line in row.get("importZeilen", []):
             key = line.replace("[Import]", "").strip()
@@ -133,7 +133,7 @@ def main() -> int:
             key = " ".join("<N>" if any(c.isdigit() for c in w) else w
                            for w in key.split())
             warn_counter[key] += 1
-            warn_beispiel.setdefault(key, f"{name}: {line}")
+            warning_example.setdefault(key, f"{name}: {line}")
 
     order = ["LADEFEHLER", "GL-FEHLER", "SCHWARZ", "VERBLASST", "MONOCHROM",
              "SCHWACH", "OK"]
@@ -183,8 +183,8 @@ def main() -> int:
     lines.append("| Anzahl | Muster | Beispiel |")
     lines.append("|---|---|---|")
     for key, n in warn_counter.most_common(30):
-        beispiel = warn_beispiel[key][:120].replace("|", "\\|")
-        lines.append(f"| {n} | {key[:100].replace('|', '&#124;')} | {beispiel} |")
+        example = warning_example[key][:120].replace("|", "\\|")
+        lines.append(f"| {n} | {key[:100].replace('|', '&#124;')} | {example} |")
     lines.append("")
 
     # Klassenliste als JSON fuer Folgewerkzeuge

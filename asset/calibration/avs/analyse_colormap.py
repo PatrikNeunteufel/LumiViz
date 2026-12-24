@@ -103,9 +103,9 @@ def identify_key(src: np.ndarray, dst: np.ndarray, lut) -> str:
 
 def main() -> None:
     if not (LUMI_EXE.exists() and REF_EXE.exists()):
-        print("FEHLER: AvsStandalone/AvsRef fehlen")
+        print("ERROR: AvsStandalone/AvsRef are missing")
         return 2
-    print(f"Sonden: {PROBES}\n")
+    print(f"Probes: {PROBES}\n")
     for side, render in (("AvsRef", render_ref), ("LumiViz", render_lumi)):
         src = render("00_rampe")
         # Kennlinie aus key0 (Index = R, deckt 0..255 ab)
@@ -113,7 +113,7 @@ def main() -> None:
         lut = lut_from_pair(src, dst0, src[..., 0])
         known = [(v, lut[v]) for v in range(256) if lut[v] is not None]
         print(f"--- {side} ---")
-        print(f"  Kennlinie schwarz->weiss, {len(known)} Stuetzwerte gemessen")
+        print(f"  Characteristic curve black->white, {len(known)} support points measured")
         for v in (0, 1, 32, 64, 128, 200, 254, 255):
             print(f"    idx {v:3d} -> {lut[v]}")
         for key in range(6):
@@ -122,15 +122,15 @@ def main() -> None:
         # Stuetzstellen-Kennlinie (Verlauf endet bei 140)
         dst = render("02_stops_bis140")
         lut2 = lut_from_pair(src, dst, src[..., 0])
-        print("  Verlauf 0/65/92/140 (key 0 = R) an ausgewaehlten Indizes:")
+        print("  Gradient 0/65/92/140 (key 0 = R) at selected indices:")
         for v in (0, 1, 32, 64, 65, 66, 78, 91, 92, 93, 116, 139, 140, 141, 200, 255):
             print(f"    idx {v:3d} -> {lut2[v]}")
         print()
-    spannweiten_vergleich()
+    span_comparison()
     return 0
 
 
-def spannweiten_vergleich() -> None:
+def span_comparison() -> None:
     """Die Interpolation JE SPANNWEITE, alle Punkte — nicht 15 Stichproben.
 
     Die `04_span*`-Sonden wurden in S49 erzeugt, aber nie ausgewertet: der
@@ -146,27 +146,27 @@ def spannweiten_vergleich() -> None:
     aus, und genau das widerspricht den Zweierpotenzen. Zwei Codepfade in der
     APE waeren die Erklaerung; ohne Quelltext ist das nicht entscheidbar.
     """
-    print("--- Interpolation je Spannweite (ref gegen lumi, ganzes Segment) ---")
+    print("--- Interpolation per span (ref against lumi, whole segment) ---")
     for span in (16, 64, 128, 200, 254, 255):
         name = f"04_span{span:03d}"
         if not (PROBES / f"{name}.avs").exists():
-            print(f"  {name}: Sonde fehlt (make_colormap_probes.py laufen lassen)")
+            print(f"  {name}: probe is missing (run make_colormap_probes.py)")
             continue
-        werte = {}
-        for seite, render in (("ref", render_ref), ("lumi", render_lumi)):
+        value_list = {}
+        for side_name, render in (("ref", render_ref), ("lumi", render_lumi)):
             src = render("00_rampe")
             lut = lut_from_pair(src, render(name), src[..., 0])
-            werte[seite] = {v: int(e[0]) for v, e in enumerate(lut)
+            value_list[side_name] = {v: int(e[0]) for v, e in enumerate(lut)
                             if e is not None and not isinstance(e[0], str)}
-        gemeinsam = sorted(set(werte["ref"]) & set(werte["lumi"]) &
+        shared = sorted(set(value_list["ref"]) & set(value_list["lumi"]) &
                            set(range(span + 1)))
-        abw = [v for v in gemeinsam if werte["ref"][v] != werte["lumi"][v]]
-        zeichen = "OK     " if not abw else "PRUEFEN"
-        print(f"  {zeichen} span {span:3d}: {len(gemeinsam) - len(abw)}/"
-              f"{len(gemeinsam)} Punkte gleich"
-              + (f", erste Abweichung idx {abw[0]} "
-                 f"(ref {werte['ref'][abw[0]]}, lumi {werte['lumi'][abw[0]]})"
-                 if abw else ""))
+        deviation = [v for v in shared if value_list["ref"][v] != value_list["lumi"][v]]
+        character = "OK     " if not deviation else "PRUEFEN"
+        print(f"  {character} span {span:3d}: {len(shared) - len(deviation)}/"
+              f"{len(shared)} points equal"
+              + (f", first deviation idx {deviation[0]} "
+                 f"(ref {value_list['ref'][deviation[0]]}, lumi {value_list['lumi'][deviation[0]]})"
+                 if deviation else ""))
 
 
 if __name__ == "__main__":

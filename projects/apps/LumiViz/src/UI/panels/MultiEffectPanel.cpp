@@ -9290,8 +9290,8 @@ void MultiEffectPanel::updateMinimumWidth()
                         if (auto* lbl = qobject_cast<QLabel*>(l->widget()))
                             name = lbl->text();
                     BasicLogger::logInfo(
-                        "Effect Chain: Feldzeile '" + name.toStdString() +
-                        "' braucht " + std::to_string(width) + " px (> " +
+                        "Effect Chain: field row '" + name.toStdString() +
+                        "' needs " + std::to_string(width) + " px (> " +
                         std::to_string(kFieldMinWidth) + ")");
                 }
         const int side = m_propPage != nullptr

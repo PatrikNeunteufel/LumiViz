@@ -109,8 +109,8 @@ void migrateOldSettings()
     }
     fresh.sync();
 
-    BasicLogger::logInfo("Einstellungen aus der MyViz-Zeit uebernommen: " +
-                         std::to_string(key.size()) + " Schluessel");
+    BasicLogger::logInfo("Settings from the MyViz days taken over: " +
+                         std::to_string(key.size()) + " keys");
 }
 
 } // anonymous namespace

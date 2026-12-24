@@ -27,12 +27,12 @@ SIZES = ("320x240", "740x460")   # Merkregel S46: IMMER zwei Groessen
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("prefixes", nargs="*",
-                    help="nur matrix/-Ordner mit diesem Praefix (z.B. 29)")
+                    help="only matrix/ folders with this prefix (e.g. 29)")
     ap.add_argument("--frames", type=int, default=120)
     ap.add_argument("--beat-period", type=int, default=20)
     ap.add_argument("--formate", default=None,
-                    help="S81: statt der zwei Vorgabe-Groessen diese Formate "
-                         "(Bausteine wie compare_avsref.py: aspekt, monitor, "
+                    help="S81: these formats instead of the two default sizes "
+                         "(building blocks as in compare_avsref.py: aspekt, monitor, "
                          "monitor:DISPLAYn, WxH; asset/calibration/messlauf.py)")
     ap.add_argument("--out", type=Path,
                     default=ROOT / "../../../out/matrix_compare")
@@ -43,19 +43,19 @@ def main() -> int:
         presets = [p for p in presets
                    if any(p.parent.name.startswith(pre) for pre in args.prefixes)]
     if not presets:
-        print("FEHLER: keine Matrix-Presets — erst make_matrix_presets.py")
+        print("ERROR: no matrix presets — run make_matrix_presets.py first")
         return 2
 
     sizes = list(SIZES)
     if args.formate:
         try:
-            sizes = [g for _bez, g in ca.messlauf.formate_aufloesen(args.formate)]
+            sizes = [g for _label, g in ca.measurement_run.resolve_formats(args.formate)]
         except ValueError as e:
-            print(f"FEHLER: {e}")
+            print(f"ERROR: {e}")
             return 2
         if len(sizes) < 2:
-            print("FEHLER: --formate braucht mindestens zwei Formate "
-                  "(Merkregel S46: nie nur eine Groesse)")
+            print("ERROR: --formate needs at least two formats "
+                  "(rule S46: never only one size)")
             return 2
 
     out: Path = args.out.resolve()
@@ -78,8 +78,8 @@ def main() -> int:
                 lumi = ca.load_rgb(ca.run_lumi(src, args.frames, size,
                                                sdir / "lumi", args.beat_period))
                 # S81: beide Seiten muessen GENAU das Format liefern
-                ca.pruefe_groesse(ref, size, "AvsRef")
-                ca.pruefe_groesse(lumi, size, "AvsStandalone")
+                ca.check_size(ref, size, "AvsRef")
+                ca.check_size(lumi, size, "AvsStandalone")
                 d = ca.compare(ref, lumi)
                 # Flaechen-Urteil (S59): die Mittelwert-Metrik luegt bei
                 # duennen Inhalten — der nie portierte Dot Fountain mass 0,002,
@@ -93,42 +93,42 @@ def main() -> int:
                 n_lumi = int(lumi_an.sum())
                 d["menge"] = (abs(n_ref - n_lumi) / max(n_ref, 1)
                               if max(n_ref, n_lumi) > 0 else 0.0)
-                vereint = int((ref_an | lumi_an).sum())
-                d["deckung"] = (int((ref_an & lumi_an).sum()) / vereint
-                                if vereint > 0 else 1.0)
+                union_count = int((ref_an | lumi_an).sum())
+                d["deckung"] = (int((ref_an & lumi_an).sum()) / union_count
+                                if union_count > 0 else 1.0)
                 ca.montage(ref, lumi, sdir / "montage" / f"{avs.stem}_{avs.parent.name}.png")
                 per_size[size] = d
             except Exception as e:  # noqa: BLE001 — je Preset weitermachen
                 per_size[size] = None
-                print(f"  FEHLER  {rel} @{size}: {e}")
+                print(f"  ERROR  {rel} @{size}: {e}")
         if any(v is None for v in per_size.values()):
             failures += 1
             rows.append((rel, per_size, "FEHLER", "–"))
             continue
         # Format-Urteil (S81), gleiche Logik wie compare_avsref.formatbericht
         maes = [v["mae"] for v in per_size.values()]
-        if min(maes) <= ca.OK_MAE and max(maes) > ca.BEFUND_MAE:
-            format_urteil = "FORMATABHAENGIG"
+        if min(maes) <= ca.OK_MAE and max(maes) > ca.FINDING_MAE:
+            format_verdict = "FORMATABHAENGIG"
         else:
-            format_urteil = f"Spanne {max(maes) - min(maes):.3f}"
+            format_verdict = f"Spanne {max(maes) - min(maes):.3f}"
         worst_dmean = max(v["d_mean"] for v in per_size.values())
         worst_mae = max(v["mae"] for v in per_size.values())
         worst_dml = max(v["d_maxluma"] for v in per_size.values())
-        worst_menge = max(v["menge"] for v in per_size.values())
-        worst_deckung = min(v["deckung"] for v in per_size.values())
+        worst_amount = max(v["menge"] for v in per_size.values())
+        worst_coverage = min(v["deckung"] for v in per_size.values())
         # Schwellen der Flaechen-Pruefung bewusst grob (rand()-Effekte
         # verschieben einzelne Pixel): Menge ±25 %, Deckung >= 0,5. Der
         # unportierte Dot Fountain haette hier Menge ~0,8 / Deckung ~0,1
         # gemessen — die Zeile war mit 0,002 MAE trotzdem "gruen".
-        urteil = ("OK" if (worst_dmean <= 0.02 and worst_dml <= 0.10
-                           and worst_mae <= 0.03 and worst_menge <= 0.25
-                           and worst_deckung >= 0.5) else "PRUEFEN")
-        rows.append((rel, per_size, urteil, format_urteil))
+        verdict = ("OK" if (worst_dmean <= 0.02 and worst_dml <= 0.10
+                           and worst_mae <= 0.03 and worst_amount <= 0.25
+                           and worst_coverage >= 0.5) else "PRUEFEN")
+        rows.append((rel, per_size, verdict, format_verdict))
         parts = " · ".join(
             f"{s}: dMean={v['d_mean']:.3f} MAE={v['mae']:.3f}"
             for s, v in per_size.items())
-        print(f"  {urteil:7s} {rel}  {parts}  Menge={worst_menge:.2f} "
-              f"Deckung={worst_deckung:.2f}  {format_urteil}")
+        print(f"  {verdict:7s} {rel}  {parts}  amount={worst_amount:.2f} "
+              f"coverage={worst_coverage:.2f}  {format_verdict}")
 
     report = out / "report.md"
     with report.open("w", encoding="utf-8") as f:
@@ -138,7 +138,7 @@ def main() -> int:
             f"{s} dMean/dMaxLuma/MAE" for s in sizes)
             + " | Urteil | Format-Urteil |\n")
         f.write("|---|" + "---|" * (len(sizes) + 2) + "\n")
-        for rel, per_size, urteil, format_urteil in rows:
+        for rel, per_size, verdict, format_verdict in rows:
             cells = []
             for s in sizes:
                 v = per_size.get(s)
@@ -146,18 +146,18 @@ def main() -> int:
                              f"{v['d_mean']:.3f} / {v['d_maxluma']:.3f} / "
                              f"{v['mae']:.3f}")
             f.write(f"| {rel} | " + " | ".join(cells)
-                    + f" | {urteil} | {format_urteil} |\n")
+                    + f" | {verdict} | {format_verdict} |\n")
         f.write("\nMontagen: `<size>/montage/` — Urteil = schlechteste "
                 "Groesse. rand()-Effekte (Scatter/Grain/Starfield/Particle) "
                 "sind nicht bit-stabil: dort zaehlt die Montage.\n"
                 f"Format-Urteil: FORMATABHAENGIG = MAE <= {ca.OK_MAE} in "
-                f"einem, > {ca.BEFUND_MAE} in einem anderen Format.\n")
+                f"einem, > {ca.FINDING_MAE} in einem anderen Format.\n")
     print(f"\nReport: {report}")
-    abh = sum(1 for r in rows if r[3] == "FORMATABHAENGIG")
-    print(f"{abh} formatabhaengig")
+    dependent_count = sum(1 for r in rows if r[3] == "FORMATABHAENGIG")
+    print(f"{dependent_count} format-dependent")
     ok = sum(1 for r in rows if r[2] == "OK")
-    print(f"{ok}/{len(rows)} OK, {len(rows) - ok} zu pruefen"
-          f" (davon {failures} Fehler)")
+    print(f"{ok}/{len(rows)} OK, {len(rows) - ok} to check"
+          f" (davon {failures} errors)")
     return 1 if failures else 0
 
 

@@ -92,7 +92,7 @@ def bisect_path(data, root_mode, top, path, out):
         levels.append((entries, idx, lp))
         entries = kids
     target_kids = entries
-    print(f"Ziel-Liste @{path}: {len(target_kids)} Kinder: "
+    print(f"Target list @{path}: {len(target_kids)} Kinder: "
           f"{[k[0] for k in target_kids]}")
     for k in range(1, len(target_kids) + 1):
         # Ziel-Liste mit k Kindern bauen, dann rueckwaerts einwickeln
@@ -108,7 +108,7 @@ def bisect_path(data, root_mode, top, path, out):
         (out / f"stage_p{k:02d}.avs").write_bytes(SIG + root_mode + body)
 
 
-def solo_stages(data, root_mode, top, out, raster=b""):
+def solo_stages(data, root_mode, top, out, grid=b""):
     """Je Knoten EIN Preset, das nur diesen Knoten enthaelt.
 
     Top-Level-Knoten wandern unveraendert ins Wurzel-Preset. Kinder der ersten
@@ -129,24 +129,24 @@ def solo_stages(data, root_mode, top, out, raster=b""):
     Blend-Kontext wie der Knoten, der gemessen werden soll. Top-Level-Knoten
     bekommen es entsprechend auf Wurzelebene davor.
     """
-    namen = []
+    names = []
     for idx, (eid, raw, bs, be) in enumerate(top):
         if eid == -2:
             continue  # Listen kommen ueber ihre Kinder dran
-        (out / f"solo_t{idx + 1:02d}.avs").write_bytes(SIG + root_mode + raster + raw)
-        namen.append((f"solo_t{idx + 1:02d}", eid))
+        (out / f"solo_t{idx + 1:02d}.avs").write_bytes(SIG + root_mode + grid + raw)
+        names.append((f"solo_t{idx + 1:02d}", eid))
     for idx, (eid, raw, bs, be) in enumerate(top):
         if eid != -2:
             continue
         lp, kids = list_children(data, bs, be)
         for k, (kid_id, kid_raw, _, _) in enumerate(kids):
-            le = build_list_entry(lp, ([raster] if raster else []) + [kid_raw])
+            le = build_list_entry(lp, ([grid] if grid else []) + [kid_raw])
             (out / f"solo_l{k + 1:02d}.avs").write_bytes(SIG + root_mode + le)
-            namen.append((f"solo_l{k + 1:02d}", kid_id))
+            names.append((f"solo_l{k + 1:02d}", kid_id))
         break
-    for name, eid in namen:
-        print(f"  {name}.avs  <- Effekt-Id {eid}")
-    return namen
+    for name, eid in names:
+        print(f"  {name}.avs  <- effect id {eid}")
+    return names
 
 
 def main():
@@ -154,12 +154,12 @@ def main():
     out = Path(sys.argv[2])
     argv = sys.argv[3:]
     solo = "--solo" in argv
-    raster = b""
+    grid = b""
     if "--raster" in argv:
         i = argv.index("--raster")
         rdata = Path(argv[i + 1]).read_bytes()
         assert rdata.startswith(SIG), "Raster ist kein .avs"
-        raster = rdata[len(SIG) + 1:]   # Signatur + Wurzel-Modus-Byte weg
+        grid = rdata[len(SIG) + 1:]   # Signatur + Wurzel-Modus-Byte weg
         del argv[i:i + 2]
     rest = [a for a in argv if not a.startswith("--")]
     path = [int(x) for x in rest[0].split(",")] if rest else None
@@ -170,7 +170,7 @@ def main():
     top = parse_entries(data, len(SIG) + 1, len(data))
     print(f"Top-Level: {len(top)} Entries: {[e[0] for e in top]}")
     if solo:
-        solo_stages(data, root_mode, top, out, raster)
+        solo_stages(data, root_mode, top, out, grid)
         print("ok ->", out)
         return
     if path is not None:
@@ -188,7 +188,7 @@ def main():
         if eid == -2:
             prefix_entries = b"".join(e[1] for e in top[:idx])
             lp, kids = list_children(data, bs, be)
-            print(f"Liste bei Top-Index {idx}: {len(kids)} Kinder: "
+            print(f"List at top index {idx}: {len(kids)} Kinder: "
                   f"{[k[0] for k in kids]}")
             for k in range(1, len(kids) + 1):
                 le = build_list_entry(lp, [c[1] for c in kids[:k]])

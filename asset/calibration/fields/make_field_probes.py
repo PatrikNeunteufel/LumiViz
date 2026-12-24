@@ -51,7 +51,7 @@ import lvfx_lib as L
 # Kette steht damit fuer sich (Entscheid S53) und die Sonde braucht keinen
 # Suchpfad. Die vier Quadranten machen Spiegelungen und Kanalfehler sichtbar,
 # genau wie die Farbfelder des Untergrunds.
-TESTBILD_B64 = base64.b64encode((Path(__file__).parent / "testbild.png")
+TEST_IMAGE_B64 = base64.b64encode((Path(__file__).parent / "testbild.png")
                                 .read_bytes()).decode("ascii")
 
 # Die Test-Videos (make_test_video.py). Der AVI-Knoten laedt ueber Video for
@@ -62,26 +62,26 @@ TESTBILD_B64 = base64.b64encode((Path(__file__).parent / "testbild.png")
 # aus zwei Ebenen hoeher. Vorher stand hier `.resolve()`, und die erzeugten
 # Sonden trugen den absoluten Pfad des Erstellers: auf jedem anderen Rechner
 # tot, und der Benutzername stand im oeffentlichen Repo.
-TESTVIDEO = "testvideo.avi"
+TEST_VIDEO = "testvideo.avi"
 # 24 Bit, der Normalfall bei unkomprimierten AVIs — bis S55 verwarf `runAvi`
 # genau diese stillschweigend. Die beiden Pfad-Sonden laufen deshalb darauf:
 # faellt der Fix, meldet `avi.filename` sofort STUMM.
-TESTVIDEO24 = "testvideo24.avi"
+TEST_VIDEO24 = "testvideo24.avi"
 
 # AUSNAHME `avi.resolvedPath`: dieses Feld IST der absolute Pfad — die Sonde
 # setzt es ohne `filename`, und `resolveAviPaths` fasst einen gesetzten
 # `resolvedPath` bewusst nicht an. Ein relativer Wert waere dort wirkungslos,
 # darum bleibt es beim aufgeloesten Pfad. Diese eine Sonde ist damit an den
 # Rechner gebunden, auf dem sie erzeugt wurde, und vor Gebrauch neu zu bauen.
-TESTVIDEO24_ABS = (Path(__file__).parent / "testvideo24.avi").resolve().as_posix()
+TEST_VIDEO24_ABS = (Path(__file__).parent / "testvideo24.avi").resolve().as_posix()
 
-HIER = Path(__file__).parent
-DOCS = HIER / "inventory_docs.json"
-OUT = HIER / "probes"
+HERE = Path(__file__).parent
+DOCS = HERE / "inventory_docs.json"
+OUT = HERE / "probes"
 
 # Felder, deren Gegenwert sich NICHT ableiten laesst — hier von Hand, mit
 # Begruendung. Leerer Wert = bewusst uebersprungen (nicht sinnvoll pruefbar).
-HANDWERK: dict[str, object] = {
+HANDCRAFTED: dict[str, object] = {
     # Timescope: der Gegenwert 0 war Pixel fuer Pixel dieselbe Betriebsart wie
     # die Vorgabe — die Sonde meldete STUMM, obwohl das Feld wirkt. Gemessen
     # (S56): blend 0 gegen Vorgabe 0,0000 · blend 1 0,0249 · blend 2 0,1815.
@@ -212,10 +212,10 @@ HANDWERK: dict[str, object] = {
     # Bilder: `imageData` traegt die Datei selbst, also ist das Testbild der
     # Gegenwert. `filename` ist dagegen nur die Herkunftsnotiz — es zeichnet
     # nichts und bekommt deshalb keine Sonde.
-    "picture.imageData": TESTBILD_B64,
-    "pictureII.imageData": TESTBILD_B64,
-    "texer.imageData": TESTBILD_B64,
-    "texerII.imageData": TESTBILD_B64,
+    "picture.imageData": TEST_IMAGE_B64,
+    "pictureII.imageData": TEST_IMAGE_B64,
+    "texer.imageData": TEST_IMAGE_B64,
+    "texerII.imageData": TEST_IMAGE_B64,
     # (`*.filename` steht jetzt in NICHT_PRUEFBAR — es ist eine Herkunftsnotiz,
     # geladen wird aus `imageData`. Als leerer HANDWERK-Eintrag sah es wie
     # offene Arbeit aus, obwohl es fertig ist.)
@@ -247,8 +247,8 @@ HANDWERK: dict[str, object] = {
     # einer Lauflaenge von 55 (24 Frames hinter dem Beat) ist ein Fenster von 3
     # genauso abgelaufen wie eines von 1. 30 haelt bis zum Schluss.
     "colorfade.onBeatFrames": 30,
-    "avi.filename": TESTVIDEO24,
-    "avi.resolvedPath": TESTVIDEO24_ABS,
+    "avi.filename": TEST_VIDEO24,
+    "avi.resolvedPath": TEST_VIDEO24_ABS,
     # ------------------------------------------------------------------------
     # EFFEKT-Skripte (S55). Nicht zu verwechseln mit den PARAMETER-Skripten des
     # Strangs D: die rechnen einmal je Frame die Felder des Knotens aus, und
@@ -300,7 +300,7 @@ HANDWERK: dict[str, object] = {
 }
 
 
-TRI_PUNKTE = ("x1=-0.6;y1=-0.5; x2=0.6;y2=-0.5; x3=0;y3=0.6; "
+TRI_POINTS = ("x1=-0.6;y1=-0.5; x2=0.6;y2=-0.5; x3=0;y3=0.6; "
               "green=0.6;blue=0")
 
 # UNTERGRUND JE TYP: wer je Frame nur einen Bruchteil des Bildes zeichnet,
@@ -315,7 +315,7 @@ TRI_PUNKTE = ("x1=-0.6;y1=-0.5; x2=0.6;y2=-0.5; x3=0;y3=0.6; "
 # Mit `onlyFirst` sammeln sich die Spalten ueber die ganze Lauflaenge. Die
 # Balken und die Diagonale werden weiter je Frame gezeichnet — sie bleiben also
 # als Orientierung stehen und schneiden nur ihre eigenen Zeilen aus.
-UNTERGRUND_JE_TYP: dict[str, bool] = {
+BACKGROUND_PER_TYPE: dict[str, bool] = {
     "timescope": True,
 }
 
@@ -326,7 +326,7 @@ UNTERGRUND_JE_TYP: dict[str, bool] = {
 # `slower` verstellt, meldet "STUMM" und sieht aus wie ein Befund, ist aber
 # einer am Testaufbau. Die Zusatzfelder gehen in BEIDE Presets des Paares
 # (Vorgabe UND gesetzt), damit sich weiterhin nur das eine Feld unterscheidet.
-GRUNDKONFIG: dict[str, dict] = {
+BASE_CONFIG: dict[str, dict] = {
     "mirror.slower": {"smooth": True},
     # Dieselbe Logik wie bei Movement, andere Knoten: ohne Ausdruck ist der
     # Effekt die Identitaet, seine uebrigen Felder koennen nichts zeigen.
@@ -340,10 +340,10 @@ GRUNDKONFIG: dict[str, dict] = {
     # es. So misst die Sonde wirklich den Slot und nicht den Punkt-Code.
     **{f"dynamicDistanceModifier.{f}": {"pixelCode": "d=reg00"}
        for f in ("initCode", "frameCode", "beatCode")},
-    "triangle.filled": {"pointCode": TRI_PUNKTE},
+    "triangle.filled": {"pointCode": TRI_POINTS},
     # `lineWidth` zeichnet nur den UMRISS — ein gefuelltes Dreieck hat keinen.
-    "triangle.lineWidth": {"pointCode": TRI_PUNKTE, "filled": False},
-    **{f"triangle.{f}": {"pointCode": TRI_PUNKTE + "; red=reg00"}
+    "triangle.lineWidth": {"pointCode": TRI_POINTS, "filled": False},
+    **{f"triangle.{f}": {"pointCode": TRI_POINTS + "; red=reg00"}
        for f in ("initCode", "frameCode", "beatCode")},
     # Color Modifier ist eine Nachschlagetabelle: ohne Kurve keine Aenderung.
     # `recompute` steuert, OB je Frame neu gerechnet wird — das zeigt sich nur
@@ -420,14 +420,14 @@ GRUNDKONFIG: dict[str, dict] = {
     "text.randomWord": {"text": "Lumi;Viz;Test;Wort"},
     "text.onBeat": {"text": "Lumi;Viz;Test;Wort", "onBeatSpeed": 20},
     # Ohne Video zeichnet der AVI-Knoten nichts, dann kann kein Regler wirken.
-    **{f"avi.{f}": {"filename": TESTVIDEO, "resolvedPath": TESTVIDEO}
+    **{f"avi.{f}": {"filename": TEST_VIDEO, "resolvedPath": TEST_VIDEO}
        for f in ("adapt", "blend", "speedMs")},
     # `persist` ist die LAENGE des Beat-Fensters, und dieses Fenster wird nur
     # abgefragt, wenn `adapt` an ist (`runAvi`: blend = adapt ? … : params.blend).
     # Ohne den Schalter ist das Feld zu Recht wirkungslos. Zusaetzlich braucht es
     # einen Schlussframe ohne Beat — im Beat-Frame ist das Fenster IMMER offen
     # (`m_frameBeat || aviPersistLeft > 0`), also s. FRAMES_JE_FELD.
-    "avi.persist": {"filename": TESTVIDEO, "resolvedPath": TESTVIDEO,
+    "avi.persist": {"filename": TEST_VIDEO, "resolvedPath": TEST_VIDEO,
                     "adapt": True},
     # Die normalen Fader brauchen KEINE Grundkonfiguration, sondern einen
     # Schlussframe ohne Beat — siehe FRAMES_JE_FELD im Runner. Der Versuch,
@@ -554,12 +554,12 @@ GRUNDKONFIG: dict[str, dict] = {
        for f in ("pointCount", "audioChannel", "spectrumSource")},
     # Texer II: jedes andere Feld braucht ein Bild und Punkte, sonst zeichnet
     # der Knoten nichts.
-    **{f"texerII.{f}": {"imageData": TESTBILD_B64,
+    **{f"texerII.{f}": {"imageData": TEST_IMAGE_B64,
                         "pointCode": "x=(i*2)-1; y=sin(i*6.28)*0.5; "
                                      "sizex=2; sizey=2; red=1; green=0.5; blue=0.2"}
        for f in ("colorFiltering", "resizing", "wrapAround")},
     "texerII.imageData": {"pointCode": "x=(i*2)-1; y=sin(i*6.28)*0.5"},
-    "texerII.pointCode": {"imageData": TESTBILD_B64},
+    "texerII.pointCode": {"imageData": TEST_IMAGE_B64},
     # Texer II zeichnet je Punkt ein Sprite — ohne Punkt-Code keine Punkte.
     # Der Punkt-Code steht seit S56 nicht mehr als Vorgabe im Struct (§1d),
     # also bringt die Sonde ihn selbst mit.
@@ -569,7 +569,7 @@ GRUNDKONFIG: dict[str, dict] = {
     # Ohne ihn laeuft der Punkt-Code null mal. Gemessen (S56): der Knoten mit
     # Bild und Punkt-Code, aber ohne `n`, ist Pixel fuer Pixel dasselbe Bild wie
     # GAR KEIN Knoten (MAE 0,0000) — deshalb waren alle fuenf Felder stumm.
-    **{f"texerII.{f}": {"imageData": TESTBILD_B64,
+    **{f"texerII.{f}": {"imageData": TEST_IMAGE_B64,
                         "initCode": "n=48",
                         "pointCode": "x=(i*2)-1; y=sin(i*6.28)*0.5; "
                                      "sizex=2; sizey=2; "
@@ -578,14 +578,14 @@ GRUNDKONFIG: dict[str, dict] = {
                  "frameCode", "beatCode")},
     # Der Init-Slot selbst wird geprueft — sein `n` darf dann nicht schon im
     # Grund stehen; der Frame-Slot bringt die Punkte mit.
-    "texerII.initCode": {"imageData": TESTBILD_B64,
+    "texerII.initCode": {"imageData": TEST_IMAGE_B64,
                          "frameCode": "n=48",
                          "pointCode": "x=(i*2)-1; y=sin(i*6.28)*0.5; "
                                       "sizex=2; sizey=2; red=reg00"},
     "texerII.imageData": {"initCode": "n=48",
                           "pointCode": "x=(i*2)-1; y=sin(i*6.28)*0.5; "
                                        "sizex=2; sizey=2"},
-    "texerII.pointCode": {"imageData": TESTBILD_B64, "initCode": "n=48"},
+    "texerII.pointCode": {"imageData": TEST_IMAGE_B64, "initCode": "n=48"},
     # Blitter Feedback: `scale2` ist der BEAT-Zielwert, `onBeat` der Sprung
     # dorthin — ein Sprung auf denselben Wert ist keiner.
     "blitterFeedback.scale2": {"onBeat": True},
@@ -638,7 +638,7 @@ GRUNDKONFIG: dict[str, dict] = {
     "superScope.colorBlend": {"pointCode": "x=cos(i*6.28)*0.7; y=sin(i*6.28)*0.7"},
     # Bild-Knoten: JEDES andere Feld braucht das Bild, sonst zeichnet der
     # Knoten nichts und der Regler kann nichts zeigen.
-    **{f"{t}.{f}": {"imageData": TESTBILD_B64}
+    **{f"{t}.{f}": {"imageData": TEST_IMAGE_B64}
        for t in ("picture", "pictureII", "texer")
        for f in ("blend", "keepAspect", "x", "y", "ratio", "adjustBlend",
                  "onBeatSizeChange", "onBeatSize", "colors", "particles",
@@ -711,7 +711,7 @@ GRUNDKONFIG: dict[str, dict] = {
     "dynamicMovement.rectCoords": {"pointCode": "x=x+0.3; y=y*0.7"},
     # Texer II: der Randumlauf zeigt sich nur an Sprites, die ueber den Rand
     # hinausragen.
-    "texerII.wrapAround": {"imageData": TESTBILD_B64,
+    "texerII.wrapAround": {"imageData": TEST_IMAGE_B64,
                            "initCode": "n=24",
                            "pointCode": "x=(i*4)-2; y=sin(i*6.28)*1.4; "
                                         "sizex=3; sizey=3"},
@@ -725,7 +725,7 @@ GRUNDKONFIG: dict[str, dict] = {
 # NICHT PRUEFBAR mit dem synthetischen Audio des Standalone — mit Grund.
 # Der Runner faellt hier KEIN Urteil: ein "STUMM" waere eine Falschmeldung
 # ueber die App, obwohl die Grenze am Messaufbau liegt.
-NICHT_PRUEFBAR: dict[str, str] = {
+NOT_CHECKABLE: dict[str, str] = {
     **{f"passthrough.{f}":
        "Passthrough reicht das Bild unveraendert weiter — er SOLL nichts "
        "bewirken. Seine Felder sind Import-Notizen (welcher AVS-Effekt hier "
@@ -812,7 +812,7 @@ NICHT_PRUEFBAR: dict[str, str] = {
 # zum Aufbau und nicht zum Unterschied.
 _SCOPE = {"pointCode": "x=cos(i*6.28)*0.7; y=sin(i*6.28)*0.7; red=1; green=1; blue=1",
           "pointCount": 128, "colors": [0xFFFFFF]}
-NACHFOLGER: dict[str, list[dict]] = {
+SUCCESSORS: dict[str, list[dict]] = {
     # Set Render Mode setzt Linienbreite/Blend fuer die folgenden Zeichner.
     "setRenderMode": [L.node("superScope", "Zeuge", **_SCOPE)],
     # Global Variables setzt reg-Register; sichtbar erst, wenn sie jemand liest.
@@ -846,7 +846,7 @@ NACHFOLGER: dict[str, list[dict]] = {
 # STATISCHEN Untergrund ist das dasselbe Bild — die Sonde sah nichts, obwohl
 # der Effekt arbeitete (S54, `videoDelay`/`multiDelay` je 5-7 Felder stumm).
 # Dieser Zeiger dreht sich, also unterscheidet sich jeder Frame vom vorigen.
-BEWEGT = L.node("superScope", "Bewegt",
+MOVED = L.node("superScope", "Bewegt",
                 pointCode="x=cos(time*3)*i*0.8; y=sin(time*3)*i*0.8; "
                           "red=1; green=1; blue=0.2",
                 pointCount=64, renderMode=1, lineWidth=6, colors=[0xFFFFFF],
@@ -861,21 +861,21 @@ BEWEGT = L.node("superScope", "Bewegt",
 # Der Puffer muss etwas ANDERES enthalten als das aktuelle Bild — sonst waehlt
 # ein Slot-Regler zwischen zwei gleichen Bildern (S56). Also: invertieren,
 # speichern, zurueck-invertieren.
-_PUFFER_FUELLEN = [L.node("invert", "kurz invertiert"),
+_FILL_BUFFER = [L.node("invert", "kurz invertiert"),
                    L.node("bufferSave", "Puffer 0 fuellen", slot=0, dir=0),
                    L.node("invert", "und zurueck")]
 
-VORLAUF: dict[str, list[dict]] = {
-    "videoDelay": [BEWEGT],
-    "multiDelay": [BEWEGT],
-    "list": _PUFFER_FUELLEN,
-    "bufferBlend": _PUFFER_FUELLEN,
+PRE_ROLL: dict[str, list[dict]] = {
+    "videoDelay": [MOVED],
+    "multiDelay": [MOVED],
+    "list": _FILL_BUFFER,
+    "bufferBlend": _FILL_BUFFER,
 }
 
 # KINDER: Container zeichnen selbst nichts. Ihre Blend- und Pufferparameter
 # regeln, WIE das Ergebnis der Kinder ins Bild kommt — ohne Kind gibt es kein
 # Ergebnis und jeder ihrer Regler ist wirkungslos (S54: `list` 12 von 14 stumm).
-KINDER: dict[str, list[dict]] = {
+CHILDREN: dict[str, list[dict]] = {
     # Das Kind der Effect List PULSIERT, es steht nicht still. Grund ist
     # derselbe wie beim Vorlauf der Verzoegerungsspeicher: ein Kind, das jeden
     # Frame dasselbe zeichnet, kann keine ZEITABHAENGIGE Eigenschaft der Liste
@@ -906,7 +906,7 @@ KINDER: dict[str, list[dict]] = {
 # Arten dasselbe, und zwar exakt: die Sonde stand mit MAE 0,0000 als „stumm" da
 # (S55/S56). Zwei breite Diagonalen von Ecke zu Ecke machen den Rand ungleich,
 # dann trennt das Feld (S57: MAE 0,0014).
-_RANDVOLL = [
+_FULL_TO_BORDER = [
     L.node("superScope", "Rand A", initCode="n=2",
            pointCode="x=i*2-1; y=i*2-1; red=1; green=0.2; blue=0",
            pointCount=2, renderMode=1, lineWidth=60, colors=[0xFFFFFF],
@@ -917,8 +917,8 @@ _RANDVOLL = [
            spectrumSource=False, colorCycleFrames=0),
 ]
 
-VORLAUF_JE_FELD: dict[str, list[dict]] = {
-    "convolution.edgeMode": _RANDVOLL,
+PRE_ROLL_PER_FIELD: dict[str, list[dict]] = {
+    "convolution.edgeMode": _FULL_TO_BORDER,
 }
 
 # UNTERGRUND JE FELD: wie UNTERGRUND_JE_TYP, aber fuer EIN Feld.
@@ -933,36 +933,36 @@ VORLAUF_JE_FELD: dict[str, list[dict]] = {
 # Nur fuer dieses eine Feld: mit Rueckkopplung saettigt der additive Glow ueber
 # 181 Frames (S48-Befund), und auf einem gesaettigten Bild koennten `intensity`
 # und `radius` ihrerseits nichts mehr zeigen.
-UNTERGRUND_JE_FELD: dict[str, bool] = {
+BACKGROUND_PER_FIELD: dict[str, bool] = {
     "bloom.post": True,
 }
 
 
-def gegenwert(feld: dict, typkey: str, alle: dict[str, dict]):
+def counter_value(field: dict, typkey: str, all_: dict[str, dict]):
     """Der abweichende Wert eines Feldes — oder None, wenn nicht ableitbar."""
-    voll = f"{typkey}.{feld['name']}"
-    if voll in HANDWERK:
-        wert = HANDWERK[voll]
-        return wert if wert != "" else None
+    filled = f"{typkey}.{field['name']}"
+    if filled in HANDCRAFTED:
+        number_value = HANDCRAFTED[filled]
+        return number_value if number_value != "" else None
 
-    art = feld["art"]
-    vorgabe = feld["default"]
-    panel = feld.get("panel", "")
+    art = field["art"]
+    default_value = field["default"]
+    panel = field.get("panel", "")
 
     if art == "bool":
-        return not vorgabe
+        return not default_value
 
     if art == "zahl":
         if panel == "farbe":
             return 0xFF00FF
-        if feld.get("enumWerte"):
+        if field.get("enumWerte"):
             # Der entfernteste ZULAESSIGE Eintrag der Auswahl-Liste — plus dem
             # Versatz, falls das Panel Index und Feldwert verschiebt.
-            versatz = int(feld.get("enumVersatz", 0))
-            letzter = int(feld["enumWerte"]) - 1 + versatz
-            erster = versatz
-            return erster if vorgabe > (erster + letzter) / 2 else letzter
-        lo, hi = feld.get("lo"), feld.get("hi")
+            offset = int(field.get("enumVersatz", 0))
+            last = int(field["enumWerte"]) - 1 + offset
+            first = offset
+            return first if default_value > (first + last) / 2 else last
+        lo, hi = field.get("lo"), field.get("hi")
         # Ein Panel-Bereich kann viel weiter sein als der BRAUCHBARE: `camera3d.pz`
         # darf -1000..1000, sinnvoll ist die Gegend um 3,7 — der Randwert schiebt
         # die Kamera aus der Szene, beide Bilder werden leer, die Sonde meldet
@@ -974,16 +974,16 @@ def gegenwert(feld: dict, typkey: str, alle: dict[str, dict]):
         # Bereich ±4096) bekam damit den Gegenwert 1 — ein Helligkeitsfaktor von
         # 1/256, unsichtbar. Der Lauf verlor dadurch neun wirksame Felder (S54).
         # Wo die Vorgabe 0 ist, gehoert ein brauchbarer Gegenwert nach HANDWERK.
-        weit = (lo is not None and hi is not None and vorgabe != 0
-                and (hi - lo) > 100 * abs(vorgabe))
-        if lo is not None and hi is not None and not weit:
-            wert = hi if abs(hi - vorgabe) >= abs(vorgabe - lo) else lo
+        far_end = (lo is not None and hi is not None and default_value != 0
+                and (hi - lo) > 100 * abs(default_value))
+        if lo is not None and hi is not None and not far_end:
+            number_value = hi if abs(hi - default_value) >= abs(default_value - lo) else lo
         else:
-            wert = 1 if vorgabe == 0 else vorgabe * 3
+            number_value = 1 if default_value == 0 else default_value * 3
         # Ganzzahl bleibt Ganzzahl — ein QSpinBox-Feld mit 2.5 ist kein Test.
-        if feld.get("helfer") == "addInt" or isinstance(vorgabe, int):
-            wert = int(wert)
-        return wert if wert != vorgabe else None
+        if field.get("helfer") == "addInt" or isinstance(default_value, int):
+            number_value = int(number_value)
+        return number_value if number_value != default_value else None
 
     if art == "liste":
         # Eine Tafel mit FESTER Laenge wird an allen Stellen gelesen. Zwei
@@ -1007,48 +1007,48 @@ def gegenwert(feld: dict, typkey: str, alle: dict[str, dict]):
         # drei weitere Tafeln wurden schwaecher.
         PALETTE = [0xFF00FF, 0x00FF00, 0x0000FF, 0xFFFF00,
                    0xFF0000, 0x00FFFF, 0xFF8000, 0x8000FF]
-        laenge = int(feld.get("laenge") or 0)
-        stellen = laenge if laenge >= 2 and len(vorgabe or []) == laenge else 2
-        tafel: list[int] = []
-        for i in range(stellen):
-            alt = vorgabe[i] if isinstance(vorgabe, list) and i < len(vorgabe) else None
+        length = int(field.get("laenge") or 0)
+        positions = length if length >= 2 and len(default_value or []) == length else 2
+        parameter_table: list[int] = []
+        for i in range(positions):
+            old = default_value[i] if isinstance(default_value, list) and i < len(default_value) else None
             # Die erste Palettenfarbe, die an DIESER Stelle etwas aendert.
-            tafel.append(next(c for c in PALETTE[i:] + PALETTE if c != alt))
-        return tafel
+            parameter_table.append(next(c for c in PALETTE[i:] + PALETTE if c != old))
+        return parameter_table
 
     if art == "text":
-        vars_ = feld.get("skriptvars") or []
+        vars_ = field.get("skriptvars") or []
         if not vars_:
             return None
         # ALLE Variablen des Knotens setzen, nicht nur die erste: waere die
         # erste eine der 43 wirkungslosen (S54), meldete der Runner "stumm"
         # fuer das ganze Skriptfeld, obwohl eine andere Variable sehr wohl
         # ankommt. So heisst stumm: KEINE wirkt.
-        teile = []
-        for ziel in vars_:
+        parts = []
+        for target_path in vars_:
             # Der Bereich der Variablen ist der des gleichnamigen Feldes —
             # die Schreibweisen unterscheiden sich (`fadelen` vs `fadeLen`).
-            zielfeld = alle.get(ziel) or next(
-                (v for k, v in alle.items() if k.lower() == ziel.lower()), None)
-            wert = gegenwert(zielfeld, typkey, alle) if zielfeld else 1
-            if wert is None or isinstance(wert, (list, str)):
-                wert = 1
-            if isinstance(wert, bool):
-                wert = 1 if wert else 0
-            teile.append(f"{ziel} = {wert}")
-        return "; ".join(teile)
+            target_field = all_.get(target_path) or next(
+                (v for k, v in all_.items() if k.lower() == target_path.lower()), None)
+            number_value = counter_value(target_field, typkey, all_) if target_field else 1
+            if number_value is None or isinstance(number_value, (list, str)):
+                number_value = 1
+            if isinstance(number_value, bool):
+                number_value = 1 if number_value else 0
+            parts.append(f"{target_path} = {number_value}")
+        return "; ".join(parts)
 
     return None
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("typkeys", nargs="*", help="nur diese Typen (Default: alle)")
+    ap.add_argument("typkeys", nargs="*", help="only these types (default: all)")
     ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args()
 
     if not DOCS.exists():
-        print("FEHLER: inventory_docs.json fehlt — erst harvest_field_docs.py laufen lassen")
+        print("ERROR: inventory_docs.json is missing — run harvest_field_docs.py first")
         return 2
     docs = json.loads(DOCS.read_text(encoding="utf-8"))
 
@@ -1057,11 +1057,11 @@ def main() -> int:
     # Preset auf einem aelteren Build laedt). Ein solcher „Zeuge" zeichnet
     # nichts — und die Sonde meldet den Pruefling als stumm, statt den Tippfehler
     # zu zeigen (`superScope3D` statt `superScope3d`, S54).
-    bekannt = {t["typkey"] for t in docs["typen"]}
-    falsch = sorted({n["type"] for kette in NACHFOLGER.values() for n in kette}
-                    - bekannt)
-    if falsch:
-        print("FEHLER: unbekannte Typschluessel in NACHFOLGER: " + ", ".join(falsch))
+    known = {t["typkey"] for t in docs["typen"]}
+    wrong_button = sorted({n["type"] for chain_items in SUCCESSORS.values() for n in chain_items}
+                    - known)
+    if wrong_button:
+        print("ERROR: unknown type keys in SUCCESSORS: " + ", ".join(wrong_button))
         return 2
 
     # DIESELBE Falle eine Ebene tiefer: ein Feldname, den es nicht gibt, landet
@@ -1085,124 +1085,124 @@ def main() -> int:
     # JSON-Schluessel, die `fieldNames()` bewusst herausnimmt. Eine
     # Grundkonfiguration darf sie setzen (S56: das Beat-Fenster der Effect List
     # greift laut r_list NUR bei einer statisch deaktivierten Liste).
-    RAHMEN = {"enabled", "name", "description"}
-    felder_je_typ = {t["typkey"]: {f["name"] for f in t["felder"]} | RAHMEN
+    FRAME_FIELDS = {"enabled", "name", "description"}
+    fields_per_type = {t["typkey"]: {f["name"] for f in t["felder"]} | FRAME_FIELDS
                      for t in docs["typen"]}
-    schlecht: list[str] = []
-    for voll, extra in GRUNDKONFIG.items():
-        typkey = voll.split(".")[0]
-        if typkey not in felder_je_typ:
-            schlecht.append(f"GRUNDKONFIG {voll}: unbekannter Typ")
+    worst: list[str] = []
+    for filled, extra in BASE_CONFIG.items():
+        typkey = filled.split(".")[0]
+        if typkey not in fields_per_type:
+            worst.append(f"GRUNDKONFIG {filled}: unbekannter Typ")
             continue
-        for schluessel in extra:
-            if schluessel not in felder_je_typ[typkey]:
-                schlecht.append(f"GRUNDKONFIG {voll}: Zusatzfeld "
-                                f"'{schluessel}' gibt es bei {typkey} nicht")
-    if schlecht:
-        print("FEHLER: eine Grundkonfiguration schreibt ein Feld, das es nicht "
-              "gibt — es landet im Preset und wird still ignoriert:")
-        for x in schlecht:
+        for entry_key in extra:
+            if entry_key not in fields_per_type[typkey]:
+                worst.append(f"GRUNDKONFIG {filled}: Zusatzfeld "
+                                f"'{entry_key}' gibt es bei {typkey} nicht")
+    if worst:
+        print("ERROR: a base configuration writes a field that does not "
+              "exist — it ends up in the preset and is silently ignored:")
+        for x in worst:
             print("   ", x)
         return 2
 
-    tot = sorted(voll for tabelle in (HANDWERK, GRUNDKONFIG, NICHT_PRUEFBAR)
-                 for voll in tabelle
-                 if voll.split(".")[0] in felder_je_typ
-                 and voll.split(".", 1)[1] not in felder_je_typ[voll.split(".")[0]])
+    dead = sorted(filled for table in (HANDCRAFTED, BASE_CONFIG, NOT_CHECKABLE)
+                 for filled in table
+                 if filled.split(".")[0] in fields_per_type
+                 and filled.split(".", 1)[1] not in fields_per_type[filled.split(".")[0]])
 
-    gebaut = uebersprungen = mit_grund = 0
-    verwaist: list[str] = []
-    offen: list[str] = []
-    nicht_pruefbar: list[str] = []
+    built = skipped = with_reason = 0
+    orphaned: list[str] = []
+    open_: list[str] = []
+    not_checkable: list[str] = []
     for t in docs["typen"]:
         if args.typkeys and t["typkey"] not in args.typkeys:
             continue
         if not t["felder"]:
             continue
         typkey = t["typkey"]
-        alle = {f["name"]: f for f in t["felder"]}
-        kinder = KINDER.get(typkey, [])
-        pruefling = L.node(typkey, t["name"], **({"children": kinder} if kinder else {}))
+        all_ = {f["name"]: f for f in t["felder"]}
+        child_nodes = CHILDREN.get(typkey, [])
+        node_under_test = L.node(typkey, t["name"], **({"children": child_nodes} if child_nodes else {}))
 
-        nachfolger = NACHFOLGER.get(typkey, [])
-        vorlauf = VORLAUF.get(typkey, [])
-        grundbild = L.untergrund(UNTERGRUND_JE_TYP.get(typkey, False))
+        successors = SUCCESSORS.get(typkey, [])
+        pre_roll = PRE_ROLL.get(typkey, [])
+        base_image = L.background(BACKGROUND_PER_TYPE.get(typkey, False))
         # Was dieser Lauf NICHT mehr erzeugt, muss weg. Sonst laeuft eine Sonde
         # zu einem entfernten Feld weiter mit und wird weiter beurteilt —
         # `hostgroup.curveIn`/`curveOut` standen so noch als „stumm" im Report,
         # obwohl sie laengst als nicht pruefbar erklaert waren (Befund S56).
-        erzeugt: set[str] = set()
+        created: set[str] = set()
         L.write(args.out / typkey / "_default.lvfx",
-                L.chain(*grundbild, *vorlauf, pruefling, *nachfolger))
-        erzeugt.add("_default.lvfx")
+                L.chain(*base_image, *pre_roll, node_under_test, *successors))
+        created.add("_default.lvfx")
 
         for f in t["felder"]:
-            voll = f"{typkey}.{f['name']}"
+            filled = f"{typkey}.{f['name']}"
             # ZUERST fragen, ob das Feld ueberhaupt prueefbar ist — sonst
             # landet ein Feld, das per Entwurf nichts bewirkt, in der
             # Restliste „HANDWERK ergaenzen" und sieht dort wie offene Arbeit
             # aus. Neun Felder standen aus genau diesem Grund jahrelang… nun,
             # seit S54 dort (S55).
-            if voll in NICHT_PRUEFBAR:
-                nicht_pruefbar.append(voll)
+            if filled in NOT_CHECKABLE:
+                not_checkable.append(filled)
                 continue
-            wert = gegenwert(f, typkey, alle)
-            if wert is None:
-                uebersprungen += 1
-                offen.append(f"{typkey}.{f['name']} ({f['art']})")
+            number_value = counter_value(f, typkey, all_)
+            if number_value is None:
+                skipped += 1
+                open_.append(f"{typkey}.{f['name']} ({f['art']})")
                 continue
-            grund = GRUNDKONFIG.get(voll, {})
+            reason = BASE_CONFIG.get(filled, {})
             # Aufbau JE FELD: ein anderer Vorlauf oder ein anderer Untergrund
             # als beim Rest des Typs. Beides erzwingt einen eigenen
             # Vergleichsgrund — sonst haelte der Runner die Sonde gegen
             # `_default`, und der Vergleich traege ZWEI Unterschiede.
-            f_vorlauf = vorlauf + VORLAUF_JE_FELD.get(voll, [])
-            f_grundbild = (L.untergrund(True) if UNTERGRUND_JE_FELD.get(voll, False)
-                           else grundbild)
-            eigener_grund = (bool(grund) or voll in VORLAUF_JE_FELD
-                             or voll in UNTERGRUND_JE_FELD)
-            knoten = L.node(typkey, t["name"],
-                            **({"children": kinder} if kinder else {}),
-                            **{**grund, f["name"]: wert})
+            f_pre_roll = pre_roll + PRE_ROLL_PER_FIELD.get(filled, [])
+            f_base_image = (L.background(True) if BACKGROUND_PER_FIELD.get(filled, False)
+                           else base_image)
+            own_background = (bool(reason) or filled in PRE_ROLL_PER_FIELD
+                             or filled in BACKGROUND_PER_FIELD)
+            nodes = L.node(typkey, t["name"],
+                            **({"children": child_nodes} if child_nodes else {}),
+                            **{**reason, f["name"]: number_value})
             L.write(args.out / typkey / f"{f['name']}.lvfx",
-                    L.chain(*f_grundbild, *f_vorlauf, knoten, *nachfolger))
-            erzeugt.add(f"{f['name']}.lvfx")
-            if eigener_grund:
+                    L.chain(*f_base_image, *f_pre_roll, nodes, *successors))
+            created.add(f"{f['name']}.lvfx")
+            if own_background:
                 # Eigener Vergleichsgrund: der Nachbar ist auch hier gesetzt,
                 # sonst misst das Paar ZWEI Unterschiede statt einem. Aus
                 # demselben Grund traegt er denselben Vorlauf und denselben
                 # Untergrund wie die Sonde.
-                erzeugt.add(f"_grund_{f['name']}.lvfx")
+                created.add(f"_grund_{f['name']}.lvfx")
                 L.write(args.out / typkey / f"_grund_{f['name']}.lvfx",
-                        L.chain(*f_grundbild, *f_vorlauf,
+                        L.chain(*f_base_image, *f_pre_roll,
                                 L.node(typkey, t["name"],
-                                       **({"children": kinder} if kinder else {}),
-                                       **grund),
-                                *nachfolger))
-                mit_grund += 1
-            gebaut += 1
-        for alt_lvfx in sorted((args.out / typkey).glob("*.lvfx")):
-            if alt_lvfx.name not in erzeugt:
-                alt_lvfx.unlink()
-                verwaist.append(f"{typkey}/{alt_lvfx.name}")
+                                       **({"children": child_nodes} if child_nodes else {}),
+                                       **reason),
+                                *successors))
+                with_reason += 1
+            built += 1
+        for old_lvfx in sorted((args.out / typkey).glob("*.lvfx")):
+            if old_lvfx.name not in created:
+                old_lvfx.unlink()
+                orphaned.append(f"{typkey}/{old_lvfx.name}")
 
-    if verwaist:
-        print(f"Verwaiste Sonden geloescht: {len(verwaist)} "
-              f"({', '.join(verwaist[:6])}{' …' if len(verwaist) > 6 else ''})")
-    if tot:
-        print(f"Hinweis: {len(tot)} Tabelleneintraege zeigen auf ein Feld, "
-              f"das ihr Typ nicht hat (folgenlos, aber Rauschen)")
-    print(f"Feld-Sonden: {gebaut} gebaut ({mit_grund} mit eigener "
-          f"Grundkonfiguration), {uebersprungen} ohne ableitbaren Gegenwert, "
-          f"{len(nicht_pruefbar)} mit diesem Testsignal nicht pruefbar")
-    for x in nicht_pruefbar:
-        print(f"    nicht pruefbar: {x} — {NICHT_PRUEFBAR[x]}")
-    if offen:
-        print("\n-- kein Gegenwert (HANDWERK ergaenzen) --")
-        for x in offen[:40]:
+    if orphaned:
+        print(f"Orphaned probes deleted: {len(orphaned)} "
+              f"({', '.join(orphaned[:6])}{' …' if len(orphaned) > 6 else ''})")
+    if dead:
+        print(f"Hint: {len(dead)} table entries point to a field "
+              f"that their type does not have (harmless, but noise)")
+    print(f"Field probes: {built} built ({with_reason} with their own "
+          f"base configuration), {skipped} without a derivable counter-value, "
+          f"{len(not_checkable)} not checkable with this test signal")
+    for x in not_checkable:
+        print(f"    not checkable: {x} — {NOT_CHECKABLE[x]}")
+    if open_:
+        print("\n-- no counter-value (complete HANDCRAFTED) --")
+        for x in open_[:40]:
             print("   ", x)
-        if len(offen) > 40:
-            print(f"    … und {len(offen) - 40} weitere")
+        if len(open_) > 40:
+            print(f"    … and {len(open_) - 40} more")
     return 0
 
 

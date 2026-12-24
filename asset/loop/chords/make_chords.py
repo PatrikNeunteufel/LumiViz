@@ -38,20 +38,20 @@ import json
 import pathlib
 import sys
 
-ORDNER = pathlib.Path(__file__).parent
+FOLDER = pathlib.Path(__file__).parent
 
 # die Namen der Grundtoene wie in `grundtonNamen()` (Akkord.cpp)
-GRUNDTOENE = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
-STUFE = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+ROOT_NOTES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
+SCALE_STEP = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
 # die Abstaende der Arten in Halbtoenen ueber dem Grundton — aus `types.json` daneben, die auch
 # das Programm liest (S-T13 a; Lehrbuchwissen, die Namen wie chords-db)
-ABSTAENDE = {t["name"]: t["steps"]
-             for t in json.loads((ORDNER / "types.json").read_text(encoding="utf-8"))["types"]}
+INTERVALS = {t["name"]: t["steps"]
+             for t in json.loads((FOLDER / "types.json").read_text(encoding="utf-8"))["types"]}
 # gerechnete Griffbilder: diese Arten (S-T4 a; von Claude gewaehlt — die gaengigen bis zu vier Toenen)
-GERECHNET_ARTEN = ["major", "minor", "7", "maj7", "m7", "sus2", "sus4", "dim", "aug", "m7b5", "6", "m6", "add9"]
+COMPUTED_KINDS = ["major", "minor", "7", "maj7", "m7", "sus2", "sus4", "dim", "aug", "m7b5", "6", "m6", "add9"]
 # Stimmungen ohne Quelle (die mitgelieferten Instrumente, `make_string_instruments.py`)
-GERECHNET_STIMMUNGEN = {
+COMPUTED_TUNINGS = {
     "drop_d": [38, 45, 50, 55, 59, 64],
     "bass": [28, 33, 38, 43],
     "violin": [55, 62, 69, 76],
@@ -62,63 +62,63 @@ GERECHNET_STIMMUNGEN = {
 }
 # die Grenze der Buende eines Instruments des Kerns (`KernSaitensatz::buende`); ohne Eintrag sucht die Regel bis
 # `LAGE_BIS` wie bisher
-GERECHNET_BUENDE = {"lute": 12, "oud": 16}  # Oud GS7-3-1 a (S260)
-LAGEN_MAX = 3      # je Akkord hoechstens so viele gerechnete Lagen
-SPANNE = 3         # hoechstens vier Buende: der hoechste gegriffene hoechstens drei ueber dem tiefsten
-LAGE_BIS = 12      # gesucht wird bis zur Lage am 12. Bund
+COMPUTED_FRETS = {"lute": 12, "oud": 16}  # Oud GS7-3-1 a (S260)
+PLACEMENTS_MAX = 3      # je Akkord hoechstens so viele gerechnete Lagen
+SPAN = 3         # hoechstens vier Buende: der hoechste gegriffene hoechstens drei ueber dem tiefsten
+PLACEMENT_TO = 12      # gesucht wird bis zur Lage am 12. Bund
 # Voicings: diese Arten (die Dreiklaenge und Vierklaenge; von Claude gewaehlt)
-VOICING_ARTEN = ["major", "minor", "dim", "aug", "sus2", "sus4", "6", "m6", "7", "maj7", "m7", "m7b5",
+VOICING_KINDS = ["major", "minor", "dim", "aug", "sus2", "sus4", "6", "m6", "7", "maj7", "m7", "m7b5",
                  "dim7", "7sus4", "mmaj7", "add9", "9", "maj9", "m9"]
 
 
-def grundton(name):
-    ton = STUFE[name[0].upper()]
+def root_note(name):
+    tone = SCALE_STEP[name[0].upper()]
     if name[1:] == "#":
-        ton += 1
+        tone += 1
     elif name[1:] == "b":
-        ton -= 1
-    return ton % 12
+        tone -= 1
+    return tone % 12
 
 
-def schreibweise(ton):
+def spelling(tone):
     """`C#` -> `cs`, `Eb` -> `eb` (fuer Dateinamen)."""
-    return GRUNDTOENE[ton].lower().replace("#", "s")
+    return ROOT_NOTES[tone].lower().replace("#", "s")
 
 
 def art_name(art):
     """`7#9` -> `7s9`, `m/C#` -> `m_over_cs` — wie `eigenerName` es annimmt."""
-    teile = art.split("/")
-    name = teile[0].replace("#", "s")
-    if len(teile) > 1:
-        name = (name + "_" if name else "") + "over_" + schreibweise(grundton(teile[1]))
+    parts = art.split("/")
+    name = parts[0].replace("#", "s")
+    if len(parts) > 1:
+        name = (name + "_" if name else "") + "over_" + spelling(root_note(parts[1]))
     return name.lower()
 
 
-def symbol(schluessel, art):
+def symbol(entry_key, art):
     """Der Titel: `C`, `Cm`, `C7`, `C/E` — wie Akkordsymbole geschrieben werden."""
     if art == "major":
-        return schluessel
+        return entry_key
     if art == "minor":
-        return schluessel + "m"
-    return schluessel + art
+        return entry_key + "m"
+    return entry_key + art
 
 
-def akkord_json(titel, ton, art, beschreibung, herkunft=None, saiten=None, voicing=None):
-    o = {"format": "lumiviz-chord", "version": 1, "title": titel, "root": GRUNDTOENE[ton], "type": art}
-    if herkunft:
-        o["origin"] = herkunft
-    o["description"] = beschreibung
-    if saiten is not None:
-        o["strings"] = saiten
+def chord_json(title, tone, art, description_text, origin=None, strings=None, voicing=None):
+    o = {"format": "lumiviz-chord", "version": 1, "title": title, "root": ROOT_NOTES[tone], "type": art}
+    if origin:
+        o["origin"] = origin
+    o["description"] = description_text
+    if strings is not None:
+        o["strings"] = strings
     else:
         o["voicing"] = voicing
     return o
 
 
 # je Sammlung die Akkorde (Name, Objekt einer `.lvchord`); `schreibe_sammlungen` legt sie ab
-SAMMLUNGEN = {}
+COLLECTIONS = {}
 
-BESCHREIBUNG = {
+DESCRIPTION = {
     "guitar": "Guitar, standard tuning: every position from chords-db 0.5.1 (MIT, D. Rubert).",
     "ukulele": "Ukulele, standard tuning: every position from chords-db 0.5.1 (MIT, D. Rubert).",
     "drop_d": "Guitar, drop D: computed by rule (no source for this tuning).",
@@ -130,224 +130,224 @@ BESCHREIBUNG = {
 }
 
 
-def sammle(sammlung, name, daten):
-    SAMMLUNGEN.setdefault(sammlung, []).append((name, daten))
+def collect(collection, name, data):
+    COLLECTIONS.setdefault(collection, []).append((name, data))
 
 
-def schreibe_sammlungen():
+def write_collections():
     """Je Sammlung eine `.lvchords`: der Kopf mehrzeilig, je Akkord eine Zeile (lesbare Diffs)."""
-    for sammlung, akkorde in SAMMLUNGEN.items():
-        akkorde = sorted(akkorde)
-        if len({n for n, _ in akkorde}) != len(akkorde):
-            sys.exit(f"{sammlung}: ein Name doppelt")
-        stimmungen = {tuple(d["strings"]["open"]) if "strings" in d else None for _, d in akkorde}
-        if len(stimmungen) != 1:
-            sys.exit(f"{sammlung}: mehr als eine Stimmung")
-        stimmung = stimmungen.pop()
-        kopf = [f'    "format": "lumiviz-chord-collection"', f'    "version": 1',
-                f'    "description": {json.dumps(BESCHREIBUNG[sammlung], ensure_ascii=False)}']
-        if stimmung is not None:
-            kopf.append(f'    "open": {json.dumps(list(stimmung))}')
-        zeilen = ["        " + json.dumps({"name": n, **d}, ensure_ascii=False) for n, d in akkorde]
-        text = "{\n" + ",\n".join(kopf) + ',\n    "chords": [\n' + ",\n".join(zeilen) + "\n    ]\n}\n"
-        (ORDNER / f"{sammlung}.lvchords").write_text(text, encoding="utf-8", newline="\n")
+    for collection, chord_list in COLLECTIONS.items():
+        chord_list = sorted(chord_list)
+        if len({n for n, _ in chord_list}) != len(chord_list):
+            sys.exit(f"{collection}: a name occurs twice")
+        tunings = {tuple(d["strings"]["open"]) if "strings" in d else None for _, d in chord_list}
+        if len(tunings) != 1:
+            sys.exit(f"{collection}: more than one tuning")
+        tuning = tunings.pop()
+        header = [f'    "format": "lumiviz-chord-collection"', f'    "version": 1',
+                f'    "description": {json.dumps(DESCRIPTION[collection], ensure_ascii=False)}']
+        if tuning is not None:
+            header.append(f'    "open": {json.dumps(list(tuning))}')
+        rows = ["        " + json.dumps({"name": n, **d}, ensure_ascii=False) for n, d in chord_list]
+        text = "{\n" + ",\n".join(header) + ',\n    "chords": [\n' + ",\n".join(rows) + "\n    ]\n}\n"
+        (FOLDER / f"{collection}.lvchords").write_text(text, encoding="utf-8", newline="\n")
 
 
-def lage_text(nummer, buende):
+def placement_text(number, frets):
     """`Position 1, open` (eine leere Saite klingt) oder `Position 2, from fret 3` (der tiefste gegriffene)."""
-    if 0 in buende:
-        return f"Position {nummer}, open"
-    return f"Position {nummer}, from fret {min(b for b in buende if b > 0)}"
+    if 0 in frets:
+        return f"Position {number}, open"
+    return f"Position {number}, from fret {min(b for b in frets if b > 0)}"
 
 
-def name_gueltig(name):
-    erlaubt = set("abcdefghijklmnopqrstuvwxyz0123456789_")
-    return 0 < len(name) <= 64 and set(name) <= erlaubt and not name.startswith("_") and not name.endswith("_") \
+def name_valid(name):
+    allowed = set("abcdefghijklmnopqrstuvwxyz0123456789_")
+    return 0 < len(name) <= 64 and set(name) <= allowed and not name.startswith("_") and not name.endswith("_") \
         and "__" not in name
 
 
 # --- aus chords-db -------------------------------------------------------------------------------
 
-def aus_quelle(quelle, instrument):
-    daten = json.loads((quelle / f"{instrument}.json").read_text(encoding="utf-8"))
-    namen = {"E2": 40, "A2": 45, "D3": 50, "G3": 55, "B3": 59, "E4": 64, "G4": 67, "C4": 60, "A4": 69}
-    leer = [namen[n] for n in daten["tunings"]["standard"]]
-    zahl = 0
-    for liste in daten["chords"].values():
-        for akkord in liste:
-            schluessel, art = akkord["key"], akkord["suffix"]
-            ton = grundton(schluessel)
-            for nummer, lage in enumerate(akkord["positions"], start=1):
-                basis = lage["baseFret"]
-                buende = [f if f <= 0 else basis + f - 1 for f in lage["frets"]]
+def from_source(source, instrument):
+    data = json.loads((source / f"{instrument}.json").read_text(encoding="utf-8"))
+    names = {"E2": 40, "A2": 45, "D3": 50, "G3": 55, "B3": 59, "E4": 64, "G4": 67, "C4": 60, "A4": 69}
+    empty = [names[n] for n in data["tunings"]["standard"]]
+    count = 0
+    for list_ in data["chords"].values():
+        for chord in list_:
+            entry_key, art = chord["key"], chord["suffix"]
+            tone = root_note(entry_key)
+            for number, placement in enumerate(chord["positions"], start=1):
+                basis = placement["baseFret"]
+                frets = [f if f <= 0 else basis + f - 1 for f in placement["frets"]]
                 # gegen die Quelle: die klingenden Toene in der Reihenfolge der Saiten
-                klingt = [leer[s] + b for s, b in enumerate(buende) if b >= 0]
-                if klingt != lage["midi"]:
-                    sys.exit(f"{instrument} {schluessel}{art} Lage {nummer}: {klingt} gegen midi {lage['midi']}")
-                barre = sorted({basis + b - 1 for b in lage.get("barres", [])})
-                name = f"{schreibweise(ton)}_{art_name(art)}_{nummer}"
-                if not name_gueltig(name):
-                    sys.exit(f"kein gueltiger Name: {name}")
-                beschreibung = lage_text(nummer, buende)
-                saiten = {"open": leer, "frets": buende, "fingers": lage["fingers"], "barres": barre}
-                sammle(instrument, name, akkord_json(symbol(schluessel, art), ton, art, beschreibung, saiten=saiten))
-                zahl += 1
-    return zahl
+                is_playing = [empty[s] + b for s, b in enumerate(frets) if b >= 0]
+                if is_playing != placement["midi"]:
+                    sys.exit(f"{instrument} {entry_key}{art} placement {number}: {is_playing} against midi {placement['midi']}")
+                barre = sorted({basis + b - 1 for b in placement.get("barres", [])})
+                name = f"{spelling(tone)}_{art_name(art)}_{number}"
+                if not name_valid(name):
+                    sys.exit(f"not a valid name: {name}")
+                description_text = placement_text(number, frets)
+                strings = {"open": empty, "frets": frets, "fingers": placement["fingers"], "barres": barre}
+                collect(instrument, name, chord_json(symbol(entry_key, art), tone, art, description_text, strings=strings))
+                count += 1
+    return count
 
 
 # --- gerechnet (S-T4 a) ----------------------------------------------------------------------------
 
-def finger_fuer(buende):
+def fingers_for(frets):
     """Die Finger: ein Barre (der tiefste gegriffene Bund auf mindestens zwei Saiten) mit dem
     Zeigefinger, die uebrigen gegriffenen nach Bund und Saite mit 2, 3, 4. Mehr als vier: None."""
-    gegriffen = [(b, s) for s, b in enumerate(buende) if b > 0]
-    finger = [0] * len(buende)
-    if not gegriffen:
+    fretted = [(b, s) for s, b in enumerate(frets) if b > 0]
+    finger = [0] * len(frets)
+    if not fretted:
         return finger, []
-    tief = min(b for b, _ in gegriffen)
-    am_tiefsten = [s for b, s in gegriffen if b == tief]
-    barre = [tief] if len(am_tiefsten) >= 2 else []
-    naechster = 1
+    low = min(b for b, _ in fretted)
+    at_lowest = [s for b, s in fretted if b == low]
+    barre = [low] if len(at_lowest) >= 2 else []
+    next_ = 1
     if barre:
-        for s in am_tiefsten:
+        for s in at_lowest:
             finger[s] = 1
-        naechster = 2
-        rest = sorted((b, s) for b, s in gegriffen if b != tief)
+        next_ = 2
+        rest = sorted((b, s) for b, s in fretted if b != low)
     else:
-        rest = sorted(gegriffen)
+        rest = sorted(fretted)
     for _, s in rest:
-        if naechster > 4:
+        if next_ > 4:
             return None, []
-        finger[s] = naechster
-        naechster += 1
+        finger[s] = next_
+        next_ += 1
     return finger, barre
 
 
-def gerechnet(leer, ton, art, grenze=None):
+def computed(empty, tone, art, limit=None):
     """Die Lagen eines Akkords auf diesen Saiten nach der Regel; die besten je Lage, verschieden. Mit `grenze` (seit
     S240) nur Lagen, deren hoechster Bund in dieser Grenze liegt."""
-    lage_bis = LAGE_BIS if grenze is None else grenze - SPANNE
-    stufen = {(ton + a) % 12 for a in ABSTAENDE[art]}
-    pflicht = set(stufen)
-    if len(ABSTAENDE[art]) >= 4:
-        pflicht.discard((ton + 7) % 12)  # bei vier Toenen darf die Quinte fehlen
-    mindestens = 3 if len(leer) >= 4 else len(leer)
-    beste = {}
-    for lage in range(0, lage_bis + 1):
-        auswahl = []
-        for s, l in enumerate(leer):
-            moeglich = [-1]
-            if l % 12 in stufen:
-                moeglich.append(0)
-            for b in range(max(1, lage), lage + SPANNE + 1):
-                if (l + b) % 12 in stufen:
-                    moeglich.append(b)
-            auswahl.append(moeglich)
-        for buende in itertools.product(*auswahl):
-            spielt = [s for s, b in enumerate(buende) if b >= 0]
-            if len(spielt) < mindestens or spielt != list(range(spielt[0], spielt[-1] + 1)):
+    placement_to = PLACEMENT_TO if limit is None else limit - SPAN
+    levels = {(tone + a) % 12 for a in INTERVALS[art]}
+    required = set(levels)
+    if len(INTERVALS[art]) >= 4:
+        required.discard((tone + 7) % 12)  # bei vier Toenen darf die Quinte fehlen
+    at_least = 3 if len(empty) >= 4 else len(empty)
+    best = {}
+    for placement in range(0, placement_to + 1):
+        selection = []
+        for s, l in enumerate(empty):
+            possible = [-1]
+            if l % 12 in levels:
+                possible.append(0)
+            for b in range(max(1, placement), placement + SPAN + 1):
+                if (l + b) % 12 in levels:
+                    possible.append(b)
+            selection.append(possible)
+        for frets in itertools.product(*selection):
+            plays = [s for s, b in enumerate(frets) if b >= 0]
+            if len(plays) < at_least or plays != list(range(plays[0], plays[-1] + 1)):
                 continue
-            klingt = [leer[s] + buende[s] for s in spielt]
-            if klingt[0] != min(klingt) or klingt[0] % 12 != ton:
+            is_playing = [empty[s] + frets[s] for s in plays]
+            if is_playing[0] != min(is_playing) or is_playing[0] % 12 != tone:
                 continue  # der Grundton im Bass
-            if not pflicht <= {k % 12 for k in klingt}:
+            if not required <= {k % 12 for k in is_playing}:
                 continue
-            gegriffen = [b for b in buende if b > 0]
-            if gegriffen and max(gegriffen) - min(gegriffen) > SPANNE:
+            fretted = [b for b in frets if b > 0]
+            if fretted and max(fretted) - min(fretted) > SPAN:
                 continue
-            if grenze is not None and max(gegriffen, default=0) > grenze:
+            if limit is not None and max(fretted, default=0) > limit:
                 continue
-            finger, barre = finger_fuer(list(buende))
+            finger, barre = fingers_for(list(frets))
             if finger is None:
                 continue
-            tief = min(gegriffen, default=0)
-            wertung = (-len(spielt), -sum(1 for b in buende if b == 0), tief, sum(gegriffen))
-            schluessel = min(gegriffen, default=0) // 1
-            vorher = beste.get(schluessel)
-            if vorher is None or wertung < vorher[0]:
-                beste[schluessel] = (wertung, list(buende), finger, barre)
+            low = min(fretted, default=0)
+            score = (-len(plays), -sum(1 for b in frets if b == 0), low, sum(fretted))
+            entry_key = min(fretted, default=0) // 1
+            previous = best.get(entry_key)
+            if previous is None or score < previous[0]:
+                best[entry_key] = (score, list(frets), finger, barre)
     # verschiedene Lagen, die tiefsten zuerst
-    lagen = [beste[k] for k in sorted(beste)]
-    gesehen, ergebnis = set(), []
-    for _, buende, finger, barre in lagen:
-        if tuple(buende) in gesehen:
+    placements = [best[k] for k in sorted(best)]
+    seen, result = set(), []
+    for _, frets, finger, barre in placements:
+        if tuple(frets) in seen:
             continue
-        gesehen.add(tuple(buende))
-        ergebnis.append((buende, finger, barre))
-        if len(ergebnis) == LAGEN_MAX:
+        seen.add(tuple(frets))
+        result.append((frets, finger, barre))
+        if len(result) == PLACEMENTS_MAX:
             break
-    return ergebnis
+    return result
 
 
-def gerechnete():
-    zahlen = {}
-    for ordner, leer in GERECHNET_STIMMUNGEN.items():
-        zahl = 0
-        for ton in range(12):
-            for art in GERECHNET_ARTEN:
-                for nummer, (buende, finger, barre) in enumerate(gerechnet(leer, ton, art, GERECHNET_BUENDE.get(ordner)), start=1):
-                    name = f"{schreibweise(ton)}_{art_name(art)}_{nummer}"
-                    beschreibung = lage_text(nummer, buende) + " — computed by rule (no source for this tuning)"
-                    saiten = {"open": leer, "frets": buende, "fingers": finger, "barres": barre}
-                    sammle(ordner, name,
-                           akkord_json(symbol(GRUNDTOENE[ton], art), ton, art, beschreibung, "computed", saiten))
-                    zahl += 1
-        zahlen[ordner] = zahl
-    return zahlen
+def computed_chords():
+    numbers = {}
+    for folder, empty in COMPUTED_TUNINGS.items():
+        count = 0
+        for tone in range(12):
+            for art in COMPUTED_KINDS:
+                for number, (frets, finger, barre) in enumerate(computed(empty, tone, art, COMPUTED_FRETS.get(folder)), start=1):
+                    name = f"{spelling(tone)}_{art_name(art)}_{number}"
+                    description_text = placement_text(number, frets) + " — computed by rule (no source for this tuning)"
+                    strings = {"open": empty, "frets": frets, "fingers": finger, "barres": barre}
+                    collect(folder, name,
+                           chord_json(symbol(ROOT_NOTES[tone], art), tone, art, description_text, "computed", strings))
+                    count += 1
+        numbers[folder] = count
+    return numbers
 
 
 # --- Voicings (S-T6 a) -----------------------------------------------------------------------------
 
-def voicings_einer_art(art):
+def voicings_of_kind(art):
     """Grundstellung, die Umkehrungen, eine weite Lage: (Name, Beschreibung, Abstaende ab dem tiefsten)."""
-    a = ABSTAENDE[art]
-    ergebnis = [("root", "Root position", a)]
-    toene = sorted(x % 12 for x in a) if max(a) < 12 else None
-    if toene is not None:
-        reihe = list(a)
+    a = INTERVALS[art]
+    result = [("root", "Root position", a)]
+    tones = sorted(x % 12 for x in a) if max(a) < 12 else None
+    if tones is not None:
+        series = list(a)
         for n in range(1, len(a)):
-            reihe = reihe[1:] + [reihe[0] + 12]
-            ergebnis.append((f"inv{n}", ["", "First", "Second", "Third"][n] + " inversion",
-                             [x - reihe[0] for x in reihe]))
+            series = series[1:] + [series[0] + 12]
+            result.append((f"inv{n}", ["", "First", "Second", "Third"][n] + " inversion",
+                             [x - series[0] for x in series]))
     if len(a) == 3:
-        weit = [a[0], a[2], a[1] + 12]  # Grundton, Quinte, Terz eine Oktave hoeher
-        ergebnis.append(("open", "Open position", weit))
+        far_end = [a[0], a[2], a[1] + 12]  # Grundton, Quinte, Terz eine Oktave hoeher
+        result.append(("open", "Open position", far_end))
     elif len(a) == 4 and max(a) < 12:
         drop2 = sorted([a[0], a[1], a[3], a[2] - 12])  # Drop 2: die zweithoechste eine Oktave tiefer
-        ergebnis.append(("drop2", "Drop 2", [x - drop2[0] for x in drop2]))
-    return ergebnis
+        result.append(("drop2", "Drop 2", [x - drop2[0] for x in drop2]))
+    return result
 
 
 def voicings():
-    zahl = 0
-    for ton in range(12):
-        for art in VOICING_ARTEN:
-            for kennung, beschreibung, abstaende in voicings_einer_art(art):
-                name = f"{schreibweise(ton)}_{art_name(art)}_{kennung}"
-                sammle("voicings", name,
-                       akkord_json(symbol(GRUNDTOENE[ton], art), ton, art, beschreibung, voicing=abstaende))
-                zahl += 1
-    return zahl
+    count = 0
+    for tone in range(12):
+        for art in VOICING_KINDS:
+            for id_, description_text, distances in voicings_of_kind(art):
+                name = f"{spelling(tone)}_{art_name(art)}_{id_}"
+                collect("voicings", name,
+                       chord_json(symbol(ROOT_NOTES[tone], art), tone, art, description_text, voicing=distances))
+                count += 1
+    return count
 
 
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    quelle = pathlib.Path(sys.argv[1])
-    for sammlung in ["guitar", "ukulele", "voicings", *GERECHNET_STIMMUNGEN]:
-        (ORDNER / f"{sammlung}.lvchords").unlink(missing_ok=True)
-        alt = ORDNER / sammlung  # die einzelnen `.lvchord` vor S167
-        if alt.is_dir():
-            for datei in alt.glob("*.lvchord"):
-                datei.unlink()
-            alt.rmdir()
-    zahlen = {"guitar": aus_quelle(quelle, "guitar"), "ukulele": aus_quelle(quelle, "ukulele")}
-    zahlen.update(gerechnete())
-    zahlen["voicings"] = voicings()
-    schreibe_sammlungen()
-    for ordner, zahl in zahlen.items():
-        print(f"{ordner}: {zahl}")
-    print("zusammen:", sum(zahlen.values()))
+    source = pathlib.Path(sys.argv[1])
+    for collection in ["guitar", "ukulele", "voicings", *COMPUTED_TUNINGS]:
+        (FOLDER / f"{collection}.lvchords").unlink(missing_ok=True)
+        old = FOLDER / collection  # die einzelnen `.lvchord` vor S167
+        if old.is_dir():
+            for file in old.glob("*.lvchord"):
+                file.unlink()
+            old.rmdir()
+    numbers = {"guitar": from_source(source, "guitar"), "ukulele": from_source(source, "ukulele")}
+    numbers.update(computed_chords())
+    numbers["voicings"] = voicings()
+    write_collections()
+    for folder, count in numbers.items():
+        print(f"{folder}: {count}")
+    print("total:", sum(numbers.values()))
 
 
 if __name__ == "__main__":

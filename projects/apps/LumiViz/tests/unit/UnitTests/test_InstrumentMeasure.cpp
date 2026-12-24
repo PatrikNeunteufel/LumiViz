@@ -324,7 +324,7 @@ TEST_CASE("InstrumentMeasure 34e Samples: a clear message without the variable; 
     CHECK_FALSE(samplesRootFrom("LUMIVIZ_PROBE_SAMPLES", nullptr, message).has_value());
     CHECK(message.find("LUMIVIZ_PROBE_SAMPLES") != std::string::npos);
     CHECK_FALSE(samplesRootFrom("LUMIVIZ_PROBE_SAMPLES", "/gibt/es/nicht", message).has_value());
-    CHECK(message.find("keinen Ordner") != std::string::npos);
+    CHECK(message.find("does not point to a folder") != std::string::npos);
     const auto folder = std::filesystem::temp_directory_path() / "lumiviz_34e_samples";
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder / "Klasse 4 - Platte und Stab" / "Probe");

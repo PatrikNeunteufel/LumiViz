@@ -647,7 +647,7 @@ MilkdropVisualizer::MilkdropVisualizer()
 {
     // Build stamp of this translation unit → proves WHICH code revision
     // is in the running binary (Session 40 suspicion "stale binary")
-    trace::log(QStringLiteral("MilkdropVisualizer erstellt (Uebersetzt: %1 %2)")
+    trace::log(QStringLiteral("MilkdropVisualizer created (compiled: %1 %2)")
                    .arg(QLatin1String(__DATE__))
                    .arg(QLatin1String(__TIME__)));
 }
@@ -676,7 +676,7 @@ bool MilkdropVisualizer::loadMilkFile(const QString& path, QStringList* report)
         lumi::milk::parseFile(std::filesystem::path(path.toStdWString()));
     if (!parsed.ok)
     {
-        trace::log(QStringLiteral("loadMilkFile: PARSER-FEHLER: %1")
+        trace::log(QStringLiteral("loadMilkFile: PARSER ERROR: %1")
                        .arg(QString::fromStdString(parsed.error)));
         if (report != nullptr)
         {
@@ -712,7 +712,7 @@ bool MilkdropVisualizer::loadPresetDocument(const QString& path, QStringList* re
     lumi::milkdrop::PresetState state;
     if (!lumi::milkdrop::loadPresetFromFile(path, state, report))
     {
-        trace::log(QStringLiteral("loadPresetDocument: Laden fehlgeschlagen"));
+        trace::log(QStringLiteral("loadPresetDocument: loading failed"));
         return false;
     }
     if (state.name.empty())
@@ -742,8 +742,8 @@ void MilkdropVisualizer::applyPresetState(lumi::milkdrop::PresetState state,
 void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringList* report)
 {
     m_state = std::move(state);
-    trace::log(QStringLiteral("applyState: '%1' | PS%2 | warp=%3 (%4 Zeichen) | "
-                              "comp=%5 (%6 Zeichen)")
+    trace::log(QStringLiteral("applyState: '%1' | PS%2 | warp=%3 (%4 characters) | "
+                              "comp=%5 (%6 characters)")
                    .arg(QString::fromStdString(m_state.name))
                    .arg(m_state.psVersion)
                    .arg(QLatin1String(traceShaderClassName(m_state.warpInfo.shaderClass)))
@@ -788,7 +788,7 @@ void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringLi
             m_state.ruleset = lumi::milkdrop::Ruleset::Modern;
         else if (v == "legacy")
             m_state.ruleset = lumi::milkdrop::Ruleset::Legacy;
-        trace::log(QStringLiteral("applyState: Regelwerk-Override aktiv (%1)")
+        trace::log(QStringLiteral("applyState: ruleset override active (%1)")
                        .arg(QString::fromLatin1(v)));
     }
 
@@ -802,8 +802,8 @@ void MilkdropVisualizer::applyState(lumi::milkdrop::PresetState state, QStringLi
         const auto forceMd1 = [&report](lumi::milk::ShaderInfo& info, const char* which) {
             if (info.shaderClass == lumi::milk::ShaderClass::None) return;
             info = lumi::milk::ShaderInfo{};
-            trace::log(QStringLiteral("applyState: %1-Shader per Regelwerk auf MD1 "
-                                      "erzwungen (Custom-Text bleibt erhalten)")
+            trace::log(QStringLiteral("applyState: %1 shader forced to MD1 by the ruleset "
+                                      "(the custom text is kept)")
                            .arg(QLatin1String(which)));
             if (report != nullptr)
             {
@@ -1061,8 +1061,8 @@ void MilkdropVisualizer::updateAudio(float deltaTime)
     if (++m_traceFrames >= (m_traceFirst ? 60 : 300))
     {
         m_traceFirst = false;
-        trace::log(QStringLiteral("loudness: bass=%1 (min %2 / max %3 der letzten %4 Frames) "
-                                  "mid=%5 treb=%6 | spec=%7 Bins, immBass=%8")
+        trace::log(QStringLiteral("loudness: bass=%1 (min %2 / max %3 of the last %4 frames) "
+                                  "mid=%5 treb=%6 | spec=%7 bins, immBass=%8")
                        .arg(m_loudness.bass(), 0, 'f', 3)
                        .arg(m_traceBassMin, 0, 'f', 3)
                        .arg(m_traceBassMax, 0, 'f', 3)
@@ -1685,7 +1685,7 @@ void MilkdropVisualizer::seedFeedbackNoise(int w, int h)
     // which ones it flips into the white branch (riding-the-wave family).
     if (qEnvironmentVariableIsSet("LUMIVIZ_MILKDROP_NOSEED"))
     {
-        trace::log(QStringLiteral("seedFeedbackNoise: uebersprungen "
+        trace::log(QStringLiteral("seedFeedbackNoise: skipped "
                                   "(LUMIVIZ_MILKDROP_NOSEED)"));
         return;
     }
@@ -1700,7 +1700,7 @@ void MilkdropVisualizer::seedFeedbackNoise(int w, int h)
                            noise.data());
     }
     f->glBindTexture(GL_TEXTURE_2D, 0);
-    trace::log(QStringLiteral("seedFeedbackNoise: %1x%2 (Kaltstart-Saat, Seed fix)")
+    trace::log(QStringLiteral("seedFeedbackNoise: %1x%2 (cold start seed, fixed)")
                    .arg(w).arg(h));
     if (m_viewFadeOn) m_viewFadeRemaining = kViewFadeSec;
 }
@@ -1732,9 +1732,9 @@ void MilkdropVisualizer::requestInheritedFeedback(double keep)
     if (k <= 0.0)
     {
         m_randSeed = kRandSeedInit;
-        trace::log(QStringLiteral("requestFeedbackErbe: rand_preset-Seed-Kaltstart"));
+        trace::log(QStringLiteral("requestInheritedFeedback: rand_preset seed cold start"));
     }
-    trace::log(QStringLiteral("requestFeedbackErbe: keep=%1").arg(k));
+    trace::log(QStringLiteral("requestInheritedFeedback: keep=%1").arg(k));
 }
 
 void MilkdropVisualizer::requestFeedbackFadeOut(double seconds)
@@ -1745,7 +1745,7 @@ void MilkdropVisualizer::requestFeedbackFadeOut(double seconds)
     // the most recent inheritance should die over the full duration.
     m_inheritedFadeOutRemaining = s;
     m_inheritedFadeOutDuration = s;
-    trace::log(QStringLiteral("requestFeedbackAusblenden: %1 s").arg(s));
+    trace::log(QStringLiteral("requestFeedbackFadeOut: %1 s").arg(s));
 }
 
 void MilkdropVisualizer::applyInheritedFeedback(int w, int h, double keep)
@@ -1767,7 +1767,7 @@ void MilkdropVisualizer::applyInheritedFeedback(int w, int h, double keep)
                                GL_UNSIGNED_BYTE, basis.data());
         }
         f->glBindTexture(GL_TEXTURE_2D, 0);
-        trace::log(QStringLiteral("applyFeedbackErbe: %1x%2 geloescht (keep=0)")
+        trace::log(QStringLiteral("applyInheritedFeedback: %1x%2 cleared (keep=0)")
                        .arg(w).arg(h));
         if (m_viewFadeOn) m_viewFadeRemaining = kViewFadeSec;
         return;
@@ -1799,7 +1799,7 @@ void MilkdropVisualizer::applyInheritedFeedback(int w, int h, double keep)
     }
     f->glBindFramebuffer(GL_FRAMEBUFFER, static_cast<unsigned int>(boundFbo));
     f->glBindTexture(GL_TEXTURE_2D, 0);
-    trace::log(QStringLiteral("applyFeedbackErbe: %1x%2 gemischt (keep=%3)")
+    trace::log(QStringLiteral("applyInheritedFeedback: %1x%2 mixed (keep=%3)")
                    .arg(w).arg(h).arg(k));
     if (m_viewFadeOn) m_viewFadeRemaining = kViewFadeSec;
 }
@@ -1897,7 +1897,7 @@ void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
     // double-click on the same preset) the error appears as a real warning in the dialog
     if (!m_customGlError.empty())
     {
-        trace::log(QStringLiteral("prepareCustomShaders: GL-Fehler des VORIGEN Laufs: %1")
+        trace::log(QStringLiteral("prepareCustomShaders: GL error of the PREVIOUS run: %1")
                        .arg(QString::fromStdString(m_customGlError).left(300)));
         if (report != nullptr)
         {
@@ -1916,8 +1916,8 @@ void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
                                   const char* which) {
         if (info.shaderClass != lumi::milk::ShaderClass::Custom || text.empty())
         {
-            trace::log(QStringLiteral("prepareCustomShaders: %1 uebersprungen "
-                                      "(Klasse=%2, %3 Zeichen) → kein Custom-Pfad")
+            trace::log(QStringLiteral("prepareCustomShaders: %1 skipped "
+                                      "(class=%2, %3 characters) → no custom path")
                            .arg(QLatin1String(which))
                            .arg(QLatin1String(traceShaderClassName(info.shaderClass)))
                            .arg(text.size()));
@@ -1938,7 +1938,7 @@ void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
         {
             outSrc = assembleCustomFragment(r, warp, warp && switchControl.unormTruncation, opts.referenceSpace);
             trace::log(QStringLiteral("prepareCustomShaders: %1 → GLSL ok "
-                                      "(%2 Zeichen, %3 Custom-Sampler)")
+                                      "(%2 characters, %3 custom samplers)")
                            .arg(QLatin1String(which))
                            .arg(outSrc.size())
                            .arg(r.customSamplers.size()));
@@ -1963,8 +1963,8 @@ void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
         }
         else
         {
-            trace::log(QStringLiteral("prepareCustomShaders: %1 nicht uebersetzbar "
-                                      "(%2) → MD1-Fallback")
+            trace::log(QStringLiteral("prepareCustomShaders: %1 cannot be translated "
+                                      "(%2) → MD1 fallback")
                            .arg(QLatin1String(which))
                            .arg(QString::fromStdString(r.error)));
             if (report != nullptr)
@@ -1983,8 +1983,8 @@ void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
                  m_warpCustomSrc, "Warp");
     tryTranspile(m_state.compShaderText, lumi::hlsl::ShaderKind::Comp, m_state.compInfo,
                  m_compCustomSrc, "Comp");
-    trace::log(QStringLiteral("prepareCustomShaders: fertig — rev=%1, warpSrc=%2, "
-                              "compSrc=%3 Zeichen")
+    trace::log(QStringLiteral("prepareCustomShaders: done — rev=%1, warpSrc=%2, "
+                              "compSrc=%3 characters")
                    .arg(m_customRev)
                    .arg(m_warpCustomSrc.size())
                    .arg(m_compCustomSrc.size()));
@@ -1995,7 +1995,7 @@ void MilkdropVisualizer::prepareCustomShaders(QStringList* report)
         const auto rp = lumi::randomness::randPreset(m_randSeed);
         // Matching with MilkdropRef --zufall-lumiviz (S80): the same four numbers
         // must appear in the log there
-        trace::log(QStringLiteral("Zufall: Ladungs-Seed 0x%1, rand_preset %2 %3 %4 %5")
+        trace::log(QStringLiteral("Random: load seed 0x%1, rand_preset %2 %3 %4 %5")
                        .arg(m_randSeed, 8, 16, QLatin1Char('0'))
                        .arg(rp[0], 0, 'f', 6).arg(rp[1], 0, 'f', 6)
                        .arg(rp[2], 0, 'f', 6).arg(rp[3], 0, 'f', 6));
@@ -2089,14 +2089,14 @@ void MilkdropVisualizer::loadCustomTextures(const std::vector<std::string>& samp
             img = QImage::fromData(
                 QByteArray::fromBase64(QByteArray::fromStdString(emb->second)));
             sourceLabel = QStringLiteral("eingebettet");
-            trace::log(QStringLiteral("loadCustomTextures: '%1' → eingebettet (%2 Bytes)")
+            trace::log(QStringLiteral("loadCustomTextures: '%1' → embedded (%2 bytes)")
                            .arg(baseQ)
                            .arg(emb->second.size()));
         }
         if (path.isEmpty() && sourceLabel.isEmpty())
         {
-            trace::log(QStringLiteral("loadCustomTextures: '%1' NICHT gefunden "
-                                      "(Suchbasis '%2') → Platzhalter")
+            trace::log(QStringLiteral("loadCustomTextures: '%1' NOT found "
+                                      "(search base '%2') → placeholder")
                            .arg(baseQ)
                            .arg(m_presetDir));
             if (report != nullptr)
@@ -2154,7 +2154,7 @@ void MilkdropVisualizer::rebuildSprites(QStringList* report)
         }
         m_spriteRt.push_back(std::move(rt));
     }
-    trace::log(QStringLiteral("rebuildSprites: %1 Sprite(s), %2 Bild(er) geladen")
+    trace::log(QStringLiteral("rebuildSprites: %1 sprite(s), %2 image(s) loaded")
                    .arg(m_spriteRt.size())
                    .arg(m_spriteImages.size()));
 }
@@ -2191,8 +2191,8 @@ void MilkdropVisualizer::loadSpriteImages(QStringList* report)
         }
         if (path.isEmpty() && sourceLabel.isEmpty())
         {
-            trace::log(QStringLiteral("loadSpriteImages: '%1' NICHT gefunden "
-                                      "(Basis '%2') → Sprite inaktiv")
+            trace::log(QStringLiteral("loadSpriteImages: '%1' NOT found "
+                                      "(base '%2') → sprite inactive")
                            .arg(QString::fromStdString(def.imageName))
                            .arg(m_presetDir));
             if (report != nullptr)
@@ -2331,7 +2331,7 @@ bool MilkdropVisualizer::ensureCustomPrograms()
     m_warpCustomProgram.reset();
     m_compCustomProgram.reset();
     trace::log(QStringLiteral("ensureCustomPrograms: Build rev=%1 (warpSrc=%2, "
-                              "compSrc=%3 Zeichen)")
+                              "compSrc=%3 characters)")
                    .arg(m_customRev)
                    .arg(m_warpCustomSrc.size())
                    .arg(m_compCustomSrc.size()));
@@ -2347,7 +2347,7 @@ bool MilkdropVisualizer::ensureCustomPrograms()
             // render thread — BasicLogger is not thread-safe).
             // Additionally dump source + log to a file (calibration diagnostics).
             if (m_customGlError.empty()) m_customGlError = program->log().toStdString();
-            trace::log(QStringLiteral("ensureCustomPrograms: %1-Programm FEHLER: %2")
+            trace::log(QStringLiteral("ensureCustomPrograms: %1 program ERROR: %2")
                            .arg(QLatin1String(which))
                            .arg(program->log().left(300)));
             QFile dump(QDir::tempPath() + QStringLiteral("/lumiviz_glsl_error.txt"));
@@ -2362,8 +2362,8 @@ bool MilkdropVisualizer::ensureCustomPrograms()
             }
             return std::unique_ptr<QOpenGLShaderProgram>();
         }
-        trace::log(QStringLiteral("ensureCustomPrograms: %1-Programm gebaut+gelinkt "
-                                  "(GL-Id %2)")
+        trace::log(QStringLiteral("ensureCustomPrograms: %1 program built+linked "
+                                  "(GL id %2)")
                        .arg(QLatin1String(which))
                        .arg(program->programId()));
         return program;
@@ -2788,7 +2788,7 @@ void MilkdropVisualizer::onRender(float deltaTime)
     {
         // context changed (undock) — old GL objects died with it; release the
         // wrappers in the new context (PulsingVisualizer pattern)
-        trace::log(QStringLiteral("onRender: GL-Kontextwechsel — Ressourcen neu aufbauen"));
+        trace::log(QStringLiteral("onRender: GL context changed — rebuilding resources"));
         releaseGlResources();
     }
     m_lastContext = ctx;
@@ -2796,8 +2796,8 @@ void MilkdropVisualizer::onRender(float deltaTime)
     {
         m_traceGlInfoLogged = true;
         QOpenGLFunctions* glf = ctx->functions();
-        trace::log(QStringLiteral("onRender: erster Frame — GL '%1' | Renderer '%2' | "
-                                  "Kontext %3.%4")
+        trace::log(QStringLiteral("onRender: first frame — GL '%1' | renderer '%2' | "
+                                  "context %3.%4")
                        .arg(QLatin1String(reinterpret_cast<const char*>(
                            glf->glGetString(GL_VERSION))))
                        .arg(QLatin1String(reinterpret_cast<const char*>(
@@ -2814,8 +2814,8 @@ void MilkdropVisualizer::onRender(float deltaTime)
         if (!(st == m_traceState))
         {
             m_traceState = st;
-            trace::log(QStringLiteral("onRender: ensureGlResources FEHLGESCHLAGEN — "
-                                      "Frames werden verworfen"));
+            trace::log(QStringLiteral("onRender: ensureGlResources FAILED — "
+                                      "frames are discarded"));
         }
         return;
     }
@@ -2947,11 +2947,11 @@ void MilkdropVisualizer::onRender(float deltaTime)
                     .arg(w)
                     .arg(h)
                     .arg(m_customRev)
-                    .arg(st.warpSrc ? QStringLiteral("ja") : QStringLiteral("nein"))
-                    .arg(st.compSrc ? QStringLiteral("ja") : QStringLiteral("nein"))
+                    .arg(st.warpSrc ? QStringLiteral("yes") : QStringLiteral("no"))
+                    .arg(st.compSrc ? QStringLiteral("yes") : QStringLiteral("no"))
                     .arg(QLatin1String(branch(st.warpProg, st.warpSrc)))
                     .arg(QLatin1String(branch(st.compProg, st.compSrc)))
-                    .arg(st.glError ? QStringLiteral(" | GL-FEHLER gemerkt")
+                    .arg(st.glError ? QStringLiteral(" | GL ERROR noted")
                                     : QString()));
         }
     }
@@ -2981,7 +2981,7 @@ void MilkdropVisualizer::onRender(float deltaTime)
         const QString dir = qEnvironmentVariable("LUMIVIZ_MILKDROP_DUMP_WARP");
         img.mirrored().save(
             QStringLiteral("%1/warpin_f%2.png").arg(dir).arg(m_frame));
-        trace::log(QStringLiteral("dumpWarp f%1: decay=%2 warpKlasse=%3")
+        trace::log(QStringLiteral("dumpWarp f%1: decay=%2 warpClass=%3")
                        .arg(m_frame)
                        .arg(fv.decay)
                        .arg(static_cast<int>(m_state.warpInfo.shaderClass)));
@@ -3022,7 +3022,7 @@ void MilkdropVisualizer::onRender(float deltaTime)
         if (m_inheritedFadeOutRemaining <= 0.0)
         {
             m_inheritedFadeOutRemaining = 0.0;
-            trace::log(QStringLiteral("feedbackAusblenden: abgeschlossen"));
+            trace::log(QStringLiteral("feedbackFadeOut: finished"));
         }
     }
     velocityLevel(kWarp);
@@ -3079,7 +3079,7 @@ void MilkdropVisualizer::onRender(float deltaTime)
         if (m_viewFadeRemaining <= 0.0)
         {
             m_viewFadeRemaining = 0.0;
-            trace::log(QStringLiteral("sichtBlende: abgeschlossen"));
+            trace::log(QStringLiteral("viewFade: finished"));
         }
     }
     m_feedback.swapOnly();
@@ -3091,7 +3091,7 @@ void MilkdropVisualizer::onRender(float deltaTime)
     {
         const std::uint64_t status = m_context->milkRandDraws();
         if (m_frame < 5)
-            std::printf("[LumiViz] EEL-rand: Frame %d zog %llu (Stand %llu)\n",
+            std::printf("[LumiViz] EEL rand: frame %d drew %llu (total %llu)\n",
                         static_cast<int>(m_frame),
                         static_cast<unsigned long long>(status - m_randLogState),
                         static_cast<unsigned long long>(status));
@@ -3113,10 +3113,10 @@ void MilkdropVisualizer::onRender(float deltaTime)
                 parts << QStringLiteral("%1 %2").arg(QLatin1String(kNames[i])).arg(ms, 0, 'f', 1);
         }
         const ShapeMeasurement& sm = g_shapeMeasurement;
-        trace::log(QStringLiteral("langesBild f%1 '%2': %3 ms (dt=%4 fps=%5 %6x%7) | %8 || "
-                                  "shapes: %9 Instanzen, Skript %10 ms, Zeichnen %11 ms, "
-                                  "Flaeche %12 Bildschirme, rad max %13 || Thread: "
-                                  "%14 Mio Zyklen, Kern %15 -> %16")
+        trace::log(QStringLiteral("longFrame f%1 '%2': %3 ms (dt=%4 fps=%5 %6x%7) | %8 || "
+                                  "shapes: %9 instances, script %10 ms, drawing %11 ms, "
+                                  "area %12 screens, rad max %13 || thread: "
+                                  "%14 million cycles, core %15 -> %16")
                        .arg(m_frame)
                        .arg(QString::fromStdString(m_state.name))
                        .arg(frameMs, 0, 'f', 1)
@@ -3366,7 +3366,7 @@ void MilkdropVisualizer::drawWarpPass(const FrameVars& fv)
         if (m_traceWarpDrawRev != m_customRev)
         {
             m_traceWarpDrawRev = m_customRev;
-            trace::log(QStringLiteral("drawWarpPass: CUSTOM-Branch aktiv (rev=%1)")
+            trace::log(QStringLiteral("drawWarpPass: CUSTOM branch active (rev=%1)")
                            .arg(m_customRev));
         }
         m_warpCustomProgram->bind();
@@ -4407,7 +4407,7 @@ void MilkdropVisualizer::compositeToScreen(const FrameVars& fv)
         if (m_traceCompDrawRev != m_customRev)
         {
             m_traceCompDrawRev = m_customRev;
-            trace::log(QStringLiteral("compositeToScreen: CUSTOM-Branch aktiv (rev=%1)")
+            trace::log(QStringLiteral("compositeToScreen: CUSTOM branch active (rev=%1)")
                            .arg(m_customRev));
         }
         f->glDisable(GL_BLEND);
@@ -4836,7 +4836,7 @@ void MilkdropVisualizer::drawUserSprites()
         if (killSprite)
         {
             rt.dead = true;
-            trace::log(QStringLiteral("drawUserSprites: Sprite %1 beendet (done)")
+            trace::log(QStringLiteral("drawUserSprites: sprite %1 finished (done)")
                            .arg(rt.def.index));
         }
     }

@@ -404,16 +404,16 @@ TRAIL_TYPES = {"movement", "dynamicMovement", "rotoBlitter",
 SCENE_OVERRIDE = {("blur", "Static Blur"): "filter"}  # Namen englisch seit S83
 
 
-def avs_scene(typ: str, name: str, node_entry: bytes) -> bytes:
-    kind = SCENE_OVERRIDE.get((typ, name))
-    if typ == "customBpm":
+def avs_scene(type_: str, name: str, node_entry: bytes) -> bytes:
+    kind = SCENE_OVERRIDE.get((type_, name))
+    if type_ == "customBpm":
         # Beat-Filter sichtbar machen: Weiss-Blitz je (gefiltertem) Beat,
         # Fadeout laesst ihn abklingen, die Wave zeigt den Takt.
         return preset(node_entry, onbeat_clear(color=0xFFFFFF),
                       fadeout(fadelen=24), WAVE)
-    if typ in RENDER_TYPES and kind is None:
+    if type_ in RENDER_TYPES and kind is None:
         return preset(node_entry, clear_every_frame=True)
-    if typ in TRAIL_TYPES and kind != "filter":
+    if type_ in TRAIL_TYPES and kind != "filter":
         return preset(node_entry, SPIRAL, WAVE)
     return preset(BASE, SPIRAL, WAVE, node_entry)
 
@@ -429,7 +429,7 @@ LVFX_SPIRAL = {
 # Glow-Downsample (1/4-Aufloesung) fast alle Energie, der Threshold frisst den
 # Rest — "bloom zeigt gar nichts" (S61-Befund Patrik). Der weisse 3D-Lichtfaden
 # mit Trail ist die klassische Bloom-Buehne (Lights-Aesthetik).
-LVFX_LICHTFADEN = {
+LVFX_LIGHT_THREAD = {
     "type": "superScope", "enabled": True, "name": "Quelle: Lichtfaden",
     "pointCode": ("u=i*6.2832;px=sin(u*3+t);py=sin(u*4);pz=cos(u*2+t*0.7);"
                   "y1=py*cx-pz*sx;z1=py*sx+pz*cx;"
@@ -450,14 +450,14 @@ LVFX_RENDER = RENDER_TYPES | {
 }
 
 
-def lvfx_scene(typ: str, name: str, node: dict) -> dict:
-    child = {"type": typ, "enabled": True, "name": f"{name} ({typ})"}
+def lvfx_scene(type_: str, name: str, node: dict) -> dict:
+    child = {"type": type_, "enabled": True, "name": f"{name} ({type_})"}
     child.update({k: v for k, v in node.items() if k != "type"})
-    if typ == "bloom":          # helle Lichtfaden-Buehne mit Trail
-        children, clear = [dict(LVFX_TRAIL), dict(LVFX_LICHTFADEN), child], False
-    elif typ in LVFX_RENDER:
+    if type_ == "bloom":          # helle Lichtfaden-Buehne mit Trail
+        children, clear = [dict(LVFX_TRAIL), dict(LVFX_LIGHT_THREAD), child], False
+    elif type_ in LVFX_RENDER:
         children, clear = [child], True
-    elif typ in TRAIL_TYPES:
+    elif type_ in TRAIL_TYPES:
         children, clear = [child, dict(LVFX_SPIRAL)], False
     else:                       # Filter hinter der Quelle
         children, clear = [dict(LVFX_SPIRAL), child], True
@@ -465,7 +465,7 @@ def lvfx_scene(typ: str, name: str, node: dict) -> dict:
         "header": {"formatVersion": 1, "generator": "LumiViz MultiEffect"},
         "root": {"type": "list", "enabled": True, "name": "root",
                  "description": f"Example for preset "
-                                f"'{name}' ({typ})",
+                                f"'{name}' ({type_})",
                  "clearEveryFrame": clear, "children": children},
     }
 
@@ -473,7 +473,7 @@ def lvfx_scene(typ: str, name: str, node: dict) -> dict:
 # ---------------------------------------------------------------- Hauptlauf
 
 
-def nur_avs_eel(node: dict) -> bool:
+def only_avs_eel(node: dict) -> bool:
     """Original-EEL kennt weder `<`/`>` noch `mod()` — LumiViz-Dialekt-Code
     (S53-Figuren) faellt auf .lvfx zurueck, sonst waere AvsRef stumm-schwarz."""
     for k in (*CODE, "code", "pixelCode"):
@@ -489,26 +489,26 @@ def main():
     for typedir in sorted(NODEPRESETS.iterdir()):
         if not typedir.is_dir():
             continue
-        typ = typedir.name
+        type_ = typedir.name
         for f in sorted(typedir.glob("*.json")):
             name = f.stem
             node = json.loads(f.read_text(encoding="utf-8"))["node"]
             data = None
-            mapper = MAPPER.get(typ)
-            if mapper is not None and nur_avs_eel(node):
+            mapper = MAPPER.get(type_)
+            if mapper is not None and only_avs_eel(node):
                 data = mapper(node)
             if data is not None:
-                (OUT / f"{typ} - {name}.avs").write_bytes(
-                    avs_scene(typ, name, data))
+                (OUT / f"{type_} - {name}.avs").write_bytes(
+                    avs_scene(type_, name, data))
                 stats["avs"] += 1
-                print(f"  avs   {typ} - {name}")
+                print(f"  avs   {type_} - {name}")
             else:
-                doc = lvfx_scene(typ, name, node)
-                (OUT / f"{typ} - {name}.lvfx").write_text(
+                doc = lvfx_scene(type_, name, node)
+                (OUT / f"{type_} - {name}.lvfx").write_text(
                     json.dumps(doc, indent=4, ensure_ascii=False) + "\n",
                     encoding="utf-8")
                 stats["lvfx"] += 1
-                print(f"  lvfx  {typ} - {name}")
+                print(f"  lvfx  {type_} - {name}")
     print(f"\n{stats['avs']} .avs + {stats['lvfx']} .lvfx -> {OUT}")
 
 
