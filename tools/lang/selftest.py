@@ -195,6 +195,23 @@ def check_images() -> None:
             ("reference without an early one", "2", set(), False)):
         expect(f"images: {what}", images.compare(both, {"asset/a/x.avs": value}, NameMap(), free), found)
     expect("images: preset renamed", images.compare(before, moved, names, set()), False)
+    chance = moved | {"asset/a/w.lvfx": "5"}
+    for what, draws, found, count in (
+            ("drawn again, as before", ["1"], False, 1), ("as before at the second time", ["6", "1"], False, 2),
+            ("drawn again, still another", ["5", "5"], True, 2), ("drawn again, no picture", ["no picture"] * 2, True, 2)):
+        asked = []
+
+        def draw(presets: set[str]) -> dict[str, str]:
+            asked.append(presets)
+            return {"asset/a/w.lvfx": draws[len(asked) - 1], "asset/a/y.lvfx": "9"}
+        settled = images.settle(before, chance, names, set(), draw)
+        expect(f"images: {what}", images.compare(before, settled, names, set()), found)
+        expect(f"images: {what}, only this preset", [] if asked == [{"asset/a/w.lvfx"}] * count and settled["asset/a/y.lvfx"] == "2"
+               else [asked, settled], False)
+    many = {f"asset/a/{i}.lvfx": "1" for i in range(images.REDRAWS_UP_TO + 1)}
+    asked = []
+    images.settle(many, {k: "2" for k in many}, NameMap(), set(), lambda p: asked.append(p) or {})
+    expect("images: many differences are not drawn again", asked, False)
 
 
 def check_writers() -> None:

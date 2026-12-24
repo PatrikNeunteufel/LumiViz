@@ -263,6 +263,9 @@ def check_step(check: str, part: int, parts: int, out: Path) -> None:
         if check == "images":
             for target in ("AvsStandalone", "MilkdropStandalone"):
                 unpacked(target)
+            for option, file in (("--like", "images.json"), ("--map", "map.txt")):
+                if (lang / "baseline" / file).is_file():
+                    command += [option, str(lang / "baseline" / file)]
         code = subprocess.run([sys.executable, *command], cwd=REPO, env=env).returncode
         if check == "images" and code == 0 and not (lang / "baseline" / "images.json").is_file():
             # The run that takes the reference draws twice: what differs has to be known before anything is compared.

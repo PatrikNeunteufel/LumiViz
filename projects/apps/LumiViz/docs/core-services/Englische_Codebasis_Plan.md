@@ -119,7 +119,9 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
   manchmal keinen ersten Malauftrag, `images.py` stößt ihn deshalb selbst an.
 - V6 speist kein echtes Audio ein, sondern ein gerechnetes Signal, das nur von der Bildnummer abhängt. Die Beat-Erkennung des AVS-Werkzeugs
   liest dagegen die Uhr; V6 gibt ihm deshalb alle 10 Bilder einen festen Beat (`--beat-period`). Festgehalten werden Bild 6 und Bild 30. Was
-  trotzdem schwankt, steht in `images_varying.txt` und muss nur da sein.
+  trotzdem oft schwankt, steht in `images_varying.txt` und muss nur da sein. Weicht ein anderes Bild ab, zeichnet der Runner es bis zu
+  zweimal neu (`--like`); es zählt nur, wenn es dann genau der Referenz entspricht. Anlass: Im Bestätigungslauf zu `d6527b71` wichen
+  bei unverändertem Programmcode vier andere Bilder ab.
 - Was am Runner nicht geht (Ausgabegerät, Mikrofon, echte GPU), wird als „nicht geprüft“ geführt und bleibt für die Abnahme (§7).
 
 ### 3.3 Vollständigkeit
@@ -212,7 +214,7 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
 | **A3** | Workflow `lumiviz-windows.yml` nach dem Muster von UART: Bau `windows-ninja-testing-msvc`, Testprogramme auf Jobs verteilt, Ergebnis als Text auf einen eigenen Branch; Software-GL erproben | ein Lauf auf GitHub ist durch, die Dauer je Job gemessen |
 | **A4** | Referenz auf dem Runner aufnehmen, dazu lokal unter Release-clang mit ganzen Stücken | zweiter Lauf ohne Abweichung |
 | **A5** | Auftrag für die Cloud schreiben: [Englische_Codebasis_Auftrag](Englische_Codebasis_Auftrag.md). **Erledigt 2026-12-24** | aus sich heraus verständlich |
-| **A6** | Patrik: committen, Branch `english/codebase` pushen, `un4seen.com` in der Umgebung erlauben, `master` auf GitHub schützen | der Branch steht auf GitHub |
+| **A6** | Patrik: committen, Branch `english/codebase` pushen, `un4seen.com` in der Umgebung erlauben, `master` auf GitHub schützen. **`master` geschützt 2026-12-24** (Regel `protect master`, ohne Ausnahme: nur über einen Pull Request, kein Löschen, kein Force-Push); die Freigabe trägt Patrik ein | der Branch steht auf GitHub |
 
 A2 bis A4 gehören bewusst nicht in die Cloud: Hängt die Prüfung am Runner, soll das auffallen, solange Patrik da ist.
 
@@ -272,7 +274,7 @@ Die Vorgabe wechselt erst in C7, damit bis dahin jeder Stand mit der Referenz ve
    Release-clang: rund 1 h für die Referenztests (sechs Prozesse zugleich) und 12 min für die übrigen. Dazu die Bilder auf der RTX
    (`images.py --gpu NVIDIA`, je Durchgang rund 25 min).
 3. Sichttest-Liste auf Deutsch und Englisch: abgeschnittene Texte, Begriffe, Umschalten.
-4. Merge **mit Merge-Commit**, nicht zusammengefasst; sonst verliert Git die Umbenennungen. Die reinen Umbenennungen kommen in
+4. Merge über einen Pull Request (Regel `protect master`), **mit Merge-Commit**, nicht zusammengefasst; sonst verliert Git die Umbenennungen. Die reinen Umbenennungen kommen in
    `.git-blame-ignore-revs`.
 5. Danach lokal nachziehen, weil nicht im Repo: `CLAUDE.md`, Handover-Skripte und Memory (Testnamen, Filter, Pfade, Variablen).
 

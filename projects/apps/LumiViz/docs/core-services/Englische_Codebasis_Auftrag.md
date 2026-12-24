@@ -111,7 +111,8 @@ Jeder Push auf `english/**` startet den Workflow. Es zählt die Message des **le
 
 **Was rot sein muss:** 9 der 2252 Fälle sind in der Referenz rot (Plan §5) und müssen mit denselben Werten rot bleiben. Wird einer grün, ist
 das eine Abweichung und wird untersucht. Schwankt eine Prüfung, die in keiner `*_varying.txt` steht, zweimal denselben Commit laufen lassen,
-bevor sie dort mit Grund eingetragen wird.
+bevor sie dort mit Grund eingetragen wird. Ein abweichendes Bild hat der Runner vorher schon bis zu zweimal neu gezeichnet; was dann noch
+gemeldet wird, ist zuerst als echte Änderung zu untersuchen.
 
 **Gewollte Unterschiede** stehen Zeile für Zeile, wie das Werkzeug sie ausgibt, unter einer `#`-Zeile mit dem Grund. Ein Eintrag, der nicht
 eintritt, ist ein Fehler.
@@ -239,8 +240,8 @@ Repo sind, Sichttest, Merge.
 ## 9. Start durch Patrik
 
 1. Schritt A6 erledigen: In den Einstellungen der Cloud-Umgebung unter *Network access* die Stufe *Limited* lassen, *Allow package managers*
-   angehakt lassen und unter *Allowed domains* eintragen: `un4seen.com` und `*.un4seen.com`. `master` auf GitHub mit einer Regel schützen;
-   die Doku sagt ausdrücklich, dass die Cloud sonst auf jeden Branch pushen könnte.
+   angehakt lassen und unter *Allowed domains* eintragen: `un4seen.com` und `*.un4seen.com`. `master` ist seit
+   2026-12-24 auf GitHub geschützt (Regel `protect master`), weil die Cloud laut Doku sonst auf jeden Branch pushen könnte.
 2. Neue Cloud-Sitzung mit diesem Repository und dem Branch `english/codebase`, Modus *Accept edits*.
 3. Diesen Text einfügen:
 

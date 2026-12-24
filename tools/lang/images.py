@@ -7,6 +7,10 @@
         The same with a graphics card; its name must contain the given part. --also adds every preset below a folder, whether git knows
         it or not; --sample adds <count> presets spread evenly over a large collection. Both may be repeated.
 
+    python tools/lang/images.py --take after.json --like before.json [--map <file>]
+        A picture that is not the one in before.json is drawn again, up to REDRAWS times, and counts as the same only if it
+        is exactly that one then. A few pictures come out differently now and then; a real change never comes out as before.
+
     python tools/lang/images.py --compare before.json after.json [--map <file>]
         Every picture the same, none missing, none new.
 
@@ -46,6 +50,8 @@ VARYING_FILE = Path(__file__).with_name("images_varying.txt")
 FIELDS = "asset/calibration/fields/probes"
 MILK = "asset/calibration/milkdrop"
 ATTEMPTS = 3
+REDRAWS = 2
+REDRAWS_UP_TO = 40    # more differences than this are a change, not chance
 PICTURE = re.compile(r"_auto\.png$")
 ENDINGS = {"AvsStandalone": (".avs", ".lvfx"), "MilkdropStandalone": (".milk",)}
 SIZE = (160, 120)
@@ -173,7 +179,8 @@ def jobs(files: list[str], also: list[Path], samples: list[tuple[Path, int]], te
 
 
 def take(base: Path | None, only: str, frames: int, qt: str, gpu: str = "", also: list[Path] = [],
-         samples: list[tuple[Path, int]] = []) -> dict[str, str]:
+         samples: list[tuple[Path, int]] = [], wanted: set[str] | None = None) -> dict[str, str]:
+    """{preset: SHA-256 of its pictures}; with <wanted> only the folders that hold one of these presets."""
     files = tracked()
     # The variable asks a laptop with two cards for the NVIDIA one, for this process only.
     env = dict(os.environ, **({"SHIM_MCCOMPAT": "0x800000001"} if gpu else software_renderer()))
@@ -186,7 +193,7 @@ def take(base: Path | None, only: str, frames: int, qt: str, gpu: str = "", also
     copies = tempfile.TemporaryDirectory(prefix="lang_samples_")
     for name, place, presets in jobs(files, also, samples, Path(copies.name)):
         folder = place.relative_to(REPO).as_posix() if place.is_relative_to(REPO) else place.name
-        if only not in folder:
+        if only not in folder or (wanted is not None and wanted.isdisjoint(presets.values())):
             continue
         start = time.time()
         with tempfile.TemporaryDirectory(prefix="lang_images_") as temp:
@@ -261,11 +268,32 @@ def compare(before: dict[str, str], after: dict[str, str], names: NameMap, free:
     return problems + [f"new: {p}" for p in rest]
 
 
+def settle(before: dict[str, str], after: dict[str, str], names: NameMap, free: set[str], draw) -> dict[str, str]:
+    """<after>, with the picture of the reference wherever draw(presets) brings exactly that one after all."""
+    after = dict(after)
+
+    def differ(old: str, new: str, picture: str) -> bool:
+        return bool(compare({old: before[old]}, {new: picture}, names, free))
+    for again in range(1, REDRAWS + 1):
+        pairs = [(old, names.paths.get(old, old)) for old in before]
+        still = [(old, new) for old, new in pairs if new in after and differ(old, new, after[new])]
+        if not still or len(still) > REDRAWS_UP_TO:
+            break
+        drawn = draw({new for _, new in still})
+        for old, new in still:
+            same = new in drawn and not differ(old, new, drawn[new])
+            if same:
+                after[new] = drawn[new]
+            print(f"drawn again ({again}), {'now as before' if same else 'still another'}: {new}", flush=True)
+    return after
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--take", type=Path)
     ap.add_argument("--compare", type=Path, nargs=2)
     ap.add_argument("--map", type=Path)
+    ap.add_argument("--like", type=Path, metavar="FILE", help="with --take: the pictures to draw again for")
     ap.add_argument("--programs", type=Path, help="folder that holds <program>/bin/<configuration>/")
     ap.add_argument("--qt", default="", help="folder of opengl32sw.dll, if it is not beside the program")
     ap.add_argument("--gpu", default="", metavar="NAME")
@@ -277,19 +305,23 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=60)
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
+    names = NameMap.parse(a.map.read_text("utf-8")) if a.map else NameMap()
+    free = varying(a.varying.read_text("utf-8")) if a.varying.is_file() else set()
     if a.take:
-        pictures = take(a.programs, a.only, a.frames, a.qt, a.gpu, [p.resolve() for p in a.also],
-                        [(Path(p).resolve(), int(n)) for p, n in a.sample])
+        def draw(wanted: set[str] | None = None) -> dict[str, str]:
+            return take(a.programs, a.only, a.frames, a.qt, a.gpu, [p.resolve() for p in a.also],
+                        [(Path(p).resolve(), int(n)) for p, n in a.sample], wanted)
+        pictures = draw()
         if not pictures:
             ap.error("no preset")
+        if a.like:
+            pictures = settle(json.loads(a.like.read_text("utf-8")), pictures, names, free, draw)
         a.take.write_text(json.dumps(pictures, indent=1, ensure_ascii=False, sort_keys=True) + "\n", "utf-8", newline="\n")
         print(f"{len(pictures)} presets, {sum(p == 'no picture' for p in pictures.values())} without a picture")
         return 0
     if not a.compare:
         ap.error("--take or --compare")
-    names = NameMap.parse(a.map.read_text("utf-8")) if a.map else NameMap()
     before, after = (json.loads(p.read_text("utf-8")) for p in a.compare)
-    free = varying(a.varying.read_text("utf-8")) if a.varying.is_file() else set()
     problems = compare(before, after, names, free)
     for p in problems[:a.limit]:
         print(p)
