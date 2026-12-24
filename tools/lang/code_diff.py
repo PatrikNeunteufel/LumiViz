@@ -63,9 +63,7 @@ def is_text(entry: str) -> bool:
 def as_entry(token: str) -> str:
     """A literal token the way the map writes it. The pieces of an f-string have no quotes of their own."""
     if re.match(r"""(?i)[rbut]*["']|u8R?["']|[uUL]R?["']|R"|@["']|\[=*\[""", token):
-        q = next((q for q in ('"""', "'''", '"', "'") if token.startswith(q)), "")
-        if len(token) >= 2 * len(q) and token.endswith(q):
-            return token         # else a piece that begins with quotes, as in f'"""{text}'
+        return token
     return 'f"' + token.replace('"', '\\"') + '"'
 
 

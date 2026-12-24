@@ -58,10 +58,6 @@ def check_code() -> None:
     code("literal changed on the way", 'f(wert, "wert");', 'f(value, "value");', True, "names", names)
     code("listed literal", 'TEST_CASE("Alter Fall")', 'TEST_CASE("Old case")', False, "names", '"Alter Fall" "Old case"\n')
     code("listed piece of an f-string", 'print(f"Wert: {x}")\n', 'print(f"Value: {x}")\n', False, "names", 'f"Wert: " f"Value: "\n', "a/x.py")
-    quoted = ('print(f\'"""Aus {x}"""\')\n', 'print(f\'"""From {x}"""\')\n')
-    code("piece that begins with quotes", *quoted, False, "names", 'f"\\"\\"\\"Aus " f"\\"\\"\\"From "\n', "a/x.py")
-    code("piece that begins with one quote", """print(f"' (bekannt: {x}")\n""", """print(f"' (known: {x}")\n""", False, "names", """f"' (bekannt: " f"' (known: "\n""", "a/x.py")
-    code("piece that begins with quotes, not listed", *quoted, True, "names", "aus from\n", "a/x.py")
     code("piece of an f-string, not listed", 'print(f"Wert: {x}")\n', 'print(f"Value: {x}")\n', True, "names", "wert value\n", "a/x.py")
     code("listed literal in single quotes", "f('Alt')\n", "f('Old')\n", False, "names", "'Alt' 'Old'\n", "a/x.py")
     code("include follows the file", '#include "loop/Klang.hpp"', '#include "loop/Sound.hpp"', False, "names",

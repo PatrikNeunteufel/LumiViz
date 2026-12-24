@@ -883,8 +883,6 @@ laenge length!
 rechne compute!
 [projects/apps/LumiViz/src/sichttest/Anbindung.cpp]
 neu fresh!
-[projects/apps/LumiViz/src/visualizers/FieldBindings.cpp]
-skala scale!
 [projects/apps/LumiViz/tests/*]
 Fabrik Factory!
 Handweg HandPath
