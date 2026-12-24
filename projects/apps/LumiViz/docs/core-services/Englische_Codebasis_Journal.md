@@ -7,7 +7,7 @@
 
 ## 1. Stand
 
-Fertig: B0. B1 liegt mit `[ci: all]` auf dem Branch, der Lauf steht aus; danach B2. Letzter Lauf: `980907cd` (B0), Exit 0.
+Fertig: B0, B1. B2 liegt mit `[ci: all]` auf dem Branch, der Lauf steht aus; danach B3. Letzter Lauf: `eed9d223` (B1), Exit 0.
 
 ## 2. Offen für Patrik
 
@@ -19,7 +19,8 @@ Nichts.
 |---|---|---|---|
 | Referenz bestätigt | erledigt | `78df6f6e` | grün, 1240 Bilder ohne Unterschied |
 | B0 Grundlage | erledigt | `a69374c2` bis `8dc8689a` | `980907cd` grün: 2252 Fälle, 9 rot wie in der Referenz; Schnappschuss, 1240 Bilder und 71 Schreiber ohne Unterschied |
-| B1 AudioCore, InstrumentCore, InstrumentBody | Lauf steht aus | `02dd838f`, `0877c43e`, `665690f3`, `a5407343` | — |
+| B1 AudioCore, InstrumentCore, InstrumentBody | erledigt | `02dd838f`, `0877c43e`, `665690f3`, `a5407343` | `eed9d223` grün, alles ohne Unterschied |
+| B2 InstrumentModels, InstrumentMeasure | Lauf steht aus | `61b7d9b1`, `7aba2a50`, `659de2c0` | — |
 
 ## 4. Entscheide der Sitzung
 
