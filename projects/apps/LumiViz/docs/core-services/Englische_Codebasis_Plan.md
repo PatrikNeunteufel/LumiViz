@@ -3,7 +3,7 @@
 > **Version:** 0.9.0  
 > **Datum:** 2026-12-24 (Session 308)  
 > **Typ:** Plan  
-> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A5 erledigt 2026-12-24, nächster Schritt A6 (Patrik); am Code nichts umbenannt  
+> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 erledigt 2026-12-24, B1 im Lauf; Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
 > **Sprache:** Deutsch
 
 **Ziel:** (1) Bezeichner, Dateinamen, Kommentare und Testnamen im Code sind englisch. (2) Die Oberfläche ist umschaltbar, Deutsch als
@@ -225,8 +225,8 @@ Reihenfolge entlang der Abhängigkeiten. Je Bereich drei Commits: **(1)** Dateie
 
 | Welle | Bereich |
 |---|---|
-| **B0** | Referenz bestätigen; vollständige Namenstabelle aus Glossar und Syntaxbaum erzeugen, auf Zusammenstöße prüfen |
-| **B1** | `AudioCore`, `InstrumentCore`, `InstrumentBody` |
+| **B0** — erledigt | Referenz bestätigen; vollständige Namenstabelle aus Glossar und Syntaxbaum erzeugen, auf Zusammenstöße prüfen |
+| **B1** — im Lauf | `AudioCore`, `InstrumentCore`, `InstrumentBody` |
 | **B2** | `InstrumentModels`, `InstrumentMeasure`, je Klasse |
 | **B3** | `EelTranspiler`, `HlslTranspiler`, `AvsParser`, `MilkParser`, `projects/exec`, `tools/` |
 | **B4** | App: `core`, `services`, `scripting`, `audio`, `paket`, `shape`, `sichttest` |

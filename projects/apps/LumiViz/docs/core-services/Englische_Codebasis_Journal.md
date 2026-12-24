@@ -7,7 +7,7 @@
 
 ## 1. Stand
 
-Fertig: B0 vorbereitet. Nächster Schritt: Lauf zu B0 mit `[ci: all]` abwarten, dann B1. Letzter Lauf: `78df6f6e`, Exit 0.
+Fertig: B0. B1 liegt mit `[ci: all]` auf dem Branch, der Lauf steht aus; danach B2. Letzter Lauf: `980907cd` (B0), Exit 0.
 
 ## 2. Offen für Patrik
 
@@ -18,7 +18,8 @@ Nichts.
 | Schritt | Status | Commits | Lauf |
 |---|---|---|---|
 | Referenz bestätigt | erledigt | `78df6f6e` | grün, 1240 Bilder ohne Unterschied |
-| B0 Grundlage | Lauf steht aus | siehe `git log` | — |
+| B0 Grundlage | erledigt | `a69374c2` bis `8dc8689a` | `980907cd` grün: 2252 Fälle, 9 rot wie in der Referenz; Schnappschuss, 1240 Bilder und 71 Schreiber ohne Unterschied |
+| B1 AudioCore, InstrumentCore, InstrumentBody | Lauf steht aus | `02dd838f`, `0877c43e`, `665690f3` | — |
 
 ## 4. Entscheide der Sitzung
 
@@ -35,6 +36,8 @@ Nichts.
 7. **Schnittstelle der Sichttest-DLL** (`::sichttest::…` in `Anbindung.cpp`) bleibt deutsch, andere Programme teilen sie (Plan §2). Dieser Zweig wird
    weder unter Linux noch auf dem Runner übersetzt; er ist von Hand gelesen und in `names/places.txt` festgehalten.
 8. **`tools/`:** C++ in B3, Skripte in B9 zusammen mit `asset/`.
+9. **Stellen, die der Compiler nicht auflöst** (abhängige Namen in Schablonen, `using`), folgen dem Namen in derselben Datei. In einer Zwischenstufe
+   kann eine solche Stelle zu spät folgen; K2 meldet sie als Fehler, sie wird dann im Commit der Welle nachgezogen (B1: zwei Stellen).
 
 ## 5. Befunde am Bestand
 
