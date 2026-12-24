@@ -219,7 +219,7 @@ def rename_cpp(tree: Tree, names: NameMap, areas: list[str], places: dict[tuple[
             if name in same:
                 new[number] = same[name].most_common(1)[0][0]
                 continue
-            if any(below(f, areas) for f in tree.owners(file, number, name)) and (to := new_name(names, file, name)):
+            if any(below(f, areas) for f in tree.owners(file, number, name) or ()) and (to := new_name(names, file, name)):
                 new[number] = to
         out, last = [], 0
         for at, number, name in rows:

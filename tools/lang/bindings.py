@@ -81,6 +81,7 @@ KEYWORDS = frozenset("""alignas alignof and asm auto bool break case catch char 
     template this thread_local throw true try typedef typeid typename undef union unsigned using virtual void volatile
     wchar_t while once error""".split())
 CLASS_KINDS = (2, 4, 31, 32)                    # struct, class, class template, partial specialisation
+AGAIN_KINDS = (2, 3, 4, 5, 8, 9, 21, 22, 24, 25, 30, 31, 32)    # what can be declared in more than one place, also namespaces
 FIELD, METHOD, BASE = 6, 21, 44
 
 
@@ -230,6 +231,7 @@ class Reader:
             return {"source": source, "errors": [f"not parsed (code {code})"]}
         refs: dict[str, dict[int, str]] = defaultdict(dict)
         hides: set[tuple[str, int, str]] = set()
+        again: dict[str, str] = {}
         errors, shadows = [], set()
         for i in range(lib.clang_getNumDiagnostics(unit)):
             d = lib.clang_getDiagnostic(unit, i)
@@ -257,6 +259,8 @@ class Reader:
             # A type name can stand for the class and for its constructor: always keep the same one.
             found, known = self.declaration(target), refs[at[0]].get(at[1])
             refs[at[0]][at[1]] = min(found, known) if known else found
+            if c.kind in AGAIN_KINDS:
+                again[f"{at[0]}#{at[1]}"] = self.text(lib.clang_getCursorUSR(c))
             if c.kind in (FIELD, METHOD):
                 parent = lib.clang_getCursorSemanticParent(c)
                 bases: list[Cursor] = []
@@ -295,7 +299,7 @@ class Reader:
         self.names.clear()
         self.members.clear()
         return {"source": source, "errors": errors, "refs": {f: dict(r) for f, r in refs.items()},
-                "shadows": sorted(shadows), "hides": sorted(hides)}
+                "shadows": sorted(shadows), "hides": sorted(hides), "again": again}
 
 
 def plain(name: str) -> str:
@@ -397,6 +401,7 @@ def take(tree: Path, build: Path, only: str, jobs: int) -> dict:
     # Which source brings a header in first must not depend on the number of processes.
     parts = [todo[i::PARTS] for i in range(PARTS)]
     facts = {"refs": defaultdict(dict), "shadows": set(), "hides": set(), "errors": [], "conflicts": 0}
+    again: dict[str, set[str]] = defaultdict(set)
     with ProcessPoolExecutor(jobs) as pool:
         for results in pool.map(_worker, [(str(tree), p) for p in parts if p]):
             for r in results:
@@ -407,8 +412,11 @@ def take(tree: Path, build: Path, only: str, jobs: int) -> dict:
                         if known != target:      # a header read in two ways: keep the smaller, always the same
                             facts["conflicts"] += 1
                             facts["refs"][file][number] = min(known, target)
+                for place, name in r.get("again", {}).items():
+                    again[name].add(place)
                 facts["shadows"] |= {tuple(s) for s in r.get("shadows", [])}
                 facts["hides"] |= {tuple(h) for h in r.get("hides", [])}
+    facts["again"] = sorted(sorted(places) for name, places in again.items() if name and len(places) > 1)
     facts["sources"] = [s for s, _ in todo]
     facts["refs"] = {f: {str(n): t for n, t in sorted(r.items())} for f, r in sorted(facts["refs"].items())}
     facts["shadows"], facts["hides"] = sorted(facts["shadows"]), sorted(facts["hides"])
@@ -435,21 +443,9 @@ def fetch(path: Path) -> dict:
     return json.loads(gzip.decompress(path.read_bytes()))
 
 
-def first_places(refs: dict[str, dict[str, str]], moved) -> dict[str, str]:
-    """Each place that declares something again -> the smallest place of the same declaration."""
-    parent: dict[str, str] = {}
-
-    def top(place: str) -> str:
-        while place in parent:
-            place = parent[place]
-        return place
-    targets = {moved(t) for r in refs.values() for t in r.values() if "#" in t and not t.startswith("ext:")}
-    for file, r in refs.items():
-        for number, target in r.items():
-            here, there = moved(f"{file}#{number}"), moved(target)
-            if here in targets and there in targets and (a := top(here)) != (b := top(there)):
-                parent[max(a, b)] = min(a, b)
-    return {place: top(place) for place in targets}
+def first_places(groups: list[list[str]], moved) -> dict[str, str]:
+    """Each declaration of something that is declared several times -> the smallest place among them."""
+    return {moved(place): min(map(moved, group)) for group in groups for place in group}
 
 
 def differences(before: dict, after: dict, names: NameMap) -> list[str]:
@@ -465,7 +461,7 @@ def differences(before: dict, after: dict, names: NameMap) -> list[str]:
 
     # A namespace or a class that is declared in several headers has one of them as its first declaration, and which one
     # depends on the names of the files. All its declarations count as one place: the smallest of them by its new path.
-    first_before, first_after = first_places(before["refs"], moved), first_places(after["refs"], lambda target: target)
+    first_before, first_after = first_places(before.get("again", []), moved), first_places(after.get("again", []), str)
 
     def name_free(target: str) -> str:
         """Foreign templates carry our type names in their unique name: only its frame counts."""
