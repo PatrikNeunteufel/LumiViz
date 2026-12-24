@@ -127,7 +127,7 @@ public:
     bool toggleFavorite(int series);
 
     /// Switch the view "★ Favorites" on or off (off = filter "All").
-    void setFavoritesView(bool an);
+    void setFavoritesView(bool on);
     [[nodiscard]] bool favoritesView() const { return m_filter == Filter::Favorites; }
 
 protected:

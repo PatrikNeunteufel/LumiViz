@@ -554,9 +554,9 @@ TEST_CASE("Bundled names and texts are English (S83; list of German words)")
             {
                 text = commentsIn(QString::fromUtf8(raw));
             }
-            const QStringList imText = germanIn(text, d);
-            CHECK_MESSAGE(imText.isEmpty(), "German in the text: "
-                                                << imText.join(QLatin1Char(',')).toStdString());
+            const QStringList inText = germanIn(text, d);
+            CHECK_MESSAGE(inText.isEmpty(), "German in the text: "
+                                                << inText.join(QLatin1Char(',')).toStdString());
             ++texts;
         }
     }

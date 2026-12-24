@@ -308,8 +308,8 @@ TEST_SUITE("ComposerSeamAudio")
 
         // Composer on: the session takes over the audio — a mixer is created, the
         // player is silent, the playlist rests
-        session.setAn(true);
-        REQUIRE(session.an());
+        session.setOn(true);
+        REQUIRE(session.on());
         REQUIRE(wait([&] { return session.leadsAudio(); }));
         CHECK(Session::leadingSession() == &session);
         CHECK(player->playlist() == nullptr);
@@ -456,7 +456,7 @@ TEST_SUITE("ComposerSeamAudio")
         // and the title of the player counts as the running song again
         const AudioStreamHandle firstMixer = engine->mixer;
         Composition muted = session.composition();
-        muted.channels[1].an = false;
+        muted.channels[1].on = false;
         session.applyComposition(muted);
         REQUIRE(wait([&] { return !session.leadsAudio(); }));
         CHECK(player->playlist() == list);
@@ -471,7 +471,7 @@ TEST_SUITE("ComposerSeamAudio")
         // (setting "Player resumes…", default on — Patrik's request S98)
         CHECK(player->isPlaying());
         CHECK(state == PlaybackState::Playing);
-        muted.channels[1].an = true;
+        muted.channels[1].on = true;
         session.applyComposition(muted);
         REQUIRE(wait([&] { return session.leadsAudio(); }));
         CHECK(engine->mixer != firstMixer);
@@ -484,7 +484,7 @@ TEST_SUITE("ComposerSeamAudio")
         REQUIRE(wait([&] { return reported == kOne; }));
         CHECK(title() == QStringLiteral("Composer - eins"));
         CHECK_FALSE(loopButton()->isEnabled());
-        session.setAn(false);
+        session.setOn(false);
         CHECK(title().isEmpty());
         CHECK(loopButton()->isEnabled());
         CHECK_FALSE(session.leadsAudio());
@@ -504,23 +504,23 @@ TEST_SUITE("ComposerSeamAudio")
         //     (setting "Composition continues…", default on — Patrik's request S98)
         session.play();
         REQUIRE(wait([&] { return session.running(); }));
-        session.setAn(false);
-        session.setAn(true);
+        session.setOn(false);
+        session.setOn(true);
         CHECK(session.running());
         // if it was stopped when switched off, it stays stopped afterwards
         session.pause();
         REQUIRE(wait([&] { return !session.running(); }));
-        session.setAn(false);
-        session.setAn(true);
+        session.setOn(false);
+        session.setOn(true);
         CHECK_FALSE(session.running());
         // with the setting off, Composer on waits at the remembered position
         Session::setResumesWhenSwitchedOn(false);
         session.play();
         REQUIRE(wait([&] { return session.running(); }));
-        session.setAn(false);
-        session.setAn(true);
+        session.setOn(false);
+        session.setOn(true);
         CHECK_FALSE(session.running());
-        session.setAn(false);
+        session.setOn(false);
     }
 
     // The gap from S98, closed in S99 (decision Patrik: a): the player
@@ -598,7 +598,7 @@ TEST_SUITE("ComposerSeamAudio")
 
         Session& session = Session::forWidget(widget);
         REQUIRE(session.load(file));
-        session.setAn(true);
+        session.setOn(true);
         REQUIRE(wait([&] { return session.leadsAudio(); }));
         session.play();
         REQUIRE(wait([&] { return reported == kOne; }));
@@ -607,43 +607,43 @@ TEST_SUITE("ComposerSeamAudio")
         CHECK(texts(tagView).contains(QDir::toNativeSeparators(kOne)));
         const int previous = songChanges;
 
-        session.setAn(false);
+        session.setOn(false);
         QCoreApplication::processEvents();
         REQUIRE_FALSE(session.leadsAudio());
-        const QStringList imPlayer = texts(panel);
-        const QStringList imTagView = texts(tagView);
+        const QStringList inPlayer = texts(panel);
+        const QStringList inTagView = texts(tagView);
         // exactly one song change, and it is empty
         CHECK(songChanges == previous + 1);
         CHECK(reported.isEmpty());
         // the player panel: idle state, no prefix, no "Unknown Title"
-        CHECK(imPlayer.contains(QStringLiteral("No track loaded")));
-        CHECK(imPlayer.contains(QStringLiteral("00:00 / 00:00")));
-        CHECK_FALSE(imPlayer.contains(QStringLiteral("Composer - eins")));
-        CHECK_FALSE(imPlayer.contains(QStringLiteral("Unknown Title")));
-        CHECK_FALSE(imPlayer.contains(QStringLiteral("Unknown Artist")));
+        CHECK(inPlayer.contains(QStringLiteral("No track loaded")));
+        CHECK(inPlayer.contains(QStringLiteral("00:00 / 00:00")));
+        CHECK_FALSE(inPlayer.contains(QStringLiteral("Composer - eins")));
+        CHECK_FALSE(inPlayer.contains(QStringLiteral("Unknown Title")));
+        CHECK_FALSE(inPlayer.contains(QStringLiteral("Unknown Artist")));
         for (const QSlider* s : panel.findChildren<QSlider*>())
             if (s->maximum() == 1000) CHECK(s->value() == 0);
         // Tag View: no title any more
-        CHECK(imTagView.contains(QStringLiteral("No track loaded")));
-        CHECK_FALSE(imTagView.contains(QDir::toNativeSeparators(kOne)));
+        CHECK(inTagView.contains(QStringLiteral("No track loaded")));
+        CHECK_FALSE(inTagView.contains(QDir::toNativeSeparators(kOne)));
 
         // Composer on without a song having been reported (the clock is after the
         // last song), and off again: no second empty song change
         session.pause();
         session.jumpTo(80000);
-        session.setAn(true);
+        session.setOn(true);
         REQUIRE(wait([&] { return session.leadsAudio(); }));
         QCoreApplication::processEvents();
         const int between = songChanges;
         if (reported.isEmpty())
         {
-            session.setAn(false);
+            session.setOn(false);
             QCoreApplication::processEvents();
             CHECK(songChanges == between);
         }
         else
         {
-            session.setAn(false);
+            session.setOn(false);
         }
 
         // Sichttest S99, A2: the player panel is not visible (another
@@ -653,7 +653,7 @@ TEST_SUITE("ComposerSeamAudio")
         QCoreApplication::processEvents();
         reported.clear();
         session.jumpTo(0);
-        session.setAn(true);
+        session.setOn(true);
         REQUIRE(wait([&] { return session.leadsAudio(); }));
         session.play();
         REQUIRE(wait([&] { return reported == kOne; }));
@@ -661,7 +661,7 @@ TEST_SUITE("ComposerSeamAudio")
         REQUIRE(texts(panel).contains(QStringLiteral("Composer - eins")));
         panel.hide();
         QCoreApplication::processEvents();
-        session.setAn(false);
+        session.setOn(false);
         QCoreApplication::processEvents();
         REQUIRE_FALSE(session.leadsAudio());
         CHECK(reported.isEmpty());  // the empty song change came — just not at the panel
@@ -696,7 +696,7 @@ TEST_SUITE("ComposerSeamAudio")
         REQUIRE(insertSong(k, 1, kOne, 0, 20000) == 0);
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 2);
         REQUIRE(insertSong(k, 2, kTwo, 20000, 20000) == 0);
-        k.channels[2].clips[0].an = false;
+        k.channels[2].clips[0].on = false;
         const QString file = dir.filePath(QStringLiteral("aus.lvcomp"));
         REQUIRE(saveComposition(k, file));
 
@@ -744,7 +744,7 @@ TEST_SUITE("ComposerSeamAudio")
 
         Session& session = Session::forWidget(widget);
         REQUIRE(session.load(file));
-        session.setAn(true);
+        session.setOn(true);
         REQUIRE(wait([&] { return session.leadsAudio(); }));
         session.jumpTo(5000);
         session.play();
@@ -787,7 +787,7 @@ TEST_SUITE("ComposerSeamAudio")
         // Composer off during the switched-off clip: the panel does not fall back to it
         session.jumpTo(25000);
         REQUIRE(wait([&] { return title() == QStringLiteral("Composer - zwei (off)"); }));
-        session.setAn(false);
+        session.setOn(false);
         QCoreApplication::processEvents();
         CHECK(title().isEmpty());
     }

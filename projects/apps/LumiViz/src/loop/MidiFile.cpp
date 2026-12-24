@@ -59,10 +59,10 @@ public:
     /// That many bytes in one piece; if there are not enough, the rest and `good` false.
     std::string_view piece(std::size_t bytes)
     {
-        const std::size_t da = std::min(bytes, rest());
-        if (da < bytes) m_good = false;
-        const std::string_view part = m_bytes.substr(m_position, da);
-        m_position += da;
+        const std::size_t present = std::min(bytes, rest());
+        if (present < bytes) m_good = false;
+        const std::string_view part = m_bytes.substr(m_position, present);
+        m_position += present;
         return part;
     }
 
@@ -94,7 +94,7 @@ bool isUtf8(std::string_view text)
 
 /// The standard does not define an encoding: UTF-8 if it is valid UTF-8, otherwise Latin-1. Control characters become
 /// spaces, white space at the edges is dropped.
-std::string alsUtf8(std::string_view text)
+std::string asUtf8(std::string_view text)
 {
     const bool utf8 = isUtf8(text);
     std::string out;
@@ -150,7 +150,7 @@ bool readTrack(std::string_view bytes, int number, Collection& all)
         if (reader.peek() == 0xFF)
         {
             reader.byte();
-            const int art = reader.byte();
+            const int kind = reader.byte();
             const std::uint32_t length = reader.length();
             Reader content(reader.piece(length));
             if (!reader.good())
@@ -158,16 +158,16 @@ bool readTrack(std::string_view bytes, int number, Collection& all)
                 intact = false;
                 break;
             }
-            if (art == 0x2F) break;  // end of track
-            if (art == 0x03 && name.empty()) name = alsUtf8(content.piece(length));
-            else if (art == 0x01) texts.push_back(alsUtf8(content.piece(length)));
-            else if (art == 0x21 && length >= 1) port = content.byte();
-            else if (art == 0x51 && length >= 3 && !all.smpte)
+            if (kind == 0x2F) break;  // end of track
+            if (kind == 0x03 && name.empty()) name = asUtf8(content.piece(length));
+            else if (kind == 0x01) texts.push_back(asUtf8(content.piece(length)));
+            else if (kind == 0x21 && length >= 1) port = content.byte();
+            else if (kind == 0x51 && length >= 3 && !all.smpte)
             {
                 const std::uint32_t micros = content.number(3);
                 if (micros > 0) all.file.tempo.push_back({tick, 60'000'000.0 / micros});
             }
-            else if (art == 0x58 && length >= 2)
+            else if (kind == 0x58 && length >= 2)
             {
                 const int numerator = content.byte();
                 const int high = content.byte();
@@ -194,23 +194,23 @@ bool readTrack(std::string_view bytes, int number, Collection& all)
             intact = false;
             break;
         }
-        const int art = status & 0xF0;
+        const int kind = status & 0xF0;
         const int channel = status & 0x0F;
         const int a = reader.byte();
-        const int b = art == 0xC0 || art == 0xD0 ? 0 : reader.byte();
+        const int b = kind == 0xC0 || kind == 0xD0 ? 0 : reader.byte();
         if (!reader.good() || a > 127 || b > 127)
         {
             intact = false;
             break;
         }
         const Place place{port, channel};
-        if (art == 0x90 && b > 0)
+        if (kind == 0x90 && b > 0)
         {
             std::vector<MidiNote>& list = notes[place];
             open[{port, channel, a}].push_back(list.size());
             list.push_back({tick, -1, a, b});
         }
-        else if (art == 0x80 || art == 0x90)
+        else if (kind == 0x80 || kind == 0x90)
         {
             const auto matches = open.find({port, channel, a});
             if (matches != open.end() && !matches->second.empty())
@@ -219,11 +219,11 @@ bool readTrack(std::string_view bytes, int number, Collection& all)
                 matches->second.pop_front();
             }
         }
-        else if (art == 0xB0 || art == 0xC0 || art == 0xE0)
+        else if (kind == 0xB0 || kind == 0xC0 || kind == 0xE0)
         {
             MidiChannel& target = all.channels[place];
-            if (art == 0xB0) target.controllers.push_back({tick, a, b});
-            else if (art == 0xC0) target.programme.push_back({tick, 0, a});
+            if (kind == 0xB0) target.controllers.push_back({tick, a, b});
+            else if (kind == 0xC0) target.programme.push_back({tick, 0, a});
             else target.bend.push_back({tick, 0, ((b << 7) | a) - 8192});
         }
     }
@@ -334,11 +334,11 @@ std::optional<MidiFile> readMidi(std::string_view bytes, MidiError* errorText)
 
     while (!reader.atEnd())
     {
-        const std::string_view art = reader.piece(4);
+        const std::string_view kind = reader.piece(4);
         const std::uint32_t length = reader.number(4);
         if (!reader.good()) break;  // a remainder after the last track, no longer a complete header
         const std::string_view content = reader.piece(length);
-        if (art == "MTrk")
+        if (kind == "MTrk")
         {
             if (!readTrack(content, all.file.lanes, all)) all.file.damaged = true;
             ++all.file.lanes;

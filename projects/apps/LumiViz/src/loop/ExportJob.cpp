@@ -101,9 +101,9 @@ void ExportJob::work()
     // the info about the strings lives on this thread — only this thread asks for it
     const InstrumentLookup strings = instrumentInfo();
     QStringList names;
-    switch (m_request.art)
+    switch (m_request.kind)
     {
-    case ExportArt::Clip:
+    case ExportKind::Clip:
         if (const std::optional<Loop> version = clipVersion(m_request.loop, m_request.clip, strings)) names = version->soundNames(strings);
         else
         {
@@ -112,10 +112,10 @@ void ExportJob::work()
             return;
         }
         break;
-    case ExportArt::Loop:
+    case ExportKind::Loop:
         names = loopSoundNames(m_request.loop, m_request.end, m_request.passes, strings);
         break;
-    case ExportArt::Excerpt:
+    case ExportKind::Excerpt:
         names = m_request.loop.soundNames(strings);
         break;
     }
@@ -155,15 +155,15 @@ void ExportJob::work()
         return !m_cancel.load();
     };
     std::optional<Waveform> waveform;
-    switch (m_request.art)
+    switch (m_request.kind)
     {
-    case ExportArt::Clip:
+    case ExportKind::Clip:
         waveform = computeClip(m_request.loop, m_request.clip, m_request.rate, sounds, strings, progress);
         break;
-    case ExportArt::Loop:
+    case ExportKind::Loop:
         waveform = computeLoop(m_request.loop, m_request.end, m_request.passes, m_request.rate, sounds, strings, progress);
         break;
-    case ExportArt::Excerpt:
+    case ExportKind::Excerpt:
         waveform = computeExcerpt(m_request.loop, m_request.offsetMs, m_request.lengthMs, m_request.rate, sounds, strings,
                                  progress);
         break;
@@ -200,9 +200,9 @@ void ExportJob::work()
 QString exportName(const QString& loopName, const ExportRequest& request)
 {
     const QString loop = toFileName(loopName);
-    switch (request.art)
+    switch (request.kind)
     {
-    case ExportArt::Clip:
+    case ExportKind::Clip:
     {
         const int nr = findClip(request.loop, request.clip);
         const QString basis =
@@ -211,9 +211,9 @@ QString exportName(const QString& loopName, const ExportRequest& request)
         return toFileName(QStringLiteral("%1_%2_bar%3").arg(loop, basis).arg(request.clip.startBar + 1)) +
                QStringLiteral(".wav");
     }
-    case ExportArt::Loop:
+    case ExportKind::Loop:
         return loop + QStringLiteral(".wav");
-    case ExportArt::Excerpt:
+    case ExportKind::Excerpt:
     {
         const auto seconds = static_cast<qint64>(std::llround(request.offsetMs / 1000.0));
         return QStringLiteral("%1_%2-%3.wav").arg(loop).arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));

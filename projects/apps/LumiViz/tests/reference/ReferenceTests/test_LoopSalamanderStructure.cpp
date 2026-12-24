@@ -69,7 +69,7 @@ Partial synthetic(double t1, double t2, double kinkS, double depthDb, double fHz
 PartialStructure structure(std::size_t from, std::size_t to, double kinkS, double hz)
 {
     PartialStructure s;
-    s.da = true;
+    s.present = true;
     s.from = from;
     s.to = to;
     s.kink = kinkS > 0.0;
@@ -87,7 +87,7 @@ TEST_CASE("Loop Salamander 7.5.8 structure from layers (ZF3 a)")
     // two stages 2 s / 10 s with a kink at 1.5 s, beating 1 Hz with 6 dB, 8 s long
     const Partial t = synthetic(2.0, 10.0, 1.5, 6.0, 1.0, 8.0);
     const PartialStructure s = structureFrom(t, 220.0);
-    REQUIRE(s.da);
+    REQUIRE(s.present);
     CHECK(s.from == 0);
     CHECK(s.to == 800);
     CHECK(s.kink);
@@ -97,22 +97,22 @@ TEST_CASE("Loop Salamander 7.5.8 structure from layers (ZF3 a)")
 
     // a straight line without beating: no kink, no beating
     const PartialStructure g = structureFrom(synthetic(3.0, 3.0, 0.0, 0.0, 1.0, 8.0), 220.0);
-    REQUIRE(g.da);
+    REQUIRE(g.present);
     CHECK_FALSE(g.kink);
     CHECK_FALSE(g.isBeating);
 
     // too short or without a range: not there
     Partial brief = synthetic(2.0, 10.0, 1.5, 6.0, 1.0, 0.2);
-    CHECK_FALSE(structureFrom(brief, 220.0).da);
+    CHECK_FALSE(structureFrom(brief, 220.0).present);
     brief.rangeFrom = brief.rangeTo = 0;
-    CHECK_FALSE(structureFrom(brief, 220.0).da);
+    CHECK_FALSE(structureFrom(brief, 220.0).present);
 
     // the condensing: kink and beating where at least half of the layers detect them
     std::vector<PartialStructure> layers;
     for (int e = 0; e < 5; ++e) layers.push_back(structure(10 + static_cast<std::size_t>(e), 700 + 20 * static_cast<std::size_t>(e), e < 3 ? 1.4 + 0.1 * e : 0.0, e < 2 ? 1.0 + 0.1 * e : 0.0));
     layers.push_back(PartialStructure{});  // a layer without a range does not count
     const PartialStructure v = condenseStructure(layers);
-    REQUIRE(v.da);
+    REQUIRE(v.present);
     CHECK(v.layers == 5);
     CHECK(v.from == 12);
     CHECK(v.to == 740);
@@ -121,7 +121,7 @@ TEST_CASE("Loop Salamander 7.5.8 structure from layers (ZF3 a)")
     CHECK(v.withKink == 3);
     CHECK_FALSE(v.isBeating);  // 2 of 5
     CHECK(v.withBeating == 2);
-    CHECK_FALSE(condenseStructure({PartialStructure{}, PartialStructure{}}).da);
+    CHECK_FALSE(condenseStructure({PartialStructure{}, PartialStructure{}}).present);
 
     // the highest beating searched for as in `miss`: 8 Hz, in the bass half the window rate
     CHECK(beatingToHz(440.0) == doctest::Approx(8.0));
@@ -279,8 +279,8 @@ TEST_CASE("Loop Salamander 7.5.8 quantities on the structure per layer and the f
     CHECK(loaded->at(60)[0].kink);
     CHECK(loaded->at(60)[0].kinkS == doctest::Approx(2.0));
     CHECK(loaded->at(60)[0].beatingHz == doctest::Approx(1.0));
-    CHECK_FALSE(loaded->at(60)[1].da);
-    CHECK(loaded->at(60)[2].da);
+    CHECK_FALSE(loaded->at(60)[1].present);
+    CHECK(loaded->at(60)[2].present);
     CHECK_FALSE(loaded->at(60)[2].kink);
     CHECK_FALSE(loaded->at(60)[2].isBeating);
     CHECK(loaded->at(60)[2].to == 640);
@@ -323,11 +323,11 @@ TEST_CASE("Loop Salamander 7.5.8 bundled structure; target and tolerance (ZF1 a;
     for (const auto& [midi, tone] : *structures)
     {
         CAPTURE(midi);
-        int da = 0;
+        int present = 0;
         for (const PartialStructure& s : tone)
         {
-            if (!s.da) continue;
-            ++da;
+            if (!s.present) continue;
+            ++present;
             CHECK(s.to > s.from);
             CHECK(s.layers >= 1);
             CHECK(s.layers <= kLayers - kCurvesFromLayer + 1);
@@ -346,15 +346,15 @@ TEST_CASE("Loop Salamander 7.5.8 bundled structure; target and tolerance (ZF1 a;
                 CHECK(s.beatingHz <= 8.0);
             }
         }
-        CHECK(da >= 1);
-        partials += da;
+        CHECK(present >= 1);
+        partials += present;
     }
     MESSAGE("Structure: " << partials << " partials with a range, " << withKink << " with a kink, " << withBeating << " with beating");
 
     // Target and tolerance per quantity: scale like `structureQuantities`, finite; the report
     std::vector<std::string> names;
-    for (const auto& [midi, je] : *targets)
-        for (const auto& [name, z] : je)
+    for (const auto& [midi, per] : *targets)
+        for (const auto& [name, z] : per)
             if (std::find(names.begin(), names.end(), name) == names.end()) names.push_back(name);
     std::ostringstream report;
     report << std::fixed << std::setprecision(3)
@@ -365,10 +365,10 @@ TEST_CASE("Loop Salamander 7.5.8 bundled structure; target and tolerance (ZF1 a;
         std::vector<double> target, tol;
         int channelsMore = 0, farEnd = 0;
         const char* scale = "";
-        for (const auto& [midi, je] : *targets)
+        for (const auto& [midi, per] : *targets)
         {
-            const auto it = je.find(name);
-            if (it == je.end()) continue;
+            const auto it = per.find(name);
+            if (it == per.end()) continue;
             const TargetQuantity& z = it->second;
             CAPTURE(midi);
             CAPTURE(name);
@@ -391,11 +391,11 @@ TEST_CASE("Loop Salamander 7.5.8 bundled structure; target and tolerance (ZF1 a;
                 << tol.front() << " | " << tol.back() << " | " << channelsMore << " | " << farEnd << '\n';
     }
     MESSAGE(report.str());
-    for (const auto& [midi, je] : *targets)
+    for (const auto& [midi, per] : *targets)
     {
         CAPTURE(midi);
         // the whole tone down to -20 dB and the first stage of partial 1 or 2 carry a target at every key
-        CHECK(je.count("huelle_20_s") > 0);
-        CHECK((je.count("vorwaerts_t60") > 0 || je.count("vorwaerts_t60_2") > 0));
+        CHECK(per.count("huelle_20_s") > 0);
+        CHECK((per.count("vorwaerts_t60") > 0 || per.count("vorwaerts_t60_2") > 0));
     }
 }

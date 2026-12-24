@@ -1705,10 +1705,10 @@ void MilkdropVisualizer::seedFeedbackNoise(int w, int h)
     if (m_viewFadeOn) m_viewFadeRemaining = kViewFadeSec;
 }
 
-void MilkdropVisualizer::setViewFade(bool an)
+void MilkdropVisualizer::setViewFade(bool on)
 {
-    m_viewFadeOn = an;
-    if (!an) m_viewFadeRemaining = 0.0;
+    m_viewFadeOn = on;
+    if (!on) m_viewFadeRemaining = 0.0;
 }
 
 void MilkdropVisualizer::requestInheritedFeedback(double keep)

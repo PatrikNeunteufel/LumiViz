@@ -25,7 +25,7 @@ namespace
 using body::BuildPlan;
 using body::Rib;
 using body::Material;
-using body::MaterialArt;
+using body::MaterialKind;
 using body::Point2;
 using body::Grid;
 using body::BridgePoint;
@@ -88,11 +88,11 @@ std::vector<double> numbersFromJson(const QJsonValue& v)
     return numbers;
 }
 
-QJsonObject materialAlsJson(const Material& m)
+QJsonObject materialAsJson(const Material& m)
 {
     return QJsonObject{
         {QStringLiteral("name"), text(m.name)},
-        {QStringLiteral("kind"), m.art == MaterialArt::Isotropic ? QStringLiteral("isotropic") : QStringLiteral("orthotropic")},
+        {QStringLiteral("kind"), m.kind == MaterialKind::Isotropic ? QStringLiteral("isotropic") : QStringLiteral("orthotropic")},
         {QStringLiteral("density"), m.density},
         {QStringLiteral("ex"), m.ex},
         {QStringLiteral("ey"), m.ey},
@@ -109,7 +109,7 @@ Material materialFromJson(const QJsonObject& o)
 {
     Material m;
     m.name = text(o.value(QStringLiteral("name")));
-    m.art = o.value(QStringLiteral("kind")).toString() == QLatin1String("isotropic") ? MaterialArt::Isotropic : MaterialArt::Orthotropic;
+    m.kind = o.value(QStringLiteral("kind")).toString() == QLatin1String("isotropic") ? MaterialKind::Isotropic : MaterialKind::Orthotropic;
     m.density = o.value(QStringLiteral("density")).toDouble();
     m.ex = o.value(QStringLiteral("ex")).toDouble();
     m.ey = o.value(QStringLiteral("ey")).toDouble();
@@ -186,10 +186,10 @@ bool ribsFromJson(const QJsonValue& v, std::vector<Rib>& ribList)
 
 }  // namespace
 
-QJsonObject alsJson(const BuildPlan& plan)
+QJsonObject asJson(const BuildPlan& plan)
 {
     QJsonArray materials;
-    for (const Material& m : plan.materials) materials.append(materialAlsJson(m));
+    for (const Material& m : plan.materials) materials.append(materialAsJson(m));
     QJsonArray points;
     for (const BridgePoint& s : plan.bridgePoints)
     {
@@ -308,7 +308,7 @@ QJsonObject alsJson(const BuildPlan& plan)
              // since version 5 (KQ17 a), always written
              {QStringLiteral("openings"), openings},
              // since version 10 (KQ59 a, KQ61 a, KQ63 a), always written
-             {QStringLiteral("kind"), plan.cavity.art == body::CavityKind::Tube ? QStringLiteral("tube") : QStringLiteral("singlePressure")},
+             {QStringLiteral("kind"), plan.cavity.kind == body::CavityKind::Tube ? QStringLiteral("tube") : QStringLiteral("singlePressure")},
              {QStringLiteral("tube"),
               QJsonObject{
                   {QStringLiteral("sections"), crossSections},
@@ -430,9 +430,9 @@ bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
         }
         // since version 10 (KQ59 a); if the field is missing, one pressure as up to version 9. An unknown kind: do not
         // guess
-        const QString art = c.value(QStringLiteral("kind")).toString(QStringLiteral("singlePressure"));
-        if (art == QLatin1String("tube")) fresh.cavity.art = body::CavityKind::Tube;
-        else if (art != QLatin1String("singlePressure")) return false;
+        const QString kind = c.value(QStringLiteral("kind")).toString(QStringLiteral("singlePressure"));
+        if (kind == QLatin1String("tube")) fresh.cavity.kind = body::CavityKind::Tube;
+        else if (kind != QLatin1String("singlePressure")) return false;
         const QJsonObject tube = c.value(QStringLiteral("tube")).toObject();
         fresh.cavity.tube.qFactor = tube.value(QStringLiteral("q")).toDouble(defaultValue.tube.qFactor);
         fresh.cavity.tube.source = text(tube.value(QStringLiteral("source")));
@@ -486,9 +486,9 @@ bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
     // since version 8 (KQ31-1 a); if the field is missing, only the first rib counts as up to version 7
     if (root.contains(QStringLiteral("barOverlap")))
     {
-        const QString art = root.value(QStringLiteral("barOverlap")).toString();
-        if (art == QLatin1String("add")) fresh.ribStacking = body::RibStacking::Add;
-        else if (art != QLatin1String("first")) return false;  // an unknown kind: do not guess
+        const QString kind = root.value(QStringLiteral("barOverlap")).toString();
+        if (kind == QLatin1String("add")) fresh.ribStacking = body::RibStacking::Add;
+        else if (kind != QLatin1String("first")) return false;  // an unknown kind: do not guess
     }
     // since version 9 (KQ46 a, KQ49 a); if the list is missing, there are no springs at points
     for (const QJsonValue& e : root.value(QStringLiteral("pointSprings")).toArray())
@@ -510,7 +510,7 @@ bool saveBuildPlan(const BuildPlan& plan, const QString& filePath)
     if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly)) return false;
-    const QJsonDocument doc(alsJson(plan));
+    const QJsonDocument doc(asJson(plan));
     return file.write(doc.toJson(QJsonDocument::Indented)) >= 0 && file.commit();
 }
 

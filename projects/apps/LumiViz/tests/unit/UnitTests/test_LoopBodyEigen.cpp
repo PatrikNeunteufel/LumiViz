@@ -132,7 +132,7 @@ Run solve(const kp::EigenSolver& l, const kp::SparseMatrix& k, const kp::SparseM
     a.m = &m;
     a.fromHz = from;
     a.toHz = to;
-    a.jeMode = [&](const kp::Mode& mode) { run.modes.push_back(mode); };
+    a.perMode = [&](const kp::Mode& mode) { run.modes.push_back(mode); };
     run.result = l.solve(a);
     return run;
 }
@@ -373,7 +373,7 @@ TEST_CASE("Loop body 31c-4 Eigen reference values")
         a.m = &s.m;
         a.toHz = 4000.0;
         std::vector<std::vector<double>> shapes;
-        a.jeMode = [&](const kp::Mode& mode) {
+        a.perMode = [&](const kp::Mode& mode) {
             if (static_cast<int>(shapes.size()) >= modes) return;
             std::vector<double> w;
             for (const int q : samplePoints) w.push_back(mode.form[static_cast<std::size_t>(q)]);
@@ -453,7 +453,7 @@ TEST_CASE("Loop body 31c-8 Eigen refinement (RS1 a)")
         a.k = &k;
         a.m = &m;
         a.toHz = interpolate(dense, 59);
-        a.jeMode = [&](const kp::Mode& mode) { x.modes.push_back(mode); };
+        a.perMode = [&](const kp::Mode& mode) { x.modes.push_back(mode); };
         x.result = l.solve(a);
         REQUIRE_MESSAGE(x.result.errorText.empty(), x.result.errorText);
         MESSAGE(std::string(copies == 1 ? "test plate: " : "two plates: "), x.result.refinedCount, " of ",
@@ -545,7 +545,7 @@ TEST_CASE("Loop body 31c-4 Eigen measurement Steinway D")
         a.m = &s.m;
         a.toHz = toHz;
         std::vector<double> firstFrequencies;
-        a.jeMode = [&](const kp::Mode& mode) {
+        a.perMode = [&](const kp::Mode& mode) {
             if (firstFrequencies.size() < 10) firstFrequencies.push_back(mode.frequencyHz);
         };
         const kp::EigenResult result = l->solve(a);

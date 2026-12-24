@@ -66,7 +66,7 @@ struct FoundItem
 
 /// The configured order.
 [[nodiscard]] bool projectFirst();
-void setProjectFirst(bool an);
+void setProjectFirst(bool on);
 
 /// Is there a project above the program folder (a folder `asset` with the
 /// format icons)? Only then does the switch have an effect.

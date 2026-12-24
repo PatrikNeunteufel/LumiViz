@@ -44,7 +44,7 @@ Pattern notePattern()
 {
     Pattern m;
     m.name = QStringLiteral("N");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.notes = {{0, 2, 60, 1.0}, {2, 1, 64, 0.5}, {4, 4, 67, 0.8}, {12, 4, 72, 1.0}};
     return m;
 }

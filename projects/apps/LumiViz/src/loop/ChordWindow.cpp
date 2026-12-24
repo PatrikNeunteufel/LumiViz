@@ -55,8 +55,8 @@ bool ownChord(const QString& ref)
 
 bool& rememberPlayingStyle()
 {
-    static bool an = true;
-    return an;
+    static bool on = true;
+    return on;
 }
 
 const QString kFolderFavorites = QStringLiteral("favorites");
@@ -68,9 +68,9 @@ QString rootNoteFolder(int rootNote)
     return QStringLiteral("root:%1").arg(rootNote);
 }
 
-QString kindFolder(int rootNote, const QString& art)
+QString kindFolder(int rootNote, const QString& kind)
 {
-    return QStringLiteral("root:%1:%2").arg(rootNote).arg(art);
+    return QStringLiteral("root:%1:%2").arg(rootNote).arg(kind);
 }
 
 /// Where a type stands in the order: the types of the table in their order,
@@ -84,11 +84,11 @@ int rankOfPlacement(const Chord& chord)
     return slot < 0 ? static_cast<int>(kOrder.size()) : static_cast<int>(slot);
 }
 
-int rankOfKind(const QString& art)
+int rankOfKind(const QString& kind)
 {
     const std::vector<ChordKind>& kinds = chordKinds();
     for (std::size_t i = 0; i < kinds.size(); ++i)
-        if (kinds[i].name == art) return static_cast<int>(i);
+        if (kinds[i].name == kind) return static_cast<int>(i);
     return static_cast<int>(kinds.size());
 }
 
@@ -103,8 +103,8 @@ bool kindBefore(const QString& a, const QString& b)
 QString headerOf(const Chord& chord)
 {
     const QString tone = rootNoteNames().at(chord.rootNote);
-    if (chord.art == QLatin1String("major")) return tone + QStringLiteral(" major");
-    if (chord.art == QLatin1String("minor")) return tone + QStringLiteral(" minor");
+    if (chord.kind == QLatin1String("major")) return tone + QStringLiteral(" major");
+    if (chord.kind == QLatin1String("minor")) return tone + QStringLiteral(" minor");
     return chord.title;
 }
 
@@ -277,12 +277,12 @@ QButtonGroup* buildPlayingStyleButtons(QWidget* parent, QHBoxLayout* series)
     group->setExclusive(true);
     const struct
     {
-        ChordPlayingStyle art;
+        ChordPlayingStyle kind;
         const char* character;
         const char* name;
         const char* help;
     } kSymbols[] = {
-        {ChordPlayingStyle::Ab, "↓", "chordPlayDown", "Down — a click in the gallery plays this"},
+        {ChordPlayingStyle::Down, "↓", "chordPlayDown", "Down — a click in the gallery plays this"},
         {ChordPlayingStyle::Up, "↑", "chordPlayUp", "Up"},
         {ChordPlayingStyle::DownUp, "↓↑", "chordPlayDownUp", "Down-up: down, then up half a beat later"},
         {ChordPlayingStyle::Together, "=", "chordPlayTogether", "Together: all strings at once"},
@@ -295,7 +295,7 @@ QButtonGroup* buildPlayingStyleButtons(QWidget* parent, QHBoxLayout* series)
         button->setCheckable(true);
         button->setMinimumWidth(30);
         button->setToolTip(ChordWindow::tr(s.help) + ChordWindow::tr("\nThe choice stays for the next clicks"));
-        group->addButton(button, static_cast<int>(s.art));
+        group->addButton(button, static_cast<int>(s.kind));
         series->addWidget(button);
     }
     return group;
@@ -303,9 +303,9 @@ QButtonGroup* buildPlayingStyleButtons(QWidget* parent, QHBoxLayout* series)
 
 // --- The window ----------------------------------------------------------------
 
-void ChordWindow::setRememberPlayingStyle(bool an)
+void ChordWindow::setRememberPlayingStyle(bool on)
 {
-    rememberPlayingStyle() = an;
+    rememberPlayingStyle() = on;
 }
 
 ChordWindow::ChordWindow(QWidget* parent) : QWidget(parent, Qt::Window)
@@ -331,15 +331,15 @@ ChordWindow::ChordWindow(QWidget* parent) : QWidget(parent, Qt::Window)
     m_search->setPlaceholderText(tr("Search: Cm7, sus, C/E"));
     m_search->setClearButtonEnabled(true);
     m_search->setToolTip(tr("Searches all chords for this tuning: name, type and position"));
-    m_art = new QComboBox(this);
-    m_art->setObjectName(QStringLiteral("chordType"));
-    m_art->setMinimumWidth(110);
-    m_art->setToolTip(tr("Show only chords of this type"));
+    m_kind = new QComboBox(this);
+    m_kind->setObjectName(QStringLiteral("chordType"));
+    m_kind->setMinimumWidth(110);
+    m_kind->setToolTip(tr("Show only chords of this type"));
     {
         auto* series = new QHBoxLayout;
         series->addWidget(m_search, 1);
         series->addWidget(new QLabel(tr("Type"), this));
-        series->addWidget(m_art);
+        series->addWidget(m_kind);
         outer->addLayout(series);
     }
     // C and D: tree and gallery
@@ -482,7 +482,7 @@ ChordWindow::ChordWindow(QWidget* parent) : QWidget(parent, Qt::Window)
     if (QAbstractButton* button = m_playingStyles->button(static_cast<int>(m_playingStyle))) button->setChecked(true);
 
     connect(m_search, &QLineEdit::textChanged, this, [this] { showGallery(); });
-    connect(m_art, &QComboBox::activated, this, [this] { showGallery(); });
+    connect(m_kind, &QComboBox::activated, this, [this] { showGallery(); });
     connect(m_tree, &QTreeWidget::currentItemChanged, this, [this] { showGallery(); });
     connect(m_gallery, &ChordGallery::clicked, this, [this](const QString& ref) {
         // a different image: select, the shift starts at 0; the same one keeps it
@@ -498,7 +498,7 @@ ChordWindow::ChordWindow(QWidget* parent) : QWidget(parent, Qt::Window)
     connect(m_play, &QPushButton::clicked, this, [this] { (void)audition(); });
     connect(m_playingStyles, &QButtonGroup::idClicked, this,
             [this](int id) { setPlayingStyle(static_cast<ChordPlayingStyle>(id), true); });
-    connect(m_favorite, &QToolButton::clicked, this, [this](bool an) { setFavorite(an); });
+    connect(m_favorite, &QToolButton::clicked, this, [this](bool on) { setFavorite(on); });
     connect(m_use, &QPushButton::clicked, this, [this] { (void)useSelected(); });
 
     setTarget(QString(), QString(), StringSet{}, Strum{}, 4);
@@ -542,16 +542,16 @@ void ChordWindow::reread()
     for (Chord& own : fittingChords(ownChords(), m_strings)) m_all.push_back(std::move(own));
     {
         // the types that exist for this tuning — the selection stays if it still exists
-        const QString previous = m_art->currentData().toString();
+        const QString previous = m_kind->currentData().toString();
         std::vector<QString> kinds;
         for (const Chord& a : m_all)
-            if (std::find(kinds.begin(), kinds.end(), a.art) == kinds.end()) kinds.push_back(a.art);
+            if (std::find(kinds.begin(), kinds.end(), a.kind) == kinds.end()) kinds.push_back(a.kind);
         std::sort(kinds.begin(), kinds.end(), kindBefore);
-        const QSignalBlocker signalBlocker(m_art);
-        m_art->clear();
-        m_art->addItem(tr("All types"), QString());
-        for (const QString& art : kinds) m_art->addItem(art, art);
-        m_art->setCurrentIndex(std::max(0, m_art->findData(previous)));
+        const QSignalBlocker signalBlocker(m_kind);
+        m_kind->clear();
+        m_kind->addItem(tr("All types"), QString());
+        for (const QString& kind : kinds) m_kind->addItem(kind, kind);
+        m_kind->setCurrentIndex(std::max(0, m_kind->findData(previous)));
     }
     buildTree();
 }
@@ -574,9 +574,9 @@ const Chord* ChordWindow::findChord(const QString& ref) const
 
 bool ChordWindow::fits(const Chord& chord) const
 {
-    const QString art = m_art->currentData().toString();
-    if (!art.isEmpty() && chord.art != art) return false;
-    const QString heu = QStringList{chord.title, chord.art, chord.description, chord.name, placementText(chord)}.join(QLatin1Char(' '));
+    const QString kind = m_kind->currentData().toString();
+    if (!kind.isEmpty() && chord.kind != kind) return false;
+    const QString heu = QStringList{chord.title, chord.kind, chord.description, chord.name, placementText(chord)}.join(QLatin1Char(' '));
     const QStringList words = m_search->text().split(QLatin1Char(' '), Qt::SkipEmptyParts);
     return std::all_of(words.begin(), words.end(), [&heu](const QString& word) { return heu.contains(word, Qt::CaseInsensitive); });
 }
@@ -610,19 +610,19 @@ std::vector<ChordGallery::Group> ChordWindow::groupsOf(const QString& folder) co
         if (!search)
         {
             if (folder == kFolderOwn ? !own : (own || a.rootNote != rootNote)) continue;
-            if (!kindOnly.isEmpty() && a.art != kindOnly) continue;
+            if (!kindOnly.isEmpty() && a.kind != kindOnly) continue;
         }
         if (fits(a)) choice.push_back(&a);
     }
     std::stable_sort(choice.begin(), choice.end(), [](const Chord* a, const Chord* b) {
         if (a->rootNote != b->rootNote) return a->rootNote < b->rootNote;
-        if (a->art != b->art) return kindBefore(a->art, b->art);
+        if (a->kind != b->kind) return kindBefore(a->kind, b->kind);
         return rankOfPlacement(*a) < rankOfPlacement(*b);
     });
     for (const Chord* a : choice)
     {
         const QString header = headerOf(*a);
-        if (groups.empty() || groups.back().chords.front().rootNote != a->rootNote || groups.back().chords.front().art != a->art)
+        if (groups.empty() || groups.back().chords.front().rootNote != a->rootNote || groups.back().chords.front().kind != a->kind)
             groups.push_back({header, {}});
         groups.back().chords.push_back(*a);
     }
@@ -654,19 +654,19 @@ void ChordWindow::buildTree()
             if (a.rootNote == rootNote && !ownChord(a.name))
             {
                 ++number;
-                if (std::find(kinds.begin(), kinds.end(), a.art) == kinds.end()) kinds.push_back(a.art);
+                if (std::find(kinds.begin(), kinds.end(), a.kind) == kinds.end()) kinds.push_back(a.kind);
             }
         if (number == 0) continue;
         std::sort(kinds.begin(), kinds.end(), kindBefore);
         QTreeWidgetItem* root =
             entry(new QTreeWidgetItem(m_tree), QStringLiteral("%1 (%2)").arg(rootNoteNames().at(rootNote)).arg(number),
                     rootNoteFolder(rootNote));
-        for (const QString& art : kinds)
+        for (const QString& kind : kinds)
         {
             const int here = static_cast<int>(std::count_if(m_all.begin(), m_all.end(), [&](const Chord& a) {
-                return a.rootNote == rootNote && a.art == art && !ownChord(a.name);
+                return a.rootNote == rootNote && a.kind == kind && !ownChord(a.name);
             }));
-            entry(new QTreeWidgetItem(root), QStringLiteral("%1 (%2)").arg(art).arg(here), kindFolder(rootNote, art));
+            entry(new QTreeWidgetItem(root), QStringLiteral("%1 (%2)").arg(kind).arg(here), kindFolder(rootNote, kind));
         }
     }
     const int own = static_cast<int>(std::count_if(m_all.begin(), m_all.end(), [](const Chord& a) { return ownChord(a.name); }));
@@ -716,9 +716,9 @@ void ChordWindow::setSearch(const QString& text)
     m_search->setText(text);  // shows through textChanged
 }
 
-void ChordWindow::setKind(const QString& art)
+void ChordWindow::setKind(const QString& kind)
 {
-    m_art->setCurrentIndex(std::max(0, m_art->findData(art)));
+    m_kind->setCurrentIndex(std::max(0, m_kind->findData(kind)));
     showGallery();
 }
 
@@ -769,12 +769,12 @@ bool ChordWindow::shiftOctave(int octaves)
     return true;
 }
 
-void ChordWindow::setPlayingStyle(ChordPlayingStyle art, bool withAudition)
+void ChordWindow::setPlayingStyle(ChordPlayingStyle kind, bool withAudition)
 {
-    m_playingStyle = art;
-    if (QAbstractButton* button = m_playingStyles->button(static_cast<int>(art)); button != nullptr && !button->isChecked())
+    m_playingStyle = kind;
+    if (QAbstractButton* button = m_playingStyles->button(static_cast<int>(kind)); button != nullptr && !button->isChecked())
         button->setChecked(true);
-    if (rememberPlayingStyle()) QSettings().setValue(QLatin1String(kPlayingStyle), static_cast<int>(art));
+    if (rememberPlayingStyle()) QSettings().setValue(QLatin1String(kPlayingStyle), static_cast<int>(kind));
     if (withAudition) (void)audition();
 }
 
@@ -814,11 +814,11 @@ bool ChordWindow::isFavorite(const QString& ref) const
     return m_favorites.contains(ref);
 }
 
-void ChordWindow::setFavorite(bool an)
+void ChordWindow::setFavorite(bool on)
 {
     const QString ref = selected();
-    if (ref.isEmpty() || an == isFavorite(ref)) return;
-    if (an)
+    if (ref.isEmpty() || on == isFavorite(ref)) return;
+    if (on)
         m_favorites.append(ref);
     else
         m_favorites.removeAll(ref);
@@ -889,26 +889,26 @@ void ChordWindow::showDetail()
         m_title->setText(QStringLiteral("<b>%1</b> · %2").arg(gallerySymbol(*a).toHtmlEscaped(), placement.toHtmlEscaped()));
         m_tones->setText(detailText());
     }
-    const bool da = l.has_value();
-    m_lower->setEnabled(da && a != nullptr && tonesOfChordDiagram(*a, m_strings, m_shift - 1).has_value());
-    m_higher->setEnabled(da && a != nullptr && tonesOfChordDiagram(*a, m_strings, m_shift + 1).has_value());
-    m_octaveLower->setEnabled(da && a != nullptr && tonesOfVoicing(*a, m_lowest - 12).has_value());
-    m_octaveHigher->setEnabled(da && a != nullptr && tonesOfVoicing(*a, m_lowest + 12).has_value());
-    m_play->setEnabled(da);
-    for (QAbstractButton* button : m_playingStyles->buttons()) button->setEnabled(da);
-    m_favorite->setEnabled(da);
+    const bool present = l.has_value();
+    m_lower->setEnabled(present && a != nullptr && tonesOfChordDiagram(*a, m_strings, m_shift - 1).has_value());
+    m_higher->setEnabled(present && a != nullptr && tonesOfChordDiagram(*a, m_strings, m_shift + 1).has_value());
+    m_octaveLower->setEnabled(present && a != nullptr && tonesOfVoicing(*a, m_lowest - 12).has_value());
+    m_octaveHigher->setEnabled(present && a != nullptr && tonesOfVoicing(*a, m_lowest + 12).has_value());
+    m_play->setEnabled(present);
+    for (QAbstractButton* button : m_playingStyles->buttons()) button->setEnabled(present);
+    m_favorite->setEnabled(present);
     {
         const QSignalBlocker signalBlocker(m_favorite);
-        m_favorite->setChecked(da && isFavorite(selected()));
+        m_favorite->setChecked(present && isFavorite(selected()));
     }
-    m_use->setEnabled(da && !m_pattern.isEmpty());
+    m_use->setEnabled(present && !m_pattern.isEmpty());
     // H: Edit and Duplicate on every position, Delete only on a user chord
     m_new->setEnabled(!m_pattern.isEmpty() || m_strings.isStringInstrument());
-    m_edit->setEnabled(da);
+    m_edit->setEnabled(present);
     m_edit->setToolTip(a != nullptr && ownChord(a->name) ? tr("Edit your chord")
                                                                      : tr("Edit a copy of this position in your chords"));
-    m_duplicate->setEnabled(da);
-    m_delete->setEnabled(da && a != nullptr && ownChord(a->name));
+    m_duplicate->setEnabled(present);
+    m_delete->setEnabled(present && a != nullptr && ownChord(a->name));
     m_delete->setToolTip(m_delete->isEnabled() ? tr("Delete your chord") : tr("Only your own chords can be deleted"));
     m_use->setToolTip(m_pattern.isEmpty() ? tr("Open an instrument pattern first")
                                          : tr("Insert at the insert marker of %1 (Shift+click in the bar row moves it)").arg(m_pattern));
@@ -961,7 +961,7 @@ bool ChordWindow::openDialog(const Chord& chordTemplate)
 {
     ChordDialog dialog(chordTemplate, m_strings, m_strum, m_perBeat, m_playingStyle, this, m_lowest);
     connect(&dialog, &ChordDialog::previewRequested, this, &ChordWindow::previewRequested);
-    connect(&dialog, &ChordDialog::playingStyleSelected, this, [this](ChordPlayingStyle art) { setPlayingStyle(art); });
+    connect(&dialog, &ChordDialog::playingStyleSelected, this, [this](ChordPlayingStyle kind) { setPlayingStyle(kind); });
     if (lumi::ui::executeDialog(dialog) != QDialog::Accepted || dialog.saved().isEmpty()) return false;
     showOwn(dialog.saved());
     return true;
@@ -977,7 +977,7 @@ void ChordWindow::showOwn(const QString& ref)
 bool ChordWindow::fresh()
 {
     Chord empty;
-    empty.art = QStringLiteral("major");
+    empty.kind = QStringLiteral("major");
     if (showsVoicings())
     {
         m_lowest = m_octaveStart;  // an empty voicing: the keyboard from its octave up

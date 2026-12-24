@@ -77,7 +77,7 @@ inline constexpr int kSoundRevision = 11;
 // One WAV with 32-bit float per fingerprint in the `frozen` folder of the user area, with the
 // fingerprint as its name. A cache, not a work: it can be computed again at any time and is not in the
 // backup. When the limit is reached, those not played for the longest time go — the
-// modification time of a file is its last use (`holeFrozen` sets it). Only files
+// modification time of a file is its last use (`fetchFrozen` sets it). Only files
 // named like a fingerprint (40 hex characters, `.wav`) belong to it.
 
 /// The range of the limit in the Settings (FZ3 a): 0.25 to 256 GB, default 2 GB.
@@ -95,7 +95,7 @@ void setFrozenFolderForTests(const QString& folder);
 bool storeFrozen(const QByteArray& fingerprint, const std::vector<float>& stereo, int rate);
 /// Read the waveform for the fingerprint — it then counts as just played. Empty = none there,
 /// or it has a different rate.
-[[nodiscard]] std::optional<std::vector<float>> holeFrozen(const QByteArray& fingerprint, int rate);
+[[nodiscard]] std::optional<std::vector<float>> fetchFrozen(const QByteArray& fingerprint, int rate);
 
 /// What `storeFrozenData` did.
 enum class FrozenStoreResult : int
@@ -200,6 +200,6 @@ inline constexpr double kFreezeHintMaxS = 60.0;
 [[nodiscard]] double rememberedFreezeHintS();  ///< `loop/freezeHintS`, clamped
 void rememberFreezeHintS(double seconds);       ///< clamped; the default is not written
 [[nodiscard]] FreezeHintKind rememberedFreezeHintKind();  ///< `loop/freezeHintWaiting`
-void rememberFreezeHintKind(FreezeHintKind art);
+void rememberFreezeHintKind(FreezeHintKind kind);
 
 }  // namespace lumi::loop

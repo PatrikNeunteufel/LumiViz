@@ -29,7 +29,7 @@ namespace lumi::loop
 inline constexpr const char* kBodyFormat = "lumiviz-instrument-body";
 
 /// The body as JSON, all fields.
-[[nodiscard]] QJsonObject alsJson(const body::Body& body);
+[[nodiscard]] QJsonObject asJson(const body::Body& body);
 /// Reads a body. false = not a body (wrong `format`, broken fields) or a version
 /// this program does not know — then `tooNew` is set; `body` stays as it was.
 bool fromJson(const QJsonObject& root, body::Body& body, bool* tooNew = nullptr);

@@ -377,7 +377,7 @@ void ChordDiagramField::paintEvent(QPaintEvent*)
         drawChordDiagram(p, QRectF(rect()), m_chord, ChordDiagramSize::Large, palette(), m_window);
         return;
     }
-    if (m_chord.intervals.empty() && !m_keyboard && m_chord.title.isEmpty() && m_chord.art.isEmpty()) return;  // nothing selected
+    if (m_chord.intervals.empty() && !m_keyboard && m_chord.title.isEmpty() && m_chord.kind.isEmpty()) return;  // nothing selected
     const KeyboardPlacement placement = keyboardPlacement();
     drawKeyboard(p, keyboardField(QRectF(rect()), ChordDiagramSize::Large), placement.from(), placement.to(), tones(),
                      ChordDiagramSize::Large, palette());

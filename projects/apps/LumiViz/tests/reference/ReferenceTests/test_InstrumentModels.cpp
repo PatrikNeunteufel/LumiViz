@@ -72,7 +72,7 @@ TEST_CASE("InstrumentModels 34d cores() knows the grand piano")
         CAPTURE(std::string(k.name));
         const ParameterSpec* a = findSpec(type->table, k.name);
         REQUIRE(a != nullptr);
-        CHECK(a->art == ValueKind::Curve);
+        CHECK(a->kind == ValueKind::Curve);
         CHECK(a->scale == k.scale);
         CHECK(a->from == k.from);
         CHECK(a->to == k.to);

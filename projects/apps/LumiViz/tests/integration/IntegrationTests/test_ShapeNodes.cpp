@@ -397,9 +397,9 @@ TEST_CASE("Shape node: the file — defaults; there and back; limits; the field 
                              "useowncolor", "color", "lineblend", "showcircles", "speed"})
     {
         CAPTURE(name);
-        const bool da = std::any_of(type->fields.begin(), type->fields.end(),
+        const bool present = std::any_of(type->fields.begin(), type->fields.end(),
                                     [name](const fieldtable::Field& f) { return f.name == name; });
-        CHECK(da);
+        CHECK(present);
     }
     // controllable from the field Frame: no field rebuilds anything expensive
     for (const fieldtable::Field& f : type->fields) CHECK(f.fieldClass == fieldtable::FieldClass::Live);

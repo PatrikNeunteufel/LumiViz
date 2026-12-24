@@ -75,7 +75,7 @@ Loop noteLoop(std::vector<Note> notes, const QString& instrument = QStringLitera
     loop.loudness = 1.0;
     Pattern m;
     m.name = QStringLiteral("M");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = instrument;
     m.notes = std::move(notes);
     loop.pattern = {m};
@@ -93,7 +93,7 @@ float peak(const std::vector<float>& data)
 
 /// The period of a tone in samples, from the autocorrelation of an
 /// excerpt — the shift with the greatest agreement.
-int period(const Sound& sound, int ab, int length, int from, int to)
+int period(const Sound& sound, int begin, int length, int from, int to)
 {
     int best = from;
     double bestValue = -1e30;
@@ -101,8 +101,8 @@ int period(const Sound& sound, int ab, int length, int from, int to)
     {
         double sum = 0.0;
         for (int i = 0; i < length; ++i)
-            sum += static_cast<double>(sound.data[static_cast<std::size_t>(2 * (ab + i))]) *
-                     sound.data[static_cast<std::size_t>(2 * (ab + i + lag))];
+            sum += static_cast<double>(sound.data[static_cast<std::size_t>(2 * (begin + i))]) *
+                     sound.data[static_cast<std::size_t>(2 * (begin + i + lag))];
         if (sum > bestValue)
         {
             bestValue = sum;
@@ -206,7 +206,7 @@ TEST_SUITE("LoopInstrument")
         loop.pattern[0].muted = true;
         loop.channels[0].clips.push_back({QStringLiteral("D"), 4, 1});
         loop.sanitize();
-        const QJsonObject json = alsJson(loop);
+        const QJsonObject json = asJson(loop);
         const QJsonObject first = json.value(QStringLiteral("patterns")).toArray().at(0).toObject();
         CHECK(first.value(QStringLiteral("kind")).toString() == QStringLiteral("instrument"));
         CHECK(first.value(QStringLiteral("instrument")).toString() == QStringLiteral("piano"));
@@ -241,12 +241,12 @@ TEST_SUITE("LoopInstrument")
         (void)addChannel(loop);
         REQUIRE(newClip(loop, 0, 0, PatternKind::Instrument) == 0);
         REQUIRE(loop.pattern.size() == 1);
-        CHECK(loop.pattern[0].art == PatternKind::Instrument);
+        CHECK(loop.pattern[0].kind == PatternKind::Instrument);
         CHECK(loop.pattern[0].instrument == QStringLiteral("piano"));
         CHECK(loop.pattern[0].bars == kBarsNew);
         CHECK(loop.pattern[0].notes.empty());
         REQUIRE(newClip(loop, 0, 4) == 1);  // the default stays the drum kit
-        CHECK(loop.pattern[1].art == PatternKind::Drumkit);
+        CHECK(loop.pattern[1].kind == PatternKind::Drumkit);
 
         // 4 steps per beat: onset on the beat, on the half, on a quarter
         Pattern* m = patternIn(loop, loop.pattern[0].name);
@@ -343,7 +343,7 @@ TEST_SUITE("LoopInstrument")
             CAPTURE(instrument.name.toStdString());
             Instrument loaded;
             loaded.name = instrument.name;
-            REQUIRE(fromJson(alsJson(instrument), loaded));
+            REQUIRE(fromJson(asJson(instrument), loaded));
             CHECK(loaded == instrument);
         }
         Instrument own = *findInstrument(QStringLiteral("organ"));
@@ -361,7 +361,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(fromFile == own);
 
         // --- values outside are brought into their limits; a foreign format is not an instrument
-        QJsonObject wild = alsJson(own);
+        QJsonObject wild = asJson(own);
         QJsonObject wildLayer = wild.value(QStringLiteral("layers")).toArray().at(0).toObject();
         wildLayer[QStringLiteral("voices")] = 9;
         wildLayer[QStringLiteral("sustain")] = 5.0;
@@ -384,7 +384,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(tamed.layers[0].offsetSemitones == 24);
         CHECK(tamed.layers[0].onsetMs == doctest::Approx(0.0));
         CHECK(tamed.layers[0].drive().value == doctest::Approx(1.0));
-        QJsonObject foreign = alsJson(own);
+        QJsonObject foreign = asJson(own);
         foreign[QStringLiteral("format")] = QStringLiteral("lumiviz-loop");
         CHECK_FALSE(fromJson(foreign, tamed));
         CHECK_FALSE(loadInstrument(folder.filePath(QStringLiteral("fehlt.lvinst")), tamed));
@@ -393,12 +393,12 @@ TEST_SUITE("LoopInstrument")
         CHECK(isInstrumentFile(filePath));
         CHECK_FALSE(isInstrumentFile(QStringLiteral("piano")));
         Instrument fetched;
-        REQUIRE(holeInstrument(QStringLiteral("piano"), fetched));
+        REQUIRE(fetchInstrument(QStringLiteral("piano"), fetched));
         CHECK(fetched.title == QStringLiteral("Piano"));
-        REQUIRE(holeInstrument(filePath, fetched));
+        REQUIRE(fetchInstrument(filePath, fetched));
         CHECK(fetched.title == QStringLiteral("My organ"));
-        CHECK_FALSE(holeInstrument(QStringLiteral("tuba"), fetched));
-        CHECK_FALSE(holeInstrument(folder.filePath(QStringLiteral("fehlt.lvinst")), fetched));
+        CHECK_FALSE(fetchInstrument(QStringLiteral("tuba"), fetched));
+        CHECK_FALSE(fetchInstrument(folder.filePath(QStringLiteral("fehlt.lvinst")), fetched));
 
         // --- the name of a tone carries the path, even with a colon
         const QString tone = toneSound(filePath, 60, 250);
@@ -413,7 +413,7 @@ TEST_SUITE("LoopInstrument")
         // --- in the loop: the path is relative to the file, like that of a sample
         Loop loop = noteLoop({{0, 4, 60, 1.0}}, filePath);
         CHECK(loop.soundNames() == QStringList{toneSound(filePath, 60, 500)});
-        const QJsonObject json = alsJson(loop, folder.path());
+        const QJsonObject json = asJson(loop, folder.path());
         CHECK(json.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("instrument")).toString() ==
               QStringLiteral("my_organ.lvinst"));
         Loop loaded;
@@ -446,10 +446,10 @@ TEST_SUITE("LoopInstrument")
         // --- there and back
         Instrument one;
         one.title = QStringLiteral("My bass");
-        one.art = QStringLiteral("bass");
+        one.kind = QStringLiteral("bass");
         one.genres = {QStringLiteral("Funk"), QStringLiteral("Disco")};
         one.description = QStringLiteral("A plucked string with a thump.");
-        const QJsonObject json = alsJson(one);
+        const QJsonObject json = asJson(one);
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // the latest one is written (since S116: 5)
         CHECK(json.value(QStringLiteral("category")).toString() == QStringLiteral("bass"));
         CHECK(json.value(QStringLiteral("genres")).toArray().size() == 2);
@@ -464,17 +464,17 @@ TEST_SUITE("LoopInstrument")
         karg.remove(QStringLiteral("genres"));
         karg.remove(QStringLiteral("description"));
         REQUIRE(fromJson(karg, loaded));
-        CHECK(loaded.art.isEmpty());
+        CHECK(loaded.kind.isEmpty());
         CHECK(loaded.genres.isEmpty());
         CHECK(loaded.description.isEmpty());
-        CHECK(validKind(loaded.art) == QStringLiteral("unusual"));
+        CHECK(validKind(loaded.kind) == QStringLiteral("unusual"));
         QJsonObject unclean = json;
         unclean[QStringLiteral("genres")] =
             QJsonArray{QStringLiteral(" Funk "), QStringLiteral("funk"), QString(), 7, QStringLiteral("House")};
         unclean[QStringLiteral("category")] = QStringLiteral("tuba section");
         REQUIRE(fromJson(unclean, loaded));
         CHECK(loaded.genres == QStringList{QStringLiteral("Funk"), QStringLiteral("House")});
-        CHECK(loaded.art == QStringLiteral("tuba section"));
+        CHECK(loaded.kind == QStringLiteral("tuba section"));
 
         // --- a file of version 2 (without the fields) reads as before
         QJsonObject two = karg;
@@ -486,34 +486,34 @@ TEST_SUITE("LoopInstrument")
         // --- every bundled instrument carries one of the eight kinds and a sentence
         const InstrumentApp app;
         int withoutGenre = 0;
-        std::map<QString, int> jeArt;
+        std::map<QString, int> perKind;
         for (const Instrument& instrument : instruments())
         {
             CAPTURE(instrument.name.toStdString());
-            CHECK(validKind(instrument.art) == instrument.art);
+            CHECK(validKind(instrument.kind) == instrument.kind);
             CHECK(instrument.description.size() > 10);
             CHECK(instrument.description.endsWith(QLatin1Char('.')));
             if (instrument.genres.isEmpty()) ++withoutGenre;
-            ++jeArt[instrument.art];
+            ++perKind[instrument.kind];
         }
         // assigned by title (asset/loop/instrument_catalog.py) — whoever adds one updates the count
         // (S123: plus those from shapes, from samples and eleven drums)
-        CHECK(jeArt[QStringLiteral("keys")] == 22);  // S302 (31h-1): two glass grand pianos; S243 (34k-9): harpsichord;
+        CHECK(perKind[QStringLiteral("keys")] == 22);  // S302 (31h-1): two glass grand pianos; S243 (34k-9): harpsichord;
                                                      // S192 (34j-8): accordion, harmonium; S181 (34i): four from family
                                                      // 1; S178 (34g): celesta, tine/reed_electric_piano; S157:
                                                      // grand_piano; S133: clavinet_old
-        CHECK(jeArt[QStringLiteral("bass")] == 15);  // S133: slap_bass_old, upright_bass_old, finger_bass
-        CHECK(jeArt[QStringLiteral("lead")] == 7);
-        CHECK(jeArt[QStringLiteral("pads")] == 9);
-        CHECK(jeArt[QStringLiteral("plucked")] == 27);  // S262 (GS-4): classical_guitar_6d; S243 (34k-9): concert_harp,
+        CHECK(perKind[QStringLiteral("bass")] == 15);  // S133: slap_bass_old, upright_bass_old, finger_bass
+        CHECK(perKind[QStringLiteral("lead")] == 7);
+        CHECK(perKind[QStringLiteral("pads")] == 9);
+        CHECK(perKind[QStringLiteral("plucked")] == 27);  // S262 (GS-4): classical_guitar_6d; S243 (34k-9): concert_harp,
                                                         // classical_guitar, lute, oud; S133: five guitars *_old, five
                                                         // new ones
-        CHECK(jeArt[QStringLiteral("wind")] == 12);  // S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S192 (34j-8): melodica, harmonica
-        CHECK(jeArt[QStringLiteral("percussion")] == 20);  // S179 (34h): timpani, tabla, conga, bongo; S178 (34g): six
+        CHECK(perKind[QStringLiteral("wind")] == 12);  // S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S192 (34j-8): melodica, harmonica
+        CHECK(perKind[QStringLiteral("percussion")] == 20);  // S179 (34h): timpani, tabla, conga, bongo; S178 (34g): six
                                                            // mallet instruments
-        CHECK(jeArt[QStringLiteral("drums")] == 23);  // S179 (34h): low_tom, bass_drum, snare_drum; stage 11f, S123,
+        CHECK(perKind[QStringLiteral("drums")] == 23);  // S179 (34h): low_tom, bass_drum, snare_drum; stage 11f, S123,
                                                       // three brushes S124
-        CHECK(jeArt[QStringLiteral("unusual")] == 8);
+        CHECK(perKind[QStringLiteral("unusual")] == 8);
         // the genres are counted from the bundled loops: Violin is in none (Guitar until S136,
         // since then in strum_demo), neither are the drums (only instrument patterns are counted, no
         // drum tracks), nor is Flower Flute (S123)
@@ -560,7 +560,7 @@ TEST_SUITE("LoopInstrument")
         // --- without a folder: empty, not an error
         CHECK(ownInstruments().empty());
         Instrument fetched;
-        CHECK_FALSE(holeInstrument(QStringLiteral("user:mein_bass"), fetched));
+        CHECK_FALSE(fetchInstrument(QStringLiteral("user:mein_bass"), fetched));
 
         // --- saving creates the folder; the instrument is then named user:<name>
         Instrument bass = *findInstrument(QStringLiteral("slap_bass"));
@@ -574,19 +574,19 @@ TEST_SUITE("LoopInstrument")
         CHECK_FALSE(saveOwn(bass, QStringLiteral("../raus")));
         CHECK_FALSE(QFileInfo::exists(QDir(tmp.path()).filePath(QStringLiteral("raus.lvinst"))));
 
-        REQUIRE(holeInstrument(QStringLiteral("user:mein_bass"), fetched));
+        REQUIRE(fetchInstrument(QStringLiteral("user:mein_bass"), fetched));
         CHECK(fetched == bass);
         // a pattern cannot refer to anything outside the folder
-        CHECK_FALSE(holeInstrument(QStringLiteral("user:../instruments/mein_bass"), fetched));
-        CHECK_FALSE(holeInstrument(QStringLiteral("user:"), fetched));
+        CHECK_FALSE(fetchInstrument(QStringLiteral("user:../instruments/mein_bass"), fetched));
+        CHECK_FALSE(fetchInstrument(QStringLiteral("user:"), fetched));
 
         // --- an own `piano` does not displace the bundled one
         Instrument myPiano = *findInstrument(QStringLiteral("organ"));
         myPiano.title = QStringLiteral("Piano");
         REQUIRE(saveOwn(myPiano, QStringLiteral("piano")));
-        REQUIRE(holeInstrument(QStringLiteral("piano"), fetched));
+        REQUIRE(fetchInstrument(QStringLiteral("piano"), fetched));
         CHECK(fetched == *findInstrument(QStringLiteral("piano")));
-        REQUIRE(holeInstrument(QStringLiteral("user:piano"), fetched));
+        REQUIRE(fetchInstrument(QStringLiteral("user:piano"), fetched));
         CHECK(fetched.layers == findInstrument(QStringLiteral("organ"))->layers);
         CHECK(instruments().size() == 143);  // S302 (31h-1): two glass grand pianos; S274 (34m-9): alphorn; S273
                                              // (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243
@@ -597,7 +597,7 @@ TEST_SUITE("LoopInstrument")
         {
             QFile foreign(QDir(folder).filePath(QStringLiteral("Von Hand.lvinst")));
             REQUIRE(foreign.open(QIODevice::WriteOnly));
-            foreign.write(QJsonDocument(alsJson(bass)).toJson());
+            foreign.write(QJsonDocument(asJson(bass)).toJson());
         }
         const std::vector<Instrument> own = ownInstruments();
         REQUIRE(own.size() == 2);
@@ -607,7 +607,7 @@ TEST_SUITE("LoopInstrument")
 
         // --- in the loop the name stands as it is; if the instrument is missing, the report of the kit says so
         Loop loop = noteLoop({{0, 4, 40, 1.0}}, QStringLiteral("user:mein_bass"));
-        const QJsonObject json = alsJson(loop, tmp.path());
+        const QJsonObject json = asJson(loop, tmp.path());
         CHECK(json.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("instrument")).toString() ==
               QStringLiteral("user:mein_bass"));
         Loop loaded;
@@ -619,7 +619,7 @@ TEST_SUITE("LoopInstrument")
         // --- deleting
         REQUIRE(deleteOwn(QStringLiteral("mein_bass")));
         CHECK_FALSE(deleteOwn(QStringLiteral("mein_bass")));
-        CHECK_FALSE(holeInstrument(QStringLiteral("user:mein_bass"), fetched));
+        CHECK_FALSE(fetchInstrument(QStringLiteral("user:mein_bass"), fetched));
         CHECK(ownInstruments().size() == 1);
     }
 
@@ -705,9 +705,9 @@ TEST_SUITE("LoopInstrument")
         top.loudness = 0.35;
         top.offsetSemitones = 12;
         top.onsetMs = 40.0;
-        top.holeDrive().value = 0.5;
+        top.fetchDrive().value = 0.5;
         two.layers.push_back(top);
-        const QJsonObject json = alsJson(two);
+        const QJsonObject json = asJson(two);
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);
         CHECK(kInstrumentFormatVersion == 25);  // since S303: `noises` in the block `keyboard` (25, GR2 a,
                                                 // test_LoopNoises.cpp); since S181: the key range in the table of the
@@ -791,7 +791,7 @@ TEST_SUITE("LoopInstrument")
         {
             Instrument offCenter = two;
             offCenter.layers[1].pan = -0.4;
-            const QJsonObject withPan = alsJson(offCenter);
+            const QJsonObject withPan = asJson(offCenter);
             CHECK(withPan.value(QStringLiteral("layers")).toArray().at(1).toObject().value(QStringLiteral("pan")).toDouble() ==
                   doctest::Approx(-0.4));
             Instrument back;
@@ -853,7 +853,7 @@ TEST_SUITE("LoopInstrument")
             REQUIRE(file.open(QIODevice::WriteOnly));
             file.write(QJsonDocument(tomorrow).toJson());
         }
-        CHECK_FALSE(holeInstrument(tomorrowPath, stays, &tooNew));
+        CHECK_FALSE(fetchInstrument(tomorrowPath, stays, &tooNew));
         CHECK(tooNew);
         fake::FakeMixEngine engine;
         QStringList report;
@@ -898,9 +898,9 @@ TEST_SUITE("LoopInstrument")
 
         // --- a muted layer does not count; if none is on, the tone is silent and as long as the note
         Instrument half = sum;
-        half.layers[1].an = false;
+        half.layers[1].on = false;
         CHECK(renderTone(half, 57, 500.0, kRate).data == a.data);
-        half.layers[0].an = false;
+        half.layers[0].on = false;
         const Sound still = renderTone(half, 57, 500.0, kRate);
         CHECK(still.frames() == 22050);
         CHECK(peak(still.data) == 0.0f);
@@ -915,7 +915,7 @@ TEST_SUITE("LoopInstrument")
         sinus.layers[0].hold = 1.0;
         const Sound cleaned = renderTone(sinus, 57, 500.0, kRate);
         Instrument distorted = sinus;
-        distorted.layers[0].holeDrive().value = 1.0;
+        distorted.layers[0].fetchDrive().value = 1.0;
         const Sound hard = renderTone(distorted, 57, 500.0, kRate);
         REQUIRE(hard.data.size() == cleaned.data.size());
         CHECK(hard.data != cleaned.data);
@@ -985,7 +985,7 @@ TEST_SUITE("LoopInstrument")
         QStringList played;
         for (const Pattern& m : loop.pattern)
         {
-            if (m.art != PatternKind::Instrument) continue;
+            if (m.kind != PatternKind::Instrument) continue;
             CAPTURE(m.instrument.toStdString());
             CHECK(findInstrument(m.instrument) != nullptr);
             CHECK_FALSE(m.notes.empty());
@@ -1034,7 +1034,7 @@ TEST_SUITE("LoopInstrument")
         REQUIRE(loop.channels[0].clips.size() == 2u);
         CHECK(loop.channels[0].clips[0].pattern == loop.channels[0].clips[1].pattern);
         CHECK(!loop.channels[0].clips[0].effects.anyOn());
-        CHECK(loop.channels[0].clips[1].effects.value<ClipHall>().an);
+        CHECK(loop.channels[0].clips[1].effects.value<ClipHall>().on);
 
         const Procedure procedure = plane(loop, kRate);
         CHECK(procedure.buses.size() == 5u);
@@ -1081,7 +1081,7 @@ TEST_SUITE("LoopInstrument")
             CHECK(loop.passBars() == 16);
             for (const Pattern& m : loop.pattern)
             {
-                if (m.art != PatternKind::Instrument) continue;
+                if (m.kind != PatternKind::Instrument) continue;
                 CAPTURE(m.instrument.toStdString());
                 CHECK(findInstrument(m.instrument) != nullptr);
                 CHECK_FALSE(m.notes.empty());
@@ -1137,7 +1137,7 @@ TEST_SUITE("LoopInstrument")
             CHECK(loop.passBars() >= 12);
             for (const Pattern& m : loop.pattern)
             {
-                if (m.art != PatternKind::Instrument) continue;
+                if (m.kind != PatternKind::Instrument) continue;
                 CAPTURE(m.instrument.toStdString());
                 CHECK(findInstrument(m.instrument) != nullptr);
                 CHECK_FALSE(m.notes.empty());
@@ -1188,7 +1188,7 @@ TEST_SUITE("LoopInstrument")
         int instrumentPatterns = 0;
         for (const Pattern& m : loop.pattern)
         {
-            if (m.art != PatternKind::Instrument) continue;
+            if (m.kind != PatternKind::Instrument) continue;
             ++instrumentPatterns;
             CHECK(findInstrument(m.instrument) != nullptr);
             CHECK_FALSE(m.notes.empty());
@@ -1256,15 +1256,15 @@ TEST_SUITE("LoopInstrument")
     // held sine: what the filter leaves of it is its effect at this one frequency.
     TEST_CASE("Loop Instrument 11e: the filter — high-pass; band-pass and resonance; the low-pass without resonance stays as it was")
     {
-        const auto sinus = [](double cutoff, FilterArt art, double resonance) {
+        const auto sinus = [](double cutoff, FilterKind kind, double resonance) {
             Instrument instrument;
             Layer& s = instrument.layers[0];
             s.attackMs = 0.0;
             s.hold = 1.0;
             s.releaseMs = 20.0;
-            s.holeFilter().partial = cutoff;
-            s.holeFilter().art = art;
-            s.holeFilter().resonance = resonance;
+            s.fetchFilter().partial = cutoff;
+            s.fetchFilter().kind = kind;
+            s.fetchFilter().resonance = resonance;
             return instrument;
         };
         // the largest magnitude after the filter has settled (from 200 ms); A3, 220 Hz
@@ -1274,22 +1274,22 @@ TEST_SUITE("LoopInstrument")
             for (std::int64_t t = 8820; t < 22050; ++t) largest = std::max(largest, std::abs(sound.data[static_cast<std::size_t>(2 * t)]));
             return static_cast<double>(largest);
         };
-        const double open = stays(sinus(0.0, FilterArt::LowPass, 0.0));
+        const double open = stays(sinus(0.0, FilterKind::LowPass, 0.0));
         CHECK(open == doctest::Approx(0.5).epsilon(0.001));
         // Cutoff at "open": the kind does not count — sample for sample the same tone
-        CHECK(renderTone(sinus(0.0, FilterArt::HighPass, 0.7), 57, 300.0, kRate).data ==
-              renderTone(sinus(0.0, FilterArt::LowPass, 0.0), 57, 300.0, kRate).data);
+        CHECK(renderTone(sinus(0.0, FilterKind::HighPass, 0.7), 57, 300.0, kRate).data ==
+              renderTone(sinus(0.0, FilterKind::LowPass, 0.0), 57, 300.0, kRate).data);
 
         // --- the low-pass without resonance is the earlier one: two first-order stages, half at the cutoff
         {
-            const Instrument old = sinus(1.0, FilterArt::LowPass, 0.0);
+            const Instrument old = sinus(1.0, FilterKind::LowPass, 0.0);
             const Sound sound = renderTone(old, 57, 300.0, kRate);
             // recalculated the way the tone core did it until stage 11d
             const double a = 1.0 - std::exp(-2.0 * 3.14159265358979323846 * toneHz(57) / kRate);
             double f1 = 0.0;
             double f2 = 0.0;
             double largestDeviation = 0.0;
-            const Sound raw = renderTone(sinus(0.0, FilterArt::LowPass, 0.0), 57, 300.0, kRate);
+            const Sound raw = renderTone(sinus(0.0, FilterKind::LowPass, 0.0), 57, 300.0, kRate);
             for (std::int64_t t = 0; t < 4410; ++t)  // in the held part: the envelope is at 1
             {
                 const double value = t == 0 ? 0.0 : static_cast<double>(raw.data[static_cast<std::size_t>(2 * t)]) / 0.5;
@@ -1303,33 +1303,33 @@ TEST_SUITE("LoopInstrument")
         }
 
         // --- High-pass: far below the cutoff almost nothing remains, far above it everything
-        CHECK(stays(sinus(8.0, FilterArt::HighPass, 0.0)) < 0.012);   // 220 Hz against 1760 Hz: one sixty-fourth
-        CHECK(stays(sinus(8.0, FilterArt::HighPass, 0.0)) > 0.004);
-        CHECK(stays(sinus(0.2, FilterArt::HighPass, 0.0)) == doctest::Approx(0.5).epsilon(0.03));
+        CHECK(stays(sinus(8.0, FilterKind::HighPass, 0.0)) < 0.012);   // 220 Hz against 1760 Hz: one sixty-fourth
+        CHECK(stays(sinus(8.0, FilterKind::HighPass, 0.0)) > 0.004);
+        CHECK(stays(sinus(0.2, FilterKind::HighPass, 0.0)) == doctest::Approx(0.5).epsilon(0.03));
         // the low-pass by contrast lets the same tone below the same cutoff through
-        CHECK(stays(sinus(8.0, FilterArt::LowPass, 0.0)) > 0.45);
+        CHECK(stays(sinus(8.0, FilterKind::LowPass, 0.0)) > 0.45);
 
         // --- Band-pass: full at the cutoff, less beside it — and with resonance the band becomes narrower
-        CHECK(stays(sinus(1.0, FilterArt::Bandpass, 0.0)) == doctest::Approx(0.5).epsilon(0.03));
-        const double wide = stays(sinus(8.0, FilterArt::Bandpass, 0.0));
-        const double narrow = stays(sinus(8.0, FilterArt::Bandpass, 1.0));
+        CHECK(stays(sinus(1.0, FilterKind::Bandpass, 0.0)) == doctest::Approx(0.5).epsilon(0.03));
+        const double wide = stays(sinus(8.0, FilterKind::Bandpass, 0.0));
+        const double narrow = stays(sinus(8.0, FilterKind::Bandpass, 1.0));
         CHECK(wide == doctest::Approx(0.5 * 0.177).epsilon(0.08));  // Q factor 0.707, one eighth of the cutoff
         CHECK(narrow < wide / 10.0);
-        CHECK(stays(sinus(1.0, FilterArt::Bandpass, 1.0)) == doctest::Approx(0.5).epsilon(0.03));  // the peak stays
+        CHECK(stays(sinus(1.0, FilterKind::Bandpass, 1.0)) == doctest::Approx(0.5).epsilon(0.03));  // the peak stays
 
         // --- Resonance at the low-pass: emphasized at the cutoff, set softer below it (the peak does not run away)
-        const double emphasized = stays(sinus(1.0, FilterArt::LowPass, 1.0));
+        const double emphasized = stays(sinus(1.0, FilterKind::LowPass, 1.0));
         CHECK(emphasized == doctest::Approx(0.5 * 2.83).epsilon(0.05));  // Q factor 11.3, set softer by a quarter
-        CHECK(stays(sinus(8.0, FilterArt::LowPass, 1.0)) == doctest::Approx(0.5 * 0.25).epsilon(0.05));
-        CHECK(stays(sinus(1.0, FilterArt::LowPass, 0.5)) > stays(sinus(1.0, FilterArt::LowPass, 0.25)));
+        CHECK(stays(sinus(8.0, FilterKind::LowPass, 1.0)) == doctest::Approx(0.5 * 0.25).epsilon(0.05));
+        CHECK(stays(sinus(1.0, FilterKind::LowPass, 0.5)) > stays(sinus(1.0, FilterKind::LowPass, 0.25)));
         // a touch of resonance is a different low-pass than none: 0.707 at the cutoff instead of half
-        CHECK(stays(sinus(1.0, FilterArt::LowPass, 0.01)) > stays(sinus(1.0, FilterArt::LowPass, 0.0)) + 0.05);
+        CHECK(stays(sinus(1.0, FilterKind::LowPass, 0.01)) > stays(sinus(1.0, FilterKind::LowPass, 0.0)) + 0.05);
         // the same at the high-pass
-        CHECK(stays(sinus(1.0, FilterArt::HighPass, 1.0)) == doctest::Approx(0.5 * 2.83).epsilon(0.05));
+        CHECK(stays(sinus(1.0, FilterKind::HighPass, 1.0)) == doctest::Approx(0.5 * 2.83).epsilon(0.05));
 
         // --- Noise through the high-pass: the lows are missing — the sign changes more often
         {
-            Instrument noise = sinus(0.0, FilterArt::LowPass, 0.0);
+            Instrument noise = sinus(0.0, FilterKind::LowPass, 0.0);
             noise.layers[0].oscillation = Oscillation::WhiteNoise;
             const auto changes = [](const Sound& sound) {
                 int number = 0;
@@ -1338,20 +1338,20 @@ TEST_SUITE("LoopInstrument")
                 return number;
             };
             const int white = changes(renderTone(noise, 81, 200.0, kRate));
-            noise.layers[0].holeFilter().partial = 8.0;  // A5 mal acht: 7040 Hz
-            noise.layers[0].holeFilter().art = FilterArt::HighPass;
+            noise.layers[0].fetchFilter().partial = 8.0;  // A5 mal acht: 7040 Hz
+            noise.layers[0].fetchFilter().kind = FilterKind::HighPass;
             const Sound bright = renderTone(noise, 81, 200.0, kRate);
             CHECK(changes(bright) > white + 300);  // measured: 2449 against 1953
-            noise.layers[0].holeFilter().art = FilterArt::LowPass;
+            noise.layers[0].fetchFilter().kind = FilterKind::LowPass;
             CHECK(changes(renderTone(noise, 81, 200.0, kRate)) < white - 300);
         }
 
         // --- the file: since version 7 kind and resonance are at the Filter in the chain `path`
         //     (`filterType`, `resonance`), in version 6 flat at the layer (`filterType`, `filterResonance`)
-        Instrument instrument = sinus(4.6, FilterArt::Bandpass, 0.15);
+        Instrument instrument = sinus(4.6, FilterKind::Bandpass, 0.15);
         instrument.layers.push_back(Layer{});
-        instrument.layers[1].holeFilter().art = FilterArt::HighPass;
-        const QJsonObject json = alsJson(instrument);
+        instrument.layers[1].fetchFilter().kind = FilterKind::HighPass;
+        const QJsonObject json = asJson(instrument);
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);
         const QJsonArray layers = json.value(QStringLiteral("layers")).toArray();
         REQUIRE(layers.size() == 2);
@@ -1385,7 +1385,7 @@ TEST_SUITE("LoopInstrument")
         layer[QStringLiteral("filterResonance")] = 7.0;
         wild[QStringLiteral("layers")] = QJsonArray{layer};
         REQUIRE(fromJson(wild, loaded));
-        CHECK(loaded.layers[0].filter().art == FilterArt::LowPass);
+        CHECK(loaded.layers[0].filter().kind == FilterKind::LowPass);
         CHECK(loaded.layers[0].filter().resonance == 1.0);
         // a file of version 5 does not know the fields: the earlier low-pass
         QJsonObject old = json;
@@ -1395,7 +1395,7 @@ TEST_SUITE("LoopInstrument")
         without.remove(QStringLiteral("filterResonance"));
         old[QStringLiteral("layers")] = QJsonArray{without};
         REQUIRE(fromJson(old, loaded));
-        CHECK(loaded.layers[0].filter().art == FilterArt::LowPass);
+        CHECK(loaded.layers[0].filter().kind == FilterKind::LowPass);
         CHECK(loaded.layers[0].filter().resonance == 0.0);
         CHECK(loaded.layers[0].filter().partial == doctest::Approx(4.6));
 
@@ -1414,10 +1414,10 @@ TEST_SUITE("LoopInstrument")
                 s.releaseMs = 30.0;
                 return s;
             };
-            const auto withFilter = [](Layer s, FilterArt art, double cutoff, double resonance) {
-                s.holeFilter().art = art;
-                s.holeFilter().partial = cutoff;
-                s.holeFilter().resonance = resonance;
+            const auto withFilter = [](Layer s, FilterKind kind, double cutoff, double resonance) {
+                s.fetchFilter().kind = kind;
+                s.fetchFilter().partial = cutoff;
+                s.fetchFilter().resonance = resonance;
                 return s;
             };
             const auto fourTimes = [](const Instrument& i, int height, double durationMs) {
@@ -1433,28 +1433,28 @@ TEST_SUITE("LoopInstrument")
             // Snare at F#3 (185 Hz): two sines and noise above 1800 Hz (times 9.7)
             Instrument snare;
             snare.layers = {strike(Oscillation::Sinus, 0.6, 180.0), strike(Oscillation::Sinus, 0.35, 110.0),
-                               withFilter(strike(Oscillation::WhiteNoise, 0.9, 250.0), FilterArt::HighPass, 9.7, 0.0)};
+                               withFilter(strike(Oscillation::WhiteNoise, 0.9, 250.0), FilterKind::HighPass, 9.7, 0.0)};
             snare.layers[1].offsetSemitones = 10;
             // Clap at C4 (262 Hz): noise around 1200 Hz (times 4.6), three short strikes and the release tail
             Instrument clap;
             clap.layers.clear();
             for (const auto& [onset, decay] : {std::pair{0.0, 10.0}, std::pair{10.0, 10.0}, std::pair{20.0, 10.0}, std::pair{30.0, 210.0}})
             {
-                Layer s = withFilter(strike(Oscillation::WhiteNoise, 1.0, decay), FilterArt::Bandpass, 4.6, 0.15);
+                Layer s = withFilter(strike(Oscillation::WhiteNoise, 1.0, decay), FilterKind::Bandpass, 4.6, 0.15);
                 s.onsetMs = onset;
                 clap.layers.push_back(s);
             }
             // Hi-hat at C5 (523 Hz): noise above 7000 Hz (times 13.4)
             Instrument has;
-            has.layers = {withFilter(strike(Oscillation::WhiteNoise, 1.0, 70.0), FilterArt::HighPass, 13.4, 0.0)};
+            has.layers = {withFilter(strike(Oscillation::WhiteNoise, 1.0, 70.0), FilterKind::HighPass, 13.4, 0.0)};
             Instrument hatOpen = has;
             hatOpen.layers[0].decayMs = 450.0;
             // a bass: sawtooth, low-pass with resonance, the envelope opens it
             Instrument bass;
-            bass.layers = {withFilter(strike(Oscillation::Sawtooth, 0.8, 300.0), FilterArt::LowPass, 2.0, 0.7)};
-            bass.layers[0].holeFilter().envelope = 14.0;
+            bass.layers = {withFilter(strike(Oscillation::Sawtooth, 0.8, 300.0), FilterKind::LowPass, 2.0, 0.7)};
+            bass.layers[0].fetchFilter().envelope = 14.0;
             Instrument bassWithout = bass;
-            bassWithout.layers[0].holeFilter().resonance = 0.0;
+            bassWithout.layers[0].fetchFilter().resonance = 0.0;
             CHECK(writeWav(QDir(folder).filePath(QStringLiteral("snare_zwei_sinus_und_rauschen_hochpass.wav")), fourTimes(snare, 54, 280.0), kRate));
             CHECK(writeWav(QDir(folder).filePath(QStringLiteral("clap_rauschen_bandpass_vier_schichten.wav")), fourTimes(clap, 60, 330.0), kRate));
             CHECK(writeWav(QDir(folder).filePath(QStringLiteral("hat_zu_rauschen_hochpass.wav")), fourTimes(has, 72, 90.0), kRate));
@@ -1520,7 +1520,7 @@ TEST_SUITE("LoopInstrument")
         noise.layers[0].offsetSemitones = 12;
         CHECK(renderTone(noise, 48, 200.0, kRate).data == low.data);
         noise.layers[0].offsetSemitones = 0;
-        noise.layers[0].holeFilter().partial = 4.0;
+        noise.layers[0].fetchFilter().partial = 4.0;
         const Sound dull = renderTone(noise, 48, 200.0, kRate);
         const Sound bright = renderTone(noise, 72, 200.0, kRate);
         CHECK(dull.data != bright.data);
@@ -1528,7 +1528,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(strength(bright) < strength(low));
         CHECK(changes(dull, 1000, 5000) < changes(bright, 1000, 5000));
         // the noise does not know Pitch sweep
-        noise.layers[0].holeFilter().partial = 0.0;
+        noise.layers[0].fetchFilter().partial = 0.0;
         noise.layers[0].pitchStartHt = 24.0;
         CHECK(renderTone(noise, 48, 200.0, kRate).data == low.data);
 
@@ -1588,7 +1588,7 @@ TEST_SUITE("LoopInstrument")
         bothOscillations.layers.push_back(Layer{});
         bothOscillations.layers[1].pitchStartHt = -7.0;
         bothOscillations.layers[1].pitchTimeMs = 250.0;
-        const QJsonObject json = alsJson(bothOscillations);
+        const QJsonObject json = asJson(bothOscillations);
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // the fields exist since version 5
         const QJsonArray layers = json.value(QStringLiteral("layers")).toArray();
         REQUIRE(layers.size() == 2);
@@ -1654,7 +1654,7 @@ TEST_SUITE("LoopInstrument")
             kick.layers[0].pitchStartHt = 22.0;
             kick.layers[0].pitchTimeMs = 105.0;
             Instrument kickDrive = kick;
-            kickDrive.layers[0].holeDrive().value = 0.19;
+            kickDrive.layers[0].fetchDrive().value = 0.19;
             Instrument tomtom;
             tomtom.layers = {strike(Oscillation::Sinus, 1.0, 420.0), strike(Oscillation::WhiteNoise, 0.15, 10.0)};
             tomtom.layers[0].pitchStartHt = 10.0;
@@ -1721,7 +1721,7 @@ TEST_SUITE("LoopInstrument")
             CAPTURE(whichOne);
             const Instrument* instrument = findInstrument(QString::fromLatin1(name));
             REQUIRE(instrument != nullptr);
-            CHECK(instrument->art == QStringLiteral("drums"));
+            CHECK(instrument->kind == QStringLiteral("drums"));
             CHECK(instrument->description.contains(QStringLiteral("C2")));
             // only building blocks of the Creator: no recording, no string
             for (const Layer& layer : instrument->layers)

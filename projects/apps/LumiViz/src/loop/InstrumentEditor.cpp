@@ -117,8 +117,8 @@ const char* const kShownTab = "loop/instrumentEditorTab";
 
 bool& geometryRemembered()
 {
-    static bool an = true;
-    return an;
+    static bool on = true;
+    return on;
 }
 constexpr int kPitchCount = kPitchMax - kPitchMin + 1;
 constexpr double kVolumeMin = 0.05;  ///< a note does not get softer than this — without volume it would not exist
@@ -127,7 +127,7 @@ constexpr double kVolumeMin = 0.05;  ///< a note does not get softer than this �
 StringSet stringsOf(const QString& soundRef)
 {
     Instrument instrument;
-    return holeInstrument(soundRef, instrument) ? instrument.strings : StringSet{};
+    return fetchInstrument(soundRef, instrument) ? instrument.strings : StringSet{};
 }
 
 bool blackKey(int height)
@@ -333,15 +333,15 @@ bool NoteGrid::toggleStroke(int step)
     // Follow hand → Down → Up → Together → Follow hand; a single note without Together
     // (on one string the same as Down, S-W15 a); an own Spread stays
     const Stroke* entry = strokeAt(m_pattern, step);
-    const StrokeKind now = entry != nullptr ? entry->art : StrokeKind::Hand;
-    const StrokeKind advance = now == StrokeKind::Hand ? StrokeKind::Ab
-                               : now == StrokeKind::Ab ? StrokeKind::Up
+    const StrokeKind now = entry != nullptr ? entry->kind : StrokeKind::Hand;
+    const StrokeKind advance = now == StrokeKind::Hand ? StrokeKind::Down
+                               : now == StrokeKind::Down ? StrokeKind::Up
                                : now == StrokeKind::Up && number > 1 ? StrokeKind::Together
                                                                        : StrokeKind::Hand;
     Pattern fresh = m_pattern;
     setStroke(fresh, Stroke{step, advance, entry != nullptr ? entry->spreadMs : -1.0});
     const QString name = advance == StrokeKind::Hand ? tr("Follow hand")
-                         : advance == StrokeKind::Ab ? tr("Down")
+                         : advance == StrokeKind::Down ? tr("Down")
                          : advance == StrokeKind::Up ? tr("Up")
                                                       : tr("Together");
     apply(fresh, m_markers, tr("Strum: %1").arg(name));
@@ -358,19 +358,19 @@ std::vector<int> NoteGrid::markedSteps() const
     return steps;
 }
 
-bool NoteGrid::setStrokeKind(StrokeKind art)
+bool NoteGrid::setStrokeKind(StrokeKind kind)
 {
     if (!m_strings.isStringInstrument() || m_markers.empty()) return false;
     Pattern fresh = m_pattern;
     for (const int step : markedSteps())
     {
         const Stroke* e = strokeAt(m_pattern, step);
-        setStroke(fresh, Stroke{step, art, e != nullptr ? e->spreadMs : -1.0});
+        setStroke(fresh, Stroke{step, kind, e != nullptr ? e->spreadMs : -1.0});
     }
     if (fresh == m_pattern) return false;
-    const QString name = art == StrokeKind::Hand  ? tr("Follow hand")
-                         : art == StrokeKind::Ab  ? tr("Down")
-                         : art == StrokeKind::Up ? tr("Up")
+    const QString name = kind == StrokeKind::Hand  ? tr("Follow hand")
+                         : kind == StrokeKind::Down  ? tr("Down")
+                         : kind == StrokeKind::Up ? tr("Up")
                                                    : tr("Together");
     apply(fresh, m_markers, tr("Strum: %1").arg(name));
     return true;
@@ -384,7 +384,7 @@ bool NoteGrid::setStrokeSpread(double ms)
     for (const int step : markedSteps())
     {
         const Stroke* e = strokeAt(m_pattern, step);
-        setStroke(fresh, Stroke{step, e != nullptr ? e->art : StrokeKind::Hand, valueBox});
+        setStroke(fresh, Stroke{step, e != nullptr ? e->kind : StrokeKind::Hand, valueBox});
     }
     if (fresh == m_pattern) return false;
     apply(fresh, m_markers, valueBox < 0.0 ? tr("Spread: like the pattern") : tr("Spread: %1 ms").arg(valueBox));
@@ -396,7 +396,7 @@ QString NoteGrid::manualText(int slot) const
     if (!hasTwoManuals() || slot < 0 || slot >= static_cast<int>(m_pattern.notes.size())) return {};
     const Note& note = m_pattern.notes[static_cast<std::size_t>(slot)];
     QString text = ((note.articulations & kUpperManual) != 0 ? tr("%1 · upper manual") : tr("%1 · lower manual")).arg(toneName(note.height));
-    if (!registerAn(slot)) text += tr(" · silent — no stop of this manual is on");
+    if (!registerOn(slot)) text += tr(" · silent — no stop of this manual is on");
     return text;
 }
 
@@ -432,10 +432,10 @@ bool NoteGrid::toggleArticulation(int bit)
 
 // --- Slurred blown notes (34m-10h-4, XB2 a; sketch approved, Patrik S296) -------------
 
-void NoteGrid::setSlurs(bool an, std::vector<int> soundingKeys)
+void NoteGrid::setSlurs(bool on, std::vector<int> soundingKeys)
 {
-    if (an == m_slurs && soundingKeys == m_soundingKeys) return;
-    m_slurs = an;
+    if (on == m_slurs && soundingKeys == m_soundingKeys) return;
+    m_slurs = on;
     m_soundingKeys = std::move(soundingKeys);
     update();
 }
@@ -477,15 +477,15 @@ QString NoteGrid::slurText(int slot) const
 {
     if (slot < 0 || slot >= static_cast<int>(m_pattern.notes.size())) return {};
     const auto i = static_cast<std::size_t>(slot);
-    const int art = m_pattern.notes[i].articulations & kSlurred;
+    const int kind = m_pattern.notes[i].articulations & kSlurred;
     const Slurs b = slurs();
-    if (art == 0 || b.previous.size() <= i) return {};
-    const QString name = art == kLegato ? tr("Legato") : articulationName(art);
+    if (kind == 0 || b.previous.size() <= i) return {};
+    const QString name = kind == kLegato ? tr("Legato") : articulationName(kind);
     if (b.previous[i] >= 0)
     {
         const QString previous = toneName(m_pattern.notes[static_cast<std::size_t>(b.previous[i])].height);
-        return art == kLegato  ? tr("Legato from %1: bound, without the tongue").arg(previous)
-               : art == kSoft ? tr("Soft tongue from %1: bound, with a soft touch of the tongue").arg(previous)
+        return kind == kLegato  ? tr("Legato from %1: bound, without the tongue").arg(previous)
+               : kind == kSoft ? tr("Soft tongue from %1: bound, with a soft touch of the tongue").arg(previous)
                                : tr("Slide from %1: glides into this note").arg(previous);
     }
     QString reason;
@@ -648,11 +648,11 @@ QString stringTone(int height)
 
 }  // namespace
 
-void NoteGrid::setTabAn(bool an)
+void NoteGrid::setTabOn(bool on)
 {
-    if (an == m_tabAn) return;
-    m_tabAn = an;
-    if (!an) m_tabStep = m_tabString = -1;
+    if (on == m_tabOn) return;
+    m_tabOn = on;
+    if (!on) m_tabStep = m_tabString = -1;
     setScroll(m_rollX, m_rollY);  // the notes have become taller or shorter
     update();
 }
@@ -871,9 +871,9 @@ const std::vector<double>& NoteGrid::bendHeights()
     return kBendHeights;
 }
 
-QString NoteGrid::bendTemplateName(BendTemplate art)
+QString NoteGrid::bendTemplateName(BendTemplate kind)
 {
-    switch (art)
+    switch (kind)
     {
     case BendTemplate::None: return tr("None");
     case BendTemplate::Bend: return tr("Bend");
@@ -884,14 +884,14 @@ QString NoteGrid::bendTemplateName(BendTemplate art)
     return {};
 }
 
-bool NoteGrid::setBendTemplate(BendTemplate art)
+bool NoteGrid::setBendTemplate(BendTemplate kind)
 {
     return changeMarked(
-        [art](Note& note) {
+        [kind](Note& note) {
             const double height = bendHeight(note.bend);
-            note.bend = bendTemplate(art, height > 0.0 ? height : 2.0);  // without a bend: a whole tone, "full"
+            note.bend = bendTemplate(kind, height > 0.0 ? height : 2.0);  // without a bend: a whole tone, "full"
         },
-        art == BendTemplate::None ? tr("No bend") : tr("Bend: %1").arg(bendTemplateName(art)));
+        kind == BendTemplate::None ? tr("No bend") : tr("Bend: %1").arg(bendTemplateName(kind)));
 }
 
 bool NoteGrid::setBendHeight(double semitones)
@@ -904,9 +904,9 @@ bool NoteGrid::setBendHeight(double semitones)
                 note.bend = bendTemplate(BendTemplate::Bend, semitones);
                 return;
             }
-            if (const auto art = bendTemplateOf(note.bend); art && *art != BendTemplate::None)
+            if (const auto kind = bendTemplateOf(note.bend); kind && *kind != BendTemplate::None)
             {
-                note.bend = bendTemplate(*art, semitones);  // the template keeps its shape
+                note.bend = bendTemplate(*kind, semitones);  // the template keeps its shape
                 return;
             }
             const double old = bendHeight(note.bend);  // an own curve is stretched
@@ -935,9 +935,9 @@ void NoteGrid::askBend()
     row->addWidget(new QLabel(tr("Template"), &prompt));
     auto* templateValue = new QComboBox(&prompt);
     templateValue->setObjectName(QStringLiteral("bendTemplate"));
-    for (const BendTemplate art : {BendTemplate::None, BendTemplate::Bend, BendTemplate::BendRelease, BendTemplate::PreBend,
+    for (const BendTemplate kind : {BendTemplate::None, BendTemplate::Bend, BendTemplate::BendRelease, BendTemplate::PreBend,
                                   BendTemplate::PreBendRelease})
-        templateValue->addItem(bendTemplateName(art), static_cast<int>(art));
+        templateValue->addItem(bendTemplateName(kind), static_cast<int>(kind));
     row->addWidget(templateValue);
     row->addSpacing(12);
     row->addWidget(new QLabel(tr("Height"), &prompt));
@@ -960,18 +960,18 @@ void NoteGrid::askBend()
     const auto showSelection = [templateValue, height, curve] {
         std::vector<BendPoint> points = curve->points();
         sanitizeBend(points);
-        const std::optional<BendTemplate> art = bendTemplateOf(points);
+        const std::optional<BendTemplate> kind = bendTemplateOf(points);
         const QSignalBlocker templateBlocker(templateValue);
         const QSignalBlocker heightBlocker(height);
-        templateValue->setCurrentIndex(art ? templateValue->findData(static_cast<int>(*art)) : -1);
+        templateValue->setCurrentIndex(kind ? templateValue->findData(static_cast<int>(*kind)) : -1);
         const int position = height->findData(bendHeight(points));
         if (position >= 0) height->setCurrentIndex(position);
     };
     if (height->findData(bendHeight(now)) < 0) height->setCurrentIndex(height->findData(2.0));
     showSelection();
     const auto applySelection = [templateValue, height, curve] {
-        const auto art = templateValue->currentIndex() < 0 ? BendTemplate::Bend : static_cast<BendTemplate>(templateValue->currentData().toInt());
-        curve->setPoints(bendTemplate(art, height->currentData().toDouble()));
+        const auto kind = templateValue->currentIndex() < 0 ? BendTemplate::Bend : static_cast<BendTemplate>(templateValue->currentData().toInt());
+        curve->setPoints(bendTemplate(kind, height->currentData().toDouble()));
     };
     connect(templateValue, &QComboBox::activated, &prompt, applySelection);
     connect(height, &QComboBox::activated, &prompt, applySelection);
@@ -989,7 +989,7 @@ void NoteGrid::drawTab(QPainter& p, const std::vector<Handle>& allGrips, const s
 {
     const QPalette pal = palette();
     const QColor text = pal.color(QPalette::Text);
-    const QColor an = pal.color(QPalette::Highlight);
+    const QColor on = pal.color(QPalette::Highlight);
     QColor soft = text;
     soft.setAlpha(130);
     const int top = tabTop();
@@ -1017,9 +1017,9 @@ void NoteGrid::drawTab(QPainter& p, const std::vector<Handle>& allGrips, const s
     if (m_tabStep >= 0 && m_tabString >= 0)
     {
         const QRect marker(xFromStep(m_tabStep), tabLineY(m_tabString) - kTabRow / 2, stepWidth(), kTabRow);
-        QColor area = an;
+        QColor area = on;
         area.setAlpha(60);
-        p.setPen(QPen(an, 1.2));
+        p.setPen(QPen(on, 1.2));
         p.setBrush(area);
         p.drawRect(marker.adjusted(0, 0, -1, -1));
         p.setBrush(Qt::NoBrush);
@@ -1036,7 +1036,7 @@ void NoteGrid::drawTab(QPainter& p, const std::vector<Handle>& allGrips, const s
         const QRect& field = fields[i];
         const int y = field.center().y();
         // the duration: a pale line behind the number
-        QColor duration = colored ? voiceColor(note.voice) : an;
+        QColor duration = colored ? voiceColor(note.voice) : on;
         duration.setAlpha(m_pattern.muted ? 40 : 80);
         p.setPen(QPen(duration, 3.0, Qt::SolidLine, Qt::FlatCap));
         p.drawLine(field.left() + 1, y, field.left() - 1 + note.length * stepWidth() - 2, y);
@@ -1066,7 +1066,7 @@ void NoteGrid::drawTab(QPainter& p, const std::vector<Handle>& allGrips, const s
         const bool marked = isMarked(note);
         // the number cuts the line: a field in the background colour, highlighted when marked
         p.setPen(Qt::NoPen);
-        p.setBrush(marked ? an : pal.color(QPalette::Base));
+        p.setBrush(marked ? on : pal.color(QPalette::Base));
         p.drawRect(field);
         p.setBrush(Qt::NoBrush);
         p.setPen(covered(note) ? soft : !handleWidth.playable ? QColor(226, 75, 74) : marked ? pal.color(QPalette::HighlightedText) : text);
@@ -1110,7 +1110,7 @@ void NoteGrid::drawTab(QPainter& p, const std::vector<Handle>& allGrips, const s
     // when dragging a number: the string it would land on
     if (m_drag == Drag::TabString && m_tabTarget >= 0)
     {
-        QColor target = an;
+        QColor target = on;
         target.setAlpha(110);
         p.setPen(QPen(target, 2.0, Qt::DashLine));
         p.drawLine(kKeyboardWidth, tabLineY(m_tabTarget), right, tabLineY(m_tabTarget));
@@ -1139,7 +1139,7 @@ bool NoteGrid::event(QEvent* event)
         // 34m-10f-6c: in the Lungs lane, the supply at the cursor and the flow of the note there
         if (m_breathes && help->pos().y() >= lungsTop() && help->pos().x() >= kKeyboardWidth)
         {
-            if (!m_lungs.an)
+            if (!m_lungs.on)
             {
                 QToolTip::showText(help->globalPos(), tr("Lungs off: every note sounds as long as it is written"), this);
                 return true;
@@ -1202,10 +1202,10 @@ bool NoteGrid::event(QEvent* event)
         if (const int step = strumAt(help->pos()); step >= 0)
         {
             const Stroke* entry = strokeAt(m_pattern, step);
-            const StrokeKind art = entry != nullptr ? entry->art : StrokeKind::Hand;
-            const QString name = art == StrokeKind::Hand  ? tr("Follow hand")
-                                 : art == StrokeKind::Ab  ? tr("Down")
-                                 : art == StrokeKind::Up ? tr("Up")
+            const StrokeKind kind = entry != nullptr ? entry->kind : StrokeKind::Hand;
+            const QString name = kind == StrokeKind::Hand  ? tr("Follow hand")
+                                 : kind == StrokeKind::Down  ? tr("Down")
+                                 : kind == StrokeKind::Up ? tr("Up")
                                                            : tr("Together");
             QToolTip::showText(help->globalPos(),
                                tr("Strum: %1 — click: Follow hand, Down, Up, Together in turn; "
@@ -1614,7 +1614,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
     const QPalette pal = palette();
     const QColor reason = pal.color(QPalette::Base);
     const QColor text = pal.color(QPalette::Text);
-    const QColor an = pal.color(QPalette::Highlight);
+    const QColor on = pal.color(QPalette::Highlight);
     p.fillRect(rect(), reason);
     QColor soft = text;
     soft.setAlpha(130);
@@ -1688,7 +1688,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         const Handle& handleWidth = allGrips[static_cast<std::size_t>(i)];
         const bool notGrabbable = withStrings && !handleWidth.playable;
         // 34m-10f-6c: the supply runs out at this note — red (AZ1-S a)
-        QColor color = notGrabbable || lungsEmptyAt(i) ? QColor(226, 75, 74) : m_pattern.muted ? text : colored ? voiceColor(note.voice) : an;
+        QColor color = notGrabbable || lungsEmptyAt(i) ? QColor(226, 75, 74) : m_pattern.muted ? text : colored ? voiceColor(note.voice) : on;
         // with colours per voice a soft note is less pale, otherwise they could not be told apart (31g)
         color.setAlphaF(m_pattern.muted ? 0.2 + 0.25 * note.loudness : colored ? 0.6 + 0.4 * note.loudness : 0.4 + 0.6 * note.loudness);
         // marked notes have a border (the selected one is among them)
@@ -1709,7 +1709,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
             p.setBrush(Qt::NoBrush);
             p.drawRoundedRect(QRect(QPoint(cut, r.top()), r.bottomRight()), 2, 2);
         }
-        else if (manuals && !registerAn(i))
+        else if (manuals && !registerOn(i))
         {
             // S304 (sketch approved, Patrik): no register of its manual is on — dashed, the note stays silent
             QColor divider = color;
@@ -1724,7 +1724,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
             p.drawRoundedRect(r, 2, 2);
         if (manuals && (note.articulations & kUpperManual) != 0)
         {
-            const bool soundingRect = registerAn(i);
+            const bool soundingRect = registerOn(i);
             const QColor bright = soundingRect ? pal.color(QPalette::HighlightedText) : text;
             if (soundingRect)
             {
@@ -1926,7 +1926,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
     // --- the frame that marks notes
     if (m_drag == Drag::Frame && !m_frame.isEmpty())
     {
-        QColor area = an;
+        QColor area = on;
         p.setPen(QPen(area, 1.0, Qt::DashLine));
         area.setAlpha(40);
         p.setBrush(area);
@@ -1947,7 +1947,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         const int x = xFromStep(m_pasteButton);
         if (x >= kKeyboardWidth && x <= width())
         {
-            p.setPen(QPen(an.lighter(150), 1.4, Qt::DashLine));
+            p.setPen(QPen(on.lighter(150), 1.4, Qt::DashLine));
             p.drawLine(x, top, x, bottom);
         }
     }
@@ -1963,7 +1963,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         const bool black = blackKey(height);
         // 34m-9 (NT1 a): a silent key gray, one with a natural tone carries its number
         const bool soundingRect = keySoundsHere(height);
-        p.fillRect(key, height == m_key ? an
+        p.fillRect(key, height == m_key ? on
                           : !soundingRect        ? (black ? QColor(105, 105, 108) : QColor(150, 150, 148))
                           : black        ? QColor(40, 40, 44)
                                            : QColor(232, 232, 228));
@@ -2011,7 +2011,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         // the insertion marker in the header: a small triangle
         const int x = xFromStep(m_pasteButton);
         p.setPen(Qt::NoPen);
-        p.setBrush(an.lighter(150));
+        p.setBrush(on.lighter(150));
         const QPoint peak[3] = {QPoint(x - 4, 1), QPoint(x + 4, 1), QPoint(x, 7)};
         p.drawPolygon(peak, 3);
         p.setBrush(Qt::NoBrush);
@@ -2044,7 +2044,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
             wide = std::max(1, wide * (slot + 1) / number - left);
         }
         const int high = std::max(2, static_cast<int>(note.loudness * (kLoudnessHeight - 6) + 0.5));
-        QColor color = colored ? voiceColor(note.voice) : an;
+        QColor color = colored ? voiceColor(note.voice) : on;
         if (i != selected) color.setAlpha(150);
         p.setBrush(color);
         p.drawRect(QRect(xFromStep(note.step) + 2 + left, bottom + kLoudnessHeight - 1 - high, wide, high));
@@ -2068,7 +2068,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         p.setClipRect(QRect(kKeyboardWidth, strumY, viewWidth(), kStrumHeight));
         // per step: how many notes are struck, the direction of the first one, whether there are only taps
         std::vector<int> countPer(static_cast<std::size_t>(std::max(0, number)), 0);
-        std::vector<Direction> directionPer(countPer.size(), Direction::Ab);
+        std::vector<Direction> directionPer(countPer.size(), Direction::Down);
         std::vector<char> tappedOnly(countPer.size(), 1);
         for (std::size_t i = 0; i < m_pattern.notes.size(); ++i)
         {
@@ -2087,10 +2087,10 @@ void NoteGrid::paintEvent(QPaintEvent*)
             const QRect cell(xFromStep(s), strumY + 1, stepWidth(), kStrumHeight - 1);
             if (cell.right() < kKeyboardWidth || cell.left() > width()) continue;
             const Stroke* entry = strokeAt(m_pattern, s);
-            const QColor color = entry != nullptr ? an : soft;
+            const QColor color = entry != nullptr ? on : soft;
             // a tapped tone has no direction (§5o): "T"; otherwise the arrow, for a single note as well
             const QString character = tappedOnly[static_cast<std::size_t>(s)] != 0 ? QStringLiteral("T")
-                                    : count > 1 && entry != nullptr && entry->art == StrokeKind::Together
+                                    : count > 1 && entry != nullptr && entry->kind == StrokeKind::Together
                                         ? QString::fromUtf8("≡")
                                     : directionPer[static_cast<std::size_t>(s)] == Direction::Up ? QString::fromUtf8("↑")
                                                                                                : QString::fromUtf8("↓");
@@ -2799,30 +2799,30 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
         strum->setEnabled(anything);
         const std::vector<int> strumSteps = markedSteps();
         // the common kind and the common Spread; empty = different
-        std::optional<StrokeKind> art;
+        std::optional<StrokeKind> kind;
         std::optional<double> spread;
         for (std::size_t k = 0; k < strumSteps.size(); ++k)
         {
             const Stroke* e = strokeAt(m_pattern, strumSteps[k]);
-            const StrokeKind a = e != nullptr ? e->art : StrokeKind::Hand;
+            const StrokeKind a = e != nullptr ? e->kind : StrokeKind::Hand;
             const double s = e != nullptr ? e->spreadMs : -1.0;
             if (k == 0)
             {
-                art = a;
+                kind = a;
                 spread = s;
             }
-            if (art && *art != a) art.reset();
+            if (kind && *kind != a) kind.reset();
             if (spread && *spread != s) spread.reset();
         }
         const std::pair<StrokeKind, QString> kinds[] = {{StrokeKind::Hand, tr("Follow hand")},
-                                                         {StrokeKind::Ab, tr("Down")},
+                                                         {StrokeKind::Down, tr("Down")},
                                                          {StrokeKind::Up, tr("Up")},
                                                          {StrokeKind::Together, tr("Together")}};
         for (const auto& [valueBox, name] : kinds)
         {
             QAction* a = strum->addAction(name, this, [this, valueBox] { (void)setStrokeKind(valueBox); });
             a->setCheckable(true);
-            a->setChecked(art && *art == valueBox);
+            a->setChecked(kind && *kind == valueBox);
         }
         strum->addSeparator();
         const QString spreadText = spread && *spread >= 0.0 ? tr("Spread... (%1 ms)").arg(*spread)
@@ -3057,7 +3057,7 @@ void InstrumentEditor::setupUI()
     m_repeat->setToolTip(tr("On: more bars repeat the bars you have — one bar becomes four of the same. Off: "
                                  "the new bars are empty"));
     m_repeat->setChecked(repeatWhenLengthening());
-    connect(m_repeat, &QCheckBox::toggled, this, [](bool an) { setRepeatWhenLengthening(an); });
+    connect(m_repeat, &QCheckBox::toggled, this, [](bool on) { setRepeatWhenLengthening(on); });
     m_play = new QPushButton(tr("Play pattern"), this);
     m_play->setObjectName(QStringLiteral("instrumentPlay"));
     m_play->setToolTip(tr("Play only this pattern, in a loop"));
@@ -3087,7 +3087,7 @@ void InstrumentEditor::setupUI()
     m_fx->setObjectName(QStringLiteral("instrumentFx"));
     m_fx->setCheckable(true);
     m_fx->setMaximumWidth(fontMetrics().horizontalAdvance(QStringLiteral("FX")) + 28);
-    connect(m_fx, &QPushButton::clicked, this, [this](bool an) { (void)setEffectsOn(an); });
+    connect(m_fx, &QPushButton::clicked, this, [this](bool on) { (void)setEffectsOn(on); });
     header->addWidget(m_fx);
     header->addWidget(new QLabel(tr("Peak"), this));
     header->addWidget(m_peak);
@@ -3270,8 +3270,8 @@ void InstrumentEditor::setupUI()
         series->addStretch(1);
         outer->addWidget(m_breathRow);
         m_breathRow->setVisible(false);
-        connect(m_lungsCheckBox, &QCheckBox::toggled, this, [this](bool an) { setLungs(an); });
-        connect(m_spreadCheckBox, &QCheckBox::toggled, this, [this](bool an) { setSpread(an); });
+        connect(m_lungsCheckBox, &QCheckBox::toggled, this, [this](bool on) { setLungs(on); });
+        connect(m_spreadCheckBox, &QCheckBox::toggled, this, [this](bool on) { setSpread(on); });
         connect(m_airSupply, &QDoubleSpinBox::valueChanged, this, [this](double liters) { setAirSupply(liters); });
         connect(m_breathButton, &QPushButton::clicked, this, [this] { (void)breatheFromNotes(); });
         m_breathDoneTimer = new QTimer(this);
@@ -3283,11 +3283,11 @@ void InstrumentEditor::setupUI()
     auto* body = new QGridLayout;
     body->setSpacing(0);
     m_grid = new NoteGrid(this);
-    m_grid->setTabAn(m_tabCheckBox->isChecked());
-    connect(m_tabCheckBox, &QCheckBox::toggled, this, [this](bool an) {
-        m_grid->setTabAn(an);
+    m_grid->setTabOn(m_tabCheckBox->isChecked());
+    connect(m_tabCheckBox, &QCheckBox::toggled, this, [this](bool on) {
+        m_grid->setTabOn(on);
         fitScrollBars();  // the notes have more or less height
-        if (geometryRemembered()) QSettings().setValue(QLatin1String(kShownTab), an);
+        if (geometryRemembered()) QSettings().setValue(QLatin1String(kShownTab), on);
     });
     m_rollY = new QScrollBar(Qt::Vertical, this);
     m_rollX = new QScrollBar(Qt::Horizontal, this);
@@ -3457,9 +3457,9 @@ void InstrumentEditor::setupUI()
     connect(m_grid, &NoteGrid::manualChanged, this, manualHint);
     connect(m_grid, &NoteGrid::playheadSelected, this, &InstrumentEditor::playheadSelected);
     m_grid->setRightClickDeletes(m_rightClickDeletes->isChecked());
-    connect(m_rightClickDeletes, &QCheckBox::toggled, this, [this](bool an) {
-        m_grid->setRightClickDeletes(an);
-        QSettings().setValue(QLatin1String(kRightClickDeletes), an);
+    connect(m_rightClickDeletes, &QCheckBox::toggled, this, [this](bool on) {
+        m_grid->setRightClickDeletes(on);
+        QSettings().setValue(QLatin1String(kRightClickDeletes), on);
     });
     connect(m_grid, &NoteGrid::scrolled, this, &InstrumentEditor::fitScrollBars);
     connect(m_rollX, &QScrollBar::valueChanged, this, [this](int x) { m_grid->setScroll(x, m_grid->rollY()); });
@@ -3473,9 +3473,9 @@ void InstrumentEditor::rereadOwn()
     if (m_palette) m_palette->reread();
 }
 
-void InstrumentEditor::setGeometryRemembered(bool an)
+void InstrumentEditor::setGeometryRemembered(bool on)
 {
-    geometryRemembered() = an;
+    geometryRemembered() = on;
 }
 
 void InstrumentEditor::rememberGeometry() const
@@ -3536,7 +3536,7 @@ void InstrumentEditor::showEvent(QShowEvent* event)
 bool InstrumentEditor::showState(const Loop& loop, const QString& pattern)
 {
     const Pattern* target = loop.findPattern(pattern);
-    if (target == nullptr || target->art != PatternKind::Instrument) return false;
+    if (target == nullptr || target->kind != PatternKind::Instrument) return false;
     const bool other = pattern != m_pattern;
     // the creator belongs to the instrument of the base being shown:
     // for another base it closes (and asks about unsaved changes)
@@ -3580,10 +3580,10 @@ void InstrumentEditor::showLaneRow()
         auto* checkBox = new QCheckBox(m_laneRow);
         const auto slot = static_cast<int>(m_laneCheckBoxes.size());
         checkBox->setObjectName(QStringLiteral("editorLane%1").arg(slot));
-        connect(checkBox, &QCheckBox::toggled, this, [this, slot](bool an) {
+        connect(checkBox, &QCheckBox::toggled, this, [this, slot](bool on) {
             const std::vector<NoteGrid::StripLane> now = m_grid->offeredLanes();
             if (slot >= static_cast<int>(now.size())) return;
-            m_grid->setLaneVisible(now[static_cast<std::size_t>(slot)], an);
+            m_grid->setLaneVisible(now[static_cast<std::size_t>(slot)], on);
             showLaneRow();      // the dot after the name
             fitScrollBars();   // the notes have more or less height
         });
@@ -3616,16 +3616,16 @@ void InstrumentEditor::showLaneRow()
 
 void InstrumentEditor::showVoiceRow()
 {
-    const bool an = m_grid->voicesOn();
+    const bool on = m_grid->voicesOn();
     {
         const QSignalBlocker rest(m_voicesCheckBox);
-        m_voicesCheckBox->setChecked(an);
+        m_voicesCheckBox->setChecked(on);
     }
     const Pattern& pattern = m_grid->pattern();
     const int active = m_grid->activeVoice();
     m_voiceRow->showState(pattern, m_grid->voicesVisible(), active);
-    m_voiceRow->setVisible(an);
-    m_voiceHint->setVisible(an && voiceCount(pattern) > 0);
+    m_voiceRow->setVisible(on);
+    m_voiceHint->setVisible(on && voiceCount(pattern) > 0);
     m_voiceHint->setText(tr("frame = new notes get this voice (now: %1) · eye = show or hide, hidden notes still play · "
                                  "right-click a voice or a note: more")
                                   .arg(voiceName(pattern, active)));
@@ -3680,7 +3680,7 @@ void InstrumentEditor::showAll()
     // Stage 23f: the strings of the instrument — without them nothing of all this is visible
     {
         Instrument instrument;
-        const bool found = holeInstrument(target->instrument, instrument);
+        const bool found = fetchInstrument(target->instrument, instrument);
         const StringSet strings = found ? instrument.strings : StringSet{};
         const bool withStrings = strings.isStringInstrument();
         m_grid->setStrings(strings);
@@ -3741,9 +3741,9 @@ void InstrumentEditor::showAll()
     if (m_chordWindow != nullptr)
     {
         Instrument instrument;
-        const QString title = holeInstrument(target->instrument, instrument) ? instrument.title : target->instrument;
+        const QString title = fetchInstrument(target->instrument, instrument) ? instrument.title : target->instrument;
         // a voicing starts in octave 3, for a bass in octave 2 (S-T14 a F)
-        const int octave = InstrumentPalette::pitchForKind(instrument.art) <= 36 ? 36 : 48;
+        const int octave = InstrumentPalette::pitchForKind(instrument.kind) <= 36 ? 36 : 48;
         m_chordWindow->setTarget(m_pattern, title, m_grid->strings(), target->strum, m_loop.stepsPerBeat, octave);
     }
 }
@@ -3753,7 +3753,7 @@ QString InstrumentEditor::instrumentDisplay(const QString& soundRef)
     Instrument instrument;
     const bool file = isInstrumentFile(soundRef);
     const QString brief = file ? QFileInfo(soundRef).fileName() : soundRef;
-    if (!holeInstrument(soundRef, instrument)) return tr("%1 (not found)").arg(brief);
+    if (!fetchInstrument(soundRef, instrument)) return tr("%1 (not found)").arg(brief);
     if (isOwnInstrument(soundRef)) return tr("%1 (My files)").arg(instrument.title);
     return file ? tr("%1 (%2)").arg(instrument.title, brief) : instrument.title;
 }
@@ -3847,13 +3847,13 @@ void InstrumentEditor::setPlaying(bool isPlaying, double step)
     if (isPlaying) m_grid->setSecondaryMarkers({});  // own Play: only the one marker
 }
 
-void InstrumentEditor::showMarker(double step, lumi::ui::Axis::FollowPlayhead art, std::vector<double> beside)
+void InstrumentEditor::showMarker(double step, lumi::ui::Axis::FollowPlayhead kind, std::vector<double> beside)
 {
     m_grid->setMarker(step);
     m_grid->setSecondaryMarkers(std::move(beside));
     if (step < 0.0 || m_rollX->isSliderDown() || m_rollX->maximum() <= 0) return;
     const int inContent = static_cast<int>(step * m_grid->stepWidth());
-    const int target = lumi::ui::Axis::scrollForMarker(art, inContent, m_grid->viewWidth(), m_rollX->value());
+    const int target = lumi::ui::Axis::scrollForMarker(kind, inContent, m_grid->viewWidth(), m_rollX->value());
     if (target != m_rollX->value()) m_rollX->setValue(target);  // the bar clamps and scrolls the grid
 }
 
@@ -3866,7 +3866,7 @@ bool InstrumentEditor::openCreator(bool showWindow)
 {
     const Pattern* target = basis();
     Instrument instrument;
-    if (target == nullptr || !holeInstrument(target->instrument, instrument)) return false;
+    if (target == nullptr || !fetchInstrument(target->instrument, instrument)) return false;
     if (m_creator == nullptr)
     {
         m_creator = new InstrumentCreator(this);
@@ -4019,16 +4019,16 @@ std::optional<ClipPlace> InstrumentEditor::referenceClip() const
     return lumi::loop::referenceClip(m_loop, m_pattern, m_marked);
 }
 
-bool InstrumentEditor::setEffectsOn(bool an)
+bool InstrumentEditor::setEffectsOn(bool on)
 {
     const std::optional<ClipPlace> place = referenceClip();
     Loop fresh = m_loop;
-    if (!place || !lumi::loop::setEffectsOn(fresh, *place, an))
+    if (!place || !lumi::loop::setEffectsOn(fresh, *place, on))
     {
         showFx();  // the button is back to what the clip is
         return false;
     }
-    Q_EMIT edited(fresh, an ? tr("Effects on") : tr("Effects off"));
+    Q_EMIT edited(fresh, on ? tr("Effects on") : tr("Effects off"));
     return true;
 }
 
@@ -4092,7 +4092,7 @@ void InstrumentEditor::startSum()
     m_sumStale = false;
     const Pattern* target = basis();
     Instrument instrument;
-    if (target == nullptr || !target->lungs.an || !holeInstrument(target->instrument, instrument)) return;
+    if (target == nullptr || !target->lungs.on || !fetchInstrument(target->instrument, instrument)) return;
     InstrumentInfo info = infoOf(instrument);
     if (!info.flow) return;
     m_sumJob = std::make_unique<SumJob>();
@@ -4130,14 +4130,14 @@ void InstrumentEditor::showBreathRow(const Pattern& pattern, const InstrumentInf
         const QSignalBlocker a(m_lungsCheckBox);
         const QSignalBlocker b(m_spreadCheckBox);
         const QSignalBlocker c(m_airSupply);
-        m_lungsCheckBox->setChecked(pattern.lungs.an);
+        m_lungsCheckBox->setChecked(pattern.lungs.on);
         m_spreadCheckBox->setChecked(pattern.spread);
         m_airSupply->setValue(pattern.lungs.airSupplyL);
     }
     m_spreadCheckBox->setVisible(info->spread.has_value());
     m_breathButton->setEnabled(m_breathJob == nullptr);
     m_breathButton->setText(m_breathJob == nullptr ? tr("Breathe from notes...") : tr("Breathing..."));
-    if (!pattern.lungs.an)
+    if (!pattern.lungs.on)
     {
         NoteGrid::LungsDisplay out;
         out.full = pattern.lungs.airSupplyL;
@@ -4157,24 +4157,24 @@ void InstrumentEditor::showBreathRow(const Pattern& pattern, const InstrumentInf
     startSum();
 }
 
-void InstrumentEditor::setLungs(bool an)
+void InstrumentEditor::setLungs(bool on)
 {
     Loop fresh = m_loop;
     Pattern* target = patternIn(fresh, m_pattern);
     if (target == nullptr) return;
-    target->lungs.an = an;
+    target->lungs.on = on;
     if (fresh == m_loop) return;
-    Q_EMIT edited(fresh, an ? tr("Lungs on") : tr("Lungs off"));
+    Q_EMIT edited(fresh, on ? tr("Lungs on") : tr("Lungs off"));
 }
 
-void InstrumentEditor::setSpread(bool an)
+void InstrumentEditor::setSpread(bool on)
 {
     Loop fresh = m_loop;
     Pattern* target = patternIn(fresh, m_pattern);
     if (target == nullptr) return;
-    target->spread = an;
+    target->spread = on;
     if (fresh == m_loop) return;
-    Q_EMIT edited(fresh, an ? tr("Spread on") : tr("Spread off"));
+    Q_EMIT edited(fresh, on ? tr("Spread on") : tr("Spread off"));
 }
 
 void InstrumentEditor::setAirSupply(double liters)
@@ -4193,7 +4193,7 @@ bool InstrumentEditor::breatheFromNotes()
     const Pattern* target = basis();
     if (target == nullptr) return false;
     Instrument instrument;
-    if (!holeInstrument(target->instrument, instrument)) return false;
+    if (!fetchInstrument(target->instrument, instrument)) return false;
     InstrumentInfo info = infoOf(instrument);
     if (!info.flow) return false;
     m_breathJob = std::make_unique<BreathJob>();
@@ -4225,9 +4225,9 @@ void InstrumentEditor::checkBreath()
         const Pattern* target = basis();
         if (!unchanged)
             startSum();  // changed in the meantime
-        else if (target != nullptr && target->lungs.an)
+        else if (target != nullptr && target->lungs.on)
         {
-            display.an = true;
+            display.on = true;
             display.full = target->lungs.airSupplyL;
             m_grid->setLungsDisplay(std::move(display));  // 34m-10f-6c
             m_breathSum->setText(tr("Lungs %1 l · used %2 l · %3 empty")

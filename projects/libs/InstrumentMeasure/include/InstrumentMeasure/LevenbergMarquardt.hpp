@@ -235,7 +235,7 @@ using LmObserverBlocks = std::function<void(const LmIterationBlocks&)>;
 
 /// Levenberg–Marquardt per block (see file header): `groups` are the groups of the finite difference (in each block
 /// at most one parameter per group), `difference` the step per parameter (`differenceSteps`).
-LmResultBlocks levenbergMarquardtJeBlock(const LmResidualsBlocks& residuals, const std::vector<LmBlock>& blocks,
+LmResultBlocks levenbergMarquardtPerBlock(const LmResidualsBlocks& residuals, const std::vector<LmBlock>& blocks,
                                                    const std::vector<std::vector<std::size_t>>& groups, const std::vector<double>& difference,
                                                    const LmStartBlocks& start, const LmSpace& space, const LmSettings& settings = {},
                                                    const LmObserverBlocks& observer = {});

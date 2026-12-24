@@ -74,7 +74,7 @@ struct ShapePoint
 /// Share of the way in the section that starts at `point` — with its handles.
 [[nodiscard]] double curveValue(const ShapePoint& point, double t);
 
-enum class FormArt : int
+enum class FormKind : int
 {
     Fade = 0,  ///< from (0,0) to (1,1)
     Piece = 1,  ///< in the middle of the clip; starts at x = 0 and ends at x = 1
@@ -82,7 +82,7 @@ enum class FormArt : int
 
 struct LevelShape
 {
-    FormArt art = FormArt::Fade;
+    FormKind kind = FormKind::Fade;
     /// Sorted by x, at least two points (after `sanitize`).
     std::vector<ShapePoint> points;
 
@@ -112,7 +112,7 @@ struct LevelShape
 
 [[nodiscard]] bool same(const LevelShape& a, const LevelShape& b);
 
-[[nodiscard]] QJsonObject formAlsJson(const LevelShape& form);
+[[nodiscard]] QJsonObject formAsJson(const LevelShape& form);
 /// false = not an object with points; the shape comes back sanitized.
 bool shapeFromJson(const QJsonObject& object, LevelShape& form);
 

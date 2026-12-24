@@ -44,7 +44,7 @@ inline constexpr const char* kLaneUnaCorda = "unaCorda";
 /// What happens to a voice of the file (MI3 a).
 struct MidiSelection
 {
-    bool an = true;
+    bool on = true;
     QString instrument;  ///< ref as in a pattern; empty for drums
     QString kit;         ///< only for drums (channel 10): the ref of a kit
 
@@ -115,7 +115,7 @@ struct MidiConversion
 [[nodiscard]] MidiOptions suggestion(const MidiFile& file);
 
 /// The file as a loop: one channel per voice. `title` for the tags if the file carries none.
-[[nodiscard]] MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const QString& title = {});
+[[nodiscard]] MidiConversion asLoop(const MidiFile& file, const MidiOptions& options, const QString& title = {});
 
 /// An excerpt for the audition in the window (stage 35d).
 struct MidiPreview

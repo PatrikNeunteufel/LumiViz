@@ -627,11 +627,11 @@ TEST_SUITE("ComposerAudioRouting")
         CHECK(k.audioClipsAt(250000)[0]->songPosition(250000 - 193000) == 57000);
         CHECK(k.audioClipsAt(397000).empty());
         // a disabled channel does not count
-        k.channels[2].an = false;
+        k.channels[2].on = false;
         CHECK(k.audioClipsAt(1000).empty());
         REQUIRE(k.audioClipsAt(200000).size() == 1);
         CHECK(k.audioClipsAt(200000)[0]->file == kTwo);
-        k.channels[2].an = true;
+        k.channels[2].on = true;
 
         FakePlayer p;
         FakeMixEngine e;
@@ -712,7 +712,7 @@ TEST_SUITE("ComposerAudioRouting")
         // file: written only if not 0; if it is missing (up to S126), 0 dB applies
         Composition k = probe();
         k.channels[1].clips[0].gainDb = 13.3;
-        const QJsonObject json = alsJson(k);
+        const QJsonObject json = asJson(k);
         const QJsonObject clipOne =
             json.value(QStringLiteral("channels")).toArray().at(1).toObject().value(QStringLiteral("clips")).toArray().at(0).toObject();
         const QJsonObject clipTwo =
@@ -782,16 +782,16 @@ TEST_SUITE("ComposerAudioRouting")
     {
         // file: written only if off; if it is missing, the clip is on
         Composition k = probe();  // eins 10–70 s, zwei 80–100 s
-        k.channels[1].clips[0].an = false;
-        const QJsonObject json = alsJson(k);
+        k.channels[1].clips[0].on = false;
+        const QJsonObject json = asJson(k);
         const QJsonArray clips =
             json.value(QStringLiteral("channels")).toArray().at(1).toObject().value(QStringLiteral("clips")).toArray();
         CHECK(clips.at(0).toObject().value(QStringLiteral("enabled")).toBool(true) == false);
         CHECK_FALSE(clips.at(1).toObject().contains(QStringLiteral("enabled")));
         Composition loaded;
         REQUIRE(fromJson(json, loaded));
-        CHECK_FALSE(loaded.channels[1].clips[0].an);
-        CHECK(loaded.channels[1].clips[1].an);
+        CHECK_FALSE(loaded.channels[1].clips[0].on);
+        CHECK(loaded.channels[1].clips[1].on);
         CHECK(same(k, loaded));
 
         // the model: a disabled clip is not audio
@@ -811,13 +811,13 @@ TEST_SUITE("ComposerAudioRouting")
         CHECK(e.source(kOne) == INVALID_STREAM);
         CHECK(f.sources() == 0);
         CHECK_FALSE(r.hasSong);
-        k.channels[1].clips[0].an = true;
+        k.channels[1].clips[0].on = true;
         const AudioRouting::Result again = f.bar(k, 30033, true);
         CHECK(e.source(kOne) != INVALID_STREAM);
         CHECK(again.hasSong);
         CHECK(again.song.filePath == kOne);
         // disabled while it is playing: its source goes
-        k.channels[1].clips[0].an = false;
+        k.channels[1].clips[0].on = false;
         (void)f.bar(k, 30066, true);
         CHECK(f.sources() == 0);
     }
@@ -825,7 +825,7 @@ TEST_SUITE("ComposerAudioRouting")
     TEST_CASE("S130 C1 c: a clip that is switched off at the position is reported — no current song and no source")
     {
         Composition k = probe();  // eins 10–70 s (from 5 s in the song), zwei 80–100 s
-        k.channels[1].clips[0].an = false;
+        k.channels[1].clips[0].on = false;
         FakePlayer p;
         FakeMixEngine e;
         e.lengths = {{kOne, 300000}, {kTwo, 300000}};
@@ -878,9 +878,9 @@ TEST_SUITE("ComposerAudioRouting")
         // file: written only if off; if it is missing (up to S126), it is on
         Composition k = probe();
         CHECK(k.limiter);
-        CHECK_FALSE(alsJson(k).contains(QStringLiteral("limiter")));
+        CHECK_FALSE(asJson(k).contains(QStringLiteral("limiter")));
         k.limiter = false;
-        const QJsonObject json = alsJson(k);
+        const QJsonObject json = asJson(k);
         CHECK(json.value(QStringLiteral("limiter")).toBool(true) == false);
         Composition loaded;
         REQUIRE(fromJson(json, loaded));
@@ -888,7 +888,7 @@ TEST_SUITE("ComposerAudioRouting")
         CHECK(same(k, loaded));
         CHECK_FALSE(same(k, probe()));  // the check mark counts for undo and "unsaved"
         Composition old;
-        REQUIRE(fromJson(alsJson(probe()), old));
+        REQUIRE(fromJson(asJson(probe()), old));
         CHECK(old.limiter);
 
         // the routing: to the mixer in the first tick, after that only on a change
@@ -901,34 +901,34 @@ TEST_SUITE("ComposerAudioRouting")
         k.limiter = true;
         (void)f.bar(k, 30000, true);
         CHECK(e.limiterCalls == std::vector<bool>{true});
-        CHECK(e.limiterAn);
+        CHECK(e.limiterOn);
         (void)f.bar(k, 30033, true);
         (void)f.bar(k, 30066, false);  // paused too: the mixer stays, and so does the limiter
         CHECK(e.limiterCalls.size() == 1);
         k.limiter = false;
         (void)f.bar(k, 30100, true);
         CHECK(e.limiterCalls == std::vector<bool>{true, false});
-        CHECK_FALSE(e.limiterAn);
+        CHECK_FALSE(e.limiterOn);
         (void)f.bar(k, 30133, true);
         CHECK(e.limiterCalls.size() == 2);
 
         // released and taken over anew: a new mixer, the limiter is attached again
         k.limiter = true;
         (void)f.bar(k, 30166, true);
-        CHECK(e.limiterAn);
+        CHECK(e.limiterOn);
         f.releaseHold(false);
-        CHECK_FALSE(e.limiterAn);
+        CHECK_FALSE(e.limiterOn);
         REQUIRE(f.apply(e, p));
         (void)f.bar(k, 30200, true);
         CHECK(e.limiterCalls == std::vector<bool>{true, false, true, true});
-        CHECK(e.limiterAn);
+        CHECK(e.limiterOn);
         f.releaseHold(false);
 
         // an engine without a limiter (the default of the interface answers false): not an error,
         // the audio goes on
         struct WithoutLimiter : FakeMixEngine
         {
-            bool setMixerLimiter(AudioStreamHandle m, bool an) override { return IAudioEngine::setMixerLimiter(m, an); }
+            bool setMixerLimiter(AudioStreamHandle m, bool on) override { return IAudioEngine::setMixerLimiter(m, on); }
         } without;
         without.lengths = e.lengths;
         AudioRouting g;
@@ -953,7 +953,7 @@ TEST_SUITE("ComposerAudioRouting")
         CHECK(AudioRouting::songStart(k, 5000, false) == -1);
         // without an enabled audio channel there are no songs
         Composition muted = k;
-        muted.channels[1].an = false;
+        muted.channels[1].on = false;
         CHECK(AudioRouting::songStart(muted, 0, true) == -1);
     }
 }

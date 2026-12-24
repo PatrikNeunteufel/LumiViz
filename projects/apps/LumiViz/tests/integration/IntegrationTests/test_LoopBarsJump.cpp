@@ -53,9 +53,9 @@ struct OwnSettings
     }
 };
 
-void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButtons keys, Qt::KeyboardModifiers add)
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButtons keys, Qt::KeyboardModifiers add)
 {
-    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), art == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+    QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)), kind == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
                          keys, add);
     QCoreApplication::sendEvent(&target, &event);
 }
@@ -124,7 +124,7 @@ TEST_SUITE("LoopBarsJump")
         Loop notes;
         Pattern mel;
         mel.name = QStringLiteral("M");
-        mel.art = PatternKind::Instrument;
+        mel.kind = PatternKind::Instrument;
         mel.instrument = QStringLiteral("piano");
         mel.bars = 1;
         mel.notes = {{0, 4, 60, 1.0}, {12, 4, 64, 0.5}};
@@ -187,7 +187,7 @@ TEST_SUITE("LoopBarsJump")
 
         // --- the model: with a time span the copy starts at the frame
         Pattern mel;
-        mel.art = PatternKind::Instrument;
+        mel.kind = PatternKind::Instrument;
         mel.bars = 4;
         mel.notes = {{4, 2, 60, 1.0}, {10, 1, 62, 1.0}};
         NoteCopy without = copyNotes(mel, {{4, 60}, {10, 62}});
@@ -277,7 +277,7 @@ TEST_SUITE("LoopBarsJump")
 
         // --- note grid: the same
         Pattern mel;
-        mel.art = PatternKind::Instrument;
+        mel.kind = PatternKind::Instrument;
         mel.bars = 4;
         NoteGrid notes;
         notes.resize(NoteGrid::kKeyboardWidth + 70 * NoteGrid::kStepWidth, 420);

@@ -49,7 +49,7 @@ constexpr int kSize = 64;
 
 /// Host group that fills its image with a single color.
 ChainNode colorGroup(const std::string& name, uint32_t color, BlendMode blend,
-                     double crossfadeSeconds = 0.0, bool an = true)
+                     double crossfadeSeconds = 0.0, bool on = true)
 {
     ChainNode g;
     HostGroupParams hp;
@@ -57,7 +57,7 @@ ChainNode colorGroup(const std::string& name, uint32_t color, BlendMode blend,
     hp.crossfadeSeconds = crossfadeSeconds;
     g.params = hp;
     g.displayName = name;
-    g.enabled = an;
+    g.enabled = on;
     ChainNode clear;
     ClearParams cp;
     cp.color = color;
@@ -532,11 +532,11 @@ TEST_SUITE("ComposerEvidenceB")
                 va.render(1.0f / 60.0f);
                 vb.render(1.0f / 60.0f);
             }
-            const int da = different(a0, va.debugGrabRootSurface());
+            const int present = different(a0, va.debugGrabRootSurface());
             const int db = different(b0, vb.debugGrabRootSurface());
-            MESSAGE("two renderers, own chains: deviating pixels A " << da << ", B " << db);
+            MESSAGE("two renderers, own chains: deviating pixels A " << present << ", B " << db);
             // EVIDENCE: every renderer keeps its state to itself — bit-identical
-            CHECK(da == 0);
+            CHECK(present == 0);
             CHECK(db == 0);
         }
         SUBCASE("bundled presets — deviation against the run alone")
@@ -569,16 +569,16 @@ TEST_SUITE("ComposerEvidenceB")
                     va.render(1.0f / 60.0f);
                     vb.render(1.0f / 60.0f);
                 }
-                const int da = different(a0, va.debugGrabRootSurface());
+                const int present = different(a0, va.debugGrabRootSurface());
                 const int db = different(b0, vb.debugGrabRootSurface());
                 MESSAGE(QFileInfo(presets[p]).fileName().toStdString() << " + "
                         << QFileInfo(presets[p + 1]).fileName().toStdString()
                         << ": alone twice " << different(a0, a0b) << ", side by side A "
-                        << da << ", B " << db << " of " << kImage * kImage << " pixels");
+                        << present << ", B " << db << " of " << kImage * kImage << " pixels");
                 CAPTURE(presets[p].toStdString());
                 // EVIDENCE: real presets as well (scripts, randomness, feedback) — bit-identical
                 CHECK(different(a0, a0b) == 0);
-                CHECK(da == 0);
+                CHECK(present == 0);
                 CHECK(db == 0);
             }
         }

@@ -194,7 +194,7 @@ Matrix jacobiSingly(const LmResidualsMany& many, const std::vector<double>& x, c
     return jm;
 }
 
-LmResultBlocks levenbergMarquardtJeBlock(const LmResidualsBlocks& residuals, const std::vector<LmBlock>& blocks,
+LmResultBlocks levenbergMarquardtPerBlock(const LmResidualsBlocks& residuals, const std::vector<LmBlock>& blocks,
                                                    const std::vector<std::vector<std::size_t>>& groups, const std::vector<double>& difference,
                                                    const LmStartBlocks& start, const LmSpace& space, const LmSettings& settings,
                                                    const LmObserverBlocks& observer)

@@ -61,13 +61,13 @@ std::vector<float> withPauses(double before, double toneSec, double after, float
     return data;
 }
 
-quint32 read32(const QByteArray& data, int ab)
+quint32 read32(const QByteArray& data, int from)
 {
-    return qFromLittleEndian<quint32>(data.constData() + ab);
+    return qFromLittleEndian<quint32>(data.constData() + from);
 }
-quint16 read16(const QByteArray& data, int ab)
+quint16 read16(const QByteArray& data, int from)
 {
-    return qFromLittleEndian<quint16>(data.constData() + ab);
+    return qFromLittleEndian<quint16>(data.constData() + from);
 }
 qint16 readValue(const QByteArray& data, int index)
 {

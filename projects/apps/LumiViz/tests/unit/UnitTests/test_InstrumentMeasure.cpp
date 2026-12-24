@@ -148,16 +148,16 @@ TEST_CASE("InstrumentMeasure 34g B6 Modal fit on the model: find the modes of a 
     // from IC `rechnung/messung/test_messung.cpp:119-149` (`bb7e6d6`, J41) — put back in 34e (it needs the tone bar)
     namespace tonebar = lumi::core_models::tonebar;
     const tonebar::ToneBarPerformance s = tonebar::buildDefaultXylophone();
-    tonebar::ToneBarStroke an;
-    an.note = 72;
-    an.hz = 523.25;
-    an.velocityLevel = -12;
+    tonebar::ToneBarStroke on;
+    on.note = 72;
+    on.hz = 523.25;
+    on.velocityLevel = -12;
     tonebar::ToneBarPerformance withoutTube = s;
-    withoutTube.partner = tonebar::PartnerArt::None;
+    withoutTube.partner = tonebar::PartnerKind::None;
     std::vector<float> tone;
-    tonebar::computeToneBarTone(withoutTube, an, tone, 48000);
+    tonebar::computeToneBarTone(withoutTube, on, tone, 48000);
     std::vector<double> x(tone.begin() + 480, tone.end());
-    const tonebar::ToneBarModes target = tonebar::toneBarModes(withoutTube, an);
+    const tonebar::ToneBarModes target = tonebar::toneBarModes(withoutTube, on);
     const std::vector<ModalfitMode> m = modalfit(x, 48000, 0, 12000, 8, 160);
     // the first and third mode of the model with their T60 (the second gets nothing at the middle)
     for (int k = 0; k < 3; k += 2)
@@ -180,7 +180,7 @@ TEST_CASE("InstrumentMeasure 34g B6 Modal fit on the model: find the modes of a 
 TEST_CASE("InstrumentMeasure 34e B2 Pitch (YIN) and B3 vibrato: 5.5 Hz; 30 cents; AM 2 dB in phase")
 {
     const int rate = 48000;
-    const double f0 = 330.0, rateV = 5.5, depth = 30.0, amDb = 2.0;
+    const double f0 = 330.0, rateV = 5.5, depth = 30.0, atDb = 2.0;
     std::vector<double> x(static_cast<std::size_t>(3 * rate));
     double phase = 0.0;
     for (std::size_t i = 0; i < x.size(); ++i)
@@ -189,7 +189,7 @@ TEST_CASE("InstrumentMeasure 34e B2 Pitch (YIN) and B3 vibrato: 5.5 Hz; 30 cents
         const double mod = std::sin(2.0 * kPi * rateV * t);
         const double f = f0 * std::exp2(depth * mod / 1200.0);
         phase += 2.0 * kPi * f / rate;
-        const double a = std::pow(10.0, amDb * mod / 20.0);
+        const double a = std::pow(10.0, atDb * mod / 20.0);
         x[i] = a * (std::sin(phase) + 0.5 * std::sin(2.0 * phase) + 0.25 * std::sin(3.0 * phase));
     }
     const Pitch t = pitch(x, rate, 100.0, 1000.0);
@@ -203,17 +203,17 @@ TEST_CASE("InstrumentMeasure 34e B2 Pitch (YIN) and B3 vibrato: 5.5 Hz; 30 cents
     const auto n = static_cast<std::size_t>(0.04 * rate);
     for (std::size_t r = 0; r < t.hz.size(); ++r)
     {
-        const std::size_t ab = r * static_cast<std::size_t>(0.005 * rate);
+        const std::size_t from = r * static_cast<std::size_t>(0.005 * rate);
         double s = 0.0;
-        for (std::size_t i = 0; i < n; ++i) s += x[ab + i] * x[ab + i];
+        for (std::size_t i = 0; i < n; ++i) s += x[from + i] * x[from + i];
         envelope.push_back(10.0 * std::log10(s / n));
     }
     const Vibrato v = vibrato(t.hz, envelope, t.stepS, 3.0, 10.0, 0.04);
     REQUIRE(v.detected);
     CHECK(v.rateHz == doctest::Approx(rateV).epsilon(0.02));
     CHECK(v.depthCent == doctest::Approx(depth).epsilon(0.05));
-    CHECK(v.amDepthDb == doctest::Approx(amDb).epsilon(0.1));
-    CHECK(std::abs(v.amPhaseDegrees) < 20.0);
+    CHECK(v.atDepthDb == doctest::Approx(atDb).epsilon(0.1));
+    CHECK(std::abs(v.atPhaseDegrees) < 20.0);
 }
 
 TEST_CASE("InstrumentMeasure 34e B1 Tracking; B4 remainder; B8 gliding")

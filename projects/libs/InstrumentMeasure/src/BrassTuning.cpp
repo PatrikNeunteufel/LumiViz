@@ -44,8 +44,8 @@ BrassTone measureBrassTone(const BrassInner& inner, const BrassStroke& a, std::i
     const auto hold = static_cast<std::int64_t>(std::llround(a.holdS * fs));
     m.cupFluctuation = inner.cupMax > inner.cupMin ? (inner.cupMax - inner.cupMin) / std::max(1.0, inner.pressureMax) : 0.0;
     // the pitch in the held part of the last note
-    const double ab = std::max(a.chain.back().abS + 0.1, 0.5 * a.holdS);
-    const auto from = static_cast<std::size_t>(std::clamp(ab, 0.0, a.holdS) * fs);
+    const double begin = std::max(a.chain.back().fromS + 0.1, 0.5 * a.holdS);
+    const auto from = static_cast<std::size_t>(std::clamp(begin, 0.0, a.holdS) * fs);
     const auto to = static_cast<std::size_t>(std::min<std::int64_t>(frames, hold));
     if (to > from + 4800)
     {
@@ -368,10 +368,10 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
         });
     }
 
-    std::vector<BrassKeyReport> je(notes.size());
+    std::vector<BrassKeyReport> per(notes.size());
     parallelCancellable(notes.size(), [&](std::size_t ni) {
         const auto start = std::chrono::steady_clock::now();
-        BrassKeyReport& r = je[ni];
+        BrassKeyReport& r = per[ni];
         r.note = notes[ni];
         r.targetHz = core_models::brass::targetToneHz(s, r.note);
         const double target = r.targetHz;
@@ -588,7 +588,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
                       "map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its "
                       "first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key";
     }
-    for (const BrassKeyReport& r : je)
+    for (const BrassKeyReport& r : per)
     {
         if (r.thresholdPa <= 0.0) continue;
         const double center = r.strength[1].isSteady ? r.strength[1].lip : (r.strength[0].isSteady ? r.strength[0].lip : r.strength[2].lip);
@@ -620,7 +620,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
     included.openingPerNoteLoud = st.openingLoud;
     included.tailPerNote = st.tail;
     std::vector<int> tuned;
-    for (const BrassKeyReport& r : je)
+    for (const BrassKeyReport& r : per)
         if (r.thresholdPa > 0.0) tuned.push_back(r.note);
     std::vector<Dynamics> dyn(tuned.size());
     parallelCancellable(tuned.size(), [&](std::size_t i) {
@@ -651,7 +651,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
     included.dynamicsDb = st.dynamics;
     included.strengthPerLevel = st.strengthPerLevel;
     st.lipShare = lipShareCurve(included, notes);
-    if (report) *report = std::move(je);
+    if (report) *report = std::move(per);
     return st;
 }
 

@@ -41,10 +41,10 @@ void headerLine(QComboBox* combo, const QString& text)
 constexpr int kNewRole = Qt::UserRole + 1;
 }  // namespace
 
-PresetRow::PresetRow(PresetArt art, QWidget* parent)
+PresetRow::PresetRow(PresetKind kind, QWidget* parent)
     : QWidget(parent)
-    , m_art(art)
-    , m_noName(art == PresetArt::Chain ? tr("(new effect chain)") : tr("(karaoke layer)"))
+    , m_kind(kind)
+    , m_noName(kind == PresetKind::Chain ? tr("(new effect chain)") : tr("(karaoke layer)"))
 {
     // Two rows: dropdown and ★ at the top, the buttons below — in one row
     // it would be wider than a panel set narrow (S78 contract:
@@ -105,7 +105,7 @@ PresetRow::PresetRow(PresetArt art, QWidget* parent)
         if (!QFileInfo::exists(filePath))
         {
             // the file no longer exists: out of both lists
-            PresetLists::forget(m_art, filePath);
+            PresetLists::forget(m_kind, filePath);
             buildList();
             emit listsChanged();
             return;
@@ -114,9 +114,9 @@ PresetRow::PresetRow(PresetArt art, QWidget* parent)
         // if loading was cancelled, the running preset is shown here again
         buildList();
     });
-    connect(m_star, &QToolButton::toggled, this, [this](bool an) {
+    connect(m_star, &QToolButton::toggled, this, [this](bool on) {
         if (m_running.isEmpty()) return;
-        PresetLists::setFavorite(m_art, m_running, an);
+        PresetLists::setFavorite(m_kind, m_running, on);
         buildList();
         emit listsChanged();
     });
@@ -158,10 +158,10 @@ void PresetRow::refresh()
     buildList();
 }
 
-void PresetRow::setOperable(bool an)
+void PresetRow::setOperable(bool on)
 {
-    for (QWidget* w : findChildren<QWidget*>()) w->setEnabled(an);
-    if (an) m_star->setEnabled(!m_running.isEmpty());  // no favorite without a running preset
+    for (QWidget* w : findChildren<QWidget*>()) w->setEnabled(on);
+    if (on) m_star->setEnabled(!m_running.isEmpty());  // no favorite without a running preset
 }
 
 void PresetRow::appendButton(QWidget* button)
@@ -219,13 +219,13 @@ void PresetRow::buildList()
                 m_combo->setItemData(i, QColor(Qt::gray), Qt::ForegroundRole);
         }
     };
-    const QStringList favorites = PresetLists::favorites(m_art);
+    const QStringList favorites = PresetLists::favorites(m_kind);
     if (!favorites.isEmpty())
     {
         headerLine(m_combo, tr("— Favorites —"));
         entries(favorites);
     }
-    const QStringList mostRecent = PresetLists::mostRecent(m_art);
+    const QStringList mostRecent = PresetLists::mostRecent(m_kind);
     if (!mostRecent.isEmpty())
     {
         headerLine(m_combo, tr("— Recent —"));
@@ -234,7 +234,7 @@ void PresetRow::buildList()
     m_combo->setCurrentIndex(0);
 
     m_star->setEnabled(!m_running.isEmpty());
-    m_star->setChecked(!m_running.isEmpty() && PresetLists::isFavorite(m_art, m_running));
+    m_star->setChecked(!m_running.isEmpty() && PresetLists::isFavorite(m_kind, m_running));
 }
 
 }  // namespace lumi::ui

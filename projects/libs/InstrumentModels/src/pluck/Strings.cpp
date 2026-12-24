@@ -285,8 +285,8 @@ StringSet oudStringSet()
     {
         StringCourse c;
         c.openNote = empty;
-        for (const auto& [art, value] : tensions)
-            c.strings.push_back({tunedByTension(art == 'u' ? wound(value * 9.80665, hzOf(empty), s.scaleLength) : monofil(value, hzOf(empty), s.scaleLength, 'N'),
+        for (const auto& [kind, value] : tensions)
+            c.strings.push_back({tunedByTension(kind == 'u' ? wound(value * 9.80665, hzOf(empty), s.scaleLength) : monofil(value, hzOf(empty), s.scaleLength, 'N'),
                                               s.scaleLength, hzOf(empty)),
                                 0, 1.0});  // EK1 a
         detune(c, 3.0);

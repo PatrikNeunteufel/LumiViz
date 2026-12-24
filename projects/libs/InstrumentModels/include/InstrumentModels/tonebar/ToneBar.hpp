@@ -80,7 +80,7 @@ inline constexpr int kBendingModesMax = 24;
 inline constexpr double kPartialLimit = 0.45;
 
 /// The partner of a tone bar mode: resonator tube (closed at the bottom, odd modes), tonebar or box (one mode).
-enum class PartnerArt
+enum class PartnerKind
 {
     None,
     TubeClosed,
@@ -150,7 +150,7 @@ struct ToneBarPerformance
     /// Radiation weight of the bending modes over the mode (mode 1 = 1): g_n = n^`radiationExponent` (linear)
     Curve radiationExponent;
     /// --- Partner ---
-    PartnerArt partner = PartnerArt::None;
+    PartnerKind partner = PartnerKind::None;
     Curve partnerRatio;   ///< f_r/f_1 (linear)
     Curve partnerXi;            ///< Damping ratio ξ of the partner modes (log)
     Curve couplingPerCritical;   ///< κ/κ_c (linear)

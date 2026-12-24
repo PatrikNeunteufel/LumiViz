@@ -358,9 +358,9 @@ TEST_CASE("Loop panel: New instrument clip and the instrument editor — a key a
     REQUIRE(panel.loop().pattern.size() == 2);
     const QString notes = panel.loop().pattern[0].name;
     const QString drums = panel.loop().pattern[1].name;
-    CHECK(panel.loop().pattern[0].art == PatternKind::Instrument);
+    CHECK(panel.loop().pattern[0].kind == PatternKind::Instrument);
     CHECK(panel.loop().pattern[0].instrument == QStringLiteral("piano"));
-    CHECK(panel.loop().pattern[1].art == PatternKind::Drumkit);
+    CHECK(panel.loop().pattern[1].kind == PatternKind::Drumkit);
 
     CHECK(panel.instrumentEditor() == nullptr);
     // the action of the sichttest controller also chooses the editor by the kind of the base
@@ -461,7 +461,7 @@ TEST_CASE("Loop panel: New instrument clip and the instrument editor — a key a
         CHECK(panel.isPreviewing());
         const Pattern& played = panel.loopPlayer().loop().pattern[0];
         CHECK(played.instrument == QStringLiteral("guitar"));
-        CHECK(played.art == PatternKind::Instrument);
+        CHECK(played.kind == PatternKind::Instrument);
         CHECK(played.notes == std::vector<Note>{Note{0, 4, 47, 0.5, 1}, Note{0, 4, 52, 1.0, 2, kPalmMute}});
         CHECK(played.strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Up}});
         CHECK(played.strum.spreadMs == doctest::Approx(30.0));
@@ -474,7 +474,7 @@ TEST_CASE("Loop panel: New instrument clip and the instrument editor — a key a
         // the window Chords (stage 26e-2): Down-up keeps its steps: two strokes
         Pattern grip;
         grip.notes = {Note{0, 2, 48, 1.0, 1}, Note{0, 2, 52, 1.0, 2}, Note{2, 8, 48, 1.0, 1}, Note{2, 8, 52, 1.0, 2}};
-        grip.strokes = {Stroke{0, StrokeKind::Ab}, Stroke{2, StrokeKind::Up}};
+        grip.strokes = {Stroke{0, StrokeKind::Down}, Stroke{2, StrokeKind::Up}};
         REQUIRE(panel.previewChord(QStringLiteral("guitar"), grip));
         CHECK(panel.isPreviewing());
         CHECK(panel.loopPlayer().loop().pattern[0].notes == grip.notes);
@@ -519,7 +519,7 @@ TEST_CASE("Loop panel: New instrument clip and the instrument editor — a key a
         CHECK(panel.loopPlayer().isPlaying());
         REQUIRE(panel.loopPlayer().loop().pattern.size() == 1);
         const Pattern& strike = panel.loopPlayer().loop().pattern[0];
-        CHECK(strike.art == PatternKind::Drumkit);
+        CHECK(strike.kind == PatternKind::Drumkit);
         REQUIRE(strike.lanes.size() == 1);
         CHECK(strike.lanes[0].isPlaying() == toneSound(QStringLiteral("slap_bass"), 36, 120));
         REQUIRE(strike.rows.size() == 1);
@@ -610,20 +610,20 @@ TEST_CASE("Loop limiter 27e-3: the loop player attaches the limiter as the loop 
     loopPlayer.setLoop(loop);
     REQUIRE(loopPlayer.start(engine, player));
     REQUIRE_FALSE(engine.limiterCalls.empty());
-    CHECK(engine.limiterAn);
+    CHECK(engine.limiterOn);
     // off: with the next revision of the loop, while it plays
     loop.limiter = false;
     loopPlayer.setLoop(loop);
-    CHECK_FALSE(engine.limiterAn);
+    CHECK_FALSE(engine.limiterOn);
     loop.limiter = true;
     loopPlayer.setLoop(loop);
-    CHECK(engine.limiterAn);
+    CHECK(engine.limiterOn);
     loopPlayer.stop(false);
     // a loop that has it off starts without a limiter
     loop.limiter = false;
     loopPlayer.setLoop(loop);
     REQUIRE(loopPlayer.start(engine, player));
-    CHECK_FALSE(engine.limiterAn);
+    CHECK_FALSE(engine.limiterOn);
     loopPlayer.stop(false);
 }
 
@@ -927,7 +927,7 @@ lumi::composer::Composition withClip(const QString& file, std::int64_t start, st
     clip.endMs = end;
     clip.onsetMs = onset;
     lumi::composer::Channel channel;
-    channel.art = lumi::composer::ChannelKind::Audio;
+    channel.kind = lumi::composer::ChannelKind::Audio;
     channel.name = QStringLiteral("A1");
     channel.clips = {clip};
     lumi::composer::Composition k;
@@ -1615,7 +1615,7 @@ TEST_CASE("Loop in the Composer: a loop clip has no end — the composition leav
 
     // a new loop clip is one pass long and can be dragged to any longer length
     lumi::composer::Channel empty;
-    empty.art = ChannelKind::Audio;
+    empty.kind = ChannelKind::Audio;
     k.channels.push_back(empty);
     REQUIRE(insertSong(k, 1, QStringLiteral("C:/x/beat.lvloop"), 3000, 2000) == 0);
     CHECK(k.channels[1].clips[0].startMs == 3000);
@@ -1630,7 +1630,7 @@ TEST_CASE("Loop in the Composer: a loop clip has no end — the composition leav
     k.channels.pop_back();
 
     // via the file: the same
-    const QJsonObject json = alsJson(k);
+    const QJsonObject json = asJson(k);
     Composition loaded;
     REQUIRE(fromJson(json, loaded, {}, nullptr, [](const QString&) -> std::int64_t { return 2000; }));
     REQUIRE(loaded.channels.size() == 1);

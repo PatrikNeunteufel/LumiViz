@@ -67,7 +67,7 @@ kp::Material aluminium()
 {
     kp::Material m;
     m.name = "aluminium";
-    m.art = kp::MaterialArt::Isotropic;
+    m.kind = kp::MaterialKind::Isotropic;
     m.density = 2700.0;
     m.ex = 70.0e9;
     m.nuxy = 0.3;
@@ -120,11 +120,11 @@ struct Bessel
     double s = 0.0;
 };
 
-Bessel bessel(int art, int n, double x)
+Bessel bessel(int kind, int n, double x)
 {
     Bessel b;
     const double nx = n / x;
-    switch (art)
+    switch (kind)
     {
         case 0:
             b.f = std::cyl_bessel_j(static_cast<double>(n), x);
@@ -155,27 +155,27 @@ double ringDeterminant(int n, double lambda, double beta, double nu)
 {
     Eigen::Matrix4d m;
     const double n2 = static_cast<double>(n) * n;
-    for (int art = 0; art < 4; ++art)
+    for (int kind = 0; kind < 4; ++kind)
     {
-        const Bessel a = bessel(art, n, lambda);
+        const Bessel a = bessel(kind, n, lambda);
         const double x = lambda * beta;
-        const Bessel i = bessel(art, n, x);
-        m(0, art) = a.f;
-        m(1, art) = a.f1;
-        m(2, art) = i.f2 + nu * (i.f1 / x - n2 * i.f / (x * x));
-        m(3, art) = i.s * i.f1 - (1.0 - nu) * n2 * (i.f1 / (x * x) - i.f / (x * x * x));
+        const Bessel i = bessel(kind, n, x);
+        m(0, kind) = a.f;
+        m(1, kind) = a.f1;
+        m(2, kind) = i.f2 + nu * (i.f1 / x - n2 * i.f / (x * x));
+        m(3, kind) = i.s * i.f1 - (1.0 - nu) * n2 * (i.f1 / (x * x) - i.f / (x * x * x));
     }
     // the columns run far apart (I grows, K falls): normalize per column
-    for (int art = 0; art < 4; ++art) m.col(art).normalize();
+    for (int kind = 0; kind < 4; ++kind) m.col(kind).normalize();
     return m.determinant();
 }
 
 /// The smallest root λ = k·a of the determinant above `ab`.
-double ringLambda(int n, double beta, double nu, double ab = 0.5)
+double ringLambda(int n, double beta, double nu, double from = 0.5)
 {
     const double step = 0.005;
-    double x0 = ab, d0 = ringDeterminant(n, x0, beta, nu);
-    for (double x1 = ab + step; x1 < 20.0; x1 += step)
+    double x0 = from, d0 = ringDeterminant(n, x0, beta, nu);
+    for (double x1 = from + step; x1 < 20.0; x1 += step)
     {
         const double d1 = ringDeterminant(n, x1, beta, nu);
         if ((d0 < 0.0) != (d1 < 0.0))
@@ -260,7 +260,7 @@ TEST_CASE("Loop body 34k-5 hole build plan")
 TEST_CASE("Loop body 34k-5 hole file")
 {
     const kp::BuildPlan plan = holePlan();
-    const QJsonObject json = alsJson(plan);
+    const QJsonObject json = asJson(plan);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);  // `holes` since version 4
     const QJsonObject plate = json.value(QStringLiteral("plate")).toObject();
     REQUIRE(plate.value(QStringLiteral("holes")).toArray().size() == 1);
@@ -272,7 +272,7 @@ TEST_CASE("Loop body 34k-5 hole file")
     // always written, even when empty
     kp::BuildPlan without = plan;
     without.plate.holes.clear();
-    const QJsonObject jsonWithout = alsJson(without);
+    const QJsonObject jsonWithout = asJson(without);
     CHECK(jsonWithout.value(QStringLiteral("plate")).toObject().contains(QStringLiteral("holes")));
     CHECK(jsonWithout.value(QStringLiteral("plate")).toObject().value(QStringLiteral("holes")).toArray().isEmpty());
 

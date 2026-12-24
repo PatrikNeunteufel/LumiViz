@@ -116,7 +116,7 @@ ParameterSpec numberSpec(std::string name, std::string group, double from, doubl
     a.name = std::move(name);
     a.title = a.name;
     a.group = std::move(group);
-    a.art = ValueKind::Number;
+    a.kind = ValueKind::Number;
     a.rendering = Rendering::Control;
     a.from = from;
     a.to = to;
@@ -141,7 +141,7 @@ ParameterTable checkTable()
     ParameterSpec form;
     form.name = "waveform";
     form.group = "Tone";
-    form.art = ValueKind::Choice;
+    form.kind = ValueKind::Choice;
     form.rendering = Rendering::Selection;
     form.choices = {"sine", "square"};
     form.defaultValue = std::string("sine");
@@ -151,7 +151,7 @@ ParameterTable checkTable()
     ParameterSpec bright;
     bright.name = "bright";
     bright.group = "Tone";
-    bright.art = ValueKind::Switch;
+    bright.kind = ValueKind::Switch;
     bright.rendering = Rendering::CheckBox;
     bright.defaultValue = false;
     bright.definesSound = false;
@@ -160,7 +160,7 @@ ParameterTable checkTable()
     ParameterSpec weight;
     weight.name = "weight";
     weight.group = "Tone";
-    weight.art = ValueKind::Curve;
+    weight.kind = ValueKind::Curve;
     weight.rendering = Rendering::Curve;
     weight.scale = Scale::Logarithmic;
     weight.from = 0.1;
@@ -171,7 +171,7 @@ ParameterTable checkTable()
     ParameterSpec course;
     course.name = "chorus";
     course.group = "Voices";
-    course.art = ValueKind::List;
+    course.kind = ValueKind::List;
     course.rendering = Rendering::Dialog;
     course.fields.push_back(numberSpec("detune", "", -50.0, 50.0, 0.0));
     course.entriesMin = 1;
@@ -185,7 +185,7 @@ ParameterTable checkTable()
     ParameterSpec length;
     length.name = "lengthTuned";
     length.group = "Tone";
-    length.art = ValueKind::Curve;
+    length.kind = ValueKind::Curve;
     length.rendering = Rendering::Curve;
     length.from = 0.5;
     length.to = 2.0;
@@ -347,7 +347,7 @@ TEST_CASE("InstrumentCore 34c SHA-256")
     std::string longLength(1000, 'x');
     for (std::size_t i = 0; i < longLength.size(); ++i) longLength[i] = static_cast<char>('a' + i % 26);
     Sha256 piece;
-    for (std::size_t ab = 0; ab < longLength.size(); ab += 37) piece.add(std::string_view(longLength).substr(ab, 37));
+    for (std::size_t from = 0; from < longLength.size(); from += 37) piece.add(std::string_view(longLength).substr(from, 37));
     CHECK(piece.finish() == sha256(std::string_view(longLength)));
     // the fingerprint of a tone: the bytes of the floats in little-endian
     const std::vector<float> tone{1.0f, -0.5f};
@@ -363,13 +363,13 @@ TEST_CASE("InstrumentCore 34c Pool")
     {
         CAPTURE(threads);
         std::vector<std::atomic<int>> times(97);
-        parallelJe(times.size(), [&](std::size_t i) { ++times[i]; }, threads);
+        parallelPer(times.size(), [&](std::size_t i) { ++times[i]; }, threads);
         CHECK(std::all_of(times.begin(), times.end(), [](const std::atomic<int>& m) { return m.load() == 1; }));
     }
-    parallelJe(0, [](std::size_t) { FAIL("no task"); });
+    parallelPer(0, [](std::size_t) { FAIL("no task"); });
     // an exception reaches the caller, the other tasks run to their end
     std::atomic<int> done{0};
-    CHECK_THROWS_AS(parallelJe(
+    CHECK_THROWS_AS(parallelPer(
                         40,
                         [&](std::size_t i) {
                             if (i == 7) throw std::runtime_error("seven");
@@ -386,7 +386,7 @@ TEST_CASE("InstrumentCore 34c Pool")
     CHECK(poolThreads() <= 2);
     std::mutex guard;
     std::set<std::thread::id> threads;
-    parallelJe(64, [&](std::size_t) {
+    parallelPer(64, [&](std::size_t) {
         const std::lock_guard<std::mutex> lock(guard);
         threads.insert(std::this_thread::get_id());
         std::this_thread::sleep_for(std::chrono::microseconds(200));
@@ -591,7 +591,7 @@ ParameterSpec keySpec(std::string name, std::int64_t defaultValue)
     a.name = std::move(name);
     a.title = a.name;
     a.group = "Keys";
-    a.art = ValueKind::Integer;
+    a.kind = ValueKind::Integer;
     a.rendering = Rendering::Control;
     a.unit = "MIDI";
     a.from = kNoteMin;
@@ -616,7 +616,7 @@ ParameterTable manyTable()
     k.name = "weight";
     k.title = k.name;
     k.group = "Tone";
-    k.art = ValueKind::Curve;
+    k.kind = ValueKind::Curve;
     k.rendering = Rendering::Curve;
     k.from = 0.1;
     k.to = 10.0;
@@ -907,7 +907,7 @@ TEST_CASE("InstrumentCore 34k-8b Articulation of the note and string set of the 
     // not specified: Down, not damped, plucked, partial 1 — as up to 0.11.0
     ToneJob a = singleNote(52, 164.8, 0, 4800, 9600, 48000.0);
     REQUIRE(a.notes.size() == 1);
-    CHECK(a.notes[0].direction == StrokeDirection::Ab);
+    CHECK(a.notes[0].direction == StrokeDirection::Down);
     CHECK_FALSE(a.notes[0].damped);
     CHECK_FALSE(a.notes[0].tapped);
     CHECK(a.notes[0].partial == 1);
@@ -1115,7 +1115,7 @@ TEST_CASE("InstrumentCore 34k-7d Tuned list (ZK1 a)")
     table.name = "loopTable";
     table.title = table.name;
     table.group = "Tone";
-    table.art = ValueKind::List;
+    table.kind = ValueKind::List;
     table.rendering = Rendering::Dialog;
     table.fields.push_back(numberSpec("radius", "", 0.0, 1.0, 0.5));
     table.entriesMin = 1;

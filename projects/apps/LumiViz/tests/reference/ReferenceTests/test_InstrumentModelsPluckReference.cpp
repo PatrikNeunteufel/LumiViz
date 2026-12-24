@@ -156,16 +156,16 @@ std::vector<Fall> readReference()
     {
         if (row.empty() || row[0] == '#') continue;
         std::istringstream z(row);
-        std::string art;
-        z >> art;
-        if (art == "fall")
+        std::string kind;
+        z >> kind;
+        if (kind == "fall")
         {
             Fall x;
             std::string w;
             z >> x.name >> x.instrument >> w >> x.key >> w >> x.velocityLevel >> w >> x.bridgePoint;
             cases.push_back(x);
         }
-        else if (art == "saite")
+        else if (kind == "saite")
         {
             REQUIRE(!cases.empty());
             std::map<std::string, double> m;
@@ -175,14 +175,14 @@ std::vector<Fall> readReference()
             while (z >> name >> value) m[name] = value;
             cases.back().strings.push_back(m);
         }
-        else if (art == "zupf")
+        else if (kind == "zupf")
         {
             REQUIRE(!cases.empty());
             std::string name;
             double value = 0.0;
             while (z >> name >> value) cases.back().pluck[name] = value;
         }
-        else if (art == "daempfer")
+        else if (kind == "daempfer")
         {
             REQUIRE(!cases.empty());
             std::string w;
@@ -190,7 +190,7 @@ std::vector<Fall> readReference()
             double x = 0.0;
             while (z >> x) cases.back().damper.push_back(x);
         }
-        else if (art == "teilton")
+        else if (kind == "teilton")
         {
             REQUIRE(!cases.empty());
             int n = 0;
@@ -198,7 +198,7 @@ std::vector<Fall> readReference()
             z >> n >> t[0] >> t[1] >> t[2];
             cases.back().partials.push_back(t);
         }
-        else if (art == "teiltonfilter")
+        else if (kind == "teiltonfilter")
         {
             REQUIRE(!cases.empty());
             int n = 0;
@@ -206,29 +206,29 @@ std::vector<Fall> readReference()
             z >> n >> t[0] >> t[1] >> t[2];
             cases.back().partialsFilter.push_back(t);
         }
-        else if (art == "kraft")
+        else if (kind == "kraft")
         {
             REQUIRE(!cases.empty());
             z >> cases.back().force[0] >> cases.back().force[1] >> cases.back().force[2];
         }
-        else if (art == "kraftband")
+        else if (kind == "kraftband")
         {
             REQUIRE(!cases.empty());
             z >> cases.back().forceBand[0] >> cases.back().forceBand[1] >> cases.back().forceBand[2];
         }
-        else if (art == "kraftoben")
+        else if (kind == "kraftoben")
         {
             REQUIRE(!cases.empty());
             z >> cases.back().forceTop[0] >> cases.back().forceTop[1] >> cases.back().forceTop[2];
             cases.back().hasForceTop = !z.fail();
         }
-        else if (art == "hoerort")
+        else if (kind == "hoerort")
         {
             REQUIRE(!cases.empty());
             z >> cases.back().listeningPoint[0] >> cases.back().listeningPoint[1];
             cases.back().hasListeningPoint = !z.fail();
         }
-        else if (art == "hoerortglatt")
+        else if (kind == "hoerortglatt")
         {
             REQUIRE(!cases.empty());
             z >> cases.back().listeningPointSmooth[0] >> cases.back().listeningPointSmooth[1];
@@ -617,7 +617,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 table from werte/zupf_umlauf.json: every po
                 {
                     const double placement = 0.5 * k;
                     CAPTURE(placement);
-                    const std::optional<ku::RoundTripFilter> f = ku::filterAn(table, values, placement);
+                    const std::optional<ku::RoundTripFilter> f = ku::filterAt(table, values, placement);
                     REQUIRE(f);
                     mu::RoundTripFilter g = *f;
                     const mu::Rating b = mu::rate(values, set.scaleLength * std::exp2(-placement / 12.0), g);
@@ -767,7 +767,7 @@ double bandDb(const std::vector<double>& x, double from, double to, double botto
 }
 
 /// The time course only with from ≤ f ≤ to (or < to), through an FFT on 2¹⁸ values (message per band).
-std::vector<double> imBand(const std::vector<double>& x, double from = 20.0, double to = 20000.0, bool toOpen = false)
+std::vector<double> inBand(const std::vector<double>& x, double from = 20.0, double to = 20000.0, bool toOpen = false)
 {
     const std::size_t N = std::size_t{1} << 18;
     std::vector<double> buf(N, 0.0);
@@ -1060,7 +1060,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 loop against the reference: all cases")
         {
             std::ostringstream b;
             for (const auto [lo, hi] : {std::pair{20.0, 100.0}, std::pair{100.0, 300.0}, std::pair{300.0, 1000.0}, std::pair{1000.0, 5000.0}, std::pair{5000.0, 20000.0}})
-                b << " " << lo << "-" << hi << ": " << rmsDb(imBand(k.points.front().vertical, lo, hi, true), 1.0, 3.0);
+                b << " " << lo << "-" << hi << ": " << rmsDb(inBand(k.points.front().vertical, lo, hi, true), 1.0, 3.0);
             MESSAGE("    1-3 s per band" << b.str() << " dB | mean 1-2 s " << [&] {
                 double m = 0.0;
                 for (std::size_t i = 48000; i < 96000; ++i) m += k.points.front().vertical[i];
@@ -1194,7 +1194,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the re
             {
                 std::vector<std::complex<double>> H(X.size());
                 constexpr std::size_t kBlock = 2048;
-                lumi::core_models::parallelJe((X.size() + kBlock - 1) / kBlock, [&](std::size_t block) {
+                lumi::core_models::parallelPer((X.size() + kBlock - 1) / kBlock, [&](std::size_t block) {
                     for (std::size_t k = block * kBlock; k < std::min(X.size(), (block + 1) * kBlock); ++k)
                     {
                         const std::complex<double> w(2.0 * std::numbers::pi * static_cast<double>(k) * kFs / static_cast<double>(N), -s0);
@@ -1312,9 +1312,9 @@ std::vector<SympatheticCase> readSympatheticResonance(const char* name)
     {
         if (row.empty() || row[0] == '#') continue;
         std::istringstream z(row);
-        std::string art;
-        z >> art;
-        if (art == "fall")
+        std::string kind;
+        z >> kind;
+        if (kind == "fall")
         {
             SympatheticCase x;
             z >> x.name >> x.instrument >> w >> x.key >> w >> x.plucked;
@@ -1323,23 +1323,23 @@ std::vector<SympatheticCase> readSympatheticResonance(const char* name)
         }
         REQUIRE(!cases.empty());
         SympatheticCase& m = cases.back();
-        if (art == "pedale")
+        if (kind == "pedale")
         {
             for (int& p : m.pedals) z >> p;
         }
-        else if (art == "frei")
+        else if (kind == "frei")
         {
             SympatheticCase::Free x;
             z >> w >> x.bridgePoint >> w >> x.length >> w >> x.tension >> w >> x.mass;
             m.free.push_back(x);
         }
-        else if (art == "punkt")
+        else if (kind == "punkt")
         {
             SympatheticCase::Point p;
             z >> p.key >> p.band[0] >> p.band[1] >> p.top[0] >> p.top[1] >> p.top[2];
             m.points.push_back(p);
         }
-        else if (art == "punktfilter")
+        else if (kind == "punktfilter")
         {
             int key = 0;
             std::array<double, 2> x{};
@@ -1349,15 +1349,15 @@ std::vector<SympatheticCase> readSympatheticResonance(const char* name)
             it->filter = x;
             m.hasFilter = true;
         }
-        else if (art == "teilton")
+        else if (kind == "teilton")
         {
             int n = 0;
             std::array<double, 3> x{};
             z >> n >> x[0] >> x[1] >> x[2];
             m.partials.push_back(x);
         }
-        else if (art == "hoerort") z >> m.listeningPoint[0] >> m.listeningPoint[1];
-        else if (art == "hoerortglatt") z >> m.listeningPointSmooth[0] >> m.listeningPointSmooth[1];
+        else if (kind == "hoerort") z >> m.listeningPoint[0] >> m.listeningPoint[1];
+        else if (kind == "hoerortglatt") z >> m.listeningPointSmooth[0] >> m.listeningPointSmooth[1];
         REQUIRE_FALSE(z.fail());
     }
     return cases;
@@ -1507,7 +1507,7 @@ TEST_CASE("InstrumentModels 34k-7d-5 sympathetic resonance against the reference
             lumi::core_models::fft().forward(x, X);
             std::vector<std::vector<std::complex<double>>> H(places, std::vector<std::complex<double>>(X.size()));
             constexpr std::size_t kBlock = 2048;
-            lumi::core_models::parallelJe((X.size() + kBlock - 1) / kBlock, [&](std::size_t block) {
+            lumi::core_models::parallelPer((X.size() + kBlock - 1) / kBlock, [&](std::size_t block) {
                 for (std::size_t k = block * kBlock; k < std::min(X.size(), (block + 1) * kBlock); ++k)
                 {
                     const std::complex<double> w(2.0 * std::numbers::pi * static_cast<double>(k) * kFs / static_cast<double>(N), -s0);
@@ -1660,8 +1660,8 @@ TEST_CASE("InstrumentModels 34k-7d-6 pedals: played string; sympathetic resonanc
     CHECK(std::find(points.begin(), points.end(), 63) == points.end());
 
     // every key in each of the 2187 diagrams: the string gives the tone, and the table has its entry
-    std::map<std::pair<int, int>, bool> da;
-    for (const kz::RoundTripEntry& u : harp.roundTrip) da[{u.key, u.stringKey}] = true;
+    std::map<std::pair<int, int>, bool> present;
+    for (const kz::RoundTripEntry& u : harp.roundTrip) present[{u.key, u.stringKey}] = true;
     int wrongButton = 0, missing = 0;
     for (int code = 0; code < 2187; ++code)
     {
@@ -1670,7 +1670,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 pedals: played string; sympathetic resonanc
         {
             const HS h = kz::playedHarpString(harp, t);
             wrongButton += h.key() != t ? 1 : 0;
-            missing += da.count({t, kz::isStringOfKey(harp, h) ? -1 : h.naturalNote}) ? 0 : 1;
+            missing += present.count({t, kz::isStringOfKey(harp, h) ? -1 : h.naturalNote}) ? 0 : 1;
         }
     }
     CHECK(wrongButton == 0);
@@ -1778,9 +1778,9 @@ TEST_CASE("InstrumentModels 34k-7d-6 key impulse against the reference")
         {
             if (row.empty() || row[0] == '#') continue;
             std::istringstream z(row);
-            std::string art;
-            z >> art;
-            if (art == "fall")
+            std::string kind;
+            z >> kind;
+            if (kind == "fall")
             {
                 ImpulseCase x;
                 z >> x.name >> w >> x.key >> w >> x.velocityLevel >> w >> x.momentum >> w >> x.width;
@@ -1789,11 +1789,11 @@ TEST_CASE("InstrumentModels 34k-7d-6 key impulse against the reference")
             }
             REQUIRE(!cases.empty());
             ImpulseCase& s = cases.back();
-            if (art == "kraft") z >> s.force[0] >> s.force[1] >> s.force[2];
-            else if (art == "rueck") z >> s.back[0] >> s.back[1];
-            else if (art == "hoerort") z >> s.listeningPoint[0] >> s.listeningPoint[1];
-            else if (art == "hoerortglatt") z >> s.listeningPointSmooth[0] >> s.listeningPointSmooth[1];
-            else if (art == "tief") z >> s.low;
+            if (kind == "kraft") z >> s.force[0] >> s.force[1] >> s.force[2];
+            else if (kind == "rueck") z >> s.back[0] >> s.back[1];
+            else if (kind == "hoerort") z >> s.listeningPoint[0] >> s.listeningPoint[1];
+            else if (kind == "hoerortglatt") z >> s.listeningPointSmooth[0] >> s.listeningPointSmooth[1];
+            else if (kind == "tief") z >> s.low;
             REQUIRE_FALSE(z.fail());
         }
     }
@@ -1868,7 +1868,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 key impulse against the reference")
         lumi::core_models::fft().forward(x, X);
         std::vector<std::vector<std::complex<double>>> H(places, std::vector<std::complex<double>>(X.size()));
         constexpr std::size_t kBlock = 2048;
-        lumi::core_models::parallelJe((X.size() + kBlock - 1) / kBlock, [&](std::size_t block) {
+        lumi::core_models::parallelPer((X.size() + kBlock - 1) / kBlock, [&](std::size_t block) {
             for (std::size_t k = block * kBlock; k < std::min(X.size(), (block + 1) * kBlock); ++k)
             {
                 const std::complex<double> w(2.0 * std::numbers::pi * static_cast<double>(k) * kFs / static_cast<double>(N), -s0);
@@ -1944,7 +1944,7 @@ std::vector<std::vector<double>> smoothListeningPoint(const std::vector<double>&
     lumi::core_models::fft().forward(x, X);
     std::vector<std::vector<std::complex<double>>> H(places, std::vector<std::complex<double>>(X.size()));
     constexpr std::size_t kBlock = 2048;
-    lumi::core_models::parallelJe((X.size() + kBlock - 1) / kBlock, [&](std::size_t block) {
+    lumi::core_models::parallelPer((X.size() + kBlock - 1) / kBlock, [&](std::size_t block) {
         for (std::size_t q = block * kBlock; q < std::min(X.size(), (block + 1) * kBlock); ++q)
         {
             const std::complex<double> w(2.0 * std::numbers::pi * static_cast<double>(q) * kFs / static_cast<double>(N), -s0);
@@ -2007,9 +2007,9 @@ TEST_CASE("InstrumentModels 34k-7d-6 buff stop against the reference")
         {
             if (row.empty() || row[0] == '#') continue;
             std::istringstream z(row);
-            std::string art;
-            z >> art;
-            if (art == "fall")
+            std::string kind;
+            z >> kind;
+            if (kind == "fall")
             {
                 BuffStopCase x;
                 z >> x.name >> w >> x.key >> w >> x.resistance >> w >> x.distance;
@@ -2018,11 +2018,11 @@ TEST_CASE("InstrumentModels 34k-7d-6 buff stop against the reference")
             }
             REQUIRE(!cases.empty());
             BuffStopCase& s = cases.back();
-            if (art == "kraft") z >> s.force[0] >> s.force[1] >> s.force[2];
-            else if (art == "oben") z >> s.top[0] >> s.top[1] >> s.top[2];
-            else if (art == "gegen") z >> s.counterpart[0] >> s.counterpart[1] >> s.counterpart[2];
-            else if (art == "hoerortglatt") z >> s.smooth[0] >> s.smooth[1];
-            else if (art == "teilton")
+            if (kind == "kraft") z >> s.force[0] >> s.force[1] >> s.force[2];
+            else if (kind == "oben") z >> s.top[0] >> s.top[1] >> s.top[2];
+            else if (kind == "gegen") z >> s.counterpart[0] >> s.counterpart[1] >> s.counterpart[2];
+            else if (kind == "hoerortglatt") z >> s.smooth[0] >> s.smooth[1];
+            else if (kind == "teilton")
             {
                 int n = 0;
                 std::array<double, 3> x{};
@@ -2171,12 +2171,12 @@ TEST_CASE("InstrumentModels S304 Stops of the harpsichord at the body: second br
     REQUIRE(performance.fourRoundTrip.size() == 61u);
     const kz::PluckCore core(performance), alone(performanceLikeReference("harpsichord", inst));
     using Status = std::vector<const char*>;
-    const auto compute = [&](const kz::PluckCore& k, int key, const Status& an, const Status& out, double& seconds,
+    const auto compute = [&](const kz::PluckCore& k, int key, const Status& on, const Status& out, double& seconds,
                             lumi::core_models::Manual manual = lumi::core_models::Manual::Bottom) {
         lumi::core_models::ToneJob a = lumi::core_models::singleNote(key, 440.0 * std::exp2((key - 69) / 12.0), 0, 48000, 96000, kFs);
         a.bridge = bridge;
         a.notes.front().manual = manual;
-        for (const char* n : an) a.lanes.push_back({n, {{0, 1.0}}});
+        for (const char* n : on) a.lanes.push_back({n, {{0, 1.0}}});
         for (const char* n : out) a.lanes.push_back({n, {{0, 0.0}}});
         std::vector<lumi::core_models::BridgeForce> forces;
         const auto t0 = std::chrono::steady_clock::now();
@@ -2249,10 +2249,10 @@ TEST_CASE("InstrumentModels S304 Stops of the harpsichord at the listening point
     double mean[4] = {};
     for (const Row& z : rows)
     {
-        const auto loudness = [&](const kz::PluckCore& k, const std::vector<const char*>& an) {
+        const auto loudness = [&](const kz::PluckCore& k, const std::vector<const char*>& on) {
             lumi::core_models::ToneJob a = lumi::core_models::singleNote(z.key, 440.0 * std::exp2((z.key - 69) / 12.0), 0, 144000, 0, kFs);
             a.bridge = noiseFloor->bridge;
-            for (const char* n : an) a.lanes.push_back({n, {{0, 1.0}}});
+            for (const char* n : on) a.lanes.push_back({n, {{0, 1.0}}});
             const lumi::loop::BridgeTone t = lumi::loop::computeBridgeTone(k, a, *noiseFloor, 144000, true);
             std::vector<std::vector<double>> channels(2);
             for (std::size_t i = 0; i + 1 < t.stereo.size(); i += 2)
@@ -2456,10 +2456,10 @@ TEST_CASE("InstrumentModels 34k-7e block by block bit for bit as in one piece (N
         const std::unique_ptr<lumi::core_models::BridgeCalculation> run = core.beginAtBridge(a);
         REQUIRE(run != nullptr);
         std::vector<lumi::core_models::BridgeForce> horizontalSum(whole.size());
-        lumi::core_models::Frames da = 0;
+        lumi::core_models::Frames present = 0;
         for (const lumi::core_models::Frames piece : {1LL, 479LL, 0LL, 4096LL, 1000LL, 12345LL, 30000LL})
         {
-            const lumi::core_models::Frames n = std::min<lumi::core_models::Frames>(piece, kLong - da);
+            const lumi::core_models::Frames n = std::min<lumi::core_models::Frames>(piece, kLong - present);
             std::vector<lumi::core_models::BridgeForce> k;
             run->advance(n, k);
             REQUIRE(k.size() == whole.size());
@@ -2468,9 +2468,9 @@ TEST_CASE("InstrumentModels 34k-7e block by block bit for bit as in one piece (N
                 CHECK(k[p].key == whole[p].key);
                 horizontalSum[p].force.insert(horizontalSum[p].force.end(), k[p].force.begin(), k[p].force.end());
             }
-            da += n;
+            present += n;
         }
-        REQUIRE(da == kLong);
+        REQUIRE(present == kLong);
         double peak = 0.0;
         for (std::size_t p = 0; p < whole.size(); ++p)
         {
@@ -2681,9 +2681,9 @@ TEST_CASE("Loop 34k-7e the tone at the bridge: convolution per bridge point; end
         for (std::int64_t i = 0; i < 2 * (frames - 2400) - 2; ++i) same = same && tone.stereo[static_cast<std::size_t>(i)] == full.stereo[static_cast<std::size_t>(i)];
         CHECK(same);
         CHECK(tone.stereo[tone.stereo.size() - 1] == 0.0f);
-        const auto window = [&](const std::vector<float>& x, std::size_t ab) {
+        const auto window = [&](const std::vector<float>& x, std::size_t begin) {
             double s = 0.0;
-            for (std::size_t i = 2 * ab; i < std::min(x.size(), 2 * (ab + 19200)); ++i) s += static_cast<double>(x[i]) * static_cast<double>(x[i]);
+            for (std::size_t i = 2 * begin; i < std::min(x.size(), 2 * (begin + 19200)); ++i) s += static_cast<double>(x[i]) * static_cast<double>(x[i]);
             return s;
         };
         double top = 0.0, after = 0.0;
@@ -2809,7 +2809,7 @@ TEST_CASE("InstrumentModels HM2 a measurement case harp: decay at the tone; tail
     for (const int key : {28, 36, 41, 43, 48, 52, 55, 60, 64, 72, 84, 96})
         for (const double hold : {0.1, 0.5, 2.0, 5.0}) shortTones.emplace_back(key, hold);
     std::vector<std::string> rows(shortTones.size());
-    lumi::core_models::parallelJe(shortTones.size(), [&](std::size_t fall) {
+    lumi::core_models::parallelPer(shortTones.size(), [&](std::size_t fall) {
         const int key = shortTones[fall].first;
         const double hold = shortTones[fall].second;
         constexpr lumi::core_models::Frames kLong = 45 * 48000;
@@ -2922,7 +2922,7 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
         const double lengthS = lumi::body::responseLengthS(modes);
         const kz::PluckPerformance performance = performanceWithTable(name, inst);
         const kz::PluckCore core(performance);
-        const std::size_t places = body.listeningPoints.size(), ab = places > 2 ? 1 : 0;
+        const std::size_t places = body.listeningPoints.size(), begin = places > 2 ? 1 : 0;
         struct Row
         {
             double stringIndex = 0.0, starr = 0.0, force = 0.0, pressure = 0.0, loudness = 0.0, falloff = 0.0, crossCheck = 0.0;
@@ -2932,7 +2932,7 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
             std::string errorText;
         };
         std::vector<Row> z(static_cast<std::size_t>(performance.noteMax - performance.noteMin + 1));
-        lumi::core_models::parallelJe(z.size(), [&](std::size_t i) {
+        lumi::core_models::parallelPer(z.size(), [&](std::size_t i) {
             Row& y = z[i];
             const int note = performance.noteMin + static_cast<int>(i);
             const double target = 440.0 * std::exp2((note - 69) / 12.0);
@@ -3000,9 +3000,9 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
                 }
             }
             y.pressure = pitch(pressure.front());
-            std::vector<std::vector<double>> measured(pressure.begin() + static_cast<std::ptrdiff_t>(ab), pressure.end());
+            std::vector<std::vector<double>> measured(pressure.begin() + static_cast<std::ptrdiff_t>(begin), pressure.end());
             for (const std::vector<double>& p : pressure) y.perPlace.push_back(momentaryMaxLikeReference({p}));
-            y.loudness = momentaryMaxLikeReference(measured) - (ab > 0 ? 10.0 * std::log10(static_cast<double>(measured.size())) : 0.0);
+            y.loudness = momentaryMaxLikeReference(measured) - (begin > 0 ? 10.0 * std::log10(static_cast<double>(measured.size())) : 0.0);
             y.falloff = rmsDbChannels(measured, kPreRoll + 1.0, kPreRoll + 2.0) - rmsDbChannels(measured, kPreRoll, kPreRoll + 0.4);
             // Cross-check AudioCore at the first two measured points (one: on both sides)
             const std::vector<double>& l = measured.front();
@@ -3072,7 +3072,7 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
         const double meanJump = jumps.empty() ? 0.0 : 0.5 * (jumps[(jumps.size() - 1) / 2] + jumps[jumps.size() / 2]);
         const auto worst = [&](auto&& field) {
             double w = 0.0;
-            int wo = 0, oversampling = 0, without = 0;
+            int where = 0, oversampling = 0, without = 0;
             for (std::size_t i = 0; i < z.size(); ++i)
             {
                 if (!z[i].errorText.empty()) continue;
@@ -3086,11 +3086,11 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
                 if (std::abs(c) > std::abs(w))
                 {
                     w = c;
-                    wo = performance.noteMin + static_cast<int>(i);
+                    where = performance.noteMin + static_cast<int>(i);
                 }
             }
             std::ostringstream o;
-            o << std::fixed << std::setprecision(1) << w << " an " << wo << ", über 10 Cent " << oversampling << ", ohne Ergebnis " << without;
+            o << std::fixed << std::setprecision(1) << w << " an " << where << ", über 10 Cent " << oversampling << ", ohne Ergebnis " << without;
             return o.str();
         };
         double crossCheck = 0.0;
@@ -3098,7 +3098,7 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         std::ostringstream header;
         header << std::fixed << std::setprecision(1) << "## " << name << "\n\n- Körper: " << (testBody ? "Prüfkörper" : "mitgeliefert") << ", " << modes.size() << " Moden, " << places
-             << " Hörorte, Lautheit ab Ort " << ab + 1 << "; " << z.size() << " Tasten, " << seconds << " s\n"
+             << " Hörorte, Lautheit ab Ort " << begin + 1 << "; " << z.size() << " Tasten, " << seconds << " s\n"
              << "- Lautheit ab Taste " << from << ": Spanne / größter / mittlerer Sprung **" << high - low << " / " << largest << " / " << meanJump << " LU** (" << largestA << " / "
              << largestB << "); gegen `AudioCore` höchstens " << std::setprecision(2) << crossCheck << " LU\n"
              << "- Tonhöhe, schlimmste Taste (Cent): Saite " << worst([](const Row& y) { return y.stringIndex; }) << "; starrer Steg "
@@ -3424,9 +3424,9 @@ std::vector<ArticulationCase> readArticulations(const std::string& prefix)
     {
         if (row.empty() || row[0] == '#') continue;
         std::istringstream z(row);
-        std::string art;
-        z >> art;
-        if (art == "fall")
+        std::string kind;
+        z >> kind;
+        if (kind == "fall")
         {
             ArticulationCase x;
             z >> x.name;
@@ -3441,21 +3441,21 @@ std::vector<ArticulationCase> readArticulations(const std::string& prefix)
         }
         if (!included) continue;
         ArticulationCase& s = cases.back();
-        if (art == "kraft") z >> s.force[0] >> s.force[1] >> s.force[2];
-        else if (art == "oben") z >> s.top[0] >> s.top[1] >> s.top[2];
-        else if (art == "gegen") z >> s.counterpart[0] >> s.counterpart[1] >> s.counterpart[2];
-        else if (art == "hoerortglatt") z >> s.smooth[0] >> s.smooth[1];
-        else if (art == "flaeche") z >> s.area[0] >> s.area[1];
-        else if (art == "genau") z >> s.precision[0] >> s.precision[1] >> s.precision[2] >> s.precision[3];
-        else if (art == "leer") z >> s.empty[0] >> s.empty[1];
-        else if (art == "punkte")
+        if (kind == "kraft") z >> s.force[0] >> s.force[1] >> s.force[2];
+        else if (kind == "oben") z >> s.top[0] >> s.top[1] >> s.top[2];
+        else if (kind == "gegen") z >> s.counterpart[0] >> s.counterpart[1] >> s.counterpart[2];
+        else if (kind == "hoerortglatt") z >> s.smooth[0] >> s.smooth[1];
+        else if (kind == "flaeche") z >> s.area[0] >> s.area[1];
+        else if (kind == "genau") z >> s.precision[0] >> s.precision[1] >> s.precision[2] >> s.precision[3];
+        else if (kind == "leer") z >> s.empty[0] >> s.empty[1];
+        else if (kind == "punkte")
         {
             std::size_t t = 0;
             double r = 0.0;
             while (z >> t >> r) s.points.emplace_back(t, r);
             z.clear();
         }
-        else if (art == "teilton")
+        else if (kind == "teilton")
         {
             int n = 0;
             std::array<double, 3> x{};
@@ -3609,7 +3609,7 @@ TEST_CASE("InstrumentModels 34k-8d-1 Palm mute: passive with pass-through; point
             constexpr lumi::core_models::Frames kLong = 4 * 48000;
             std::vector<std::array<double, 5>> result(cases.size());  // finite, early dB, late dB, sum against without
                                                                       // dB, 2-3.5 s against without dB
-            lumi::core_models::parallelJe(cases.size(), [&](std::size_t i) {
+            lumi::core_models::parallelPer(cases.size(), [&](std::size_t i) {
                 const Fall& f = cases[i];
                 kz::PluckPerformance s = performance;
                 s.palmMute = f.mute;
@@ -4242,9 +4242,9 @@ TEST_CASE("InstrumentModels 34k-8d-4 Slide: loss per slide; smooth gliding (ZG8 
                     for (int j = 0; j < placements; ++j)
                     {
                         const auto w = kChange + static_cast<lumi::core_models::Frames>(std::llround(period * j / placements));
-                        const double ab = kz::kPreRoll + static_cast<double>(w) / kFs;
-                        const double dj = bandDb(chainAtBridge(km, course, empty, 2, 2 + extent, lumi::core_models::Slur::Slide, w, kFramesChain), ab + 0.02, ab + 0.12) -
-                                          bandDb(chainAtBridge(ko, course, empty, 2, 2 + extent, lumi::core_models::Slur::Slide, w, kFramesChain), ab + 0.02, ab + 0.12);
+                        const double begin = kz::kPreRoll + static_cast<double>(w) / kFs;
+                        const double dj = bandDb(chainAtBridge(km, course, empty, 2, 2 + extent, lumi::core_models::Slur::Slide, w, kFramesChain), begin + 0.02, begin + 0.12) -
+                                          bandDb(chainAtBridge(ko, course, empty, 2, 2 + extent, lumi::core_models::Slur::Slide, w, kFramesChain), begin + 0.02, begin + 0.12);
                         sum += dj;
                         lo = std::min(lo, dj);
                         hi = std::max(hi, dj);
@@ -4433,9 +4433,9 @@ TEST_CASE("InstrumentModels 34k-8d-4 tracking: Bend there and back and Vibrato a
     {
         // 40 ms per semitone up from 0.3 s, back again at once
         const auto path = static_cast<lumi::core_models::Frames>(cent / 100.0 * 0.040 * kFs);
-        const lumi::core_models::Frames ab = 14400;
+        const lumi::core_models::Frames begin = 14400;
         notify("Bend " + std::to_string(static_cast<int>(cent)) + " Cent hin und zurueck",
-              compute({lumi::core_models::Lane{std::string(lumi::core_models::lane::kBend), {{ab, 0.0}, {ab + path, cent}, {ab + 2 * path, 0.0}}}}), 0.1, true);
+              compute({lumi::core_models::Lane{std::string(lumi::core_models::lane::kBend), {{begin, 0.0}, {begin + path, cent}, {begin + 2 * path, 0.0}}}}), 0.1, true);
     }
     // Vibrato until 0.6 s, then none: the band; the partials only reported (the vibrato ends at an arbitrary point of
     // its oscillation)
@@ -4504,7 +4504,7 @@ TEST_CASE("InstrumentModels 34k-8d-5 Up against the reference (ZG6 a; UD1 a)")
             return x;
         };
         performance.toLevelDb = 0.0;  // Down without an offset (the value applies only to Up)
-        const std::vector<std::array<double, 3>> tu = partials(asForce(isOpen), f0), td = partials(asForce(compute(lumi::core_models::StrokeDirection::Ab)), f0);
+        const std::vector<std::array<double, 3>> tu = partials(asForce(isOpen), f0), td = partials(asForce(compute(lumi::core_models::StrokeDirection::Down)), f0);
         const auto n = static_cast<std::size_t>(f.counterpart[1]) - 1;
         REQUIRE(n < tu.size());
         const double core = tu[n][1] - td[n][1];
@@ -4540,15 +4540,15 @@ TEST_CASE("InstrumentModels 34k-8d-5 Up at the rigid bridge; harp and harpsichor
     {
         kz::PluckPerformance performance = performanceWithTable("classical_guitar", inst);
         performance.sympatheticResonance = kz::SympatheticResonance::None;
-        const auto ab = compute(performance, 57, lumi::core_models::StrokeDirection::Ab, nullptr);
-        CHECK(compute(performance, 57, lumi::core_models::StrokeDirection::Up, nullptr) == ab);
+        const auto begin = compute(performance, 57, lumi::core_models::StrokeDirection::Down, nullptr);
+        CHECK(compute(performance, 57, lumi::core_models::StrokeDirection::Up, nullptr) == begin);
         performance.toLevelDb = -6.0;
-        CHECK(compute(performance, 57, lumi::core_models::StrokeDirection::Ab, nullptr) == ab);  // *Up level* applies only to Up
+        CHECK(compute(performance, 57, lumi::core_models::StrokeDirection::Down, nullptr) == begin);  // *Up level* applies only to Up
         const auto softer = compute(performance, 57, lumi::core_models::StrokeDirection::Up, nullptr);
         std::vector<double> x(kFrames), y(kFrames);
         for (std::size_t i = 0; i < kFrames; ++i)
         {
-            x[i] = static_cast<double>(ab[i]);
+            x[i] = static_cast<double>(begin[i]);
             y[i] = static_cast<double>(softer[i]);
         }
         const double v = kPreRoll;
@@ -4581,12 +4581,12 @@ TEST_CASE("InstrumentModels 34k-8d-5 Up at the rigid bridge; harp and harpsichor
                 REQUIRE_FALSE(k.empty());
                 return k;
             };
-            const std::vector<lumi::core_models::BridgeForce> isOpen = all(lumi::core_models::StrokeDirection::Up), ab = all(lumi::core_models::StrokeDirection::Ab);
-            REQUIRE(isOpen.size() == ab.size());
+            const std::vector<lumi::core_models::BridgeForce> isOpen = all(lumi::core_models::StrokeDirection::Up), begin = all(lumi::core_models::StrokeDirection::Down);
+            REQUIRE(isOpen.size() == begin.size());
             for (std::size_t i = 0; i < isOpen.size(); ++i)
             {
-                CHECK(isOpen[i].key == ab[i].key);
-                CHECK(isOpen[i].force == ab[i].force);
+                CHECK(isOpen[i].key == begin[i].key);
+                CHECK(isOpen[i].force == begin[i].force);
             }
         }
     }
@@ -4651,7 +4651,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 measurement case: articulations with body; 
         kz::PluckPerformance softer = performance;
         softer.toLevelDb = -6.0;
         const kz::PluckCore core(performance), coreSofter(softer);
-        const std::size_t places = body.listeningPoints.size(), ab = places > 2 ? 1 : 0;
+        const std::size_t places = body.listeningPoints.size(), begin = places > 2 ? 1 : 0;
         std::map<std::pair<int, std::size_t>, std::vector<double>> responses;  // (bridge point, listening point) →
                                                                                // response of the soundboard
         const auto pressureFrom = [&](const std::vector<lumi::core_models::BridgeForce>& forces) {
@@ -4671,7 +4671,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 measurement case: articulations with body; 
                     for (std::size_t j = 0; j < kFrames && before + j < p.size(); ++j) pressure[h][j] += p[before + j];
                 }
             }
-            return std::vector<std::vector<double>>(pressure.begin() + static_cast<std::ptrdiff_t>(ab), pressure.end());
+            return std::vector<std::vector<double>>(pressure.begin() + static_cast<std::ptrdiff_t>(begin), pressure.end());
         };
         struct Result
         {
@@ -4690,7 +4690,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 measurement case: articulations with body; 
             }
             if (forces.empty()) return e;
             const std::vector<std::vector<double>> p = pressureFrom(forces);
-            e.loudness = momentaryMaxLikeReference(p) - (ab > 0 ? 10.0 * std::log10(static_cast<double>(p.size())) : 0.0);
+            e.loudness = momentaryMaxLikeReference(p) - (begin > 0 ? 10.0 * std::log10(static_cast<double>(p.size())) : 0.0);
             e.energy = rmsDbChannels(p, kPreRoll, kPreRoll + 0.5);
             e.falloff = rmsDbChannels(p, kPreRoll + 1.0, kPreRoll + 2.0) - rmsDbChannels(p, kPreRoll, kPreRoll + 0.4);
             if (chain)
@@ -5416,10 +5416,10 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
     // per point
     std::map<int, std::vector<std::vector<std::complex<double>>>> transfer;
     const auto H = [&](int point) -> const std::vector<std::vector<std::complex<double>>>& {
-        auto da = transfer.find(point);
-        if (da != transfer.end()) return da->second;
+        auto present = transfer.find(point);
+        if (present != transfer.end()) return present->second;
         std::vector<std::vector<std::complex<double>>> h(places, std::vector<std::complex<double>>(Q));
-        lumi::core_models::parallelJe((Q + 2047) / 2048, [&](std::size_t block) {
+        lumi::core_models::parallelPer((Q + 2047) / 2048, [&](std::size_t block) {
             for (std::size_t q = block * 2048; q < std::min(Q, (block + 1) * 2048); ++q)
             {
                 const std::complex<double> w(2.0 * std::numbers::pi * static_cast<double>(q) * kFs / static_cast<double>(kN), -s0);

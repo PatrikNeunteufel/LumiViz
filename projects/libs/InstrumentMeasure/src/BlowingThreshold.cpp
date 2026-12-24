@@ -253,9 +253,9 @@ Threshold thresholdAt(const AdmittanceGrid& r, const LipLinear& l, double lipHz)
 std::vector<PeakThreshold> thresholdPerPeak(const AdmittanceGrid& r, const LipLinear& l, double lipFromHz, double lipToHz)
 {
     const std::vector<ImpedancePeak> sp = peaksFrom(r);
-    std::vector<PeakThreshold> je(sp.size());
-    for (std::size_t n = 0; n < sp.size(); ++n) je[n].peak = sp[n];
-    if (sp.empty()) return je;
+    std::vector<PeakThreshold> per(sp.size());
+    for (std::size_t n = 0; n < sp.size(); ++n) per[n].peak = sp[n];
+    if (sp.empty()) return per;
     for (double fl = lipFromHz; fl < lipToHz; fl *= 1.005)
     {
         const Threshold s = thresholdAt(r, l, fl);
@@ -263,9 +263,9 @@ std::vector<PeakThreshold> thresholdPerPeak(const AdmittanceGrid& r, const LipLi
         std::size_t n = 0;
         while (n + 1 < sp.size() && sp[n + 1].hz < s.hz) ++n;
         if (sp[n].hz > s.hz) continue;
-        if (je[n].threshold.pressurePa == 0.0 || s.pressurePa < je[n].threshold.pressurePa) je[n].threshold = s;
+        if (per[n].threshold.pressurePa == 0.0 || s.pressurePa < per[n].threshold.pressurePa) per[n].threshold = s;
     }
-    return je;
+    return per;
 }
 
 Complex LoopImpedance::at(double hz) const
@@ -292,7 +292,7 @@ LoopImpedance loopImpedance(const BrassPerformance& s, double extraM, int rate)
         coreModal = std::make_unique<core_models::ModalCore>(vb.impedance);
     else
     {
-        loop = std::make_unique<core_models::WaveLoop>(vb.term, vb.zu.front(), t.bore.cylinderLengthM + extraM, kRate, air);
+        loop = std::make_unique<core_models::WaveLoop>(vb.term, vb.closed.front(), t.bore.cylinderLengthM + extraM, kRate, air);
         if (vb.extraWholeM > 0.0)
         {
             loop->setSecondSet(vb.whole.front());

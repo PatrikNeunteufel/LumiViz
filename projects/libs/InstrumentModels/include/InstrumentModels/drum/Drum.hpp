@@ -56,7 +56,7 @@ enum class Strike
 /// interpretation of σ² open).
 struct Padding
 {
-    bool an = false;
+    bool on = false;
     double sigma = 1.0;
     double edge = 0.5;
     double width = 0.1;

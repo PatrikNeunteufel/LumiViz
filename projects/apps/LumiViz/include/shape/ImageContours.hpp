@@ -59,7 +59,7 @@ struct ImageSettings
 
     /// How far (in pixels of the image) a rim may deviate from the walked one.
     [[nodiscard]] double tolerance() const;
-    [[nodiscard]] QJsonObject alsJson() const;
+    [[nodiscard]] QJsonObject asJson() const;
     /// Reads what it knows, within its limits; the rest stays as it is.
     void fromJson(const QJsonObject& root);
     [[nodiscard]] bool operator==(const ImageSettings&) const = default;

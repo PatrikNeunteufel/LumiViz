@@ -72,8 +72,8 @@ std::vector<int> tonesOf(const Chord& a)
 
 const ChordKind* kindNamed(const QString& name)
 {
-    for (const ChordKind& art : chordKinds())
-        if (art.name == name) return &art;
+    for (const ChordKind& kind : chordKinds())
+        if (kind.name == name) return &kind;
     return nullptr;
 }
 
@@ -170,24 +170,24 @@ TEST_CASE("Loop chord diagram 26e-1: the kinds against the bundled templates")
 {
     // each kind once, ascending, with the root note
     std::set<QString> names;
-    for (const ChordKind& art : chordKinds())
+    for (const ChordKind& kind : chordKinds())
     {
-        CAPTURE(art.name.toStdString());
-        CHECK(names.insert(art.name).second);
-        REQUIRE(!art.degrees.empty());
-        CHECK(art.degrees.front() == 0);
-        CHECK(std::is_sorted(art.degrees.begin(), art.degrees.end()));
+        CAPTURE(kind.name.toStdString());
+        CHECK(names.insert(kind.name).second);
+        REQUIRE(!kind.degrees.empty());
+        CHECK(kind.degrees.front() == 0);
+        CHECK(std::is_sorted(kind.degrees.begin(), kind.degrees.end()));
     }
 
     const QDir basis(looptest::repoRoot().filePath(QStringLiteral("asset/loop/chords")));
     // the program knows every kind of the templates — except alt and 7sg (without a common meaning)
-    const auto kindWithoutBass = [](const QString& art) {
-        const QString front = art.section(QLatin1Char('/'), 0, 0);
+    const auto kindWithoutBass = [](const QString& kind) {
+        const QString front = kind.section(QLatin1Char('/'), 0, 0);
         return front.isEmpty() ? QStringLiteral("major") : front == QLatin1String("m") ? QStringLiteral("minor") : front;
     };
     int computed = 0;
     int voicings = 0;
-    int alsSlash = 0;
+    int asSlash = 0;
     int complete = 0;
     int completelyDetected = 0;
     int all = 0;
@@ -199,9 +199,9 @@ TEST_CASE("Loop chord diagram 26e-1: the kinds against the bundled templates")
         for (const Chord& a : collection.chords)
         {
             CAPTURE(a.name.toStdString());
-            const QString art = kindWithoutBass(a.art);
-            if (art == QLatin1String("alt") || art == QLatin1String("7sg")) continue;
-            const ChordKind* known = kindNamed(art);
+            const QString kind = kindWithoutBass(a.kind);
+            if (kind == QLatin1String("alt") || kind == QLatin1String("7sg")) continue;
+            const ChordKind* known = kindNamed(kind);
             CHECK(known != nullptr);
             if (known == nullptr) continue;
 
@@ -233,23 +233,23 @@ TEST_CASE("Loop chord diagram 26e-1: the kinds against the bundled templates")
                     if (name->bass >= 0)
                     {
                         // without the fifth it is heard as a slash (C-E-A of a C6 is Am/C): the same tones
-                        ++alsSlash;
+                        ++asSlash;
                         CHECK(a.isChordDiagram());
                         continue;
                     }
-                    CHECK(name == ChordName{a.rootNote, art, -1});
+                    CHECK(name == ChordName{a.rootNote, kind, -1});
                 }
-                else if (art == QLatin1String("major") || art == QLatin1String("minor"))
-                    CHECK(name == ChordName{a.rootNote, art, bass});
+                else if (kind == QLatin1String("major") || kind == QLatin1String("minor"))
+                    CHECK(name == ChordName{a.rootNote, kind, bass});
                 continue;
             }
             // chords-db: a complete position with the root note in the bass is named as in the source —
             // unless an earlier kind forms the same classes (7b9#5 and b13b9)
             ++all;
-            if (name && name->rootNote == a.rootNote && name->art == art) ++allDetected;
+            if (name && name->rootNote == a.rootNote && name->kind == kind) ++allDetected;
             int inGrip = 0;
             for (const int tone : h) inGrip |= 1 << (((tone - a.rootNote) % 12 + 12) % 12);
-            if (bass != a.rootNote || inGrip != pitchClasses(known->degrees) || a.art.contains(QLatin1Char('/'))) continue;
+            if (bass != a.rootNote || inGrip != pitchClasses(known->degrees) || a.kind.contains(QLatin1Char('/'))) continue;
             const ChordKind* first = nullptr;
             for (const ChordKind& other : chordKinds())
                 if (pitchClasses(other.degrees) == inGrip)
@@ -259,11 +259,11 @@ TEST_CASE("Loop chord diagram 26e-1: the kinds against the bundled templates")
                 }
             if (first != known) continue;
             ++complete;
-            CHECK(name == ChordName{a.rootNote, art, -1});
-            if (name == ChordName{a.rootNote, art, -1}) ++completelyDetected;
+            CHECK(name == ChordName{a.rootNote, kind, -1});
+            if (name == ChordName{a.rootNote, kind, -1}) ++completelyDetected;
         }
     }
-    MESSAGE("computed " << computed << " (of these heard as slash " << alsSlash << "), Voicings " << voicings << "; chords-db complete with the root in the bass "
+    MESSAGE("computed " << computed << " (of these heard as slash " << asSlash << "), Voicings " << voicings << "; chords-db complete with the root in the bass "
                          << completelyDetected << " / " << complete << ", all placements recognized with their name " << allDetected
                          << " / " << all);
     CHECK(computed > 1000);

@@ -34,7 +34,7 @@ std::vector<Raw> rawOfRemainder(const Bore& rest, double cylinderRadiusM, int ra
     const double zc = air.density * air.speedOfSound / (kPi * cylinderRadiusM * cylinderRadiusM);
     std::vector<Raw> raw(n / 2 + 1);
     constexpr std::size_t piece = 64;
-    parallelJe((n / 2 + 1 + piece - 1) / piece, [&](std::size_t b) {
+    parallelPer((n / 2 + 1 + piece - 1) / piece, [&](std::size_t b) {
         for (std::size_t k = b * piece; k < std::min(n / 2 + 1, (b + 1) * piece); ++k)
         {
             const double hz = std::max(1e-3, static_cast<double>(k) * rate / static_cast<double>(n));

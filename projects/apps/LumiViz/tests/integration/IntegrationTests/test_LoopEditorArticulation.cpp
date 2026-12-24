@@ -75,7 +75,7 @@ Loop probe(const QString& instrument)
     loop.beatsPerBar = 3;
     Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     mel.instrument = instrument;
     mel.notes = {Note{0, 4, 40, 1.0, -1}, Note{0, 4, 45, 1.0, -1}, Note{0, 4, 50, 1.0, -1}, Note{4, 2, 40, 1.0, -1}};
     loop.pattern = {mel};
@@ -144,7 +144,7 @@ TEST_CASE("Loop instrument editor articulation: I and K — offset of the chord 
     StringSet strings = guitar().strings;
     strings.strum = Strum{};
     Pattern mel;
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     applyDefaults(mel, strings);
     // a chord E2 A2 D3 on step 0 (Down), the same on step 2 (Up), an E2 alone on 4
     mel.notes = {Note{0, 2, 40, 1.0, -1}, Note{0, 2, 45, 1.0, -1}, Note{0, 2, 50, 1.0, -1},
@@ -157,7 +157,7 @@ TEST_CASE("Loop instrument editor articulation: I and K — offset of the chord 
     const std::vector<StrokePlan> plan = grid.strokes();
     REQUIRE(plan.size() == 7);
     // Down: the low string first, 8 ms per string
-    CHECK(plan[0].direction == Direction::Ab);
+    CHECK(plan[0].direction == Direction::Down);
     CHECK(plan[0].offsetMs == doctest::Approx(0.0));
     CHECK(plan[1].offsetMs == doctest::Approx(8.0));
     CHECK(plan[2].offsetMs == doctest::Approx(16.0));
@@ -204,7 +204,7 @@ TEST_CASE("Loop instrument editor articulation: J — the lane Strum at the top;
     StringSet strings = guitar().strings;
     strings.strum = Strum{};
     Pattern mel;
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     applyDefaults(mel, strings);
     // chords on step 0 (hand: Down) and 2 (hand: Up), an E2 alone on 4
     mel.notes = {Note{0, 2, 40, 1.0, -1}, Note{0, 2, 45, 1.0, -1}, Note{0, 2, 50, 1.0, -1},
@@ -240,11 +240,11 @@ TEST_CASE("Loop instrument editor articulation: J — the lane Strum at the top;
     CHECK_FALSE(grid.toggleStroke(1));
     CHECK(reported.isEmpty());
     // S-W15 a: a single note cycles Follow hand → Down → Up → Follow hand, without Together
-    CHECK(grid.strokes()[6].direction == Direction::Ab);  // position 2 of the hand: Down
+    CHECK(grid.strokes()[6].direction == Direction::Down);  // position 2 of the hand: Down
     REQUIRE(grid.toggleStroke(4));
-    CHECK(strokeAt(grid.pattern(), 4)->art == StrokeKind::Ab);
+    CHECK(strokeAt(grid.pattern(), 4)->kind == StrokeKind::Down);
     REQUIRE(grid.toggleStroke(4));
-    CHECK(strokeAt(grid.pattern(), 4)->art == StrokeKind::Up);
+    CHECK(strokeAt(grid.pattern(), 4)->kind == StrokeKind::Up);
     CHECK(grid.strokes()[6].direction == Direction::Up);
     REQUIRE(grid.toggleStroke(4));
     CHECK(strokeAt(grid.pattern(), 4) == nullptr);
@@ -253,24 +253,24 @@ TEST_CASE("Loop instrument editor articulation: J — the lane Strum at the top;
     reported.clear();
 
     // Follow hand → Down → Up → Together → Follow hand
-    const auto art = [&](int step) -> std::optional<StrokeKind> {
+    const auto kind = [&](int step) -> std::optional<StrokeKind> {
         const Stroke* a = strokeAt(grid.pattern(), step);
-        return a != nullptr ? std::optional<StrokeKind>(a->art) : std::nullopt;
+        return a != nullptr ? std::optional<StrokeKind>(a->kind) : std::nullopt;
     };
-    CHECK_FALSE(art(2).has_value());
+    CHECK_FALSE(kind(2).has_value());
     CHECK(grid.strokes()[3].direction == Direction::Up);
     REQUIRE(grid.toggleStroke(2));
-    CHECK(art(2) == StrokeKind::Ab);
+    CHECK(kind(2) == StrokeKind::Down);
     REQUIRE(reported.size() == 1);
     CHECK(reported.back() == QStringLiteral("Strum: Down"));
-    CHECK(grid.strokes()[3].direction == Direction::Ab);  // the planning follows the entry
+    CHECK(grid.strokes()[3].direction == Direction::Down);  // the planning follows the entry
     REQUIRE(grid.toggleStroke(2));
-    CHECK(art(2) == StrokeKind::Up);
+    CHECK(kind(2) == StrokeKind::Up);
     REQUIRE(grid.toggleStroke(2));
-    CHECK(art(2) == StrokeKind::Together);
+    CHECK(kind(2) == StrokeKind::Together);
     for (const int slot : {3, 4, 5}) CHECK(grid.strokes()[static_cast<std::size_t>(slot)].offsetMs == 0.0);
     REQUIRE(grid.toggleStroke(2));
-    CHECK_FALSE(art(2).has_value());
+    CHECK_FALSE(kind(2).has_value());
     CHECK(grid.pattern().strokes.empty());
     CHECK(reported.back() == QStringLiteral("Strum: Follow hand"));
 
@@ -280,7 +280,7 @@ TEST_CASE("Loop instrument editor articulation: J — the lane Strum at the top;
     grid.setPattern(withSpread, 4, 4);
     REQUIRE(grid.toggleStroke(0));
     REQUIRE(strokeAt(grid.pattern(), 0) != nullptr);
-    CHECK(strokeAt(grid.pattern(), 0)->art == StrokeKind::Ab);
+    CHECK(strokeAt(grid.pattern(), 0)->kind == StrokeKind::Down);
     CHECK(strokeAt(grid.pattern(), 0)->spreadMs == 25.0);
 
     // with the mouse: a click into the lane at step 2 (at the top, below the row of the bars)
@@ -290,11 +290,11 @@ TEST_CASE("Loop instrument editor articulation: J — the lane Strum at the top;
     QMouseEvent pressure(QEvent::MouseButtonPress, inLane, grid.mapToGlobal(inLane), Qt::LeftButton, Qt::LeftButton,
                       Qt::NoModifier);
     QCoreApplication::sendEvent(&grid, &pressure);
-    QMouseEvent los(QEvent::MouseButtonRelease, inLane, grid.mapToGlobal(inLane), Qt::LeftButton, Qt::NoButton,
+    QMouseEvent release(QEvent::MouseButtonRelease, inLane, grid.mapToGlobal(inLane), Qt::LeftButton, Qt::NoButton,
                     Qt::NoModifier);
-    QCoreApplication::sendEvent(&grid, &los);
+    QCoreApplication::sendEvent(&grid, &release);
     CHECK(static_cast<int>(reported.size()) == previous + 1);
-    CHECK(art(2) == StrokeKind::Ab);
+    CHECK(kind(2) == StrokeKind::Down);
     CHECK(grid.pattern().notes.size() == 7);         // no note set
     CHECK(grid.playhead() == playheadBefore);    // and the playhead not moved
 
@@ -349,26 +349,26 @@ TEST_CASE("Loop instrument editor articulation: J and L through the editor — t
     QMouseEvent pressure(QEvent::MouseButtonPress, inLane, grid->mapToGlobal(inLane), Qt::LeftButton, Qt::LeftButton,
                       Qt::NoModifier);
     QCoreApplication::sendEvent(grid, &pressure);
-    QMouseEvent los(QEvent::MouseButtonRelease, inLane, grid->mapToGlobal(inLane), Qt::LeftButton, Qt::NoButton,
+    QMouseEvent release(QEvent::MouseButtonRelease, inLane, grid->mapToGlobal(inLane), Qt::LeftButton, Qt::NoButton,
                     Qt::NoModifier);
-    QCoreApplication::sendEvent(grid, &los);
+    QCoreApplication::sendEvent(grid, &release);
     REQUIRE(reported.size() == 1);
     CHECK(reported.back() == QStringLiteral("Strum: Down"));
     REQUIRE(strokeAt(mel(), 0) != nullptr);
-    CHECK(strokeAt(mel(), 0)->art == StrokeKind::Ab);
+    CHECK(strokeAt(mel(), 0)->kind == StrokeKind::Down);
     CHECK(strokeAt(grid->pattern(), 0) != nullptr);  // and the grid keeps showing it
 
     // L: the menu Strum at the single E2
     grid->mark({NotePlace{4, 40}});
     REQUIRE(grid->setStrokeKind(StrokeKind::Up));
     REQUIRE(strokeAt(mel(), 4) != nullptr);
-    CHECK(strokeAt(mel(), 4)->art == StrokeKind::Up);
+    CHECK(strokeAt(mel(), 4)->kind == StrokeKind::Up);
 
     // the entry moves along when the note goes (24a, S-W4 a)
     REQUIRE(grid->shift(2, 0));
     CHECK(strokeAt(mel(), 4) == nullptr);
     REQUIRE(strokeAt(mel(), 6) != nullptr);
-    CHECK(strokeAt(mel(), 6)->art == StrokeKind::Up);
+    CHECK(strokeAt(mel(), 6)->kind == StrokeKind::Up);
     CHECK(strokeAt(mel(), 0) != nullptr);  // the other one stays
 }
 
@@ -378,7 +378,7 @@ TEST_CASE("Loop instrument editor articulation: L and M — the menu Strum; the 
     StringSet strings = guitar().strings;
     strings.strum = Strum{};
     Pattern mel;
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     applyDefaults(mel, strings);
     mel.notes = {Note{0, 2, 40, 1.0, -1}, Note{0, 2, 45, 1.0, -1}, Note{0, 2, 50, 1.0, -1},
                  Note{2, 2, 40, 1.0, -1}, Note{2, 2, 45, 1.0, -1}, Note{2, 2, 50, 1.0, -1}, Note{4, 2, 40, 1.0, -1}};
@@ -402,13 +402,13 @@ TEST_CASE("Loop instrument editor articulation: L and M — the menu Strum; the 
     REQUIRE(grid.setStrokeKind(StrokeKind::Up));
     CHECK(reported.back() == QStringLiteral("Strum: Up"));
     REQUIRE(strokeAt(grid.pattern(), 0) != nullptr);
-    CHECK(strokeAt(grid.pattern(), 0)->art == StrokeKind::Up);
+    CHECK(strokeAt(grid.pattern(), 0)->kind == StrokeKind::Up);
     REQUIRE(strokeAt(grid.pattern(), 4) != nullptr);  // the single note too: this is how a melody gets its direction
     CHECK(strokeAt(grid.pattern(), 2) == nullptr);
     // Spread: the kind stays; −1 = like the pattern
     REQUIRE(grid.setStrokeSpread(30.0));
     CHECK(strokeAt(grid.pattern(), 0)->spreadMs == 30.0);
-    CHECK(strokeAt(grid.pattern(), 0)->art == StrokeKind::Up);
+    CHECK(strokeAt(grid.pattern(), 0)->kind == StrokeKind::Up);
     CHECK(reported.back() == QStringLiteral("Spread: 30 ms"));
     CHECK(grid.strokes()[2].offsetMs == doctest::Approx(0.0));  // Up: D3 first
     CHECK(grid.strokes()[0].offsetMs == doctest::Approx(60.0));
@@ -453,7 +453,7 @@ TEST_CASE("Loop instrument editor articulation: L and M — the menu Strum; the 
     CHECK(checkBox == QStringList{QStringLiteral("Palm mute"), QStringLiteral("Let ring"), QStringLiteral("Tapping"),
                                QStringLiteral("Harmonic"), QStringLiteral("Legato (hammer-on / pull-off)"),
                                QStringLiteral("Slide")});
-    CHECK(strokeAt(grid.pattern(), 0)->art == StrokeKind::Together);
+    CHECK(strokeAt(grid.pattern(), 0)->kind == StrokeKind::Together);
     CHECK(strokeAt(grid.pattern(), 0)->spreadMs == 30.0);
     lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
         for (QAction* a : menu.actions())
@@ -484,7 +484,7 @@ TEST_CASE("Loop instrument editor articulation: L and M — the menu Strum; the 
     lumi::ui::setMenuObserverForTests({});
     CHECK(reported.back() == QStringLiteral("Spread: like the pattern"));
     CHECK(strokeAt(grid.pattern(), 0)->spreadMs == -1.0);
-    CHECK(strokeAt(grid.pattern(), 0)->art == StrokeKind::Together);
+    CHECK(strokeAt(grid.pattern(), 0)->kind == StrokeKind::Together);
 
     // without strings: no Strum and no check boxes in the menu
     grid.setStrings(StringSet{});
@@ -501,7 +501,7 @@ TEST_CASE("Loop instrument editor articulation: L and M — the menu Strum; the 
     lumi::ui::setMenuObserverForTests({});
     CHECK_FALSE(hasStrum);
     CHECK(checkableWithout == 0);
-    CHECK_FALSE(grid.setStrokeKind(StrokeKind::Ab));
+    CHECK_FALSE(grid.setStrokeKind(StrokeKind::Down));
 
     // M: the hint line names arrows and abbreviations
     InstrumentEditor editor;
@@ -564,7 +564,7 @@ TEST_CASE("Loop instrument editor articulation: H — the row Strum of the patte
     // a click on a field turns it — at the pattern, with undo
     row->flipPosition(1);
     CHECK(reported.back() == QStringLiteral("Change strum"));
-    CHECK(mel().strum.hand == std::vector<Direction>{Direction::Up, Direction::Ab});
+    CHECK(mel().strum.hand == std::vector<Direction>{Direction::Up, Direction::Down});
     CHECK(row->deviates(1));
     // Alternate resets all
     row->setAlternating();

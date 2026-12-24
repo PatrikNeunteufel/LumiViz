@@ -176,7 +176,7 @@ TEST_CASE("C2a Measurement run: a composition in the render thread (only with LU
     QStringList rows;
     {
         QMutexLocker support(&renderMutex);
-        rows = q->measurement().alsText();
+        rows = q->measurement().asText();
         rows += q->startUpText();
         for (const QString& row : q->report()) rows << QStringLiteral("  remark: %1").arg(row);
     }

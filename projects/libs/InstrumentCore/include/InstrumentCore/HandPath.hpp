@@ -82,7 +82,7 @@ public:
     /// This many sections have started at `t` (0 = still the head).
     [[nodiscard]] std::size_t begun(std::int64_t t) const;
     /// How far a slide has got at `t` (0 … 1); valid only between `start` and `arrival`.
-    [[nodiscard]] static double share(const Section& ab, std::int64_t t);
+    [[nodiscard]] static double share(const Section& from, std::int64_t t);
     /// The fretted pitch at `t`, without bend.
     [[nodiscard]] double toneAt(std::int64_t t) const;
     /// The bend at `t`, in semitones.

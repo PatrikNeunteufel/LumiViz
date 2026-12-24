@@ -186,13 +186,13 @@ ToneSearch searchAtTone(const modeltest::SearchTask& a, const LmStart& start, co
     const LmJacobi jacobi = [&](const std::vector<double>& x, const std::vector<double>& r) {
         return jacobiPerGroup(many, x, r, groups, differenceSteps(space, x, space.end), rows);
     };
-    const LmObserver jeIteration = [&](const LmIteration& it) {
+    const LmObserver perIteration = [&](const LmIteration& it) {
         const std::vector<KeySum> keys = remembered.count(it.x) ? remembered.at(it.x) : std::vector<KeySum>{};
         if (observer) observer(it, keys, secondsSince(last));
         last = std::chrono::steady_clock::now();
         for (auto i = remembered.begin(); i != remembered.end();) i = i->first == it.x ? std::next(i) : remembered.erase(i);
     };
-    s.result = levenbergMarquardt(residuals, jacobi, start, space, settings, jeIteration);
+    s.result = levenbergMarquardt(residuals, jacobi, start, space, settings, perIteration);
     if (remembered.count(s.result.x)) s.keys = remembered.at(s.result.x);
     s.seconds = secondsSince(startTime);
     return s;
@@ -861,7 +861,7 @@ TEST_CASE("Loop Salamander 7.5.12 search per block: equal to the search per bloc
     const std::vector<double> x0{1.0, 1.0, 3.0, -1.2, 1.0};
     LmSettings settings;
     settings.maxIterations = 200;
-    const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuals(), h.blocks, {{0, 2, 3}, {1, 4}}, difference, LmStartBlocks{x0}, space, settings);
+    const LmResultBlocks e = levenbergMarquardtPerBlock(h.residuals(), h.blocks, {{0, 2, 3}, {1, 4}}, difference, LmStartBlocks{x0}, space, settings);
 
     for (std::size_t b = 0; b < h.blocks.size(); ++b)
     {
@@ -901,7 +901,7 @@ TEST_CASE("Loop Salamander 7.5.12 search per block: own lambda and end per block
     const LmSpace space{{-100.0, -10.0}, {100.0, 10.0}, {1e-10, 0.01}};
     std::vector<LmIterationBlocks> iterations;
     std::vector<std::vector<int>> callsAfter;
-    const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuals(), h.blocks, {{0, 1}}, {1e-7, 1e-7}, LmStartBlocks{{3.0, 0.0}}, space, {},
+    const LmResultBlocks e = levenbergMarquardtPerBlock(h.residuals(), h.blocks, {{0, 1}}, {1e-7, 1e-7}, LmStartBlocks{{3.0, 0.0}}, space, {},
                                                           [&](const LmIterationBlocks& it) {
                                                               iterations.push_back(it);
                                                               callsAfter.push_back(h.calls);
@@ -947,7 +947,7 @@ TEST_CASE("Loop Salamander 7.5.12 search per block: no step without effect (A3)"
     h.add({0, 1, 2}, [](const std::vector<double>& x) { return std::vector<double>{0.05 * (x[1] - 0.9), 0.5 * (x[2] - 0.9)}; });
     const LmSpace space{{0.0, 0.0, 0.0}, {1.0, 1.0, 1.0}, {1e-6, 1e-6, 1e-6}};
     std::vector<LmIterationBlocks> iterations;
-    const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuals(), h.blocks, {{0}, {1}, {2}}, {1e-6, 1e-6, 1e-6}, LmStartBlocks{{0.2, 0.2, 0.2}},
+    const LmResultBlocks e = levenbergMarquardtPerBlock(h.residuals(), h.blocks, {{0}, {1}, {2}}, {1e-6, 1e-6, 1e-6}, LmStartBlocks{{0.2, 0.2, 0.2}},
                                                           space, {}, [&](const LmIterationBlocks& it) { iterations.push_back(it); });
     CHECK(e.x[0] == 0.2);  // bitwise equal at the start
     CHECK(e.x[1] == 0.2);
@@ -997,7 +997,7 @@ std::size_t parameterIndex(const modeltest::SearchSpace& space, const std::strin
     for (std::size_t k = 0; k < space.curves.size(); ++k)
         if (space.curves[k].name == name)
             for (std::size_t i = 0; i < space.curves[k].keys.size(); ++i)
-                if (space.curves[k].keys[i] == key) return space.ab(k) + i;
+                if (space.curves[k].keys[i] == key) return space.from(k) + i;
     FAIL("no support point " << name << " at " << key);
     return 0;
 }
@@ -1211,9 +1211,9 @@ TEST_CASE("Loop Salamander 7.5.12 search space: the best run per key")
     const std::vector<modeltest::SearchRun> runs{{a1.space, x1, sums(b1)}, {a2.space, x2, sums(b2)}};
     const auto check = [&](const modeltest::BestPerKey& best, const std::vector<std::size_t>& origin) {
         CHECK(best.origin == origin);
-        modeltest::SearchTask ab = a1;
-        ab.space = best.space;
-        const modeltest::Rated bb = modeltest::rate(ab, {best.x}).front();
+        modeltest::SearchTask from = a1;
+        from.space = best.space;
+        const modeltest::Rated bb = modeltest::rate(from, {best.x}).front();
         for (std::size_t t = 0; t < keys.size(); ++t)
         {
             CAPTURE(keys[t]);
@@ -1282,7 +1282,7 @@ TEST_CASE("Loop Salamander 7.5.12 detune: grid and golden section; distance of t
     // target (does not count); partial 3 in the target 3 Hz, in the model none — (ln 1.1)² + (ln 3)²
     ToneStructure targetS{};
     ToneStructure modelS{};
-    for (std::size_t k = 0; k < 3; ++k) targetS[k].da = modelS[k].da = true;
+    for (std::size_t k = 0; k < 3; ++k) targetS[k].present = modelS[k].present = true;
     targetS[0].isBeating = true;
     targetS[0].beatingHz = 2.0;
     targetS[2].isBeating = true;
@@ -1504,9 +1504,9 @@ ToneSearchBlocks searchPerKey(const modeltest::SearchTask& a, const LmStartBlock
     for (const int t : a.keys) blocks.push_back({modeltest::parametersOfKey(a.space, t)});
     const std::size_t nb = blocks.size();
     // per parameter (index in x) its curve and position
-    std::vector<std::pair<const modeltest::SearchCurve*, std::size_t>> wo;
+    std::vector<std::pair<const modeltest::SearchCurve*, std::size_t>> where;
     for (const modeltest::SearchCurve& k : a.space.curves)
-        for (std::size_t i = 0; i < k.keys.size(); ++i) wo.push_back({&k, i});
+        for (std::size_t i = 0; i < k.keys.size(); ++i) where.push_back({&k, i});
     const std::vector<double> x0 = clampInto(space, start.x);
     std::vector<fitting::Group> groups;
     for (std::size_t b = 0; b < nb; ++b)
@@ -1515,7 +1515,7 @@ ToneSearchBlocks searchPerKey(const modeltest::SearchTask& a, const LmStartBlock
         g.name = std::to_string(a.keys[b]);
         for (const std::size_t j : blocks[b].parameter)
         {
-            const auto& [k, i] = wo[j];
+            const auto& [k, i] = where[j];
             fitting::Parameter p;
             p.name = k->name + " " + std::to_string(k->keys[i]);
             p.value = k->value(x0[j]);
@@ -1534,7 +1534,7 @@ ToneSearchBlocks searchPerKey(const modeltest::SearchTask& a, const LmStartBlock
         for (std::size_t q = 0; q < values.size(); ++q)
         {
             const std::size_t j = blocks[b].parameter[q];
-            x[j] = wo[j].first->coordinate(values[q]);
+            x[j] = where[j].first->coordinate(values[q]);
         }
         return x;
     };
@@ -1958,9 +1958,9 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
         reportsPerStart.push_back(std::move(b));
     }
     const modeltest::BestPerKey best = modeltest::bestPerKey(runs, basis.keys);
-    modeltest::SearchTask ab = basis;
-    ab.space = best.space;
-    const modeltest::Rated bb = modeltest::rate(ab, {best.x}).front();
+    modeltest::SearchTask from = basis;
+    from.space = best.space;
+    const modeltest::Rated bb = modeltest::rate(from, {best.x}).front();
     {
         const Total g = total(bb.keys);
         std::ofstream out(folder / "ergebnis_bester.txt", std::ios::binary);
@@ -2000,20 +2000,20 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
             bool all = true;
             for (std::size_t g = 0; g < reportsPerStart[0][t].quantities.size(); ++g)
             {
-                std::vector<const Deviation*> je;
-                for (const auto& b : reportsPerStart) je.push_back(&b[t].quantities[g]);
-                const Deviation& a0 = *je.front();
+                std::vector<const Deviation*> per;
+                for (const auto& b : reportsPerStart) per.push_back(&b[t].quantities[g]);
+                const Deviation& a0 = *per.front();
                 v << basis.keys[t] << '\t' << a0.size << '\t' << scaleName(a0.scale) << '\t' << a0.target << '\t' << a0.tolerance;
                 double tiny = 0.0, large = 0.0;
                 bool missing = false;
-                for (std::size_t i = 0; i < je.size(); ++i)
+                for (std::size_t i = 0; i < per.size(); ++i)
                 {
-                    v << '\t' << (je[i]->missing ? std::string("-") : number(je[i]->model, 4)) << " / " << number(je[i]->ratio, 2) << (je[i]->hit ? " / ja" : " / -");
-                    missing = missing || je[i]->missing;
-                    tiny = i == 0 ? je[i]->model : std::min(tiny, je[i]->model);
-                    large = i == 0 ? je[i]->model : std::max(large, je[i]->model);
+                    v << '\t' << (per[i]->missing ? std::string("-") : number(per[i]->model, 4)) << " / " << number(per[i]->ratio, 2) << (per[i]->hit ? " / ja" : " / -");
+                    missing = missing || per[i]->missing;
+                    tiny = i == 0 ? per[i]->model : std::min(tiny, per[i]->model);
+                    large = i == 0 ? per[i]->model : std::max(large, per[i]->model);
                 }
-                const bool ja = uniqueByHw2(*thresholds.values, je);
+                const bool ja = uniqueByHw2(*thresholds.values, per);
                 if (missing)
                     v << "\tfehlt\t-";
                 else
@@ -2177,11 +2177,11 @@ TEST_CASE("Loop Salamander 7.5.12 beating at the result (LUMIVIZ_75_G_AM)")
         if (z != a.structures.end()) d.targetHz = modeltest::beatingHz(z->second);
         list.push_back(d);
     }
-    const std::vector<modeltest::DetuneKey> am = modeltest::beatingAt(a, x, list);
+    const std::vector<modeltest::DetuneKey> at = modeltest::beatingAt(a, x, list);
     std::ofstream out(filePath.parent_path() / ("g_am_" + filePath.stem().string() + ".txt"), std::ios::binary);
-    out << "# g am Punkt von " << filePath.filename().string() << " (g_nachher), S165\n" << modeltest::stepText(am);
+    out << "# g am Punkt von " << filePath.filename().string() << " (g_nachher), S165\n" << modeltest::stepText(at);
     REQUIRE(static_cast<bool>(out));
-    MESSAGE("Sum g " << sumG(am, true));
+    MESSAGE("Sum g " << sumG(at, true));
 }
 
 TEST_CASE("Loop Salamander 31i keys in between (LUMIVIZ_31I_ZWISCHEN)")
@@ -2269,12 +2269,12 @@ TEST_CASE("Loop Salamander 7.5.12 probe (LUMIVIZ_75_PROBE12)")
     const HearingThresholds& h = *thresholds.values;
     REQUIRE(std::filesystem::exists(folder / "ergebnis_bester.txt"));
     std::vector<int> done;
-    std::vector<std::vector<KeySum>> jeStart;
+    std::vector<std::vector<KeySum>> perStart;
     for (const int start : {1, 2, 3})
         if (std::filesystem::exists(file(folder, "ergebnis", start)))
         {
             done.push_back(start);
-            jeStart.push_back(readReport(file(folder, "ergebnis", start)));
+            perStart.push_back(readReport(file(folder, "ergebnis", start)));
         }
     const std::vector<KeySum> best = readReport(folder / "ergebnis_bester.txt");
     REQUIRE_FALSE(best.empty());
@@ -2346,9 +2346,9 @@ TEST_CASE("Loop Salamander 7.5.12 probe (LUMIVIZ_75_PROBE12)")
         }
         for (std::size_t g = 0; g < best[ti].quantities.size(); ++g)
         {
-            std::vector<const Deviation*> je;
-            for (const auto& s : jeStart) je.push_back(&s[ti].quantities[g]);
-            unique += uniqueByHw2(h, je) ? 1 : 0;
+            std::vector<const Deviation*> per;
+            for (const auto& s : perStart) per.push_back(&s[ti].quantities[g]);
+            unique += uniqueByHw2(h, per) ? 1 : 0;
             ++counted;
         }
     }

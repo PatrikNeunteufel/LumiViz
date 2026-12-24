@@ -56,10 +56,10 @@ QJsonObject readJson(const QString& filePath)
     return QJsonDocument::fromJson(file.readAll()).object();
 }
 
-template <class Art>
+template <class Kind>
 bool actual(const LayerEffectBlock& effectBlock)
 {
-    return std::holds_alternative<Art>(effectBlock);
+    return std::holds_alternative<Kind>(effectBlock);
 }
 
 /// The chain a layer had fixed up to version 6: Filter (if Cutoff is
@@ -70,10 +70,10 @@ std::vector<LayerEffectBlock> fixedChain(const QJsonObject& layer)
     const double cutoff = layer.value(QStringLiteral("filterCutoff")).toDouble(0.0);
     if (cutoff > 0.0)
     {
-        const QString art = layer.value(QStringLiteral("filterType")).toString();
-        series.emplace_back(LayerFilter{art == QStringLiteral("highpass")   ? FilterArt::HighPass
-                                         : art == QStringLiteral("bandpass") ? FilterArt::Bandpass
-                                                                             : FilterArt::LowPass,
+        const QString kind = layer.value(QStringLiteral("filterType")).toString();
+        series.emplace_back(LayerFilter{kind == QStringLiteral("highpass")   ? FilterKind::HighPass
+                                         : kind == QStringLiteral("bandpass") ? FilterKind::Bandpass
+                                                                             : FilterKind::LowPass,
                                          cutoff, layer.value(QStringLiteral("filterEnvelope")).toDouble(0.0),
                                          layer.value(QStringLiteral("filterResonance")).toDouble(0.0)});
     }
@@ -101,7 +101,7 @@ ClipEffects fixedEffects(const QJsonObject& effects)
     {
         const QJsonObject v = value.toObject();
         ClipDistortion w;
-        w.an = v.value(QStringLiteral("on")).toBool(false);
+        w.on = v.value(QStringLiteral("on")).toBool(false);
         w.drive = v.value(QStringLiteral("drive")).toDouble(w.drive);
         w.tone = v.value(QStringLiteral("tone")).toDouble(w.tone);
         w.mix = v.value(QStringLiteral("mix")).toDouble(w.mix);
@@ -111,7 +111,7 @@ ClipEffects fixedEffects(const QJsonObject& effects)
     {
         const QJsonObject v = value.toObject();
         ClipEcho w;
-        w.an = v.value(QStringLiteral("on")).toBool(false);
+        w.on = v.value(QStringLiteral("on")).toBool(false);
         if (v.contains(QStringLiteral("time"))) w.time = echoTime(v.value(QStringLiteral("time")).toString());
         w.feedback = v.value(QStringLiteral("feedback")).toDouble(w.feedback);
         w.damping = v.value(QStringLiteral("damping")).toDouble(w.damping);
@@ -122,7 +122,7 @@ ClipEffects fixedEffects(const QJsonObject& effects)
     {
         const QJsonObject v = value.toObject();
         ClipHall w;
-        w.an = v.value(QStringLiteral("on")).toBool(false);
+        w.on = v.value(QStringLiteral("on")).toBool(false);
         w.size = v.value(QStringLiteral("size")).toDouble(w.size);
         w.seconds = v.value(QStringLiteral("decay")).toDouble(w.seconds);
         w.damping = v.value(QStringLiteral("damping")).toDouble(w.damping);
@@ -166,16 +166,16 @@ TEST_CASE("Loop Signal path: a layer carries a chain — new only Envelope; exac
     CHECK(fresh.series.size() == 1);  // reading creates nothing
 
     // --- the first Filter and the first Drive go to their place in the old order
-    fresh.holeDrive().value = 0.4;
-    fresh.holeFilter().partial = 3.0;
+    fresh.fetchDrive().value = 0.4;
+    fresh.fetchFilter().partial = 3.0;
     REQUIRE(fresh.series.size() == 3);
     CHECK(actual<LayerFilter>(fresh.series[0]));
     CHECK(actual<LayerDrive>(fresh.series[1]));
     CHECK(actual<LayerEnvelope>(fresh.series[2]));
-    fresh.holeFilter().resonance = 0.2;  // getting it once more is the same one
-    fresh.holeDrive().value = 0.5;
+    fresh.fetchFilter().resonance = 0.2;  // getting it once more is the same one
+    fresh.fetchDrive().value = 0.5;
     CHECK(fresh.series.size() == 3);
-    CHECK(fresh.filter() == LayerFilter{FilterArt::LowPass, 3.0, 0.0, 0.2});
+    CHECK(fresh.filter() == LayerFilter{FilterKind::LowPass, 3.0, 0.0, 0.2});
     CHECK(fresh.drive().value == 0.5);
 
     // --- sanitizing: more than eight are dropped, the Envelope never
@@ -200,10 +200,10 @@ TEST_CASE("Loop Signal path: a layer carries a chain — new only Envelope; exac
     CHECK(emptyLoop == std::vector<LayerEffectBlock>{LayerEnvelope{}});
 
     // --- values within their limits
-    std::vector<LayerEffectBlock> wild = {LayerFilter{static_cast<FilterArt>(9), 999.0, -1.0, 5.0}, LayerDrive{7.0}};
+    std::vector<LayerEffectBlock> wild = {LayerFilter{static_cast<FilterKind>(9), 999.0, -1.0, 5.0}, LayerDrive{7.0}};
     sanitizeChain(wild);
     REQUIRE(wild.size() == 3);
-    CHECK(std::get<LayerFilter>(wild[0]) == LayerFilter{FilterArt::LowPass, 64.0, 0.0, 1.0});
+    CHECK(std::get<LayerFilter>(wild[0]) == LayerFilter{FilterKind::LowPass, 64.0, 0.0, 1.0});
     CHECK(std::get<LayerDrive>(wild[1]).value == 1.0);
 }
 
@@ -214,11 +214,11 @@ TEST_CASE("Loop Signal path: .lvinst version 7 — the chain is in the file in a
     Instrument instrument;
     instrument.title = QStringLiteral("Path");
     // two Filters, Drive behind the Envelope: what the fixed order could not do
-    instrument.layers[0].series = {LayerFilter{FilterArt::HighPass, 2.5, 1.0, 0.3}, LayerEnvelope{}, LayerDrive{0.4},
-                                     LayerFilter{FilterArt::Bandpass, 6.0, 0.0, 0.5}};
+    instrument.layers[0].series = {LayerFilter{FilterKind::HighPass, 2.5, 1.0, 0.3}, LayerEnvelope{}, LayerDrive{0.4},
+                                     LayerFilter{FilterKind::Bandpass, 6.0, 0.0, 0.5}};
     instrument.layers.push_back(Layer{});  // a new layer: only Envelope
 
-    const QJsonObject json = alsJson(instrument);
+    const QJsonObject json = asJson(instrument);
     CHECK(kInstrumentFormatVersion >= 7);  // the chain exists since version 7; the latest one is written (since stage
                                            // 18: 8)
     CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);
@@ -295,7 +295,7 @@ TEST_CASE("Loop Signal path: a .lvinst up to version 6 reads as Filter; Drive; E
                        {QStringLiteral("layers"), QJsonArray{layer}}};
     Instrument old;
     REQUIRE(fromJson(root, old));
-    CHECK(old.layers[0].series == std::vector<LayerEffectBlock>{LayerFilter{FilterArt::HighPass, 4.0, 2.0, 0.25},
+    CHECK(old.layers[0].series == std::vector<LayerEffectBlock>{LayerFilter{FilterKind::HighPass, 4.0, 2.0, 0.25},
                                                                  LayerDrive{0.3}, LayerEnvelope{}});
     // a Filter with Cutoff 0 and a Drive with 0 did nothing: they do not become an effect block (K2 a)
     layer[QStringLiteral("filterCutoff")] = 0.0;
@@ -314,7 +314,7 @@ TEST_CASE("Loop Signal path: a .lvinst up to version 6 reads as Filter; Drive; E
                       {QStringLiteral("filterCutoff"), 3.0},
                       {QStringLiteral("drive"), 0.2}};
     REQUIRE(fromJson(flat, old));
-    CHECK(old.layers[0].series == std::vector<LayerEffectBlock>{LayerFilter{FilterArt::LowPass, 3.0, 0.0, 0.0},
+    CHECK(old.layers[0].series == std::vector<LayerEffectBlock>{LayerFilter{FilterKind::LowPass, 3.0, 0.0, 0.0},
                                                                  LayerDrive{0.2}, LayerEnvelope{}});
 
     // --- every bundled file: the same chain it had fixed up to version 6
@@ -350,7 +350,7 @@ TEST_CASE("Loop Signal path: a .lvinst up to version 6 reads as Filter; Drive; E
         // writing and reading yield the same
         Instrument again;
         again.name = instrument.name;
-        REQUIRE(fromJson(alsJson(instrument), again));
+        REQUIRE(fromJson(asJson(instrument), again));
         CHECK(again == instrument);
     }
     MESSAGE(files.size() << " instruments, " << layersChecked << " layers up to version 6 checked, of these " << withFilter
@@ -371,11 +371,11 @@ TEST_CASE("Loop Signal path: a clip carries a chain — .lvloop version 5 with t
 
     // --- the first of each kind goes to its place in the old order, the Filter before it
     ClipEffects fetched;
-    fetched.hole<ClipHall>().an = true;
-    fetched.hole<ClipDistortion>().drive = 0.8;
-    fetched.hole<ClipFilter>().hz = 500.0;
-    fetched.hole<ClipEcho>().mix = 0.1;
-    fetched.hole<ClipHall>().mix = 0.5;  // getting it once more is the same one
+    fetched.fetch<ClipHall>().on = true;
+    fetched.fetch<ClipDistortion>().drive = 0.8;
+    fetched.fetch<ClipFilter>().hz = 500.0;
+    fetched.fetch<ClipEcho>().mix = 0.1;
+    fetched.fetch<ClipHall>().mix = 0.5;  // getting it once more is the same one
     REQUIRE(fetched.series.size() == 4);
     CHECK(std::holds_alternative<ClipFilter>(fetched.series[0]));
     CHECK(std::holds_alternative<ClipDistortion>(fetched.series[1]));
@@ -385,11 +385,11 @@ TEST_CASE("Loop Signal path: a clip carries a chain — .lvloop version 5 with t
 
     // --- the file: a free order, two echoes, one effect block switched off
     Loop loop = oneClip();
-    const ClipEffects series{{ClipEcho{true, EchoTime::Quarter, 0.5, 0.2, 0.4}, ClipFilter{true, FilterArt::HighPass, 300.0, 0.4},
+    const ClipEffects series{{ClipEcho{true, EchoTime::Quarter, 0.5, 0.2, 0.4}, ClipFilter{true, FilterKind::HighPass, 300.0, 0.4},
                              ClipDistortion{false, 0.6, 0.5, 1.0}, ClipEcho{true, EchoTime::Eighth, 0.3, 0.1, 0.2},
                              ClipHall{true, 0.5, 2.0, 0.4, 0.3}}};
     loop.channels[0].clips[0].effects = series;
-    const QJsonObject json = alsJson(loop);
+    const QJsonObject json = asJson(loop);
     CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // since S144: frozen at the clip (13);
                                                                                  // since S140: the lanes over time (12);
                                                                                  // since S139: the fader per channel (11);
@@ -449,8 +449,8 @@ TEST_CASE("Loop Signal path: a clip carries a chain — .lvloop version 5 with t
     high[QStringLiteral("filterType")] = QStringLiteral("notch");  // unknown: the low-pass
     const ClipEffects limits = withChain(QJsonArray{low, high});
     REQUIRE(limits.series.size() == 2);
-    CHECK(std::get<ClipFilter>(limits.series[0]) == ClipFilter{true, FilterArt::HighPass, kClipFilterHzMin, 1.0});
-    CHECK(std::get<ClipFilter>(limits.series[1]) == ClipFilter{true, FilterArt::LowPass, kClipFilterHzMax, 1.0});
+    CHECK(std::get<ClipFilter>(limits.series[0]) == ClipFilter{true, FilterKind::HighPass, kClipFilterHzMin, 1.0});
+    CHECK(std::get<ClipFilter>(limits.series[1]) == ClipFilter{true, FilterKind::LowPass, kClipFilterHzMax, 1.0});
     CHECK(kClipFilterHzMin == 40.0);
     CHECK(kClipFilterHzMax == 18000.0);
 }
@@ -459,7 +459,7 @@ TEST_CASE("Loop Signal path: a .lvloop up to version 4 reads its effects as Dist
 {
     // --- by hand: the field `effects` of versions 3 and 4 carried only what differed from the default
     Loop loop = oneClip();
-    QJsonObject json = alsJson(loop);
+    QJsonObject json = asJson(loop);
     json[QStringLiteral("version")] = 4;
     {
         QJsonObject channel = json.value(QStringLiteral("channels")).toArray().at(0).toObject();
@@ -477,7 +477,7 @@ TEST_CASE("Loop Signal path: a .lvloop up to version 4 reads its effects as Dist
     ClipDistortion distortion;  // off, but adjusted: it is in the chain
     distortion.drive = 0.8;
     ClipHall hall;
-    hall.an = true;
+    hall.on = true;
     hall.seconds = 3.0;
     // no echo in the file: no effect block
     CHECK(old.channels[0].clips[0].effects == ClipEffects{{distortion, hall}});
@@ -521,7 +521,7 @@ TEST_CASE("Loop Signal path: a .lvloop up to version 4 reads its effects as Dist
         // writing and reading yield the same
         const QString basis = QFileInfo(filePath).absolutePath();
         Loop again;
-        REQUIRE(fromJson(alsJson(loaded, basis), again, basis));
+        REQUIRE(fromJson(asJson(loaded, basis), again, basis));
         CHECK(again == loaded);
     }
     MESSAGE(files << " Loops, " << clipsChecked << " clips up to version 4 checked, of these " << withEffects << " with effects");
@@ -624,16 +624,16 @@ TEST_CASE("Loop Signal path: the layer computes its chain — the order can be h
     CHECK(std::abs(toneAfter.data.back()) < 1.0e-5f);
 
     // --- an open Filter and a Drive with 0 do nothing: the same values as without them
-    const Instrument simple = withChain(Oscillation::Sawtooth, {LayerFilter{FilterArt::LowPass, 3.0, 0.0, 0.0}, LayerEnvelope{}});
+    const Instrument simple = withChain(Oscillation::Sawtooth, {LayerFilter{FilterKind::LowPass, 3.0, 0.0, 0.0}, LayerEnvelope{}});
     const Instrument withNothing =
-        withChain(Oscillation::Sawtooth, {LayerDrive{0.0}, LayerFilter{FilterArt::LowPass, 3.0, 0.0, 0.0},
-                                     LayerFilter{FilterArt::HighPass, 0.0, 5.0, 0.7}, LayerEnvelope{}, LayerDrive{0.0}});
+        withChain(Oscillation::Sawtooth, {LayerDrive{0.0}, LayerFilter{FilterKind::LowPass, 3.0, 0.0, 0.0},
+                                     LayerFilter{FilterKind::HighPass, 0.0, 5.0, 0.7}, LayerEnvelope{}, LayerDrive{0.0}});
     CHECK(renderTone(withNothing, 60, 300.0, kRate).data == renderTone(simple, 60, 300.0, kRate).data);
 
     // --- two Filters (the clap from §4h): noise through high-pass and low-pass is a band —
     //     less than through either of them alone, and the same one twice filters more steeply
-    const LayerFilter high{FilterArt::HighPass, 4.0, 0.0, 0.0};
-    const LayerFilter low{FilterArt::LowPass, 8.0, 0.0, 0.0};
+    const LayerFilter high{FilterKind::HighPass, 4.0, 0.0, 0.0};
+    const LayerFilter low{FilterKind::LowPass, 8.0, 0.0, 0.0};
     const auto noise = [&](std::vector<LayerEffectBlock> series) {
         return sumOfMagnitudes(renderTone(withChain(Oscillation::WhiteNoise, std::move(series)), 69, 300.0, kRate).data);
     };
@@ -648,18 +648,18 @@ TEST_CASE("Loop Signal path: the layer computes its chain — the order can be h
 
     // --- a Filter behind the Envelope rings on: the tone still ends at zero
     const Instrument filterLast =
-        withChain(Oscillation::Sawtooth, {LayerEnvelope{}, LayerFilter{FilterArt::Bandpass, 2.0, 0.0, 0.9}});
+        withChain(Oscillation::Sawtooth, {LayerEnvelope{}, LayerFilter{FilterKind::Bandpass, 2.0, 0.0, 0.9}});
     const Sound rear = renderTone(filterLast, 45, 200.0, kRate);
     CHECK(rear.data.back() == 0.0f);
     CHECK(rear.data[rear.data.size() - 2] == 0.0f);
     CHECK(peakIn(rear, 0.0, 200.0) > 0.01);
     const Instrument filterFirst =
-        withChain(Oscillation::Sawtooth, {LayerFilter{FilterArt::Bandpass, 2.0, 0.0, 0.9}, LayerEnvelope{}});
+        withChain(Oscillation::Sawtooth, {LayerFilter{FilterKind::Bandpass, 2.0, 0.0, 0.9}, LayerEnvelope{}});
     CHECK(renderTone(filterFirst, 45, 200.0, kRate).data != rear.data);
 
     // --- the string never had a Filter: it still skips those of the chain; Drive takes effect
     const Instrument stringIndex = withChain(Oscillation::String, {LayerEnvelope{}});
-    const Instrument stringFilter = withChain(Oscillation::String, {LayerFilter{FilterArt::LowPass, 1.0, 0.0, 0.5}, LayerEnvelope{}});
+    const Instrument stringFilter = withChain(Oscillation::String, {LayerFilter{FilterKind::LowPass, 1.0, 0.0, 0.5}, LayerEnvelope{}});
     const Instrument stringDrive = withChain(Oscillation::String, {LayerDrive{0.6}, LayerEnvelope{}});
     CHECK(renderTone(stringFilter, 52, 300.0, kRate).data == renderTone(stringIndex, 52, 300.0, kRate).data);
     CHECK(renderTone(stringDrive, 52, 300.0, kRate).data != renderTone(stringIndex, 52, 300.0, kRate).data);
@@ -667,7 +667,7 @@ TEST_CASE("Loop Signal path: the layer computes its chain — the order can be h
     // --- a recording has two sides: each Filter of the chain keeps its memory per side —
     //     test_LoopSample.cpp shows that on the Filter; here only: the same call, the same values
     const Instrument full = withChain(Oscillation::Square, {high, LayerDrive{0.5}, low, LayerEnvelope{}, LayerDrive{0.2},
-                                                           LayerFilter{FilterArt::Bandpass, 3.0, 2.0, 0.4}, low, high});
+                                                           LayerFilter{FilterKind::Bandpass, 3.0, 2.0, 0.4}, low, high});
     CHECK(full.layers[0].series.size() == static_cast<std::size_t>(kEffectBlocksMax));
     CHECK(renderTone(full, 60, 250.0, kRate).data == renderTone(full, 60, 250.0, kRate).data);
     CHECK(renderTone(full, 60, 250.0, kRate).data.back() == 0.0f);
@@ -712,8 +712,8 @@ TEST_CASE("Loop Signal path: the chain on the clip computes in free order — an
 
     // --- an effect block that is switched off is in the chain and is skipped
     ClipDistortion out = distortion;
-    out.an = false;
-    ClipFilter filterOff{false, FilterArt::HighPass, 5000.0, 0.5};
+    out.on = false;
+    ClipFilter filterOff{false, FilterKind::HighPass, 5000.0, 0.5};
     CHECK(throughChain({{out, quarter, filterOff}}, strike) == oneEcho);
 
     // --- the Filter: the cutoff in hertz, no matter which note is played
@@ -724,17 +724,17 @@ TEST_CASE("Loop Signal path: the chain on the clip computes in free order — an
         return sumOfMagnitudes(std::vector<float>(out.begin() + frames, out.end())) /
                sumOfMagnitudes(std::vector<float>(tone.begin() + frames, tone.end()));
     };
-    CHECK(level({true, FilterArt::HighPass, 2000.0, 0.0}, lowTone) < 0.02);  // 200 Hz below 2 kHz: 40 dB gone
-    CHECK(level({true, FilterArt::LowPass, 2000.0, 0.0}, lowTone) == doctest::Approx(1.0).epsilon(0.02));
-    CHECK(level({true, FilterArt::Bandpass, 200.0, 0.5}, lowTone) == doctest::Approx(1.0).epsilon(0.02));
-    CHECK(level({true, FilterArt::Bandpass, 4000.0, 0.5}, lowTone) < 0.05);
-    CHECK(level({true, FilterArt::LowPass, 100.0, 0.0}, sineTone(1000.0, frames)) < 0.02);
+    CHECK(level({true, FilterKind::HighPass, 2000.0, 0.0}, lowTone) < 0.02);  // 200 Hz below 2 kHz: 40 dB gone
+    CHECK(level({true, FilterKind::LowPass, 2000.0, 0.0}, lowTone) == doctest::Approx(1.0).epsilon(0.02));
+    CHECK(level({true, FilterKind::Bandpass, 200.0, 0.5}, lowTone) == doctest::Approx(1.0).epsilon(0.02));
+    CHECK(level({true, FilterKind::Bandpass, 4000.0, 0.5}, lowTone) < 0.05);
+    CHECK(level({true, FilterKind::LowPass, 100.0, 0.0}, sineTone(1000.0, frames)) < 0.02);
     // Resonance emphasizes the cutoff: a tone exactly there comes out louder with it than without
     const std::vector<float> atLimit = sineTone(1000.0, frames, 0.2f);
-    CHECK(level({true, FilterArt::LowPass, 1000.0, 0.8}, atLimit) > level({true, FilterArt::LowPass, 1000.0, 0.0}, atLimit) * 1.5);
+    CHECK(level({true, FilterKind::LowPass, 1000.0, 0.8}, atLimit) > level({true, FilterKind::LowPass, 1000.0, 0.0}, atLimit) * 1.5);
     // no matter in which blocks it is computed
-    const ClipEffects all{{ClipFilter{true, FilterArt::Bandpass, 800.0, 0.6}, sixteenth, distortion,
-                            ClipFilter{true, FilterArt::LowPass, 3000.0, 0.2}, ClipHall{true, 0.5, 1.0, 0.4, 0.3}}};
+    const ClipEffects all{{ClipFilter{true, FilterKind::Bandpass, 800.0, 0.6}, sixteenth, distortion,
+                            ClipFilter{true, FilterKind::LowPass, 3000.0, 0.2}, ClipHall{true, 0.5, 1.0, 0.4, 0.3}}};
     CHECK(throughChain(all, strike, 441) == throughChain(all, strike, 64));
     CHECK(throughChain(all, strike, 441) == throughChain(all, strike, frames));
 
@@ -758,8 +758,8 @@ TEST_CASE("Loop Signal path: the chain on the clip computes in free order — an
                                                // against denormals)
 
     // --- with a Filter with Resonance the clip rings on a little longer
-    CHECK(tailSeconds({{ClipFilter{true, FilterArt::LowPass, 40.0, 1.0}}}, 120.0) > 0.3);
-    CHECK(tailSeconds({{ClipFilter{true, FilterArt::LowPass, 5000.0, 0.0}}}, 120.0) < 0.01);
+    CHECK(tailSeconds({{ClipFilter{true, FilterKind::LowPass, 40.0, 1.0}}}, 120.0) > 0.3);
+    CHECK(tailSeconds({{ClipFilter{true, FilterKind::LowPass, 5000.0, 0.0}}}, 120.0) < 0.01);
     CHECK(tailSeconds({{filterOff}}, 120.0) == 0.0);
 }
 
@@ -767,7 +767,7 @@ TEST_CASE("Loop Signal path measurement: eight effect blocks on the layer and on
 {
     // Three runs per setting, with the clock probe before and after: if it takes longer than usual,
     // the computer has throttled and the number does not count. Only checked: that it is sustainable.
-    const LayerFilter filter{FilterArt::Bandpass, 3.0, 2.0, 0.4};
+    const LayerFilter filter{FilterKind::Bandpass, 3.0, 2.0, 0.4};
     Instrument one = withChain(Oscillation::Sawtooth, {filter, LayerDrive{0.3}, LayerEnvelope{}});
     Instrument acht = withChain(Oscillation::Sawtooth, {filter, LayerDrive{0.3}, filter, LayerDrive{0.3}, filter, LayerEnvelope{},
                                                    filter, LayerDrive{0.3}});
@@ -810,7 +810,7 @@ TEST_CASE("Loop Signal path measurement: eight effect blocks on the layer and on
     const ClipHall hall{true, 0.5, 1.8, 0.4, 0.25};
     const ClipEffects oldChain{{ClipDistortion{true, 0.3, 0.5, 1.0}, ClipEcho{true, EchoTime::DottedEighth, 0.4, 0.3, 0.35}, hall}};
     const ClipEffects achtHall{{hall, hall, hall, hall, hall, hall, hall, hall}};
-    const ClipFilter clipFilter{true, FilterArt::LowPass, 2000.0, 0.3};
+    const ClipFilter clipFilter{true, FilterKind::LowPass, 2000.0, 0.3};
     const ClipEffects achtFilter{{clipFilter, clipFilter, clipFilter, clipFilter, clipFilter, clipFilter, clipFilter, clipFilter}};
     const auto measureChain = [&](const std::string& name, const ClipEffects& effects) {
         double best = 1.0e30;
@@ -846,7 +846,7 @@ TEST_CASE("Loop instrument measurement: a tone with one; four; six and eight lay
     // computes what is in the instrument — the limit `kLayersMax` is set by the file and the
     // Creator. Each layer here is an expensive one: sawtooth, three voices, Filter, Drive, a long
     // release tail. Three runs per number with the clock probe; only checked: that it is sustainable.
-    const LayerFilter filter{FilterArt::LowPass, 6.0, 2.0, 0.2};
+    const LayerFilter filter{FilterKind::LowPass, 6.0, 2.0, 0.2};
     Instrument templateValue = withChain(Oscillation::Sawtooth, {filter, LayerDrive{0.3}, LayerEnvelope{}});
     templateValue.layers[0].voices = 3;
     templateValue.layers[0].detuneCent = 8.0;

@@ -36,7 +36,7 @@ bool getOpenLoop(const QString& file, Loop& loop);
 
 /// The loop as a song, as player panel, text templates and karaoke read it (decision Patrik S109): the tags, without a
 /// title the file name; the length is one pass. For the loop clip in the Composer and the Loop panel.
-[[nodiscard]] TrackInfo loopAlsSong(const Loop& loop, const QString& file, int rate);
+[[nodiscard]] TrackInfo loopAsSong(const Loop& loop, const QString& file, int rate);
 /// The Loop panel plays the whole loop on its own and reports it as the running song (`song`), or no longer (nullptr). The
 /// player panel then shows "Loop - <title>".
 void reportRunningLoop(const TrackInfo* song);

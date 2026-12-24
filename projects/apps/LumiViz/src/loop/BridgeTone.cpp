@@ -37,11 +37,11 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
     const std::int64_t block = std::max<std::int64_t>(1, std::llround(kBridgeToneBlockS * rate));
 
     const std::unique_ptr<core_models::BridgeCalculation> run = core.beginAtBridge(job);
-    std::vector<core_models::BridgeForce> am;  // in one go if the core does not compute in pieces
+    std::vector<core_models::BridgeForce> at;  // in one go if the core does not compute in pieces
     if (!run)
     {
         job.frames = maximum + before;
-        core.computeAtBridge(job, am);
+        core.computeAtBridge(job, at);
     }
 
     const core_models::Fft& fft = core_models::fft();
@@ -51,8 +51,8 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
     std::vector<double> time;
     const auto responseFor = [&](int key, int bridge) -> const PointResponse* {
         const std::pair<int, int> place{bridge, key};
-        const auto da = responses.find(place);
-        if (da != responses.end()) return da->second.get();
+        const auto present = responses.find(place);
+        if (present != responses.end()) return present->second.get();
         const std::shared_ptr<const Sound> sound = key >= 0 ? soundboardResponseFor(noiseFloor, key, rate, bridge) : nullptr;
         if (!sound) return responses.emplace(place, nullptr).first->second.get();
         if (n == 0)
@@ -90,7 +90,7 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
         if (run)
             run->advance(block, piece);
         else
-            for (const core_models::BridgeForce& k : am)
+            for (const core_models::BridgeForce& k : at)
             {
                 core_models::BridgeForce s;
                 s.key = k.key;

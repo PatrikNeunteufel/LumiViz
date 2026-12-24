@@ -28,7 +28,7 @@ namespace
 {
 
 #if defined(LUMI_X64)
-LUMI_XSAVE bool avxDa()
+LUMI_XSAVE bool avxPresent()
 {
     int r[4] = {0, 0, 0, 0};
 #if defined(_MSC_VER)
@@ -55,8 +55,8 @@ std::atomic<SimdSelection>& choice()
 bool avxPossible()
 {
 #if defined(LUMI_X64)
-    static const bool da = avxDa();
-    return da;
+    static const bool present = avxPresent();
+    return present;
 #else
     return false;
 #endif

@@ -224,11 +224,11 @@ TEST_SUITE("LoopRecordingClock")
         SUBCASE("the indicator light (LD1 a): on briefly per beat; bright on the one")
         {
             const Loop loop = fourBars();  // 120 BPM, 4/4: one beat 24 000, one bar 96 000
-            const auto an = static_cast<std::int64_t>(kIndicatorLightS * kRate);  // 5760
+            const auto on = static_cast<std::int64_t>(kIndicatorLightS * kRate);  // 5760
             CHECK(indicatorLightAt(-1, loop, kRate) == IndicatorLight::Off);
             CHECK(indicatorLightAt(0, loop, kRate) == IndicatorLight::One);
-            CHECK(indicatorLightAt(an - 1, loop, kRate) == IndicatorLight::One);
-            CHECK(indicatorLightAt(an, loop, kRate) == IndicatorLight::Off);
+            CHECK(indicatorLightAt(on - 1, loop, kRate) == IndicatorLight::One);
+            CHECK(indicatorLightAt(on, loop, kRate) == IndicatorLight::Off);
             CHECK(indicatorLightAt(24000, loop, kRate) == IndicatorLight::Beat);
             CHECK(indicatorLightAt(72000 + 100, loop, kRate) == IndicatorLight::Beat);
             CHECK(indicatorLightAt(96000, loop, kRate) == IndicatorLight::One);
@@ -282,14 +282,14 @@ TEST_SUITE("LoopRecordingClock")
         {
             engine.generator->render(block.data(), kBlock);
             played.insert(played.end(), block.begin(), block.end());
-            std::vector<float> an(2 * kBlock, 0.0f);
-            const auto ab = static_cast<std::int64_t>(engine.recording.size() / 2);
+            std::vector<float> on(2 * kBlock, 0.0f);
+            const auto from = static_cast<std::int64_t>(engine.recording.size() / 2);
             for (int i = 0; i < kBlock; ++i)
             {
-                const std::int64_t source = ab + i - latency;
-                if (source >= 0) an[2 * i] = an[2 * i + 1] = played[static_cast<std::size_t>(2 * source)];
+                const std::int64_t source = from + i - latency;
+                if (source >= 0) on[2 * i] = on[2 * i + 1] = played[static_cast<std::size_t>(2 * source)];
             }
-            engine.block(an);
+            engine.block(on);
             window.bar();
         }
         CHECK_FALSE(window.isMeasuring());
@@ -356,14 +356,14 @@ TEST_SUITE("LoopRecordingClock")
         const auto play = [&](int blocks) {
             for (int b = 0; b < blocks; ++b)
             {
-                std::vector<float> an(2 * kBlock);
+                std::vector<float> on(2 * kBlock);
                 for (int i = 0; i < kBlock; ++i)
                 {
                     const auto value = static_cast<float>(static_cast<double>(clock + i - latency) / 1.0e6);
-                    an[2 * i] = an[2 * i + 1] = value;
+                    on[2 * i] = on[2 * i + 1] = value;
                 }
                 clock += kBlock;
-                engine.block(an);
+                engine.block(on);
                 window.bar();
             }
         };
@@ -482,13 +482,13 @@ TEST_SUITE("LoopRecordingClock")
         REQUIRE(engine.calls == QStringList{QStringLiteral("start 3 48000 600")});
         CHECK(window.stripText() == QStringLiteral("counting in with the light… | nothing plays"));
         const auto append = [&engine](int frames, bool tone) {
-            std::vector<float> an;
+            std::vector<float> on;
             for (int k = 0; k < frames; ++k)
             {
                 const float value = tone ? 0.5f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 220.0 * k / kRate)) : 0.0f;
-                an.insert(an.end(), {value, value});
+                on.insert(on.end(), {value, value});
             }
-            engine.block(an);
+            engine.block(on);
         };
         // LD1 a: the recording is the clock — sample 0 is beat one of the count-in bar
         append(1000, false);
@@ -556,7 +556,7 @@ TEST_SUITE("LoopRecordingClock")
         Q_EMIT window->waveTakeKept(QStringLiteral("user:take_1"), 2, 2);
         const Pattern* take = panel.loop().findPattern(QStringLiteral("take_1"));
         REQUIRE(take != nullptr);
-        CHECK(take->art == PatternKind::Wave);
+        CHECK(take->kind == PatternKind::Wave);
         CHECK(take->bars == 2);
         CHECK(take->wave.file == QStringLiteral("user:take_1"));
         CHECK(panel.loop().channels[0].clips.back().startBar == 2);

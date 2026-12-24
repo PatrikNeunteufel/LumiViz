@@ -69,7 +69,7 @@ Composition probe()
     ch2.clips[0].mixMode = MixMode::Additive;
 
     Channel a1;
-    a1.art = ChannelKind::Audio;
+    a1.kind = ChannelKind::Audio;
     a1.name = QStringLiteral("A1");
     a1.clips = {clipOf(QStringLiteral("Song.mp3"), 5000, 50000)};
     a1.clips[0].onsetMs = 2000;
@@ -78,7 +78,7 @@ Composition probe()
 
     Channel ch3;
     ch3.name = QStringLiteral("CH3");
-    ch3.an = false;
+    ch3.on = false;
     ch3.clips = {clipOf(QStringLiteral("Aus.avs"), 10000, 25000)};
 
     k.channels = {ch1, ch2, a1, ch3};
@@ -116,9 +116,9 @@ std::vector<float> envelope()
     return values;
 }
 
-void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys)
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys)
 {
-    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, Qt::NoModifier);
+    QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, Qt::NoModifier);
     QCoreApplication::sendEvent(&target, &event);
 }
 
@@ -164,7 +164,7 @@ TEST_SUITE("Axis")
             axis->resize(wide, high);
             axis->setEnvelope(k.channels[2].clips[0].file, envelope(), 50);
             axis->setComposition(k, true);
-            axis->setAn(true);
+            axis->setOn(true);
             axis->setPosition(12000);
             (void)axis->grab();  // without a window the first resizeEvent only comes here
             return axis;
@@ -174,7 +174,7 @@ TEST_SUITE("Axis")
             const QImage drawn = image.grab().toImage();
             CHECK_FALSE(drawn.isNull());
             text << name << ": rollX " << axis.rollX() << " / " << axis.rollXMax() << ", rollY " << axis.rollY()
-                 << " / " << axis.rollYMax() << ", msJePixel " << QString::number(axis.msJePixel(), 'g', 12)
+                 << " / " << axis.rollYMax() << ", msJePixel " << QString::number(axis.msPerPixel(), 'g', 12)
                  << ", ganz " << axis.showsWholeTime() << ", prozent " << axis.rowPercent() << ", verstellt "
                  << axis.zoomChanged() << ", inhalt " << axis.contentHeight() << ", kanalHoch "
                  << axis.channelHeight() << ", masterHoch " << axis.masterHeight() << ", xVon";
@@ -195,7 +195,7 @@ TEST_SUITE("Axis")
 
         const std::vector<State> states = {
             {"01_ganz", [](Timeline&) {}},
-            {"02_composer_aus", [](Timeline& a) { a.setAn(false); }},
+            {"02_composer_aus", [](Timeline& a) { a.setOn(false); }},
             {"03_zoom4", [](Timeline& a) { a.zoomTime(4.0, a.xOf(8000)); }},
             {"04_zoom_gerollt",
              [](Timeline& a) {
@@ -297,7 +297,7 @@ TEST_SUITE("Axis")
             Composition fixed = k;
             fixed.lengthMs = 80000;
             axis->setComposition(fixed, true);
-            axis->setAn(true);
+            axis->setOn(true);
             capture("30_festes_ende", *axis, *axis);
         }
         {

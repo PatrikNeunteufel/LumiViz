@@ -72,11 +72,11 @@ struct Peak
     double amp;
 };
 
-std::vector<Peak> peaks(std::span<const double> x, std::size_t ab, std::size_t n, std::size_t nfft, const std::vector<double>& w,
+std::vector<Peak> peaks(std::span<const double> x, std::size_t from, std::size_t n, std::size_t nfft, const std::vector<double>& w,
                             double wSum, int rate, const Fft& fft, double thresholdDb)
 {
     std::vector<double> z(nfft, 0.0);
-    for (std::size_t i = 0; i < n && ab + i < x.size(); ++i) z[i] = x[ab + i] * w[i];
+    for (std::size_t i = 0; i < n && from + i < x.size(); ++i) z[i] = x[from + i] * w[i];
     std::vector<std::complex<double>> s(nfft / 2 + 1);
     fft.forward(z, s);
     std::vector<double> db(s.size());
@@ -99,14 +99,14 @@ std::vector<Peak> peaks(std::span<const double> x, std::size_t ab, std::size_t n
 
 }  // namespace
 
-std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std::size_t ab, std::size_t length, int order, int rows)
+std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std::size_t from, std::size_t length, int order, int rows)
 {
     std::vector<ModalfitMode> modes;
     const int p = 2 * std::clamp(order, 1, 16);
-    if (ab + length > signal.size()) length = signal.size() > ab ? signal.size() - ab : 0;
+    if (from + length > signal.size()) length = signal.size() > from ? signal.size() - from : 0;
     const int m = std::clamp(rows, p + 2, static_cast<int>(length / 2));
     if (static_cast<int>(length) < 2 * m || rate <= 0) return modes;
-    std::vector<double> x(signal.begin() + static_cast<std::ptrdiff_t>(ab), signal.begin() + static_cast<std::ptrdiff_t>(ab + length));
+    std::vector<double> x(signal.begin() + static_cast<std::ptrdiff_t>(from), signal.begin() + static_cast<std::ptrdiff_t>(from + length));
     double large = 0.0;
     for (const double v : x) large = std::max(large, std::abs(v));
     if (large <= 0.0) return modes;
@@ -204,9 +204,9 @@ Tracking trackPartials(std::span<const double> signal, int rate, const Fft& fft,
     std::vector<Track> all;
     std::vector<std::size_t> active;
     std::size_t frameCount = 0;
-    for (std::size_t ab = 0; ab + n <= signal.size(); ab += step, ++frameCount)
+    for (std::size_t from = 0; from + n <= signal.size(); from += step, ++frameCount)
     {
-        std::vector<Peak> p = peaks(signal, ab, n, nfft, w, wSum, rate, fft, thresholdDb);
+        std::vector<Peak> p = peaks(signal, from, n, nfft, w, wSum, rate, fft, thresholdDb);
         std::vector<bool> taken(p.size(), false);
         std::vector<std::size_t> advance;
         // the strongest tracks first
@@ -258,7 +258,7 @@ Pitch pitch(std::span<const double> signal, int rate, double minHz, double maxHz
     const auto tauMin = static_cast<std::size_t>(std::floor(rate / maxHz));
     const auto step = std::max<std::size_t>(1, static_cast<std::size_t>(std::llround(stepS * rate)));
     std::vector<double> d(tauMax + 2);
-    for (std::size_t ab = 0; ab + w + tauMax + 1 < signal.size(); ab += step)
+    for (std::size_t from = 0; from + w + tauMax + 1 < signal.size(); from += step)
     {
         // difference function and cumulative mean normalized difference (YIN, steps 2 and 3)
         double sum = 0.0;
@@ -268,7 +268,7 @@ Pitch pitch(std::span<const double> signal, int rate, double minHz, double maxHz
             double s = 0.0;
             for (std::size_t i = 0; i < w; ++i)
             {
-                const double x = signal[ab + i] - signal[ab + i + tau];
+                const double x = signal[from + i] - signal[from + i + tau];
                 s += x * x;
             }
             sum += s;
@@ -351,10 +351,10 @@ Vibrato vibrato(const std::vector<double>& f0Hz, const std::vector<double>& enve
     v.depthCent = bestA / window;
     if (!envelopeDb.empty())
     {
-        const std::complex<double> am = amp(envelopeDb, hm, bestF);
+        const std::complex<double> at = amp(envelopeDb, hm, bestF);
         const std::complex<double> fm = amp(cent, 0.0, bestF);
-        v.amDepthDb = std::abs(am) / window;
-        v.amPhaseDegrees = std::arg(am / fm) * 180.0 / kPi;
+        v.atDepthDb = std::abs(at) / window;
+        v.atPhaseDegrees = std::arg(at / fm) * 180.0 / kPi;
     }
     return v;
 }
@@ -369,7 +369,7 @@ Rest rest(std::span<const double> signal, int rate, const Tracking& v, const Fft
     const std::vector<double> w = hann(n);
     double ePer = 0.0, eRest = 0.0;
     std::size_t frameCount = 0;
-    for (std::size_t ab = 0; ab + n <= signal.size(); ab += step, ++frameCount)
+    for (std::size_t from = 0; from + n <= signal.size(); from += step, ++frameCount)
     {
         std::vector<double> f;
         for (const Track& s : v.lanes)
@@ -388,7 +388,7 @@ Rest rest(std::span<const double> signal, int rate, const Tracking& v, const Fft
         for (std::size_t i = 0; i < n; ++i)
         {
             bas(i);
-            const double x = signal[ab + i];
+            const double x = signal[from + i];
             for (int p = 0; p < m; ++p)
             {
                 b[static_cast<std::size_t>(p)] += w[i] * basis[static_cast<std::size_t>(p)] * x;
@@ -404,7 +404,7 @@ Rest rest(std::span<const double> signal, int rate, const Tracking& v, const Fft
                 bas(i);
                 for (int p = 0; p < m; ++p) fit += b[static_cast<std::size_t>(p)] * basis[static_cast<std::size_t>(p)];
             }
-            const double x = signal[ab + i];
+            const double x = signal[from + i];
             ePer += w[i] * fit * fit;
             eRest += w[i] * (x - fit) * (x - fit);
         }
@@ -424,10 +424,10 @@ double attackTransient(std::span<const double> signal, int rate)
     while (onset < signal.size() && std::abs(signal[onset]) <= 0.01 * sp) ++onset;
     const auto n = static_cast<std::size_t>(0.01 * rate);
     std::vector<double> level;
-    for (std::size_t ab = onset; ab + n <= signal.size(); ab += n)
+    for (std::size_t from = onset; from + n <= signal.size(); from += n)
     {
         double s = 0.0;
-        for (std::size_t i = 0; i < n; ++i) s += signal[ab + i] * signal[ab + i];
+        for (std::size_t i = 0; i < n; ++i) s += signal[from + i] * signal[from + i];
         level.push_back(10.0 * std::log10(std::max(1e-300, s / n)));
     }
     if (level.size() < 4) return 0.0;
@@ -450,10 +450,10 @@ Bands bandsOverTime(std::span<const double> signal, int rate, const Fft& fft, do
     const std::vector<double> w = hann(n);
     std::vector<double> z(nfft);
     std::vector<std::complex<double>> s(nfft / 2 + 1);
-    for (std::size_t ab = 0; ab + n <= signal.size(); ab += step)
+    for (std::size_t from = 0; from + n <= signal.size(); from += step)
     {
         std::fill(z.begin(), z.end(), 0.0);
-        for (std::size_t i = 0; i < n; ++i) z[i] = signal[ab + i] * w[i];
+        for (std::size_t i = 0; i < n; ++i) z[i] = signal[from + i] * w[i];
         fft.forward(z, s);
         std::vector<double> level(b.centers.size(), 0.0);
         double a = 0.0, e = 0.0;
@@ -505,11 +505,11 @@ std::vector<double> amplitudesAt(std::span<const double> signal, int rate, doubl
     for (const double t : timesS)
     {
         const auto center = static_cast<std::ptrdiff_t>(std::llround(t * rate));
-        const std::ptrdiff_t ab = center - static_cast<std::ptrdiff_t>(n / 2);
+        const std::ptrdiff_t from = center - static_cast<std::ptrdiff_t>(n / 2);
         std::complex<double> s(0.0, 0.0);
         for (std::size_t i = 0; i < n; ++i)
         {
-            const std::ptrdiff_t j = ab + static_cast<std::ptrdiff_t>(i);
+            const std::ptrdiff_t j = from + static_cast<std::ptrdiff_t>(i);
             if (j < 0 || j >= static_cast<std::ptrdiff_t>(signal.size())) continue;
             s += w[i] * signal[static_cast<std::size_t>(j)] * std::exp(std::complex<double>(0.0, -2.0 * kPi * hz * static_cast<double>(j) / rate));
         }

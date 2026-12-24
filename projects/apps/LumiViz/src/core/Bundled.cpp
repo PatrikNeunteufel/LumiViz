@@ -93,9 +93,9 @@ bool projectFirst()
     return QSettings().value(QLatin1String(kKeyProjectFirst), false).toBool();
 }
 
-void setProjectFirst(bool an)
+void setProjectFirst(bool on)
 {
-    QSettings().setValue(QLatin1String(kKeyProjectFirst), an);
+    QSettings().setValue(QLatin1String(kKeyProjectFirst), on);
 }
 
 bool projectPresent()

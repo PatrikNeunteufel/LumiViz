@@ -270,7 +270,7 @@ struct BreathPrefill
 /// 34m-10f-5 (ST1 a, ST1-1 a): the fixed intonation offset of an occurrence in cents — normally distributed with standard
 /// deviation `sdCent` from a sequence of its own at the same place as `seedInClip` (Box–Muller), rounded to 0.1 cents; 0
 /// without spread. Two channels with the same pattern thus draw differently, the same clip the same on every playback.
-[[nodiscard]] double intonationImClip(double sdCent, std::uint32_t reason, int round, std::size_t note);
+[[nodiscard]] double intonationInClip(double sdCent, std::uint32_t reason, int round, std::size_t note);
 /// The velocity level of a note on an instrument with or without a hammer (HK2 a) — this is how its tone is named, and
 /// `velocityRemainder` compensates the rest as a level.
 [[nodiscard]] int velocityLevelOfNote(const Note& note, bool hammer);

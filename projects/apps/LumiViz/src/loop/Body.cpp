@@ -78,7 +78,7 @@ bool complexFromJson(const QJsonValue& v, std::vector<std::complex<double>>& num
 
 }  // namespace
 
-QJsonObject alsJson(const Body& k)
+QJsonObject asJson(const Body& k)
 {
     QJsonArray keys;
     for (const int t : k.bridgeKeys) keys.append(t);
@@ -297,7 +297,7 @@ bool saveBody(const Body& body, const QString& filePath)
     if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly)) return false;
-    const QJsonDocument doc(alsJson(body));
+    const QJsonDocument doc(asJson(body));
     return file.write(doc.toJson(QJsonDocument::Indented)) >= 0 && file.commit();
 }
 
@@ -325,7 +325,7 @@ QString buildPlanFingerprint(const body::BuildPlan& plan)
     // Version 12 (GZ12 a) only adds to every bridge point which bridge it lies on — the calculation does not read that.
     // If everything lies on the main bridge, the fingerprint is therefore that of version 11: the bodies from these
     // build plans remain valid.
-    QJsonObject content = alsJson(plan);
+    QJsonObject content = asJson(plan);
     if (std::all_of(plan.bridgePoints.begin(), plan.bridgePoints.end(), [](const body::BridgePoint& s) { return s.bridge == 0; }))
     {
         QJsonArray points = content.value(QStringLiteral("bridgePoints")).toArray();

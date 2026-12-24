@@ -69,7 +69,7 @@ public:
     /// Only set while the source is not attached to any mixer.
     void setData(std::shared_ptr<const std::vector<float>> stereo, int rate, int outputRate);
     void setExcerpt(Excerpt excerpt);
-    void setRepeat(bool an) { m_repeat.store(an); }
+    void setRepeat(bool on) { m_repeat.store(on); }
     /// Playback uses this factor (Normalize).
     void setGain(float factor) { m_factor.store(factor); }
     /// The ends at which to fade — as when saving.
@@ -153,9 +153,9 @@ public:
     [[nodiscard]] Excerpt excerpt() const { return m_excerpt; }
     void setExcerpt(Excerpt excerpt);
     /// **Trim silence at both ends:** on = the section without the silence, off = the whole recording.
-    void setWithoutSilence(bool an);
-    void setNormalize(bool an);
-    void setRepeat(bool an);
+    void setWithoutSilence(bool on);
+    void setNormalize(bool on);
+    void setRepeat(bool on);
     /// **Play:** play the section. false = nothing recorded, no engine.
     bool play();
     void stop();

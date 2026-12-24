@@ -80,8 +80,8 @@ Resolution resolveContour(const QString& ref, const QString& basis)
     if (sh::isOwnDrawing(ref)) return asFile(sh::ownContourFile(ref.mid(kOwn.size())));
     if (sh::isContourFile(ref)) return asFile(absolut(ref, basis));
     const auto& all = sh::drawings();
-    const bool da = std::any_of(all.begin(), all.end(), [&ref](const sh::Drawing& z) { return z.name == ref; });
-    return {da ? Resolution::Bundled : Resolution::Missing, {}};
+    const bool present = std::any_of(all.begin(), all.end(), [&ref](const sh::Drawing& z) { return z.name == ref; });
+    return {present ? Resolution::Bundled : Resolution::Missing, {}};
 }
 
 Resolution resolveKit(const QString& ref, const QString& basis)
@@ -91,24 +91,24 @@ Resolution resolveKit(const QString& ref, const QString& basis)
     if (ref.endsWith(QLatin1String(lp::kKitFileExtension), Qt::CaseInsensitive) || QFileInfo(ref).isAbsolute())
         return asFile(absolut(ref, basis));
     const auto& all = lp::bundledKits();
-    const bool da = std::any_of(all.begin(), all.end(), [&ref](const lp::DrumKit& k) { return k.name == ref; });
-    return {da ? Resolution::Bundled : Resolution::Missing, {}};
+    const bool present = std::any_of(all.begin(), all.end(), [&ref](const lp::DrumKit& k) { return k.name == ref; });
+    return {present ? Resolution::Bundled : Resolution::Missing, {}};
 }
 
 /// The folder of the own files of a kind.
-QString ownFolder(Art art)
+QString ownFolder(Kind kind)
 {
-    switch (art)
+    switch (kind)
     {
-        case Art::Instrument: return lp::ownInstrumentFolder();
-        case Art::Kit: return lp::ownKitFolder();
-        case Art::Contour: return sh::ownContourFolder();
-        case Art::Sample: return lp::ownSampleFolder();
-        case Art::Chord: return lp::ownChordFolder();
-        case Art::Pattern:
-        case Art::Clip:
-        case Art::Lane: return lp::ownExchangeFolder(*exchangeKind(art));
-        case Art::Loop: break;
+        case Kind::Instrument: return lp::ownInstrumentFolder();
+        case Kind::Kit: return lp::ownKitFolder();
+        case Kind::Contour: return sh::ownContourFolder();
+        case Kind::Sample: return lp::ownSampleFolder();
+        case Kind::Chord: return lp::ownChordFolder();
+        case Kind::Pattern:
+        case Kind::Clip:
+        case Kind::Lane: return lp::ownExchangeFolder(*exchangeKind(kind));
+        case Kind::Loop: break;
     }
     return {};
 }
@@ -116,9 +116,9 @@ QString ownFolder(Art art)
 /// If the file is in the folder of the own ones of its kind and carries an own
 /// name, it is an own one — even if it was referred to as a path (set by
 /// Claude, Publish_Konzept.md §6). Returns the name; empty = free place.
-QString ownNameOf(Art art, const QString& file)
+QString ownNameOf(Kind kind, const QString& file)
 {
-    const QString folder = ownFolder(art);
+    const QString folder = ownFolder(kind);
     if (folder.isEmpty()) return {};
     const QFileInfo info(file);
     if (QDir::cleanPath(info.absolutePath()).compare(QDir::cleanPath(QDir(folder).absolutePath()),
@@ -128,19 +128,19 @@ QString ownNameOf(Art art, const QString& file)
     return lp::isOwnName(name) ? name : QString();
 }
 
-QString defaultName(Art art)
+QString defaultName(Kind kind)
 {
-    switch (art)
+    switch (kind)
     {
-        case Art::Instrument: return QStringLiteral("instrument");
-        case Art::Kit: return QStringLiteral("kit");
-        case Art::Contour: return QStringLiteral("shape");
-        case Art::Sample: return QStringLiteral("sample");
-        case Art::Chord: return QStringLiteral("chord");
-        case Art::Pattern: return QStringLiteral("pattern");
-        case Art::Clip: return QStringLiteral("clip");
-        case Art::Lane: return QStringLiteral("track");
-        case Art::Loop: return QStringLiteral("loop");
+        case Kind::Instrument: return QStringLiteral("instrument");
+        case Kind::Kit: return QStringLiteral("kit");
+        case Kind::Contour: return QStringLiteral("shape");
+        case Kind::Sample: return QStringLiteral("sample");
+        case Kind::Chord: return QStringLiteral("chord");
+        case Kind::Pattern: return QStringLiteral("pattern");
+        case Kind::Clip: return QStringLiteral("clip");
+        case Kind::Lane: return QStringLiteral("track");
+        case Kind::Loop: return QStringLiteral("loop");
     }
     return QStringLiteral("file");
 }
@@ -157,25 +157,25 @@ class Collector
 public:
     FoundItem foundItem;
 
-    void takeMainItem(Art art, const QString& file)
+    void takeMainItem(Kind kind, const QString& file)
     {
-        foundItem.art = art;
+        foundItem.kind = kind;
         foundItem.mainFile = QDir::cleanPath(QFileInfo(file).absoluteFilePath());
         m_seen.insert(keyOf(foundItem.mainFile));
-        foundItem.title = openFile(art, foundItem.mainFile);
+        foundItem.title = openFile(kind, foundItem.mainFile);
         if (!foundItem.ok) return;
-        if (art != Art::Loop)
+        if (kind != Kind::Loop)
         {
-            foundItem.mainName = ownNameOf(art, foundItem.mainFile);
-            if (foundItem.mainName.isEmpty()) foundItem.mainName = nameFromFile(art, foundItem.mainFile);
-            m_taken[art].insert(foundItem.mainName);
+            foundItem.mainName = ownNameOf(kind, foundItem.mainFile);
+            if (foundItem.mainName.isEmpty()) foundItem.mainName = nameFromFile(kind, foundItem.mainFile);
+            m_taken[kind].insert(foundItem.mainName);
         }
         while (!m_pending.empty())
         {
             const std::size_t slot = m_pending.back();
             m_pending.pop_back();
             const Dependency z = m_raw[slot];
-            (void)openFile(z.art, z.file);
+            (void)openFile(z.kind, z.file);
         }
         assignNames();
     }
@@ -185,24 +185,24 @@ private:
     std::vector<std::size_t> m_pending;  ///< not yet searched for its references
     std::map<QString, std::size_t> m_slot;
     QSet<QString> m_seen;
-    std::map<Art, QSet<QString>> m_taken;
+    std::map<Kind, QSet<QString>> m_taken;
     std::vector<Ref> m_bundled;
     QString m_from;  ///< the title of what is currently being searched
 
-    static QString nameFromFile(Art art, const QString& file)
+    static QString nameFromFile(Kind kind, const QString& file)
     {
         QString name = lp::ownName(QFileInfo(file).completeBaseName());
-        return name.isEmpty() ? defaultName(art) : name;
+        return name.isEmpty() ? defaultName(kind) : name;
     }
 
     /// Reads the file and visits its references. Returns its title.
-    QString openFile(Art art, const QString& file)
+    QString openFile(Kind kind, const QString& file)
     {
         const QString basis = QFileInfo(file).absolutePath();
         const QString fileName = QFileInfo(file).completeBaseName();
-        switch (art)
+        switch (kind)
         {
-            case Art::Instrument:
+            case Kind::Instrument:
             {
                 lp::Instrument instrument;
                 if (!lp::loadInstrument(file, instrument)) return failure(file);
@@ -210,13 +210,13 @@ private:
                 for (const lp::Layer& layer : instrument.layers)
                 {
                     if (layer.oscillation == lp::Oscillation::Sample)
-                        visit(Art::Sample, layer.sample, basis);
+                        visit(Kind::Sample, layer.sample, basis);
                     else if (layer.oscillation == lp::Oscillation::Form)
-                        visit(Art::Contour, layer.form, basis);
+                        visit(Kind::Contour, layer.form, basis);
                 }
                 return m_from;
             }
-            case Art::Kit:
+            case Kind::Kit:
             {
                 lp::DrumKit kit;
                 if (!lp::loadKit(file, kit)) return failure(file);
@@ -225,13 +225,13 @@ private:
                 {
                     // what plays: the instrument, otherwise the sound (KitSound::sound stays as it is)
                     if (!sound.instrument.isEmpty())
-                        visit(Art::Instrument, sound.instrument, basis);
+                        visit(Kind::Instrument, sound.instrument, basis);
                     else
-                        visit(Art::Sample, sound.sound, basis);
+                        visit(Kind::Sample, sound.sound, basis);
                 }
                 return m_from;
             }
-            case Art::Loop:
+            case Kind::Loop:
             {
                 lp::Loop loop;
                 if (!lp::loadLoop(file, loop)) return failure(file);
@@ -239,28 +239,28 @@ private:
                 visitPatterns(loop, basis);
                 return m_from;
             }
-            case Art::Pattern:
-            case Art::Clip:
-            case Art::Lane:
+            case Kind::Pattern:
+            case Kind::Clip:
+            case Kind::Lane:
             {
                 // a small loop (stage 33): it refers to what its patterns refer to
                 lp::Loop part;
-                if (!lp::loadExchange(file, *exchangeKind(art), part)) return failure(file);
+                if (!lp::loadExchange(file, *exchangeKind(kind), part)) return failure(file);
                 m_from = fileName;
                 visitPatterns(part, basis);
                 return m_from;
             }
-            case Art::Contour:
+            case Kind::Contour:
             {
                 sh::Drawing drawing;
                 if (!sh::loadDrawing(file, drawing)) return failure(file);
                 // a drawing refers to nothing — the name of the template is only for display
                 return drawing.title.isEmpty() ? fileName : drawing.title;
             }
-            case Art::Sample:
+            case Kind::Sample:
                 if (!QFileInfo(file).isFile()) return failure(file);
                 return fileName;
-            case Art::Chord:
+            case Kind::Chord:
             {
                 lp::Chord chord;
                 if (!lp::loadChord(file, chord)) return failure(file);
@@ -276,24 +276,24 @@ private:
     {
         for (const lp::Pattern& pattern : loop.pattern)
         {
-            if (pattern.art == lp::PatternKind::Wave)
+            if (pattern.kind == lp::PatternKind::Wave)
             {
-                visit(Art::Sample, pattern.wave.file, basis);
+                visit(Kind::Sample, pattern.wave.file, basis);
                 if (!pattern.wave.origin.empty()) visitPatterns(pattern.wave.origin.clip(), basis);
                 continue;
             }
-            if (pattern.art == lp::PatternKind::Instrument)
+            if (pattern.kind == lp::PatternKind::Instrument)
             {
-                visit(Art::Instrument, pattern.instrument, basis);
+                visit(Kind::Instrument, pattern.instrument, basis);
                 continue;
             }
-            visit(Art::Kit, pattern.kit, basis);
+            visit(Kind::Kit, pattern.kit, basis);
             for (const lp::Track& lane : pattern.lanes)
             {
                 if (!lane.instrument.isEmpty())
-                    visit(Art::Instrument, lane.instrument, basis);
+                    visit(Kind::Instrument, lane.instrument, basis);
                 else
-                    visit(Art::Sample, lane.sound, basis);
+                    visit(Kind::Sample, lane.sound, basis);
             }
         }
     }
@@ -311,31 +311,31 @@ private:
         return QFileInfo(file).completeBaseName();
     }
 
-    void visit(Art art, const QString& ref, const QString& basis)
+    void visit(Kind kind, const QString& ref, const QString& basis)
     {
         Resolution a;
-        switch (art)
+        switch (kind)
         {
-            case Art::Instrument: a = resolveInstrument(ref, basis); break;
-            case Art::Kit: a = resolveKit(ref, basis); break;
-            case Art::Contour: a = resolveContour(ref, basis); break;
-            case Art::Sample: a = resolveSample(ref, basis); break;
-            case Art::Chord:  // is not referred to, and neither are the following ones
-            case Art::Pattern:
-            case Art::Clip:
-            case Art::Lane:
-            case Art::Loop: break;
+            case Kind::Instrument: a = resolveInstrument(ref, basis); break;
+            case Kind::Kit: a = resolveKit(ref, basis); break;
+            case Kind::Contour: a = resolveContour(ref, basis); break;
+            case Kind::Sample: a = resolveSample(ref, basis); break;
+            case Kind::Chord:  // is not referred to, and neither are the following ones
+            case Kind::Pattern:
+            case Kind::Clip:
+            case Kind::Lane:
+            case Kind::Loop: break;
         }
         switch (a.was)
         {
             case Resolution::Nothing: return;
             case Resolution::Bundled:
-                if (std::find(m_bundled.begin(), m_bundled.end(), Ref{art, ref}) == m_bundled.end())
-                    m_bundled.push_back({art, ref});
+                if (std::find(m_bundled.begin(), m_bundled.end(), Ref{kind, ref}) == m_bundled.end())
+                    m_bundled.push_back({kind, ref});
                 return;
             case Resolution::Missing:
             {
-                const MissingItem missingEntry{art, ref, m_from};
+                const MissingItem missingEntry{kind, ref, m_from};
                 if (std::find(foundItem.missing.begin(), foundItem.missing.end(), missingEntry) == foundItem.missing.end())
                     foundItem.missing.push_back(missingEntry);
                 return;
@@ -348,9 +348,9 @@ private:
         if (it == m_slot.end())
         {
             Dependency z;
-            z.art = art;
+            z.kind = kind;
             z.file = QDir::cleanPath(QFileInfo(a.filePath).absoluteFilePath());
-            const QString ownName = ownNameOf(art, z.file);
+            const QString ownName = ownNameOf(kind, z.file);
             z.origin = ownName.isEmpty() ? Origin::FreePlace : Origin::Own;
             z.name = ownName;
             m_raw.push_back(z);
@@ -368,20 +368,20 @@ private:
     void assignNames()
     {
         for (const Dependency& z : m_raw)
-            if (z.origin == Origin::Own) m_taken[z.art].insert(z.name);
+            if (z.origin == Origin::Own) m_taken[z.kind].insert(z.name);
         for (Dependency& z : m_raw)
         {
             if (z.origin == Origin::Own) continue;
-            const QString reason = nameFromFile(z.art, z.file);
+            const QString reason = nameFromFile(z.kind, z.file);
             QString name = reason;
-            for (int number = 2; m_taken[z.art].contains(name); ++number)
+            for (int number = 2; m_taken[z.kind].contains(name); ++number)
                 name = reason.left(60) + QLatin1Char('_') + QString::number(number);
-            m_taken[z.art].insert(name);
+            m_taken[z.kind].insert(name);
             z.name = name;
         }
         foundItem.dependencies = m_raw;
         std::stable_sort(foundItem.dependencies.begin(), foundItem.dependencies.end(), [](const Dependency& a, const Dependency& b) {
-            if (a.art != b.art) return static_cast<int>(a.art) < static_cast<int>(b.art);
+            if (a.kind != b.kind) return static_cast<int>(a.kind) < static_cast<int>(b.kind);
             return a.name < b.name;
         });
         foundItem.bundled = m_bundled;
@@ -392,71 +392,71 @@ private:
 
 }  // namespace
 
-QString artText(Art art)
+QString kindText(Kind kind)
 {
-    switch (art)
+    switch (kind)
     {
-        case Art::Instrument: return QStringLiteral("lvinst");
-        case Art::Kit: return QStringLiteral("lvkit");
-        case Art::Loop: return QStringLiteral("lvloop");
-        case Art::Contour: return QStringLiteral("lvcontour");
-        case Art::Sample: return QStringLiteral("sample");
-        case Art::Chord: return QStringLiteral("lvchord");
-        case Art::Pattern: return QStringLiteral("lvpattern");
-        case Art::Clip: return QStringLiteral("lvclip");
-        case Art::Lane: return QStringLiteral("lvtrack");
+        case Kind::Instrument: return QStringLiteral("lvinst");
+        case Kind::Kit: return QStringLiteral("lvkit");
+        case Kind::Loop: return QStringLiteral("lvloop");
+        case Kind::Contour: return QStringLiteral("lvcontour");
+        case Kind::Sample: return QStringLiteral("sample");
+        case Kind::Chord: return QStringLiteral("lvchord");
+        case Kind::Pattern: return QStringLiteral("lvpattern");
+        case Kind::Clip: return QStringLiteral("lvclip");
+        case Kind::Lane: return QStringLiteral("lvtrack");
     }
     return {};
 }
 
-std::optional<lp::ExchangeKind> exchangeKind(Art art)
+std::optional<lp::ExchangeKind> exchangeKind(Kind kind)
 {
-    switch (art)
+    switch (kind)
     {
-        case Art::Pattern: return lp::ExchangeKind::Pattern;
-        case Art::Clip: return lp::ExchangeKind::Clip;
-        case Art::Lane: return lp::ExchangeKind::Lane;
+        case Kind::Pattern: return lp::ExchangeKind::Pattern;
+        case Kind::Clip: return lp::ExchangeKind::Clip;
+        case Kind::Lane: return lp::ExchangeKind::Lane;
         default: break;
     }
     return std::nullopt;
 }
 
-std::optional<Art> kindOfFile(const QString& file)
+std::optional<Kind> kindOfFile(const QString& file)
 {
     const QString extension = QFileInfo(file).suffix().toLower();
-    if (extension == QLatin1String("lvpattern")) return Art::Pattern;
-    if (extension == QLatin1String("lvclip")) return Art::Clip;
-    if (extension == QLatin1String("lvtrack")) return Art::Lane;
-    if (extension == QLatin1String("lvinst")) return Art::Instrument;
-    if (extension == QLatin1String("lvkit")) return Art::Kit;
-    if (extension == QLatin1String("lvloop")) return Art::Loop;
-    if (extension == QLatin1String("lvcontour")) return Art::Contour;
-    if (extension == QLatin1String("lvchord")) return Art::Chord;
-    if (lp::sampleExtensions().contains(extension)) return Art::Sample;
+    if (extension == QLatin1String("lvpattern")) return Kind::Pattern;
+    if (extension == QLatin1String("lvclip")) return Kind::Clip;
+    if (extension == QLatin1String("lvtrack")) return Kind::Lane;
+    if (extension == QLatin1String("lvinst")) return Kind::Instrument;
+    if (extension == QLatin1String("lvkit")) return Kind::Kit;
+    if (extension == QLatin1String("lvloop")) return Kind::Loop;
+    if (extension == QLatin1String("lvcontour")) return Kind::Contour;
+    if (extension == QLatin1String("lvchord")) return Kind::Chord;
+    if (lp::sampleExtensions().contains(extension)) return Kind::Sample;
     return std::nullopt;
 }
 
-const Dependency* FoundItem::find(Art wanted, const QString& name) const
+const Dependency* FoundItem::find(Kind wanted, const QString& name) const
 {
     for (const Dependency& z : dependencies)
-        if (z.art == wanted && z.name == name) return &z;
+        if (z.kind == wanted && z.name == name) return &z;
     return nullptr;
 }
 
-Finding findingOfRef(Art art, const QString& ref, const QString& basis, QString* file)
+Finding findingOfRef(Kind kind, const QString& ref, const QString& basis, QString* file)
 {
     Resolution a;
-    switch (art)
+    switch (kind)
     {
-        case Art::Instrument: a = resolveInstrument(ref, basis); break;
-        case Art::Kit: a = resolveKit(ref, basis); break;
-        case Art::Contour: a = resolveContour(ref, basis); break;
-        case Art::Sample: a = resolveSample(ref, basis); break;
-        case Art::Chord:
-        case Art::Pattern:
-        case Art::Clip:
-        case Art::Lane:
-        case Art::Loop: break;
+        case Kind::Instrument: a = resolveInstrument(ref, basis); break;
+        case Kind::Kit: a = resolveKit(ref, basis); break;
+        case Kind::Contour: a = resolveContour(ref, basis); break;
+        case Kind::Sample: a = resolveSample(ref, basis); break;
+        case Kind::Chord:
+        case Kind::Pattern:
+        case Kind::Clip:
+        case Kind::Lane:
+        case Kind::Loop: break;
     }
     if (file != nullptr) *file = a.was == Resolution::File ? a.filePath : QString();
     switch (a.was)
@@ -469,10 +469,10 @@ Finding findingOfRef(Art art, const QString& ref, const QString& basis, QString*
     return Finding::Missing;
 }
 
-QString fileOfRef(Art art, const QString& ref, const QString& basis)
+QString fileOfRef(Kind kind, const QString& ref, const QString& basis)
 {
     QString file;
-    return findingOfRef(art, ref, basis, &file) == Finding::File ? file : QString();
+    return findingOfRef(kind, ref, basis, &file) == Finding::File ? file : QString();
 }
 
 QString fileKey(const QString& file)
@@ -483,14 +483,14 @@ QString fileKey(const QString& file)
 FoundItem collect(const QString& file)
 {
     Collector collector;
-    const std::optional<Art> art = kindOfFile(file);
-    if (!art)
+    const std::optional<Kind> kind = kindOfFile(file);
+    if (!kind)
     {
         collector.foundItem.errorText = QStringLiteral("Not a file LumiViz can publish: %1").arg(file);
         return collector.foundItem;
     }
     collector.foundItem.ok = true;
-    collector.takeMainItem(*art, file);
+    collector.takeMainItem(*kind, file);
     return collector.foundItem;
 }
 

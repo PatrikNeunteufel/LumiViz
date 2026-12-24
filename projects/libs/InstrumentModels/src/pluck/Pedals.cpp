@@ -122,7 +122,7 @@ std::vector<PedalPoint> suggestedPedalLane(const std::vector<PedalNote>& notes)
 {
     std::vector<const PedalNote*> sequence;
     for (const PedalNote& n : notes) sequence.push_back(&n);
-    std::stable_sort(sequence.begin(), sequence.end(), [](const PedalNote* a, const PedalNote* b) { return a->abS < b->abS; });
+    std::stable_sort(sequence.begin(), sequence.end(), [](const PedalNote* a, const PedalNote* b) { return a->fromS < b->fromS; });
     std::vector<int> all;
     for (const PedalNote* n : sequence) all.push_back(n->note);
     bool ok = false;
@@ -149,7 +149,7 @@ std::vector<PedalPoint> suggestedPedalLane(const std::vector<PedalNote>& notes)
                     break;
                 }
             }
-            lane.push_back({sequence[i]->abS, suggestedPedals(front)});
+            lane.push_back({sequence[i]->fromS, suggestedPedals(front)});
         }
         Pedals p = lane.back().pedals;
         if (!playable(note, p))
@@ -181,7 +181,7 @@ std::vector<PedalPoint> suggestedPedalLane(const std::vector<PedalNote>& notes)
                             break;
                         }
             p[static_cast<std::size_t>(choice)] = value;
-            lane.push_back({sequence[i]->abS, p});
+            lane.push_back({sequence[i]->fromS, p});
             since.clear();
         }
         since.push_back(note);

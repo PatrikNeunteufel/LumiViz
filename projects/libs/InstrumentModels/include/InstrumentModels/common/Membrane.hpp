@@ -71,7 +71,7 @@ struct Kettle
                                               int basis = 30);
 
 /// The displacement of the mode at r/a (angle 0) on membrane `fell`.
-[[nodiscard]] double formAn(const FellMode& mode, double rRel, int fell = 0);
+[[nodiscard]] double shapeAt(const FellMode& mode, double rRel, int fell = 0);
 
 /// The k-th zero (k ≥ 1) of J_m.
 [[nodiscard]] double besselNull(int m, int k);

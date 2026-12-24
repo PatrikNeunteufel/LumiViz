@@ -63,7 +63,7 @@ public:
     /// The values as drawn: one per note of the key range (for tests).
     [[nodiscard]] const std::vector<double>& values() const { return m_values; }
     /// With a frame: this curve is in the curve editor.
-    void setSelected(bool an);
+    void setSelected(bool on);
     [[nodiscard]] QSize sizeHint() const override { return {120, 22}; }
 
 protected:
@@ -126,13 +126,13 @@ public:
     /// The groups in their order.
     [[nodiscard]] const QStringList& groups() const { return m_groupNames; }
     /// Fold or unfold a group (like a click on its heading).
-    void setGroupClosed(const QString& group, bool zu);
-    [[nodiscard]] bool groupClosed(const QString& group) const { return m_zu.contains(group); }
+    void setGroupClosed(const QString& group, bool closed);
+    [[nodiscard]] bool groupClosed(const QString& group) const { return m_closed.contains(group); }
     /// Is the *Unmeasured* mark visible?
     [[nodiscard]] bool unmeasuredMarker() const;
     /// Show the *Unmeasured* mark in the header of the view (default: yes). The creator switches it off — there it is
     /// next to *Type* (§6a 2).
-    void setMarkerHere(bool an);
+    void setMarkerHere(bool on);
     /// 34m-10h-4: the slider of an adjustable value (0 … `kSliderSteps`); `nullptr` = none.
     [[nodiscard]] QSlider* sliderOf(const QString& name) const;
     static constexpr int kSliderSteps = 1000;
@@ -195,7 +195,7 @@ private:
     bool m_markerHere = true;
     Layer m_layer;
     Part m_part = Part::Core;
-    QSet<QString> m_zu;  ///< folded groups (applies to every layer as long as the window lives)
+    QSet<QString> m_closed;  ///< folded groups (applies to every layer as long as the window lives)
     QStringList m_rows;
     QStringList m_groupNames;
 

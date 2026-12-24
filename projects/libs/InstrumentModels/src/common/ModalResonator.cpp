@@ -89,7 +89,7 @@ std::vector<Complex> valuesOn(const std::function<Complex(double)>& f, const std
 {
     std::vector<Complex> y(x.size());
     constexpr std::size_t piece = 128;
-    parallelJe((x.size() + piece - 1) / piece, [&](std::size_t b) {
+    parallelPer((x.size() + piece - 1) / piece, [&](std::size_t b) {
         for (std::size_t k = b * piece; k < std::min(x.size(), (b + 1) * piece); ++k) y[k] = f(x[k]);
     });
     return y;
@@ -115,7 +115,7 @@ void normalEquations(std::size_t points, std::size_t u, const std::function<Comp
         if (sum >= total * static_cast<double>(limit.size()) / blocks && limit.size() < blocks) limit.push_back(i + 1);
     }
     if (limit.back() != u) limit.push_back(u);
-    parallelJe(limit.size() - 1, [&](std::size_t b) {
+    parallelPer(limit.size() - 1, [&](std::size_t b) {
         const std::size_t i0 = limit[b], i1 = limit[b + 1];
         std::vector<Complex> z(u);
         for (std::size_t q = 0; q < points; ++q)
@@ -275,7 +275,7 @@ ModeSum fitResidualsWithHighPass(const std::vector<TransferPole>& pole, const st
     return m;
 }
 
-double smallestRealPart(const ModeSum& m, double fromHz, double toHz, double stepHz, double* wo)
+double smallestRealPart(const ModeSum& m, double fromHz, double toHz, double stepHz, double* where)
 {
     double smallest = 1e300;
     for (double f = fromHz; f <= toHz; f += stepHz)
@@ -284,7 +284,7 @@ double smallestRealPart(const ModeSum& m, double fromHz, double toHz, double ste
         if (r < smallest)
         {
             smallest = r;
-            if (wo) *wo = f;
+            if (where) *where = f;
         }
     }
     return smallest;
@@ -404,7 +404,7 @@ OutputFilter fitOutput(const std::vector<TransferPole>& pole, const std::functio
         if (j1 < u)
         {
             constexpr std::size_t piece = 16;
-            parallelJe((u - j1 + piece - 1) / piece, [&](std::size_t b) {
+            parallelPer((u - j1 + piece - 1) / piece, [&](std::size_t b) {
                 for (std::size_t i = j1 + b * piece; i < std::min(u, j1 + (b + 1) * piece); ++i)
                     for (std::size_t j = j0; j < j1; ++j) m[i * u + j] = element(i, j) / m[j * u + j];
             });

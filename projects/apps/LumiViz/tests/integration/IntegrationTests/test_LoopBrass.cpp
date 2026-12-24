@@ -96,10 +96,10 @@ Instrument trombone()
     while (std::getline(f, row))
     {
         std::istringstream z(row);
-        std::string art, instrument, name, hex;
+        std::string kind, instrument, name, hex;
         int note = 0;
         double value = 0.0;
-        if (!(z >> art >> instrument) || art != "kurve" || instrument != "trombone") continue;
+        if (!(z >> kind >> instrument) || kind != "kurve" || instrument != "trombone") continue;
         z >> name >> note >> hex >> value;
         curves[name].points.push_back({note, value});
     }
@@ -166,9 +166,9 @@ QString fileOf(const brass::Preset& v)
 Keyboard keyboardOf(const brass::BrassPerformance& s)
 {
     Keyboard t;
-    t.left = PedalArt::None;
-    t.center = PedalArt::None;
-    t.right = PedalArt::None;
+    t.left = PedalKind::None;
+    t.center = PedalKind::None;
+    t.right = PedalKind::None;
     t.bassSustainTo = s.noteMin;
     sanitizeKeyboard(t);
     return t;
@@ -206,9 +206,9 @@ const EvidenceBrass& evidenceBrass()
         while (std::getline(f, row))
         {
             std::istringstream z(row);
-            std::string art, instrument;
-            if (!(z >> art >> instrument)) continue;
-            if (art == "kurve")
+            std::string kind, instrument;
+            if (!(z >> kind >> instrument)) continue;
+            if (kind == "kurve")
             {
                 std::string name, hex;
                 int note = 0;
@@ -218,7 +218,7 @@ const EvidenceBrass& evidenceBrass()
                 std::memcpy(&value, &bits, sizeof value);
                 r.curves[instrument][name].push_back({note, value});
             }
-            else if (art == "bezugLv")
+            else if (kind == "bezugLv")
             {
                 std::string hex;
                 z >> hex;
@@ -259,7 +259,7 @@ TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset
             const brass::Preset& v = templateValue(n);
             QFile out(fileOf(v));
             REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments not found — start from the project root");
-            REQUIRE(out.write(QJsonDocument(alsJson(forWriting(v))).toJson(QJsonDocument::Indented)) > 0);
+            REQUIRE(out.write(QJsonDocument(asJson(forWriting(v))).toJson(QJsonDocument::Indented)) > 0);
             MESSAGE(v.name << ".lvinst written — then InstrumentTuneTool <file> --all --reference, then instrument_catalog.py");
         }
     // Interim state for trying out (S273, not bundled, LR11-1 a): the alphorn as a file outside the repo
@@ -270,7 +270,7 @@ TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset
         i.layers[0].name = i.title;
         QFile out(demo);
         REQUIRE(out.open(QIODevice::WriteOnly | QIODevice::Truncate));
-        REQUIRE(out.write(QJsonDocument(alsJson(i)).toJson(QJsonDocument::Indented)) > 0);
+        REQUIRE(out.write(QJsonDocument(asJson(i)).toJson(QJsonDocument::Indented)) > 0);
         MESSAGE("Demo written: " << demo.toStdString() << " — then InstrumentTuneTool <file> --all --reference");
     }
 
@@ -372,9 +372,9 @@ TEST_CASE("Loop brass 34m-9: keys that cannot be played in info and Creator and 
         QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(bar.placeOf(height)), QPointF(bar.mapToGlobal(bar.placeOf(height))), Qt::LeftButton,
                           Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(&bar, &pressure);
-        QMouseEvent los(QEvent::MouseButtonRelease, QPointF(bar.placeOf(height)), QPointF(bar.mapToGlobal(bar.placeOf(height))), Qt::LeftButton,
+        QMouseEvent release(QEvent::MouseButtonRelease, QPointF(bar.placeOf(height)), QPointF(bar.mapToGlobal(bar.placeOf(height))), Qt::LeftButton,
                         Qt::NoButton, Qt::NoModifier);
-        QApplication::sendEvent(&bar, &los);
+        QApplication::sendEvent(&bar, &release);
     };
     click(55);
     CHECK(requested == -1);
@@ -395,7 +395,7 @@ TEST_CASE("Loop brass 34m-9: keys that cannot be played in info and Creator and 
     if (const QString image = qEnvironmentVariable("LUMIVIZ_EDITOR_BLECH_BILD"); !image.isEmpty())
     {
         Pattern m;
-        m.art = PatternKind::Instrument;
+        m.kind = PatternKind::Instrument;
         m.bars = 1;
         m.notes = {Note{0, 4, 66, 0.8}, Note{4, 4, 68, 0.8}, Note{8, 4, 67, 0.8}, Note{12, 4, 70, 0.8}};
         grid.setPlayable(a);
@@ -449,7 +449,7 @@ TEST_CASE("Loop brass 34m-8: info; name of the tone and planning of the switch l
     loop.bpm = 120.0;
     loop.stepsPerBeat = 4;
     Pattern m;
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = 1;
     m.instrument = QStringLiteral("trombone");
     m.notes = {Note{0, 16, 58}};
@@ -473,7 +473,7 @@ TEST_CASE("Loop brass 34m-8: info; name of the tone and planning of the switch l
         withFile.pattern = {d};
         withFile.channels = {{d.name, true, {{d.name, 0, 1}}}};
         Loop loaded;
-        REQUIRE(fromJson(alsJson(withFile), loaded));
+        REQUIRE(fromJson(asJson(withFile), loaded));
         loaded.sanitize();
         const Pattern& g = loaded.pattern.front();
         const ToneSpec fromFile = toneInClip(loaded, g, 1, 0, 0, a);
@@ -530,7 +530,7 @@ TEST_CASE("Loop brass 34m-10e: the lines breath and lip — info; file; planning
     loop.bpm = 120.0;
     loop.stepsPerBeat = 4;
     Pattern m;
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.name = QStringLiteral("Notes");
     m.bars = 1;
     m.instrument = QStringLiteral("trombone");
@@ -542,7 +542,7 @@ TEST_CASE("Loop brass 34m-10e: the lines breath and lip — info; file; planning
 
     // the file: `lines` is always there (even empty), version 21, and comes back unchanged
     {
-        const QJsonObject json = alsJson(loop);
+        const QJsonObject json = asJson(loop);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
         Loop loaded;
         REQUIRE(fromJson(json, loaded));
@@ -550,7 +550,7 @@ TEST_CASE("Loop brass 34m-10e: the lines breath and lip — info; file; planning
         CHECK(loaded.pattern.front().timeLanes.lines == m.timeLanes.lines);
         Loop without = loop;
         without.pattern.front().timeLanes.lines.clear();
-        const QJsonObject empty = alsJson(without);
+        const QJsonObject empty = asJson(without);
         const QJsonObject lanes =
             empty.value(QStringLiteral("patterns")).toArray().first().toObject().value(QStringLiteral("lanes")).toObject();
         CHECK(lanes.contains(QStringLiteral("lines")));
@@ -628,7 +628,7 @@ TEST_CASE("Loop brass 34m-10d-1: seed per occurrence — info; planning; name; v
     loop.bpm = 120.0;
     loop.stepsPerBeat = 4;
     Pattern m;
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.name = QStringLiteral("Notes");
     m.bars = 1;
     m.instrument = QStringLiteral("trombone");
@@ -708,7 +708,7 @@ TEST_CASE("Loop brass 34m-8: the editor after the sketch — lanes mute and wah;
     const InstrumentInfo a = infoOf(theTrombone());
     NoteGrid grid;
     Pattern m;
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = 1;
     m.instrument = QStringLiteral("trombone");
     m.notes = {Note{0, 6, 58}, Note{8, 6, 53}};
@@ -764,7 +764,7 @@ TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the
     loop.bpm = 120.0;
     loop.stepsPerBeat = 4;
     Pattern m;
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.name = QStringLiteral("Notes");
     m.bars = 1;
     m.instrument = QStringLiteral("trombone");
@@ -786,8 +786,8 @@ TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the
     const auto click = [](QWidget& target, QPoint place) {
         QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(place), QPointF(target.mapToGlobal(place)), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
         QCoreApplication::sendEvent(&target, &pressure);
-        QMouseEvent los(QEvent::MouseButtonRelease, QPointF(place), QPointF(target.mapToGlobal(place)), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-        QCoreApplication::sendEvent(&target, &los);
+        QMouseEvent release(QEvent::MouseButtonRelease, QPointF(place), QPointF(target.mapToGlobal(place)), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(&target, &release);
     };
 
     // the row Lanes: breath and lip after the controller lanes, before the switches of the core
@@ -847,7 +847,7 @@ TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the
     REQUIRE(grid->visibleLanes()[static_cast<std::size_t>(nr)] == mute);
     click(*grid, QPoint(grid->xOfPosition(2.0) + 3, grid->yOfValue(nr, 3.0)));
     REQUIRE(notes().timeLanes.switchControl.size() == 1);
-    CHECK(notes().timeLanes.switchControl[0].art == QStringLiteral("mute"));
+    CHECK(notes().timeLanes.switchControl[0].kind == QStringLiteral("mute"));
     CHECK(notes().timeLanes.switchControl[0].points == std::vector<LanePoint>{{2.0, 3.0}});
 
     // after closing and opening: the lines with values are shown (SK1 a)
@@ -908,7 +908,7 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     // until S295, with the expression according to XB1 a soft notes use less)
     editor.lungsCheckBox()->click();
     REQUIRE(reported == QStringList{QStringLiteral("Lungs on")});
-    CHECK(alphorn().lungs.an);
+    CHECK(alphorn().lungs.on);
     CHECK(editor.breathSum()->text().startsWith(QStringLiteral("Lungs 4.0 l · ")));  // the sum is still computing
     editor.waitForBreath();
     const QString without = editor.breathSum()->text();
@@ -983,7 +983,7 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     // an instrument that does not breathe: no row
     Loop piano;
     Pattern k;
-    k.art = PatternKind::Instrument;
+    k.kind = PatternKind::Instrument;
     k.name = QStringLiteral("Piano");
     k.bars = 1;
     k.instrument = QStringLiteral("grand_piano");
@@ -1158,10 +1158,10 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
         planned += 2;
         // fall, doit, growl at the note (BW1 a, BW2 a)
         const std::pair<int, const char*> gestures[] = {{kFall, "fall"}, {kDoit, "doit"}, {kGrowl, "growl"}};
-        for (const auto& [art, word] : gestures)
+        for (const auto& [kind, word] : gestures)
         {
             ToneSpec g = tone(center, 1500);
-            g.articulations = art;
+            g.articulations = kind;
             single(storeLine(inst, g, strengths[1], QStringLiteral("spielweise"), QString::fromLatin1(word)),
                    QStringLiteral("Klingt der %1 glaubhaft?").arg(QString::fromLatin1(word)));
             ++planned;
@@ -1170,7 +1170,7 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
         {
             Pattern m;
             m.name = QStringLiteral("Legato");
-            m.art = PatternKind::Instrument;
+            m.kind = PatternKind::Instrument;
             m.bars = 1;
             m.instrument = inst.name;
             const auto advance = std::find_if(sp.begin(), sp.end(), [&](const core_models::PlayableKey& t) { return t.note >= center + 2; });
@@ -1269,7 +1269,7 @@ struct ComparisonTone
 {
     int height;
     int velocityLevel;
-    const char* art;  ///< "" = held, "crescendo"
+    const char* kind;  ///< "" = held, "crescendo"
 };
 constexpr ComparisonTone kComparisonTones[] = {{42, -9, ""}, {54, -9, ""}, {61, -18, ""}, {61, -9, ""}, {61, 0, ""}, {66, -18, ""},
                                               {66, -9, ""}, {66, 0, ""}, {73, -18, ""}, {73, -9, ""}, {73, 0, ""}, {78, -9, ""},
@@ -1278,7 +1278,7 @@ constexpr const char* kComparisonLoops[] = {"Alphorn_PN_edit", "alphorn_demo", "
 
 QString comparisonId(const ComparisonTone& v)
 {
-    return QStringLiteral("ton_%1_a%2").arg(v.height).arg(v.velocityLevel) + (*v.art ? QStringLiteral("_") + QLatin1String(v.art) : QString());
+    return QStringLiteral("ton_%1_a%2").arg(v.height).arg(v.velocityLevel) + (*v.kind ? QStringLiteral("_") + QLatin1String(v.kind) : QString());
 }
 
 }  // namespace
@@ -1313,11 +1313,11 @@ TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (
         std::uint32_t seed = 293u;
         for (const ComparisonTone& v : kComparisonTones)
         {
-            ToneSpec t = tone(v.height, *v.art ? 3500 : 3000);
+            ToneSpec t = tone(v.height, *v.kind ? 3500 : 3000);
             t.instrument = inst.name;
             t.velocityLevel = v.velocityLevel;
             t.seed = seed++;
-            if (*v.art) t.patternExpression = {{0, 0}, {3000, 1000}};
+            if (*v.kind) t.patternExpression = {{0, 0}, {3000, 1000}};
             add(comparisonId(v), renderTone(inst, t, kRate).data);
         }
         for (const char* l : kComparisonLoops)
@@ -1625,7 +1625,7 @@ TEST_CASE("Loop brass 34m-10f-3: the lungs through the info of the brass instrum
     loop.bpm = 60.0;
     loop.stepsPerBeat = 4;
     Pattern m;
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.name = QStringLiteral("Lang");
     m.bars = 2;
     m.instrument = QStringLiteral("trumpet");
@@ -1689,10 +1689,10 @@ TEST_CASE("Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces 
             int notes = 0, inhale = 0, emptyEnd = 0, muted = 0;
             for (Pattern& m : loop.pattern)
             {
-                if (m.art != PatternKind::Instrument) continue;
+                if (m.kind != PatternKind::Instrument) continue;
                 const InstrumentInfo a = from(m.instrument);
                 if (!a.flow) continue;
-                m.lungs.an = true;  // the scale of the dynamics stays that of the piece (FS1-1 a)
+                m.lungs.on = true;  // the scale of the dynamics stays that of the piece (FS1-1 a)
                 m.timeLanes.breath.clear();  // since 6e (S284) the pieces carry breath marks; measured is without them
                 m.lungs.airSupplyL = airSupply;
                 for (const Channel& k : loop.channels)
@@ -1731,7 +1731,7 @@ TEST_CASE("Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces 
         const auto start = std::chrono::steady_clock::now();
         for (Pattern& m : loop.pattern)
         {
-            if (m.art != PatternKind::Instrument) continue;
+            if (m.kind != PatternKind::Instrument) continue;
             const InstrumentInfo a = from(m.instrument);
             if (!a.flow) continue;
             m.lungs.airSupplyL = 4.0;
@@ -1740,7 +1740,7 @@ TEST_CASE("Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces 
             phrases += vb.inPhrases;
             without += vb.withoutRemedy;
             m.timeLanes.breath = vb.breath;
-            m.lungs.an = true;
+            m.lungs.on = true;
             for (const Channel& k : loop.channels)
                 for (const LoopClip& c : k.clips)
                     if (c.pattern == m.name)
@@ -1809,7 +1809,7 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
         constexpr int kDraws = 20000;
         for (int k = 0; k < kDraws; ++k)
         {
-            const double c = intonationImClip(10.0, seedBase(1 + k % 50, k / 50), k % 7, static_cast<std::size_t>(k % 13));
+            const double c = intonationInClip(10.0, seedBase(1 + k % 50, k / 50), k % 7, static_cast<std::size_t>(k % 13));
             CHECK(std::abs(c * 10.0 - std::round(c * 10.0)) < 1e-9);
             sum += c;
             squares += c * c;
@@ -1819,8 +1819,8 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
         MESSAGE("intonationImClip at SD 10: mean " << mean << " Cent, SD " << sd << " Cent");
         CHECK(std::abs(mean) < 0.3);
         CHECK(sd == doctest::Approx(10.0).epsilon(0.03));
-        CHECK(intonationImClip(0.0, seedBase(3, 0), 0, 0) == 0.0);
-        CHECK(intonationImClip(8.0, seedBase(3, 0), 1, 2) == intonationImClip(8.0, seedBase(3, 0), 1, 2));
+        CHECK(intonationInClip(0.0, seedBase(3, 0), 0, 0) == 0.0);
+        CHECK(intonationInClip(8.0, seedBase(3, 0), 1, 2) == intonationInClip(8.0, seedBase(3, 0), 1, 2));
     }
 
     // two channels with the same pattern of the trumpet
@@ -1830,7 +1830,7 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
     loop.bpm = 120.0;
     loop.stepsPerBeat = 4;
     Pattern m;
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.name = QStringLiteral("Zwei");
     m.bars = 1;
     m.instrument = QStringLiteral("trumpet");
@@ -1859,43 +1859,43 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
     const std::vector<ToneSpec> fromA = tones(loop, 0);
     for (const ToneSpec& t : fromA) CHECK_FALSE(lip(t).has_value());
 
-    Loop an = loop;
-    an.pattern[0].spread = true;
-    an.sanitize();
+    Loop on = loop;
+    on.pattern[0].spread = true;
+    on.sanitize();
     // *Spread* reports "per occurrence" itself (the brass plans per occurrence anyway because of its randomness, SA1 a)
     InstrumentInfo withoutRandom = a;
     withoutRandom.randomPerOccurrence = false;
     CHECK_FALSE(playsPerOccurrence(loop.pattern[0], withoutRandom));
-    CHECK(playsPerOccurrence(an.pattern[0], withoutRandom));
-    const std::vector<ToneSpec> anA = tones(an, 0);
-    const std::vector<ToneSpec> anB = tones(an, 1);
-    REQUIRE(anA.size() == 8);
-    REQUIRE(anB.size() == 8);
+    CHECK(playsPerOccurrence(on.pattern[0], withoutRandom));
+    const std::vector<ToneSpec> onA = tones(on, 0);
+    const std::vector<ToneSpec> onB = tones(on, 1);
+    REQUIRE(onA.size() == 8);
+    REQUIRE(onB.size() == 8);
     int different = 0;
-    for (std::size_t i = 0; i < anA.size(); ++i)
+    for (std::size_t i = 0; i < onA.size(); ++i)
     {
         CAPTURE(i);
         const std::size_t note = i % 4;
-        const double sd = (*a.spread->law)(an.pattern[0].notes[note].height);
+        const double sd = (*a.spread->law)(on.pattern[0].notes[note].height);
         const int round = static_cast<int>(i / 4);
-        const double expectedA = intonationImClip(sd, seedBaseOf(an.channels[0], an.channels[0].clips[0]), round, note);
-        const double expectedB = intonationImClip(sd, seedBaseOf(an.channels[1], an.channels[1].clips[0]), round, note);
-        CHECK(lip(anA[i]).value_or(0.0) == expectedA);
-        CHECK(lip(anB[i]).value_or(0.0) == expectedB);
+        const double expectedA = intonationInClip(sd, seedBaseOf(on.channels[0], on.channels[0].clips[0]), round, note);
+        const double expectedB = intonationInClip(sd, seedBaseOf(on.channels[1], on.channels[1].clips[0]), round, note);
+        CHECK(lip(onA[i]).value_or(0.0) == expectedA);
+        CHECK(lip(onB[i]).value_or(0.0) == expectedB);
         if (expectedA != expectedB) ++different;
         // only the lip changes: without an offset the tones would be the same
-        ToneSpec without = anA[i];
+        ToneSpec without = onA[i];
         std::erase_if(without.coreTracks, [](const CoreLaneValue& w) { return w.name == QStringLiteral("lip"); });
         CHECK(without == fromA[i]);
         // in the name: the offset is part of the sound
-        if (expectedA != 0.0) CHECK(toneSound(anA[i]).contains(QStringLiteral(":klip=")));
+        if (expectedA != 0.0) CHECK(toneSound(onA[i]).contains(QStringLiteral(":klip=")));
     }
     CHECK(different >= 7);
     // the second repeat draws differently from the first
-    CHECK(lip(anA[0]) != lip(anA[4]));
+    CHECK(lip(onA[0]) != lip(onA[4]));
 
     // with points on lip: the offset is added, over the whole duration
-    Loop withLine = an;
+    Loop withLine = on;
     withLine.pattern[0].timeLanes.lines = {LineLane{QStringLiteral("lip"), {{0.0, -30.0}, {16.0, 20.0}}}};
     withLine.sanitize();
     Loop withLineOff = withLine;
@@ -1905,7 +1905,7 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
     for (std::size_t i = 0; i < lineOn.size(); ++i)
     {
         CAPTURE(i);
-        const double offset = lip(anA[i]).value_or(0.0);
+        const double offset = lip(onA[i]).value_or(0.0);
         const auto contour = [](const ToneSpec& t) {
             for (const SwitchContour& v : t.switchContour)
                 if (v.name == QStringLiteral("lip")) return v.points;
@@ -1924,13 +1924,13 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
 
     // the file: `spread` is always there and comes back
     {
-        const QJsonObject json = alsJson(an);
+        const QJsonObject json = asJson(on);
         const QJsonObject pattern = json.value(QStringLiteral("patterns")).toArray().first().toObject();
         CHECK(pattern.value(QStringLiteral("spread")).toBool());
         Loop loaded;
         REQUIRE(fromJson(json, loaded));
         CHECK(loaded.pattern.front().spread);
-        const QJsonObject without = alsJson(loop).value(QStringLiteral("patterns")).toArray().first().toObject();
+        const QJsonObject without = asJson(loop).value(QStringLiteral("patterns")).toArray().first().toObject();
         CHECK(without.contains(QStringLiteral("spread")));
         CHECK_FALSE(without.value(QStringLiteral("spread")).toBool());
         QJsonObject old = json;
@@ -1946,7 +1946,7 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
 
     // the planning through the info: both channels play, their sounds differ
     const InstrumentLookup from = [&](const QString&) { return a; };
-    const QStringList names = an.soundNames(from);
+    const QStringList names = on.soundNames(from);
     std::size_t withLip = 0;
     for (const QString& n : names) withLip += n.contains(QStringLiteral(":klip=")) ? 1 : 0;
     CHECK(withLip >= 14);
@@ -2023,8 +2023,8 @@ TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the play
                 // ST1-2 a: with the tuned share — the SD on lip is spreadOnLip; measured is what arrives when played
                 // with ±this SD (not extrapolated: at some keys the core is not linear)
                 const double onLip = brass::spreadOnLip(s, t.note);
-                const double ap = rootNote(onLip), am = rootNote(-onLip);
-                const double withShare = ap > 0.0 && am > 0.0 ? 0.5 * (cent(ap, z) - cent(am, z)) : 0.0;
+                const double ap = rootNote(onLip), at = rootNote(-onLip);
+                const double withShare = ap > 0.0 && at > 0.0 ? 0.5 * (cent(ap, z) - cent(at, z)) : 0.0;
                 playedA.push_back(withShare);
                 ratioA.push_back(withShare / sd);
                 md << cent(f0, z) << " | " << cent(fp, f0) << " | " << cent(fm, f0) << " | ";
@@ -2062,7 +2062,7 @@ TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the play
 
     md << "\n## B. Zwei Kanaele mit demselben Muster der Trompete (Planung und Rechenkern)\n\n";
     Pattern m;
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.name = QStringLiteral("Zwei");
     m.bars = 2;
     m.instrument = QStringLiteral("trumpet");
@@ -2104,8 +2104,8 @@ TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the play
     for (int i = 0; i < 8; ++i)
     {
         const double sd = (*a.spread->law)(keys[i]);
-        const double planned = intonationImClip(sd, seedBase(2, 0), 0, static_cast<std::size_t>(i)) -
-                               intonationImClip(sd, seedBase(1, 0), 0, static_cast<std::size_t>(i));
+        const double planned = intonationInClip(sd, seedBase(2, 0), 0, static_cast<std::size_t>(i)) -
+                               intonationInClip(sd, seedBase(1, 0), 0, static_cast<std::size_t>(i));
         const bool all = without1[i] > 0 && without2[i] > 0 && with1[i] > 0 && with2[i] > 0;
         md << "| " << i + 1 << " | " << keys[i] << " | ";
         if (!all)
@@ -2183,7 +2183,7 @@ TEST_CASE("Loop brass 34m-10g-3 measurement case: tones of the pieces that flip 
                 }
                 notes += sections[i].size();
             }
-            lumi::core_models::parallelJe(tones.size(), [&](std::size_t i) {
+            lumi::core_models::parallelPer(tones.size(), [&](std::size_t i) {
                 const ToneSpec& t = tones[i];
                 if (!t.bend.empty() || !t.pitch.empty()) return;
                 const auto measurable = [](const Section& a) { return !a.glides && a.toMs - a.fromMs >= 120; };
@@ -2236,7 +2236,7 @@ TEST_CASE("Loop brass 34m-10f-7 SB1-1 a: a push on the line breath above 1 drain
     const QString name = QStringLiteral("Alphorn 1");
     const Pattern* m = loop.findPattern(name);
     REQUIRE(m != nullptr);
-    REQUIRE(m->lungs.an);
+    REQUIRE(m->lungs.on);
     const InstrumentInfo a = instrumentInfo()(m->instrument);
     REQUIRE(a.flow);
     const LoopClip clip(name, 0, 1);
@@ -2262,7 +2262,7 @@ TEST_CASE("Loop brass 34m-10f-8 EA1 a: breath marks with amount; the filling as 
     const QString name = QStringLiteral("Alphorn 1");
     const Pattern* m = loop.findPattern(name);
     REQUIRE(m != nullptr);
-    REQUIRE(m->lungs.an);
+    REQUIRE(m->lungs.on);
     REQUIRE(m->timeLanes.breath.size() >= 1);  // two until S295; with the expression according to XB1 a one is enough
     for (const BreathMark& a : m->timeLanes.breath) CHECK(a.amount == 1.0);  // the file breathes fully
     const InstrumentInfo a = instrumentInfo()(m->instrument);
@@ -2359,9 +2359,9 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
     NoteGrid* grid = editor.grid();
     grid->resize(NoteGrid::kKeyboardWidth + 130 * NoteGrid::kStepWidth, 700);
     const auto breath = [&]() -> const std::vector<BreathMark>& { return loop.findPattern(name)->timeLanes.breath; };
-    const auto mouse = [&](QEvent::Type art, QPoint place, Qt::MouseButtons pressed) {
-        const Qt::MouseButton button = art == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
-        QMouseEvent e(art, QPointF(place), QPointF(grid->mapToGlobal(place)), button, pressed, Qt::NoModifier);
+    const auto mouse = [&](QEvent::Type kind, QPoint place, Qt::MouseButtons pressed) {
+        const Qt::MouseButton button = kind == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+        QMouseEvent e(kind, QPointF(place), QPointF(grid->mapToGlobal(place)), button, pressed, Qt::NoModifier);
         QCoreApplication::sendEvent(grid, &e);
     };
 
@@ -2461,7 +2461,7 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
     // an instrument that does not breathe: no lane, the notes start directly below the tab lines
     Loop piano;
     Pattern k;
-    k.art = PatternKind::Instrument;
+    k.kind = PatternKind::Instrument;
     k.name = QStringLiteral("Piano");
     k.bars = 1;
     k.instrument = QStringLiteral("grand_piano");
@@ -2515,7 +2515,7 @@ TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after 
     // Lungs off: the lane is there, grayed out, without levels
     CHECK(grid->lungsHeight() == NoteGrid::kLungsHeight);
     CHECK(grid->loudnessTop() == grid->lungsTop() - NoteGrid::kLoudnessHeight);
-    CHECK_FALSE(grid->lungsDisplay().an);
+    CHECK_FALSE(grid->lungsDisplay().on);
     CHECK(grid->airSupplyAt(10.0) < 0.0);
 
     // Lungs on: after the thread, one level per note; the air supply starts full and falls
@@ -2523,7 +2523,7 @@ TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after 
     editor.waitForBreath();
     const Pattern& m = *loop.findPattern(name);
     const NoteGrid::LungsDisplay& a = grid->lungsDisplay();
-    REQUIRE(a.an);
+    REQUIRE(a.on);
     REQUIRE(a.states.size() == m.notes.size());
     REQUIRE(a.ends.size() == m.notes.size());
     CHECK(grid->airSupplyAt(0.0) == doctest::Approx(4.0));
@@ -2555,14 +2555,14 @@ TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after 
 
     // Lungs off: grayed out again
     editor.lungsCheckBox()->click();
-    CHECK_FALSE(grid->lungsDisplay().an);
+    CHECK_FALSE(grid->lungsDisplay().on);
     CHECK_FALSE(grid->lungsEmptyAt(0));
 
     if (const char* image = std::getenv("LUMIVIZ_EDITOR_LUNGS_BILD"))
     {
         Loop without;
         REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_demo.lvloop"), without));
-        const_cast<Pattern*>(without.findPattern(name))->lungs.an = true;
+        const_cast<Pattern*>(without.findPattern(name))->lungs.on = true;
         InstrumentEditor shown;
         REQUIRE(shown.showState(without, name));
         shown.resize(1300, 820);
@@ -2609,7 +2609,7 @@ Loop breathDemoFrom(const BreathDemo& d, BreathDemoReport& b)
     const InstrumentLookup from = instrumentInfo();
     for (Pattern& m : loop.pattern)
     {
-        if (m.art != PatternKind::Instrument) continue;
+        if (m.kind != PatternKind::Instrument) continue;
         const InstrumentInfo a = from(m.instrument);
         if (!a.flow) continue;
         ++b.pattern;
@@ -2619,7 +2619,7 @@ Loop breathDemoFrom(const BreathDemo& d, BreathDemoReport& b)
         b.inPhrases += vb.inPhrases;
         b.withoutRemedy += vb.withoutRemedy;
         m.timeLanes.breath = vb.breath;
-        m.lungs.an = true;
+        m.lungs.on = true;
         m.spread = true;
         for (const Channel& k : loop.channels)
             for (const LoopClip& c : k.clips)
@@ -2662,15 +2662,15 @@ TEST_CASE("Loop brass 34m-10f-6e: the whole pieces of the brass breathe — ever
         else
         {
             Loop throughText;
-            REQUIRE(fromJson(QJsonDocument::fromJson(loopFileText(alsJson(fresh))).object(), throughText));
+            REQUIRE(fromJson(QJsonDocument::fromJson(loopFileText(asJson(fresh))).object(), throughText));
             Loop delivered;
             REQUIRE(loadLoop(filePath, delivered));
-            CHECK_MESSAGE(alsJson(throughText) == alsJson(delivered),
+            CHECK_MESSAGE(asJson(throughText) == asJson(delivered),
                           "after make_whole_pieces.py write again with LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1");
             for (const Pattern& m : delivered.pattern)
-                if (m.art == PatternKind::Instrument && instrumentInfo()(m.instrument).flow)
+                if (m.kind == PatternKind::Instrument && instrumentInfo()(m.instrument).flow)
                 {
-                    CHECK(m.lungs.an);
+                    CHECK(m.lungs.on);
                     CHECK(m.spread);
                     CHECK_FALSE(m.timeLanes.breath.empty());
                 }
@@ -2681,7 +2681,7 @@ TEST_CASE("Loop brass 34m-10f-6e: the whole pieces of the brass breathe — ever
         for (const Pattern& m : fresh.pattern)
         {
             const InstrumentInfo a = from(m.instrument);
-            if (m.art != PatternKind::Instrument || !a.flow) continue;
+            if (m.kind != PatternKind::Instrument || !a.flow) continue;
             for (const Channel& k : fresh.channels)
                 for (const LoopClip& c : k.clips)
                     if (c.pattern == m.name)
@@ -2731,10 +2731,10 @@ TEST_CASE("Loop brass S283 breath demos: alphorn_breath_demo as its writer "
         }
         // the file is the output of the writer (FA1 a): once through the text, then against the bundled one
         Loop throughText;
-        REQUIRE(fromJson(QJsonDocument::fromJson(loopFileText(alsJson(fresh))).object(), throughText));
+        REQUIRE(fromJson(QJsonDocument::fromJson(loopFileText(asJson(fresh))).object(), throughText));
         Loop delivered;
         REQUIRE(loadLoop(filePath, delivered));
-        CHECK_MESSAGE(alsJson(throughText) == alsJson(delivered), "write again with LUMIVIZ_BLECH_ATEM_DEMOS_SCHREIBEN=1");
+        CHECK_MESSAGE(asJson(throughText) == asJson(delivered), "write again with LUMIVIZ_BLECH_ATEM_DEMOS_SCHREIBEN=1");
     }
 }
 
@@ -2750,7 +2750,7 @@ Loop slurLoop(const QString& instrument, std::vector<Note> notes, int bars = 2)
     loop.bpm = 120.0;
     loop.stepsPerBeat = 4;
     Pattern m;
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.name = QStringLiteral("Notes");
     m.bars = bars;
     m.instrument = instrument;
@@ -2851,7 +2851,7 @@ TEST_CASE("Loop brass 34m-10h-3: the chain in the tone — contour; velocity lev
     REQUIRE(parseTone(name, back));
     CHECK(back == k);
     // the file keeps Soft tongue
-    const QJsonObject json = alsJson(loop);
+    const QJsonObject json = asJson(loop);
     CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
     Loop loaded;
     REQUIRE(fromJson(json, loaded));
@@ -2960,16 +2960,16 @@ TEST_CASE("Loop brass 34m-10h-3: lungs and breath marks and spread across the ch
     for (int i = 1; i < 6; ++i) notes.push_back(slurredNote(8 * i, 8, i % 2 == 0 ? 58 : 60, kLegato));
     Loop loop = slurLoop(QStringLiteral("trombone"), notes, 4);
     Pattern& m = loop.pattern.front();
-    m.lungs.an = true;
+    m.lungs.on = true;
     const LoopClip& clip = loop.channels.front().clips.front();
     m.lungs.airSupplyL = kLungsMaxL;
     const std::vector<LungsState> full = lungsStatesInClip(loop, m, clip, a);
     REQUIRE(full.size() == 6);
     CHECK(full[0].inhaled);
     for (std::size_t i = 1; i < 6; ++i) CHECK_FALSE(full[i].inhaled);
-    const double jeNote = full[0].previous - full[0].after;
-    CHECK(jeNote > 0.0);
-    m.lungs.airSupplyL = std::clamp(3.5 * jeNote, kLungsMinL, kLungsMaxL);
+    const double perNote = full[0].previous - full[0].after;
+    CHECK(perNote > 0.0);
+    m.lungs.airSupplyL = std::clamp(3.5 * perNote, kLungsMinL, kLungsMaxL);
     const std::vector<int> ends = lungsInClip(loop, m, clip, a);
     std::size_t empty = 0;
     while (empty < ends.size() && ends[empty] < 0) ++empty;
@@ -3000,7 +3000,7 @@ TEST_CASE("Loop brass 34m-10h-3: lungs and breath marks and spread across the ch
     std::vector<Note> pairs;
     for (int i = 0; i < 8; ++i) pairs.push_back(slurredNote(8 * i, 8, i % 2 == 0 ? 58 : 60, i % 2 == 0 ? 0 : kLegato));
     Loop phrases = slurLoop(QStringLiteral("trombone"), pairs, 4);
-    phrases.pattern.front().lungs.airSupplyL = std::clamp(4.5 * jeNote, kLungsMinL, kLungsMaxL);
+    phrases.pattern.front().lungs.airSupplyL = std::clamp(4.5 * perNote, kLungsMinL, kLungsMaxL);
     const BreathPrefill breath = breathFromNotes(phrases, QStringLiteral("Notes"), a);
     CHECK_FALSE(breath.breath.empty());
     for (const BreathMark& z : breath.breath)
@@ -3010,7 +3010,7 @@ TEST_CASE("Loop brass 34m-10h-3: lungs and breath marks and spread across the ch
     }
 
     // Spread: per note of the chain its offset, as steps on lip — the same values as played separately
-    m.lungs.an = false;
+    m.lungs.on = false;
     m.spread = true;
     REQUIRE(a.spread);
     const ToneSpec with = tonesOf(loop, 0, a).front();
@@ -3019,7 +3019,7 @@ TEST_CASE("Loop brass 34m-10h-3: lungs and breath marks and spread across the ch
     const std::uint32_t reason = seedBaseOf(loop.channels.front(), clip);
     for (std::size_t i = 0; i < 6; ++i)
     {
-        const double target = intonationImClip((*a.spread->law)(m.notes[i].height), reason, 0, i);
+        const double target = intonationInClip((*a.spread->law)(m.notes[i].height), reason, 0, i);
         const int ms = static_cast<int>(i) * 1000;
         double actual = lip->points.front().value;
         for (const SwitchPoint& q : lip->points)
@@ -3034,7 +3034,7 @@ TEST_CASE("Loop brass 34m-10h-3: lungs and breath marks and spread across the ch
     double at3 = 0.0;
     for (const SwitchPoint& q : line->points)
         if (q.ms <= 3000) at3 = q.value;
-    CHECK(at3 == doctest::Approx(30.0 + intonationImClip((*a.spread->law)(m.notes[3].height), reason, 0, 3)));
+    CHECK(at3 == doctest::Approx(30.0 + intonationInClip((*a.spread->law)(m.notes[3].height), reason, 0, 3)));
     // the name carries everything
     ToneSpec back;
     REQUIRE(parseTone(toneSound(oversampling), back));
@@ -3219,7 +3219,7 @@ TEST_CASE("Loop brass 34m-10h-4: the values of slurred notes in the Creator — 
     {
         CAPTURE(instrument);
         Instrument inst;
-        REQUIRE(holeInstrument(QLatin1String(instrument), inst));
+        REQUIRE(fetchInstrument(QLatin1String(instrument), inst));
         InstrumentCreator creator;
         creator.openInstrument(inst);
         CoreView* view = creator.coreView();

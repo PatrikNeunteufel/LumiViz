@@ -95,7 +95,7 @@ QString compositionFile(const QTemporaryDir& dir, const QString& name, const QSt
     c.startMs = 0;
     c.endMs = lengthMs;
     Channel k;
-    k.art = ChannelKind::Visual;
+    k.kind = ChannelKind::Visual;
     k.name = QStringLiteral("CH1");
     k.clips = {c};
     Composition composition;
@@ -181,16 +181,16 @@ TEST_SUITE("ComposerSession")
         SUBCASE("loaded is not on; Composer on shows the remembered position paused")
         {
             // without a composition nothing does anything
-            session.setAn(true);
+            session.setOn(true);
             session.play();
-            CHECK_FALSE(session.an());
+            CHECK_FALSE(session.on());
             CHECK_FALSE(session.loaded());
             CHECK(session.lengthMs() == 0);
 
             REQUIRE(session.load(longLength));
             CHECK(changes >= 1);
             CHECK(session.loaded());
-            CHECK_FALSE(session.an());
+            CHECK_FALSE(session.on());
             CHECK_FALSE(isCompositionRunning(widget));
             CHECK(session.lengthMs() == 60000);
             CHECK(session.composition().channels.size() == 1);
@@ -203,8 +203,8 @@ TEST_SUITE("ComposerSession")
             CHECK(session.positionMs() == 60000);  // clamped
             session.jumpTo(20000);
 
-            session.setAn(true);
-            REQUIRE(session.an());
+            session.setOn(true);
+            REQUIRE(session.on());
             CHECK(isCompositionRunning(widget));
             CHECK_FALSE(session.running());
             CHECK(session.positionMs() == 20000);
@@ -227,24 +227,24 @@ TEST_SUITE("ComposerSession")
             session.stop();
             CHECK_FALSE(session.running());
             CHECK(session.positionMs() == 0);
-            CHECK(session.an());  // Stop does not switch off
+            CHECK(session.on());  // Stop does not switch off
 
             // Composer off: the chain delivers the image again, the position stays
             session.jumpTo(31000);
-            session.setAn(false);
-            CHECK_FALSE(session.an());
+            session.setOn(false);
+            CHECK_FALSE(session.on());
             CHECK(session.loaded());
             CHECK(session.positionMs() == 31000);
             CHECK(imageNow() != kRed);
 
             // Play with the Composer off switches it on
             session.play();
-            CHECK(session.an());
+            CHECK(session.on());
             CHECK(session.running());
             CHECK(session.positionMs() >= 31000);
 
             session.unload();
-            CHECK_FALSE(session.an());
+            CHECK_FALSE(session.on());
             CHECK_FALSE(session.loaded());
             CHECK(session.file().isEmpty());
             session.unload();  // doing it twice does no harm
@@ -277,7 +277,7 @@ TEST_SUITE("ComposerSession")
             session.applyComposition(shorter);
             CHECK(edited == 1);
             CHECK(session.unsaved());
-            CHECK(session.an());
+            CHECK(session.on());
             CHECK(session.running());
             CHECK(session.lengthMs() == 40000);
             CHECK(session.positionMs() >= 20000);
@@ -310,7 +310,7 @@ TEST_SUITE("ComposerSession")
             CHECK(loaded.channels[0].clips[0].endMs == 60000);  // the old file stayed
 
             // with the Composer off: the remembered position stays in the clip
-            session.setAn(false);
+            session.setOn(false);
             session.jumpTo(4000);
             shorter.channels[0].clips[0].endMs = 2000;
             session.applyComposition(shorter);
@@ -361,7 +361,7 @@ TEST_SUITE("ComposerSession")
 
             // Composer on, Sync off: Effect Chain rests (most recently reported: nothing)
             CHECK_FALSE(session.sync());
-            session.setAn(true);
+            session.setOn(true);
             CHECK(session.slur() == Session::Slur::Idle);
             REQUIRE(reported.size() == 2);
             CHECK(reported[0] == chain);  // the chain first — Visualizer Config ignores "nothing"
@@ -458,7 +458,7 @@ TEST_SUITE("ComposerSession")
             CHECK(reported.back() == nullptr);
             session.setSync(true);
             REQUIRE(wait([&] { return session.slur() == Session::Slur::Clip; }));
-            session.setAn(false);
+            session.setOn(false);
             CHECK(session.slur() == Session::Slur::Chain);
             CHECK(reported.back() == chain);
             CHECK(imageNow() != kGreen);
@@ -466,7 +466,7 @@ TEST_SUITE("ComposerSession")
             // without a bus (the Composer panel never existed): nothing is reported, nothing bound
             Session::setBus(nullptr);
             const auto previous = reported.size();
-            session.setAn(true);
+            session.setOn(true);
             for (int i = 0; i < 6; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
             CHECK(session.slur() == Session::Slur::Chain);
             CHECK(reported.size() == previous);
@@ -528,7 +528,7 @@ TEST_SUITE("ComposerSession")
 
             // Composer on, Sync off: Effect Chain rests — the Karaoke panel does not
             REQUIRE(session.load(longLength));
-            session.setAn(true);
+            session.setOn(true);
             CHECK(session.slur() == Session::Slur::Idle);
             // the layer on: the Composer computes it in a renderer of its own
             // (the carrier) — it shows the layer of the app
@@ -577,7 +577,7 @@ TEST_SUITE("ComposerSession")
             CHECK(wait([&] { return yShiftCarrier() == defaultValue - 80; }));
 
             session.setSync(false);
-            session.setAn(false);
+            session.setOn(false);
             session.unload();
         }
 
@@ -620,7 +620,7 @@ TEST_SUITE("ComposerSession")
             CHECK_FALSE(isClipChainBound(widget));
 
             session.setSync(true);
-            session.setAn(true);
+            session.setOn(true);
             session.selectClip(0, 0);
             REQUIRE(wait([&] { return session.slur() == Session::Slur::Clip; }));
             CHECK(isClipChainBound(widget));
@@ -690,19 +690,19 @@ TEST_SUITE("ComposerSession")
         {
             CHECK_FALSE(Session::openHolds());
             REQUIRE(session.openFile(longLength));
-            CHECK(session.an());
+            CHECK(session.on());
             CHECK(session.running());
 
             Session::setOpenHolds(true);
             REQUIRE(session.openFile(longLength));
-            CHECK(session.an());
+            CHECK(session.on());
             CHECK_FALSE(session.running());
             CHECK(session.positionMs() == 0);
             CHECK(imageNow() == kRed);
 
             // no composition: everything stays as it was
             CHECK_FALSE(session.openFile(red));
-            CHECK(session.an());
+            CHECK(session.on());
             CHECK(session.file() == QFileInfo(longLength).absoluteFilePath());
         }
 
@@ -711,10 +711,10 @@ TEST_SUITE("ComposerSession")
             CHECK(Session::atEnd() == AtEnd::Hold);
             REQUIRE(session.openFile(brief));
             REQUIRE(wait([&] { return !session.running(); }));
-            CHECK(session.an());
+            CHECK(session.on());
             CHECK(session.positionMs() == 300);
             REQUIRE(captureFrame());
-            CHECK(session.an());  // stays on
+            CHECK(session.on());  // stays on
             session.play();     // at the end: from the start
             CHECK(session.running());
             CHECK(session.positionMs() < 300);
@@ -722,11 +722,11 @@ TEST_SUITE("ComposerSession")
             Session::setAtEnd(AtEnd::ToStart);
             CHECK(Session::atEnd() == AtEnd::ToStart);
             REQUIRE(wait([&] { return !session.running() && session.positionMs() == 0; }));
-            CHECK(session.an());
+            CHECK(session.on());
 
             Session::setAtEnd(AtEnd::ComposerOff);
             session.play();
-            REQUIRE(wait([&] { return !session.an(); }));
+            REQUIRE(wait([&] { return !session.on(); }));
             CHECK(session.loaded());  // the composition stays in the panel
             CHECK(session.positionMs() == 0);
             CHECK(imageNow() != kRed);
@@ -738,17 +738,17 @@ TEST_SUITE("ComposerSession")
             QElapsedTimer clock;
             clock.start();
             REQUIRE(wait([&] { return clock.elapsed() > 800; }));
-            CHECK(session.an());
+            CHECK(session.on());
             CHECK(session.running());
             CHECK(session.positionMs() < 300);
             // Loop off while running: stops at the end again — here: Composer off
             session.setLoop(false);
-            REQUIRE(wait([&] { return !session.an(); }));
+            REQUIRE(wait([&] { return !session.on(); }));
         }
 
         SUBCASE("the restart: without Resume into the panel with Composer off — with Resume the status from quitting")
         {
-            CHECK_FALSE(Session::resumeAn());
+            CHECK_FALSE(Session::resumeOn());
             CHECK_FALSE(session.redo());  // there never was one
 
             REQUIRE(session.openFile(longLength));
@@ -760,7 +760,7 @@ TEST_SUITE("ComposerSession")
             REQUIRE(session.redo());
             CHECK(session.loaded());
             CHECK(session.file() == QFileInfo(longLength).absoluteFilePath());
-            CHECK_FALSE(session.an());
+            CHECK_FALSE(session.on());
             CHECK(session.positionMs() == 0);
             CHECK(imageNow() != kRed);
 
@@ -768,7 +768,7 @@ TEST_SUITE("ComposerSession")
             Session::setResume(true);
             session.unload();
             REQUIRE(session.redo());
-            CHECK(session.an());
+            CHECK(session.on());
             CHECK(session.running());
             CHECK(session.positionMs() >= 25000);
             CHECK(session.positionMs() < 40000);
@@ -780,16 +780,16 @@ TEST_SUITE("ComposerSession")
             session.saveState();
             session.unload();
             REQUIRE(session.redo());
-            CHECK(session.an());
+            CHECK(session.on());
             CHECK_FALSE(session.running());
             CHECK(session.positionMs() == 12000);
 
             // quit with the Composer off: loaded, off, the position remembered
-            session.setAn(false);
+            session.setOn(false);
             session.saveState();
             session.unload();
             REQUIRE(session.redo());
-            CHECK_FALSE(session.an());
+            CHECK_FALSE(session.on());
             CHECK(session.positionMs() == 12000);
 
             // quit without a composition: the earlier status does not remain

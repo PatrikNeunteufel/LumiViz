@@ -65,9 +65,9 @@ std::vector<float> probe(float level = 0.4f)
     return data;
 }
 
-void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys)
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys)
 {
-    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, Qt::NoModifier);
+    QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, Qt::NoModifier);
     QCoreApplication::sendEvent(&target, &event);
 }
 

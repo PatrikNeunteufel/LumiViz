@@ -216,8 +216,8 @@ TEST_CASE("Loop body HU4 Back side: piston without a baffle")
     {
         const double hDeep = 0.05;
         const kp::BackSide back{hDeep, 0.0, "Test"};
-        const kp::Evaluation an(s, kp::LagrangeTriangle(k), {}, places, air, {}, nullptr, {}, circle, back);
-        const kp::ModeInBody m = an.values(mode);
+        const kp::Evaluation on(s, kp::LagrangeTriangle(k), {}, places, air, {}, nullptr, {}, circle, back);
+        const kp::ModeInBody m = on.values(mode);
         for (std::size_t h = 0; h < places.size(); ++h)
         {
             const double z = places[h].height;
@@ -236,8 +236,8 @@ TEST_CASE("Loop body HU4 Back side: piston without a baffle")
     SUBCASE("shadow far below the frequency: the back side drops out")
     {
         const kp::BackSide back{0.05, 1e-9, "Test"};
-        const kp::Evaluation an(s, kp::LagrangeTriangle(k), {}, places, air, {}, nullptr, {}, circle, back);
-        const kp::ModeInBody m = an.values(mode);
+        const kp::Evaluation on(s, kp::LagrangeTriangle(k), {}, places, air, {}, nullptr, {}, circle, back);
+        const kp::ModeInBody m = on.values(mode);
         for (std::size_t h = 0; h < places.size(); ++h)
             CHECK(std::abs(m.radiation[h] - front.radiation[h]) < 1e-6 * std::abs(front.radiation[h]));
     }
@@ -272,7 +272,7 @@ TEST_CASE("Loop body 31c-5b First mode of the test plate")
         job.m = &s.m;
         job.toHz = 400.0;  // Navier: f11 about 300 Hz, f21 about 500 Hz
         std::vector<kp::ModeInBody> modes;
-        job.jeMode = [&](const kp::Mode& mode) { modes.push_back(evaluation.values(mode)); };
+        job.perMode = [&](const kp::Mode& mode) { modes.push_back(evaluation.values(mode)); };
         const kp::EigenResult result = solver->solve(job);
         REQUIRE_MESSAGE(result.errorText.empty(), result.errorText);
         REQUIRE(modes.size() == 1);
@@ -372,7 +372,7 @@ TEST_CASE("Loop body 31c-6 Damping per material: strain energy on the test plate
     job.k = &s.k;
     job.m = &s.m;
     job.toHz = 1500.0;  // the first modes (Navier: f11 about 300 Hz)
-    job.jeMode = [&](const kp::Mode& mode) { modes.push_back(mode); };
+    job.perMode = [&](const kp::Mode& mode) { modes.push_back(mode); };
     const kp::EigenResult result = kp::eigenSolvers().front()->solve(job);
     REQUIRE_MESSAGE(result.errorText.empty(), result.errorText);
     REQUIRE(modes.size() >= 4);

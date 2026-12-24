@@ -267,8 +267,8 @@ TEST_CASE("InstrumentModels 34m-7a termination without a flange after Silva et a
     b.sections = {{0.1, 0.01, 0.01}};
     const Air air;
     const double zc = air.density * air.speedOfSound / (kPi * 0.01 * 0.01);
-    const auto zAt = [&](Termination art, double ka) {
-        b.end = art;
+    const auto zAt = [&](Termination kind, double ka) {
+        b.end = kind;
         return terminationImpedance(b, ka * air.speedOfSound / (2.0 * kPi * 0.01), air) / zc;
     };
     // small ka: like the Levine–Schwinger approximation
@@ -412,9 +412,9 @@ TEST_CASE("InstrumentModels 34m-7a alphorn: poles from the transfer; complex res
     const double corner = 0.5 * bottom.back().hz;
     double kRest = 0.0;
     const ModeSum z = fitResidualsWithHighPass(bottom, zExact, 30.0, bottom.back().hz, kRate, rest, corner, &kRest);
-    double wo = 0.0;
-    const double tiny = smallestRealPart(z, 10.0, 24000.0, 2.0, &wo);
-    MESSAGE("smallest real part 10 Hz-24 kHz " << tiny / 1e6 << " MOhm at " << wo << " Hz; pass-through " << z.passThrough() / 1e6
+    double where = 0.0;
+    const double tiny = smallestRealPart(z, 10.0, 24000.0, 2.0, &where);
+    MESSAGE("smallest real part 10 Hz-24 kHz " << tiny / 1e6 << " MOhm at " << where << " Hz; pass-through " << z.passThrough() / 1e6
                                                << " MOhm; rest above the band " << rest / 1e6 << " MOhm, K " << kRest / 1e6
                                                << " MOhm (probe S274: +0.029 MOhm, rest 1.692, K 2.0)");
     CHECK(tiny >= 0.0);
@@ -469,7 +469,7 @@ TEST_CASE("InstrumentModels 34m-7a alphorn: poles from the transfer; complex res
         const auto t0 = std::chrono::steady_clock::now();
         const OutputFilter out = fitOutput(bank, std::cref(target), 1024, kRate, 0.47 * kRate);
         const double fittingS = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        double to12 = 0.0, woT = 0.0;
+        double to12 = 0.0, whereT = 0.0;
         for (const int nt : {4, 8, 12, 16})
             for (int k = 1; k * nt * kFis <= 12000.0; ++k)
             {
@@ -478,12 +478,12 @@ TEST_CASE("InstrumentModels 34m-7a alphorn: poles from the transfer; complex res
                 if (std::abs(db) > std::abs(to12))
                 {
                     to12 = db;
-                    woT = f;
+                    whereT = f;
                 }
             }
         double high = 0.0;
         for (double f = 12000.0; f <= 0.47 * kRate; f += 7.0) high = std::max(high, std::abs(20.0 * std::log10(std::abs(out.at(f)) / std::abs(target(f)))));
-        MESSAGE("Output (LR27 a, RT2 a): partials of the natural tones 4, 8, 12, 16 up to 12 kHz largest error " << to12 << " dB at " << woT
+        MESSAGE("Output (LR27 a, RT2 a): partials of the natural tones 4, 8, 12, 16 up to 12 kHz largest error " << to12 << " dB at " << whereT
                                                                                                     << " Hz; 12-22.56 kHz " << high << " dB (measurement case S269 up to 20 kHz: 0.18 / 0.02); fitted in "
                                                                                                     << fittingS << " s");
         CHECK(std::abs(to12) <= 0.5);
@@ -515,9 +515,9 @@ TEST_CASE("InstrumentModels 34m-7a radiation filter after LR26 a: power over all
     CHECK(std::abs(std::abs(bin(100.0)) - 1.0) < 0.01);  // the magnitude; the phase of the minimum-phase factor is
                                                          // small there, not zero
     CHECK(20.0 * std::log10(std::abs(bin(4000.0))) == doctest::Approx(-12.05).epsilon(0.01));
-    Bore zu = trombone;
-    zu.end = Termination::Closed;
-    for (const Complex& x : radiationFactor(zu, kRate)) CHECK(x == Complex(1.0, 0.0));
+    Bore closed = trombone;
+    closed.end = Termination::Closed;
+    for (const Complex& x : radiationFactor(closed, kRate)) CHECK(x == Complex(1.0, 0.0));
 
     // the FIR 512 against the target iωρ/(4π)·U_Ende·factor per p⁺, partials 1-40 of B♭2 and F3 up to 7 kHz
     for (const auto& [name, g] : {std::pair<std::string, SplitBore>{"Posaune", brass::tromboneConn88H()}, {"Trompete", brass::trumpetSmithWatkins()}})
@@ -566,13 +566,13 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
 
     // --- 1. alphorn with both terminations
     std::vector<TransferPole> poleSilva;
-    for (const Termination art : {Termination::Open, Termination::Unflanged})
+    for (const Termination kind : {Termination::Open, Termination::Unflanged})
     {
         Bore b = brass::alphorn();
-        b.end = art;
-        const char* name = art == Termination::Open ? "Offen (Levine–Schwinger, kleine ka)" : "Unbeflanscht (Silva u. a. 2009)";
+        b.end = kind;
+        const char* name = kind == Termination::Open ? "Offen (Levine–Schwinger, kleine ka)" : "Unbeflanscht (Silva u. a. 2009)";
         const std::vector<TransferPole> pole = polesFromTransfer(b, 10000.0);
-        if (art == Termination::Unflanged) poleSilva = pole;
+        if (kind == Termination::Unflanged) poleSilva = pole;
         md << "\n## 1. Abschluss " << name << "\n\nPole bis 1,5 / 5 / 6 / 8 / 10 kHz:";
         for (const double g : {1500.0, 5000.0, 6000.0, 8000.0, 10000.0})
             md << " " << std::count_if(pole.begin(), pole.end(), [&](const TransferPole& p) { return p.hz < g; });
@@ -583,12 +583,12 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
             if (p.hz < 1500.0) bottom.push_back(p);
         const auto zExact = [&](double f) { return inputImpedance(b, f); };
         const ModeSum z = fitResiduals(bottom, zExact, 30.0, bottom.back().hz, kRate);
-        double wo = 0.0;
-        const double tiny = smallestRealPart(z, 10.0, 24000.0, 2.0, &wo);
+        double where = 0.0;
+        const double tiny = smallestRealPart(z, 10.0, 24000.0, 2.0, &where);
         const Deviation a = compare(peaksOf([&](double f) { return std::abs(zExact(f)); }, 30.0, 1060.0),
                                         peaksOf([&](double f) { return std::abs(z.at(f)); }, 30.0, 1060.0), 22);
         const ThresholdComparison v = thresholdsBA(zExact, [&](double f) { return z.at(f); });
-        md << "\n\nB: kleinster Realteil " << tiny / 1e6 << " MOhm at " << wo << " Hz, Durchgriff " << z.passThrough() / 1e6
+        md << "\n\nB: kleinster Realteil " << tiny / 1e6 << " MOhm at " << where << " Hz, Durchgriff " << z.passThrough() / 1e6
            << " MOhm; Spitzen 1–22 hoechstens " << a.cent << " Cent, " << a.percent << " %; Schwelle B/A hoechstens Faktor " << v.factor
            << ", Ton " << v.cent << " cents, missing " << v.missing << "\n\n```\n"
            << v.rows << "```\n";
@@ -639,12 +639,12 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
        << "Verhaeltnis der Pegel in dB, 4πc·Re Z_L/(ρω²), am Radius des Endes.\n\n| Instrument | Abschluss | 0,5 | 1 | 2 | 4 | 8 | 12 kHz |\n|---|---|---|---|---|---|---|---|\n";
     const std::pair<const char*, double> ends[3] = {{"Posaune (108,6 mm)", 0.10860}, {"Trompete (63,5 mm)", 0.063502}, {"Alphorn (89,5 mm)", 0.0895}};
     for (const auto& [name, r] : ends)
-        for (const Termination art : {Termination::Open, Termination::Unflanged})
+        for (const Termination kind : {Termination::Open, Termination::Unflanged})
         {
             Bore e;
             e.sections = {{0.1, r, r}};
-            e.end = art;
-            md << "| " << name << " | " << (art == Termination::Open ? "Offen" : "Silva") << " |";
+            e.end = kind;
+            md << "| " << name << " | " << (kind == Termination::Open ? "Offen" : "Silva") << " |";
             for (const double f : {500.0, 1000.0, 2000.0, 4000.0, 8000.0, 12000.0})
             {
                 const double w = 2.0 * kPi * f;
@@ -700,7 +700,7 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
             (*x)[0] = 0.0;
             (*x)[n / 2] = (*x)[n / 2].real();
         }
-        const auto amBin = [&](const std::vector<Complex>& s, double hz) {
+        const auto atBin = [&](const std::vector<Complex>& s, double hz) {
             const double x = hz * static_cast<double>(n) / kRate;
             const auto k = static_cast<std::size_t>(x);
             return s[k] + (x - static_cast<double>(k)) * (s[k + 1] - s[k]);
@@ -713,7 +713,7 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
                 for (int k = 1; k <= 40 && k * reason < 7000.0; ++k)
                 {
                     const double f = k * reason;
-                    errorText = std::max(errorText, std::abs(20.0 * std::log10(std::abs(firResponse(h, f, kRate)) / std::abs(amBin(*s, f)))));
+                    errorText = std::max(errorText, std::abs(20.0 * std::log10(std::abs(firResponse(h, f, kRate)) / std::abs(atBin(*s, f)))));
                 }
             md << "| " << name << " | " << zname << " | " << errorText << " |";
             for (const double corner : {700.0, 1500.0, 2500.0})
@@ -725,8 +725,8 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
                         const double f = k * 233.08;
                         const double u2 = f <= corner ? 1.0 : std::pow(10.0, -0.1 * falloff * std::log2(f / corner));
                         const double w = u2 * std::pow(10.0, 0.1 * aDb(f));
-                        fresh += w * std::norm(amBin(*s, f));
-                        previous += w * std::norm(amBin(old, f));
+                        fresh += w * std::norm(atBin(*s, f));
+                        previous += w * std::norm(atBin(old, f));
                     }
                     md << " " << 10.0 * std::log10(fresh / previous) << (falloff == 6.0 ? " /" : " |");
                 }
@@ -778,8 +778,8 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
 
 TEST_CASE("InstrumentModels 34m-7b measurement case loading time of the alphorn (LUMIVIZ_34M7B_LADEZEIT)")
 {
-    const char* an = std::getenv("LUMIVIZ_34M7B_LADEZEIT");
-    if (!an || !*an)
+    const char* on = std::getenv("LUMIVIZ_34M7B_LADEZEIT");
+    if (!on || !*on)
     {
         MESSAGE("LUMIVIZ_34M7B_LADEZEIT=1 not set — nothing measured");
         return;

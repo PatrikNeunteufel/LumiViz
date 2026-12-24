@@ -52,7 +52,7 @@ Loop probeLoop()
 {
     Pattern keys;
     keys.name = QStringLiteral("Keys");
-    keys.art = PatternKind::Instrument;
+    keys.kind = PatternKind::Instrument;
     keys.instrument = QStringLiteral("piano");
     keys.bars = 1;
     keys.notes = {Note{0, 4, 60}, Note{8, 4, 64}};
@@ -154,7 +154,7 @@ TEST_SUITE("LoopBounce")
         const QString name = insertBounce(loop, place, QStringLiteral("user:keys_bounce"), waveOf(9.5));
         CHECK(name == QStringLiteral("Keys bounce"));
         const Pattern& wave = patternOf(loop, name);
-        CHECK(wave.art == PatternKind::Wave);
+        CHECK(wave.kind == PatternKind::Wave);
         CHECK(wave.bars == 4);
         CHECK(wave.wave.file == QStringLiteral("user:keys_bounce"));
         CHECK(wave.wave.referenceBpm == 120.0);
@@ -274,7 +274,7 @@ TEST_SUITE("LoopBounce")
             CHECK(bus->undoDescription() == "Bounce to wave clip");
             const LoopClip& clip = panel.loop().channels[0].clips[0];
             const Pattern& wave = patternOf(panel.loop(), clip.pattern);
-            REQUIRE(wave.art == PatternKind::Wave);
+            REQUIRE(wave.kind == PatternKind::Wave);
             CHECK(clip.pattern == QStringLiteral("Keys bounce"));
             CHECK(wave.wave.file.startsWith(QStringLiteral("user:")));
             const QString file = sampleFile(wave.wave.file);

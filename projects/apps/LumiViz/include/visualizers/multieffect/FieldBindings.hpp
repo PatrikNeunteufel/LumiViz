@@ -45,7 +45,7 @@ namespace lumi::multieffect::fieldtable
 {
 
 /// Kind of the field — determines the type handling on writing back (F2).
-enum class Art : std::uint8_t
+enum class Kind : std::uint8_t
 {
     Integer,     ///< rounded
     Decimal,
@@ -76,7 +76,7 @@ struct Field
     std::string_view name;   ///< Script name (lowercase)
     std::string_view alias;  ///< previous deviating script name, "" = none
     double aliasScale;       ///< Script value under `alias` = field value * aliasScale
-    Art art;
+    Kind kind;
     FieldClass fieldClass;
     double lo;               ///< Range from the panel; NaN = none known
     double hi;
@@ -140,7 +140,7 @@ struct Type
 {
     return (t.carrier != Carrier::None || modulationWithoutCarrier(t.typeKey)) &&
            f.fieldClass == FieldClass::Live &&
-           (f.art == Art::Decimal || f.art == Art::Integer || f.art == Art::Color) &&
+           (f.kind == Kind::Decimal || f.kind == Kind::Integer || f.kind == Kind::Color) &&
            !rendererOwned(t.typeKey, f.name);
 }
 

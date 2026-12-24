@@ -75,7 +75,7 @@ StringSet standard()
 Chord emptyChordDiagram()
 {
     Chord a;
-    a.art = QStringLiteral("major");
+    a.kind = QStringLiteral("major");
     a.emptyStrings = standard().openNote;
     a.frets.assign(6, -1);
     a.finger.assign(6, 0);
@@ -86,8 +86,8 @@ void click(QWidget* w, QPointF place, Qt::MouseButton key)
 {
     QMouseEvent pressure(QEvent::MouseButtonPress, place, w->mapToGlobal(place), key, key, Qt::NoModifier);
     QCoreApplication::sendEvent(w, &pressure);
-    QMouseEvent los(QEvent::MouseButtonRelease, place, w->mapToGlobal(place), key, Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(w, &los);
+    QMouseEvent release(QEvent::MouseButtonRelease, place, w->mapToGlobal(place), key, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(w, &release);
 }
 
 }  // namespace
@@ -167,7 +167,7 @@ TEST_CASE("Loop chord dialog 26e-3: the dialog Edit chord — fretboard with the
     Throwaway throwaway;
     REQUIRE(throwaway.folder.isValid());
     Strum strum;
-    ChordDialog dialog(emptyChordDiagram(), standard(), strum, 4, ChordPlayingStyle::Ab);
+    ChordDialog dialog(emptyChordDiagram(), standard(), strum, 4, ChordPlayingStyle::Down);
     CHECK(dialog.windowTitle() == QStringLiteral("New chord — your chords"));
     std::vector<Pattern> heard;
     QObject::connect(&dialog, &ChordDialog::previewRequested, &dialog, [&](const Pattern& m) { heard.push_back(m); });
@@ -238,8 +238,8 @@ TEST_CASE("Loop chord dialog 26e-3: the dialog Edit chord — fretboard with the
         const QPointF to = placement().point(4, 7);
         QMouseEvent pressure(QEvent::MouseButtonPress, from, brett->mapToGlobal(from), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
         QCoreApplication::sendEvent(brett, &pressure);
-        QMouseEvent los(QEvent::MouseButtonRelease, to, brett->mapToGlobal(to), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-        QCoreApplication::sendEvent(brett, &los);
+        QMouseEvent release(QEvent::MouseButtonRelease, to, brett->mapToGlobal(to), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(brett, &release);
     }
     CHECK(dialog.chord().frets == std::vector<int>{-1, 3, 7, 7, 7, 0});
     CHECK(dialog.chord().barre == std::vector<int>{7});
@@ -266,7 +266,7 @@ TEST_CASE("Loop chord dialog 26e-3: the dialog Edit chord — fretboard with the
     Chord loaded;
     REQUIRE(getChord(QStringLiteral("user:c"), loaded));
     CHECK(loaded.title == QStringLiteral("C"));
-    CHECK(loaded.art == QStringLiteral("major"));
+    CHECK(loaded.kind == QStringLiteral("major"));
     CHECK(loaded.description == QStringLiteral("My open C"));
     CHECK(loaded.frets == std::vector<int>{-1, 3, 2, 0, 1, 0});
     CHECK(loaded.finger == std::vector<int>{0, 3, 0, 0, 0, 0});

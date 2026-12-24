@@ -103,7 +103,7 @@ Channel visualChannel(const QString& name, const QString& file, std::int64_t sta
     c.startMs = start;
     c.endMs = end;
     Channel k;
-    k.art = ChannelKind::Visual;
+    k.kind = ChannelKind::Visual;
     k.name = name;
     k.clips = {c};
     return k;
@@ -315,12 +315,12 @@ TEST_SUITE("ComposerImageSource")
             }
             CHECK_FALSE(m.gpu.isEmpty());
             CHECK(m.size == large);  // the size of the last computed frame
-            const QStringList text = m.alsText();
+            const QStringList text = m.asText();
             REQUIRE(text.size() == 6);
             CHECK(text[0].contains(QStringLiteral("%1 frames computed").arg(m.images)));
             for (const QString& row : text) MESSAGE(row.toStdString());
         }
-        CHECK(Measurement{}.alsText().size() == 1);  // nothing computed: one line
+        CHECK(Measurement{}.asText().size() == 1);  // nothing computed: one line
 
         // --- start-up per clip: red on entering, blue and bars prewarmed;
         //     after the jumps new renderers were added — each is listed once

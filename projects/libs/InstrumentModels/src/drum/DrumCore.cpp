@@ -26,15 +26,15 @@ constexpr std::string_view kNameNoteMin = "noteMin";
 constexpr std::string_view kNameNoteMax = "noteMax";
 constexpr std::string_view kMembranes = "heads";
 
-ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind art, std::string_view unit = {},
+ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind kind, std::string_view unit = {},
                        double from = 0.0, double to = 1.0)
 {
     ParameterSpec a;
     a.name = std::string(name);
     a.title = std::string(title);
     a.group = std::string(group);
-    a.art = art;
-    a.rendering = renderingFor(art);
+    a.kind = kind;
+    a.rendering = renderingFor(kind);
     a.unit = std::string(unit);
     a.from = from;
     a.to = to;
@@ -135,9 +135,9 @@ const std::vector<Field<MembraneWithPadding>>& membraneFields()
                                            if (const auto* b = std::get_if<bool>(&w)) s.fell.radiation = *b;
                                        }});
         v.push_back(fz("innerAir", "Air mass inside", "", 0.0, 2.0, &Fell::innerAir));
-        v.push_back(Field<MembraneWithPadding>{spec("inlay", "Inlay", "", ValueKind::Switch), [](const MembraneWithPadding& s) { return Value{s.padding.an}; },
+        v.push_back(Field<MembraneWithPadding>{spec("inlay", "Inlay", "", ValueKind::Switch), [](const MembraneWithPadding& s) { return Value{s.padding.on}; },
                                        [](MembraneWithPadding& s, const Value& w) {
-                                           if (const auto* b = std::get_if<bool>(&w)) s.padding.an = *b;
+                                           if (const auto* b = std::get_if<bool>(&w)) s.padding.on = *b;
                                        }});
         v.push_back(bz("inlaySigma", "Inlay sigma", 1.0, 10.0, &Padding::sigma));
         v.push_back(bz("inlayEdge", "Inlay edge", 0.0, 1.0, &Padding::edge));
@@ -359,7 +359,7 @@ Values valuesOf(const Preset& templateValue)
 {
     Values w = valuesFrom(templateValue.performance);
     for (const ParameterSpec& a : coreType().table.values)
-        if (a.art != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
+        if (a.kind != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
     return w;
 }
 

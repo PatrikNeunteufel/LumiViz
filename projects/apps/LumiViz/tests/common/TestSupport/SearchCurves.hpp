@@ -95,7 +95,7 @@ struct SearchSpace
         return n;
     }
     /// The first parameter of the curve `k`.
-    [[nodiscard]] std::size_t ab(std::size_t k) const
+    [[nodiscard]] std::size_t from(std::size_t k) const
     {
         std::size_t n = 0;
         for (std::size_t i = 0; i < k; ++i) n += curves[i].keys.size();
@@ -110,7 +110,7 @@ inline std::optional<double> beatingCentAt(const lumi::measure::ToneStructure& s
 {
     std::vector<double> cent;
     for (std::size_t i = 0; i < structure.size(); ++i)
-        if (structure[i].da && structure[i].isBeating && structure[i].beatingHz > 0.0)
+        if (structure[i].present && structure[i].isBeating && structure[i].beatingHz > 0.0)
         {
             const double k = static_cast<double>(i + 1);
             cent.push_back(1200.0 * std::log2(1.0 + structure[i].beatingHz / (k * lumi::measure::keyFrequency(midi))));

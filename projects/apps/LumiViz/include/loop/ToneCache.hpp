@@ -43,7 +43,7 @@ struct ToneCacheStatus
 {
     std::size_t tones = 0;        ///< Entries
     std::size_t bytes = 0;        ///< their samples together
-    std::uint64_t matches = 0;    ///< `hole` found the tone
+    std::uint64_t matches = 0;    ///< `fetch` found the tone
     std::uint64_t stored = 0;     ///< `store` took in a new one
     std::uint64_t discarded = 0;  ///< evicted at the limit
 };
@@ -54,7 +54,7 @@ public:
     /// The tone for the key, nullptr = none. A found one counts as just used. FZ9 a (S259): also one that
     /// was evicted at the limit but is still held by a program or job — it does not go back into the cache (otherwise
     /// it would displace others) but is not computed a second time.
-    [[nodiscard]] std::shared_ptr<const Sound> hole(const QString& key);
+    [[nodiscard]] std::shared_ptr<const Sound> fetch(const QString& key);
     /// Take in a tone (an existing one with the same key is replaced), with the
     /// time it took to compute or decode. After that the limit applies.
     void store(const QString& key, std::shared_ptr<const Sound> sound, double computeTimeMs);

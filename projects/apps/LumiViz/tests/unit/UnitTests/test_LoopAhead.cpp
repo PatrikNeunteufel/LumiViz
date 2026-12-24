@@ -62,7 +62,7 @@ TEST_SUITE("Loop ahead")
         ToneState status;
         status.cancel = &cancel;
         {
-            const ToneStateOnThread am(&status);
+            const ToneStateOnThread at(&status);
             reportToneShare(0.4);
             CHECK(status.share.load() == doctest::Approx(0.4));
             reportToneShare(1.7);

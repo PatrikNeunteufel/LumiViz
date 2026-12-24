@@ -156,11 +156,11 @@ struct Inventory : Store
                         lane(QStringLiteral("Weg"), QStringLiteral("user:gibt_es_nicht"))};
         lp::Pattern piano;
         piano.name = QStringLiteral("P");
-        piano.art = lp::PatternKind::Instrument;
+        piano.kind = lp::PatternKind::Instrument;
         piano.instrument = QStringLiteral("piano");
         lp::Pattern own;
         own.name = QStringLiteral("B");
-        own.art = lp::PatternKind::Instrument;
+        own.kind = lp::PatternKind::Instrument;
         own.instrument = QStringLiteral("user:bass");
         loop.pattern = {drums, piano, own};
         loop.sanitize();

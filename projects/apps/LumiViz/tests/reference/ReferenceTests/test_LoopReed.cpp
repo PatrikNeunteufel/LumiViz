@@ -91,9 +91,9 @@ QString fileOf(const reed::Preset& v)
 Keyboard keyboardOf(const reed::ReedPerformance& s)
 {
     Keyboard t;
-    t.left = PedalArt::None;
-    t.center = PedalArt::None;
-    t.right = PedalArt::None;
+    t.left = PedalKind::None;
+    t.center = PedalKind::None;
+    t.right = PedalKind::None;
     t.bassSustainTo = s.noteMin;
     sanitizeKeyboard(t);
     return t;
@@ -165,11 +165,11 @@ Evidence readEvidence()
     while (std::getline(f, row))
     {
         std::istringstream z(row);
-        std::string art, name;
-        z >> art >> name;
-        if (art == "abdruck" || art == "bezugLv")
-            z >> (art == "abdruck" ? r.fingerprint : r.referenceLv)[name];
-        else if (art == "kurve")
+        std::string kind, name;
+        z >> kind >> name;
+        if (kind == "abdruck" || kind == "bezugLv")
+            z >> (kind == "abdruck" ? r.fingerprint : r.referenceLv)[name];
+        else if (kind == "kurve")
         {
             std::string which, hex;
             int note = 0;
@@ -255,7 +255,7 @@ TEST_CASE("Loop reed 34j-8 the bundled reed instruments carry their preset and t
         {
             QFile out(fileOf(v));
             REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments not found — start from the project root");
-            REQUIRE(out.write(QJsonDocument(alsJson(forWriting(v))).toJson(QJsonDocument::Indented)) > 0);
+            REQUIRE(out.write(QJsonDocument(asJson(forWriting(v))).toJson(QJsonDocument::Indented)) > 0);
             MESSAGE(v.name << ".lvinst written — then InstrumentTuneTool <file> --all --reference, then instrument_catalog.py");
         }
 
@@ -300,7 +300,7 @@ TEST_CASE("Loop reed 34j-8 the bundled reed instruments carry their preset and t
         // the tone through the core from the values of the file: ff at the middle, held 0.4 s, like the fingerprint `_e1`
         const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(reed::kCoreName, s.coreValues);
         REQUIRE(k != nullptr);
-        const int low = std::max(v.performance.noteMin, v.performance.bassAb), center = (low + v.performance.noteMax) / 2;
+        const int low = std::max(v.performance.noteMin, v.performance.bassFrom), center = (low + v.performance.noteMax) / 2;
         std::vector<float> tone;
         k->compute(core_models::singleNote(center, 440.0 * std::exp2((center - 69) / 12.0), 0, 19200, 28800, 48000.0), tone);
         CHECK(core_models::fingerprint(tone) == b.fingerprint.at("zunge_" + v.performance.name + "_m" + std::to_string(center) + "_e1"));

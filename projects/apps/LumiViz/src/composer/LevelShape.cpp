@@ -85,7 +85,7 @@ bool simple(const LevelShape& form)
 
 double LevelShape::value(double x) const
 {
-    if (points.empty()) return art == FormArt::Fade ? std::clamp(x, 0.0, 1.0) : 1.0;
+    if (points.empty()) return kind == FormKind::Fade ? std::clamp(x, 0.0, 1.0) : 1.0;
     if (x <= points.front().x) return std::clamp(points.front().y, 0.0, 1.0);
     if (x >= points.back().x) return std::clamp(points.back().y, 0.0, 1.0);
     for (std::size_t i = 0; i + 1 < points.size(); ++i)
@@ -111,7 +111,7 @@ void LevelShape::sanitize()
     std::stable_sort(points.begin(), points.end(),
                      [](const ShapePoint& a, const ShapePoint& b) { return a.x < b.x; });
 
-    const bool fade = art == FormArt::Fade;
+    const bool fade = kind == FormKind::Fade;
     if (points.empty() || points.front().x > 0.0)
         points.insert(points.begin(), ShapePoint{0.0, fade ? 0.0 : 1.0});
     // the last point at x = 1 — a single point at 0 does not count as the end
@@ -126,7 +126,7 @@ void LevelShape::sanitize()
 LevelShape simpleFade(CurveShape form, const BezierHandles& bezier)
 {
     LevelShape f;
-    f.art = FormArt::Fade;
+    f.kind = FormKind::Fade;
     f.points = {ShapePoint{0.0, 0.0, form, bezier}, ShapePoint{1.0, 1.0}};
     return f;
 }
@@ -134,7 +134,7 @@ LevelShape simpleFade(CurveShape form, const BezierHandles& bezier)
 LevelShape dip()
 {
     LevelShape f;
-    f.art = FormArt::Piece;
+    f.kind = FormKind::Piece;
     f.points = {ShapePoint{0.0, 1.0, CurveShape::SCurve}, ShapePoint{0.5, 0.0, CurveShape::SCurve},
                 ShapePoint{1.0, 1.0}};
     return f;
@@ -154,10 +154,10 @@ double segmentLevel(const LevelShape& form, double x, bool flipped)
 
 bool same(const LevelShape& a, const LevelShape& b)
 {
-    return formAlsJson(a) == formAlsJson(b);
+    return formAsJson(a) == formAsJson(b);
 }
 
-QJsonObject formAlsJson(const LevelShape& form)
+QJsonObject formAsJson(const LevelShape& form)
 {
     QJsonArray points;
     for (const ShapePoint& p : form.points)
@@ -172,7 +172,7 @@ QJsonObject formAlsJson(const LevelShape& form)
         points.append(po);
     }
     QJsonObject o;
-    o.insert(QStringLiteral("kind"), form.art == FormArt::Piece ? QStringLiteral("shape")
+    o.insert(QStringLiteral("kind"), form.kind == FormKind::Piece ? QStringLiteral("shape")
                                                                  : QStringLiteral("fade"));
     o.insert(QStringLiteral("points"), points);
     return o;
@@ -182,9 +182,9 @@ bool shapeFromJson(const QJsonObject& object, LevelShape& form)
 {
     if (!object.value(QStringLiteral("points")).isArray()) return false;
     LevelShape fresh;
-    fresh.art = object.value(QStringLiteral("kind")).toString() == QLatin1String("shape")
-                  ? FormArt::Piece
-                  : FormArt::Fade;
+    fresh.kind = object.value(QStringLiteral("kind")).toString() == QLatin1String("shape")
+                  ? FormKind::Piece
+                  : FormKind::Fade;
     const QJsonArray points = object.value(QStringLiteral("points")).toArray();
     for (const QJsonValue& pv : points)
     {

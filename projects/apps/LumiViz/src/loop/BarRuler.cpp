@@ -52,12 +52,12 @@ const char* const kWaveFolder = "loop/newWaveClipFolder";  ///< where New wave c
 
 /// Distance of the ticks on the ruler, in MIDI ticks: the smallest number of whole bars
 /// at which the labels do not collide (48 pixels).
-std::int64_t tickSpacing(double ticksJePixel)
+std::int64_t tickSpacing(double ticksPerPixel)
 {
     static constexpr std::array<int, 9> kSteps = {1, 2, 4, 8, 16, 32, 64, 128, 256};
-    if (ticksJePixel <= 0.0) return BarRuler::kTicksPerBar;
+    if (ticksPerPixel <= 0.0) return BarRuler::kTicksPerBar;
     for (const int bars : kSteps)
-        if (static_cast<double>(bars * BarRuler::kTicksPerBar) / ticksJePixel >= 48.0)
+        if (static_cast<double>(bars * BarRuler::kTicksPerBar) / ticksPerPixel >= 48.0)
             return bars * BarRuler::kTicksPerBar;
     return kSteps.back() * BarRuler::kTicksPerBar;
 }
@@ -206,7 +206,7 @@ void BarRuler::markAll()
     mark(all);
 }
 
-std::vector<ClipPlace> BarRuler::clipsIm(const QRect& frame) const
+std::vector<ClipPlace> BarRuler::clipsIn(const QRect& frame) const
 {
     std::vector<ClipPlace> matches;
     for (int k = 0; k < static_cast<int>(m_loop.channels.size()); ++k)
@@ -299,7 +299,7 @@ QRect BarRuler::clipRectangle(int channel, int clip) const
     return {left, rowTop(channel) + 3, std::max(2, right - left), rowHeight(channel) - 6};
 }
 
-QColor BarRuler::baseColor(const QString& pattern, bool an) const
+QColor BarRuler::baseColor(const QString& pattern, bool on) const
 {
     int nr = 0;
     for (std::size_t i = 0; i < m_loop.pattern.size(); ++i)
@@ -310,7 +310,7 @@ QColor BarRuler::baseColor(const QString& pattern, bool an) const
     const std::int32_t rgb = lumi::ui::seriesColor(warm ? lumi::ui::ColorSeries::Warm : lumi::ui::ColorSeries::Cool,
                                                    nr % lumi::ui::kSeriesColors);
     QColor color = QColor::fromRgb(static_cast<QRgb>(rgb) | 0xFF000000u);
-    if (!an) color = QColor::fromHsv(std::max(0, color.hue()), std::min(color.saturation(), 40), 110);
+    if (!on) color = QColor::fromHsv(std::max(0, color.hue()), std::min(color.saturation(), 40), 110);
     return color;
 }
 
@@ -648,9 +648,9 @@ void BarRuler::paintEvent(QPaintEvent*)
         }
         const Channel& channel = m_loop.channels[static_cast<std::size_t>(k)];
         QColor name = text;
-        if (!channel.an) name.setAlpha(110);
+        if (!channel.on) name.setAlpha(110);
         p.setPen(name);
-        const QString title = channel.an ? channel.name : tr("%1 (off)").arg(channel.name);
+        const QString title = channel.on ? channel.name : tr("%1 (off)").arg(channel.name);
         if (nameFits(high))
         {
             // the fader (27e-2, LL12 a): on the right in the header; dim at 0 dB, otherwise framed
@@ -660,11 +660,11 @@ void BarRuler::paintEvent(QPaintEvent*)
                        fontMetrics().elidedText(title, Qt::ElideRight, nameWidth));
             const bool active = k == m_faderUnderMouse || k == m_faderDrag;
             QColor textColor = channel.gainDb == 0.0 && !active ? pal.color(QPalette::Disabled, QPalette::Text) : text;
-            if (!channel.an) textColor.setAlpha(110);
+            if (!channel.on) textColor.setAlpha(110);
             if (channel.gainDb != 0.0 || active)
             {
                 QColor rim = active ? pal.color(QPalette::Highlight) : line;
-                if (!channel.an) rim.setAlpha(110);
+                if (!channel.on) rim.setAlpha(110);
                 p.setPen(QPen(rim, active ? 1.5 : 1.0));
                 p.setBrush(Qt::NoBrush);
                 p.drawRoundedRect(QRectF(field).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
@@ -682,9 +682,9 @@ void BarRuler::paintEvent(QPaintEvent*)
             // Stage 28g (sketch S280): in the overlay the clips are gray and not marked
             const bool overlaid = activeCurve() != nullptr;
             const bool selected = !overlaid && isMarked(k, c);
-            QColor color = baseColor(clip.pattern, channel.an);
+            QColor color = baseColor(clip.pattern, channel.on);
             if (overlaid)
-                color = QColor::fromHsv(std::max(0, color.hue()), std::min(color.saturation(), 25), channel.an ? 115 : 85);
+                color = QColor::fromHsv(std::max(0, color.hue()), std::min(color.saturation(), 25), channel.on ? 115 : 85);
             p.setPen(selected ? QPen(pal.color(QPalette::Highlight), 2.0) : QPen(color.darker(150), 1.0));
             p.setBrush(color);
             // zoomed in, a clip can be many thousands of pixels wide: only what lies
@@ -693,7 +693,7 @@ void BarRuler::paintEvent(QPaintEvent*)
                 r.intersected(QRect(headerWidth() - 12, r.top(), width() - headerWidth() + 24, r.height())), 4, 4);
             p.setBrush(Qt::NoBrush);
             // Stage 15e (SK15-1 a): a wave clip shows its wave, below curve and name
-            if (const Pattern* waveform = m_loop.findPattern(clip.pattern); waveform != nullptr && waveform->art == PatternKind::Wave)
+            if (const Pattern* waveform = m_loop.findPattern(clip.pattern); waveform != nullptr && waveform->kind == PatternKind::Wave)
                 drawWave(p, *waveform, clip, r);
             // Stage 28e (sketch §1a): the expression as a curve on the clip, below the name
             drawExpression(p, k, c, r);
@@ -736,7 +736,7 @@ void BarRuler::paintEvent(QPaintEvent*)
                 p.setPen(Qt::white);  // the name stays bright, even next to a dim badge
             }
             // Stage 15e (SK15-1 a): the badges of a wave clip — ~ Follow tempo, ♪ Autotune
-            if (basis != nullptr && basis->art == PatternKind::Wave && r.width() >= 48 && nameFits(r.height()))
+            if (basis != nullptr && basis->kind == PatternKind::Wave && r.width() >= 48 && nameFits(r.height()))
             {
                 if (const QString marker = waveMarker(*basis, m_loop); !marker.isEmpty())
                 {
@@ -906,12 +906,12 @@ void BarRuler::paintEvent(QPaintEvent*)
         {
             const QRect button = overlayButton(nr);
             if (!button.isValid()) break;
-            const bool an = curves[static_cast<std::size_t>(nr)].id == m_overlay;
-            p.setPen(QPen(an ? pal.color(QPalette::Highlight) : line, 1.0));
-            p.setBrush(an ? pal.color(QPalette::Highlight) : QBrush(Qt::NoBrush));
+            const bool on = curves[static_cast<std::size_t>(nr)].id == m_overlay;
+            p.setPen(QPen(on ? pal.color(QPalette::Highlight) : line, 1.0));
+            p.setBrush(on ? pal.color(QPalette::Highlight) : QBrush(Qt::NoBrush));
             p.drawRoundedRect(QRectF(button).adjusted(0.5, 0.5, -0.5, -0.5), 4, 4);
             p.setBrush(Qt::NoBrush);
-            p.setPen(an ? pal.color(QPalette::HighlightedText) : text);
+            p.setPen(on ? pal.color(QPalette::HighlightedText) : text);
             p.drawText(button, Qt::AlignCenter, curves[static_cast<std::size_t>(nr)].name);
         }
     }
@@ -1412,7 +1412,7 @@ void BarRuler::mouseReleaseEvent(QMouseEvent* event)
         {
             // what the frame touches — with Ctrl added to what was already marked
             std::vector<ClipPlace> places = m_groupBefore;
-            for (const ClipPlace& place : clipsIm(m_frame)) places.push_back(place);
+            for (const ClipPlace& place : clipsIn(m_frame)) places.push_back(place);
             m_frame = {};
             mark(places);
         }
@@ -1508,11 +1508,11 @@ void BarRuler::apply(const Loop& fresh, int channel, int clip, const QString& wa
     Q_EMIT edited(fresh, was);
 }
 
-bool BarRuler::newClip(int channel, int bar, PatternKind art)
+bool BarRuler::newClip(int channel, int bar, PatternKind kind)
 {
     if (!m_loaded || m_handle != Handle::None) return false;
     Loop fresh = m_loop;
-    const int slot = lumi::loop::newClip(fresh, channel, bar, art);
+    const int slot = lumi::loop::newClip(fresh, channel, bar, kind);
     if (slot < 0) return false;
     m_group.clear();  // afterwards the new clip is marked
     apply(fresh, channel, slot, tr("New clip"));
@@ -1684,7 +1684,7 @@ bool BarRuler::event(QEvent* event)
                                    this);
                 return true;
             }
-        for (const ClipPlace& place : clipsIm(QRect(help->pos(), QSize(1, 1))))
+        for (const ClipPlace& place : clipsIn(QRect(help->pos(), QSize(1, 1))))
         {
             const QString text = freezeTooltip(freezeMarker(place.channel, place.startBar));
             if (text.isEmpty()) continue;
@@ -1877,12 +1877,12 @@ void BarRuler::wheelEvent(QWheelEvent* event)
     event->accept();
 }
 
-void BarRuler::setChannelOn(int channel, bool an)
+void BarRuler::setChannelOn(int channel, bool on)
 {
     if (!m_loaded || m_handle != Handle::None) return;
     Loop fresh = m_loop;
-    if (!lumi::loop::setChannelOn(fresh, channel, an) || fresh == m_loop) return;
-    apply(fresh, m_channel, m_clip, an ? tr("Channel on") : tr("Channel off"));
+    if (!lumi::loop::setChannelOn(fresh, channel, on) || fresh == m_loop) return;
+    apply(fresh, m_channel, m_clip, on ? tr("Channel on") : tr("Channel off"));
 }
 
 // --- Stage 33: patterns, clips and tracks as files ---------------------------------
@@ -1896,9 +1896,9 @@ BarRuler::FileChoice& fileChoiceInTest()
     return choice;
 }
 
-QString filterOf(ExchangeKind art)
+QString filterOf(ExchangeKind kind)
 {
-    switch (art)
+    switch (kind)
     {
     case ExchangeKind::Pattern: return BarRuler::tr("Pattern (*.lvpattern);;All files (*)");
     case ExchangeKind::Clip: return BarRuler::tr("Clip (*.lvclip);;All files (*)");
@@ -1907,9 +1907,9 @@ QString filterOf(ExchangeKind art)
     return {};
 }
 
-QString wordOf(ExchangeKind art)
+QString wordOf(ExchangeKind kind)
 {
-    switch (art)
+    switch (kind)
     {
     case ExchangeKind::Pattern: return BarRuler::tr("pattern");
     case ExchangeKind::Clip: return BarRuler::tr("clip");
@@ -1919,29 +1919,29 @@ QString wordOf(ExchangeKind art)
 }
 
 /// A message via the dialog path of the UI helper (can be queried in tests).
-void notify(QWidget* parent, QMessageBox::Icon art, const QString& title, const QString& text)
+void notify(QWidget* parent, QMessageBox::Icon kind, const QString& title, const QString& text)
 {
-    QMessageBox box(art, title, text, QMessageBox::Ok, parent);
+    QMessageBox box(kind, title, text, QMessageBox::Ok, parent);
     lumi::ui::executeDialog(box);
 }
 
 /// Asks for the file — suggested in the user folder of the kind under `name`.
-QString askForFile(QWidget* parent, bool saving, ExchangeKind art, const QString& title, const QString& name)
+QString askForFile(QWidget* parent, bool saving, ExchangeKind kind, const QString& title, const QString& name)
 {
-    const QString folder = ownExchangeFolder(art);
+    const QString folder = ownExchangeFolder(kind);
     if (!folder.isEmpty()) (void)QDir().mkpath(folder);
-    const QString file = name.isEmpty() ? QString() : ownName(name) + exchangeExtension(art);
+    const QString file = name.isEmpty() ? QString() : ownName(name) + exchangeExtension(kind);
     const QString suggestion = file.isEmpty() ? folder : QDir(folder).filePath(file);
-    return BarRuler::askForFilePath(parent, saving, title, suggestion, filterOf(art));
+    return BarRuler::askForFilePath(parent, saving, title, suggestion, filterOf(kind));
 }
 
-bool write(QWidget* parent, ExchangeKind art, const std::optional<Loop>& part, const QString& title, const QString& name)
+bool write(QWidget* parent, ExchangeKind kind, const std::optional<Loop>& part, const QString& title, const QString& name)
 {
     if (!part) return false;
-    QString filePath = askForFile(parent, true, art, title, name);
+    QString filePath = askForFile(parent, true, kind, title, name);
     if (filePath.isEmpty()) return false;
-    if (QFileInfo(filePath).suffix().isEmpty()) filePath += exchangeExtension(art);
-    if (saveExchange(art, *part, filePath)) return true;
+    if (QFileInfo(filePath).suffix().isEmpty()) filePath += exchangeExtension(kind);
+    if (saveExchange(kind, *part, filePath)) return true;
     notify(parent, QMessageBox::Warning, title, BarRuler::tr("Could not write %1").arg(QDir::toNativeSeparators(filePath)));
     return false;
 }
@@ -2055,9 +2055,9 @@ void BarRuler::drawWave(QPainter& p, const Pattern& basis, const LoopClip& clip,
     const bool withLane = !m_loop.tempo.empty();
     const TempoMap axis = m_loop.timeline();
     const double clipStep = static_cast<double>(clip.startBar) * stepsPerBar;
-    const auto secondAt = [&](double imClip) {
-        const double round = std::floor(imClip / patternSteps) * patternSteps;
-        const double s = imClip - round;
+    const auto secondAt = [&](double inClip) {
+        const double round = std::floor(inClip / patternSteps) * patternSteps;
+        const double s = inClip - round;
         if (w.followsTempo && w.referenceBpm > 0.0) return w.start + (s - w.offset) * 60.0 / (w.referenceBpm * m_loop.stepsPerBeat);
         const double start = clipStep + round;
         return w.start + (axis.msAt(start + s) - axis.msAt(start + w.offset)) / 1000.0;
@@ -2067,10 +2067,10 @@ void BarRuler::drawWave(QPainter& p, const Pattern& basis, const LoopClip& clip,
         // the position in the pattern (every repeat starts anew) and the seconds of the file there
         const double s0 = std::fmod((x - r.left()) / pxPerBar * stepsPerBar, patternSteps);
         const double s1 = s0 + stepsPerBar / pxPerBar;
-        const double imClip = (x - r.left()) / pxPerBar * stepsPerBar;
-        const double f0 = withLane ? std::max(w.start, secondAt(imClip))
+        const double inClip = (x - r.left()) / pxPerBar * stepsPerBar;
+        const double f0 = withLane ? std::max(w.start, secondAt(inClip))
                                   : std::max(w.start, w.start + (s0 - w.offset) * stepS * tempo);
-        const double f1 = withLane ? std::min(end, secondAt(imClip + stepsPerBar / pxPerBar))
+        const double f1 = withLane ? std::min(end, secondAt(inClip + stepsPerBar / pxPerBar))
                                   : std::min(end, w.start + (s1 - w.offset) * stepS * tempo);
         if (f1 <= f0) continue;
         const float peak = wavePeak(image, f0, f1);
@@ -2100,30 +2100,30 @@ bool BarRuler::exportChannelToFile(int channel)
     return write(this, ExchangeKind::Lane, part, tr("Export track"), part ? part->channels[0].name : QString());
 }
 
-bool BarRuler::importData(ExchangeKind art, int channel, int bar)
+bool BarRuler::importData(ExchangeKind kind, int channel, int bar)
 {
     if (!m_loaded || m_handle != Handle::None) return false;
-    const QString title = art == ExchangeKind::Pattern ? tr("Import pattern")
-                          : art == ExchangeKind::Clip ? tr("Import clip")
+    const QString title = kind == ExchangeKind::Pattern ? tr("Import pattern")
+                          : kind == ExchangeKind::Clip ? tr("Import clip")
                                                       : tr("Import track");
-    const QString filePath = askForFile(this, false, art, title, QString());
+    const QString filePath = askForFile(this, false, kind, title, QString());
     if (filePath.isEmpty()) return false;
     Loop part;
     QStringList missing;
     bool tooNew = false;
-    if (!loadExchange(filePath, art, part, &missing, &tooNew))
+    if (!loadExchange(filePath, kind, part, &missing, &tooNew))
     {
         notify(this, QMessageBox::Warning, title,
               tooNew ? tr("%1 was written by a newer version of LumiViz.").arg(QFileInfo(filePath).fileName())
-                    : tr("%1 is not a %2 file.").arg(QFileInfo(filePath).fileName(), wordOf(art)));
+                    : tr("%1 is not a %2 file.").arg(QFileInfo(filePath).fileName(), wordOf(kind)));
         return false;
     }
     Loop fresh = m_loop;
-    const Insertion e = insertInto(fresh, std::move(part), art, channel, bar);
+    const Insertion e = insertInto(fresh, std::move(part), kind, channel, bar);
     if (e.channel < 0) return false;
     // afterwards the inserted clip is marked (none for a track)
     int clip = -1;
-    if (art != ExchangeKind::Lane)
+    if (kind != ExchangeKind::Lane)
         clip = findClip(fresh, ClipPlace{e.channel, std::max(0, bar)});
     m_group.clear();
     apply(fresh, e.channel, clip, title);
@@ -2140,7 +2140,7 @@ bool BarRuler::importData(ExchangeKind art, int channel, int bar)
                         .arg(e.conversion.merged);
     }
     for (const QString& name : e.renamed) text << tr("A different pattern of that name exists — imported as %1.").arg(name);
-    if (e.newChannel && art != ExchangeKind::Lane) text << tr("No room at that bar — placed in a new channel.");
+    if (e.newChannel && kind != ExchangeKind::Lane) text << tr("No room at that bar — placed in a new channel.");
     if (e.withoutControlSignal > 0)
         text << tr("A sidechain named a channel that is not in the file — it has no channel now (%1).")
                     .arg(e.withoutControlSignal);
@@ -2208,8 +2208,8 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
             menu.addAction(tr("Move channel down"), this, [this, channel] { shiftChannel(channel, channel + 1); });
         down->setObjectName(QStringLiteral("loopMoveChannelDown"));
         down->setEnabled(channel + 1 < static_cast<int>(m_loop.channels.size()));
-        menu.addAction(k.an ? tr("Turn channel off") : tr("Turn channel on"), this,
-                       [this, channel, an = k.an] { setChannelOn(channel, !an); });
+        menu.addAction(k.on ? tr("Turn channel off") : tr("Turn channel on"), this,
+                       [this, channel, on = k.on] { setChannelOn(channel, !on); });
         menu.addAction(tr("Delete channel"), this, [this, channel] { removeChannel(channel); });
         // Stage 33 (PE1, PE3 b): the channel with all clips and their patterns as a file
         menu.addSeparator();
@@ -2274,7 +2274,7 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
             const int start = m_loop.channels[static_cast<std::size_t>(clipChannel)].clips[static_cast<std::size_t>(clip)].startBar;
             const Pattern* basis =
                 m_loop.findPattern(m_loop.channels[static_cast<std::size_t>(clipChannel)].clips[static_cast<std::size_t>(clip)].pattern);
-            if (basis != nullptr && basis->art == PatternKind::Wave && hasSource(*basis))
+            if (basis != nullptr && basis->kind == PatternKind::Wave && hasSource(*basis))
             {
                 QAction* again = menu.addAction(tr("Bounce again"), this,
                                                   [this, clipChannel, start] { Q_EMIT bounceRequested(clipChannel, start, true); });
@@ -2285,7 +2285,7 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
                 back->setObjectName(QStringLiteral("loopRevertToSource"));
                 back->setEnabled(!group);
             }
-            else if (basis != nullptr && basis->art != PatternKind::Wave)
+            else if (basis != nullptr && basis->kind != PatternKind::Wave)
             {
                 QAction* bounce = menu.addAction(tr("Bounce to wave clip"), this,
                                                  [this, clipChannel, start] { Q_EMIT bounceRequested(clipChannel, start, false); });

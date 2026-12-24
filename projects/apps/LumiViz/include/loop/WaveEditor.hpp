@@ -294,7 +294,7 @@ public:
     void setMarkedClip(std::optional<ClipPlace> place);
     [[nodiscard]] std::optional<ClipPlace> referenceClip() const;
     /// The FX button: the switch of the reference clip. false = no reference clip, or it was already set that way.
-    bool setEffectsOn(bool an);
+    bool setEffectsOn(bool on);
 
     // --- what the controls trigger (also for tests) ------------------------
     void setBars(int bars);
@@ -310,8 +310,8 @@ public:
     /// *Set to loop tempo*.
     void setReferenceToLoop();
     /// *Follow tempo* (stage 15j): stretched to the tempo of the loop, the pitch stays.
-    void setFollowsTempo(bool an);
-    void setPitchKind(PitchKind art);
+    void setFollowsTempo(bool on);
+    void setPitchKind(PitchKind kind);
 
     // --- Autotune lane (stage 15i) ---------------------------------------------------
     /// Key and Scale for *Detect notes*.
@@ -322,7 +322,7 @@ public:
     /// *Detect notes*: the target notes anew in the excerpt — with *Selected section only* and a selected note
     /// only within its time. false = nothing measured yet or nothing found.
     bool detectNotes();
-    void setSelectedOnly(bool an);
+    void setSelectedOnly(bool on);
     /// Has the contour been measured? And wait until it has (tests).
     [[nodiscard]] bool pitchReady() const;
     void waitForPitch();
@@ -337,7 +337,7 @@ public:
     [[nodiscard]] QString tempoHint() const;
 
     /// Remember size and position (like the other editors); off in the test exe.
-    static void setGeometryRemembered(bool an);
+    static void setGeometryRemembered(bool on);
 
 Q_SIGNALS:
     /// A change is finished: the new version of the loop and a word for undo.

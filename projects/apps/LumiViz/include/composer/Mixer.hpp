@@ -48,7 +48,7 @@ enum class MixMode : int
 inline constexpr int kBlendModes = 7;
 
 /// Name of the blend mode for the user interface (English, like the app).
-[[nodiscard]] const char* mixModeName(MixMode art);
+[[nodiscard]] const char* mixModeName(MixMode kind);
 
 /**
  * The image of a renderer: a framebuffer object in window size into which the
@@ -89,10 +89,10 @@ public:
     /// false = GL resources could not be created.
     bool begin(QSize size);
     /// Place a texture over what has been mixed so far. Level <= 0 does nothing.
-    void blend(unsigned int texture, double level, MixMode art);
-    void blend(const Canvas& image, double level, MixMode art)
+    void blend(unsigned int texture, double level, MixMode kind);
+    void blend(const Canvas& image, double level, MixMode kind)
     {
-        blend(image.texture(), level, art);
+        blend(image.texture(), level, kind);
     }
 
     /// Framebuffer that holds the mixed image — while it is bound, a renderer can
@@ -106,7 +106,7 @@ public:
 
 private:
     bool ensure(QSize size);
-    void drawPass(unsigned int bottom, unsigned int top, double level, int art);
+    void drawPass(unsigned int bottom, unsigned int top, double level, int kind);
 
     std::unique_ptr<QOpenGLShaderProgram> m_shader;
     std::unique_ptr<QOpenGLVertexArrayObject> m_vao;

@@ -268,10 +268,10 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
     CHECK(layerColor(i, 0) == QColor(QStringLiteral("#123456")));
     CHECK(derivedLayerColor(i, 0) == sinus1);
     Instrument loaded;
-    REQUIRE(fromJson(alsJson(i), loaded));
+    REQUIRE(fromJson(asJson(i), loaded));
     CHECK(loaded.layers[0].color == QStringLiteral("#123456"));
     CHECK(loaded.layers[1].color.isEmpty());
-    QJsonObject broken = alsJson(i);
+    QJsonObject broken = asJson(i);
     QJsonArray layers = broken.value(QStringLiteral("layers")).toArray();
     QJsonObject first = layers[0].toObject();
     first[QStringLiteral("color")] = QStringLiteral("keine farbe");

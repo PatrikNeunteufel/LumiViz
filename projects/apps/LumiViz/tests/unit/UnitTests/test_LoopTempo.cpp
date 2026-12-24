@@ -230,7 +230,7 @@ TEST_CASE("SPT-3 a loop with a lane: strike times and tone durations at their po
     loop.stepsPerBeat = 4;
     Pattern m;
     m.name = QStringLiteral("A");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = QStringLiteral("sine");
     m.bars = 4;
     for (int s = 0; s < 64; s += 4) m.notes.push_back(Note{s, 2, 60, 1.0});
@@ -285,7 +285,7 @@ TEST_CASE("SPT-3 echo glides with the tempo")
 {
     // a quarter as echo time: at 120 BPM 24000 samples, at 60 48000
     ClipEcho values;
-    values.an = true;
+    values.on = true;
     values.time = EchoTime::Quarter;
     values.feedback = 0.0;
     values.damping = 0.0;
@@ -298,10 +298,10 @@ TEST_CASE("SPT-3 echo glides with the tempo")
         block[0] = 1.0f;
         block[1] = 1.0f;
         // in blocks like the sound generator
-        for (int ab = 0; ab < 60000; ab += 512)
+        for (int from = 0; from < 60000; from += 512)
         {
             echo.setTempo(bpm, bpm);
-            echo.compute(block.data() + 2 * ab, std::min(512, 60000 - ab));
+            echo.compute(block.data() + 2 * from, std::min(512, 60000 - from));
         }
         int peak = -1;
         float highest = 0.0f;
@@ -366,7 +366,7 @@ TEST_CASE("SPT3-1 a: Wave clip with Follow tempo stretches continuously by the l
     loop.stepsPerBeat = 4;
     Pattern m;
     m.name = QStringLiteral("W");
-    m.art = PatternKind::Wave;
+    m.kind = PatternKind::Wave;
     m.bars = 4;
     m.wave.file = QStringLiteral("user:klicks");
     m.wave.referenceBpm = 120.0;
@@ -467,7 +467,7 @@ TEST_CASE("SPT-3 Tempo lane: sanitize and in the file")
     Loop loop;
     loop.bpm = 66.0;
     loop.tempo = target;
-    const QJsonObject json = alsJson(loop);
+    const QJsonObject json = asJson(loop);
     CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
     REQUIRE(json.value(QStringLiteral("tempo")).isArray());
     CHECK(json.value(QStringLiteral("tempo")).toArray().size() == 5);
@@ -478,7 +478,7 @@ TEST_CASE("SPT-3 Tempo lane: sanitize and in the file")
 
     // empty always written; a file without `tempo` reads as fixed
     Loop fixed;
-    QJsonObject without = alsJson(fixed);
+    QJsonObject without = asJson(fixed);
     CHECK(without.value(QStringLiteral("tempo")).toArray().isEmpty());
     REQUIRE(without.contains(QStringLiteral("tempo")));
     without.remove(QStringLiteral("tempo"));
@@ -500,7 +500,7 @@ Loop loopWithTwoClips(double bpm)
     loop.stepsPerBeat = 4;
     Pattern m;
     m.name = QStringLiteral("A");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = QStringLiteral("sine");
     m.bars = 1;
     for (int s = 0; s < 16; s += 4) m.notes.push_back(Note{s, 2, 60, 1.0});
@@ -518,7 +518,7 @@ QByteArray fingerprintInputs(const Loop& loop, ClipPlace place)
 {
     const std::optional<Loop> version = fingerprintVersion(loop, place, {});
     if (!version) return {};
-    return QJsonDocument(alsJson(*version)).toJson(QJsonDocument::Compact) + '|' +
+    return QJsonDocument(asJson(*version)).toJson(QJsonDocument::Compact) + '|' +
            version->soundNames().join(QLatin1Char('|')).toUtf8();
 }
 
@@ -567,7 +567,7 @@ TEST_CASE("SPT-4 Freeze fingerprint: the excerpt of the lane that the clip hears
 
     // with an echo the excerpt extends past the tail: the point after the clip freezes again
     ClipEcho echo;
-    echo.an = true;
+    echo.on = true;
     for (Loop* l : {&loop, &behind}) l->channels[0].clips[1].effects.series = {echo};
     CHECK(fingerprintInputs(behind, ClipPlace{0, 4}) != fingerprintInputs(loop, ClipPlace{0, 4}));
     // ... switched off it does not
@@ -594,7 +594,7 @@ TEST_CASE("SPT-4 Composer: length and pass from the lane (TP1-6 a)")
     CHECK(target > loop.passSteps() * 60000.0 / 120.0 / 4.0 + 1000.0);  // longer than fixed at 120
 
     // the length in the composer (song) and the pass of the sound generator (audio routing)
-    const TrackInfo song = loopAlsSong(loop, QStringLiteral("x.lvloop"), rate);
+    const TrackInfo song = loopAsSong(loop, QStringLiteral("x.lvloop"), rate);
     CHECK(song.durationMs == static_cast<int>(std::lround(target)));
     const auto program = buildProgram(loop, rate, nullptr, {});
     REQUIRE(program != nullptr);

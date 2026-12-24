@@ -173,17 +173,17 @@ inline std::vector<std::vector<lumi::measure::ToneStructure>> structuresOfModel(
         const auto it = structures.find(m);
         duration.push_back(durationMsFrom(it != structures.end() ? it->second : lumi::measure::ToneStructure{}));
     }
-    const std::size_t je = kSearchLayers.size();
-    const std::size_t number = strings.size() * keys.size() * je;
+    const std::size_t per = kSearchLayers.size();
+    const std::size_t number = strings.size() * keys.size() * per;
     std::vector<std::size_t> series(number);
     std::iota(series.begin(), series.end(), std::size_t{0});
-    std::stable_sort(series.begin(), series.end(), [&](std::size_t a, std::size_t b) { return duration[(a / je) % keys.size()] > duration[(b / je) % keys.size()]; });
+    std::stable_sort(series.begin(), series.end(), [&](std::size_t a, std::size_t b) { return duration[(a / per) % keys.size()] > duration[(b / per) % keys.size()]; });
     std::vector<lumi::measure::ToneEnvelopes> envelopes(number);
-    parallelJe(number, [&](std::size_t i) {
+    parallelPer(number, [&](std::size_t i) {
         const std::size_t job = series[i];
-        const std::size_t key = (job / je) % keys.size();
-        const std::size_t stringIndex = job / (je * keys.size());
-        envelopes[job] = measureLayer(instruments[stringIndex], keys[key], kSearchLayers[job % je], duration[key]).envelopes;
+        const std::size_t key = (job / per) % keys.size();
+        const std::size_t stringIndex = job / (per * keys.size());
+        envelopes[job] = measureLayer(instruments[stringIndex], keys[key], kSearchLayers[job % per], duration[key]).envelopes;
     }, poolThreads());
     std::vector<std::vector<lumi::measure::ToneStructure>> all(strings.size(), std::vector<lumi::measure::ToneStructure>(keys.size()));
     for (std::size_t s = 0; s < strings.size(); ++s)
@@ -191,8 +191,8 @@ inline std::vector<std::vector<lumi::measure::ToneStructure>> structuresOfModel(
             for (int k = 1; k <= lumi::measure::kCurvePartials; ++k)
             {
                 std::vector<lumi::measure::PartialStructure> perLayer;
-                for (std::size_t e = 0; e < je; ++e)
-                    if (const lumi::measure::Partial* tt = lumi::measure::partialK(envelopes[(s * keys.size() + t) * je + e].mean, k); tt != nullptr)
+                for (std::size_t e = 0; e < per; ++e)
+                    if (const lumi::measure::Partial* tt = lumi::measure::partialK(envelopes[(s * keys.size() + t) * per + e].mean, k); tt != nullptr)
                         perLayer.push_back(lumi::measure::structureFrom(*tt, lumi::measure::keyFrequency(keys[t])));
                 all[s][t][static_cast<std::size_t>(k - 1)] = lumi::measure::condenseStructure(perLayer);
             }
@@ -203,7 +203,7 @@ inline std::vector<std::vector<lumi::measure::ToneStructure>> structuresOfModel(
 inline bool beatsInTarget(const lumi::measure::ToneStructure& target)
 {
     for (const lumi::measure::PartialStructure& s : target)
-        if (s.da && s.isBeating && s.beatingHz > 0.0) return true;
+        if (s.present && s.isBeating && s.beatingHz > 0.0) return true;
     return false;
 }
 
@@ -216,8 +216,8 @@ inline double beatingDistance(const lumi::measure::ToneStructure& model, const l
     double g = 0.0;
     for (std::size_t k = 0; k < target.size(); ++k)
     {
-        if (!(target[k].da && target[k].isBeating && target[k].beatingHz > 0.0)) continue;
-        if (model[k].da && model[k].isBeating && model[k].beatingHz > 0.0)
+        if (!(target[k].present && target[k].isBeating && target[k].beatingHz > 0.0)) continue;
+        if (model[k].present && model[k].isBeating && model[k].beatingHz > 0.0)
         {
             const double l = std::log(model[k].beatingHz / target[k].beatingHz);
             g += l * l;
@@ -260,7 +260,7 @@ struct DetuneStep
 inline std::array<double, lumi::measure::kCurvePartials> beatingHz(const lumi::measure::ToneStructure& s)
 {
     std::array<double, lumi::measure::kCurvePartials> hz{};
-    for (std::size_t k = 0; k < s.size(); ++k) hz[k] = s[k].da && s[k].isBeating ? s[k].beatingHz : 0.0;
+    for (std::size_t k = 0; k < s.size(); ++k) hz[k] = s[k].present && s[k].isBeating ? s[k].beatingHz : 0.0;
     return hz;
 }
 
@@ -306,7 +306,7 @@ inline DetuneStep stepDetune(const SearchTask& a, const std::vector<double>& x)
     if (!isSet.empty())
     {
         // one string per column; the first column of the grid call is also the start (g before)
-        std::vector<lumi::measure::ToneStructure> amStart;
+        std::vector<lumi::measure::ToneStructure> atStart;
         bool startOpen = true;
         const Target1DColumns g = [&](const std::vector<std::vector<double>>& columns) {
             std::vector<lumi::core_models::hammer::HammerString> strings;
@@ -314,15 +314,15 @@ inline DetuneStep stepDetune(const SearchTask& a, const std::vector<double>& x)
             for (const std::vector<double>& s : columns) strings.push_back(stringWithDetune(a.space, x, isSet, s));
             const auto m = structuresOfModel(strings, isSet, a.structures);
             st.evaluations += static_cast<int>(strings.size() * isSet.size());
-            std::size_t ab = 0;
+            std::size_t from = 0;
             if (startOpen)
             {
-                amStart = m.front();
+                atStart = m.front();
                 startOpen = false;
-                ab = 1;
+                from = 1;
             }
             std::vector<std::vector<double>> values;
-            for (std::size_t s = ab; s < m.size(); ++s)
+            for (std::size_t s = from; s < m.size(); ++s)
             {
                 values.emplace_back();
                 for (std::size_t i = 0; i < isSet.size(); ++i) values.back().push_back(beatingDistance(m[s][i], target[i]));
@@ -334,8 +334,8 @@ inline DetuneStep stepDetune(const SearchTask& a, const std::vector<double>& x)
         for (DetuneKey& d : st.keys)
         {
             if (!d.isSet) continue;
-            d.gBefore = beatingDistance(amStart[i], target[i]);
-            d.modelBeforeHz = beatingHz(amStart[i]);
+            d.gBefore = beatingDistance(atStart[i], target[i]);
+            d.modelBeforeHz = beatingHz(atStart[i]);
             // the start stays if it is no worse than what was found
             if (min[i].g < d.gBefore) d.after = min[i].x;
             d.gAfter = std::min(min[i].g, d.gBefore);

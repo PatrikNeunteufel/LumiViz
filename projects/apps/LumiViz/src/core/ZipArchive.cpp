@@ -28,7 +28,7 @@ QString reason(mz_zip_archive& zip)
 
 }  // namespace
 
-QByteArray alsZip(const std::vector<ZipEntry>& entries, QString* errorText)
+QByteArray asZip(const std::vector<ZipEntry>& entries, QString* errorText)
 {
     set(errorText, QString());
     mz_zip_archive zip;
@@ -126,7 +126,7 @@ bool fromZip(const QByteArray& zip, std::vector<ZipEntry>& entries, QString* err
 
 bool writeZip(const QString& filePath, const std::vector<ZipEntry>& entries, QString* errorText)
 {
-    const QByteArray zip = alsZip(entries, errorText);
+    const QByteArray zip = asZip(entries, errorText);
     if (zip.isEmpty()) return false;
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly) || file.write(zip) != zip.size() || !file.commit())

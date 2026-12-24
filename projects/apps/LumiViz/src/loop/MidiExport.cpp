@@ -66,7 +66,7 @@ const Specs& specsOf(std::map<QString, Specs>& remembered, const QString& soundR
     if (fresh)
     {
         Instrument instrument;
-        if (holeInstrument(soundRef, instrument)) place->second.range = instrumentPitchRangeHt(instrument);
+        if (fetchInstrument(soundRef, instrument)) place->second.range = instrumentPitchRangeHt(instrument);
         place->second.program = programFor(soundRef);
     }
     return place->second;
@@ -174,16 +174,16 @@ int programFor(const QString& instrument)
     for (int p = 0; p < 128; ++p)
         if (instrumentForProgram(p) == instrument) return p;
     Instrument fetched;
-    if (!holeInstrument(instrument, fetched)) return 0;
+    if (!fetchInstrument(instrument, fetched)) return 0;
     static const std::map<QString, int> kByKind{
         {QStringLiteral("keys"), 0},       {QStringLiteral("bass"), 33},      {QStringLiteral("lead"), 80},
         {QStringLiteral("pads"), 48},      {QStringLiteral("plucked"), 24},   {QStringLiteral("wind"), 73},
         {QStringLiteral("percussion"), 12}, {QStringLiteral("drums"), 118}};
-    const auto art = kByKind.find(validKind(fetched.art));
-    return art == kByKind.end() ? 0 : art->second;
+    const auto kind = kByKind.find(validKind(fetched.kind));
+    return kind == kByKind.end() ? 0 : kind->second;
 }
 
-MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> onlyChannel)
+MidiExport asMidi(const Loop& loop, const QString& title, std::optional<int> onlyChannel)
 {
     MidiExport out;
     MidiFile& d = out.file;
@@ -217,7 +217,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
     for (std::size_t channelIndex = 0; channelIndex < loop.channels.size(); ++channelIndex)
     {
         const Channel& channel = loop.channels[channelIndex];
-        if (onlyChannel ? static_cast<int>(channelIndex) != *onlyChannel : !channel.an) continue;
+        if (onlyChannel ? static_cast<int>(channelIndex) != *onlyChannel : !channel.on) continue;
         Contribution b;
         // which contours the channel carries: only those set by one of its patterns
         bool withSustain = false;
@@ -228,14 +228,14 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
         for (const LoopClip& clip : channel.clips)
         {
             const Pattern* pattern = loop.findPattern(clip.pattern);
-            if (pattern == nullptr || pattern->art != PatternKind::Instrument) continue;
+            if (pattern == nullptr || pattern->kind != PatternKind::Instrument) continue;
             const TimeLanes& z = pattern->timeLanes;
             withSustain = withSustain || !z.from(ControlLane::Sustain).empty();
             withSostenuto = withSostenuto || !z.from(ControlLane::Sostenuto).empty();
             withExpression = withExpression || !z.from(ControlLane::Expression).empty() || !clip.expression.empty();
             withPitch = withPitch || !z.from(ControlLane::Pitch).empty();
             for (const SwitchLane& s : z.switchControl)
-                withUna = withUna || (s.art == QLatin1String(kLaneUnaCorda) && !s.points.empty());
+                withUna = withUna || (s.kind == QLatin1String(kLaneUnaCorda) && !s.points.empty());
         }
 
         // drum tracks to keys: first by role, then by the name of the key, otherwise a free one
@@ -247,16 +247,16 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
             const Track& lane = pattern.lanes[s];
             std::optional<Role> role = readRole(lane.role);
             if (!role)
-                if (const QString art = guessRoleKind(lane); !art.isEmpty()) role = Role{art, 1};
+                if (const QString kind = guessRoleKind(lane); !kind.isEmpty()) role = Role{kind, 1};
             int key = -1;
             // the name of the key (that is how the import names its tracks), then a free key with this role, then with
             // its kind (percussion has none of its own), otherwise a free one for percussion
             for (int t = 35; key < 0 && t <= 81; ++t)
                 if (drumName(t) == lane.name && !taken.contains(t)) key = t;
-            for (int t = 35; role && role->art != QLatin1String("perc") && t <= 81 && key < 0; ++t)
+            for (int t = 35; role && role->kind != QLatin1String("perc") && t <= 81 && key < 0; ++t)
                 if (roleForKey(t) == *role && !taken.contains(t)) key = t;
             for (int t = 35; role && key < 0 && t <= 81; ++t)
-                if (roleForKey(t).art == role->art && role->art != QLatin1String("perc") && !taken.contains(t)) key = t;
+                if (roleForKey(t).kind == role->kind && role->kind != QLatin1String("perc") && !taken.contains(t)) key = t;
             for (const int t : kPercKeys)
                 if (key < 0 && !taken.contains(t)) key = t;
             if (key < 0) key = 81;
@@ -271,7 +271,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
         {
             const Pattern* pattern = loop.findPattern(clip.pattern);
             if (pattern == nullptr) continue;
-            if (pattern->art == PatternKind::Wave)
+            if (pattern->kind == PatternKind::Wave)
             {
                 ++m.waveClips;
                 continue;
@@ -287,7 +287,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
                 return axis.msAt(step) + (shifted ? swing * 0.5 * stepMs : 0.0) + offset * stepMs;
             };
 
-            if (pattern->art == PatternKind::Drumkit)
+            if (pattern->kind == PatternKind::Drumkit)
             {
                 if (b.kit.isEmpty()) b.kit = pattern->kit;
                 const std::size_t rows = std::min(pattern->rows.size(), pattern->lanes.size());
@@ -351,7 +351,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
                     !z.from(ControlLane::Vibrato).empty() || !z.breath.empty() ||
                     std::any_of(z.lines.begin(), z.lines.end(), [](const LineLane& l) { return !l.points.empty(); }) ||
                     std::any_of(z.switchControl.begin(), z.switchControl.end(), [](const SwitchLane& s) {
-                        return !s.points.empty() && s.art != QLatin1String(kLaneUnaCorda);
+                        return !s.points.empty() && s.kind != QLatin1String(kLaneUnaCorda);
                     });
                 if (other) ++m.otherLanes;
             }
@@ -415,7 +415,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
             {
                 // a switch: per repeat the value at the start, then every point
                 const auto una = std::find_if(z.switchControl.begin(), z.switchControl.end(),
-                                              [](const SwitchLane& s) { return s.art == QLatin1String(kLaneUnaCorda); });
+                                              [](const SwitchLane& s) { return s.kind == QLatin1String(kLaneUnaCorda); });
                 static const std::vector<LanePoint> kNone;
                 const std::vector<LanePoint>& points = una == z.switchControl.end() ? kNone : una->points;
                 for (int round = 0; round < times; ++round)

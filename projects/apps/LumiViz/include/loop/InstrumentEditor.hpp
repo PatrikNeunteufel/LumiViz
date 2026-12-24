@@ -146,7 +146,7 @@ public:
     /// right click on a note deletes it at once (it had always been like that since S110);
     /// off = it marks it and opens the menu that contains
     /// "Delete".
-    void setRightClickDeletes(bool an) { m_rightClickDeletes = an; }
+    void setRightClickDeletes(bool on) { m_rightClickDeletes = on; }
     [[nodiscard]] bool rightClickDeletes() const { return m_rightClickDeletes; }
 
     // --- Voices (31g; sketch approved, Patrik S304: HD2 a) --------------------
@@ -155,7 +155,7 @@ public:
     // landing on them (then the message has a sentence on it). This is view only and is not in the file.
     /// Another pattern has been opened: everything visible, the check box on if it carries voices.
     void beginVoices();
-    void setVoicesOn(bool an);
+    void setVoicesOn(bool on);
     [[nodiscard]] bool voicesOn() const { return m_voicesOn; }
     /// Visible or not per number (0 = notes without a voice).
     [[nodiscard]] const std::array<bool, kVoicesMax + 1>& voicesVisible() const { return m_voiceVisible; }
@@ -220,7 +220,7 @@ public:
     /// marked notes are struck) and the check marks of the articulations (for the
     /// marked notes) — one step for Undo per choice. false = nothing
     /// marked, no strings, or it changes nothing.
-    bool setStrokeKind(StrokeKind art);
+    bool setStrokeKind(StrokeKind kind);
     /// *Spread...*: the distance between two strings for these chords; −1 = like the pattern.
     bool setStrokeSpread(double ms);
     /// If all marked notes carry the articulation, it goes away — otherwise all of them get it.
@@ -231,7 +231,7 @@ public:
     // before it, and the tooltip says why. The context menu offers *Tongued*, *Legato*, *Soft tongue*, *Slide* as a
     // choice; the keys L, T and S toggle the three on the marked notes.
     /// Does the instrument slur blown notes (`InstrumentInfo::isSlurring`)? Plus its sounding keys (empty = all).
-    void setSlurs(bool an, std::vector<int> soundingKeys = {});
+    void setSlurs(bool on, std::vector<int> soundingKeys = {});
     [[nodiscard]] bool isSlurring() const { return m_slurs; }
     /// The slurs of the pattern as set by the planning, with the reason per note; empty if nothing wants to slur.
     [[nodiscard]] Slurs slurs() const;
@@ -258,12 +258,12 @@ public:
     // one another: two-digit). Dragging a number to another line: the same
     // tone on the other string. Only with strings, and as long as *Tab* is checked.
     /// The *Tab* check box (F): show the lines or not.
-    void setTabAn(bool an);
-    [[nodiscard]] bool tabAn() const { return m_tabAn; }
+    void setTabOn(bool on);
+    [[nodiscard]] bool tabOn() const { return m_tabOn; }
     [[nodiscard]] int tabTop() const { return lanesTop() + lanesHeight(); }
     [[nodiscard]] int tabHeight() const
     {
-        return m_strings.isStringInstrument() && m_tabAn ? m_strings.count() * kTabRow + 2 * kTabMargin : 0;
+        return m_strings.isStringInstrument() && m_tabOn ? m_strings.count() * kTabRow + 2 * kTabMargin : 0;
     }
     /// The middle of the line of a string (position in `StringSet::empty`); the highest at the top.
     [[nodiscard]] int tabLineY(int position) const
@@ -307,7 +307,7 @@ public:
     // reached, the target dashed, labelled in whole tones; in the tab lines an arrow.
     /// F: the template for the marked notes — with their amount, "full" without a bend;
     /// `None` takes it away.
-    bool setBendTemplate(BendTemplate art);
+    bool setBendTemplate(BendTemplate kind);
     /// F: the amount of the bend of the marked notes: a template keeps its shape,
     /// an own curve is stretched, without a bend it becomes a *Bend*.
     bool setBendHeight(double semitones);
@@ -316,7 +316,7 @@ public:
     /// The amounts the Bend menu offers, in semitones (½, full, 1½, 2).
     [[nodiscard]] static const std::vector<double>& bendHeights();
     /// The name of a template in the menu.
-    [[nodiscard]] static QString bendTemplateName(BendTemplate art);
+    [[nodiscard]] static QString bendTemplateName(BendTemplate kind);
     static constexpr int kTabRow = 14;  ///< per string
     static constexpr int kTabMargin = 4;    ///< top and bottom
     /// How long after a digit the next one still counts towards the same fret (two-digit).
@@ -435,7 +435,7 @@ public:
     /// Put the marked notes on the upper or lower manual. false = nothing marked, no second manual, no change.
     bool setManual(bool top);
     /// Does at least one register of its manual pluck at the note (slot in `pattern().notes`)? Always, without two manuals.
-    [[nodiscard]] bool registerAn(int slot) const;
+    [[nodiscard]] bool registerOn(int slot) const;
     /// Tone, manual and whether the note stays silent, in words; empty without a note or without two manuals.
     [[nodiscard]] QString manualText(int slot) const;
     /// A value of the lane as text, with the switches of the core (names of the steps, range); otherwise like `valueText`.
@@ -532,7 +532,7 @@ public:
     // A click creates one (on the step, freely with Alt) and keeps dragging it, a mark can be
     // dragged, a double click sets the duration, a right click deletes. One step for Undo per drag. The part
     // of a note that a mark shortens is dashed (the note itself stays, AZ1 a).
-    void setBreathes(bool an);
+    void setBreathes(bool on);
     [[nodiscard]] bool breathes() const { return m_breathes; }
     [[nodiscard]] int breathTop() const { return tabTop() + tabHeight(); }
     [[nodiscard]] int breathHeight() const { return m_breathes ? kBreathHeight : 0; }
@@ -556,7 +556,7 @@ public:
     // computed by the editor on a thread of its own (`lungsStatesInClip`) and passed here.
     struct LungsDisplay
     {
-        bool an = false;
+        bool on = false;
         double full = kLungsDefaultL;
         std::vector<LungsState> states;  ///< per note of the pattern (first pass), in the order of the notes
         std::vector<int> ends;            ///< plus `lungsInClip`: −1 sounds in full, 0 silent, otherwise milliseconds
@@ -745,7 +745,7 @@ private:
     /// *Spread...*: the dialog `strumSpreadQuestion` (via `executeDialog`).
     void askSpread(double defaultValue);
     // --- Stage 26c: the tab lines
-    bool m_tabAn = true;
+    bool m_tabOn = true;
     int m_tabStep = -1;   ///< the tab marker; -1 = none
     int m_tabString = -1;
     int m_tabTarget = -1;      ///< when dragging a number: the string under the mouse
@@ -838,7 +838,7 @@ public:
     /// excerpt follows it (W3 a) — not while the scroll bar is being dragged.
     /// `beside`: the positions of the softer clips of the same loop in the composer,
     /// drawn paler (S130, W8 a); the excerpt follows only `step`.
-    void showMarker(double step, lumi::ui::Axis::FollowPlayhead art, std::vector<double> beside = {});
+    void showMarker(double step, lumi::ui::Axis::FollowPlayhead kind, std::vector<double> beside = {});
     /// The peak of the sum as long as something plays; below zero = no display.
     void setPeak(double peak);
     /// A sentence below the instrument row: why the keys stay silent right now
@@ -877,9 +877,9 @@ public:
 
     // --- 34m-10f-6a (sketch AZ1-S a): the *Breath* row of a core with flow ------
     /// *Lungs* (LV1 a): on = the tone ends when the supply is empty. One step for Undo.
-    void setLungs(bool an);
+    void setLungs(bool on);
     /// *Spread* (ST1 a): a fixed offset of the intonation per occurrence. One step for Undo.
-    void setSpread(bool an);
+    void setSpread(bool on);
     /// The supply of the lungs in litres (`kLungsMinL` … `kLungsMaxL`). One step for Undo.
     void setAirSupply(double liters);
     /// *Breathe from notes…* (34m-10f-4, AZ2 a, AZ3 a): sets the breath marks in the background; when it is done and the
@@ -972,13 +972,13 @@ public:
     [[nodiscard]] std::optional<ClipPlace> referenceClip() const;
     /// The FX button: set the switch of the reference clip (one step for Undo).
     /// false = no reference clip, or it was already set that way.
-    bool setEffectsOn(bool an);
+    bool setEffectsOn(bool on);
 
     // --- Size and placement (S125, Offene_Punkte §6 Loop) ---------------------
     /// The window remembers size and placement when it is hidden and restores them when
     /// it is built. The test exe switches this off (otherwise the outcome
     /// of the tests would depend on what was last set in the program).
-    static void setGeometryRemembered(bool an);
+    static void setGeometryRemembered(bool on);
     /// Remember size and placement now (called when hiding; for tests).
     void rememberGeometry() const;
 

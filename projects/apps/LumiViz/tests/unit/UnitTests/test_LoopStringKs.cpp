@@ -77,7 +77,7 @@ TEST_CASE("Loop string KS: the file — the controls only on an Extended KS stri
         s.stiffness = 0.4;
         s.stringVariation = 0.7;
     });
-    const QJsonObject json = alsJson(ks);
+    const QJsonObject json = asJson(ks);
     const QJsonObject layer = json.value(QStringLiteral("layers")).toArray().at(0).toObject();
     CHECK(layer.value(QStringLiteral("stringModel")).toString() == QStringLiteral("extendedKS"));
     CHECK(layer.value(QStringLiteral("pluckPosition")).toDouble() == 0.2);
@@ -89,7 +89,7 @@ TEST_CASE("Loop string KS: the file — the controls only on an Extended KS stri
     // Classic: no field of the new string, the old values stay
     Instrument classic;
     classic.layers[0].oscillation = Oscillation::String;
-    const QJsonObject old = alsJson(classic).value(QStringLiteral("layers")).toArray().at(0).toObject();
+    const QJsonObject old = asJson(classic).value(QStringLiteral("layers")).toArray().at(0).toObject();
     for (const char* field : {"stringModel", "pluckPosition", "pluck", "ringTime", "highDamping", "stiffness", "stringVariation"})
         CHECK_FALSE(old.contains(QLatin1String(field)));
     CHECK(old.contains(QStringLiteral("damping")));
@@ -295,8 +295,8 @@ TEST_CASE("Loop string KS: listening samples (LUMIVIZ_23C_WAV)")
         for (const int height : {40, 45, 52, 57, 64})
         {
             const Sound tone = renderTone(probe.instrument, height, 2000.0, kRate);
-            const auto ab = static_cast<std::size_t>(2 * nr * kRate / 2);
-            for (std::size_t i = 0; i < tone.data.size() && ab + i < sequence.size(); ++i) sequence[ab + i] += tone.data[i] * 0.5f;
+            const auto from = static_cast<std::size_t>(2 * nr * kRate / 2);
+            for (std::size_t i = 0; i < tone.data.size() && from + i < sequence.size(); ++i) sequence[from + i] += tone.data[i] * 0.5f;
             ++nr;
         }
         REQUIRE(writeWav(QDir(folder).filePath(QString::fromLatin1(probe.name) + QStringLiteral(".wav")), sequence, kRate));

@@ -55,7 +55,7 @@ public:
     [[nodiscard]] bool backward() const { return m_backward; }
     [[nodiscard]] bool flipped() const { return m_flipped; }
     /// Off: view only.
-    void setEditable(bool an);
+    void setEditable(bool on);
     [[nodiscard]] bool editable() const { return m_editable; }
 
     // --- Steps (also for tests); each one emits `changed` ------------------
@@ -154,7 +154,7 @@ private:
     /// The fields at the bottom from `m_clip`.
     void showValues();
     [[nodiscard]] LevelShape* form();
-    [[nodiscard]] FormArt art() const;
+    [[nodiscard]] FormKind kind() const;
     /// A change of duration, extent or placement: first make the visible state
     /// permanent (decision Patrik S96), then `tu`, then report.
     template <typename Tu>

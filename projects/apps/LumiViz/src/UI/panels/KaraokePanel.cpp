@@ -35,7 +35,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
-using lumi::ui::PresetArt;
+using lumi::ui::PresetKind;
 using lumi::ui::PresetLists;
 
 namespace
@@ -98,7 +98,7 @@ void KaraokePanel::setupUI()
            "Lyrics node in the chain. If the preset has its own enabled Lyrics node, the "
            "preset wins and the layer steps back."));
     connect(m_switch, &QCheckBox::toggled, this,
-            [this](bool an) { setKaraokeOn(eventBus(), an); });
+            [this](bool on) { setKaraokeOn(eventBus(), on); });
     auto* header = new QHBoxLayout();
     header->addWidget(m_switch);
     m_state = new QLabel(this);
@@ -114,7 +114,7 @@ void KaraokePanel::setupUI()
     bar->start();
 
     // --- Preset row: as in the "Effect Chain" panel (task Patrik S89)
-    m_presetRow = new lumi::ui::PresetRow(PresetArt::Karaoke, this);
+    m_presetRow = new lumi::ui::PresetRow(PresetKind::Karaoke, this);
     m_presetRow->setRunning(PresetLists::runningKaraokePreset());
     auto* defaultValue = new QPushButton(tr("Default"), this);
     defaultValue->setObjectName(QStringLiteral("karaokeVorgabe"));
@@ -245,8 +245,8 @@ void KaraokePanel::setupUI()
     m_tabs->addTab(trailPage, tr("Lyrics Trail"));
     root->addWidget(m_tabs, 1);
 
-    connect(m_trailSwitch, &QCheckBox::toggled, this, [this](bool an) {
-        if (m_trail->hasHost() && m_trail->rootOn() != an) m_trail->setRootOn(an);
+    connect(m_trailSwitch, &QCheckBox::toggled, this, [this](bool on) {
+        if (m_trail->hasHost() && m_trail->rootOn() != on) m_trail->setRootOn(on);
     });
     connect(m_tabs, &QTabWidget::currentChanged, this, [this] {
         syncTrailSwitch();
@@ -290,11 +290,11 @@ void KaraokePanel::setupUI()
     }
 }
 
-void KaraokePanel::setKaraokeOn(IEventBus* bus, bool an)
+void KaraokePanel::setKaraokeOn(IEventBus* bus, bool on)
 {
-    QSettings().setValue(QStringLiteral("karaoke/enabled"), an);
-    MultiEffectVisualizer::setKaraokeLayer(an);
-    if (bus != nullptr) bus->publish(KaraokeEnabledChangedEvent{an});
+    QSettings().setValue(QStringLiteral("karaoke/enabled"), on);
+    MultiEffectVisualizer::setKaraokeLayer(on);
+    if (bus != nullptr) bus->publish(KaraokeEnabledChangedEvent{on});
 }
 
 // =============================================================================
@@ -312,7 +312,7 @@ bool KaraokePanel::loadKaraokeFile(const Target& target, const QString& filePath
     }
     writeStore(layer);  // the loaded preset is now the running layer
     PresetLists::setRunningKaraokePreset(filePath);
-    PresetLists::rememberUsed(PresetArt::Karaoke, filePath);
+    PresetLists::rememberUsed(PresetKind::Karaoke, filePath);
     if (target.bus != nullptr)
     {
         target.bus->publish(KaraokeLayerChangedEvent{});
@@ -345,7 +345,7 @@ bool KaraokePanel::saveKaraokeTo(const Target& target, const QString& filePath)
         target.host->rememberKaraokeRevision();  // from now on the layer counts as saved
     }
     PresetLists::setRunningKaraokePreset(filePath);
-    PresetLists::rememberUsed(PresetArt::Karaoke, filePath);
+    PresetLists::rememberUsed(PresetKind::Karaoke, filePath);
     if (target.bus != nullptr) target.bus->publish(PresetListsChangedEvent{});
     return true;
 }
@@ -549,14 +549,14 @@ void KaraokePanel::fillTrailPresets()
     namespace tp = lumi::multieffect::trailpresets;
     const std::vector<tp::Entry> all = tp::list();
     lumi::multieffect::ChainNode now;
-    const bool da = trailListOf(target(), now);
+    const bool present = trailListOf(target(), now);
     QString name = trailPresetName();
-    bool fits = da && trailFitsPreset();
+    bool fits = present && trailFitsPreset();
     // no name remembered yet (first use, after Default or a
     // karaoke preset): if the list matches a preset, it gets that one's name.
     // Only without a name — otherwise every tick would read all files as long as the list
     // deviates from its preset.
-    if (da && !fits && name.isEmpty())
+    if (present && !fits && name.isEmpty())
         for (const tp::Entry& e : all)
         {
             lumi::multieffect::ChainNode preset;
@@ -566,14 +566,14 @@ void KaraokePanel::fillTrailPresets()
             QSettings().setValue(kTrailPresetKey, name);
             break;
         }
-    QString status = name + QLatin1Char('|') + QString::number(fits) + QString::number(da);
+    QString status = name + QLatin1Char('|') + QString::number(fits) + QString::number(present);
     for (const tp::Entry& e : all) status += QLatin1Char('|') + e.name + (e.builtin ? 'b' : 'u');
     if (status == m_trailStatus) return;
     m_trailStatus = status;
 
     const QSignalBlocker rest(m_trailPresets);
     m_trailPresets->clear();
-    m_trailPresets->setEnabled(da);
+    m_trailPresets->setEnabled(present);
     if (!fits)
         m_trailPresets->addItem(
             name.isEmpty() || tp::find(name).path.isEmpty() ? tr("(custom)")
@@ -594,7 +594,7 @@ void KaraokePanel::fillTrailPresets()
     }
     m_trailPresets->setCurrentIndex(std::max(0, choice));
     const tp::Entry selected = tp::find(m_trailPresets->currentData().toString());
-    m_trailDelete->setEnabled(da && !selected.path.isEmpty() && !selected.builtin);
+    m_trailDelete->setEnabled(present && !selected.path.isEmpty() && !selected.builtin);
 }
 
 bool KaraokePanel::eventFilter(QObject* watched, QEvent* event)
@@ -610,9 +610,9 @@ bool KaraokePanel::eventFilter(QObject* watched, QEvent* event)
 
 void KaraokePanel::syncTrailSwitch()
 {
-    const bool da = m_trail->hasHost();
-    m_trailSwitch->setEnabled(da);
-    if (!da) return;
+    const bool present = m_trail->hasHost();
+    m_trailSwitch->setEnabled(present);
+    if (!present) return;
     const QSignalBlocker rest(m_trailSwitch);
     m_trailSwitch->setChecked(m_trail->rootOn());
 }

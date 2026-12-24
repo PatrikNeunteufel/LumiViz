@@ -682,10 +682,10 @@ std::string rangeText(const ft::Field& f)
         s << x;
         return s.str();
     };
-    switch (f.art)
+    switch (f.kind)
     {
-        case ft::Art::Switch: return "0/1";
-        case ft::Art::Color: return "0..1 each";
+        case ft::Kind::Switch: return "0/1";
+        case ft::Kind::Color: return "0..1 each";
         default: break;
     }
     if (std::isnan(f.lo) || std::isnan(f.hi)) return "any";
@@ -695,10 +695,10 @@ std::string rangeText(const ft::Field& f)
 std::string meaningText(const ft::Field& f)
 {
     std::string t = "field `" + std::string(f.field) + "`";
-    switch (f.art)
+    switch (f.kind)
     {
-        case ft::Art::Enumeration: t += " (index)"; break;
-        case ft::Art::Integer: t += " (rounded)"; break;
+        case ft::Kind::Enumeration: t += " (index)"; break;
+        case ft::Kind::Integer: t += " (rounded)"; break;
         default: break;
     }
     if (f.fieldClass == ft::FieldClass::Structure)
@@ -738,7 +738,7 @@ const ScriptVarTable* mixed(std::size_t index)
             if (ft::rendererOwned(type->typeKey, f.name)) continue;  // F2b: no field in the script
             const std::string n(f.name);
             std::vector<std::string> names;
-            if (f.art == ft::Art::Color)
+            if (f.kind == ft::Kind::Color)
                 names = {n + "_r", n + "_g", n + "_b"};
             else
                 names = {n};

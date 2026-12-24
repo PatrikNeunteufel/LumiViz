@@ -111,7 +111,7 @@ TEST_SUITE("ComposerClipLoudness")
         value.silence = false;
         {
             SongLoudnesses s(cache);
-            CHECK_FALSE(s.hole(song, 0, 1000, kRate).has_value());
+            CHECK_FALSE(s.fetch(song, 0, 1000, kRate).has_value());
             s.remember(song, 0, 1000, kRate, value);
             s.remember(other, 0, 1000, kRate, value);
             s.remember(folder.filePath(QStringLiteral("fehlt.wav")), 0, 1000, kRate, value);  // does not exist: nothing
@@ -120,19 +120,19 @@ TEST_SUITE("ComposerClipLoudness")
         }
         {
             SongLoudnesses s(cache);  // after a restart
-            const std::optional<Loudness> da = s.hole(song, 0, 1000, kRate);
-            REQUIRE(da.has_value());
-            CHECK(da->lufs == doctest::Approx(-14.25));
-            CHECK(da->peakDb == doctest::Approx(-0.5));
-            CHECK_FALSE(da->silence);
+            const std::optional<Loudness> present = s.fetch(song, 0, 1000, kRate);
+            REQUIRE(present.has_value());
+            CHECK(present->lufs == doctest::Approx(-14.25));
+            CHECK(present->peakDb == doctest::Approx(-0.5));
+            CHECK_FALSE(present->silence);
             // a different excerpt, a different rate: not measured
-            CHECK_FALSE(s.hole(song, 500, 1000, kRate).has_value());
-            CHECK_FALSE(s.hole(song, 0, 2000, kRate).has_value());
-            CHECK_FALSE(s.hole(song, 0, 1000, 48000).has_value());
+            CHECK_FALSE(s.fetch(song, 500, 1000, kRate).has_value());
+            CHECK_FALSE(s.fetch(song, 0, 2000, kRate).has_value());
+            CHECK_FALSE(s.fetch(song, 0, 1000, 48000).has_value());
             // Measure again: forgotten, only this song
             s.forget(song);
-            CHECK_FALSE(s.hole(song, 0, 1000, kRate).has_value());
-            CHECK(s.hole(other, 0, 1000, kRate).has_value());
+            CHECK_FALSE(s.fetch(song, 0, 1000, kRate).has_value());
+            CHECK(s.fetch(other, 0, 1000, kRate).has_value());
             REQUIRE(s.write());
         }
         {
@@ -140,7 +140,7 @@ TEST_SUITE("ComposerClipLoudness")
             CHECK(s.count() == 1);
             // the file replaced (different size): no longer counts
             REQUIRE(writeWav(other, 0.0, 2.0, -20.0));
-            CHECK_FALSE(s.hole(other, 0, 1000, kRate).has_value());
+            CHECK_FALSE(s.fetch(other, 0, 1000, kRate).has_value());
         }
         // a broken or foreign file: empty, no crash
         {

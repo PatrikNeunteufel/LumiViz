@@ -24,7 +24,7 @@
 namespace lumi::ui::startupfile
 {
 
-enum class Art
+enum class Kind
 {
     None,       ///< no file, or one that LumiViz does not open
     Preset,      ///< .avs, .milk, .lvfx, .lvfx2 — into the effect chain
@@ -32,15 +32,15 @@ enum class Art
     Composition  ///< .lvcomp — into the Composer
 };
 
-[[nodiscard]] inline Art art(const QString& filePath)
+[[nodiscard]] inline Kind kind(const QString& filePath)
 {
     const QString extension = QFileInfo(filePath).suffix().toLower();
     if (extension == QLatin1String("avs") || extension == QLatin1String("milk") ||
         extension == QLatin1String("lvfx") || extension == QLatin1String("lvfx2"))
-        return Art::Preset;
-    if (extension == QLatin1String("lvkar")) return Art::Karaoke;
-    if (extension == QLatin1String("lvcomp")) return Art::Composition;
-    return Art::None;
+        return Kind::Preset;
+    if (extension == QLatin1String("lvkar")) return Kind::Karaoke;
+    if (extension == QLatin1String("lvcomp")) return Kind::Composition;
+    return Kind::None;
 }
 
 /// The file among the arguments of the program: the first argument after the
@@ -54,7 +54,7 @@ enum class Art
         const QString& spec = arguments[i];
         if (spec.startsWith(QLatin1Char('-'))) continue;
         const QFileInfo file(spec);
-        if (file.isFile() && art(spec) != Art::None) return file.absoluteFilePath();
+        if (file.isFile() && kind(spec) != Kind::None) return file.absoluteFilePath();
     }
     return {};
 }
@@ -66,9 +66,9 @@ enum class Art
 /// composition is opened by the caller).
 inline bool openFile(IEventBus& bus, const QString& filePath, bool atStartup)
 {
-    switch (art(filePath))
+    switch (kind(filePath))
     {
-        case Art::Preset:
+        case Kind::Preset:
             if (atStartup)
             {
                 startpreset::load(bus, filePath);
@@ -87,11 +87,11 @@ inline bool openFile(IEventBus& bus, const QString& filePath, bool atStartup)
                     break;
             }
             return true;
-        case Art::Karaoke:
+        case Kind::Karaoke:
             bus.publish(LoadKaraokePresetEvent{filePath.toStdString()});
             return true;
-        case Art::None:
-        case Art::Composition:
+        case Kind::None:
+        case Kind::Composition:
             break;
     }
     return false;

@@ -246,7 +246,7 @@ public:
         m_audioSource = source;
     }
     /// Also play the file audibly (only useful interactively)
-    void setAudioAudible(bool an) { m_audioAudible = an; }
+    void setAudioAudible(bool on) { m_audioAudible = on; }
 
     /// Pattern of the synthetic signal (S74): klassisch = sine + beat pulse as
     /// before, musik = envelopes derived from a recording. Both are

@@ -32,10 +32,10 @@ void NoteGrid::voiceViewChanged()
     Q_EMIT selectionChanged();
 }
 
-void NoteGrid::setVoicesOn(bool an)
+void NoteGrid::setVoicesOn(bool on)
 {
-    if (an == m_voicesOn) return;
-    m_voicesOn = an;
+    if (on == m_voicesOn) return;
+    m_voicesOn = on;
     voiceViewChanged();
 }
 

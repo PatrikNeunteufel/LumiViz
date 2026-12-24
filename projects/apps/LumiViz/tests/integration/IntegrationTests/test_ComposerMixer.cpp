@@ -140,11 +140,11 @@ int different(const QImage& a, const QImage& b, int tolerance = 0)
 // proven by the existing tests (still green) and the comparison run.
 
 /// The formula of the mixer, on the CPU: 0..255 per channel.
-int expected(int bottom, int top, MixMode art, double level)
+int expected(int bottom, int top, MixMode kind, double level)
 {
     const double d = bottom / 255.0, s = top / 255.0;
     double r = s;
-    switch (art)
+    switch (kind)
     {
         case MixMode::Normal: r = s; break;
         case MixMode::Additive: r = std::min(d + s, 1.0); break;
@@ -263,18 +263,18 @@ TEST_SUITE("ComposerMixer")
         lb.render(vb, 1.0f / 60.0f, size);
 
         Mixer mixer;
-        for (int art = 0; art < lumi::composer::kBlendModes; ++art)
+        for (int kind = 0; kind < lumi::composer::kBlendModes; ++kind)
             for (double level : {0.25, 0.5, 1.0})
             {
                 REQUIRE(mixer.begin(size));
                 mixer.blend(la, 1.0, MixMode::Normal);
-                mixer.blend(lb, level, static_cast<MixMode>(art));
+                mixer.blend(lb, level, static_cast<MixMode>(kind));
                 const QColor c = mixer.image().pixelColor(16, 16);
-                CAPTURE(lumi::composer::mixModeName(static_cast<MixMode>(art)));
+                CAPTURE(lumi::composer::mixModeName(static_cast<MixMode>(kind)));
                 CAPTURE(level);
-                CHECK(std::abs(c.red() - expected(bottom[0], top[0], static_cast<MixMode>(art), level)) <= 1);
-                CHECK(std::abs(c.green() - expected(bottom[1], top[1], static_cast<MixMode>(art), level)) <= 1);
-                CHECK(std::abs(c.blue() - expected(bottom[2], top[2], static_cast<MixMode>(art), level)) <= 1);
+                CHECK(std::abs(c.red() - expected(bottom[0], top[0], static_cast<MixMode>(kind), level)) <= 1);
+                CHECK(std::abs(c.green() - expected(bottom[1], top[1], static_cast<MixMode>(kind), level)) <= 1);
+                CHECK(std::abs(c.blue() - expected(bottom[2], top[2], static_cast<MixMode>(kind), level)) <= 1);
             }
 
         // --- the ground is black; level 0 adds nothing; the order matters
@@ -452,16 +452,16 @@ TEST_SUITE("ComposerMixer")
                 la.render(va, 1.0f / 60.0f, size);
                 lb.render(vb, 1.0f / 60.0f, size);
             }
-            const int da = different(a0, la.image());
+            const int present = different(a0, la.image());
             const int db = different(b0, lb.image());
             MESSAGE(QFileInfo(presets[p]).fileName().toStdString() << " + "
                     << QFileInfo(presets[p + 1]).fileName().toStdString() << ": alone twice "
-                    << different(a0, a1) << ", side by side A " << da << ", B " << db << " of "
+                    << different(a0, a1) << ", side by side A " << present << ", B " << db << " of "
                     << size.width() * size.height() << " pixels");
             CAPTURE(presets[p].toStdString());
             // EVIDENCE: MilkDrop too (own render path, shaders, sprites) — bit-identical
             CHECK(different(a0, a1) == 0);
-            CHECK(da == 0);
+            CHECK(present == 0);
             CHECK(db == 0);
         }
     }

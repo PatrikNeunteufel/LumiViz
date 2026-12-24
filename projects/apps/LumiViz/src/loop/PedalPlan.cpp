@@ -222,17 +222,17 @@ std::vector<SwitchPoint> damperContour(const Loop& loop, const Pattern& pattern,
     const TimeInClip time = loop.timeInClip(startBar);
     const double stroke = round * steps + noteStart(n);
     // the key is released: at the end of the note, or where sostenuto lets it go
-    const double los = held(loop, pattern, repeats, round, note, false);
+    const double release = held(loop, pattern, repeats, round, note, false);
     const auto msAt = [&](double position) { return static_cast<int>(std::lround(time.ms(stroke, position))); };
-    const int losMs = los > stroke + noteDuration(n) ? breathMs(time, pattern, steps, round, n, std::max(1, msAt(los)))
+    const int releaseMs = release > stroke + noteDuration(n) ? breathMs(time, pattern, steps, round, n, std::max(1, msAt(release)))
                                                      : noteMsWithBreath(time, pattern, steps, round, n);
     // at the latest there the damper rests fully again: the same tone is struck again, the clip ends, the player breathes
-    double zu = times * steps;
+    double closed = times * steps;
     for (int r = 0; r < times; ++r)
         for (const Note& other : pattern.notes)
             if (other.height == n.height)
-                if (const double fresh = r * steps + noteStart(other); fresh > stroke) zu = std::min(zu, fresh);
-    const int zuMs = breathMs(time, pattern, steps, round, n, std::max(1, msAt(zu)));
+                if (const double fresh = r * steps + noteStart(other); fresh > stroke) closed = std::min(closed, fresh);
+    const int closedMs = breathMs(time, pattern, steps, round, n, std::max(1, msAt(closed)));
 
     // the step at the release, then every change after it
     std::vector<std::pair<int, int>> points;  // ms, step
@@ -242,14 +242,14 @@ std::vector<SwitchPoint> damperContour(const Loop& loop, const Pattern& pattern,
     };
     int atRelease = 0;
     for (const StepChange& w : levelChanges)
-        if (w.position <= los) atRelease = w.velocityLevel;
-    if (zuMs <= losMs) atRelease = 0;
-    set(losMs, atRelease);
-    if (zuMs > losMs)
+        if (w.position <= release) atRelease = w.velocityLevel;
+    if (closedMs <= releaseMs) atRelease = 0;
+    set(releaseMs, atRelease);
+    if (closedMs > releaseMs)
     {
         for (const StepChange& w : levelChanges)
-            if (const int ms = msAt(w.position); w.position > los && ms < zuMs) set(std::max(ms, losMs), w.velocityLevel);
-        set(zuMs, 0);
+            if (const int ms = msAt(w.position); w.position > release && ms < closedMs) set(std::max(ms, releaseMs), w.velocityLevel);
+        set(closedMs, 0);
     }
     // only as long as the key sounds (60 dB across the steps) — nobody hears what comes after, and the name would
     // otherwise stay different per occurrence
@@ -353,7 +353,7 @@ std::vector<CoreLaneValue> switchesAtOnset(const Pattern& pattern, std::size_t n
     for (const SwitchLane& lane : pattern.timeLanes.switchControl)
     {
         if (lane.points.empty()) continue;
-        const auto k = std::find_if(switchControl.begin(), switchControl.end(), [&](const CoreSwitch& s) { return s.name == lane.art; });
+        const auto k = std::find_if(switchControl.begin(), switchControl.end(), [&](const CoreSwitch& s) { return s.name == lane.kind; });
         if (k == switchControl.end()) continue;
         // before the first point the default of the instrument (the points are ordered by position, `sanitizePoints`)
         const double first =
@@ -362,7 +362,7 @@ std::vector<CoreLaneValue> switchesAtOnset(const Pattern& pattern, std::size_t n
         if (position < first) continue;
         double w = std::clamp(levelAt(lane.points, position), k->from, k->to);
         if (k->integer) w = std::round(w);
-        values.push_back({lane.art, w});
+        values.push_back({lane.kind, w});
     }
     return sanitizeCoreLanes(std::move(values));
 }
@@ -376,15 +376,15 @@ bool registerIsPlaying(const Pattern& pattern, std::size_t note, const std::vect
 {
     if (note >= pattern.notes.size() || !hasManuals(switchControl)) return true;
     const std::vector<CoreLaneValue> values = switchesAtOnset(pattern, note, switchControl);
-    const auto an = [&](const char* name) {
+    const auto on = [&](const char* name) {
         if (const auto w = std::find_if(values.begin(), values.end(), [&](const CoreLaneValue& x) { return x.name == QLatin1String(name); });
             w != values.end())
             return w->value >= 0.5;
         const auto k = std::find_if(switchControl.begin(), switchControl.end(), [&](const CoreSwitch& x) { return x.name == QLatin1String(name); });
         return k != switchControl.end() && k->defaultValue >= 0.5;
     };
-    if ((pattern.notes[note].articulations & kUpperManual) != 0) return an("eightFront");
-    return an("eightBack") || an("fourFoot") || (an("coupler") && an("eightFront"));
+    if ((pattern.notes[note].articulations & kUpperManual) != 0) return on("eightFront");
+    return on("eightBack") || on("fourFoot") || (on("coupler") && on("eightFront"));
 }
 
 namespace
@@ -540,7 +540,7 @@ bool playsPerOccurrence(const Pattern& pattern, const InstrumentInfo& info)
     // 34m-10d-1 (SA1 a): a core with randomness sounds different per occurrence
     // 34m-10f-3 (LV1 a): with lungs every tone depends on the notes before it
     // 34m-10f-5 (ST1 a): with *Spread* every occurrence is intoned differently
-    return playsPerOccurrence(pattern) || info.randomPerOccurrence || (pattern.lungs.an && info.flow) ||
+    return playsPerOccurrence(pattern) || info.randomPerOccurrence || (pattern.lungs.on && info.flow) ||
            (pattern.spread && info.spread) ||
            // 34m-10h-3 (BH1 a): slurred blown notes sound in one tone
            (info.slurs && std::any_of(pattern.notes.begin(), pattern.notes.end(), [](const Note& n) { return (n.articulations & kSlurred) != 0; })) ||
@@ -559,7 +559,7 @@ std::array<int, 7> harpDiagramAt(const Pattern& pattern, double position, const 
         if (lane.points.empty()) continue;
         for (std::size_t i = 0; i < kNames.size(); ++i)
         {
-            if (lane.art != QLatin1String(kNames[i])) continue;
+            if (lane.kind != QLatin1String(kNames[i])) continue;
             // like `switchesAtOnset`: before the first point the table, otherwise the step, rounded to −1 … 1
             const double first =
                 std::min_element(lane.points.begin(), lane.points.end(), [](const LanePoint& a, const LanePoint& b) { return a.position < b.position; })
@@ -619,7 +619,7 @@ std::vector<double> harpPlaysUntilAll(const Loop& loop, const Pattern& pattern, 
     std::vector<double> positions = {0.0};
     for (const SwitchLane& lane : pattern.timeLanes.switchControl)
         for (const LanePoint& p : lane.points)
-            if (lane.art.startsWith(QLatin1String("pedal")) && p.position >= 0.0 && p.position < steps) positions.push_back(p.position);
+            if (lane.kind.startsWith(QLatin1String("pedal")) && p.position >= 0.0 && p.position < steps) positions.push_back(p.position);
     std::sort(positions.begin(), positions.end());
     positions.erase(std::unique(positions.begin(), positions.end()), positions.end());
     std::vector<std::array<int, 7>> diagrams;
@@ -781,7 +781,7 @@ namespace
 std::vector<LungsState> computeLungs(const Loop& loop, const Pattern& pattern, const LoopClip& clip, const InstrumentInfo& info,
                                      std::vector<int>* ends)
 {
-    if (!pattern.lungs.an || !info.flow || !info.flow->law || !*info.flow->law || pattern.notes.empty() ||
+    if (!pattern.lungs.on || !info.flow || !info.flow->law || !*info.flow->law || pattern.notes.empty() ||
         loop.bpm <= 0.0 || loop.stepsPerBeat <= 0)
         return {};
     const core_models::FlowLaw& law = *info.flow->law;
@@ -937,7 +937,7 @@ BreathPrefill breathFromNotes(const Loop& loop, const QString& name, const Instr
     Pattern m = *place;
     out.breath = m.timeLanes.breath;
     if (!info.flow || m.notes.empty() || loop.bpm <= 0.0 || loop.stepsPerBeat <= 0) return out;
-    m.lungs.an = true;
+    m.lungs.on = true;
     const std::size_t n = m.notes.size();
     const double steps = static_cast<double>(m.bars) * loop.stepsPerBar();
     // the occurrences: every clip of the pattern; without a clip one at the start
@@ -1222,11 +1222,11 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
         const double to = time.stepAfter(stroke, tone.durationMs);
         for (const SwitchLane& lane : pattern.timeLanes.switchControl)
         {
-            const auto k = std::find_if(info.switches.begin(), info.switches.end(), [&](const CoreSwitch& s) { return s.name == lane.art; });
+            const auto k = std::find_if(info.switches.begin(), info.switches.end(), [&](const CoreSwitch& s) { return s.name == lane.kind; });
             if (lane.points.empty() || k == info.switches.end()) continue;
-            SwitchContour v{lane.art, stepsInTone(lane.points, *k, steps, std::max(1, repeats), stroke, to, time)};
+            SwitchContour v{lane.kind, stepsInTone(lane.points, *k, steps, std::max(1, repeats), stroke, to, time)};
             if (v.points.empty()) continue;
-            std::erase_if(tone.coreTracks, [&](const CoreLaneValue& w) { return w.name == lane.art; });
+            std::erase_if(tone.coreTracks, [&](const CoreLaneValue& w) { return w.name == lane.kind; });
             tone.switchContour.push_back(std::move(v));
         }
         // 34m-10e (AT3-1 a): the lines of the core over the whole duration, on the same path as the switches
@@ -1262,7 +1262,7 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
         const QString& name = info.spread->line;
         const auto k = std::find_if(info.lines.begin(), info.lines.end(), [&](const CoreLineSpec& l) { return l.name == name; });
         const auto centOf = [&](std::size_t n) {
-            return k == info.lines.end() ? 0.0 : intonationImClip((*info.spread->law)(pattern.notes[n].height), reason, round, n);
+            return k == info.lines.end() ? 0.0 : intonationInClip((*info.spread->law)(pattern.notes[n].height), reason, round, n);
         };
         const double cent = centOf(note);
         if (!members.empty() && k != info.lines.end())
@@ -1376,7 +1376,7 @@ std::uint32_t seedInClip(std::uint32_t reason, int round, std::size_t note)
     return s != 0 ? s : 1u;
 }
 
-double intonationImClip(double sdCent, std::uint32_t reason, int round, std::size_t note)
+double intonationInClip(double sdCent, std::uint32_t reason, int round, std::size_t note)
 {
     if (!(sdCent > 0.0) || !std::isfinite(sdCent)) return 0.0;
     // a sequence of its own beside the seed of the core (fluctuation, white noise): the same place, a different salt

@@ -208,7 +208,7 @@ ToneBarPerformance woodToneBar(const std::string& name, int from, int to, double
     s.torsionT60S = s.t60S;
     s.torsionT60S.origin = "offen: wie die erste Biegemode";
     s.radiationExponent = constant(0.0, EvidenceLevel::Open, "offen: alle Moden gleich gewichtet (Ausgang ist q̈, die Hoehen schon ∝ ω²); M3", s);
-    s.partner = PartnerArt::TubeClosed;
+    s.partner = PartnerKind::TubeClosed;
     s.partnerRatio = constant(kRuczTubeHz / kRuczToneBarHz, EvidenceLevel::Source, "Resonator 349,1 Hz gegen Stab 348,8 Hz, " + kRucz, s);
     s.partnerXi = constant(kRuczXiTube, EvidenceLevel::Source, "ξ_a,1 = 8,8e-3, " + kRucz + "; ueber den Umfang offen (M5)", s);
     s.couplingPerCritical = constant(1.2, EvidenceLevel::Open,
@@ -283,7 +283,7 @@ ToneBarPerformance buildDefaultGlockenspiel()
     s.t60S = t60AtXi(1e-4, s, EvidenceLevel::Open, "offen: ξ = 1e-4 (Stahl, Einschaetzung); M2 an Iowa „Bells“");
     s.dampingExponent = constant(1.0, EvidenceLevel::Open, "offen: CCRMA „All but the lowest transverse mode die out quickly“ (nur Bericht) → κ = 1", s);
     s.massKg = constant(0.05, EvidenceLevel::Open, "offen: 50 g (Einschaetzung, kleiner Stahlstab); M4", s);
-    s.partner = PartnerArt::None;
+    s.partner = PartnerKind::None;
     s.mallet = ruczMallet();
     withSources(s);  // the reference: core::normalizeByTable (IK2-10 a)
     return s;
@@ -300,7 +300,7 @@ ToneBarPerformance buildDefaultTubularBells()
     s.t60S = t60AtXi(5e-5, s, EvidenceLevel::Open, "offen: ξ = 5e-5 (Messingrohr klingt lang, Einschaetzung); M2");
     s.massKg = constant(1.0, EvidenceLevel::Open, "offen: 1 kg (Einschaetzung, Messingrohr um 1,5 m)", s);
     s.strikePosition = constant(0.02, EvidenceLevel::Open, "offen: am oberen Rand (Stopfen, CCRMA nur Bericht)", s);
-    s.partner = PartnerArt::None;
+    s.partner = PartnerKind::None;
     s.damper = DamperKind::Bar;
     s.damperT60S = constant(0.5, EvidenceLevel::Open, "offen: Pedal-Daempfer (Einschaetzung)", s);
     withSources(s);  // the reference: core::normalizeByTable (IK2-10 a)
@@ -314,7 +314,7 @@ ToneBarPerformance buildDefaultCelesta()
     s.ratio2.evidenceLevel = s.ratio3.evidenceLevel = EvidenceLevel::Open;
     s.t60S = t60AtXi(1e-4, s, EvidenceLevel::Open, "offen: ξ = 1e-4 (Stahl, Einschaetzung)");
     s.massKg = constant(0.03, EvidenceLevel::Open, "offen: 30 g (Einschaetzung)", s);
-    s.partner = PartnerArt::SingleMode;  // the wooden box per tone as an air cavity with one mode (T4 a)
+    s.partner = PartnerKind::SingleMode;  // the wooden box per tone as an air cavity with one mode (T4 a)
     s.partnerRatio = constant(1.0, EvidenceLevel::Open, "offen: der Kasten auf den Grundton gestimmt (Entwurf §4: „wie Kalimba oder Rohr“)", s);
     s.partnerXi = constant(kRuczXiTube, EvidenceLevel::Open, "offen: wie das Rohr bei Rucz", s);
     // the hammer: felt after Stulov & Kartofelev 2009 eq. 9 (via the model it follows), at the key — transferred from
@@ -365,7 +365,7 @@ ToneBarPerformance buildDefaultKalimba()
     // KA1 a (S183): the board radiates, driven by the force at the clamping — not the acceleration of the tongue; with
     // a fixed pluck force this force is even over the key range (probe S183: 1.3 LU instead of 37.4)
     s.pickupPoint = PickupPoint::Bridge;
-    s.partner = PartnerArt::None;  // box open (mass and volume without a source): the default is the board kalimba
+    s.partner = PartnerKind::None;  // box open (mass and volume without a source): the default is the board kalimba
     withSources(s);  // the reference: core::normalizeByTable (IK2-10 a)
     return s;
 }
@@ -411,7 +411,7 @@ ToneBarPerformance buildDefaultRhodes()
     s.torsionRatio = constant(0.0, EvidenceLevel::Open, "ohne Torsion (runde Tine)", s);
     s.torsionT60S = s.t60S;
     s.radiationExponent = constant(0.0, EvidenceLevel::Open, "ohne Bedeutung (Tonabnehmer)", s);
-    s.partner = PartnerArt::SingleMode;  // die Tonebar
+    s.partner = PartnerKind::SingleMode;  // die Tonebar
     s.partnerRatio = constant(1.0, EvidenceLevel::Open, "offen: Tonebar auf den Grundton gestimmt (Pfeifle 2017: gekoppelt, nur Bericht)", s);
     s.partnerXi = constant(1e-3, EvidenceLevel::Open, "offen: ξ = 1e-3 (Einschaetzung, Messingleiste)", s);
     s.couplingPerCritical = constant(1.2, EvidenceLevel::Open, "offen: wie der Resonator", s);
@@ -448,7 +448,7 @@ ToneBarPerformance buildDefaultWurlitzer()
                               "ohne Zahl)";
     s.t60S = t60AtXi(5e-4, s, EvidenceLevel::Open, "offen: ξ = 5e-4 (Einschaetzung)");
     s.massKg = wurlitzerMass();  // WU1 a (S183): per reed from the dimensions, instead of 2 g fixed
-    s.partner = PartnerArt::None;
+    s.partner = PartnerKind::None;
     // Hammer (WU2 a, S183): three-ply maple with thin felt (service manual p. 2), small and hard — without a sourced
     // dimension and stiffness, an estimate for the component after Hunt–Crossley: 3 g, Hertz exponent 1.5, 300
     // N/mm^1.5, damping 0.3 ms/mm (open until M8). Until S182 the grand piano hammer at C4 (Stulov, 8.3 g, p 4.3), in
@@ -485,7 +485,7 @@ ToneBarPerformance buildDefaultSteelDrum()
     s.ratio2.evidenceLevel = s.ratio3.evidenceLevel = EvidenceLevel::Open;
     s.t60S = constant(1.5, EvidenceLevel::Open, "offen: 1,5 s (Einschaetzung)", s);
     s.massKg = constant(0.05, EvidenceLevel::Open, "offen: modale Masse eines Tonfelds (Einschaetzung)", s);
-    s.partner = PartnerArt::None;
+    s.partner = PartnerKind::None;
     s.strikePosition = constant(0.3, EvidenceLevel::Open, "offen: die Formen sind Platzhalter (Balken statt Schale)", s);
     s.quadraticCoupling = 0.0;  // decision after FRAGEN_KONSOLIDIERT T8 a: unmeasured, limit 0 until there is a
                                 // measurement; deluxe

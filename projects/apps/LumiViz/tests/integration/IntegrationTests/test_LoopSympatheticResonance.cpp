@@ -77,7 +77,7 @@ Loop pianoLoop(const QString& instrument, std::vector<Note> notes)
     loop.loudness = 1.0;
     Pattern m;
     m.name = QStringLiteral("P");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = 2;
     m.instrument = instrument;
     m.notes = std::move(notes);
@@ -163,7 +163,7 @@ TEST_SUITE("LoopSympatheticResonance")
         SympatheticWindow first;
         REQUIRE(parseSympatheticSound(with.front(), first));
         CHECK(first.instrument == QStringLiteral("grand_piano"));
-        CHECK(std::all_of(first.tones.begin(), first.tones.end(), [](const SympatheticTone& t) { return t.ab >= 0 && t.to <= kR; }));
+        CHECK(std::all_of(first.tones.begin(), first.tones.end(), [](const SympatheticTone& t) { return t.from >= 0 && t.to <= kR; }));
         CHECK(first.tones.size() == 3);
         CHECK(first.end > kR);
 
@@ -216,7 +216,7 @@ TEST_SUITE("LoopSympatheticResonance")
         const Loop loop = pianoLoop(QStringLiteral("grand_piano"), chords());
         const InstrumentLookup strings = instrumentInfo();
         Instrument piano;
-        REQUIRE(holeInstrument(QStringLiteral("grand_piano"), piano));
+        REQUIRE(fetchInstrument(QStringLiteral("grand_piano"), piano));
         const QByteArray fingerprint = instrumentFingerprint(piano);
         const Procedure procedure = plane(loop, kRate, strings);
 
@@ -236,8 +236,8 @@ TEST_SUITE("LoopSympatheticResonance")
             const std::int64_t bar = s.strikes.front().frame * kR / kRate;
             for (const SympatheticTone& t : f.tones)
             {
-                const QString key = t.tone + QLatin1Char('@') + QString::number(t.ab + bar);
-                auto [place, fresh] = tones.try_emplace(key, SympatheticTone{t.tone, t.ab + bar, t.to + bar, t.factor});
+                const QString key = t.tone + QLatin1Char('@') + QString::number(t.from + bar);
+                auto [place, fresh] = tones.try_emplace(key, SympatheticTone{t.tone, t.from + bar, t.to + bar, t.factor});
                 if (!fresh) place->second.to = std::max(place->second.to, t.to + bar);
             }
             for (const auto& [key, stretches] : f.open)
@@ -247,9 +247,9 @@ TEST_SUITE("LoopSympatheticResonance")
             const Sound sound = renderSympatheticResonance(piano, fingerprint, f, kRate);
             windowsOnly += std::chrono::duration<double>(std::chrono::steady_clock::now() - f0).count();
             REQUIRE(!sound.data.empty());
-            const auto ab = static_cast<std::size_t>(2 * s.strikes.front().frame);
-            if (sum.size() < ab + sound.data.size()) sum.resize(ab + sound.data.size(), 0.0f);
-            for (std::size_t i = 0; i < sound.data.size(); ++i) sum[ab + i] += sound.data[i];
+            const auto from = static_cast<std::size_t>(2 * s.strikes.front().frame);
+            if (sum.size() < from + sound.data.size()) sum.resize(from + sound.data.size(), 0.0f);
+            for (std::size_t i = 0; i < sound.data.size(); ++i) sum[from + i] += sound.data[i];
         }
         const double all = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         for (auto& [key, t] : tones) whole.tones.push_back(t);
@@ -311,7 +311,7 @@ TEST_SUITE("LoopSympatheticResonance")
         REQUIRE(parseSympatheticSound(plan[1].name, f));
         const auto tone = std::find_if(f.tones.begin(), f.tones.end(), [](const SympatheticTone& t) { return t.tone.contains(QStringLiteral(":55:")); });
         REQUIRE(tone != f.tones.end());
-        CHECK(tone->ab == std::llround(axis.frameAt(10.0, kR)) - plan[1].bar);
+        CHECK(tone->from == std::llround(axis.frameAt(10.0, kR)) - plan[1].bar);
         // without a tempo lane, different names
         const Loop fixed = pianoLoop(QStringLiteral("grand_piano"), chords());
         CHECK(sympatheticResonanceInChannel(fixed, 0, strings)[1].name != plan[1].name);
@@ -349,7 +349,7 @@ TEST_SUITE("LoopSympatheticResonance")
 
         // the sum of the two pieces is the window without a limit
         Instrument piano;
-        REQUIRE(holeInstrument(QStringLiteral("grand_piano"), piano));
+        REQUIRE(fetchInstrument(QStringLiteral("grand_piano"), piano));
         const QByteArray fingerprint = instrumentFingerprint(piano);
         const auto soundOf = [&](const PlannedSympatheticResonance& g) {
             SympatheticWindow f;
@@ -363,9 +363,9 @@ TEST_SUITE("LoopSympatheticResonance")
         {
             const Sound k = soundOf(g);
             REQUIRE(!k.data.empty());
-            const auto ab = static_cast<std::size_t>(2 * (g.bar - plan[1].bar) * kRate / kR);
-            if (rest.size() < ab + k.data.size()) rest.resize(ab + k.data.size(), 0.0f);
-            for (std::size_t i = 0; i < k.data.size(); ++i) rest[ab + i] -= k.data[i];
+            const auto from = static_cast<std::size_t>(2 * (g.bar - plan[1].bar) * kRate / kR);
+            if (rest.size() < from + k.data.size()) rest.resize(from + k.data.size(), 0.0f);
+            for (std::size_t i = 0; i < k.data.size(); ++i) rest[from + i] -= k.data[i];
         }
         const double db = 10.0 * std::log10(energy(rest) / energy(whole.data) + 1e-30);
         MESSAGE("two segments with crossfade against one window: " << db << " dB");
@@ -406,7 +406,7 @@ TEST_SUITE("LoopSympatheticResonance")
                     {
                         SympatheticWindow f;
                         Instrument piano;
-                        if (!parseSympatheticSound(plan[i].name, f) || !holeInstrument(f.instrument, piano)) continue;
+                        if (!parseSympatheticSound(plan[i].name, f) || !fetchInstrument(f.instrument, piano)) continue;
                         const auto t0 = std::chrono::steady_clock::now();
                         sound[i] = renderSympatheticResonance(piano, instrumentFingerprint(piano), f, kRate);
                         time[i] = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -418,9 +418,9 @@ TEST_SUITE("LoopSympatheticResonance")
             for (std::size_t i = 0; i < plan.size(); ++i)
             {
                 bytes += sound[i].data.size() * sizeof(float);
-                const auto ab = static_cast<std::size_t>(2 * plan[i].bar * kRate / kR);
-                if (s.size() < ab + sound[i].data.size()) s.resize(ab + sound[i].data.size(), 0.0);
-                for (std::size_t j = 0; j < sound[i].data.size(); ++j) s[ab + j] += sound[i].data[j];
+                const auto from = static_cast<std::size_t>(2 * plan[i].bar * kRate / kR);
+                if (s.size() < from + sound[i].data.size()) s.resize(from + sound[i].data.size(), 0.0);
+                for (std::size_t j = 0; j < sound[i].data.size(); ++j) s[from + j] += sound[i].data[j];
             }
             MESSAGE("at most " << maximum << " s (0 = no limit): " << plan.size() << " windows, together " << std::accumulate(time.begin(), time.end(), 0.0)
                                   << " s of calculation, the longest " << *std::max_element(time.begin(), time.end()) << " s, " << bytes / 1048576 << " MB");
@@ -580,7 +580,7 @@ TEST_SUITE("LoopSympatheticResonance")
         Instrument piano;
         SympatheticWindow f0;
         REQUIRE(parseSympatheticSound(with.front(), f0));
-        REQUIRE(holeInstrument(f0.instrument, piano));
+        REQUIRE(fetchInstrument(f0.instrument, piano));
         const QByteArray fingerprint = instrumentFingerprint(piano);
         std::vector<std::shared_ptr<const Sound>> windowSounds;
         for (const QString& n : with)
@@ -627,7 +627,7 @@ TEST_SUITE("LoopSympatheticResonance")
         const Pattern* pattern = nullptr;
         std::size_t channelIndex = 0;
         for (const Pattern& m : loop.pattern)
-            if (m.art == PatternKind::Instrument && strings(m.instrument).sympatheticResonance) pattern = &m;
+            if (m.kind == PatternKind::Instrument && strings(m.instrument).sympatheticResonance) pattern = &m;
         REQUIRE(pattern != nullptr);
         for (std::size_t k = 0; k < loop.channels.size(); ++k)
             for (const LoopClip& c : loop.channels[k].clips)
@@ -681,9 +681,9 @@ TEST_SUITE("LoopSympatheticResonance")
                     (void)parseSympatheticSound(g.name, f);
                     const Sound k = renderSympatheticResonance(piano, fingerprint, f, kRate, silenceDb);
                     bytes += k.data.size() * sizeof(float);
-                    const auto ab = static_cast<std::size_t>(2 * g.bar * kRate / kR);
-                    if (s.size() < ab + k.data.size()) s.resize(ab + k.data.size(), 0.0f);
-                    for (std::size_t i = 0; i < k.data.size(); ++i) s[ab + i] += k.data[i];
+                    const auto from = static_cast<std::size_t>(2 * g.bar * kRate / kR);
+                    if (s.size() < from + k.data.size()) s.resize(from + k.data.size(), 0.0f);
+                    for (std::size_t i = 0; i < k.data.size(); ++i) s[from + i] += k.data[i];
                 }
                 return s;
             };
@@ -732,8 +732,8 @@ TEST_SUITE("LoopSympatheticResonance")
                 (void)parseSympatheticSound(g.name, f);
                 for (const SympatheticTone& x : f.tones)
                 {
-                    auto [place, fresh] = tones.try_emplace(x.tone + QLatin1Char('@') + QString::number(x.ab + g.bar),
-                                                        SympatheticTone{x.tone, x.ab + g.bar, x.to + g.bar, x.factor});
+                    auto [place, fresh] = tones.try_emplace(x.tone + QLatin1Char('@') + QString::number(x.from + g.bar),
+                                                        SympatheticTone{x.tone, x.from + g.bar, x.to + g.bar, x.factor});
                     if (!fresh) place->second.to = std::max(place->second.to, x.to + g.bar);
                 }
                 for (const auto& [key, stretches] : f.open)

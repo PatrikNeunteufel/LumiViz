@@ -93,9 +93,9 @@ std::unique_ptr<QOpenGLFramebufferObject> newImage(QSize size)
 
 }  // namespace
 
-const char* mixModeName(MixMode art)
+const char* mixModeName(MixMode kind)
 {
-    switch (art)
+    switch (kind)
     {
         case MixMode::Normal: return "Normal";
         case MixMode::Additive: return "Additive";
@@ -204,7 +204,7 @@ bool Mixer::begin(QSize size)
     return true;
 }
 
-void Mixer::drawPass(unsigned int bottom, unsigned int top, double level, int art)
+void Mixer::drawPass(unsigned int bottom, unsigned int top, double level, int kind)
 {
     QOpenGLFunctions* f = gl();
     const GLboolean blendWas = f->glIsEnabled(GL_BLEND);
@@ -217,7 +217,7 @@ void Mixer::drawPass(unsigned int bottom, unsigned int top, double level, int ar
     f->glBindTexture(GL_TEXTURE_2D, top);
     m_shader->setUniformValue("uOben", 1);
     f->glActiveTexture(GL_TEXTURE0);
-    m_shader->setUniformValue("uArt", art);
+    m_shader->setUniformValue("uArt", kind);
     m_shader->setUniformValue("uPegel", static_cast<float>(std::clamp(level, 0.0, 1.0)));
     m_vao->bind();
     f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
@@ -230,14 +230,14 @@ void Mixer::drawPass(unsigned int bottom, unsigned int top, double level, int ar
     if (blendWas) f->glEnable(GL_BLEND);
 }
 
-void Mixer::blend(unsigned int texture, double level, MixMode art)
+void Mixer::blend(unsigned int texture, double level, MixMode kind)
 {
     if (m_shader == nullptr || m_image[0] == nullptr || texture == 0 || level <= 0.0) return;
     QOpenGLFunctions* f = gl();
     QOpenGLFramebufferObject& target = *m_image[1 - m_current];
     target.bind();
     f->glViewport(0, 0, target.width(), target.height());
-    drawPass(m_image[m_current]->texture(), texture, level, static_cast<int>(art));
+    drawPass(m_image[m_current]->texture(), texture, level, static_cast<int>(kind));
     target.release();
     m_current = 1 - m_current;
 }

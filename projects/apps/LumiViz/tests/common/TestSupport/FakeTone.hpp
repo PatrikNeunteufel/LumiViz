@@ -369,19 +369,19 @@ public:
         if (h == mixer)
         {
             log << QStringLiteral("free mixer");
-            limiterAn = false;  // its limiter goes with the mixer
+            limiterOn = false;  // its limiter goes with the mixer
         }
         FakeEngine::freeStream(h);
     }
     /// The limiter at the mixer (S127): every call in `limiterCalls` (not in
     /// `log` — some tests compare it as a whole), the status in `limiterAn`.
     std::vector<bool> limiterCalls;
-    bool limiterAn = false;
-    bool setMixerLimiter(AudioStreamHandle m, bool an) override
+    bool limiterOn = false;
+    bool setMixerLimiter(AudioStreamHandle m, bool on) override
     {
         if (m == INVALID_STREAM || m != mixer) return false;
-        limiterCalls.push_back(an);
-        limiterAn = an;
+        limiterCalls.push_back(on);
+        limiterOn = on;
         return true;
     }
 

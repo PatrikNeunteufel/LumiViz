@@ -459,8 +459,8 @@ struct KaraokeEnabledChangedEvent : public Event
     bool enabled = false;
 
     KaraokeEnabledChangedEvent() = default;
-    explicit KaraokeEnabledChangedEvent(bool an)
-        : enabled(an)
+    explicit KaraokeEnabledChangedEvent(bool on)
+        : enabled(on)
     {}
 };
 

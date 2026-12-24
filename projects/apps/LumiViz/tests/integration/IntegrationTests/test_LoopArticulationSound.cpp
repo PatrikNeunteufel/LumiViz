@@ -77,8 +77,8 @@ double t60(const Sound& sound, double hz, double fromS, double toS, double longS
 {
     const double a = magnitude(sound, hz, fromS, longS);
     const double b = magnitude(sound, hz, toS, longS);
-    const double dbJeS = db(b / a) / (toS - fromS);
-    return dbJeS < 0.0 ? -60.0 / dbJeS : 1e9;
+    const double dbPerS = db(b / a) / (toS - fromS);
+    return dbPerS < 0.0 ? -60.0 / dbPerS : 1e9;
 }
 
 double effective(const Sound& sound, double fromS, double longS)
@@ -106,14 +106,14 @@ TEST_SUITE("LoopArticulationSound")
             CAPTURE(static_cast<int>(model));
             Instrument instrument = stringIndex(model);
             instrument.layers[0].upstrokeLevel = 0.5;
-            const ToneSpec ab = tone(57, 2, 800);
-            const Sound without = renderTone(instrument, ab, kRate);
+            const ToneSpec from = tone(57, 2, 800);
+            const Sound without = renderTone(instrument, from, kRate);
             // the same calculation as up to stage 24b: the pitch alone, with the same string
-            ToneSpec withoutString = ab;
+            ToneSpec withoutString = from;
             withoutString.stringIndex = -1;
             CHECK(renderTone(instrument, withoutString, kRate).data == renderTone(instrument, 57, 800, kRate).data);
 
-            ToneSpec upCount = ab;
+            ToneSpec upCount = from;
             upCount.direction = Direction::Up;
             const Sound high = renderTone(instrument, upCount, kRate);
             REQUIRE(high.data.size() == without.data.size());
@@ -383,10 +383,10 @@ TEST_SUITE("LoopArticulationSound")
             Instrument fretless = instrument;
             fretless.strings.fretless = true;
             const Sound smooth = renderTone(fretless, glide, kRate);
-            double imSlide = 0.0;
+            double inSlide = 0.0;
             for (std::size_t i = static_cast<std::size_t>(2 * 0.41 * kRate); i < static_cast<std::size_t>(2 * 0.49 * kRate); ++i)
-                imSlide = std::max(imSlide, std::abs(static_cast<double>(s.data[i] - smooth.data[i])));
-            CHECK(imSlide > 1e-4);
+                inSlide = std::max(inSlide, std::abs(static_cast<double>(s.data[i] - smooth.data[i])));
+            CHECK(inSlide > 1e-4);
 
             // --- bend by a whole tone: rise 200 … 290 ms, then held: B3, and almost equally loud
             ToneSpec bend = tone(57, 2, 900);
@@ -438,13 +438,13 @@ TEST_SUITE("LoopArticulationSound")
         ToneSpec even = tone(57, 2, 600);
         ToneSpec straightLong = tone(57, 2, 900);
 
-        for (const Oscillation art : {Oscillation::Sinus, Oscillation::Sawtooth, Oscillation::Square, Oscillation::Form, Oscillation::Sample,
+        for (const Oscillation kind : {Oscillation::Sinus, Oscillation::Sawtooth, Oscillation::Square, Oscillation::Form, Oscillation::Sample,
                                      Oscillation::String})
         {
-            CAPTURE(static_cast<int>(art));
+            CAPTURE(static_cast<int>(kind));
             Instrument instrument = stringIndex(StringModel::Classic);  // Classic: a remaining layer
             Layer& s = instrument.layers[0];
-            s.oscillation = art;
+            s.oscillation = kind;
             s.form = QStringLiteral("circle");
             s.sample = recording;
             s.rootNote = 57;
@@ -474,7 +474,7 @@ TEST_SUITE("LoopArticulationSound")
         whiteNoise.layers[0].oscillation = Oscillation::WhiteNoise;
         whiteNoise.layers[0].followsString = true;
         CHECK(renderTone(whiteNoise, legato, kRate).data == renderTone(whiteNoise, even, kRate).data);
-        whiteNoise.layers[0].series = {LayerFilter{FilterArt::LowPass, 4.0, 0.0, 0.0}, LayerEnvelope{}};
+        whiteNoise.layers[0].series = {LayerFilter{FilterKind::LowPass, 4.0, 0.0, 0.0}, LayerEnvelope{}};
         const Sound withFilter = renderTone(whiteNoise, legato, kRate);
         const Sound withoutContour = renderTone(whiteNoise, even, kRate);
         const auto changes = static_cast<std::size_t>(2 * 0.3 * kRate);
@@ -528,7 +528,7 @@ TEST_SUITE("LoopArticulationSound")
         }
         REQUIRE(QDir().mkpath(target));
         const QDir instruments(looptest::repoRoot().filePath(QStringLiteral("asset/loop/instruments")));
-        struct Art
+        struct Kind
         {
             const char* name;
             Direction direction;
@@ -536,23 +536,23 @@ TEST_SUITE("LoopArticulationSound")
             int partial;
             int height;
         };
-        const Art kinds[] = {{"normal", Direction::Ab, 0, 1, 57},          {"up", Direction::Up, 0, 1, 57},
-                             {"palm_mute", Direction::Ab, kPalmMute, 1, 57}, {"tapping", Direction::Ab, kTapping, 1, 57},
-                             {"harmonic_n2", Direction::Ab, 0, 2, 52},       {"harmonic_n3", Direction::Ab, 0, 3, 59}};
+        const Kind kinds[] = {{"normal", Direction::Down, 0, 1, 57},          {"up", Direction::Up, 0, 1, 57},
+                             {"palm_mute", Direction::Down, kPalmMute, 1, 57}, {"tapping", Direction::Down, kTapping, 1, 57},
+                             {"harmonic_n2", Direction::Down, 0, 2, 52},       {"harmonic_n3", Direction::Down, 0, 3, 59}};
         for (const char* name : {"guitar", "nylon_guitar", "jazz_guitar", "overdrive_guitar"})
         {
             Instrument instrument;
             CAPTURE(name);
             REQUIRE(loadInstrument(instruments.filePath(QLatin1String(name) + QStringLiteral(".lvinst")), instrument));
-            for (const Art& art : kinds)
+            for (const Kind& kind : kinds)
             {
                 // on the low E string the flageolets, otherwise the D string
-                ToneSpec t = tone(art.height, art.partial > 1 ? 0 : 2, 1500);
-                t.direction = art.direction;
-                t.articulations = art.articulations;
-                t.partial = art.partial;
+                ToneSpec t = tone(kind.height, kind.partial > 1 ? 0 : 2, 1500);
+                t.direction = kind.direction;
+                t.articulations = kind.articulations;
+                t.partial = kind.partial;
                 const Sound sound = renderTone(instrument, t, kRate);
-                const QString file = QDir(target).filePath(QStringLiteral("%1_%2.wav").arg(QLatin1String(name), QLatin1String(art.name)));
+                const QString file = QDir(target).filePath(QStringLiteral("%1_%2.wav").arg(QLatin1String(name), QLatin1String(kind.name)));
                 CHECK(writeWav(file, sound.data, kRate));
             }
         }

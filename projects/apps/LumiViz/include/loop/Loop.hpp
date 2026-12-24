@@ -158,9 +158,9 @@ enum class PatternKind : int
 
 /// The maximum number of bars a pattern of this kind carries: a wave pattern
 /// `kWaveBarsMax` (WV3 a), the others `kBarsMax`.
-[[nodiscard]] constexpr int maxBars(PatternKind art)
+[[nodiscard]] constexpr int maxBars(PatternKind kind)
 {
-    return art == PatternKind::Wave ? kWaveBarsMax : kBarsMax;
+    return kind == PatternKind::Wave ? kWaveBarsMax : kBarsMax;
 }
 
 /// The pitches of a note, as MIDI numbers: A0 to C8, the key range of a piano (60 = C4, 69 = A4 at 440 Hz).
@@ -318,7 +318,7 @@ struct ToneSpec
     /// (`kDampOutMs`). 0 = no end, it decays as before.
     int endMs = 0;
     // --- since stage 24b (S-W2 a, S-W6 a, S-W7 a): what changes the sound of the stroke ---
-    Direction direction = Direction::Ab;  ///< Up: struck from the other side
+    Direction direction = Direction::Down;  ///< Up: struck from the other side
     /// Only the bits that change the sound: `kPalmMute`, `kTapping`, since 34m-8 `kFall`, `kDoit`, `kGrowl`, since S304
     /// `kUpperManual`. *Let ring* is contained in duration and end, *Harmonic* in `partial`.
     int articulations = 0;
@@ -400,7 +400,7 @@ inline constexpr double kDynamicsScaleMax = 2.0;
 
 struct Lungs
 {
-    bool an = false;
+    bool on = false;
     double airSupplyL = kLungsDefaultL;
     /// FS1-1 a (S281): how the levels of the pattern relate to the played dynamics — 1 = they are the dynamics, 0.5 = they
     /// are compressed to half (the whole brass pieces, AR4 a, GL1 a); the flow reads the level divided by it
@@ -416,7 +416,7 @@ struct Lungs
 struct Pattern
 {
     QString name;
-    PatternKind art = PatternKind::Drumkit;
+    PatternKind kind = PatternKind::Drumkit;
     int bars = kBarsNew;
     /// Swing offset (stage 15a, RS1-1 a): how much more (+) or less (−) the pattern swings than the loop,
     /// −`kSwingOffsetMax` … `kSwingOffsetMax`; 0 = like the loop. `swingOf` is what gets played. In the file `swingOffset`
@@ -518,7 +518,7 @@ enum class EchoTime : int
 /// Distortion: distorts the sum of the clip (Drive per layer in the instrument stays alongside and distorts per tone).
 struct ClipDistortion
 {
-    bool an = false;
+    bool on = false;
     double drive = 0.3;  ///< 0…1
     double tone = 0.5;    ///< 0 (dunkel) … 1 (hell)
     double mix = 1.0;    ///< 0…1, the share of the processed tone
@@ -528,7 +528,7 @@ struct ClipDistortion
 
 struct ClipEcho
 {
-    bool an = false;
+    bool on = false;
     EchoTime time = EchoTime::DottedEighth;
     double feedback = 0.4;   ///< 0…`kEchoFeedbackMax`: what each repeat passes on to the next
     double damping = 0.3;  ///< 0…1: how fast the repeats get darker
@@ -539,7 +539,7 @@ struct ClipEcho
 
 struct ClipHall
 {
-    bool an = false;
+    bool on = false;
     double size = 0.5;    ///< 0…1, the size of the room
     double seconds = 1.8;   ///< the reverb tail, `kReverbSecMin` … `kReverbSecMax`
     double damping = 0.4;  ///< 0…1: how fast the highs disappear in the reverb tail
@@ -552,8 +552,8 @@ struct ClipHall
 /// (K3 a).
 struct ClipFilter
 {
-    bool an = false;
-    FilterArt art = FilterArt::LowPass;
+    bool on = false;
+    FilterKind kind = FilterKind::LowPass;
     double hz = 1000.0;     ///< `kClipFilterHzMin` … `kClipFilterHzMax`
     double resonance = 0.0;  ///< 0…1
 
@@ -574,7 +574,7 @@ inline constexpr double kSidechainReleaseMaxMs = 2000.0;
 /// channel missing, cycle — `controlChannel`) it leaves the tone as it is.
 struct ClipSidechain
 {
-    bool an = false;
+    bool on = false;
     int channel = 0;            ///< the id of the channel (`Channel::id`); 0 = none
     double depthDb = 12.0;    ///< 0 … `kSidechainDepthMaxDb`
     double attackMs = 5.0;    ///< `kSidechainAttackMinMs` … `kSidechainAttackMaxMs`
@@ -599,7 +599,7 @@ struct ClipEffects
     [[nodiscard]] bool anyOn() const
     {
         return std::any_of(series.begin(), series.end(), [](const ClipEffectBlock& effectBlock) {
-            return std::visit([](const auto& values) { return values.an; }, effectBlock);
+            return std::visit([](const auto& values) { return values.on; }, effectBlock);
         });
     }
 
@@ -609,31 +609,31 @@ struct ClipEffects
     // stage 16.
 
     /// The first effect block of this kind; nullptr = none.
-    template <class Art>
-    [[nodiscard]] const Art* first() const
+    template <class Kind>
+    [[nodiscard]] const Kind* first() const
     {
         for (const ClipEffectBlock& effectBlock : series)
-            if (const Art* values = std::get_if<Art>(&effectBlock)) return values;
+            if (const Kind* values = std::get_if<Kind>(&effectBlock)) return values;
         return nullptr;
     }
     /// Its values — or the default (switched off) if there is none.
-    template <class Art>
-    [[nodiscard]] Art value() const
+    template <class Kind>
+    [[nodiscard]] Kind value() const
     {
-        const Art* values = first<Art>();
-        return values != nullptr ? *values : Art{};
+        const Kind* values = first<Kind>();
+        return values != nullptr ? *values : Kind{};
     }
     /// The first effect block of this kind for changing; if it is missing, it is added with the default — before the first
     /// effect block of a kind that comes after it in the old sequence.
-    template <class Art>
-    Art& hole()
+    template <class Kind>
+    Kind& fetch()
     {
         for (ClipEffectBlock& effectBlock : series)
-            if (Art* values = std::get_if<Art>(&effectBlock)) return *values;
-        const std::size_t rank = ClipEffectBlock(Art{}).index();
+            if (Kind* values = std::get_if<Kind>(&effectBlock)) return *values;
+        const std::size_t rank = ClipEffectBlock(Kind{}).index();
         const auto slot = std::find_if(series.begin(), series.end(),
                                         [rank](const ClipEffectBlock& effectBlock) { return effectBlock.index() > rank; });
-        return std::get<Art>(*series.insert(slot, ClipEffectBlock(Art{})));
+        return std::get<Kind>(*series.insert(slot, ClipEffectBlock(Kind{})));
     }
 };
 
@@ -698,7 +698,7 @@ inline constexpr double kChannelGainMaxDb = 24.0;
 struct Channel
 {
     QString name;
-    bool an = true;
+    bool on = true;
     /// After `Loop::sanitize` sorted by start and free of overlaps.
     std::vector<LoopClip> clips;
     /// The fader (stage 27e-1, LL3 a): `kChannelGainMinDb` … `kChannelGainMaxDb`, 0 = unchanged. It acts after the
@@ -849,7 +849,7 @@ struct Loop
 [[nodiscard]] std::vector<int> controlSources(const Loop& loop, int channel, const LoopClip& clip);
 
 /// The loop as JSON. Paths of sample files are stored relative to `baseFolder` if they lie below it — otherwise absolute.
-[[nodiscard]] QJsonObject alsJson(const Loop& loop, const QString& baseFolder = {});
+[[nodiscard]] QJsonObject asJson(const Loop& loop, const QString& baseFolder = {});
 /// Reads a loop and sanitizes it. false = not a loop (wrong format or a version before 2); `loop` then stays as it was. If
 /// a sample file is missing, `report` says so.
 bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder = {},

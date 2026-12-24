@@ -356,7 +356,7 @@ TEST_CASE("InstrumentMeasure 34k-7c table per string tied: lute course 1.1 and o
         CHECK(t->foreignRating.decayLargest <= st.foreignDecay + 2.0);
         // the filter at a placement that the fit does not know
         mu::Rating b;
-        const std::optional<mu::RoundTripFilter> f = mu::filterAn(*t, st.string.string, 4.3, &b);
+        const std::optional<mu::RoundTripFilter> f = mu::filterAt(*t, st.string.string, 4.3, &b);
         REQUIRE(f);
         CHECK(b.holds());
         CHECK(f->termOrder == 5);
@@ -364,8 +364,8 @@ TEST_CASE("InstrumentMeasure 34k-7c table per string tied: lute course 1.1 and o
         for (const double placement : {0.0, 4.3, 7.0, 11.75})
         {
             CAPTURE(placement);
-            const std::optional<mu::RoundTripFilter> e = mu::filterAn(*t, st.string.string, placement);
-            const std::optional<ku::RoundTripFilter> k = ku::filterAn(*t, st.string.string, placement);
+            const std::optional<mu::RoundTripFilter> e = mu::filterAt(*t, st.string.string, placement);
+            const std::optional<ku::RoundTripFilter> k = ku::filterAt(*t, st.string.string, placement);
             REQUIRE(e);
             REQUIRE(k);
             CHECK(*k == *e);

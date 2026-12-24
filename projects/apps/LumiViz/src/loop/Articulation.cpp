@@ -52,12 +52,12 @@ void sanitizeStrum(Strum& strum, int positions)
     const auto limit = static_cast<std::size_t>(std::clamp(positions, 0, kHandPositionsMax));
     if (strum.hand.size() > limit) strum.hand.resize(limit);
     for (Direction& direction : strum.hand)
-        if (direction != Direction::Up) direction = Direction::Ab;
+        if (direction != Direction::Up) direction = Direction::Down;
     // drop from the end what alternates anyway: a pattern has exactly one notation
     while (!strum.hand.empty())
     {
         const int last = static_cast<int>(strum.hand.size()) - 1;
-        const Direction alternating = last % 2 == 0 ? Direction::Ab : Direction::Up;
+        const Direction alternating = last % 2 == 0 ? Direction::Down : Direction::Up;
         if (strum.hand.back() != alternating) break;
         strum.hand.pop_back();
     }
@@ -84,7 +84,7 @@ HandGrid handGridFromName(const QString& name)
     return HandGrid::HalfBeat;
 }
 
-QString handAlsText(const std::vector<Direction>& hand)
+QString handAsText(const std::vector<Direction>& hand)
 {
     QString text;
     text.reserve(static_cast<qsizetype>(hand.size()));
@@ -100,19 +100,19 @@ std::vector<Direction> handFromText(const QString& text)
     {
         const QChar character = text.at(i).toUpper();
         if (character == QLatin1Char('D'))
-            hand.push_back(Direction::Ab);
+            hand.push_back(Direction::Down);
         else if (character == QLatin1Char('U'))
             hand.push_back(Direction::Up);
         else
-            hand.push_back(i % 2 == 0 ? Direction::Ab : Direction::Up);
+            hand.push_back(i % 2 == 0 ? Direction::Down : Direction::Up);
     }
     return hand;
 }
 
-QJsonObject strumAlsJson(const Strum& strum)
+QJsonObject strumAsJson(const Strum& strum)
 {
     QJsonObject o{{QStringLiteral("spread"), strum.spreadMs}, {QStringLiteral("hand"), handGridName(strum.grid)}};
-    if (!strum.hand.empty()) o[QStringLiteral("pattern")] = handAlsText(strum.hand);
+    if (!strum.hand.empty()) o[QStringLiteral("pattern")] = handAsText(strum.hand);
     return o;
 }
 
@@ -125,11 +125,11 @@ Strum strumFromJson(const QJsonObject& o)
     return strum;
 }
 
-QLatin1String strokeKindName(StrokeKind art)
+QLatin1String strokeKindName(StrokeKind kind)
 {
-    switch (art)
+    switch (kind)
     {
-    case StrokeKind::Ab:
+    case StrokeKind::Down:
         return QLatin1String("down");
     case StrokeKind::Up:
         return QLatin1String("up");
@@ -143,7 +143,7 @@ QLatin1String strokeKindName(StrokeKind art)
 
 StrokeKind strokeKindFromName(const QString& name)
 {
-    if (name == QLatin1String("down")) return StrokeKind::Ab;
+    if (name == QLatin1String("down")) return StrokeKind::Down;
     if (name == QLatin1String("up")) return StrokeKind::Up;
     if (name == QLatin1String("together")) return StrokeKind::Together;
     return StrokeKind::Hand;
@@ -173,11 +173,11 @@ void sanitizeBend(std::vector<BendPoint>& bend)
     bend = std::move(sanitized);
 }
 
-std::vector<BendPoint> bendTemplate(BendTemplate art, double semitones)
+std::vector<BendPoint> bendTemplate(BendTemplate kind, double semitones)
 {
     std::vector<BendPoint> points;
     const double h = semitones;
-    switch (art)
+    switch (kind)
     {
     case BendTemplate::None: break;
     case BendTemplate::Bend: points = {{0.0, 0.0}, {0.3, h}}; break;
@@ -200,8 +200,8 @@ std::optional<BendTemplate> bendTemplateOf(const std::vector<BendPoint>& bend)
 {
     if (bend.empty()) return BendTemplate::None;
     const double h = bendHeight(bend);
-    for (const BendTemplate art : {BendTemplate::Bend, BendTemplate::BendRelease, BendTemplate::PreBend, BendTemplate::PreBendRelease})
-        if (bendTemplate(art, h) == bend) return art;
+    for (const BendTemplate kind : {BendTemplate::Bend, BendTemplate::BendRelease, BendTemplate::PreBend, BendTemplate::PreBendRelease})
+        if (bendTemplate(kind, h) == bend) return kind;
     return std::nullopt;
 }
 
@@ -231,7 +231,7 @@ double bendAt(const std::vector<BendPoint>& bend, double time)
     return bend.back().semitones;
 }
 
-QJsonArray bendAlsJson(const std::vector<BendPoint>& bend)
+QJsonArray bendAsJson(const std::vector<BendPoint>& bend)
 {
     QJsonArray values;
     for (const BendPoint& p : bend) values.append(QJsonArray{p.time, p.semitones});

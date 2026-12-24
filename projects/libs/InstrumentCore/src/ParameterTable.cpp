@@ -19,12 +19,12 @@ namespace
 {
 
 template <typename T>
-const T& read(const Values& values, std::string_view name, const char* art)
+const T& read(const Values& values, std::string_view name, const char* kind)
 {
     const Value* w = values.find(name);
     if (w == nullptr) throw std::out_of_range("value missing: " + std::string(name));
     const T* t = std::get_if<T>(w);
-    if (t == nullptr) throw std::out_of_range("value " + std::string(name) + " is not a " + art);
+    if (t == nullptr) throw std::out_of_range("value " + std::string(name) + " is not a " + kind);
     return *t;
 }
 
@@ -41,9 +41,9 @@ ValueKind kindOf(const Value& w)
     }
 }
 
-const char* artName(ValueKind art)
+const char* kindName(ValueKind kind)
 {
-    switch (art)
+    switch (kind)
     {
     case ValueKind::Number: return "number";
     case ValueKind::Integer: return "integer";
@@ -55,9 +55,9 @@ const char* artName(ValueKind art)
     return "?";
 }
 
-bool renderingFits(ValueKind art, Rendering d)
+bool renderingFits(ValueKind kind, Rendering d)
 {
-    switch (art)
+    switch (kind)
     {
     case ValueKind::Number: return d == Rendering::Control;
     case ValueKind::Integer: return d == Rendering::Control || d == Rendering::Selection;
@@ -77,12 +77,12 @@ std::string hexOf(double x)
 }
 
 void checkSpecs(const std::vector<ParameterSpec>& specs, const std::vector<std::string>* groups,
-                   const std::string& wo, int noteMin, int noteMax, std::vector<std::string>& errors)
+                   const std::string& where, int noteMin, int noteMax, std::vector<std::string>& errors)
 {
     for (std::size_t i = 0; i < specs.size(); ++i)
     {
         const ParameterSpec& a = specs[i];
-        const std::string place = wo + (a.name.empty() ? "#" + std::to_string(i) : a.name);
+        const std::string place = where + (a.name.empty() ? "#" + std::to_string(i) : a.name);
         if (a.name.empty()) errors.push_back(place + ": name empty");
         for (std::size_t j = 0; j < i; ++j)
             if (specs[j].name == a.name)
@@ -92,32 +92,32 @@ void checkSpecs(const std::vector<ParameterSpec>& specs, const std::vector<std::
             }
         if (groups != nullptr && std::find(groups->begin(), groups->end(), a.group) == groups->end())
             errors.push_back(place + ": group not listed: " + a.group);
-        if (!renderingFits(a.art, a.rendering)) errors.push_back(place + ": display does not fit the kind");
-        if (kindOf(a.defaultValue) != a.art)
+        if (!renderingFits(a.kind, a.rendering)) errors.push_back(place + ": display does not fit the kind");
+        if (kindOf(a.defaultValue) != a.kind)
         {
-            errors.push_back(place + std::string(": default is not a ") + artName(a.art));
+            errors.push_back(place + std::string(": default is not a ") + kindName(a.kind));
             continue;
         }
-        const bool withLimits = a.art == ValueKind::Number || a.art == ValueKind::Integer || a.art == ValueKind::Curve;
+        const bool withLimits = a.kind == ValueKind::Number || a.kind == ValueKind::Integer || a.kind == ValueKind::Curve;
         if (withLimits && !(a.from <= a.to)) errors.push_back(place + ": bounds reversed");
-        if (a.art == ValueKind::Number)
+        if (a.kind == ValueKind::Number)
         {
             const double v = std::get<double>(a.defaultValue);
             if (!(v >= a.from && v <= a.to)) errors.push_back(place + ": default outside bounds");
         }
-        if (a.art == ValueKind::Integer)
+        if (a.kind == ValueKind::Integer)
         {
             const auto v = static_cast<double>(std::get<std::int64_t>(a.defaultValue));
             if (!(v >= a.from && v <= a.to)) errors.push_back(place + ": default outside bounds");
         }
-        if (a.art == ValueKind::Choice)
+        if (a.kind == ValueKind::Choice)
         {
             if (a.choices.empty()) errors.push_back(place + ": no choices");
             const std::string& v = std::get<std::string>(a.defaultValue);
             if (std::find(a.choices.begin(), a.choices.end(), v) == a.choices.end())
                 errors.push_back(place + ": default not among the choices");
         }
-        if (a.art == ValueKind::Curve)
+        if (a.kind == ValueKind::Curve)
         {
             const Curve& k = std::get<Curve>(a.defaultValue);
             if (k.points.empty() && !a.tuned) errors.push_back(place + ": default curve empty");
@@ -128,7 +128,7 @@ void checkSpecs(const std::vector<ParameterSpec>& specs, const std::vector<std::
             }
             if (a.scale == Scale::Logarithmic && !(a.from > 0.0)) errors.push_back(place + ": logarithmic needs bounds above 0");
         }
-        if (a.art == ValueKind::List)
+        if (a.kind == ValueKind::List)
         {
             if (a.fields.empty()) errors.push_back(place + ": list without fields");
             if (a.entriesMin > a.entriesMax) errors.push_back(place + ": list bounds reversed");
@@ -140,33 +140,33 @@ void checkSpecs(const std::vector<ParameterSpec>& specs, const std::vector<std::
             for (const ParameterSpec& f : a.fields)
                 if (f.tuned || !f.dependsOn.empty()) errors.push_back(place + "." + f.name + ": tuning inside a list");
         }
-        if (a.tuned && a.art != ValueKind::Curve && a.art != ValueKind::List)
+        if (a.tuned && a.kind != ValueKind::Curve && a.kind != ValueKind::List)
             errors.push_back(place + ": a tuned value must be a curve or a list");
         if (!a.tuned && !a.dependsOn.empty()) errors.push_back(place + ": dependencies without tuning");
     }
 }
 
 /// `withSources`: the values of an instrument (QM1 a); on the entries of a list, sources are dropped.
-std::vector<std::string> sanitizeSpecs(const std::vector<ParameterSpec>& specs, int noteMin, int noteMax, const std::string& wo,
+std::vector<std::string> sanitizeSpecs(const std::vector<ParameterSpec>& specs, int noteMin, int noteMax, const std::string& where,
                                        Values& values, bool withSources)
 {
     std::vector<std::string> errors;
     for (const auto& [name, value] : values.fields)
     {
         const bool known = std::any_of(specs.begin(), specs.end(), [&](const ParameterSpec& a) { return a.name == name; });
-        if (!known) errors.push_back(wo + name + ": unknown");
+        if (!known) errors.push_back(where + name + ": unknown");
     }
     Values sanitized;
     sanitized.tunedFrom = values.tunedFrom;
     for (const ParameterSpec& a : specs)
     {
-        if (withSources && a.art != ValueKind::Curve)
+        if (withSources && a.kind != ValueKind::Curve)
         {
             // QM1 a: the sources of the value; if they are missing, those of the spec
             const std::vector<std::string>* q = values.sourcesOf(a.name);
             sanitized.sources.emplace_back(a.name, q != nullptr ? *q : a.sources);
         }
-        const std::string place = wo + a.name;
+        const std::string place = where + a.name;
         Value* w = values.find(a.name);
         if (w == nullptr)
         {
@@ -174,13 +174,13 @@ std::vector<std::string> sanitizeSpecs(const std::vector<ParameterSpec>& specs, 
             continue;
         }
         // a value with an error stays as it is (reported, not discarded)
-        if (kindOf(*w) != a.art)
+        if (kindOf(*w) != a.kind)
         {
-            errors.push_back(place + std::string(": is not a ") + artName(a.art));
+            errors.push_back(place + std::string(": is not a ") + kindName(a.kind));
             sanitized.fields.emplace_back(a.name, std::move(*w));
             continue;
         }
-        switch (a.art)
+        switch (a.kind)
         {
         case ValueKind::Number:
         {
@@ -315,9 +315,9 @@ bool Values::operator==(const Values& o) const
     return fields == o.fields && tunedFrom == o.tunedFrom;  // QM1 a: the sources do not count
 }
 
-Rendering renderingFor(ValueKind art)
+Rendering renderingFor(ValueKind kind)
 {
-    switch (art)
+    switch (kind)
     {
     case ValueKind::Number:
     case ValueKind::Integer: return Rendering::Control;
@@ -348,7 +348,7 @@ std::vector<std::string> checkTable(const ParameterTable& table)
     if (!table.referenceValue.empty())
     {
         const ParameterSpec* b = findSpec(table, table.referenceValue);
-        if (b == nullptr || b->art != ValueKind::Number || b->tuned) errors.push_back("reference is not a number of the table: " + table.referenceValue);
+        if (b == nullptr || b->kind != ValueKind::Number || b->tuned) errors.push_back("reference is not a number of the table: " + table.referenceValue);
         if (table.referenceRounds < 1) errors.push_back("reference rounds below 1");
     }
     // KS1 a: the range per instrument — both names or none, each an integer, defaults within the range of the table
@@ -362,7 +362,7 @@ std::vector<std::string> checkTable(const ParameterTable& table)
         {
             const std::string& name = i == 0 ? table.keyRangeFrom : table.keyRangeTo;
             const ParameterSpec* b = findSpec(table, name);
-            if (b == nullptr || b->art != ValueKind::Integer || b->tuned || !std::holds_alternative<std::int64_t>(b->defaultValue))
+            if (b == nullptr || b->kind != ValueKind::Integer || b->tuned || !std::holds_alternative<std::int64_t>(b->defaultValue))
             {
                 errors.push_back("key range of the instrument is not an integer of the table: " + name);
                 good = false;
@@ -413,7 +413,7 @@ Values defaults(const ParameterTable& table)
     for (const ParameterSpec& a : table.values)
     {
         values.fields.emplace_back(a.name, a.defaultValue);
-        if (a.art != ValueKind::Curve) values.sources.emplace_back(a.name, a.sources);  // QM1 a
+        if (a.kind != ValueKind::Curve) values.sources.emplace_back(a.name, a.sources);  // QM1 a
     }
     return values;
 }
@@ -506,7 +506,7 @@ bool isUnmeasured(const ParameterTable& table, const Values& values)
     for (const ParameterSpec& a : table.values)
     {
         if (!a.definesSound) continue;
-        if (a.art == ValueKind::Curve)
+        if (a.kind == ValueKind::Curve)
         {
             const Value* w = values.find(a.name);
             const Curve* k = w != nullptr ? std::get_if<Curve>(w) : nullptr;

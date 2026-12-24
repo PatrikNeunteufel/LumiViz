@@ -132,7 +132,7 @@ TEST_SUITE("LoopWaveBarRuler")
         CHECK(*one == ClipPlace{0, 0});
         const Pattern* voc = loop.findPattern(QStringLiteral("voc"));
         REQUIRE(voc != nullptr);
-        CHECK(voc->art == PatternKind::Wave);
+        CHECK(voc->kind == PatternKind::Wave);
         CHECK(voc->bars == 3);
         CHECK(voc->wave.file == QStringLiteral("/a/voc.wav"));
         CHECK(voc->wave.referenceBpm == 120.0);
@@ -199,7 +199,7 @@ TEST_SUITE("LoopWaveBarRuler")
         CHECK(reported == QStringList{QStringLiteral("New wave clip")});
         const Pattern* voc = last.findPattern(QStringLiteral("voc"));
         REQUIRE(voc != nullptr);
-        CHECK(voc->art == PatternKind::Wave);
+        CHECK(voc->kind == PatternKind::Wave);
         CHECK(voc->bars == 2);  // 3 s at 2 s per bar
         CHECK(voc->wave.file == file);
         REQUIRE(axis.selection() != nullptr);
@@ -304,7 +304,7 @@ TEST_SUITE("LoopWaveBarRuler")
         Loop loop;
         Pattern w;
         w.name = QStringLiteral("Voc");
-        w.art = PatternKind::Wave;
+        w.kind = PatternKind::Wave;
         w.wave.file = voc;
         w.wave.origin = Origin(clip);
         loop.pattern = {w};
@@ -316,8 +316,8 @@ TEST_SUITE("LoopWaveBarRuler")
 
         const lumi::package::FoundItem foundItem = lumi::package::collect(loopFile);
         REQUIRE_MESSAGE(foundItem.ok, foundItem.errorText.toStdString());
-        CHECK(foundItem.find(lumi::package::Art::Sample, QStringLiteral("voc")) != nullptr);
-        CHECK(foundItem.find(lumi::package::Art::Sample, QStringLiteral("kick_rec")) != nullptr);
+        CHECK(foundItem.find(lumi::package::Kind::Sample, QStringLiteral("voc")) != nullptr);
+        CHECK(foundItem.find(lumi::package::Kind::Sample, QStringLiteral("kick_rec")) != nullptr);
 
         const QString package = QDir(folder.path()).filePath(lumi::package::packageName(foundItem));
         REQUIRE(lumi::package::pack(foundItem, package, QStringLiteral("1.2.3")).ok);

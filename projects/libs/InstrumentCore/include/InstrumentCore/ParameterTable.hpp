@@ -116,7 +116,7 @@ enum class Rendering : int
 };
 
 /// The display that belongs to a kind if the table names no other.
-[[nodiscard]] Rendering renderingFor(ValueKind art);
+[[nodiscard]] Rendering renderingFor(ValueKind kind);
 
 /// A value of the table.
 struct ParameterSpec
@@ -124,7 +124,7 @@ struct ParameterSpec
     std::string name;    ///< key in `coreParams` (camelCase like the `.lvinst`)
     std::string title;   ///< label in the Creator (English like the user interface)
     std::string group;  ///< one of the `ParameterTable::groups`
-    ValueKind art = ValueKind::Number;
+    ValueKind kind = ValueKind::Number;
     Rendering rendering = Rendering::Control;
     std::string unit;
     /// limits: for number and integer the value, for a curve the values of the points

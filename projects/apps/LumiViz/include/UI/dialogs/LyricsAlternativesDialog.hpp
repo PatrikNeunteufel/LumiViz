@@ -85,7 +85,7 @@ public:
     void setUserFolder(const QString& folder) { m_folder = folder; }
 
     /// No search on opening (tests).
-    static void setSearchOnOpen(bool an);
+    static void setSearchOnOpen(bool on);
 
 private:
     struct Column

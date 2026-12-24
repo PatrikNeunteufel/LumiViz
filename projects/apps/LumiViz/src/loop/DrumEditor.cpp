@@ -76,8 +76,8 @@ const char* const kGeometry = "loop/drumEditorGeometry";  ///< a path of the win
 
 bool& geometryRemembered()
 {
-    static bool an = true;
-    return an;
+    static bool on = true;
+    return on;
 }
 
 const char* const kTrackIndex = "spur";
@@ -260,7 +260,7 @@ void StepGrid::paintEvent(QPaintEvent*)
     QColor soft = text;
     soft.setAlpha(130);
     QColor cell = text;
-    QColor an = pal.color(QPalette::Highlight);
+    QColor on = pal.color(QPalette::Highlight);
     const int number = steps();
     const int perBar = m_beats * m_perBeat;
     const int tracks = static_cast<int>(m_pattern.lanes.size());
@@ -278,7 +278,7 @@ void StepGrid::paintEvent(QPaintEvent*)
     // --- the clicked track: its row slightly highlighted
     if (m_track >= 0 && m_track < tracks)
     {
-        QColor row = an;
+        QColor row = on;
         row.setAlpha(28);
         p.fillRect(QRect(0, yFromTrack(m_track), width(), rowHeight()), row);
     }
@@ -296,7 +296,7 @@ void StepGrid::paintEvent(QPaintEvent*)
             const double value = row[static_cast<std::size_t>(i)];
             if (value > 0.0)
             {
-                QColor color = muted ? text : an;
+                QColor color = muted ? text : on;
                 color.setAlphaF((muted ? 0.2 : 0.35) + (muted ? 0.25 : 0.65) * value);
                 p.setBrush(color);
             }
@@ -338,7 +338,7 @@ void StepGrid::paintEvent(QPaintEvent*)
     if (tracks > 0)
     {
         const int x = xFromStep(m_insertMarker) - 2;
-        QColor marker = an.lighter(150);
+        QColor marker = on.lighter(150);
         p.setPen(QPen(marker, 1.4, Qt::DashLine));
         p.drawLine(x, 2, x, yFromTrack(tracks));
         p.setPen(Qt::NoPen);
@@ -360,7 +360,7 @@ void StepGrid::paintEvent(QPaintEvent*)
             const double value = row[static_cast<std::size_t>(i)];
             if (value <= 0.0) continue;
             const int high = std::max(2, static_cast<int>(value * (kLoudnessHeight - 6) + 0.5));
-            p.setBrush(an);
+            p.setBrush(on);
             p.drawRect(QRect(xFromStep(i), top + kLoudnessHeight - 1 - high, stepWidth(), high));
         }
     }
@@ -644,10 +644,10 @@ void StepGrid::mousePressEvent(QMouseEvent* event)
         // empty one — the menu opens.
         m_rightClickDeleted = false;
         setFocus(Qt::MouseFocusReason);
-        const QPoint wo = event->position().toPoint();
-        if (!m_rightClickDeletes || wo.y() < kHeaderHeight || wo.y() >= loudnessTop()) return;
-        const int track = (wo.y() - kHeaderHeight) / rowHeight();
-        const int step = stepAt(wo.x());
+        const QPoint where = event->position().toPoint();
+        if (!m_rightClickDeletes || where.y() < kHeaderHeight || where.y() >= loudnessTop()) return;
+        const int track = (where.y() - kHeaderHeight) / rowHeight();
+        const int step = stepAt(where.x());
         if (track >= static_cast<int>(m_pattern.lanes.size()) || step < 0) return;
         if (m_markers.size() > 1 && isMarked(track, step)) return;
         m_rightClickDeleted = clearStep({track, step});
@@ -876,7 +876,7 @@ void DrumEditor::setupUI()
     m_repeat->setToolTip(tr("On: more bars repeat the bars you have — one bar becomes four of the same. Off: "
                                  "the new bars are empty"));
     m_repeat->setChecked(repeatWhenLengthening());
-    connect(m_repeat, &QCheckBox::toggled, this, [](bool an) { setRepeatWhenLengthening(an); });
+    connect(m_repeat, &QCheckBox::toggled, this, [](bool on) { setRepeatWhenLengthening(on); });
     m_play = new QPushButton(tr("Play pattern"), this);
     m_play->setObjectName(QStringLiteral("drumPlay"));
     m_play->setToolTip(tr("Play only this pattern, in a loop"));
@@ -916,7 +916,7 @@ void DrumEditor::setupUI()
     m_fx->setObjectName(QStringLiteral("drumFx"));
     m_fx->setCheckable(true);
     m_fx->setMaximumWidth(fontMetrics().horizontalAdvance(QStringLiteral("FX")) + 28);
-    connect(m_fx, &QPushButton::clicked, this, [this](bool an) { (void)setEffectsOn(an); });
+    connect(m_fx, &QPushButton::clicked, this, [this](bool on) { (void)setEffectsOn(on); });
     header->addWidget(m_fx);
     header->addWidget(new QLabel(tr("Peak"), this));
     header->addWidget(m_peak);
@@ -1047,9 +1047,9 @@ void DrumEditor::setupUI()
     // E-Z1 a: the tracks higher — the header rows on the left grow along
     connect(m_grid, &StepGrid::heightChanged, this, &DrumEditor::fitTrackHeight);
     m_grid->setRightClickDeletes(m_rightClickDeletes->isChecked());
-    connect(m_rightClickDeletes, &QCheckBox::toggled, this, [this](bool an) {
-        m_grid->setRightClickDeletes(an);
-        QSettings().setValue(QLatin1String(kRightClickDeletes), an);
+    connect(m_rightClickDeletes, &QCheckBox::toggled, this, [this](bool on) {
+        m_grid->setRightClickDeletes(on);
+        QSettings().setValue(QLatin1String(kRightClickDeletes), on);
     });
     connect(m_grid, &StepGrid::changed, this, [this](const Pattern& fresh, const QString& was) {
         Loop version = m_loop;
@@ -1069,9 +1069,9 @@ void DrumEditor::rereadOwn()
     if (m_kits) m_kits->reloadList();
 }
 
-void DrumEditor::setGeometryRemembered(bool an)
+void DrumEditor::setGeometryRemembered(bool on)
 {
-    geometryRemembered() = an;
+    geometryRemembered() = on;
 }
 
 void DrumEditor::rememberGeometry() const
@@ -1095,7 +1095,7 @@ void DrumEditor::setKitSounds(const QStringList& sounds)
 bool DrumEditor::showPattern(const Loop& loop, const QString& pattern)
 {
     const Pattern* target = loop.findPattern(pattern);
-    if (target == nullptr || target->art != PatternKind::Drumkit) return false;
+    if (target == nullptr || target->kind != PatternKind::Drumkit) return false;
     // a different basis: the windows beside it belonged to a track of the old one
     if (pattern != m_pattern)
     {
@@ -1557,7 +1557,7 @@ void DrumEditor::setPlaying(bool isPlaying, double step)
     if (isPlaying) m_grid->setSecondaryMarkers({});  // our own play: only the one marker
 }
 
-void DrumEditor::showMarker(double step, lumi::ui::Axis::FollowPlayhead art, std::vector<double> beside)
+void DrumEditor::showMarker(double step, lumi::ui::Axis::FollowPlayhead kind, std::vector<double> beside)
 {
     m_grid->setMarker(step);
     m_grid->setSecondaryMarkers(std::move(beside));
@@ -1566,7 +1566,7 @@ void DrumEditor::showMarker(double step, lumi::ui::Axis::FollowPlayhead art, std
     const int whole = static_cast<int>(step);
     const int inContent =
         m_grid->xFromStep(whole) + static_cast<int>((step - whole) * m_grid->stepWidth());
-    const int target = lumi::ui::Axis::scrollForMarker(art, inContent, m_scrollArea->viewport()->width(), scrollBar->value());
+    const int target = lumi::ui::Axis::scrollForMarker(kind, inContent, m_scrollArea->viewport()->width(), scrollBar->value());
     if (target != scrollBar->value()) scrollBar->setValue(target);  // the scroll bar clamps
 }
 
@@ -1720,7 +1720,7 @@ void DrumEditor::setTrackInstrument(int track, const QString& soundRef)
         if (!first) return;  // a different instrument: Note and Length stay
         // K2 a: the note by the kind of the instrument, Length 250 ms
         Instrument instrument;
-        s.height = holeInstrument(soundRef, instrument) ? InstrumentPalette::pitchForKind(instrument.art) : Track().height;
+        s.height = fetchInstrument(soundRef, instrument) ? InstrumentPalette::pitchForKind(instrument.kind) : Track().height;
         s.durationMs = kTrackDurationMs;
     });
     if (!changed) showAll();
@@ -1791,7 +1791,7 @@ bool DrumEditor::openCreator(int track, bool showWindow)
 {
     const Track* target = trackAt(track);
     Instrument instrument;
-    if (target == nullptr || target->instrument.isEmpty() || !holeInstrument(target->instrument, instrument)) return false;
+    if (target == nullptr || target->instrument.isEmpty() || !fetchInstrument(target->instrument, instrument)) return false;
     setUpCreator();
     m_creatorTrack = track;
     m_convertTrack = -1;  // an "Edit sound..." that was never saved no longer applies
@@ -1871,7 +1871,7 @@ Instrument DrumEditor::instrumentFromSound(const QString& sound)
     title.replace(QLatin1Char('_'), QLatin1Char(' '));
     if (!title.isEmpty()) title[0] = title.at(0).toUpper();
     fresh.title = title.isEmpty() ? QStringLiteral("Sound") : title;
-    fresh.art = QStringLiteral("drums");  // K3 a
+    fresh.kind = QStringLiteral("drums");  // K3 a
     Layer& layer = fresh.layers[0];
     layer.oscillation = Oscillation::Sample;
     layer.sample = sound;
@@ -2087,7 +2087,7 @@ QString trackNameFrom(const QString& role)
 bool DrumEditor::currentKit(DrumKit& kit) const
 {
     const Pattern* target = basis();
-    return target != nullptr && !target->kit.isEmpty() && holeKit(target->kit, kit);
+    return target != nullptr && !target->kit.isEmpty() && fetchKit(target->kit, kit);
 }
 
 QString DrumEditor::kitText() const
@@ -2095,7 +2095,7 @@ QString DrumEditor::kitText() const
     const Pattern* target = basis();
     if (target == nullptr || target->kit.isEmpty()) return tr("Kit");
     DrumKit kit;
-    if (!holeKit(target->kit, kit)) return tr("Kit: %1 (not found)").arg(target->kit);
+    if (!fetchKit(target->kit, kit)) return tr("Kit: %1 (not found)").arg(target->kit);
     return deviates(*target, kit) ? tr("Kit: %1 (changed)").arg(kit.title) : tr("Kit: %1").arg(kit.title);
 }
 
@@ -2150,17 +2150,17 @@ void DrumEditor::fillKitMenu(QMenu* menu)
     menu->addSeparator();
     // K10 a: what a kit change does with the tracks — remembered, both initially on
     const KitOptions options = kitOptions();
-    QAction* all = menu->addAction(tr("Add all roles of the kit"), this, [](bool an) {
+    QAction* all = menu->addAction(tr("Add all roles of the kit"), this, [](bool on) {
         KitOptions fresh = kitOptions();
-        fresh.allRoles = an;
+        fresh.allRoles = on;
         setKitOptions(fresh);
     });
     all->setCheckable(true);
     all->setChecked(options.allRoles);
     all->setToolTip(tr("Choosing a kit adds a track for each of its roles that no track has, with empty steps"));
-    QAction* clear = menu->addAction(tr("Remove empty tracks the kit doesn't have"), this, [](bool an) {
+    QAction* clear = menu->addAction(tr("Remove empty tracks the kit doesn't have"), this, [](bool on) {
         KitOptions fresh = kitOptions();
-        fresh.removeEmpty = an;
+        fresh.removeEmpty = on;
         setKitOptions(fresh);
     });
     clear->setCheckable(true);
@@ -2220,7 +2220,7 @@ void DrumEditor::openKits(bool showWindow)
 bool DrumEditor::applyKit(const QString& soundRef)
 {
     DrumKit kit;
-    if (!holeKit(soundRef, kit)) return false;
+    if (!fetchKit(soundRef, kit)) return false;
     Loop fresh = m_loop;
     const Pattern* previous = basis();
     if (previous == nullptr) return false;
@@ -2269,15 +2269,15 @@ void DrumEditor::roleMenu(int track)
     // per kind the highest number a track already carries — one more is offered
     std::map<QString, int> highest;
     for (const Track& s : target->lanes)
-        if (const std::optional<Role> r = readRole(s.role)) highest[r->art] = std::max(highest[r->art], r->number);
+        if (const std::optional<Role> r = readRole(s.role)) highest[r->kind] = std::max(highest[r->kind], r->number);
     const QString now = target->lanes[static_cast<std::size_t>(track)].role;
     QMenu menu(this);
-    for (const QString& art : roleKinds())
+    for (const QString& kind : roleKinds())
     {
-        const int to = std::max(1, highest[art] + (art == QLatin1String("tom") || art == QLatin1String("perc") || highest[art] > 0 ? 1 : 0));
+        const int to = std::max(1, highest[kind] + (kind == QLatin1String("tom") || kind == QLatin1String("perc") || highest[kind] > 0 ? 1 : 0));
         for (int n = 1; n <= to; ++n)
         {
-            const QString text = roleText({art, n});
+            const QString text = roleText({kind, n});
             QAction* entry = menu.addAction(text, this, [this, track, text] { setRole(track, text); });
             entry->setCheckable(true);
             entry->setChecked(text == now);
@@ -2409,16 +2409,16 @@ std::optional<ClipPlace> DrumEditor::referenceClip() const
     return lumi::loop::referenceClip(m_loop, m_pattern, m_marked);
 }
 
-bool DrumEditor::setEffectsOn(bool an)
+bool DrumEditor::setEffectsOn(bool on)
 {
     const std::optional<ClipPlace> place = referenceClip();
     Loop fresh = m_loop;
-    if (!place || !lumi::loop::setEffectsOn(fresh, *place, an))
+    if (!place || !lumi::loop::setEffectsOn(fresh, *place, on))
     {
         showFx();  // the button is again in the state of the clip
         return false;
     }
-    Q_EMIT edited(fresh, an ? tr("Effects on") : tr("Effects off"));
+    Q_EMIT edited(fresh, on ? tr("Effects on") : tr("Effects off"));
     return true;
 }
 

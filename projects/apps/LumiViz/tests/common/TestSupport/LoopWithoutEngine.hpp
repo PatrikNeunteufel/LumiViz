@@ -323,9 +323,9 @@ inline lumi::loop::Sounds soundsWithoutEngine(const lumi::loop::Procedure& proce
             if (inst == instruments.end())
             {
                 Instrument found;
-                const bool da = holeInstrument(tone.instrument, found);
-                if (da) rememberSamplesWithoutEngine(found);
-                inst = instruments.emplace(tone.instrument, da ? std::make_shared<const Instrument>(std::move(found)) : nullptr).first;
+                const bool present = fetchInstrument(tone.instrument, found);
+                if (present) rememberSamplesWithoutEngine(found);
+                inst = instruments.emplace(tone.instrument, present ? std::make_shared<const Instrument>(std::move(found)) : nullptr).first;
             }
             if (inst->second == nullptr) continue;  // stays nullptr
             taskOf.emplace(name, tasks.size());
@@ -362,7 +362,7 @@ inline lumi::loop::Sounds soundsWithoutEngine(const lumi::loop::Procedure& proce
                     sound = renderSympatheticResonance(*task.instrument, fingerprint, *task.window, procedure.rate);
                 else
                 {
-                    const ForceFingerprintOnThread amThread(fingerprint);  // 31e-2: the force of the tone under this
+                    const ForceFingerprintOnThread onThread(fingerprint);  // 31e-2: the force of the tone under this
                                                                            // fingerprint
                     sound = renderTone(*task.instrument, task.tone, procedure.rate);
                 }

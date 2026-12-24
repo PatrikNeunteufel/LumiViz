@@ -107,20 +107,20 @@ struct Place
 /// The valley per peak (1 … ); `target` > 0: the peak nearest to this tone (alphorn: n · F♯1).
 Place placeOfPeak(const BrassPerformance& s, std::size_t peak, double extra = 0.0)
 {
-    const std::vector<lumi::measure::PeakThreshold> je =
+    const std::vector<lumi::measure::PeakThreshold> per =
         lumi::measure::thresholdPerPeak(lumi::measure::gridOfBore(s, extra, 1400.0), lumi::measure::lipFrom(s));
-    REQUIRE(je.size() >= peak);
-    const lumi::measure::Threshold& w = je[peak - 1].threshold;
+    REQUIRE(per.size() >= peak);
+    const lumi::measure::Threshold& w = per[peak - 1].threshold;
     REQUIRE(w.pressurePa > 0.0);
     return {w.lipHz, w.pressurePa, w.hz};
 }
 
 Place placeAtTone(const BrassPerformance& s, double target)
 {
-    const std::vector<lumi::measure::PeakThreshold> je =
+    const std::vector<lumi::measure::PeakThreshold> per =
         lumi::measure::thresholdPerPeak(lumi::measure::gridOfBore(s, 0.0, 1400.0), lumi::measure::lipFrom(s));
     const lumi::measure::PeakThreshold* best = nullptr;
-    for (const auto& x : je)
+    for (const auto& x : per)
         if (x.threshold.pressurePa > 0.0 && (!best || std::abs(std::log(x.peak.hz / target)) < std::abs(std::log(best->peak.hz / target)))) best = &x;
     REQUIRE(best != nullptr);
     return {best->threshold.lipHz, best->threshold.pressurePa, best->threshold.hz};
@@ -214,9 +214,9 @@ double levelAgainstTransfer(BrassPerformance s, const Place& o, double toHz, std
 
 double centroid(const std::vector<double>& t, double fromS, std::size_t n)
 {
-    const auto ab = static_cast<std::size_t>(fromS * kRate);
+    const auto from = static_cast<std::size_t>(fromS * kRate);
     std::vector<double> x(n);
-    for (std::size_t i = 0; i < n; ++i) x[i] = t[ab + i] * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n)));
+    for (std::size_t i = 0; i < n; ++i) x[i] = t[from + i] * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n)));
     std::vector<std::complex<double>> s(n / 2 + 1);
     fft().forward(x, s);
     double a = 0.0, b = 0.0;
@@ -278,9 +278,9 @@ TEST_CASE("InstrumentModels 34m-7b core lipReed: table; factory; presets; values
         }
         else
         {
-            CHECK(s.prepared->zu.size() == s.dampers.size() + 1);
+            CHECK(s.prepared->closed.size() == s.dampers.size() + 1);
             CHECK(s.prepared->term.zz.size() == 512);
-            CHECK(s.prepared->zu.front().reflection.size() == 2048);
+            CHECK(s.prepared->closed.front().reflection.size() == 2048);
         }
     }
     CHECK(templateValue("alphorn").performance.resonator == Resonator::Modal);
@@ -298,9 +298,9 @@ TEST_CASE("InstrumentModels 34m-2 IC test_gemeinsam: tube — cylinder open and 
     REQUIRE(open.size() >= 3);
     for (int n = 1; n <= 3; ++n) CHECK(open[static_cast<std::size_t>(n - 1)].hz == doctest::Approx(cylinderPeakHz(0.5, n, true)).epsilon(1e-5));
     b.end = Termination::Closed;
-    const std::vector<ImpedanceMode> zu = impedanceModes(b, 1100.0, false, 1.0);
-    REQUIRE(zu.size() >= 3);
-    for (int n = 1; n <= 3; ++n) CHECK(zu[static_cast<std::size_t>(n - 1)].hz == doctest::Approx(cylinderPeakHz(0.5, n, false)).epsilon(1e-5));
+    const std::vector<ImpedanceMode> closed = impedanceModes(b, 1100.0, false, 1.0);
+    REQUIRE(closed.size() >= 3);
+    for (int n = 1; n <= 3; ++n) CHECK(closed[static_cast<std::size_t>(n - 1)].hz == doctest::Approx(cylinderPeakHz(0.5, n, false)).epsilon(1e-5));
     // with losses and radiation: lower — end correction 0.6133·a and the slower wave of the wall losses
     b.losses = true;
     b.end = Termination::Open;
@@ -446,7 +446,7 @@ TEST_CASE("InstrumentModels 34m-7b core against the analysis at three tones each
         std::string rows;
     };
     std::vector<Result> e(cases.size());
-    parallelJe(cases.size(), [&](std::size_t i) {
+    parallelPer(cases.size(), [&](std::size_t i) {
         const Fall& f = cases[i];
         const bool modal = f.performance->resonator == Resonator::Modal;
         e[i].a = modal ? placeAtTone(*f.performance, static_cast<double>(f.peak) * kFis1) : placeOfPeak(*f.performance, f.peak);
@@ -565,7 +565,7 @@ TEST_CASE("InstrumentModels 34m-7b behavior: brassiness; chain with slide; vibra
             double lk = -200.0, cent = 1e9;
         };
         std::vector<Run> l(keys.size() * 12);
-        parallelJe(l.size(), [&](std::size_t i) {
+        parallelPer(l.size(), [&](std::size_t i) {
             const int note = keys[i / 12];
             const int d = static_cast<int>(i % 4) - 1;
             const double e = 0.5 * static_cast<double>(i / 4 % 3);
@@ -612,10 +612,10 @@ TEST_CASE("InstrumentModels 34m-7b behavior: brassiness; chain with slide; vibra
         BrassInner with, without;
         (void)play(p, o4.lipHz, 2.0 * o4.pressurePa, 1.2, with, 0.0, &w);
         (void)play(p, o4.lipHz, 2.0 * o4.pressurePa, 1.2, without, 0.0, &withoutWah);
-        const double zu = 20.0 * std::log10(rms(with.sum, 0.35, 0.55)), open = 20.0 * std::log10(rms(with.sum, 0.85, 1.05)),
+        const double closed = 20.0 * std::log10(rms(with.sum, 0.35, 0.55)), open = 20.0 * std::log10(rms(with.sum, 0.85, 1.05)),
                      always = 20.0 * std::log10(rms(without.sum, 0.85, 1.05));
-        MESSAGE("Harmon Wah-Wah: closed " << zu << " dB, open " << open << " dB, without wah " << always << " dB");
-        CHECK(open - zu > 3.0);
+        MESSAGE("Harmon Wah-Wah: closed " << closed << " dB, open " << open << " dB, without wah " << always << " dB");
+        CHECK(open - closed > 3.0);
         CHECK(std::abs(open - always) < 1.5);
     }
 }
@@ -631,7 +631,7 @@ TEST_CASE("InstrumentModels 34m-7b determinism across threads; inner quantity mo
         t = i == 0 ? play(p, op.lipHz, 2.0 * op.pressurePa, 0.6, inner) : play(al, oa.lipHz, 2.0 * oa.pressurePa, 0.6, inner);
     };
     for (std::size_t i = 0; i < 2; ++i) compute(i, a[i]);
-    parallelJe(2, [&](std::size_t i) { compute(i, b[i]); }, 2);
+    parallelPer(2, [&](std::size_t i) { compute(i, b[i]); }, 2);
     for (std::size_t i = 0; i < 2; ++i) CHECK(a[i] == b[i]);
     // through the core with tuned values (one point per curve: the lip at the valley of the analysis, threshold of the
     // analysis)
@@ -777,12 +777,12 @@ std::vector<TimeCase> timeCases()
             {"ruhend 1", {{0, 1.0}}},
             {"laufend konstant 0,5", {{0, 0.5}, {2 * kRate, 0.5}}},
             {"laufend (Crescendo 0 → 1)", {{0, 0.0}, {2 * kRate, 1.0}}}};
-        for (const auto& [art, points] : kinds)
+        for (const auto& [kind, points] : kinds)
         {
             ToneJob isOpen = singleNote(note, targetToneHz(s, note), 0, static_cast<Frames>(10 * kRate), static_cast<Frames>(10 * kRate), kRate);
             isOpen.lanes = {Lane{std::string(lane::kExpression), points}};
             TimeCase f;
-            f.name = std::string(names[i]) + " key " + std::to_string(note) + ", Weg der App, Expression " + art;
+            f.name = std::string(names[i]) + " key " + std::to_string(note) + ", Weg der App, Expression " + kind;
             f.performance = &s;
             f.stroke = strokeFrom(isOpen, s);
             f.controlled = false;
@@ -1131,15 +1131,15 @@ const Evidence& evidence()
         while (std::getline(f, row))
         {
             std::istringstream z(row);
-            std::string art, name;
-            z >> art >> name;
-            if (art == "abdruck" || art == "bezugLv")
+            std::string kind, name;
+            z >> kind >> name;
+            if (kind == "abdruck" || kind == "bezugLv")
             {
                 std::string value;
                 z >> value;
-                (art == "abdruck" ? r.fingerprint : r.referenceLv)[name] = value;
+                (kind == "abdruck" ? r.fingerprint : r.referenceLv)[name] = value;
             }
-            else if (art == "kurve")
+            else if (kind == "kurve")
             {
                 std::string which, hex;
                 int note = 0;
@@ -1228,7 +1228,7 @@ std::vector<std::pair<std::string, BrassStroke>> fingerprintCases(const std::str
             a = tone(center, 0.5);
             a.dampers = static_cast<int>(d);
             f.emplace_back(m + "_daempfer" + std::to_string(d), a);
-            if (s.dampers[d].restZu > 0.0)
+            if (s.dampers[d].restClosed > 0.0)
             {
                 a.wah = {{0.0, 1.0}, {0.2, 0.0}, {0.4, 1.0}};
                 f.emplace_back(m + "_wah" + std::to_string(d), a);
@@ -1281,7 +1281,7 @@ std::vector<Heard> hearKeyRange(const BrassPerformance& s)
         if (playable(s, note))
             for (std::size_t k = 0; k < 3; ++k) h.push_back({note, k});
     const bool modal = s.resonator == Resonator::Modal;
-    parallelJe(h.size(), [&](std::size_t i) {
+    parallelPer(h.size(), [&](std::size_t i) {
         Heard& g = h[i];
         const double target = targetToneHz(s, g.note);
         const double duration = modal ? 12.0 : (target < 300.0 ? 6.0 : 4.0);
@@ -1385,8 +1385,8 @@ TEST_CASE("InstrumentModels 34m-7e guard: every key of the range speaks (WB1 a) 
 
 TEST_CASE("InstrumentModels 34m-7f core lipReed: write the reference file anew (LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1)")
 {
-    const char* an = std::getenv("LUMIVIZ_BLECH_BEZUG_SCHREIBEN");
-    if (!an || std::string(an) != "1")
+    const char* on = std::getenv("LUMIVIZ_BLECH_BEZUG_SCHREIBEN");
+    if (!on || std::string(on) != "1")
     {
         MESSAGE("LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1 tunes all three instruments (about 2½ min) and writes werte/blech_ic.txt anew");
         return;
@@ -1539,7 +1539,7 @@ TEST_CASE("InstrumentModels 34m-7f measurement case target quantities from 34m-6
         for (int note = s.noteMin; note <= s.noteMax; ++note)
             if (playable(s, note))
                 for (std::size_t k = 0; k < 3; ++k) t.push_back({note, k});
-        parallelJe(t.size(), [&](std::size_t i) {
+        parallelPer(t.size(), [&](std::size_t i) {
             TargetTone& z = t[i];
             const double hz = targetToneHz(s, z.note);
             const double duration = modal ? 12.0 : (hz < 300.0 ? 6.0 : 4.0);
@@ -1655,7 +1655,7 @@ TEST_CASE("InstrumentModels 34m-7f measurement case target quantities from 34m-6
                 std::vector<double> lips;
                 for (double x = -0.08; x <= 0.0801; x += 0.005) lips.push_back(basis.lipPerNote.front() * std::exp(x));
                 std::vector<lumi::measure::BrassRun> l(lips.size());
-                parallelJe(lips.size(), [&](std::size_t i) {
+                parallelPer(lips.size(), [&](std::size_t i) {
                     BrassController controller = basis;
                     controller.lipPerNote = {lips[i]};
                     controller.pressurePa = g[1] * 1e3;
@@ -1873,12 +1873,12 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1 measurement case: variants of the push
         for (const double velocityLevel : {-22.0, -12.0, -6.0})
             for (const double breath : {1.0, 1.5, 2.0})
             {
-                const dynamics::AtLevel an = levelAt(s, note, velocityLevel);
-                const double ea = std::min(1.0, an.strength * breath);
-                const double eb = an.strength + (breath - 1.0) * (1.0 - an.strength);
+                const dynamics::AtLevel on = levelAt(s, note, velocityLevel);
+                const double ea = std::min(1.0, on.strength * breath);
+                const double eb = on.strength + (breath - 1.0) * (1.0 - on.strength);
                 const double stepC = std::min(0.0, velocityLevel + 40.0 * std::log10(breath));
                 const double ec = levelAt(s, note, stepC).strength;
-                MESSAGE(std::string(name) << " key " << note << " velocity level " << velocityLevel << " dB (strength " << an.strength << ", residual " << an.level
+                MESSAGE(std::string(name) << " key " << note << " velocity level " << velocityLevel << " dB (strength " << on.strength << ", residual " << on.level
                              << ") breath " << breath << ": a " << ea << ", b " << eb << ", c " << ec << " (velocity level " << stepC << " dB, residual "
                              << levelAt(s, note, stepC).level << "); flow a " << g(note, velocityLevel, breath, 1.0) << " c "
                              << g(note, stepC, 1.0, 1.0) << " l/s");
@@ -1899,7 +1899,7 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: the breath above 1 as a push on t
         // levelWithFactor: the level + 40 lg factor — above 1 a boost (SB1-1 a), since S296 below it too (XB1 a)
         for (const double velocityLevel : {-22.0, -12.0, -6.0, 0.0})
         {
-            const dynamics::AtLevel an = levelAt(s, note, velocityLevel);
+            const dynamics::AtLevel on = levelAt(s, note, velocityLevel);
             for (const double f : {0.8, 0.5, 0.1})
             {
                 const dynamics::AtLevel expected = levelAt(s, note, thrustLevel(velocityLevel, f));
@@ -1908,13 +1908,13 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: the breath above 1 as a push on t
                 // the level falls by e² (SK9 a): on strength and rest together
                 CHECK(levelDbAt(s, note, velocityLevel, f) == doctest::Approx(velocityLevel + 40.0 * std::log10(f)).epsilon(0.02));
             }
-            CHECK(levelWithFactor(s, note, velocityLevel, 1.0).strength == an.strength);
+            CHECK(levelWithFactor(s, note, velocityLevel, 1.0).strength == on.strength);
             for (const double f : {1.5, 2.0})
             {
                 const dynamics::AtLevel expected = levelAt(s, note, thrustLevel(velocityLevel, f));
                 CHECK(levelWithFactor(s, note, velocityLevel, f).strength == expected.strength);
                 CHECK(levelWithFactor(s, note, velocityLevel, f).level == expected.level);
-                CHECK(levelWithFactor(s, note, velocityLevel, f).strength >= an.strength);
+                CHECK(levelWithFactor(s, note, velocityLevel, f).strength >= on.strength);
                 CHECK(levelDbAt(s, note, velocityLevel, f) == doctest::Approx(levelDbAt(s, note, thrustLevel(velocityLevel, f), 1.0)).epsilon(1e-12));
             }
             CHECK(levelWithFactor(s, note, velocityLevel, 9.0).strength == levelWithFactor(s, note, velocityLevel, 2.0).strength);
@@ -1987,7 +1987,7 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: mutes; wah; fall; doit and growl
         CHECK(std::find(type.info.lanes.begin(), type.info.lanes.end(), std::string(n)) != type.info.lanes.end());
         const ParameterSpec* a = findSpec(type.table, n);
         REQUIRE(a != nullptr);
-        CHECK(a->art == (n == kLaneMute ? ValueKind::Integer : ValueKind::Number));
+        CHECK(a->kind == (n == kLaneMute ? ValueKind::Integer : ValueKind::Number));
     }
     const BrassPerformance s = performanceFrom(valuesFromEvidence(templateValue("trombone")));
     REQUIRE(s.dampers.size() >= 3);
@@ -2065,7 +2065,7 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: release tail at the core per
         for (std::size_t i = 0; i < s.keys.size(); i += 3) keys.push_back(s.keys[i].note);
         if (keys.back() != s.keys.back().note) keys.push_back(s.keys.back().note);
         std::vector<std::array<double, 3>> time(keys.size());
-        parallelJe(keys.size() * 3, [&](std::size_t k) {
+        parallelPer(keys.size() * 3, [&](std::size_t k) {
             const int note = keys[k / 3];
             const double e = 0.5 * static_cast<double>(k % 3);
             BrassStroke a;
@@ -2205,7 +2205,7 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: velocity level → strength 
             if (playable(s, t.note)) notes.push_back(t.note);
         const std::size_t nT = notes.size();
         std::vector<StepRun> curve(nT * kGrid);
-        parallelJe(curve.size(), [&](std::size_t k) {
+        parallelPer(curve.size(), [&](std::size_t k) {
             curve[k] = stepRun(s, notes[k / kGrid], static_cast<double>(k % kGrid) / (kGrid - 1));
         });
         std::vector<std::vector<double>> rel(nT, std::vector<double>(kGrid)), relE(nT, std::vector<double>(kGrid));
@@ -2271,7 +2271,7 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: velocity level → strength 
                 e[2][k] = std::max(0.0, 1.0 + st / dyn[i]);
             }
         std::vector<StepRun> actual(3 * expected.size());
-        parallelJe(actual.size(), [&](std::size_t k) {
+        parallelPer(actual.size(), [&](std::size_t k) {
             const std::size_t o = k / expected.size(), m = k % expected.size();
             actual[k] = stepRun(s, notes[m / nS], e[o][m]);
         });
@@ -2280,7 +2280,7 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: velocity level → strength 
         double total[3] = {0, 0, 0};
         for (std::size_t j = 0; j < nS; ++j)
         {
-            double large[3] = {0, 0, 0}, means[3] = {0, 0, 0}, largestE[3] = {0, 0, 0}, targetM = 0.0, swDa = 0.0;
+            double large[3] = {0, 0, 0}, means[3] = {0, 0, 0}, largestE[3] = {0, 0, 0}, targetM = 0.0, swPresent = 0.0;
             for (std::size_t i = 0; i < nT; ++i)
             {
                 const std::size_t m = i * nS + j;
@@ -2297,11 +2297,11 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: velocity level → strength 
                     total[o] = std::max(total[o], f);
                 }
                 const double sa = actual[m].centroid;  // a: the natural tone at this level
-                swDa += (sa > 0.0 ? full.centroid / sa : 0.0) / static_cast<double>(nT);
+                swPresent += (sa > 0.0 ? full.centroid / sa : 0.0) / static_cast<double>(nT);
             }
             char z[300];
             std::snprintf(z, sizeof z, "| %.0f | %+.1f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f |\n", steps[j], targetM, large[0],
-                          large[1], large[2], means[0], means[1], means[2], largestE[0], largestE[1], largestE[2], swDa);
+                          large[1], large[2], means[0], means[1], means[2], largestE[0], largestE[1], largestE[2], swPresent);
             md << z;
         }
         md << "\nStufen unter der Dynamik der Taste (Rest als Pegel): " << belowPp << " of " << expected.size() << ".\n";
@@ -2392,8 +2392,8 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: checksums of the tones with 
 
 TEST_CASE("InstrumentModels 34m-8 measurement case: shares per frame of the running expression (LUMIVIZ_34M8_ANTEILE=1)")
 {
-    const char* an = std::getenv("LUMIVIZ_34M8_ANTEILE");
-    if (!an || std::string(an) != "1")
+    const char* on = std::getenv("LUMIVIZ_34M8_ANTEILE");
+    if (!on || std::string(on) != "1")
     {
         MESSAGE("LUMIVIZ_34M8_ANTEILE=1 measures laneValue, pow and the curves per frame");
         return;
@@ -2486,7 +2486,7 @@ TEST_CASE("InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kH
         {
             int note;
             std::size_t strength;
-            std::array<RateTone, 3> je;
+            std::array<RateTone, 3> per;
         };
         std::vector<Fall> f;
         for (int note = s.noteMin; note <= s.noteMax; ++note)
@@ -2495,9 +2495,9 @@ TEST_CASE("InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kH
         // the sets of the rates once ahead (not in every thread)
         for (const int r : rates) (void)preparedAt(s, r);
         const auto t0 = std::chrono::steady_clock::now();
-        parallelJe(f.size() * rates.size(), [&](std::size_t i) {
+        parallelPer(f.size() * rates.size(), [&](std::size_t i) {
             Fall& x = f[i / rates.size()];
-            x.je[i % rates.size()] = rateTone(s, x.note, x.strength, rates[i % rates.size()]);
+            x.per[i % rates.size()] = rateTone(s, x.note, x.strength, rates[i % rates.size()]);
         });
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         o << "## " << v.name << " (" << f.size() << " Faelle, " << seconds << " s)\n\n";
@@ -2508,8 +2508,8 @@ TEST_CASE("InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kH
             double maxTarget = 0.0, maxAgainst = 0.0, dbMin = 1e9, dbMax = -1e9;
             for (const Fall& x : f)
             {
-                const RateTone& t = x.je[r];
-                const RateTone& b = x.je[1];
+                const RateTone& t = x.per[r];
+                const RateTone& b = x.per[1];
                 if (!t.isSteady) continue;
                 ++isSteady;
                 const double c = cent(t.hz, targetToneHz(s, x.note));
@@ -2531,10 +2531,10 @@ TEST_CASE("InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kH
         int listed = 0;
         for (const Fall& x : f)
         {
-            const RateTone& b = x.je[1];
+            const RateTone& b = x.per[1];
             for (const std::size_t r : {std::size_t{0}, std::size_t{2}})
             {
-                const RateTone& t = x.je[r];
+                const RateTone& t = x.per[r];
                 const bool different = t.isSteady != b.isSteady || (t.isSteady && b.isSteady && std::abs(cent(t.hz, b.hz)) > 5.0);
                 if (!different || listed >= 60) continue;
                 char z[300];
@@ -2625,7 +2625,7 @@ std::vector<SecondaryCase> secondaryKeyRange()
             if (playable(play[i], note))
                 for (std::size_t k = 0; k < 3; ++k) f.push_back({presets()[i].name, note, k, 0.0});
     for (const BrassPerformance& s : play) (void)preparedAt(s, kRate);
-    parallelJe(f.size(), [&](std::size_t i) {
+    parallelPer(f.size(), [&](std::size_t i) {
         std::size_t j = 0;
         while (presets()[j].name != f[i].templateValue) ++j;
         f[i].db = secondaryDb(play[j], f[i].note, f[i].strength);
@@ -2864,7 +2864,7 @@ TEST_CASE("InstrumentModels 34m-10d-1 core lipReed: fluctuation and jet noise th
     constexpr double kDurationS = 4.0;
     const auto frames = static_cast<std::int64_t>(kDurationS * kRate);
     std::vector<double> cents(6), dbs(6);
-    parallelJe(cents.size(), [&](std::size_t i) {
+    parallelPer(cents.size(), [&](std::size_t i) {
         std::vector<float> tone;
         computeBrassTone(s, sustainedTone(s, note, kDurationS, static_cast<std::uint32_t>(i + 1)), tone, frames);
         std::tie(cents[i], dbs[i]) = spread(tone, target, 0.5);
@@ -3001,7 +3001,7 @@ TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core 
     const auto preRoll = static_cast<std::size_t>(0.3 * kRate);
     const auto frames = static_cast<std::int64_t>(4.0 * kRate);
     std::vector<std::size_t> lengths(tones.size());
-    parallelJe(tones.size(), [&](std::size_t i) {
+    parallelPer(tones.size(), [&](std::size_t i) {
         const Audio& x = tones[i];
         const ParameterSet& z = parameterSets[x.preparedSet];
         BrassPerformance s = withFluctuation(play.at(x.inst), z.lip, z.pressure, z.corner, z.eps);
@@ -3138,7 +3138,7 @@ std::vector<BreathCase> breathKeyRange()
         }
     const auto preRoll = static_cast<std::size_t>(0.3 * kRate);
     const auto frames = static_cast<std::int64_t>(4.0 * kRate);
-    parallelJe(tones.size(), [&](std::size_t i) {
+    parallelPer(tones.size(), [&](std::size_t i) {
         Audio& x = tones[i];
         const BrassPerformance& s = play.at(x.inst);
         BrassStroke a = sustainedTone(s, x.note, 4.0, x.seed);
@@ -3358,7 +3358,7 @@ TEST_CASE("InstrumentModels 34m-10f-1 table and info: airFlow in Breath with its
     const ParameterSpec* a = findSpec(t, "airFlow");
     REQUIRE(a != nullptr);
     CHECK(a->group == "Breath");
-    CHECK(a->art == ValueKind::List);
+    CHECK(a->kind == ValueKind::List);
     CHECK(a->evidenceLevel == EvidenceLevel::Source);
     CHECK_FALSE(a->definesSound);
     CHECK_FALSE(a->inFingerprint);
@@ -3423,7 +3423,7 @@ TEST_CASE("InstrumentModels 34m-10f-3 FS1 a: the level of a tone and the strengt
     const ParameterSpec* a = findSpec(t, "dynamicLevels");
     REQUIRE(a != nullptr);
     CHECK(a->group == "Breath");
-    CHECK(a->art == ValueKind::List);
+    CHECK(a->kind == ValueKind::List);
     CHECK_FALSE(a->definesSound);
     CHECK_FALSE(a->inFingerprint);
 
@@ -3480,7 +3480,7 @@ TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: partial per key from fundamental 
     const ParameterSpec* a = findSpec(t, "intonationSpread");
     REQUIRE(a != nullptr);
     CHECK(a->group == "Breath");
-    CHECK(a->art == ValueKind::List);
+    CHECK(a->kind == ValueKind::List);
     CHECK(a->evidenceLevel == EvidenceLevel::Source);
     CHECK_FALSE(a->definesSound);
     CHECK_FALSE(a->inFingerprint);
@@ -3620,7 +3620,7 @@ TEST_CASE("InstrumentModels 34m-10g core lipReed: the second oscillation of the 
     std::vector<double> offset;
     for (double c = -400.0; c <= 100.0; c += 25.0) offset.push_back(c);
     std::vector<lumi::measure::BrassRun> one(offset.size());
-    parallelJe(offset.size(), [&](std::size_t i) { one[i] = tone(s, offset[i], 1.0).second; });
+    parallelPer(offset.size(), [&](std::size_t i) { one[i] = tone(s, offset[i], 1.0).second; });
     int standing = 0;
     for (std::size_t i = 0; i < offset.size(); ++i)
     {
@@ -3677,9 +3677,9 @@ TEST_CASE("InstrumentModels 34m-10g-2a LF1 a: the air of the instrument — 26.8
         REQUIRE(a.size() >= 6);
         REQUIRE(b.size() >= 6);
         for (std::size_t i = 1; i < 6; ++i) CHECK(cent(b[i], a[i]) == doctest::Approx(expected).epsilon(0.05));
-        const auto peakInCore = [](const BrassPerformance& x, double umHz) {
+        const auto peakInCore = [](const BrassPerformance& x, double aroundHz) {
             double best = 0.0, bestHz = 0.0;
-            for (double f = umHz * 0.94; f <= umHz * 1.06; f += 0.05)
+            for (double f = aroundHz * 0.94; f <= aroundHz * 1.06; f += 0.05)
                 if (const double z = std::abs(impedanceInCore(x, 0.0, f)); z > best) best = z, bestHz = f;
             return bestHz;
         };
@@ -3858,7 +3858,7 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
         struct Placement
         {
             int note = 0;
-            double peakCent = 0.0, tone0 = 0.0, ab = 0.0, isOpen = 0.0, downAt = 0.0, upAt = 0.0, slopeDown = 0.0, slopeUp = 0.0;
+            double peakCent = 0.0, tone0 = 0.0, from = 0.0, isOpen = 0.0, downAt = 0.0, upAt = 0.0, slopeDown = 0.0, slopeUp = 0.0;
             bool tone = false;
             std::array<double, 3> beside = {100.0, 100.0, 100.0};
         };
@@ -3883,11 +3883,11 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
         };
         for (std::size_t i = 0; i < report.size(); ++i) placements[i].note = report[i].note;
         std::vector<std::vector<double>> tones(report.size(), std::vector<double>(offset.size(), 1e9));
-        parallelJe(report.size() * offset.size(), [&](std::size_t k) {
+        parallelPer(report.size() * offset.size(), [&](std::size_t k) {
             const std::size_t i = k / offset.size(), j = k % offset.size();
             if (report[i].strength[1].isSteady) tones[i][j] = play(report[i].note, 0.5, offset[j]);
         });
-        parallelJe(report.size(), [&](std::size_t i) {
+        parallelPer(report.size(), [&](std::size_t i) {
             Placement& l = placements[i];
             const lumi::measure::BrassKeyReport& r = report[i];
             if (!r.strength[1].isSteady) return;
@@ -3903,11 +3903,11 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
             if (!l.tone) return;
             l.tone0 = tones[i][null];
             double last = l.tone0;
-            l.ab = l.isOpen = l.tone0;
+            l.from = l.isOpen = l.tone0;
             for (std::size_t j = null; j-- > 0;)
             {
                 if (tones[i][j] > 1e8 || std::abs(tones[i][j] - last) > 60.0) break;
-                last = l.ab = tones[i][j];
+                last = l.from = tones[i][j];
                 l.downAt = offset[j];
             }
             last = l.tone0;
@@ -3957,9 +3957,9 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
                << c3([](const lumi::measure::BrassStrengthReport& b) { return b.halfS; }) << " | ";
             if (l.tone)
             {
-                std::snprintf(z, sizeof z, "%+.0f (%+.0f) | %+.0f (%+.0f) | %.2f / %.2f | %.0f / %.0f / %.0f |\n", l.ab - l.tone0, l.downAt, l.isOpen - l.tone0,
+                std::snprintf(z, sizeof z, "%+.0f (%+.0f) | %+.0f (%+.0f) | %.2f / %.2f | %.0f / %.0f / %.0f |\n", l.from - l.tone0, l.downAt, l.isOpen - l.tone0,
                               l.upAt, l.slopeDown, l.slopeUp, l.beside[0], l.beside[1], l.beside[2]);
-                allDown.push_back(l.ab - l.tone0);
+                allDown.push_back(l.from - l.tone0);
                 allUp.push_back(l.isOpen - l.tone0);
             }
             else
@@ -4328,23 +4328,23 @@ TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and
         const auto durationOf = [&](double hz) { return modal ? 12.0 : (hz < 300.0 ? 6.0 : 4.0); };
         // --- 1. the sustained tone K-weighted at Expression 0 / 0.5 / 1 (BD2 a)
         std::vector<std::array<double, 3>> lk(n, {-200.0, -200.0, -200.0});
-        parallelJe(n * 3, [&](std::size_t k) {
+        parallelPer(n * 3, [&](std::size_t k) {
             const std::size_t i = k / 3, j = k % 3;
             if (report[i].thresholdPa > 0.0) lk[i][j] = lumi::measure::sustainedToneLevel(s, report[i].note, 0.5 * static_cast<double>(j));
         });
         // --- 2. the loudness of the single tone at level −3 dB (chain of the guard LP3 a on the core), held for 0.5 s
         // and 2 s
         std::vector<std::array<double, 2>> lufs(n, {-200.0, -200.0});
-        parallelJe(n * 2, [&](std::size_t k) {
+        parallelPer(n * 2, [&](std::size_t k) {
             const std::size_t i = k / 2, j = k % 2;
             if (report[i].thresholdPa <= 0.0) return;
             const int note = report[i].note;
-            const lumi::core_models::dynamics::AtLevel an = levelAt(s, note, -3.0);
+            const lumi::core_models::dynamics::AtLevel on = levelAt(s, note, -3.0);
             const double hold = j == 0 ? 0.5 : 2.0;
             BrassStroke a;
             a.chain = {{0.0, note, targetToneHz(s, note)}};
-            a.expression = an.strength;
-            a.level = an.level;
+            a.expression = on.strength;
+            a.level = on.level;
             a.holdS = hold;
             a.rate = kRate;
             std::vector<float> t;
@@ -4364,7 +4364,7 @@ TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and
         };
         const std::size_t columns = times.size() + 1;  // the last one: the cap
         std::vector<std::vector<Point>> kenn(n, std::vector<Point>(columns));
-        parallelJe(n * columns, [&](std::size_t k) {
+        parallelPer(n * columns, [&](std::size_t k) {
             const std::size_t i = k / columns, j = k % columns;
             const lumi::measure::BrassKeyReport& r = report[i];
             if (r.thresholdPa <= 0.0 || !r.strength[1].isSteady) return;
@@ -4644,7 +4644,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide positio
     // the slide per key and distance, and the grid of the admittance there
     std::vector<double> tension(places.size() * nd, -1.0);
     std::vector<lumi::measure::AdmittanceGrid> grid(places.size() * nd);
-    parallelJe(places.size() * nd, [&](std::size_t k) {
+    parallelPer(places.size() * nd, [&](std::size_t k) {
         const Place& o = places[k / nd];
         const double hz = targetToneHz(basis, o.note), expected = hz * std::exp2(distance[k % nd] / 1200.0);
         const auto gridAt = [&](double z, double from, double to, double step) {
@@ -4670,7 +4670,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide positio
         bool isSteady = false;
     };
     std::vector<Point> map(places.size() * na * nd);
-    parallelJe(map.size(), [&](std::size_t k) {
+    parallelPer(map.size(), [&](std::size_t k) {
         const std::size_t io = k / (na * nd), ia = (k / nd) % na, id = k % nd;
         const double z = tension[io * nd + id];
         if (z < 0.0) return;
@@ -4830,7 +4830,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone 
         return lumi::measure::gridFrom([&](double f) { return impedanceInCore(basis, z, f); }, 15.0, toHz, 0.1, impedanceInCore(basis, z, 0.0).real());
     };
     std::vector<lumi::measure::AdmittanceGrid> gridValue(kGridSize);
-    parallelJe(kGridSize, [&](std::size_t i) { gridValue[i] = gridAt(basis.slideMaxM * static_cast<double>(i) / (kGridSize - 1)); });
+    parallelPer(kGridSize, [&](std::size_t i) { gridValue[i] = gridAt(basis.slideMaxM * static_cast<double>(i) / (kGridSize - 1)); });
     struct Position
     {
         double fl = 0.0, pm = 0.0, hz = 0.0;
@@ -4860,7 +4860,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone 
     };
     const std::size_t ng = laws.size(), nt = keys.size();
     std::vector<std::vector<double>> valley(ng * kGridSize);
-    parallelJe(ng * kGridSize, [&](std::size_t k) {
+    parallelPer(ng * kGridSize, [&](std::size_t k) {
         const auto& r = gridValue[k % kGridSize];
         const auto sp = lumi::measure::peaksFrom(r);
         const auto o = places(r, sp, laws[k / kGridSize], 25.0, 1.2 * targetToneHz(basis, keys.back()), 1.002);
@@ -4873,7 +4873,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone 
         bool onTone = false, isSteady = false;
     };
     std::vector<Point> points(ng * nt);
-    parallelJe(ng * nt, [&](std::size_t k) {
+    parallelPer(ng * nt, [&](std::size_t k) {
         const Law& g = laws[k / nt];
         const int note = keys[k % nt];
         const double hz = targetToneHz(basis, note);

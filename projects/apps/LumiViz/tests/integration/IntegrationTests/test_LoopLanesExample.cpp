@@ -99,7 +99,7 @@ TEST_SUITE("LoopLanesExample")
         // --- every instrument carries the lanes it gets (SF6 a, SF7 a)
         const auto carries = [](const char* name, ControlLane s) {
             Instrument instrument;
-            REQUIRE(holeInstrument(QString::fromLatin1(name), instrument));
+            REQUIRE(fetchInstrument(QString::fromLatin1(name), instrument));
             return carriesLane(instrument, s);
         };
         CHECK(carries("piano", ControlLane::Sustain));

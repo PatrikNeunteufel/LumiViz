@@ -169,7 +169,7 @@ public:
     /// @brief Does this context use the MilkDrop `rand()` (NseelRandom.hpp)
     ///        instead of the AVS stream? Set by the MilkDrop host per preset.
     [[nodiscard]] bool milkdropRand() const { return m_milkdropRand; }
-    void setMilkdropRand(bool an) { m_milkdropRand = an; }
+    void setMilkdropRand(bool on) { m_milkdropRand = on; }
 
     /// @brief `rand(x)` as in ns-eel2: decimal in [0, floor(max(x,1))]
     [[nodiscard]] double nextMilkRand(double x) { return m_nseel.rand(x); }

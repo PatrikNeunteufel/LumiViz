@@ -60,7 +60,7 @@ public:
 
     /// Where a key and a value lie in the field, and back (also for tests).
     [[nodiscard]] QPointF placeOf(int note, double value) const;
-    [[nodiscard]] int noteAn(double x) const;
+    [[nodiscard]] int noteAt(double x) const;
     [[nodiscard]] double valueAtPlace(double y) const;
 
     /// A support point at this key (if it already carries one, that one gets the value). false = not editable.
@@ -93,7 +93,7 @@ private:
         bool own = false;
         int note = -1;  ///< −1 = nothing
     };
-    [[nodiscard]] Handle handleAt(QPointF wo) const;
+    [[nodiscard]] Handle handleAt(QPointF where) const;
     [[nodiscard]] QRectF field() const;
     /// The range of values shown: around the curve, with room for dragging, within the limits of the parameter table.
     void measureRange();

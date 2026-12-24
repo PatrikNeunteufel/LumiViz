@@ -67,7 +67,7 @@ public:
     SongLoudnesses();
     explicit SongLoudnesses(QString file);
 
-    [[nodiscard]] std::optional<audio::Loudness> hole(const QString& song, std::int64_t onsetMs, std::int64_t durationMs,
+    [[nodiscard]] std::optional<audio::Loudness> fetch(const QString& song, std::int64_t onsetMs, std::int64_t durationMs,
                                                int rate) const;
     void remember(const QString& song, std::int64_t onsetMs, std::int64_t durationMs, int rate, const audio::Loudness& value);
     /// Forget the entries for this song (Measure again).

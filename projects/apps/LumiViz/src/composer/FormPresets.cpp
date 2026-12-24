@@ -35,18 +35,18 @@ QString& testRoot()
     return root;
 }
 
-QString subfolder(FormArt art)
+QString subfolder(FormKind kind)
 {
-    return art == FormArt::Piece ? QStringLiteral("composer/shapes") : QStringLiteral("composer/fades");
+    return kind == FormKind::Piece ? QStringLiteral("composer/shapes") : QStringLiteral("composer/fades");
 }
 
 /// All presets of a directory as entries, sorted by name.
-void collect(const QString& folder, FormArt art, bool bundled, std::vector<Entry>& out)
+void collect(const QString& folder, FormKind kind, bool bundled, std::vector<Entry>& out)
 {
     if (folder.isEmpty()) return;
     const QDir dir(folder);
     if (!dir.exists()) return;
-    const QStringList files = dir.entryList({QLatin1Char('*') + QLatin1String(extension(art))},
+    const QStringList files = dir.entryList({QLatin1Char('*') + QLatin1String(extension(kind))},
                                               QDir::Files, QDir::Name | QDir::IgnoreCase);
     for (const QString& file : files)
         out.push_back({QFileInfo(file).completeBaseName(), dir.filePath(file), bundled});
@@ -60,36 +60,36 @@ QString findAsset(const QString& below)
 
 }  // namespace
 
-const char* extension(FormArt art)
+const char* extension(FormKind kind)
 {
-    return art == FormArt::Piece ? ".lvshape" : ".lvfade";
+    return kind == FormKind::Piece ? ".lvshape" : ".lvfade";
 }
 
-QString assetFolder(FormArt art)
+QString assetFolder(FormKind kind)
 {
     if (!testRoot().isEmpty())
-        return QDir(testRoot()).filePath(QStringLiteral("asset/") + subfolder(art));
+        return QDir(testRoot()).filePath(QStringLiteral("asset/") + subfolder(kind));
     // resolved once and remembered
-    static const QString kFades = findAsset(subfolder(FormArt::Fade));
-    static const QString kPieces = findAsset(subfolder(FormArt::Piece));
-    return art == FormArt::Piece ? kPieces : kFades;
+    static const QString kFades = findAsset(subfolder(FormKind::Fade));
+    static const QString kPieces = findAsset(subfolder(FormKind::Piece));
+    return kind == FormKind::Piece ? kPieces : kFades;
 }
 
-QString userFolder(FormArt art)
+QString userFolder(FormKind kind)
 {
     if (!testRoot().isEmpty())
-        return QDir(testRoot()).filePath(QStringLiteral("user/") + subfolder(art));
+        return QDir(testRoot()).filePath(QStringLiteral("user/") + subfolder(kind));
     const QString basis = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (basis.isEmpty()) return {};
-    return QDir(basis).filePath(subfolder(art));
+    return QDir(basis).filePath(subfolder(kind));
 }
 
-std::vector<Entry> list(FormArt art)
+std::vector<Entry> list(FormKind kind)
 {
     std::vector<Entry> own;
-    collect(userFolder(art), art, false, own);
+    collect(userFolder(kind), kind, false, own);
     std::vector<Entry> out;
-    collect(assetFolder(art), art, true, out);
+    collect(assetFolder(kind), kind, true, out);
     // one of the user's own with the name of a bundled one displaces it
     out.erase(std::remove_if(out.begin(), out.end(),
                              [&own](const Entry& e) {
@@ -102,14 +102,14 @@ std::vector<Entry> list(FormArt art)
     return out;
 }
 
-Entry find(FormArt art, const QString& name)
+Entry find(FormKind kind, const QString& name)
 {
-    for (const Entry& e : list(art))
+    for (const Entry& e : list(kind))
         if (QString::compare(e.name, name, Qt::CaseInsensitive) == 0) return e;
     return {};
 }
 
-bool load(const QString& filePath, FormArt art, LevelShape& form)
+bool load(const QString& filePath, FormKind kind, LevelShape& form)
 {
     QFile file(filePath);
     if (!file.open(QIODevice::ReadOnly)) return false;
@@ -119,7 +119,7 @@ bool load(const QString& filePath, FormArt art, LevelShape& form)
     const QJsonObject root = doc.object();
     if (root.value(QStringLiteral("format")).toString() != kFormat) return false;
     LevelShape loaded;
-    if (!shapeFromJson(root, loaded) || loaded.art != art) return false;
+    if (!shapeFromJson(root, loaded) || loaded.kind != kind) return false;
     form = std::move(loaded);
     return true;
 }
@@ -127,17 +127,17 @@ bool load(const QString& filePath, FormArt art, LevelShape& form)
 bool save(const QString& name, const LevelShape& form, QString* filePath)
 {
     const QString clean = lumi::multieffect::nodepresets::sanitize(name);
-    const QString folder = userFolder(form.art);
+    const QString folder = userFolder(form.kind);
     if (clean.isEmpty() || folder.isEmpty()) return false;
     if (!QDir().mkpath(folder)) return false;
 
     LevelShape sanitized = form;
     sanitized.sanitize();
-    QJsonObject root = formAlsJson(sanitized);
+    QJsonObject root = formAsJson(sanitized);
     root.insert(QStringLiteral("format"), kFormat);
     root.insert(QStringLiteral("version"), kVersion);
 
-    const QString target = QDir(folder).filePath(clean + QLatin1String(extension(form.art)));
+    const QString target = QDir(folder).filePath(clean + QLatin1String(extension(form.kind)));
     QSaveFile file(target);
     if (!file.open(QIODevice::WriteOnly)) return false;
     if (file.write(QJsonDocument(root).toJson(QJsonDocument::Indented)) < 0 || !file.commit())
@@ -146,11 +146,11 @@ bool save(const QString& name, const LevelShape& form, QString* filePath)
     return true;
 }
 
-bool deleteEntry(FormArt art, const Entry& entry)
+bool deleteEntry(FormKind kind, const Entry& entry)
 {
     if (entry.bundled || entry.filePath.isEmpty()) return false;
     // only what really is in the user folder
-    const QString folder = QDir::cleanPath(userFolder(art));
+    const QString folder = QDir::cleanPath(userFolder(kind));
     if (folder.isEmpty() || QDir::cleanPath(QFileInfo(entry.filePath).absolutePath())
                                     .compare(folder, Qt::CaseInsensitive) != 0)
         return false;

@@ -111,9 +111,9 @@ constexpr int kVersionOldest = 2;
 const QString kKitPrefix = QStringLiteral("kit:");
 const QString kLibraryPrefix = QStringLiteral("lib:");
 const QString kFrozenPrefix = QStringLiteral("frozen:");
-const QString kArtDrumkit = QStringLiteral("drumkit");
-const QString kArtInstrument = QStringLiteral("instrument");
-const QString kArtWave = QStringLiteral("wave");
+const QString kKindDrumkit = QStringLiteral("drumkit");
+const QString kKindInstrument = QStringLiteral("instrument");
+const QString kKindWave = QStringLiteral("wave");
 
 /// Does the text look like a fingerprint (`clipFingerprint`: 40 characters 0–9, a–f)?
 bool isFingerprint(const QString& text)
@@ -203,7 +203,7 @@ const QString kEffectBlockSidechain = QStringLiteral("sidechain");
 void sanitizeEffectBlock(ClipFilter& f)
 {
     const ClipFilter defaultValue;
-    if (f.art < FilterArt::LowPass || f.art > FilterArt::Bandpass) f.art = defaultValue.art;
+    if (f.kind < FilterKind::LowPass || f.kind > FilterKind::Bandpass) f.kind = defaultValue.kind;
     f.hz = inLimits(f.hz, kClipFilterHzMin, kClipFilterHzMax, defaultValue.hz);
     f.resonance = inLimits(f.resonance, 0.0, 1.0, defaultValue.resonance);
 }
@@ -257,8 +257,8 @@ QJsonObject effectBlockToJson(const ClipFilter& f)
 {
     QJsonObject v;
     v[QStringLiteral("type")] = kEffectBlockFilter;
-    v[QStringLiteral("on")] = f.an;
-    v[QStringLiteral("filterType")] = filterArtName(f.art);
+    v[QStringLiteral("on")] = f.on;
+    v[QStringLiteral("filterType")] = filterKindName(f.kind);
     v[QStringLiteral("cutoff")] = f.hz;
     v[QStringLiteral("resonance")] = f.resonance;
     return v;
@@ -268,7 +268,7 @@ QJsonObject effectBlockToJson(const ClipDistortion& w)
 {
     QJsonObject v;
     v[QStringLiteral("type")] = kEffectBlockDistortion;
-    v[QStringLiteral("on")] = w.an;
+    v[QStringLiteral("on")] = w.on;
     v[QStringLiteral("drive")] = w.drive;
     v[QStringLiteral("tone")] = w.tone;
     v[QStringLiteral("mix")] = w.mix;
@@ -279,7 +279,7 @@ QJsonObject effectBlockToJson(const ClipEcho& e)
 {
     QJsonObject v;
     v[QStringLiteral("type")] = kEffectBlockEcho;
-    v[QStringLiteral("on")] = e.an;
+    v[QStringLiteral("on")] = e.on;
     v[QStringLiteral("time")] = echoTimeName(e.time);
     v[QStringLiteral("feedback")] = e.feedback;
     v[QStringLiteral("damping")] = e.damping;
@@ -291,7 +291,7 @@ QJsonObject effectBlockToJson(const ClipHall& h)
 {
     QJsonObject v;
     v[QStringLiteral("type")] = kEffectBlockReverb;
-    v[QStringLiteral("on")] = h.an;
+    v[QStringLiteral("on")] = h.on;
     v[QStringLiteral("size")] = h.size;
     v[QStringLiteral("decay")] = h.seconds;
     v[QStringLiteral("damping")] = h.damping;
@@ -303,7 +303,7 @@ QJsonObject effectBlockToJson(const ClipSidechain& s)
 {
     QJsonObject v;
     v[QStringLiteral("type")] = kEffectBlockSidechain;
-    v[QStringLiteral("on")] = s.an;
+    v[QStringLiteral("on")] = s.on;
     v[QStringLiteral("channel")] = s.channel;
     v[QStringLiteral("depth")] = s.depthDb;
     v[QStringLiteral("attack")] = s.attackMs;
@@ -324,8 +324,8 @@ QJsonArray chainToJson(const ClipEffects& e)
 ClipFilter filterFromJson(const QJsonObject& v)
 {
     ClipFilter f;
-    f.an = v.value(QStringLiteral("on")).toBool(false);
-    f.art = filterKindFrom(v.value(QStringLiteral("filterType")).toString());
+    f.on = v.value(QStringLiteral("on")).toBool(false);
+    f.kind = filterKindFrom(v.value(QStringLiteral("filterType")).toString());
     f.hz = v.value(QStringLiteral("cutoff")).toDouble(f.hz);
     f.resonance = v.value(QStringLiteral("resonance")).toDouble(f.resonance);
     return f;
@@ -334,7 +334,7 @@ ClipFilter filterFromJson(const QJsonObject& v)
 ClipDistortion distortionFromJson(const QJsonObject& v)
 {
     ClipDistortion w;
-    w.an = v.value(QStringLiteral("on")).toBool(false);
+    w.on = v.value(QStringLiteral("on")).toBool(false);
     w.drive = v.value(QStringLiteral("drive")).toDouble(w.drive);
     w.tone = v.value(QStringLiteral("tone")).toDouble(w.tone);
     w.mix = v.value(QStringLiteral("mix")).toDouble(w.mix);
@@ -344,7 +344,7 @@ ClipDistortion distortionFromJson(const QJsonObject& v)
 ClipEcho echoFromJson(const QJsonObject& v, QStringList* report)
 {
     ClipEcho e;
-    e.an = v.value(QStringLiteral("on")).toBool(false);
+    e.on = v.value(QStringLiteral("on")).toBool(false);
     if (const QJsonValue time = v.value(QStringLiteral("time")); !time.isUndefined())
     {
         const QString name = time.toString();
@@ -367,7 +367,7 @@ ClipEcho echoFromJson(const QJsonObject& v, QStringList* report)
 ClipHall reverbFromJson(const QJsonObject& v)
 {
     ClipHall h;
-    h.an = v.value(QStringLiteral("on")).toBool(false);
+    h.on = v.value(QStringLiteral("on")).toBool(false);
     h.size = v.value(QStringLiteral("size")).toDouble(h.size);
     h.seconds = v.value(QStringLiteral("decay")).toDouble(h.seconds);
     h.damping = v.value(QStringLiteral("damping")).toDouble(h.damping);
@@ -378,7 +378,7 @@ ClipHall reverbFromJson(const QJsonObject& v)
 ClipSidechain sidechainFromJson(const QJsonObject& v)
 {
     ClipSidechain s;
-    s.an = v.value(QStringLiteral("on")).toBool(false);
+    s.on = v.value(QStringLiteral("on")).toBool(false);
     s.channel = v.value(QStringLiteral("channel")).toInt(0);
     s.depthDb = v.value(QStringLiteral("depth")).toDouble(s.depthDb);
     s.attackMs = v.value(QStringLiteral("attack")).toDouble(s.attackMs);
@@ -394,20 +394,20 @@ ClipEffects chainFromJson(const QJsonArray& series, QStringList* report)
     for (const QJsonValue& entry : series)
     {
         const QJsonObject v = entry.toObject();
-        const QString art = v.value(QStringLiteral("type")).toString();
-        if (art == kEffectBlockFilter)
+        const QString kind = v.value(QStringLiteral("type")).toString();
+        if (kind == kEffectBlockFilter)
             e.series.emplace_back(filterFromJson(v));
-        else if (art == kEffectBlockDistortion)
+        else if (kind == kEffectBlockDistortion)
             e.series.emplace_back(distortionFromJson(v));
-        else if (art == kEffectBlockEcho)
+        else if (kind == kEffectBlockEcho)
             e.series.emplace_back(echoFromJson(v, report));
-        else if (art == kEffectBlockReverb)
+        else if (kind == kEffectBlockReverb)
             e.series.emplace_back(reverbFromJson(v));
-        else if (art == kEffectBlockSidechain)  // since version 17
+        else if (kind == kEffectBlockSidechain)  // since version 17
             e.series.emplace_back(sidechainFromJson(v));
         else if (report != nullptr)
         {
-            const QString row = QStringLiteral("Unknown effect '%1'").arg(art);
+            const QString row = QStringLiteral("Unknown effect '%1'").arg(kind);
             if (!report->contains(row)) report->append(row);
         }
     }
@@ -449,7 +449,7 @@ QString missingSound(const QString& sound)
 
 /// A wave pattern in `o` (name, bars and kind are already there): since version 16, all
 /// fields always written.
-QJsonObject waveAlsJson(const Pattern& m, const QString& baseFolder, QJsonObject o)
+QJsonObject waveAsJson(const Pattern& m, const QString& baseFolder, QJsonObject o)
 {
     const WaveSpec& w = m.wave;
     // a reference like that of a sample layer (WV2 a): an own or bundled one by name
@@ -581,9 +581,9 @@ std::vector<CoreLaneValue> sanitizeCoreLanes(std::vector<CoreLaneValue> values)
         w.name = w.name.trimmed();
         if (w.name.isEmpty() || !std::isfinite(w.value)) continue;
         if (!std::all_of(w.name.begin(), w.name.end(), [](QChar c) { return c.isLetter() && c.unicode() < 128; })) continue;
-        const auto da = std::find_if(out.begin(), out.end(), [&w](const CoreLaneValue& x) { return x.name == w.name; });
-        if (da != out.end())
-            da->value = w.value;  // the last one applies
+        const auto present = std::find_if(out.begin(), out.end(), [&w](const CoreLaneValue& x) { return x.name == w.name; });
+        if (present != out.end())
+            present->value = w.value;  // the last one applies
         else
             out.push_back(std::move(w));
     }
@@ -716,16 +716,16 @@ bool parseContour(QStringView text, std::vector<ToneChange>& contour)
 {
     for (const QStringView part : text.split(QLatin1Char(',')))
     {
-        qsizetype art = 0;
-        while (art < part.size() && part[art].isDigit()) ++art;
-        if (art == 0 || art + 1 >= part.size()) return false;
-        const QChar character = part[art];
+        qsizetype kind = 0;
+        while (kind < part.size() && part[kind].isDigit()) ++kind;
+        if (kind == 0 || kind + 1 >= part.size()) return false;
+        const QChar character = part[kind];
         if (character != QLatin1Char('l') && character != QLatin1Char('g') && character != QLatin1Char('w')) return false;
         bool msOk = false;
         bool pitchOk = false;
-        const int ms = part.left(art).toInt(&msOk);
+        const int ms = part.left(kind).toInt(&msOk);
         ToneChange w{ms, 0, character == QLatin1Char('g'), character == QLatin1Char('w')};
-        QStringView rest = part.mid(art + 1);
+        QStringView rest = part.mid(kind + 1);
         if (rest.endsWith(QLatin1Char('g')))
         {
             w.growl = true;
@@ -903,12 +903,12 @@ bool parseToneRemainder(QString rest, ToneSpec& tone)
         }
         else
         {
-            const QChar art = piece.front();
-            if (art != QLatin1Char('s') && art != QLatin1Char('e') && art != QLatin1Char('h')) break;
+            const QChar kind = piece.front();
+            if (kind != QLatin1Char('s') && kind != QLatin1Char('e') && kind != QLatin1Char('h')) break;
             bool ok = false;
             const int value = piece.mid(1).toInt(&ok);
             if (!ok || value < 0) return false;
-            (art == QLatin1Char('s') ? extra.stringIndex : art == QLatin1Char('e') ? extra.endMs : extra.partial) = value;
+            (kind == QLatin1Char('s') ? extra.stringIndex : kind == QLatin1Char('e') ? extra.endMs : extra.partial) = value;
         }
         rest.truncate(before);
     }
@@ -1035,7 +1035,7 @@ std::vector<double> Loop::positionsInPattern(double step, const QString& name) c
         std::vector<Match> matches;
         for (const Channel& channel : channels)
         {
-            if (onlyOn != channel.an) continue;
+            if (onlyOn != channel.on) continue;
             for (const LoopClip& clip : channel.clips)
             {
                 if (clip.pattern != name) continue;
@@ -1102,7 +1102,7 @@ QStringList Loop::soundNames(const InstrumentLookup& strings, const Frozen& froz
     for (const Pattern& m : pattern)
     {
         if (!used(m)) continue;
-        if (m.art == PatternKind::Wave)
+        if (m.kind == PatternKind::Wave)
         {
             // Stage 15c (WV8 a): per wave pattern one sound computed ahead; none without a file
             if (m.wave.file.isEmpty()) continue;
@@ -1120,7 +1120,7 @@ QStringList Loop::soundNames(const InstrumentLookup& strings, const Frozen& froz
                 }
             continue;
         }
-        if (m.art != PatternKind::Instrument)
+        if (m.kind != PatternKind::Instrument)
         {
             for (const Track& lane : m.lanes) take(lane.isPlaying());
             continue;
@@ -1221,9 +1221,9 @@ void sanitizeStrokes(Pattern& pattern)
         stroke.spreadMs = std::isfinite(stroke.spreadMs) && stroke.spreadMs >= 0.0
                                 ? std::min(stroke.spreadMs, kSpreadMaxMs)
                                 : -1.0;
-        const int art = static_cast<int>(stroke.art);
-        if (art < static_cast<int>(StrokeKind::Hand) || art > static_cast<int>(StrokeKind::Together))
-            stroke.art = StrokeKind::Hand;
+        const int kind = static_cast<int>(stroke.kind);
+        if (kind < static_cast<int>(StrokeKind::Hand) || kind > static_cast<int>(StrokeKind::Together))
+            stroke.kind = StrokeKind::Hand;
     }
     const auto withoutNote = [&pattern](const Stroke& stroke) {
         return std::none_of(pattern.notes.begin(), pattern.notes.end(),
@@ -1276,9 +1276,9 @@ void Loop::sanitize(QStringList* report)
         }
         else
             names.append(m.name);
-        m.bars = std::clamp(m.bars, kBarsMin, maxBars(m.art));
+        m.bars = std::clamp(m.bars, kBarsMin, maxBars(m.kind));
         m.swingOffset = inLimits(m.swingOffset, -kSwingOffsetMax, kSwingOffsetMax, 0.0);
-        if (m.art == PatternKind::Wave)
+        if (m.kind == PatternKind::Wave)
         {
             // an audio file has neither tracks nor notes, no swing offset (RS1-1 a) and of
             // the lanes over time only Expression and Pitch (stage 15b)
@@ -1308,7 +1308,7 @@ void Loop::sanitize(QStringList* report)
             continue;
         }
         m.wave = WaveSpec{};  // only a wave pattern carries them
-        if (m.art == PatternKind::Instrument)
+        if (m.kind == PatternKind::Instrument)
         {
             // an instrument has no tracks; its notes stay in the pattern
             m.lanes.clear();
@@ -1467,7 +1467,7 @@ int freeId(const Loop& loop)
 
 bool effectBlockOn(const ClipEffectBlock& effectBlock)
 {
-    return std::visit([](const auto& values) { return values.an; }, effectBlock);
+    return std::visit([](const auto& values) { return values.on; }, effectBlock);
 }
 
 std::vector<int> controlSources(const Loop& loop, int channel, const LoopClip& clip)
@@ -1520,7 +1520,7 @@ int controlChannel(const Loop& loop, int channel, const ClipEffectBlock& effectB
     return target;
 }
 
-QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
+QJsonObject asJson(const Loop& loop, const QString& baseFolder)
 {
     QJsonObject root;
     root[QStringLiteral("format")] = kFormat;
@@ -1531,7 +1531,7 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
     root[QStringLiteral("swing")] = loop.swing;
     root[QStringLiteral("volume")] = loop.loudness;
     root[QStringLiteral("limiter")] = loop.limiter;  // since version 11, always written
-    root[QStringLiteral("tempo")] = tempoAlsJson(loop.tempo);  // since version 20, always written
+    root[QStringLiteral("tempo")] = tempoAsJson(loop.tempo);  // since version 20, always written
     // the tags: only what is set — a loop without tags does not carry the block
     QJsonObject tags;
     const auto tag = [&tags](const char* name, const QString& value) {
@@ -1552,17 +1552,17 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
         QJsonObject o;
         o[QStringLiteral("name")] = m.name;
         o[QStringLiteral("bars")] = m.bars;
-        if (m.art == PatternKind::Wave)
+        if (m.kind == PatternKind::Wave)
         {
             // since version 16, all fields always — without a swing offset (RS1-1 a)
-            o[QStringLiteral("kind")] = kArtWave;
-            pattern.append(waveAlsJson(m, baseFolder, o));
+            o[QStringLiteral("kind")] = kKindWave;
+            pattern.append(waveAsJson(m, baseFolder, o));
             continue;
         }
         o[QStringLiteral("swingOffset")] = m.swingOffset;  // since version 15, always
-        if (m.art == PatternKind::Instrument)
+        if (m.kind == PatternKind::Instrument)
         {
-            o[QStringLiteral("kind")] = kArtInstrument;
+            o[QStringLiteral("kind")] = kKindInstrument;
             // a bundled one by name, an own file by path — like a sample
             o[QStringLiteral("instrument")] =
                 isInstrumentFile(m.instrument) ? forFile(m.instrument, baseFolder) : m.instrument;
@@ -1584,7 +1584,7 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
                 const bool withBend = !note.bend.empty() || withVoice;
                 if (note.stringIndex >= 0 || note.articulations != 0 || withBend) row.append(note.stringIndex);
                 if (note.articulations != 0 || withBend) row.append(note.articulations);
-                if (withBend) row.append(bendAlsJson(note.bend));
+                if (withBend) row.append(bendAsJson(note.bend));
                 if (withVoice)
                 {
                     row.append(note.voice);
@@ -1599,14 +1599,14 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
             if (m.stringChoice != StringChoice::PerSound)
                 o[QStringLiteral("stringChoice")] = stringChoiceName(m.stringChoice);
             // since version 9, always (S-W11 a): the file sounds the same whatever the default will be later
-            o[QStringLiteral("strum")] = strumAlsJson(m.strum);
+            o[QStringLiteral("strum")] = strumAsJson(m.strum);
             if (!m.strokes.empty())
             {
                 QJsonArray strokes;
                 for (const Stroke& stroke : m.strokes)
                 {
                     QJsonObject a{{QStringLiteral("step"), stroke.step},
-                                  {QStringLiteral("stroke"), strokeKindName(stroke.art)}};
+                                  {QStringLiteral("stroke"), strokeKindName(stroke.kind)}};
                     if (stroke.spreadMs >= 0.0) a[QStringLiteral("spread")] = stroke.spreadMs;
                     strokes.append(a);
                 }
@@ -1614,14 +1614,14 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
             }
             o[QStringLiteral("lanes")] = timeLanesToJson(m.timeLanes);  // since version 12, always
             // 34m-10f-3 (LV1 a): the lungs, always since version 22
-            o[QStringLiteral("lungs")] = QJsonObject{{QStringLiteral("on"), m.lungs.an},
+            o[QStringLiteral("lungs")] = QJsonObject{{QStringLiteral("on"), m.lungs.on},
                                                      {QStringLiteral("capacity"), m.lungs.airSupplyL},
                                                      {QStringLiteral("dynamicScale"), m.lungs.scaleFactor}};
             o[QStringLiteral("spread")] = m.spread;  // 34m-10f-5 (ST1 a): always since version 22
             pattern.append(o);
             continue;
         }
-        o[QStringLiteral("kind")] = kArtDrumkit;
+        o[QStringLiteral("kind")] = kKindDrumkit;
         QJsonArray lanes;
         for (const Track& lane : m.lanes)
         {
@@ -1667,7 +1667,7 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
     {
         QJsonObject k;
         k[QStringLiteral("name")] = channel.name;
-        k[QStringLiteral("enabled")] = channel.an;
+        k[QStringLiteral("enabled")] = channel.on;
         k[QStringLiteral("gain")] = channel.gainDb;  // since version 11, always written
         k[QStringLiteral("id")] = channel.id;   // since version 17, always written
         QJsonArray clips;
@@ -1722,26 +1722,26 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
         m.name = o.value(QStringLiteral("name")).toString();
         // a kind this version does not know: the pattern is left out,
         // its clips are reported by `sanitize`
-        const QString art = o.value(QStringLiteral("kind")).toString(kArtDrumkit);
-        if (art != kArtDrumkit && art != kArtInstrument && art != kArtWave)
+        const QString kind = o.value(QStringLiteral("kind")).toString(kKindDrumkit);
+        if (kind != kKindDrumkit && kind != kKindInstrument && kind != kKindWave)
         {
             if (report != nullptr)
-                report->append(QStringLiteral("Unknown pattern kind '%1': %2").arg(art, m.name));
+                report->append(QStringLiteral("Unknown pattern kind '%1': %2").arg(kind, m.name));
             continue;
         }
         m.bars = o.value(QStringLiteral("bars")).toInt(kBarsNew);
-        if (art == kArtWave)  // since version 16
+        if (kind == kKindWave)  // since version 16
         {
-            m.art = PatternKind::Wave;
+            m.kind = PatternKind::Wave;
             waveFromJson(o, m, baseFolder, report);
             fresh.pattern.push_back(std::move(m));
             continue;
         }
         m.swingOffset = o.value(QStringLiteral("swingOffset")).toDouble(0.0);  // since version 15; if it is missing: like
                                                                                // the loop
-        if (art == kArtInstrument)
+        if (kind == kKindInstrument)
         {
-            m.art = PatternKind::Instrument;
+            m.kind = PatternKind::Instrument;
             m.instrument = o.value(QStringLiteral("instrument")).toString();
             if (isInstrumentFile(m.instrument))
             {
@@ -1784,7 +1784,7 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
                 const QJsonObject a = av.toObject();
                 Stroke stroke;
                 stroke.step = a.value(QStringLiteral("step")).toInt(-1);
-                stroke.art = strokeKindFromName(a.value(QStringLiteral("stroke")).toString());
+                stroke.kind = strokeKindFromName(a.value(QStringLiteral("stroke")).toString());
                 stroke.spreadMs = a.value(QStringLiteral("spread")).toDouble(-1.0);
                 m.strokes.push_back(stroke);
             }
@@ -1792,7 +1792,7 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
             m.timeLanes = timeLanesFromJson(o.value(QStringLiteral("lanes")).toObject());
             // 34m-10f-3: since version 22; before that without lungs
             const QJsonObject lungs = o.value(QStringLiteral("lungs")).toObject();
-            m.lungs.an = lungs.value(QStringLiteral("on")).toBool(false);
+            m.lungs.on = lungs.value(QStringLiteral("on")).toBool(false);
             m.lungs.airSupplyL = lungs.value(QStringLiteral("capacity")).toDouble(kLungsDefaultL);
             m.lungs.scaleFactor = lungs.value(QStringLiteral("dynamicScale")).toDouble(1.0);
             m.spread = o.value(QStringLiteral("spread")).toBool(false);  // 34m-10f-5: if it is missing, without spread
@@ -1850,7 +1850,7 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
         const QJsonObject k = kv.toObject();
         Channel channel;
         channel.name = k.value(QStringLiteral("name")).toString();
-        channel.an = k.value(QStringLiteral("enabled")).toBool(true);
+        channel.on = k.value(QStringLiteral("enabled")).toBool(true);
         // since version 11; if it is missing: 0 dB
         channel.gainDb = std::clamp(k.value(QStringLiteral("gain")).toDouble(0.0), kChannelGainMinDb, kChannelGainMaxDb);
         channel.id = k.value(QStringLiteral("id")).toInt(0);  // since version 17; if it is missing: `sanitize` assigns it
@@ -1891,7 +1891,7 @@ bool saveLoop(const Loop& loop, const QString& filePath)
 {
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly)) return false;
-    return file.write(loopFileText(alsJson(loop, QFileInfo(filePath).absolutePath()))) >= 0 && file.commit();
+    return file.write(loopFileText(asJson(loop, QFileInfo(filePath).absolutePath()))) >= 0 && file.commit();
 }
 
 QByteArray loopFileText(const QJsonObject& root)

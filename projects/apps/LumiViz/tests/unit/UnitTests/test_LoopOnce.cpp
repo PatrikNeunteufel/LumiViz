@@ -23,13 +23,13 @@ TEST_SUITE("LoopOnce")
 {
     TEST_CASE("Loop once S304: many threads at the same time — one computes and all get the same")
     {
-        OncePer<std::string, int> je;
+        OncePer<std::string, int> per;
         std::atomic<int> computed{0};
         std::vector<std::shared_ptr<const int>> result(12);
         std::vector<std::thread> threads;
         for (std::size_t t = 0; t < result.size(); ++t)
             threads.emplace_back([&, t] {
-                result[t] = je.hole("a", [&] {
+                result[t] = per.fetch("a", [&] {
                     ++computed;
                     std::this_thread::sleep_for(std::chrono::milliseconds(100));
                     return std::make_shared<const int>(7);
@@ -42,22 +42,22 @@ TEST_SUITE("LoopOnce")
             REQUIRE(e != nullptr);
             CHECK(e == result.front());
         }
-        CHECK(je.hole("a", [] { return std::make_shared<const int>(8); }) == result.front());  // remembered
-        CHECK(*je.hole("b", [] { return std::make_shared<const int>(9); }) == 9);
+        CHECK(per.fetch("a", [] { return std::make_shared<const int>(8); }) == result.front());  // remembered
+        CHECK(*per.fetch("b", [] { return std::make_shared<const int>(9); }) == 9);
     }
 
     TEST_CASE("Loop once S304: empty and exception are not remembered; the limit throws finished ones away")
     {
-        OncePer<int, int> je(2);
-        CHECK(je.hole(1, [] { return std::shared_ptr<const int>(); }) == nullptr);
-        CHECK(*je.hole(1, [] { return std::make_shared<const int>(1); }) == 1);
-        CHECK_THROWS_AS((void)je.hole(2, []() -> std::shared_ptr<const int> { throw std::runtime_error("no"); }), std::runtime_error);
-        CHECK(*je.hole(2, [] { return std::make_shared<const int>(2); }) == 2);
+        OncePer<int, int> per(2);
+        CHECK(per.fetch(1, [] { return std::shared_ptr<const int>(); }) == nullptr);
+        CHECK(*per.fetch(1, [] { return std::make_shared<const int>(1); }) == 1);
+        CHECK_THROWS_AS((void)per.fetch(2, []() -> std::shared_ptr<const int> { throw std::runtime_error("no"); }), std::runtime_error);
+        CHECK(*per.fetch(2, [] { return std::make_shared<const int>(2); }) == 2);
         // two are remembered; the third throws them away
-        CHECK(*je.hole(3, [] { return std::make_shared<const int>(3); }) == 3);
-        CHECK(*je.hole(1, [] { return std::make_shared<const int>(10); }) == 10);
-        CHECK(*je.hole(3, [] { return std::make_shared<const int>(30); }) == 3);
+        CHECK(*per.fetch(3, [] { return std::make_shared<const int>(3); }) == 3);
+        CHECK(*per.fetch(1, [] { return std::make_shared<const int>(10); }) == 10);
+        CHECK(*per.fetch(3, [] { return std::make_shared<const int>(30); }) == 3);
         // one result may request another
-        CHECK(*je.hole(4, [&] { return std::make_shared<const int>(*je.hole(5, [] { return std::make_shared<const int>(5); }) + 1); }) == 6);
+        CHECK(*per.fetch(4, [&] { return std::make_shared<const int>(*per.fetch(5, [] { return std::make_shared<const int>(5); }) + 1); }) == 6);
     }
 }

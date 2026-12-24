@@ -102,7 +102,7 @@ TEST_CASE("Loop body 31c-7 response: a single-mass oscillator")
     // that decays like 1/k (at k = 1 about 0.6 % of the largest value) — compared from 1 ms on, there
     // about 10⁻⁴; the first values are reported
     double largest = 0.0, errorText = 0.0, errorStart = 0.0;
-    std::size_t wo = 0;
+    std::size_t where = 0;
     for (std::size_t k = 1; k < 4800; ++k)
     {
         const double tk = static_cast<double>(k) * t;
@@ -114,10 +114,10 @@ TEST_CASE("Loop body 31c-7 response: a single-mass oscillator")
         else if (std::abs(h[k] - target) > errorText)
         {
             errorText = std::abs(h[k] - target);
-            wo = k;
+            where = k;
         }
     }
-    MESSAGE("Single-mass oscillator: largest error from 1 ms on ", errorText / largest, " of the largest value (at k = ", wo,
+    MESSAGE("Single-mass oscillator: largest error from 1 ms on ", errorText / largest, " of the largest value (at k = ", where,
             "), before that ", errorStart / largest);
     CHECK(errorText < 1e-3 * largest);
     // the impulse carries a·δ: the first value is about φG = 1
@@ -431,9 +431,9 @@ TEST_CASE("Loop body 31c listening samples (LUMIVIZ_31C_WAV)")
         for (const auto& [height, velocityLevel] : tones)
         {
             const std::vector<float> k = tone(height, velocityLevel);
-            const std::size_t ab = 2 * position * distance;
-            if (sequence.size() < ab + k.size()) sequence.resize(ab + k.size(), 0.0f);
-            for (std::size_t i = 0; i < k.size(); ++i) sequence[ab + i] += k[i];
+            const std::size_t from = 2 * position * distance;
+            if (sequence.size() < from + k.size()) sequence.resize(from + k.size(), 0.0f);
+            for (std::size_t i = 0; i < k.size(); ++i) sequence[from + i] += k[i];
             ++position;
         }
         write(name, sequence);

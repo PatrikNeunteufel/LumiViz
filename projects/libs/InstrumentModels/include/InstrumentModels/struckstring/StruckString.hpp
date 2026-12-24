@@ -165,7 +165,7 @@ void computeStringTone(const StringPerformance& s, const StringStroke& a, std::v
 /// A note of a clip: struck from `abS` on.
 struct StringClipNote
 {
-    double abS = 0.0;
+    double fromS = 0.0;
     StringStroke stroke;
 };
 

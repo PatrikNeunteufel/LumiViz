@@ -236,10 +236,10 @@ bool AudioBrowserPanel::jumpToCurrentTitle()
 void AudioBrowserPanel::updateJumpButton()
 {
     if (m_pJumpButton == nullptr) return;
-    const bool da = !m_current.isEmpty();
-    m_pJumpButton->setEnabled(da);
+    const bool present = !m_current.isEmpty();
+    m_pJumpButton->setEnabled(present);
     m_pJumpButton->setToolTip(
-        da ? tr("Jump to the current song: show its folder and mark it\n%1")
+        present ? tr("Jump to the current song: show its folder and mark it\n%1")
                  .arg(QDir::toNativeSeparators(m_current))
            : tr("Jump to the current song (none is loaded)"));
 }

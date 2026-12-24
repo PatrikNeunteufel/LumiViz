@@ -39,12 +39,12 @@ constexpr std::size_t kTermTaps = 512, kReflectionTaps = 2048, kRadiationTaps = 
 double lin(const Curve& k, int n) { return valueAtNote(k, n, Scale::Linear); }
 
 /// ∫ 1/D dx over sections from the position `abM` on (cone closed, cylinder as a special case).
-double integralOneOverD(const std::vector<Section>& sections, double abM)
+double integralOneOverD(const std::vector<Section>& sections, double fromM)
 {
     double x = 0.0, sum = 0.0;
     for (const Section& a : sections)
     {
-        const double from = std::max(x, abM), to = x + a.lengthM;
+        const double from = std::max(x, fromM), to = x + a.lengthM;
         if (to > from)
         {
             const auto r = [&](double t) { return a.radiusInM + (a.radiusOutM - a.radiusInM) * (t - x) / a.lengthM; };
@@ -76,7 +76,7 @@ double betaWith(const BrassPerformance& s, const FixedPotential& fixed, double e
     return s.beta * whole / cylinder;
 }
 
-Bore remainderWithMute(const BrassPerformance& s, int index, bool handZu)
+Bore remainderWithMute(const BrassPerformance& s, int index, bool handClosed)
 {
     Bore rest = s.bore.rest;
     if (index > 0)
@@ -84,7 +84,7 @@ Bore remainderWithMute(const BrassPerformance& s, int index, bool handZu)
         const Mute& d = s.dampers[static_cast<std::size_t>(index - 1)];
         rest.muteHz = d.hz;
         rest.muteQ = d.q;
-        rest.muteRemainder = handZu ? d.restZu : d.remainingArea;
+        rest.muteRemainder = handClosed ? d.restClosed : d.remainingArea;
     }
     return rest;
 }
@@ -166,7 +166,7 @@ public:
     ChainRun(const BrassPerformance& s, const BrassStroke& a, const BrassController& st) : m_performance(s)
     {
         const bool fixedPressure = st.pressurePa > 0.0;
-        const bool je = a.perLink.size() == a.chain.size();
+        const bool per = a.perLink.size() == a.chain.size();
         const bool modal = s.resonator == Resonator::Modal;
         const bool withChange = st.changes.size() == a.chain.size();
         m_withEnd = !s.endPerNote.points.empty();
@@ -174,10 +174,10 @@ public:
         {
             const int n = std::clamp(a.chain[k].note, s.noteMin, s.noteMax);
             Piece g;
-            g.expression = je ? a.perLink[k].expression : a.expression;
-            g.level = je ? a.perLink[k].level : a.level;
-            g.contour = je ? &a.perLink[k].expressionContour : &a.expressionContour;
-            g.levelContour = je ? &a.perLink[k].levelContour : &a.levelContour;
+            g.expression = per ? a.perLink[k].expression : a.expression;
+            g.level = per ? a.perLink[k].level : a.level;
+            g.contour = per ? &a.perLink[k].expressionContour : &a.expressionContour;
+            g.levelContour = per ? &a.perLink[k].levelContour : &a.levelContour;
             g.running = !fixedPressure && !g.contour->points.empty();
             g.pressurePa = fixedPressure ? st.pressurePa : blowingPressure(s, n, g.expression);
             g.lip = st.lipPerNote[k];
@@ -192,41 +192,41 @@ public:
             g.hz = a.chain[k].hz;
             if (k > 0)
             {
-                const double ab = a.chain[k].abS;
-                g.pressureFrom = ab - 0.5 * kPressureTransitionS;
-                g.pressureTo = ab + 0.5 * kPressureTransitionS;
+                const double from = a.chain[k].fromS;
+                g.pressureFrom = from - 0.5 * kPressureTransitionS;
+                g.pressureTo = from + 0.5 * kPressureTransitionS;
                 if (!modal && s.slideMaxM > 0.0)
                 {
                     const double duration = handTimeS(s, g.extra - m_pieces.back().extra);
-                    g.slideFrom = std::max(a.chain[k - 1].abS, ab - 0.5 * duration);
+                    g.slideFrom = std::max(a.chain[k - 1].fromS, from - 0.5 * duration);
                     g.slideTo = g.slideFrom + duration;
                 }
                 else
                 {
-                    g.slideFrom = ab;
-                    g.slideTo = ab + (modal ? 0.0 : s.valveTimeS);
+                    g.slideFrom = from;
+                    g.slideTo = from + (modal ? 0.0 : s.valveTimeS);
                 }
-                g.ab = ab;
+                g.from = from;
                 if (withChange && st.changes[k].glideS > 0.0)
                 {
                     // 34m-10h-2 (BH3 a): everything glides together and arrives at the start of the link; the valves in
                     // the middle — at the end the tone breaks off going upward (58 → 62 pp), at the start the dip gets
                     // deeper going downward (log S295)
                     g.glide = st.changes[k].glideS;
-                    g.pressureFrom = ab - g.glide;
-                    g.pressureTo = ab;
+                    g.pressureFrom = from - g.glide;
+                    g.pressureTo = from;
                     const bool tension = s.slideMaxM > 0.0;
-                    const double valveCenter = ab - 0.5 * g.glide;
+                    const double valveCenter = from - 0.5 * g.glide;
                     g.slideFrom = tension ? g.pressureFrom : valveCenter - 0.5 * s.valveTimeS;
-                    g.slideTo = tension ? ab : valveCenter + 0.5 * s.valveTimeS;
+                    g.slideTo = tension ? from : valveCenter + 0.5 * s.valveTimeS;
                 }
                 g.start = std::min(g.pressureFrom, g.slideFrom);
                 g.done = std::max({g.pressureTo, g.slideTo, m_pieces.back().done});
                 if (withChange && st.changes[k].tonguing > 0.0)
                 {
                     g.tonguing = std::min(1.0, st.changes[k].tonguing);
-                    g.start = std::min(g.start, ab - 0.5 * s.tonguingWidthS);
-                    g.done = std::max(g.done, ab + 0.5 * s.tonguingWidthS);
+                    g.start = std::min(g.start, from - 0.5 * s.tonguingWidthS);
+                    g.done = std::max(g.done, from + 0.5 * s.tonguingWidthS);
                 }
             }
             m_pieces.push_back(g);
@@ -258,7 +258,7 @@ public:
         // 34m-10h-2 (BH1 a): the impulse of the tongue, a dip in the blowing pressure centered on the change
         for (std::size_t k = m_base + 1; k < m_pieces.size() && m_pieces[k].start <= t; ++k)
             if (const Piece& g = m_pieces[k]; g.tonguing > 0.0)
-                if (const double x = (t - g.ab) / std::max(1e-4, m_performance.tonguingWidthS) + 0.5; x > 0.0 && x < 1.0)
+                if (const double x = (t - g.from) / std::max(1e-4, m_performance.tonguingWidthS) + 0.5; x > 0.0 && x < 1.0)
                     p *= 1.0 - g.tonguing * (0.5 - 0.5 * std::cos(2.0 * kPi * x));
         return p;
     }
@@ -268,8 +268,8 @@ public:
     {
         if (k + 1 >= m_pieces.size()) return hz;
         const Piece& g = m_pieces[k + 1];
-        if (g.glide <= 0.0 || t <= g.ab - g.glide) return hz;
-        return mixLog(hz, g.hz * lip(k + 1, expression(k + 1, n)), transition(t, g.ab - g.glide, g.ab));
+        if (g.glide <= 0.0 || t <= g.from - g.glide) return hz;
+        return mixLog(hz, g.hz * lip(k + 1, expression(k + 1, n)), transition(t, g.from - g.glide, g.from));
     }
     [[nodiscard]] double level(double t, std::int64_t n) const
     {
@@ -300,7 +300,7 @@ private:
         std::array<double, 3> lipThree{};
         /// the change to this link (from the second one on)
         double pressureFrom = 0.0, pressureTo = 0.0, slideFrom = 0.0, slideTo = 0.0;
-        double ab = 0.0, hz = 0.0, glide = 0.0, tonguing = 0.0;
+        double from = 0.0, hz = 0.0, glide = 0.0, tonguing = 0.0;
         double start = 0.0;                                       ///< earliest effect of this change or a later one
         double done = -std::numeric_limits<double>::infinity();  ///< from here on this one and all earlier ones are over
     };
@@ -345,8 +345,8 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
         if (whole > 0.0) loop->setMix(std::clamp(z / whole, 0.0, 1.0));
         loop->setNonlinear(betaWith(s, potential, z), s.brassinessCornerHz);
     };
-    const bool withWah = !modal && index > 0 && !a.wah.empty() && s.dampers[i - 1].restZu > 0.0 && i < vb->handZu.size() &&
-                        !vb->handZu[i].reflection.empty();
+    const bool withWah = !modal && index > 0 && !a.wah.empty() && s.dampers[i - 1].restClosed > 0.0 && i < vb->handClosed.size() &&
+                        !vb->handClosed[i].reflection.empty();
     if (modal)
     {
         core = std::make_unique<ModalCore>(vb->impedance);
@@ -354,9 +354,9 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
     }
     else
     {
-        loop = std::make_unique<WaveLoop>(vb->term, vb->zu[i], s.bore.cylinderLengthM + extraNow, a.rate, air);
+        loop = std::make_unique<WaveLoop>(vb->term, vb->closed[i], s.bore.cylinderLengthM + extraNow, a.rate, air);
         if (whole > 0.0) loop->setSecondSet(vb->whole[i]);
-        if (withWah) loop->setHandSets(vb->handZu[i], whole > 0.0 ? vb->handWhole[i] : vb->handZu[i]);
+        if (withWah) loop->setHandSets(vb->handClosed[i], whole > 0.0 ? vb->handWhole[i] : vb->handClosed[i]);
         setExtra(extraNow);
     }
     const auto opening = [&](double t) {
@@ -434,7 +434,7 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
     for (std::int64_t n = 0; n < frames; ++n)
     {
         const double t = static_cast<double>(n) * dt;
-        while (active + 1 < a.chain.size() && t >= a.chain[active + 1].abS) ++active;
+        while (active + 1 < a.chain.size() && t >= a.chain[active + 1].fromS) ++active;
         const ChainLink& kn = a.chain[active];
         // the pressure: rise, hold, release
         double env = std::min(1.0, t / std::max(1e-4, s.anblasS));
@@ -711,8 +711,8 @@ double levelDbAt(const BrassPerformance& s, int note, double velocityLevelDb, do
     // SB1-1 a (S284), XB1 a (S296): the factor acts on the velocity level
     if (factor > 1.0 || (tuned && f != 1.0)) return levelDbAt(s, n, thrustLevel(velocityLevelDb, factor), 1.0);
     if (!tuned) return velocityLevelDb + 40.0 * std::log10(std::max(f, 1e-6));
-    const dynamics::AtLevel an = levelAt(s, n, velocityLevelDb);
-    const double e = an.strength * f;
+    const dynamics::AtLevel on = levelAt(s, n, velocityLevelDb);
+    const double e = on.strength * f;
     // the sample points (strength, dB) like `dynamics::atLevel`: (1, 0), each velocity level above the dynamics,
     // finally (0, −dynamics)
     const bool withDynamics = !s.dynamicsDb.points.empty();
@@ -735,7 +735,7 @@ double levelDbAt(const BrassPerformance& s, int note, double velocityLevelDb, do
             break;
         }
     // below the dynamics the remainder as a level (BD3 a)
-    return db + 20.0 * std::log10(std::max(an.level, 1e-12));
+    return db + 20.0 * std::log10(std::max(on.level, 1e-12));
 }
 
 double flowStrengthAtLevel(const BrassPerformance& s, int note, double levelDb)
@@ -880,7 +880,7 @@ void slurMembers(const BrassPerformance& s, const BrassStroke& a, BrassControlle
 {
     const bool tension = s.resonator == Resonator::Loop && s.slideMaxM > 0.0;
     const double wholeLength = length(s.bore.input) + s.bore.cylinderLengthM + length(s.bore.rest);
-    const bool je = a.perLink.size() == a.chain.size();
+    const bool per = a.perLink.size() == a.chain.size();
     st.changes.assign(a.chain.size(), LinkChange{});
     st.changes.front().lipNote = a.chain.front().note;
     int partial = partialAt(s, a.chain.front().note);  // on which the running link sounds
@@ -901,13 +901,13 @@ void slurMembers(const BrassPerformance& s, const BrassStroke& a, BrassControlle
             {
                 st.extra[k] = z;
                 w.lipNote = st.changes[k - 1].lipNote;
-                st.lipPerNote[k] = lipAt(s, std::clamp(w.lipNote, s.noteMin, s.noteMax), je ? a.perLink[k].expression : a.expression);
+                st.lipPerNote[k] = lipAt(s, std::clamp(w.lipNote, s.noteMin, s.noteMax), per ? a.perLink[k].expression : a.expression);
             }
         }
         if (!alternatePosition) partial = tuned;
         const double displacement = st.extra[k] - st.extra[k - 1];
         if (glides)
-            w.glideS = std::min(g.abS - before.abS, std::max(s.glissandoS * semitones, tension ? handTimeS(s, displacement) : 0.0));
+            w.glideS = std::min(g.fromS - before.fromS, std::max(s.glissandoS * semitones, tension ? handTimeS(s, displacement) : 0.0));
         else
         {
             const bool running = tension && std::abs(1200.0 * std::log2((wholeLength + st.extra[k]) / (wholeLength + st.extra[k - 1]))) > kSlideRunningCent;
@@ -921,11 +921,11 @@ void slurMembers(const BrassPerformance& s, const BrassStroke& a, BrassControlle
 BrassController controllerFrom(const BrassPerformance& s, const BrassStroke& a)
 {
     BrassController st;
-    const bool je = a.perLink.size() == a.chain.size();  // 34m-10h-1: each link with its strength
+    const bool per = a.perLink.size() == a.chain.size();  // 34m-10h-1: each link with its strength
     for (std::size_t i = 0; i < a.chain.size(); ++i)
     {
         const int n = std::clamp(a.chain[i].note, s.noteMin, s.noteMax);
-        st.lipPerNote.push_back(lipAt(s, n, je ? a.perLink[i].expression : a.expression));
+        st.lipPerNote.push_back(lipAt(s, n, per ? a.perLink[i].expression : a.expression));
         st.extra.push_back(std::clamp(lin(s.slidePerNote, n), 0.0, std::max(s.slideMaxM, 10.0)));
     }
     if (a.chain.size() > 1) slurMembers(s, a, st);
@@ -977,7 +977,7 @@ Complex impedanceInCore(const BrassPerformance& s, double extraM, double hz, int
     if (s.resonator == Resonator::Modal) return vb->impedance.at(hz);
     const auto i = static_cast<std::size_t>(damper >= 0 && damper < static_cast<int>(s.dampers.size()) ? damper + 1 : 0);
     const double w = vb->extraWholeM > 0.0 ? std::clamp(extraM / vb->extraWholeM, 0.0, 1.0) : 0.0;
-    return loopImpedance(vb->term, vb->zu[i], vb->extraWholeM > 0.0 ? vb->whole[i] : LoopFilter{}, w,
+    return loopImpedance(vb->term, vb->closed[i], vb->extraWholeM > 0.0 ? vb->whole[i] : LoopFilter{}, w,
                              s.bore.cylinderLengthM + extraM, hz, kPreparedRate, s.air());
 }
 
@@ -1017,18 +1017,18 @@ std::shared_ptr<BrassPrepared> prepareAt(const BrassPerformance& s, int rate)
         {
             std::vector<LoopFilter> f = fixedLoopFiltersPerLength(remainderWithMute(s, i, false), s.bore.cylinderRadiusM, lengths,
                                                                    rate, kReflectionTaps, kRadiationTaps, air);
-            vb->zu.push_back(f.front());
+            vb->closed.push_back(f.front());
             vb->whole.push_back(f.size() > 1 ? f[1] : LoopFilter{});
-            if (i > 0 && s.dampers[static_cast<std::size_t>(i - 1)].restZu > 0.0)
+            if (i > 0 && s.dampers[static_cast<std::size_t>(i - 1)].restClosed > 0.0)
             {
                 std::vector<LoopFilter> h = fixedLoopFiltersPerLength(remainderWithMute(s, i, true), s.bore.cylinderRadiusM, lengths,
                                                                        rate, kReflectionTaps, kRadiationTaps, air);
-                vb->handZu.push_back(h.front());
+                vb->handClosed.push_back(h.front());
                 vb->handWhole.push_back(h.size() > 1 ? h[1] : LoopFilter{});
             }
             else
             {
-                vb->handZu.emplace_back();
+                vb->handClosed.emplace_back();
                 vb->handWhole.emplace_back();
             }
         }
@@ -1048,7 +1048,7 @@ std::shared_ptr<const BrassPrepared> preparedAt(const BrassPerformance& s, int r
     const std::shared_ptr<const BrassPrepared> base = preparedOf(s);
     if (rate == base->rate) return base;
     const std::lock_guard<std::mutex> lock(base->perRateLock);
-    std::shared_ptr<const BrassPrepared>& preparedSet = base->jeRate[rate];
+    std::shared_ptr<const BrassPrepared>& preparedSet = base->perRate[rate];
     if (!preparedSet) preparedSet = prepareAt(s, rate);
     return preparedSet;
 }

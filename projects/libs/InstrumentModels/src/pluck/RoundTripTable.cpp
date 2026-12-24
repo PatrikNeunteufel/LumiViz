@@ -17,13 +17,13 @@ namespace lumi::core_models::pluck
 namespace
 {
 
-ParameterSpec spec(std::string_view name, std::string_view title, ValueKind art, Value defaultValue, double from = 0.0, double to = 1.0)
+ParameterSpec spec(std::string_view name, std::string_view title, ValueKind kind, Value defaultValue, double from = 0.0, double to = 1.0)
 {
     ParameterSpec a;
     a.name = std::string(name);
     a.title = std::string(title);
-    a.art = art;
-    a.rendering = renderingFor(art);
+    a.kind = kind;
+    a.rendering = renderingFor(kind);
     a.from = from;
     a.to = to;
     a.defaultValue = std::move(defaultValue);

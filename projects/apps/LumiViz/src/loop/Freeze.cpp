@@ -103,7 +103,7 @@ bool echoRingsOn(const Loop& loop, int channel, const LoopClip& clip, const std:
         if (!c.effectsActive()) return false;
         return std::any_of(c.effects.series.begin(), c.effects.series.end(), [](const ClipEffectBlock& b) {
             const auto* echo = std::get_if<ClipEcho>(&b);
-            return echo != nullptr && echo->an;
+            return echo != nullptr && echo->on;
         });
     };
     if (withEcho(clip)) return true;
@@ -125,7 +125,7 @@ public:
         const auto [place, fresh] = m_remembered.try_emplace(soundRef);
         if (!fresh) return place->second;
         Instrument instrument;
-        if (!holeInstrument(soundRef, instrument))
+        if (!fetchInstrument(soundRef, instrument))
         {
             place->second = QStringLiteral("missing:") + soundRef;
             return place->second;
@@ -141,14 +141,14 @@ public:
                 layer.form = shape::getDrawing(layer.form, drawing)
                                    ? QStringLiteral("shape:") +
                                          QString::fromLatin1(QCryptographicHash::hash(
-                                                                 QJsonDocument(shape::alsJson(drawing)).toJson(QJsonDocument::Compact),
+                                                                 QJsonDocument(shape::asJson(drawing)).toJson(QJsonDocument::Compact),
                                                                  QCryptographicHash::Sha1)
                                                                  .toHex())
                                    : QStringLiteral("missing:") + layer.form;
             }
         }
         place->second = QStringLiteral("instrument:") +
-                      QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(alsJson(instrument)).toJson(QJsonDocument::Compact),
+                      QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(asJson(instrument)).toJson(QJsonDocument::Compact),
                                                                    QCryptographicHash::Sha1)
                                               .toHex());
         return place->second;
@@ -167,10 +167,10 @@ std::optional<Loop> fingerprintVersion(const Loop& loop, ClipPlace place, const 
     Loop copy = loop;
     // FZ8 a (S259): the tones of the strings at the position in the whole loop — they go into the fingerprint through
     // the names
-    const std::optional<Loop> imLoop = clipVersion(loop, place, strings);
-    if (!imLoop) return std::nullopt;
-    LoopClip clip = imLoop->channels.front().clips.front();
-    const int startImLoop = clip.startBar;
+    const std::optional<Loop> inLoop = clipVersion(loop, place, strings);
+    if (!inLoop) return std::nullopt;
+    LoopClip clip = inLoop->channels.front().clips.front();
+    const int startInLoop = clip.startBar;
     // the position in the loop makes no sound: the clip alone at bar 0 — unless it gets a
     // control signal (stage 15l): then its position relative to the named channels is audible
     const std::vector<int> sources = controlSources(loop, place.channel, clip);
@@ -184,7 +184,7 @@ std::optional<Loop> fingerprintVersion(const Loop& loop, ClipPlace place, const 
     if (!loop.tempo.empty())
     {
         const double perBar = loop.stepsPerBar();
-        const double start = static_cast<double>(startImLoop) * perBar;
+        const double start = static_cast<double>(startInLoop) * perBar;
         const double end = start + static_cast<double>(loop.clipBars(clip)) * perBar;
         double to = end;
         if (echoRingsOn(loop, place.channel, clip, sources))
@@ -268,7 +268,7 @@ QByteArray clipFingerprint(const Loop& loop, ClipPlace place, int rate, const In
     QCryptographicHash hash(QCryptographicHash::Sha1);
     hash.addData(QByteArrayView("lumiviz-freeze|"));
     hash.addData(QByteArray::number(kSoundRevision) + '|' + QByteArray::number(rate) + '|');
-    hash.addData(QJsonDocument(alsJson(content)).toJson(QJsonDocument::Compact));
+    hash.addData(QJsonDocument(asJson(content)).toJson(QJsonDocument::Compact));
     for (const QString& name : names)
     {
         hash.addData(QByteArrayView("|"));
@@ -445,7 +445,7 @@ std::uint64_t frozenRevision()
     return frozenCounter().load();
 }
 
-std::optional<std::vector<float>> holeFrozen(const QByteArray& fingerprint, int rate)
+std::optional<std::vector<float>> fetchFrozen(const QByteArray& fingerprint, int rate)
 {
     const QString file = frozenFile(fingerprint);
     if (file.isEmpty() || !QFileInfo(file).isFile()) return std::nullopt;
@@ -553,7 +553,7 @@ void forgetFrozen(const QByteArray& fingerprint)
 namespace
 {
 
-LoopClip* clipAn(Loop& loop, ClipPlace place)
+LoopClip* clipOn(Loop& loop, ClipPlace place)
 {
     const int nr = findClip(loop, place);
     return nr < 0 ? nullptr : &loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(nr)];
@@ -577,7 +577,7 @@ std::vector<ClipPlace> setFrozenMarkers(Loop& loop, const std::vector<ClipPlace>
     std::vector<ClipPlace> toCompute;
     for (const ClipPlace& place : places)
     {
-        LoopClip* clip = clipAn(loop, place);
+        LoopClip* clip = clipOn(loop, place);
         if (clip == nullptr) continue;
         // the fingerprint does not see the marker: it does not matter whether it was set before
         const QByteArray now = clipFingerprint(loop, place, rate, strings);
@@ -600,7 +600,7 @@ std::vector<ClipPlace> refreshFrozenMarkers(Loop& loop, int rate, const Instrume
 void removeFrozenMarkers(Loop& loop, const std::vector<ClipPlace>& places)
 {
     for (const ClipPlace& place : places)
-        if (LoopClip* clip = clipAn(loop, place)) clip->frozen.clear();
+        if (LoopClip* clip = clipOn(loop, place)) clip->frozen.clear();
 }
 
 std::vector<ClipPlace> missingFrozen(const Loop& loop, int rate, const InstrumentLookup& strings)
@@ -665,10 +665,10 @@ FreezeHintKind rememberedFreezeHintKind()
                                                                                   : FreezeHintKind::Work;
 }
 
-void rememberFreezeHintKind(FreezeHintKind art)
+void rememberFreezeHintKind(FreezeHintKind kind)
 {
     QSettings settings;
-    if (art == FreezeHintKind::Work)
+    if (kind == FreezeHintKind::Work)
         settings.remove(QLatin1String(kFreezeHintWaiting));
     else
         settings.setValue(QLatin1String(kFreezeHintWaiting), true);

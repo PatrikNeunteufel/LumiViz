@@ -513,7 +513,7 @@ TEST_CASE("Loop in the Composer with audio: the clip plays in the mixer of the B
     clip.startMs = 500;
     clip.endMs = 3600000;
     lumi::composer::Channel channel;
-    channel.art = lumi::composer::ChannelKind::Audio;
+    channel.kind = lumi::composer::ChannelKind::Audio;
     channel.clips = {clip};
     lumi::composer::Composition k;
     k.channels = {channel};

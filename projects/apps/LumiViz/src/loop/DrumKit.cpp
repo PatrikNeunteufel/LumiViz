@@ -151,21 +151,21 @@ std::optional<Role> readRole(const QString& text)
         role.number = number;
         parts.removeLast();
     }
-    role.art = parts.join(QLatin1Char(' '));
-    if (!roleKinds().contains(role.art)) return std::nullopt;
+    role.kind = parts.join(QLatin1Char(' '));
+    if (!roleKinds().contains(role.kind)) return std::nullopt;
     return role;
 }
 
 QString roleText(const Role& role)
 {
-    const bool alwaysWithNumber = role.art == QLatin1String("tom") || role.art == QLatin1String("perc");
-    return alwaysWithNumber || role.number > 1 ? QStringLiteral("%1 %2").arg(role.art).arg(role.number) : role.art;
+    const bool alwaysWithNumber = role.kind == QLatin1String("tom") || role.kind == QLatin1String("perc");
+    return alwaysWithNumber || role.number > 1 ? QStringLiteral("%1 %2").arg(role.kind).arg(role.number) : role.kind;
 }
 
 QString guessRoleKind(const Track& lane)
 {
     for (const QString& source : {core(lane.instrument), core(lane.sound), lane.name})
-        if (const QString art = kindFrom(words(source)); !art.isEmpty()) return art;
+        if (const QString kind = kindFrom(words(source)); !kind.isEmpty()) return kind;
     return {};
 }
 
@@ -177,22 +177,22 @@ void guessRoles(Pattern& pattern)
     {
         const Track& lane = pattern.lanes[i];
         if (const std::optional<Role> role = readRole(lane.role))
-            taken[role->art].insert(role->number);
-        else if (const QString art = guessRoleKind(lane); !art.isEmpty())
-            without[art].push_back(i);
+            taken[role->kind].insert(role->number);
+        else if (const QString kind = guessRoleKind(lane); !kind.isEmpty())
+            without[kind].push_back(i);
     }
-    for (auto& [art, lanes] : without)
+    for (auto& [kind, lanes] : without)
     {
-        if (art == QLatin1String("tom"))
+        if (kind == QLatin1String("tom"))
             std::stable_sort(lanes.begin(), lanes.end(),
                              [&pattern](std::size_t a, std::size_t b) { return placement(pattern.lanes[a]) < placement(pattern.lanes[b]); });
-        std::set<int>& occupied = taken[art];
+        std::set<int>& occupied = taken[kind];
         for (const std::size_t i : lanes)
         {
             int number = 1;
             while (occupied.count(number) != 0) ++number;
             occupied.insert(number);
-            pattern.lanes[i].role = roleText({art, number});
+            pattern.lanes[i].role = roleText({kind, number});
         }
     }
 }
@@ -206,7 +206,7 @@ const KitSound* DrumKit::findFor(const Role& role) const
     for (const KitSound& sound : sounds)
     {
         const std::optional<Role> own = readRole(sound.role);
-        if (!own || own->art != role.art) continue;
+        if (!own || own->kind != role.kind) continue;
         if (own->number == role.number) return &sound;
         if (own->number > highestNumber)
         {
@@ -217,7 +217,7 @@ const KitSound* DrumKit::findFor(const Role& role) const
     return highest;
 }
 
-QJsonObject alsJson(const DrumKit& kit, const QString& baseFolder)
+QJsonObject asJson(const DrumKit& kit, const QString& baseFolder)
 {
     QJsonObject o;
     o[QStringLiteral("format")] = kFormat;
@@ -304,7 +304,7 @@ bool saveKit(const QString& filePath, const DrumKit& kit)
     if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly)) return false;
-    const QJsonDocument doc(alsJson(kit, QFileInfo(filePath).absolutePath()));
+    const QJsonDocument doc(asJson(kit, QFileInfo(filePath).absolutePath()));
     return file.write(doc.toJson(QJsonDocument::Indented)) >= 0 && file.commit();
 }
 
@@ -350,7 +350,7 @@ std::vector<DrumKit> ownKits()
     return readFolder(ownKitFolder(), QLatin1String(kOwnPrefix));
 }
 
-bool holeKit(const QString& soundRef, DrumKit& kit)
+bool fetchKit(const QString& soundRef, DrumKit& kit)
 {
     if (soundRef.startsWith(QLatin1String(kOwnPrefix)))
     {
@@ -575,7 +575,7 @@ void setBundledLoopsForTests(std::optional<QStringList> files)
 
 QStringList bundledLoopFiles()
 {
-    if (const auto& imTest = bundledLoopsInTest()) return *imTest;
+    if (const auto& inTest = bundledLoopsInTest()) return *inTest;
     const QString folder = lumi::core::bundled::folder(QStringLiteral("loop"));
     if (folder.isEmpty()) return {};
     QStringList files;
@@ -588,7 +588,7 @@ QStringList bundledLoopFiles()
 bool namesKit(const Loop& loop, const QString& soundRef)
 {
     return !soundRef.isEmpty() && std::any_of(loop.pattern.begin(), loop.pattern.end(), [&soundRef](const Pattern& m) {
-               return m.art == PatternKind::Drumkit && m.kit == soundRef;
+               return m.kind == PatternKind::Drumkit && m.kit == soundRef;
            });
 }
 

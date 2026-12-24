@@ -88,7 +88,7 @@ struct Measurement
         return drawn > 0 ? drawSumMs / drawn : 0.0;
     }
     /// The summary as lines for the log.
-    [[nodiscard]] QStringList alsText() const;
+    [[nodiscard]] QStringList asText() const;
 };
 
 class ImageSource : public IVisualizer

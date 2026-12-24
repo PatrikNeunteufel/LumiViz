@@ -192,9 +192,9 @@ TEST_SUITE("LoopPYin")
         const auto glide = [](double t) { return 180.0 * std::pow(2.0, 0.5 * t); };
         const PitchContour a = measurePitchContour(tone(glide, 1.0, 48000), 48000);
         CHECK(a.step == 279);  // 256 · 48 000 / 44 100, rounded
-        const Deviation ab = deviation(a, 0.1, 0.9, glide);
-        CHECK(ab.missing == 0);
-        CHECK(ab.median() < 5.0);
+        const Deviation from = deviation(a, 0.1, 0.9, glide);
+        CHECK(from.missing == 0);
+        CHECK(from.median() < 5.0);
         CHECK(measurePitchContour(tone(glide, 1.0, 48000), 48000) == a);
         CHECK(measurePitchContour({}, kRate).hz.empty());
     }

@@ -217,7 +217,7 @@ TEST_CASE("Loop body 31c-3 material")
     CHECK(std::abs(s90.q[2]) < 1e-3 * s0.q[0]);
     // isotropic: every rotation the same
     kp::Material glass;
-    glass.art = kp::MaterialArt::Isotropic;
+    glass.kind = kp::MaterialKind::Isotropic;
     glass.density = 2500.0;
     glass.ex = 70.0e9;
     glass.nuxy = 0.22;
@@ -450,7 +450,7 @@ TEST_CASE("Loop body KQ18 rim in the build plan")
     CHECK(withSpring < clamped * 0.95);
 
     // the file: `rim` always written (version 6), round trip; version 5 without the block: clamped
-    const QJsonObject json = alsJson(plan);
+    const QJsonObject json = asJson(plan);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     const QJsonObject r = json.value(QStringLiteral("rim")).toObject();
     for (const char* field : {"support", "rotationalStiffness", "source"}) CHECK_MESSAGE(r.contains(QLatin1String(field)), field);
@@ -459,7 +459,7 @@ TEST_CASE("Loop body KQ18 rim in the build plan")
     kp::BuildPlan back;
     REQUIRE(fromJson(json, back));
     CHECK(back == plan);
-    CHECK(alsJson(kp::BuildPlan{}).value(QStringLiteral("rim")).toObject().value(QStringLiteral("support")).toString() ==
+    CHECK(asJson(kp::BuildPlan{}).value(QStringLiteral("rim")).toObject().value(QStringLiteral("support")).toString() ==
           QStringLiteral("clamped"));
     QJsonObject five = json;
     five.remove(QStringLiteral("rim"));
@@ -579,19 +579,19 @@ TEST_CASE("Loop body KQ20 rim sections")
     CHECK(kp::check(plan).empty());
 
     // the file: `rim.sections` always written (version 7), round trip; version 6 without the list
-    const QJsonObject json = alsJson(plan);
+    const QJsonObject json = asJson(plan);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     CHECK(kp::kBuildPlanVersion >= 7);
     const QJsonObject r = json.value(QStringLiteral("rim")).toObject();
     REQUIRE(r.value(QStringLiteral("sections")).toArray().size() == 1);
-    const QJsonObject ab = r.value(QStringLiteral("sections")).toArray().at(0).toObject();
+    const QJsonObject from = r.value(QStringLiteral("sections")).toArray().at(0).toObject();
     for (const char* field : {"name", "edges", "translationalStiffness", "rotationalStiffness", "source"})
-        CHECK_MESSAGE(ab.contains(QLatin1String(field)), field);
-    CHECK(ab.value(QStringLiteral("translationalStiffness")).toDouble() == 1.0e4);
+        CHECK_MESSAGE(from.contains(QLatin1String(field)), field);
+    CHECK(from.value(QStringLiteral("translationalStiffness")).toDouble() == 1.0e4);
     kp::BuildPlan back;
     REQUIRE(fromJson(json, back));
     CHECK(back == plan);
-    CHECK(alsJson(kp::BuildPlan{}).value(QStringLiteral("rim")).toObject().contains(QStringLiteral("sections")));
+    CHECK(asJson(kp::BuildPlan{}).value(QStringLiteral("rim")).toObject().contains(QStringLiteral("sections")));
     QJsonObject six = json;
     QJsonObject rSix = r;
     rSix.remove(QStringLiteral("sections"));
@@ -604,12 +604,12 @@ TEST_CASE("Loop body KQ20 rim sections")
     // a section without two edges is not guessed
     QJsonObject broken = json;
     QJsonObject rBroken = r;
-    QJsonObject abBroken = ab;
+    QJsonObject fromBroken = from;
     QJsonArray one;
     one.append(1);
-    abBroken[QStringLiteral("edges")] = one;
+    fromBroken[QStringLiteral("edges")] = one;
     QJsonArray list;
-    list.append(abBroken);
+    list.append(fromBroken);
     rBroken[QStringLiteral("sections")] = list;
     broken[QStringLiteral("rim")] = rBroken;
     CHECK_FALSE(fromJson(broken, old));
@@ -749,8 +749,8 @@ TEST_CASE("Loop body KQ31-1 ribs on top of each other")
 
     // the file: `barOverlap` always written (version 8), round trip; version 7 without the field
     CHECK(kp::kBuildPlanVersion >= 8);
-    CHECK(alsJson(plan).value(QStringLiteral("barOverlap")).toString() == QStringLiteral("first"));
-    const QJsonObject json = alsJson(sum);
+    CHECK(asJson(plan).value(QStringLiteral("barOverlap")).toString() == QStringLiteral("first"));
+    const QJsonObject json = asJson(sum);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     CHECK(json.value(QStringLiteral("barOverlap")).toString() == QStringLiteral("add"));
     kp::BuildPlan back;
@@ -894,10 +894,10 @@ TEST_CASE("Loop body KQ46 point springs")
     CHECK(hz(mm.lambda(0)) == doctest::Approx(hz(target[0])).epsilon(0.01));
     CHECK(hz(mm.lambda(1)) == doctest::Approx(hz(target[1])).epsilon(0.01));
     // M stays, K grows only by the spring: the trace of K rises by k Σ N²
-    const kp::Sampling ab = kp::sampling(without, element, place);
-    REQUIRE(ab.inMesh);
+    const kp::Sampling from = kp::sampling(without, element, place);
+    REQUIRE(from.inMesh);
     double n2 = 0.0;
-    for (const double gw : ab.weights) n2 += gw * gw;
+    for (const double gw : from.weights) n2 += gw * gw;
     double traceWithout = 0.0, traceWith = 0.0;
     for (int i = 0; i < without.k.n; ++i)
     {
@@ -915,7 +915,7 @@ TEST_CASE("Loop body KQ46 point springs")
         for (int r = 0; r < count; ++r)
         {
             const Eigen::VectorXd column = mo.shapes.col(r);
-            phi(r) = kp::valueAt(ab, std::vector<double>(column.data(), column.data() + column.size()));
+            phi(r) = kp::valueAt(from, std::vector<double>(column.data(), column.data() + column.size()));
         }
         Eigen::MatrixXd km = spring * phi * phi.transpose();
         for (int r = 0; r < count; ++r) km(r, r) += mo.lambda(r);
@@ -947,7 +947,7 @@ TEST_CASE("Loop body KQ46 point springs")
         mode.frequencyHz = hz(mm.lambda(0));
         const Eigen::VectorXd column = mm.shapes.col(0);
         mode.form.assign(column.data(), column.data() + column.size());
-        const double w = kp::valueAt(ab, mode.form);
+        const double w = kp::valueAt(from, mode.form);
         const double share = spring * w * w / mm.lambda(0);  // U_F / U for a shape normalized with respect to M
         CHECK(share > 0.1);
         CHECK(share < 0.6);
@@ -1015,9 +1015,9 @@ TEST_CASE("Loop body KQ46 point springs")
 
     // the file: `pointSprings` always written (version 9), round trip; version 8 without the field
     CHECK(kp::kBuildPlanVersion >= 9);
-    REQUIRE(alsJson(plan).contains(QStringLiteral("pointSprings")));
-    CHECK(alsJson(plan).value(QStringLiteral("pointSprings")).toArray().isEmpty());
-    const QJsonObject json = alsJson(springMounted);
+    REQUIRE(asJson(plan).contains(QStringLiteral("pointSprings")));
+    CHECK(asJson(plan).value(QStringLiteral("pointSprings")).toArray().isEmpty());
+    const QJsonObject json = asJson(springMounted);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     const QJsonArray list = json.value(QStringLiteral("pointSprings")).toArray();
     REQUIRE(list.size() == 3);

@@ -121,7 +121,7 @@ TEST_SUITE("LoopCreatorArticulation")
         CHECK(row->deviates(5));
         CHECK(row->field(5)->isChecked());
         CHECK(row->field(5)->text() == QStringLiteral("↓"));
-        CHECK(handAlsText(creator.instrument().strings.strum.hand) == QStringLiteral("DUDUDD"));
+        CHECK(handAsText(creator.instrument().strings.strum.hand) == QStringLiteral("DUDUDD"));
         CHECK(creator.changed());
         // once more: back, nothing differs any more
         row->field(5)->click();

@@ -87,10 +87,10 @@ TEST_SUITE("Loop evidence recording")
         for (DWORD device = 0; BASS_RecordGetDeviceInfo(device, &info) != 0; ++device)
         {
             ++number;
-            const bool an = (info.flags & BASS_DEVICE_ENABLED) != 0;
-            if (an) ++usable;
+            const bool on = (info.flags & BASS_DEVICE_ENABLED) != 0;
+            if (on) ++usable;
             list += "\n  " + std::to_string(device) + ": " + (info.name != nullptr ? info.name : "?") +
-                     (an ? "" : " [aus]") + ((info.flags & BASS_DEVICE_DEFAULT) != 0 ? " [Standard]" : "") +
+                     (on ? "" : " [aus]") + ((info.flags & BASS_DEVICE_DEFAULT) != 0 ? " [Standard]" : "") +
                      ((info.flags & BASS_DEVICE_LOOPBACK) != 0 ? " [Mitschnitt der Ausgabe]" : "");
         }
         MESSAGE("BASS names " << number << " inputs, of these usable " << usable << ":" << list);
@@ -121,7 +121,7 @@ TEST_SUITE("Loop evidence recording")
         }
         BASS_DEVICEINFO info;
         const DWORD device = BASS_RecordGetDevice();
-        const bool infoDa = BASS_RecordGetDeviceInfo(device, &info) != 0;
+        const bool infoPresent = BASS_RecordGetDeviceInfo(device, &info) != 0;
 
         Recording a;
         QElapsedTimer clock;
@@ -131,19 +131,19 @@ TEST_SUITE("Loop evidence recording")
         QThread::msleep(1000);
         // ask before the stop: the stop frees a recording channel (first run: "no info" after it)
         BASS_CHANNELINFO form;
-        const bool formDa = BASS_ChannelGetInfo(channel, &form) != 0;
+        const bool formPresent = BASS_ChannelGetInfo(channel, &form) != 0;
         const bool stopped = BASS_ChannelStop(channel) != 0;
         const qint64 elapsedMs = clock.elapsed();
         const std::int64_t frames = a.frames.load();
         const double recordedMs = 1000.0 * static_cast<double>(frames) / kRecordingRate;
         const std::size_t here = std::hash<std::thread::id>{}(std::this_thread::get_id());
 
-        MESSAGE("Input " << device << (infoDa && info.name != nullptr ? std::string(" (") + info.name + ")" : std::string())
+        MESSAGE("Input " << device << (infoPresent && info.name != nullptr ? std::string(" (") + info.name + ")" : std::string())
                            << std::string(withOutput ? ", beside the running BassEngine" : ", without output device") << "; in " << elapsedMs
                            << " ms recorded: " << frames << " samples = " << std::to_string(recordedMs)
                            << " ms; callback " << a.calls.load() << " times, blocks " << a.smallestBlock.load() << " to "
                            << a.largestBlock.load() << " samples; largest magnitude " << std::to_string(a.peak.load())
-                           << (formDa ? "; channel: " + std::to_string(form.freq) + " Hz, " + std::to_string(form.chans) +
+                           << (formPresent ? "; channel: " + std::to_string(form.freq) + " Hz, " + std::to_string(form.chans) +
                                             " channels, float " + ((form.flags & BASS_SAMPLE_FLOAT) != 0 ? "yes" : "no")
                                       : std::string("; channel: no info")));
         CHECK(stopped);
@@ -154,7 +154,7 @@ TEST_SUITE("Loop evidence recording")
         // about as much arrives as the clock says
         CHECK(recordedMs > 0.6 * static_cast<double>(elapsedMs));
         CHECK(recordedMs < 1.2 * static_cast<double>(elapsedMs));
-        if (formDa)
+        if (formPresent)
         {
             CHECK(form.freq == static_cast<DWORD>(kRecordingRate));
             CHECK(form.chans == 2);

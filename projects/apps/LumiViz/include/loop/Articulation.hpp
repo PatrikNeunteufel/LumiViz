@@ -34,7 +34,7 @@ namespace lumi::loop
 /// The direction of a stroke of the hand.
 enum class Direction : int
 {
-    Ab = 0,   ///< Down: the low string first
+    Down = 0,   ///< Down: the low string first
     Up = 1,  ///< Up: the high string first
 };
 
@@ -74,7 +74,7 @@ struct Strum
 [[nodiscard]] inline Direction directionAtPosition(const Strum& strum, int position)
 {
     if (position >= 0 && position < static_cast<int>(strum.hand.size())) return strum.hand[static_cast<std::size_t>(position)];
-    return position % 2 == 0 ? Direction::Ab : Direction::Up;
+    return position % 2 == 0 ? Direction::Down : Direction::Up;
 }
 /// The number of positions a bar has in the grid of the hand.
 [[nodiscard]] int handPositions(HandGrid grid, int beatsPerBar, int stepsPerBeat);
@@ -91,19 +91,19 @@ void sanitizeStrum(Strum& strum, int positions = kHandPositionsMax);
 [[nodiscard]] HandGrid handGridFromName(const QString& name);
 /// The pattern of the hand as text, `D` or `U` per position; and back — any
 /// other character counts as the alternating direction at that position.
-[[nodiscard]] QString handAlsText(const std::vector<Direction>& hand);
+[[nodiscard]] QString handAsText(const std::vector<Direction>& hand);
 [[nodiscard]] std::vector<Direction> handFromText(const QString& text);
 /// Strum in a file (`.lvloop` on the pattern, `.lvinst` under `strings`):
 /// `spread` in ms, `hand` the grid, `pattern` the pattern of the hand (only if
 /// there is one). Values are read unsanitized — the reader sanitizes.
-[[nodiscard]] QJsonObject strumAlsJson(const Strum& strum);
+[[nodiscard]] QJsonObject strumAsJson(const Strum& strum);
 [[nodiscard]] Strum strumFromJson(const QJsonObject& o);
 
 /// How a chord that deviates from the pattern is struck (S-W4 a).
 enum class StrokeKind : int
 {
     Hand = 0,      ///< *Follow hand*: the direction of the position — then only the offset deviates
-    Ab = 1,        ///< *Down*
+    Down = 1,        ///< *Down*
     Up = 2,       ///< *Up*
     Together = 3,  ///< *Together*: all strings at once
 };
@@ -112,16 +112,16 @@ enum class StrokeKind : int
 struct Stroke
 {
     int step = 0;
-    StrokeKind art = StrokeKind::Hand;
+    StrokeKind kind = StrokeKind::Hand;
     double spreadMs = -1.0;  ///< −1 = like the pattern, otherwise 0 … `kSpreadMaxMs`
 
     /// Does it deviate at all? An entry that is "like the pattern" in both is dropped.
-    [[nodiscard]] bool deviates() const { return art != StrokeKind::Hand || spreadMs >= 0.0; }
+    [[nodiscard]] bool deviates() const { return kind != StrokeKind::Hand || spreadMs >= 0.0; }
     [[nodiscard]] bool operator==(const Stroke&) const = default;
 };
 
 /// How the kind is written in a file: `hand`, `down`, `up`, `together`.
-[[nodiscard]] QLatin1String strokeKindName(StrokeKind art);
+[[nodiscard]] QLatin1String strokeKindName(StrokeKind kind);
 /// Unknown: `hand`.
 [[nodiscard]] StrokeKind strokeKindFromName(const QString& name);
 
@@ -192,7 +192,7 @@ enum class BendTemplate : int
 /// `kBendSemitonesMax`). The times are chosen by Claude (S137): Bend rises in the
 /// first third of the note; Bend and release rises until 0.3, holds until 0.6, is back at
 /// 0.9; Pre-bend and release holds until 0.5 and is back at 0.8.
-[[nodiscard]] std::vector<BendPoint> bendTemplate(BendTemplate art, double semitones);
+[[nodiscard]] std::vector<BendPoint> bendTemplate(BendTemplate kind, double semitones);
 /// The template whose shape the curve has (whatever its height); nothing = a shape of its own.
 [[nodiscard]] std::optional<BendTemplate> bendTemplateOf(const std::vector<BendPoint>& bend);
 /// The highest bend of a curve; 0 = no bend.
@@ -203,7 +203,7 @@ enum class BendTemplate : int
 
 /// The bend in the `.lvloop` (since version 10): per point `[time, semitones]`.
 /// Values are read unsanitized — the reader sanitizes.
-[[nodiscard]] QJsonArray bendAlsJson(const std::vector<BendPoint>& bend);
+[[nodiscard]] QJsonArray bendAsJson(const std::vector<BendPoint>& bend);
 [[nodiscard]] std::vector<BendPoint> bendFromJson(const QJsonArray& values);
 
 }  // namespace lumi::loop

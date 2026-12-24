@@ -108,7 +108,7 @@ std::optional<ClipPlace> newWaveClip(Loop& loop, int channel, int startBar, cons
     const QString prefix = title.trimmed().isEmpty() ? QStringLiteral("Wave") : title.trimmed();
     const auto assign = [&loop](const QString& name) { return loop.findPattern(name) != nullptr; };
     basis.name = assign(prefix) ? freeName(prefix, assign) : prefix;
-    basis.art = PatternKind::Wave;
+    basis.kind = PatternKind::Wave;
     // WV3 a: the length at the reference tempo (= tempo of the loop), rounded up to bars; SPT-3 from the position
     const double bars = loop.barsForSeconds(startBar, seconds);
     basis.bars = seconds > 0.0 && bars > 0.0
@@ -136,14 +136,14 @@ std::optional<ClipPlace> newWaveClip(Loop& loop, int channel, int startBar, cons
     return ClipPlace{channel, startBar};
 }
 
-int newClip(Loop& loop, int channel, int startBar, PatternKind art)
+int newClip(Loop& loop, int channel, int startBar, PatternKind kind)
 {
     if (!isFree(loop, channel, startBar, kBarsNew)) return -1;
     Pattern basis;
     basis.name = freeName(QStringLiteral("Pattern"),
                             [&loop](const QString& name) { return loop.findPattern(name) != nullptr; });
-    basis.art = art;
-    if (art == PatternKind::Instrument) basis.instrument = instrumentDefault();
+    basis.kind = kind;
+    if (kind == PatternKind::Instrument) basis.instrument = instrumentDefault();
     basis.bars = kBarsNew;
     loop.pattern.push_back(basis);
     LoopClip clip;
@@ -427,7 +427,7 @@ bool setPatternBars(Loop& loop, const QString& pattern, int bars, bool repeat)
     Pattern* target = patternIn(loop, pattern);
     if (target == nullptr) return false;
     const int old = target->bars;
-    target->bars = std::clamp(bars, kBarsMin, maxBars(target->art));
+    target->bars = std::clamp(bars, kBarsMin, maxBars(target->kind));
     const int fresh = target->bars;
     // rows to the new length, and clips that would now reach into each other move back
     loop.sanitize();
@@ -540,13 +540,13 @@ Loop soloVersion(const Loop& loop, const QString& pattern, std::optional<ClipPla
     return alone;
 }
 
-bool setEffectsOn(Loop& loop, ClipPlace place, bool an)
+bool setEffectsOn(Loop& loop, ClipPlace place, bool on)
 {
     const int clip = findClip(loop, place);
     if (clip < 0) return false;
     LoopClip& target = loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)];
-    if (target.effectsOn == an) return false;
-    target.effectsOn = an;
+    if (target.effectsOn == on) return false;
+    target.effectsOn = on;
     return true;
 }
 
@@ -555,9 +555,9 @@ bool repeatWhenLengthening()
     return QSettings().value(QLatin1String(kRepeat), true).toBool();
 }
 
-void setRepeatWhenLengthening(bool an)
+void setRepeatWhenLengthening(bool on)
 {
-    QSettings().setValue(QLatin1String(kRepeat), an);
+    QSettings().setValue(QLatin1String(kRepeat), on);
 }
 
 bool setGrid(Loop& loop, int beatsPerBar, int stepsPerBeat)
@@ -713,10 +713,10 @@ bool renameChannel(Loop& loop, int channel, const QString& name)
     return true;
 }
 
-bool setChannelOn(Loop& loop, int channel, bool an)
+bool setChannelOn(Loop& loop, int channel, bool on)
 {
     if (!hasChannel(loop, channel)) return false;
-    loop.channels[static_cast<std::size_t>(channel)].an = an;
+    loop.channels[static_cast<std::size_t>(channel)].on = on;
     return true;
 }
 

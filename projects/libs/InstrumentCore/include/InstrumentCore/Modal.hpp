@@ -98,7 +98,7 @@ public:
     /// Let the modes ring out freely, one phasor per mode (as in the original): adds
     /// `frames − ab` values of the output into `sum` from `ab` on; a damper acts from `damperStart` on with
     /// `sigmaDamper` (≤ 0: none). A mode ends when it lies 140 dB below the whole.
-    void ringOut(std::vector<double>& sum, std::int64_t ab, std::int64_t frames, std::int64_t damperStart = -1,
+    void ringOut(std::vector<double>& sum, std::int64_t from, std::int64_t frames, std::int64_t damperStart = -1,
                    double sigmaDamper = 0.0) const;
 
 private:

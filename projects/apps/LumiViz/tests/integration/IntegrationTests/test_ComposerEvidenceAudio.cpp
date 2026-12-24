@@ -329,11 +329,11 @@ TEST_CASE("Evidence audio 2a: the decoding mixer delivers the sum with the level
         return buffer;
     };
     /// Largest deviation of the mix from `levelA * A + levelB * B` from sample `ab` on.
-    const auto deviation = [](const std::vector<float>& mix, int ab, float levelA, float levelB) {
+    const auto deviation = [](const std::vector<float>& mix, int from, float levelA, float levelB) {
         float largest = 0.0f;
         for (std::size_t i = 0; i + 1 < mix.size(); i += 2)
         {
-            const int n = ab + static_cast<int>(i / 2);
+            const int n = from + static_cast<int>(i / 2);
             const float expected = levelA * sineValue(kFreqA, kAmpA, n) + levelB * sineValue(kFreqB, kAmpB, n);
             largest = std::max(largest, std::abs(mix[i] - expected));
             largest = std::max(largest, std::abs(mix[i + 1] - expected));

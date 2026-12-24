@@ -236,7 +236,7 @@ public:
     /// Returns: its id; 0 = the drawing is full.
     int addContour(const QPainterPath& filePath);
     /// The check box in the list.
-    void setSelected(int id, bool an);
+    void setSelected(int id, bool on);
     /// **Rename.** Empty = the name is dropped ("Contour").
     void renameTo(int id, const QString& name);
     /// **Remove.** false = it did not exist.
@@ -262,7 +262,7 @@ public:
     /// it is always Replace. Returns: how many were added; 0 = the SVG has no
     /// visible contour; -1 = not an SVG file or not readable. One step
     /// for Undo.
-    int takeSvg(const QString& file, InsertMode art);
+    int takeSvg(const QString& file, InsertMode kind);
     /// How many shorter contours were dropped at the last fetch (the
     /// row below the list); 0 = none.
     [[nodiscard]] int dropped() const { return m_dropped; }
@@ -273,8 +273,8 @@ public:
     /// Add fitted into the visible part); without it (R2 a) only as a preview, until
     /// `applyPreview`. Returns: how many contours were added (without Apply
     /// live: how many the preview suggests); -1 = no image.
-    int takeImage(const QString& file, InsertMode art);
-    int takeImage(const QImage& image, const QString& name, InsertMode art);
+    int takeImage(const QString& file, InsertMode kind);
+    int takeImage(const QImage& image, const QString& name, InsertMode kind);
     /// Is there an image (do the From image controls have an effect)? No longer after
     /// opening a shape or New shape — the image is not in the file.
     [[nodiscard]] bool hasImage() const { return !m_imageData.isNull(); }
@@ -282,10 +282,10 @@ public:
     void setImageSettings(const shape::ImageSettings& settings);
     [[nodiscard]] const shape::ImageSettings& imageSettings() const { return m_imageSettings; }
     /// **Apply live** (R2 a): on = the controls replace the contours from the image; off = preview and Take contours.
-    void setLive(bool an);
+    void setLive(bool on);
     [[nodiscard]] bool live() const { return m_live; }
     /// **Take contours:** apply the preview (O1 a). Returns: how many were added.
-    int applyPreview(InsertMode art);
+    int applyPreview(InsertMode kind);
     /// What is suggested without Apply live.
     [[nodiscard]] const shape::ImageContours& preview() const { return m_previewContours; }
     /// Does the contour come from the image, as long as it is there (do the controls replace it)?

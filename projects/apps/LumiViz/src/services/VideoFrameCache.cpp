@@ -98,7 +98,7 @@ void VideoFrameCache::shutDown()
     }
 }
 
-std::shared_ptr<VideoFrameCache::Clip> VideoFrameCache::hole(const QString& filePath)
+std::shared_ptr<VideoFrameCache::Clip> VideoFrameCache::fetch(const QString& filePath)
 {
     QMutexLocker lock(&m_mutex);
     auto it = m_clips.find(filePath);

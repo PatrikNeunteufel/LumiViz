@@ -91,7 +91,7 @@ void sanitizeBreath(std::vector<BreathMark>& breath, double steps)
     breath = std::move(single);
 }
 
-void sanitizePoints(std::vector<LanePoint>& points, double min, double max, double end, LaneKind art)
+void sanitizePoints(std::vector<LanePoint>& points, double min, double max, double end, LaneKind kind)
 {
     std::vector<LanePoint> sanitized;
     sanitized.reserve(points.size());
@@ -115,7 +115,7 @@ void sanitizePoints(std::vector<LanePoint>& points, double min, double max, doub
         // all points at this position: [i, j)
         std::size_t j = i + 1;
         while (j < sanitized.size() && sanitized[j].position == sanitized[i].position) ++j;
-        if (art == LaneKind::Step || sanitized[j - 1].value == sanitized[i].value)
+        if (kind == LaneKind::Step || sanitized[j - 1].value == sanitized[i].value)
             single.push_back(sanitized[j - 1]);  // one point: the later one applies (as for the bend)
         else
         {
@@ -135,9 +135,9 @@ void sanitizeTimeLanes(TimeLanes& lanes, double steps)
     std::vector<SwitchLane> sanitized;
     for (SwitchLane& s : lanes.switchControl)
     {
-        s.art = s.art.trimmed();
-        if (s.art.isEmpty()) continue;
-        if (std::any_of(sanitized.begin(), sanitized.end(), [&s](const SwitchLane& g) { return g.art == s.art; }))
+        s.kind = s.kind.trimmed();
+        if (s.kind.isEmpty()) continue;
+        if (std::any_of(sanitized.begin(), sanitized.end(), [&s](const SwitchLane& g) { return g.kind == s.kind; }))
             continue;  // the first one per name stays
         // SR2 a (S273): a switch keeps its value (the steps of `mute` 0 … 3, `wah` in hundredths); it is rounded and
         // clamped when read according to the core (`switchesAtOnset`, `stepsInTone`, `harpDiagramAt`, editor)
@@ -145,7 +145,7 @@ void sanitizeTimeLanes(TimeLanes& lanes, double steps)
         sanitized.push_back(std::move(s));
     }
     // by name — this is also how it is in the file (a JSON object sorts its keys)
-    std::sort(sanitized.begin(), sanitized.end(), [](const SwitchLane& a, const SwitchLane& b) { return a.art < b.art; });
+    std::sort(sanitized.begin(), sanitized.end(), [](const SwitchLane& a, const SwitchLane& b) { return a.kind < b.kind; });
     lanes.switchControl = std::move(sanitized);
     // 34m-10e (AT3-1 a): the lines of the core by name like the switches, but as a line; clamped according to the core
     // when read
@@ -265,7 +265,7 @@ QJsonObject timeLanesToJson(const TimeLanes& lanes)
     // always all five (always write file fields): an empty lane is the default
     for (const ControlLane lane : kAllControlLanes) o[controlLaneName(lane)] = pointsToJson(lanes.from(lane));
     QJsonObject switchControl;
-    for (const SwitchLane& s : lanes.switchControl) switchControl[s.art] = pointsToJson(s.points);
+    for (const SwitchLane& s : lanes.switchControl) switchControl[s.kind] = pointsToJson(s.points);
     o[QStringLiteral("switches")] = switchControl;
     QJsonObject lines;  // 34m-10e: always written, even when empty
     for (const LineLane& l : lanes.lines) lines[l.name] = pointsToJson(l.points);

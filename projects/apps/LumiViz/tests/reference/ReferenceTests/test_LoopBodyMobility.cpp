@@ -107,7 +107,7 @@ TEST_CASE("Loop body 31c-6 mobility: large plate against the infinite one (mean 
     const double la = 1.0, lb = 0.8, h = 0.001;
     kp::Material alu;
     alu.name = "aluminium";
-    alu.art = kp::MaterialArt::Isotropic;
+    alu.kind = kp::MaterialKind::Isotropic;
     alu.density = 2700.0;
     alu.ex = 70.0e9;
     alu.nuxy = 0.33;
@@ -138,7 +138,7 @@ TEST_CASE("Loop body 31c-6 mobility: large plate against the infinite one (mean 
     job.k = &s.k;
     job.m = &s.m;
     job.toHz = 1200.0;  // the band 300–1000 Hz and modes above it for the flank
-    job.jeMode = [&](const kp::Mode& mode) { modes.push_back(evaluation.values(mode)); };
+    job.perMode = [&](const kp::Mode& mode) { modes.push_back(evaluation.values(mode)); };
     const kp::EigenResult result = kp::eigenSolvers().front()->solve(job);
     REQUIRE_MESSAGE(result.errorText.empty(), result.errorText);
     for (const kp::ModeInBody& m : modes) CHECK(m.lossFactor == doctest::Approx(0.02).epsilon(1e-9));

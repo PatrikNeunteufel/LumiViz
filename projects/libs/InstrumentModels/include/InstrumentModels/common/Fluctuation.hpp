@@ -74,7 +74,7 @@ class JetNoise
 {
 public:
     /// `rate` in Hz, `q` the Q factor of the band-pass, `jeU` the center per jet velocity (Hz per m/s).
-    JetNoise(double rate, double q, double jeU);
+    JetNoise(double rate, double q, double perU);
     /// The jet velocity of this sample (m/s; only if the gap is open and air flows) — it is smoothed over 10 ms
     /// and sets the center.
     void setVelocity(double u);
@@ -85,7 +85,7 @@ public:
 
 private:
     void setCenter(double hz);
-    double m_rate, m_q, m_jeU, m_smooth;
+    double m_rate, m_q, m_perU, m_smooth;
     double m_u = 0.0;
     double m_b0 = 0.0, m_b2 = 0.0, m_a1 = 0.0, m_a2 = 0.0, m_norm = 1.0;
     double m_x1 = 0.0, m_x2 = 0.0, m_y1 = 0.0, m_y2 = 0.0;

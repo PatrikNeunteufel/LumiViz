@@ -589,21 +589,21 @@ void CALLBACK limiterDsp(HDSP, DWORD, void* buffer, DWORD length, void* limiter)
 
 }  // namespace
 
-bool BassEngine::setMixerLimiter(AudioStreamHandle mixer, bool an)
+bool BassEngine::setMixerLimiter(AudioStreamHandle mixer, bool on)
 {
     if (mixer == INVALID_STREAM || !m_impl->initialized) return false;
     const auto handle = static_cast<DWORD>(mixer);
-    const auto da = m_impl->limiter.find(handle);
-    if (!an)
+    const auto present = m_impl->limiter.find(handle);
+    if (!on)
     {
-        if (da != m_impl->limiter.end())
+        if (present != m_impl->limiter.end())
         {
-            BASS_ChannelRemoveDSP(handle, da->second.dsp);  // after that BASS no longer calls it
-            m_impl->limiter.erase(da);
+            BASS_ChannelRemoveDSP(handle, present->second.dsp);  // after that BASS no longer calls it
+            m_impl->limiter.erase(present);
         }
         return true;
     }
-    if (da != m_impl->limiter.end()) return true;
+    if (present != m_impl->limiter.end()) return true;
     Impl::Limiter fresh;
     fresh.limiter = std::make_unique<MasterLimiter>(m_impl->sampleRate);
     fresh.dsp = BASS_ChannelSetDSP(handle, &limiterDsp, fresh.limiter.get(), 0);
@@ -619,9 +619,9 @@ bool BassEngine::setMixerLimiter(AudioStreamHandle mixer, bool an)
 
 long long BassEngine::mixerLimiterFrames(AudioStreamHandle mixer) const
 {
-    const auto da = m_impl->limiter.find(static_cast<DWORD>(mixer));
-    if (da == m_impl->limiter.end()) return -1;
-    return static_cast<long long>(da->second.limiter->limitedFrames());
+    const auto present = m_impl->limiter.find(static_cast<DWORD>(mixer));
+    if (present == m_impl->limiter.end()) return -1;
+    return static_cast<long long>(present->second.limiter->limitedFrames());
 }
 
 AudioStreamHandle BassEngine::createMixer()
@@ -1192,9 +1192,9 @@ QString id3ToNull(const char* data, int size, unsigned char enc, int& pos)
         const auto b0 = static_cast<unsigned char>(data[start]);
         const auto b1 = n > 1 ? static_cast<unsigned char>(data[start + 1]) : 0;
         const bool be = b0 == 0xFE && b1 == 0xFF;
-        const int ab = (b0 == 0xFF && b1 == 0xFE) || be ? 2 : 0;
+        const int from = (b0 == 0xFF && b1 == 0xFE) || be ? 2 : 0;
         QString s;
-        for (int i = start + ab; i + 1 < start + n; i += 2)
+        for (int i = start + from; i + 1 < start + n; i += 2)
         {
             const auto lo = static_cast<unsigned char>(data[be ? i + 1 : i]);
             const auto hi = static_cast<unsigned char>(data[be ? i : i + 1]);
@@ -1582,9 +1582,9 @@ bool BassEngine::getLyrics(AudioStreamHandle stream, QString& syncedLrc, QString
     if (const char* id3v2 = BASS_ChannelGetTags(hStream, BASS_TAG_ID3V2))
         parseId3v2Tags(id3v2, t, a, al, nullptr, nullptr, nullptr, &plain, &syncedLrc);
 
-    for (const DWORD art : {DWORD(BASS_TAG_OGG), DWORD(BASS_TAG_APE), DWORD(BASS_TAG_MP4)})
+    for (const DWORD kind : {DWORD(BASS_TAG_OGG), DWORD(BASS_TAG_APE), DWORD(BASS_TAG_MP4)})
     {
-        const char* p = BASS_ChannelGetTags(hStream, art);
+        const char* p = BASS_ChannelGetTags(hStream, kind);
         while (plain.isEmpty() && p != nullptr && *p)
         {
             const QString tag = QString::fromUtf8(p);
@@ -1631,9 +1631,9 @@ bool BassEngine::getMetadataExtra(AudioStreamHandle stream, QString& year, QStri
     }
 
     // Vorbis/FLAC, APE and MP4: lists of "KEY=value", null-separated
-    for (const DWORD art : {DWORD(BASS_TAG_OGG), DWORD(BASS_TAG_APE), DWORD(BASS_TAG_MP4)})
+    for (const DWORD kind : {DWORD(BASS_TAG_OGG), DWORD(BASS_TAG_APE), DWORD(BASS_TAG_MP4)})
     {
-        const char* p = BASS_ChannelGetTags(hStream, art);
+        const char* p = BASS_ChannelGetTags(hStream, kind);
         while (p != nullptr && *p)
         {
             const QString tag = QString::fromUtf8(p);

@@ -150,14 +150,14 @@ void buildPcm(int frame, const lumi::synth::Options& opt, unsigned char* left,
     // broadband — in custom waves, spectrum and bass/mid/treb. AvsRef does it
     // right (`sw & 0xFF`). All MilkDrop reference numbers before that are subject to
     // this reservation.
-    const auto zuByte = [](float x) {
+    const auto toByte = [](float x) {
         const long v = std::lround(static_cast<double>(x) * 127.0);
         return static_cast<unsigned char>(static_cast<unsigned long>(v) & 0xFFu);
     };
     for (int i = 0; i < kSamples; ++i)
     {
-        left[i] = zuByte(sound.wave[i * 2 + 0]);
-        right[i] = zuByte(sound.wave[i * 2 + 1]);
+        left[i] = toByte(sound.wave[i * 2 + 0]);
+        right[i] = toByte(sound.wave[i * 2 + 1]);
     }
 }
 

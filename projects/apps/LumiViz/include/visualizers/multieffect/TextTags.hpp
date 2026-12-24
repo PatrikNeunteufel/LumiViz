@@ -85,15 +85,15 @@ inline std::string substitute(std::string_view s, const SongTags& t, bool& empty
     {
         if (s[i] == '{')
         {
-            const std::size_t zu = s.find('}', i + 1);
-            if (zu != std::string_view::npos)
+            const std::size_t closeAt = s.find('}', i + 1);
+            if (closeAt != std::string_view::npos)
             {
-                if (const std::string* w = value(t, s.substr(i + 1, zu - i - 1)))
+                if (const std::string* w = value(t, s.substr(i + 1, closeAt - i - 1)))
                 {
                     found = true;
                     if (w->empty()) empty = true;
                     for (const char c : *w) out += c == ';' ? ',' : c;
-                    i = zu + 1;
+                    i = closeAt + 1;
                     continue;
                 }
             }
@@ -112,18 +112,18 @@ inline std::string substitute(std::string_view s, const SongTags& t, bool& empty
     {
         if (templateValue[i] == '[')
         {
-            const std::size_t zu = templateValue.find(']', i + 1);
-            if (zu != std::string_view::npos)
+            const std::size_t closeAt = templateValue.find(']', i + 1);
+            if (closeAt != std::string_view::npos)
             {
                 bool empty = false;
                 bool found = false;
                 const std::string inner =
-                    detail::substitute(templateValue.substr(i + 1, zu - i - 1), t, empty, found);
+                    detail::substitute(templateValue.substr(i + 1, closeAt - i - 1), t, empty, found);
                 if (!found)
-                    out += templateValue.substr(i, zu - i + 1);  // no placeholder: as written
+                    out += templateValue.substr(i, closeAt - i + 1);  // no placeholder: as written
                 else if (!empty)
                     out += inner;
-                i = zu + 1;
+                i = closeAt + 1;
                 continue;
             }
         }

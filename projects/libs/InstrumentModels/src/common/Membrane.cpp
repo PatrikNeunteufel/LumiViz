@@ -103,7 +103,7 @@ void air(int m, const std::vector<double>& zeros, double a, double omega, std::v
     const int n = static_cast<int>(zeros.size());
     mass.assign(static_cast<std::size_t>(n * n), 0.0);
     resistance.assign(static_cast<std::size_t>(n * n), 0.0);
-    const double am = m == 0 ? 2.0 * kPi : kPi;
+    const double at = m == 0 ? 2.0 * kPi : kPi;
     const double k0 = std::max(omega / kC, 1e-6);
     std::vector<double> jPrime(static_cast<std::size_t>(n)), alpha(static_cast<std::size_t>(n)), w(static_cast<std::size_t>(n));
     for (int i = 0; i < n; ++i)
@@ -135,7 +135,7 @@ void air(int m, const std::vector<double>& zeros, double a, double omega, std::v
     {
         const double kappa = k0 * std::sin((t + 0.5) * dTheta);
         fill(kappa);
-        add(resistance, am * kRho * omega * kappa * dTheta);
+        add(resistance, at * kRho * omega * kappa * dTheta);
     }
     // κ > k₀: κ = k₀·cosh u (the mass, without a singularity)
     const double kMax = std::max(6.0 * zeros.back() / a, 4.0 * k0);
@@ -146,7 +146,7 @@ void air(int m, const std::vector<double>& zeros, double a, double omega, std::v
     {
         const double kappa = k0 * std::cosh((t + 0.5) * dU);
         fill(kappa);
-        add(mass, am * kRho * kappa * dU);
+        add(mass, at * kRho * kappa * dU);
     }
 }
 
@@ -201,7 +201,7 @@ Order buildOrder(const std::vector<Fell>& membranes, const Kettle& kettle, int m
     o.nb = nb;
     o.n = o.fz * nb;
     const int n = o.n;
-    const double am = m == 0 ? 2.0 * kPi : kPi;
+    const double at = m == 0 ? 2.0 * kPi : kPi;
     o.zeros.resize(static_cast<std::size_t>(o.fz));
     for (int f = 0; f < o.fz; ++f)
         for (int k = 1; k <= nb; ++k) o.zeros[static_cast<std::size_t>(f)].push_back(besselNull(m, k));
@@ -221,8 +221,8 @@ Order buildOrder(const std::vector<Fell>& membranes, const Kettle& kettle, int m
             const double ji = o.zeros[static_cast<std::size_t>(f)][static_cast<std::size_t>(i)];
             const double norm = 0.5 * a * a * std::pow(jm(m + 1, ji), 2);
             const int ii = f * nb + i;
-            o.kk[static_cast<std::size_t>(ii * n + ii)] = fe.tensionNm * am * (ji / a) * (ji / a) * norm;
-            o.cc[static_cast<std::size_t>(ii * n + ii)] = am * norm * (fe.d1 + fe.d3 * (ji / a) * (ji / a));
+            o.kk[static_cast<std::size_t>(ii * n + ii)] = fe.tensionNm * at * (ji / a) * (ji / a) * norm;
+            o.cc[static_cast<std::size_t>(ii * n + ii)] = at * norm * (fe.d1 + fe.d3 * (ji / a) * (ji / a));
             if (m == 0) g[static_cast<std::size_t>(ii)] = 2.0 * kPi * a * a * jm(1, ji) / ji;
             for (int j = 0; j < nb; ++j)
             {
@@ -240,7 +240,7 @@ Order buildOrder(const std::vector<Fell>& membranes, const Kettle& kettle, int m
                 }
                 else if (i == j)
                     sum = norm;
-                o.mm[static_cast<std::size_t>(ii * n + f * nb + j)] = fe.densityKgM2 * am * sum;
+                o.mm[static_cast<std::size_t>(ii * n + f * nb + j)] = fe.densityKgM2 * at * sum;
             }
         }
     }
@@ -256,7 +256,7 @@ Order buildOrder(const std::vector<Fell>& membranes, const Kettle& kettle, int m
 FellMode valuesFrom(const std::vector<Fell>& membranes, const Order& o, int idx, bool withAir, double omegaStart, const SymmetricDecomposition& withoutAir)
 {
     const int n = o.n, nb = o.nb, fz = o.fz, m = o.m;
-    const double am = m == 0 ? 2.0 * kPi : kPi;
+    const double at = m == 0 ? 2.0 * kPi : kPi;
     double omega = omegaStart;
     std::vector<double> mges = o.mm, rges(static_cast<std::size_t>(n * n), 0.0);
     SymmetricDecomposition z = withoutAir;
@@ -352,7 +352,7 @@ FellMode valuesFrom(const std::vector<Fell>& membranes, const Order& o, int idx,
         for (int i = 0; i < nb; ++i)
             s45 += fm.coefficients[static_cast<std::size_t>(f * nb + i)] *
                    hankel(m, o.zeros[static_cast<std::size_t>(f)][static_cast<std::size_t>(i)], membranes[static_cast<std::size_t>(f)].radiusM, omega / kC * std::sqrt(0.5));
-    fm.radiation = am * s45;
+    fm.radiation = at * s45;
     return fm;
 }
 
@@ -409,7 +409,7 @@ std::vector<FellMode> membraneModes(const std::vector<Fell>& membranes, const Ke
     return out;
 }
 
-double formAn(const FellMode& mode, double rRel, int fell)
+double shapeAt(const FellMode& mode, double rRel, int fell)
 {
     const int nb = static_cast<int>(mode.coefficients.size()) / std::max(1, mode.membranes);
     double w = 0.0;

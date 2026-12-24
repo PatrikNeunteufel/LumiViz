@@ -240,7 +240,7 @@ public:
      *        seed (cold start/resize/clear wipe) (purely cosmetic).
      *        Set under renderMutex() like the other Milkdrop defaults.
      */
-    void setMilkdropViewFade(bool an) { m_milkViewFade = an; }
+    void setMilkdropViewFade(bool on) { m_milkViewFade = on; }
 
     /**
      * @brief Deterministically forces a beat every N frames instead of the
@@ -396,7 +396,7 @@ public:
      * enabled lyrics node, the layer steps back ("the chain
      * wins"). Process-wide switch, thread-safe; default off.
      */
-    static void setKaraokeLayer(bool an);
+    static void setKaraokeLayer(bool on);
     [[nodiscard]] static bool karaokeLayer();
     /// Host Switcher (S89): clear the buffers of the resting groups of this switcher
     /// — they start completely fresh the next time they are entered. Call under the
@@ -586,7 +586,7 @@ private:
         float y = 0.0f;
         float b = 1.0f;
         float h = 1.0f;
-        bool da = false;       ///< carries the image of the current line of this frame
+        bool present = false;       ///< carries the image of the current line of this frame
         /// S90, B2 a: on the mask path the image is composed on the graphics
         /// card — then it lives in this canvas, premultiplied.
         std::unique_ptr<QOpenGLFramebufferObject> fbo;
@@ -1877,7 +1877,7 @@ private:
     /// nodes of the layer (Lyrics and Lyrics Trail, after their scripts).
     int m_karaokeLineKind = 0;
     int m_karaokeLineStrength = 100;
-    int m_karaokeTrailArt = 1;
+    int m_karaokeTrailKind = 1;
     int m_karaokeTrailStrength = 100;
     std::unique_ptr<QOpenGLShaderProgram> m_overlayShader;  ///< texture 1:1, optionally y-mirrored
 

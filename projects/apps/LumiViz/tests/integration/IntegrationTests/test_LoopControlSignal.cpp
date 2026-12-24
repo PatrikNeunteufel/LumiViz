@@ -152,7 +152,7 @@ TEST_CASE("Loop control signal 15l: id per channel; file version 17; the effect 
 
     SUBCASE("the file: id per channel; sidechain with all fields; the same when read again")
     {
-        const QJsonObject json = alsJson(loop);
+        const QJsonObject json = asJson(loop);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
         const QJsonArray channels = json.value(QStringLiteral("channels")).toArray();
         CHECK(channels[0].toObject().value(QStringLiteral("id")).toInt() == 1);
@@ -171,7 +171,7 @@ TEST_CASE("Loop control signal 15l: id per channel; file version 17; the effect 
     }
     SUBCASE("Version 16 without id: sanitize assigns the ids in the sequence of the channels")
     {
-        QJsonObject json = alsJson(loop);
+        QJsonObject json = asJson(loop);
         json[QStringLiteral("version")] = 16;
         QJsonArray channels = json.value(QStringLiteral("channels")).toArray();
         for (int i = 0; i < channels.size(); ++i)
@@ -268,7 +268,7 @@ TEST_CASE("Loop control signal 15l: the sound generator lowers the pad with the 
         Loop without = controlLoop();
         without.channels[0].clips[0].effects.series.clear();
         Loop out = controlLoop();
-        sidechainIn(out, 0).an = false;
+        sidechainIn(out, 0).on = false;
         CHECK(plane(out, kRate).taps.empty());
         const std::vector<float> a = play(without);
         const std::vector<float> b = play(out);
@@ -280,7 +280,7 @@ TEST_CASE("Loop control signal 15l: the sound generator lowers the pad with the 
     SUBCASE("the kick switched off: only the pad is heard; lowered in time with the kick")
     {
         Loop loop = controlLoop();
-        loop.channels[1].an = false;
+        loop.channels[1].on = false;
         const Procedure procedure = plane(loop, kRate);
         REQUIRE(procedure.taps.size() == 1u);
         CHECK(procedure.taps[0].channel == 1);
@@ -310,10 +310,10 @@ TEST_CASE("Loop control signal 15l: the sound generator lowers the pad with the 
         }
         SUBCASE("the kick switched on with fader: plus the kick times fader — the pad stays lowered the same")
         {
-            Loop an = loop;
-            an.channels[1].an = true;
-            an.channels[1].gainDb = -6.0;
-            const std::vector<float> withKick = play(an);
+            Loop on = loop;
+            on.channels[1].on = true;
+            on.channels[1].gainDb = -6.0;
+            const std::vector<float> withKick = play(on);
             const double fader = std::pow(10.0, -6.0 / 20.0);
             CHECK(withKick[2 * 1000] - played[2 * 1000] == doctest::Approx(kKick * fader).epsilon(1.0e-5));
             CHECK(withKick[2 * 30000] == played[2 * 30000]);
@@ -327,7 +327,7 @@ TEST_CASE("Loop control signal 15l: the sound generator lowers the pad with the 
         loop.sanitize();
         loop.channels[1].clips[0].effects.series = {ClipSidechain{true, loop.channels[2].id, 0.0, 5.0, 100.0}};
         loop.sanitize();
-        loop.channels[1].an = false;
+        loop.channels[1].on = false;
         const Procedure procedure = plane(loop, kRate);
         REQUIRE(procedure.taps.size() == 2u);
         CHECK(procedure.taps[0].channel == 2);  // Hat first: Kick needs it
@@ -342,7 +342,7 @@ TEST_CASE("Loop control signal 15l: the sound generator lowers the pad with the 
 TEST_CASE("Loop control signal 15l: Freeze takes the named channel along and the fingerprint follows it")
 {
     Loop loop = controlLoop();
-    loop.channels[1].an = false;  // live: only the pad sounds
+    loop.channels[1].on = false;  // live: only the pad sounds
     const ClipPlace pad{0, 0};
 
     SUBCASE("the version: the named channel switched off without fader; computed as live")
@@ -351,7 +351,7 @@ TEST_CASE("Loop control signal 15l: Freeze takes the named channel along and the
         REQUIRE(version.has_value());
         REQUIRE(version->channels.size() == 3u);  // pad, kick, room for the tail
         CHECK(version->channels[1].name == QStringLiteral("Kick"));
-        CHECK_FALSE(version->channels[1].an);
+        CHECK_FALSE(version->channels[1].on);
         CHECK(version->findPattern(QStringLiteral("Kick")) != nullptr);
         const auto sounds = soundsFor(version->soundNames());
         const std::optional<Waveform> waveform = computeClip(loop, pad, kRate, sounds, {});
@@ -372,7 +372,7 @@ TEST_CASE("Loop control signal 15l: Freeze takes the named channel along and the
         renamed.sanitize();
         CHECK(fingerprint(renamed) == reason);  // names do not sound
         Loop switchControl = loop;
-        switchControl.channels[1].an = true;
+        switchControl.channels[1].on = true;
         switchControl.channels[1].gainDb = -9.0;
         CHECK(fingerprint(switchControl) == reason);  // neither do switch and fader of the named channel
         Loop id = loop;
@@ -393,9 +393,9 @@ TEST_CASE("Loop control signal 15l: Freeze takes the named channel along and the
         CHECK(clipFingerprint(later, ClipPlace{0, 4}, kRate, {}) != reason);
         // without an effective sidechain it does not (the clip alone at bar 0, as up to 15k)
         Loop without = loop;
-        sidechainIn(without, 0).an = false;
+        sidechainIn(without, 0).on = false;
         Loop withoutLater = later;
-        sidechainIn(withoutLater, 0).an = false;
+        sidechainIn(withoutLater, 0).on = false;
         CHECK(fingerprint(without) == clipFingerprint(withoutLater, ClipPlace{0, 4}, kRate, {}));
     }
 }

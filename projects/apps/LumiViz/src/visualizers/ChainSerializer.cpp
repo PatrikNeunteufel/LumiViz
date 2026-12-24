@@ -2982,8 +2982,8 @@ EffectParams readParams(const QString& type, const QJsonObject& o)
                                   : BufferSwap::AppSetting;
             const double f = getDouble(o, "pufferFading", p.pufferFading);
             p.pufferFading = f < 0.0 ? 0.0 : (f > 1.0 ? 1.0 : f);
-            const double ab = getDouble(o, "pufferAusblendSek", p.pufferAusblendSek);
-            p.pufferAusblendSek = ab < 0.1 ? 0.1 : (ab > 60.0 ? 60.0 : ab);
+            const double from = getDouble(o, "pufferAusblendSek", p.pufferAusblendSek);
+            p.pufferAusblendSek = from < 0.1 ? 0.1 : (from > 60.0 ? 60.0 : from);
         }
         // Image embedding (S43) — if the block is missing, the map stays empty
         const QJsonObject images = o.value("images").toObject();

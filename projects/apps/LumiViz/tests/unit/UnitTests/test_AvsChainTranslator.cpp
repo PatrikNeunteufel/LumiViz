@@ -389,12 +389,12 @@ TEST_SUITE("AvsChainTranslator")
         mf.apeId = "Jheriko : MULTIFILTER";
         mf.decoded = true;
         mf.fields = {{"enabled", 1}, {"effect", 2}, {"onbeat", 1}, {"null0", 0}};
-        EffectNode ab;
-        ab.id = lumi::avs::kApeIdBase;
-        ab.apeId = "Virtual Effect: Addborders";
-        ab.decoded = true;
-        ab.fields = {{"enabled", 1}, {"color", 0x0000FF}, {"size", 7}};
-        const TranslationResult t = translateAvsTree(makeParsed({mf, ab}));
+        EffectNode from;
+        from.id = lumi::avs::kApeIdBase;
+        from.apeId = "Virtual Effect: Addborders";
+        from.decoded = true;
+        from.fields = {{"enabled", 1}, {"color", 0x0000FF}, {"size", 7}};
+        const TranslationResult t = translateAvsTree(makeParsed({mf, from}));
         const auto& m = std::get<MultiFilterParams>(t.root.children[0].params);
         CHECK(m.effect == 2);
         CHECK(m.onBeat);

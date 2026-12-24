@@ -93,7 +93,7 @@ std::vector<Played> played(const Loop& loop, const QString& channelName)
         for (const LoopClip& clip : k.clips)
         {
             const Pattern* m = loop.findPattern(clip.pattern);
-            if (m == nullptr || m->art != PatternKind::Instrument) continue;
+            if (m == nullptr || m->kind != PatternKind::Instrument) continue;
             for (int r = 0; r < clip.repeats; ++r)
                 for (const Note& n : m->notes)
                     out.push_back({static_cast<double>((clip.startBar + r * m->bars) * perBar) + noteStart(n), noteDuration(n), n.height,
@@ -108,7 +108,7 @@ std::vector<Played> played(const Loop& loop, const QString& channelName)
 struct DrumStrike
 {
     int step = 0;
-    QString art;
+    QString kind;
     double loudness = 1.0;
 };
 
@@ -122,16 +122,16 @@ std::vector<DrumStrike> beats(const Loop& loop, const QString& channelName)
         for (const LoopClip& clip : k.clips)
         {
             const Pattern* m = loop.findPattern(clip.pattern);
-            if (m == nullptr || m->art != PatternKind::Drumkit) continue;
+            if (m == nullptr || m->kind != PatternKind::Drumkit) continue;
             for (int r = 0; r < clip.repeats; ++r)
                 for (std::size_t s = 0; s < m->rows.size() && s < m->lanes.size(); ++s)
                     for (std::size_t i = 0; i < m->rows[s].size(); ++i)
                         if (m->rows[s][i] > 0.0)
-                            out.push_back({(clip.startBar + r * m->bars) * perBar + static_cast<int>(i), readRole(m->lanes[s].role)->art,
+                            out.push_back({(clip.startBar + r * m->bars) * perBar + static_cast<int>(i), readRole(m->lanes[s].role)->kind,
                                            m->rows[s][i]});
         }
     }
-    std::sort(out.begin(), out.end(), [](const DrumStrike& a, const DrumStrike& b) { return a.step != b.step ? a.step < b.step : a.art < b.art; });
+    std::sort(out.begin(), out.end(), [](const DrumStrike& a, const DrumStrike& b) { return a.step != b.step ? a.step < b.step : a.kind < b.kind; });
     return out;
 }
 
@@ -161,9 +161,9 @@ double msOf(const MidiFile& d, double tick)
     return ms + (tick - to) * 60000.0 / bpm / d.ticksPerQuarter;
 }
 
-Track trackFromKit(const DrumKit& kit, const char* art)
+Track trackFromKit(const DrumKit& kit, const char* kind)
 {
-    const KitSound* sound = kit.findFor(Role{QString::fromLatin1(art), 1});
+    const KitSound* sound = kit.findFor(Role{QString::fromLatin1(kind), 1});
     REQUIRE(sound != nullptr);
     return trackFromKitSound(*sound);
 }
@@ -179,7 +179,7 @@ Loop probe()
 
     Pattern piano;
     piano.name = QStringLiteral("Klavier");
-    piano.art = PatternKind::Instrument;
+    piano.kind = PatternKind::Instrument;
     piano.instrument = QStringLiteral("grand_piano");
     piano.bars = 2;
     piano.pan = 0.5;
@@ -199,7 +199,7 @@ Loop probe()
 
     Pattern flute;
     flute.name = QStringLiteral("Floete");
-    flute.art = PatternKind::Instrument;
+    flute.kind = PatternKind::Instrument;
     flute.instrument = QStringLiteral("flute");
     flute.bars = 1;
     Note f1{0, 4, 72};
@@ -209,10 +209,10 @@ Loop probe()
     flute.timeLanes.from(ControlLane::Pitch) = {{4.0, 0.0}, {12.0, 1.0}};
 
     DrumKit kit;
-    REQUIRE(holeKit(QStringLiteral("classic"), kit));
+    REQUIRE(fetchKit(QStringLiteral("classic"), kit));
     Pattern drums;
     drums.name = QStringLiteral("Drums");
-    drums.art = PatternKind::Drumkit;
+    drums.kind = PatternKind::Drumkit;
     drums.kit = QStringLiteral("classic");
     drums.bars = 1;
     drums.lanes = {trackFromKit(kit, "kick"), trackFromKit(kit, "snare"), trackFromKit(kit, "hat")};
@@ -275,7 +275,7 @@ TEST_CASE("Loop MIDI 35f: writing and reading give the same file")
 TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
 {
     const Loop loop = probe();
-    const MidiExport e = alsMidi(loop);
+    const MidiExport e = asMidi(loop);
     const MidiFile& d = e.file;
     CHECK(e.messages == MidiExportMessages{});
 
@@ -304,7 +304,7 @@ TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
     REQUIRE(flute != nullptr);
     const double range = [] {
         Instrument f;
-        REQUIRE(holeInstrument(QStringLiteral("flute"), f));
+        REQUIRE(fetchInstrument(QStringLiteral("flute"), f));
         return instrumentPitchRangeHt(f);
     }();
     REQUIRE(range > 0.0);
@@ -324,7 +324,7 @@ TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
     CHECK(o.voices[1].instrument == QStringLiteral("flute"));
     CHECK(o.voices[2].kit == QStringLiteral("classic"));
     o.stepsPerBeat = 4;
-    const auto [again, m] = alsLoop(*loaded, o);
+    const auto [again, m] = asLoop(*loaded, o);
     CHECK(m == MidiMessages{});
     CHECK(again.bpm == 100.0);
     REQUIRE(again.tempo.size() == 2);
@@ -363,7 +363,7 @@ TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
     for (std::size_t i = 0; i < strikesBefore.size(); ++i)
     {
         CHECK(strikesAfter[i].step == strikesBefore[i].step);
-        CHECK(strikesAfter[i].art == strikesBefore[i].art);
+        CHECK(strikesAfter[i].kind == strikesBefore[i].kind);
         CHECK(std::abs(std::sqrt(strikesAfter[i].loudness) - std::sqrt(strikesBefore[i].loudness)) <= 0.5 / 127.0 + 1e-9);
     }
 
@@ -404,7 +404,7 @@ TEST_CASE("Loop MIDI 35f: swing and tempo ramp — every note at the time of the
     loop.tempo = {{0.0, 90.0, 3}, {32.0, 150.0, 3}};
     Pattern m;
     m.name = QStringLiteral("Lauf");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = QStringLiteral("flute");
     m.bars = 3;
     for (int s = 0; s < 48; ++s)
@@ -417,7 +417,7 @@ TEST_CASE("Loop MIDI 35f: swing and tempo ramp — every note at the time of the
     loop.channels = {{QStringLiteral("Lauf"), true, {{QStringLiteral("Lauf"), 0, 1}}}};
     loop.sanitize();
 
-    const MidiExport e = alsMidi(loop);
+    const MidiExport e = asMidi(loop);
     const MidiFile& d = e.file;
     REQUIRE(d.voices.size() == 1);
     CHECK(d.tempo.size() == 33);  // one per step of the ramp, fixed after that
@@ -444,7 +444,7 @@ TEST_CASE("Loop MIDI 35f: messages; channels switched off; one channel alone; mo
     Loop loop;
     Pattern tone;
     tone.name = QStringLiteral("Ton");
-    tone.art = PatternKind::Instrument;
+    tone.kind = PatternKind::Instrument;
     tone.instrument = QStringLiteral("flute");
     tone.bars = 1;
     Note a{0, 2, 60};
@@ -455,7 +455,7 @@ TEST_CASE("Loop MIDI 35f: messages; channels switched off; one channel alone; mo
     tone.timeLanes.from(ControlLane::Vibrato) = {{0.0, 30.0}};
     Pattern waveform;
     waveform.name = QStringLiteral("Welle");
-    waveform.art = PatternKind::Wave;
+    waveform.kind = PatternKind::Wave;
     waveform.bars = 1;
     waveform.wave.file = QStringLiteral("gibt_es_nicht.wav");
     LoopClip withReverb(QStringLiteral("Ton"), 0, 2);
@@ -466,7 +466,7 @@ TEST_CASE("Loop MIDI 35f: messages; channels switched off; one channel alone; mo
                     {QStringLiteral("Aus"), false, {{QStringLiteral("Ton"), 0, 1}}}};
     loop.sanitize();
 
-    const MidiExport e = alsMidi(loop);
+    const MidiExport e = asMidi(loop);
     MidiExportMessages expected;
     expected.waveClips = 1;
     expected.effects = 1;
@@ -479,18 +479,18 @@ TEST_CASE("Loop MIDI 35f: messages; channels switched off; one channel alone; mo
     CHECK(e.file.voices[0].name == "Eins");
 
     // a channel alone, even when switched off
-    const MidiExport alone = alsMidi(loop, QStringLiteral("Titel"), 2);
+    const MidiExport alone = asMidi(loop, QStringLiteral("Titel"), 2);
     REQUIRE(alone.file.voices.size() == 1);
     CHECK(alone.file.voices[0].name == "Aus");
     CHECK(alone.file.title == "Titel");
-    CHECK(alsMidi(loop, {}, 1).file.voices.empty());
+    CHECK(asMidi(loop, {}, 1).file.voices.empty());
 
     // 17 channels with notes and drums: 1 … 9, 11 … 16, then 1 and 2 again; the drums on 10
     Loop many;
     many.pattern = {tone};
     Pattern drums;
     drums.name = QStringLiteral("Drums");
-    drums.art = PatternKind::Drumkit;
+    drums.kind = PatternKind::Drumkit;
     drums.bars = 1;
     drums.lanes = {{QStringLiteral("Kick"), QStringLiteral("kit:kick")}};
     drums.rows = {std::vector<double>(16, 0.0)};
@@ -499,7 +499,7 @@ TEST_CASE("Loop MIDI 35f: messages; channels switched off; one channel alone; mo
     for (int i = 0; i < 17; ++i) many.channels.push_back({QStringLiteral("K%1").arg(i), true, {{QStringLiteral("Ton"), 0, 1}}});
     many.channels.push_back({QStringLiteral("Drums"), true, {{QStringLiteral("Drums"), 0, 1}}});
     many.sanitize();
-    const MidiExport v = alsMidi(many);
+    const MidiExport v = asMidi(many);
     CHECK(v.messages.sharedChannels == 2);
     REQUIRE(v.file.voices.size() == 18);
     std::vector<int> channels;
@@ -580,7 +580,7 @@ TEST_CASE("Loop MIDI 35f: Export MIDI... and Export track as MIDI... in the pane
         // --- the probe as a MIDI file, without a title: the import takes the name of the file
         Loop source = probe();
         source.tags.title.clear();
-        const std::string bytes = writeMidi(alsMidi(source).file);
+        const std::string bytes = writeMidi(asMidi(source).file);
         const QString midiPath = folder.filePath(QStringLiteral("meine probe.mid"));
         {
             QFile f(midiPath);

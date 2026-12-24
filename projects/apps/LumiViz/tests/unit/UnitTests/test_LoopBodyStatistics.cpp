@@ -226,9 +226,9 @@ TEST_CASE("Loop body KQ35 Drawing with direction at the bridge")
     const kp::ModeInBody& first = rotated.front();
     const double rad = first.bridgeAngleDegrees * std::numbers::pi / 180.0;
     CHECK(first.verticalAt(1) == doctest::Approx(first.atBridgePoint[1] * std::cos(rad)).epsilon(1e-15));
-    CHECK(first.parallelAm(1) == doctest::Approx(first.atBridgePoint[1] * std::sin(rad)).epsilon(1e-15));
+    CHECK(first.parallelAt(1) == doctest::Approx(first.atBridgePoint[1] * std::sin(rad)).epsilon(1e-15));
     CHECK(vertical.front().verticalAt(1) == vertical.front().atBridgePoint[1]);  // Angle 0: bit for bit
-    CHECK(vertical.front().parallelAm(1) == 0.0);
+    CHECK(vertical.front().parallelAt(1) == 0.0);
 
     // KQ35-1 a: in addition, per mode a second one only parallel to the top plate — between it and the next, damping
     // like it, without radiation, shape value = share times its vertical shape value; the other modes stay as they were

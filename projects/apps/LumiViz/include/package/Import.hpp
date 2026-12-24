@@ -37,12 +37,12 @@ namespace lumi::package
 {
 
 /// The kind for its text in the manifest (`artText`); empty = unknown.
-[[nodiscard]] std::optional<Art> kindFromText(const QString& text);
+[[nodiscard]] std::optional<Kind> kindFromText(const QString& text);
 
 /// A file in the package, compared with the user folder.
 struct PackageFile
 {
-    Art art = Art::Sample;
+    Kind kind = Kind::Sample;
     QString filePath;  ///< in the package (`data/samples/kick.wav`)
     QString name;  ///< its name in the package (`kick`)
     bool mainItem = false;
@@ -62,7 +62,7 @@ struct PackageContent
     QString errorText;
     QString appVersion;
     QDateTime exported;
-    Art art = Art::Loop;
+    Kind kind = Kind::Loop;
     QString title;
     QString name;       ///< the name of the main item; empty for a loop
     QString mainPath;  ///< in the package
@@ -79,7 +79,7 @@ struct PackageContent
     qint64 frozenSize = 0;
 
     /// Does the main item need a storage place (`PackageSelection::target`)? A loop does.
-    [[nodiscard]] bool needsTarget() const { return art == Art::Loop; }
+    [[nodiscard]] bool needsTarget() const { return kind == Kind::Loop; }
     /// The file name of the main item as the sender had it (`titan.lvloop`).
     [[nodiscard]] QString fileName() const;
     /// This many names already exist with different content.

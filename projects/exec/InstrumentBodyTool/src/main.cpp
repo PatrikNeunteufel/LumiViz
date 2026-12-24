@@ -366,7 +366,7 @@ int main(int argc, char* argv[])
     for (const kp::Sampling& a : evaluation.bridgePoints()) outside += a.inMesh ? 0 : 1;
     std::printf("Evaluation prepared: %zu bridge points (%d outside the mesh), %zu listening points, %.2f s\n", plan.bridgePoints.size(),
                 outside, plan.listeningPoints.size(), since(t));
-    if (plan.backSide.an())
+    if (plan.backSide.on())
         std::printf("Backside on (HU4 a): rim depth %.3f m, shadow from %.1f Hz\n", plan.backSide.rimDepth, plan.backSide.shadowHz);
     else
         std::printf("Backside off: plate in a baffle (BM6 a)\n");
@@ -383,9 +383,9 @@ int main(int argc, char* argv[])
     std::vector<std::vector<double>> shapes;
     std::vector<double> shapesHz;
     // with cavity (F-K1 a): first collect all modes of the plate, then couple them through the air cavity
-    const bool withCavity = plan.cavity.an();
+    const bool withCavity = plan.cavity.on();
     std::vector<kp::Mode> plateModes;
-    job.jeMode = [&](const kp::Mode& mode) {
+    job.perMode = [&](const kp::Mode& mode) {
         const auto start = std::chrono::steady_clock::now();
         if (withCavity)
         {

@@ -119,7 +119,7 @@ struct MovementCache
     std::size_t bytes = 0;
     static constexpr std::size_t kLimitBytes = std::size_t{256} << 20;
 
-    Table hole(const std::string& maskKey)
+    Table fetch(const std::string& maskKey)
     {
         std::lock_guard<std::mutex> holdTime(lockIcon);
         for (auto it = entries.begin(); it != entries.end(); ++it)
@@ -2906,7 +2906,7 @@ const std::set<std::string>& fieldScriptNames()
         for (const ftab::Field& f : type->fields)
         {
             const std::string name(f.name);
-            if (f.art == ftab::Art::Color)
+            if (f.kind == ftab::Kind::Color)
             {
                 for (const char* k : {"_r", "_g", "_b"}) out.insert(name + k);
             }
@@ -3623,9 +3623,9 @@ void main()
 )";
 }  // namespace
 
-void MultiEffectVisualizer::setKaraokeLayer(bool an)
+void MultiEffectVisualizer::setKaraokeLayer(bool on)
 {
-    g_karaokeLayer.store(an, std::memory_order_relaxed);
+    g_karaokeLayer.store(on, std::memory_order_relaxed);
 }
 
 void MultiEffectVisualizer::setKaraokeMix(KaraokePart part, int mixMode, int strengthPercent)
@@ -3864,7 +3864,7 @@ void MultiEffectVisualizer::computeKaraokeLayer()
     for (const ChainNode& kind : trail->children)
         if (const auto* tp = std::get_if<LyricsTrailParams>(&kind.params))
         {
-            m_karaokeTrailArt = std::clamp(static_cast<int>(tp->blend), 0, kKaraokeBlendKinds - 1);
+            m_karaokeTrailKind = std::clamp(static_cast<int>(tp->blend), 0, kKaraokeBlendKinds - 1);
             m_karaokeTrailStrength = std::clamp(static_cast<int>(tp->blendStrength), 0, 100);
         }
 
@@ -3957,7 +3957,7 @@ void MultiEffectVisualizer::overlayKaraoke(float level)
     };
     // Order: trail, then the outline (always normal), then the fill
     // Blend mode and strength come from the nodes of the layer (S89, KE2)
-    place(m_karaokeTrailTex, false, true, m_karaokeTrailArt, m_karaokeTrailStrength);
+    place(m_karaokeTrailTex, false, true, m_karaokeTrailKind, m_karaokeTrailStrength);
     // S90, LB1: the glyph images carry their place (the current line is
     // a strip) — the viewport sets the rectangle, the shader stays.
     GLint vp[4] = {0, 0, 0, 0};
@@ -6318,7 +6318,7 @@ bool MultiEffectVisualizer::applyMovementTable(LeafRuntime& rt,
             const bool divisible = movementScriptIsPure(params.code);
             const std::string maskKey =
                 key + '\n' + std::to_string(w) + 'x' + std::to_string(h);
-            if (divisible) shared = g_movementCache.hole(maskKey);
+            if (divisible) shared = g_movementCache.fetch(maskKey);
             if (shared == nullptr)
             {
                 if (!rt.grid->transTableBuilding() || rt.moveBuildKey != maskKey)
@@ -9338,15 +9338,15 @@ void MultiEffectVisualizer::runLyrics(const ChainNode& node, const LyricsParams&
     // hand over nothing (the trail then draws anew as until S89).
     if (runningLine != rt.lyricsImageLine)
     {
-        if (rt.lyricsImage[0].da && rt.lyricsImageLine >= 0 && runningLine > rt.lyricsImageLine)
+        if (rt.lyricsImage[0].present && rt.lyricsImageLine >= 0 && runningLine > rt.lyricsImageLine)
         {
             std::swap(rt.lyricsImage, rt.lyricsOldImage);
             rt.lyricsOldLine = rt.lyricsImageLine;
         }
         rt.lyricsImageLine = runningLine;
     }
-    rt.lyricsImage[0].da = false;
-    rt.lyricsImage[1].da = false;
+    rt.lyricsImage[0].present = false;
+    rt.lyricsImage[1].present = false;
     // S90, B2 a: if the fields can change per frame (the node runs
     // on a controlled copy: script or modulation) or if the
     // current word is highlighted, the graphics card assembles the lines from
@@ -9691,7 +9691,7 @@ void MultiEffectVisualizer::drawLyricsMasks(LeafRuntime& rt, const LyricsParams&
 
     // mode: 0 contour + fill, 1 fill only, 2 the ring only
     const auto build = [&](GlyphImage& image, const std::vector<Part>& parts, int mode) {
-        image.da = false;
+        image.present = false;
         if (parts.empty()) return;
         double top = parts.front().y, bottom = parts.front().y + parts.front().h;
         for (const Part& t : parts)
@@ -9756,7 +9756,7 @@ void MultiEffectVisualizer::drawLyricsMasks(LeafRuntime& rt, const LyricsParams&
         image.b = 1.0f;
         image.y = static_cast<float>(y0) / static_cast<float>(rasterH);
         image.h = static_cast<float>(imageHeight) / static_cast<float>(rasterH);
-        image.da = true;
+        image.present = true;
     };
     for (GlyphImage* images : {rt.lyricsRest, rt.lyricsImage})
     {
@@ -9768,7 +9768,7 @@ void MultiEffectVisualizer::drawLyricsMasks(LeafRuntime& rt, const LyricsParams&
         }
         else
         {
-            images[1].da = false;
+            images[1].present = false;
             build(images[0], parts, 0);
         }
     }
@@ -9785,7 +9785,7 @@ void MultiEffectVisualizer::drawLyricsMasks(LeafRuntime& rt, const LyricsParams&
         for (const int i : {1, 0})
         {
             const GlyphImage& image = images[i];
-            if (!image.da) continue;
+            if (!image.present) continue;
             const bool ring = i == 1;
             if (m_glyphRasterOnly)  // Karaoke layer: composited only at present
             {
@@ -9870,7 +9870,7 @@ void MultiEffectVisualizer::runLyricsTrail(const ChainNode& node,
     const bool inLayer = m_karaokeRunning;
     if (inLayer)
     {
-        m_karaokeTrailArt = std::clamp(static_cast<int>(params.blend), 0, kKaraokeBlendKinds - 1);
+        m_karaokeTrailKind = std::clamp(static_cast<int>(params.blend), 0, kKaraokeBlendKinds - 1);
         m_karaokeTrailStrength = std::clamp(static_cast<int>(params.blendStrength), 0, 100);
     }
 
@@ -9902,24 +9902,24 @@ void MultiEffectVisualizer::runLyricsTrail(const ChainNode& node,
         const LeafRuntime& q = quellRt->second;
         if (q.lyricsRevision != m_songTagsRevision) return false;
         const GlyphImage* image = nullptr;
-        if (q.lyricsOldLine == row && q.lyricsOldImage[0].da) image = q.lyricsOldImage;
-        else if (q.lyricsImageLine == row && q.lyricsImage[0].da) image = q.lyricsImage;
+        if (q.lyricsOldLine == row && q.lyricsOldImage[0].present) image = q.lyricsOldImage;
+        else if (q.lyricsImageLine == row && q.lyricsImage[0].present) image = q.lyricsImage;
         if (image == nullptr) return false;
-        const int art = inLayer ? 0 : std::clamp(static_cast<int>(params.blend), 0,
+        const int kind = inLayer ? 0 : std::clamp(static_cast<int>(params.blend), 0,
                                                  kKaraokeBlendKinds - 1);
         const int strength = inLayer ? 100 : std::clamp(static_cast<int>(params.blendStrength), 0, 100);
         // the trail wants the contour normal and only the fill blended, but the
         // image carries both in one: then better redraw
-        const bool separate = art >= 3 || strength < 100;
-        const bool hasRing = image[1].da;
+        const bool separate = kind >= 3 || strength < 100;
+        const bool hasRing = image[1].present;
         if (separate && !hasRing && lp.outline) return false;
         const float dx = static_cast<float>(params.xShift) / 100.0f;
         const float dy = static_cast<float>(params.yShift) / 100.0f;
         if (hasRing)
-            composeGlyphLayer(image[1].displayTex, separate ? 0 : art, separate ? 100 : strength,
+            composeGlyphLayer(image[1].displayTex, separate ? 0 : kind, separate ? 100 : strength,
                               image[1].x + dx, image[1].y + dy, image[1].b, image[1].h,
                               image[1].premult);
-        composeGlyphLayer(image[0].displayTex, art, strength, image[0].x + dx, image[0].y + dy, image[0].b,
+        composeGlyphLayer(image[0].displayTex, kind, strength, image[0].x + dx, image[0].y + dy, image[0].b,
                           image[0].h, image[0].premult);
         return true;
     };
@@ -10364,7 +10364,7 @@ void MultiEffectVisualizer::drawLyricsLines(LeafRuntime& rt, const LyricsParams&
     float bx = 0.0f, by = 0.0f, bb = 1.0f, bh = 1.0f;
     if (lineImage != nullptr)
     {
-        lineImage->da = true;
+        lineImage->present = true;
         lineImage->displayTex = tex;  // CPU path: its own texture, color not premultiplied
         lineImage->premult = false;
         bx = lineImage->x;
@@ -10495,7 +10495,7 @@ void MultiEffectVisualizer::runAvi(const ChainNode& node, const AviParams& param
             // the decoder of the FFmpeg backend does. The cache decodes the
             // file completely ONCE; drawing is deterministic by
             // frame INDEX, not driven by the clock (frame-step requirement).
-            rt.aviClip = lumi::services::VideoFrameCache::instance().hole(
+            rt.aviClip = lumi::services::VideoFrameCache::instance().fetch(
                 QString::fromStdString(path));
         }
     }
@@ -10729,7 +10729,7 @@ void MultiEffectVisualizer::runVideoSource(const ChainNode& node,
         // avi node). The cache decodes the file completely once.
         if (filePath.isEmpty()) return;
         if (rt.vsClip == nullptr)
-            rt.vsClip = VideoFrameCache::instance().hole(filePath);
+            rt.vsClip = VideoFrameCache::instance().fetch(filePath);
         if (rt.vsClip->status.load(std::memory_order_acquire) !=
             VideoFrameCache::DONE)
             return;
@@ -12081,7 +12081,7 @@ const std::vector<FieldTemplate>& fieldTemplates(const ft::Type& type)
     for (const ft::Field& f : type.fields)
     {
         const std::string name(f.name);
-        if (f.art == ft::Art::Color)
+        if (f.kind == ft::Kind::Color)
         {
             out.push_back({&f, 0, false, name + "_r"});
             out.push_back({&f, 1, false, name + "_g"});
@@ -12189,7 +12189,7 @@ void MultiEffectVisualizer::fieldBindingAfter(LeafRuntime& rt, bool fresh,
         }
 
         double created = basis;
-        if (f.art == ft::Art::Color)
+        if (f.kind == ft::Kind::Color)
         {
             uint32_t packed = 0;
             for (std::size_t k = i; k < end; ++k)
@@ -12219,9 +12219,9 @@ void MultiEffectVisualizer::fieldBindingAfter(LeafRuntime& rt, bool fresh,
             // list the panel builds at runtime, the table says 0..0
             // (list.blendOut, hostgroup.curveIn …) — clamped, that would
             // always become 0, so for the list "Ignore" = no image (S86).
-            if ((f.art == ft::Art::Enumeration || f.art == ft::Art::Switch) &&
+            if ((f.kind == ft::Kind::Enumeration || f.kind == ft::Kind::Switch) &&
                 !std::isnan(f.lo) && !std::isnan(f.hi) && f.hi > f.lo && std::isfinite(created))
-                created = std::clamp(f.art == ft::Art::Switch ? std::round(created) : std::trunc(created),
+                created = std::clamp(f.kind == ft::Kind::Switch ? std::round(created) : std::trunc(created),
                                  f.lo, f.hi);
         }
 
@@ -12256,7 +12256,7 @@ void MultiEffectVisualizer::fieldBindingAfter(LeafRuntime& rt, bool fresh,
             }
             // Pull the renderer's manual binding to the effective value — otherwise
             // the rule would take effect only once the manual list is removed.
-            if (f.art != ft::Art::Color)
+            if (f.kind != ft::Kind::Color)
                 for (std::size_t k = i; k < end; ++k)
                     *vars[plan[k].var].value = plan[k].alias ? created * f.aliasScale : created;
             else if (fromLine)  // Color channels: put the variables of the frame back
@@ -12462,7 +12462,7 @@ void MultiEffectVisualizer::applyModulation(const ChainNode& node, EffectParams&
         if (f == nullptr || !ft::canModulate(*type, *f)) continue;
         const double source = modSourceValue(m, states[m.field], node.nodeId);
         const double basis = f->read(copy);
-        if (f->art == ft::Art::Color)
+        if (f->kind == ft::Kind::Color)
         {
             // F4b (S86): brightness/hue via HSV, channels directly; the
             // copy holds 8 bits per channel (like the control)
@@ -15382,10 +15382,10 @@ void MultiEffectVisualizer::runDotPlane(const ChainNode& node, const DotPlanePar
         const float q = (static_cast<float>(f) - kN * 0.5f) * dw;
         const uint32_t* ct = &rt.dpColors[static_cast<std::size_t>(f * kN)];
         const float* at = &rt.dpHeights[static_cast<std::size_t>(f * kN)];
-        int da = 1;
+        int present = 1;
         if (rt.dpR < 180.0f)
         {
-            da = -1;
+            present = -1;
             dw = -dw;
             wpos = -wpos + dw;
             ct += kN - 1;
@@ -15418,8 +15418,8 @@ void MultiEffectVisualizer::runDotPlane(const ChainNode& node, const DotPlanePar
                 }
             }
             wpos += dw;
-            ct += da;
-            at += da;
+            ct += present;
+            at += present;
         }
     }
     drawDots(pts, 1.0f, 3);  // 1px dots via BLEND_LINE (follows SRM, original)

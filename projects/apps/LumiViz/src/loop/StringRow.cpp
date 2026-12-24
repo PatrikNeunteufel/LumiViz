@@ -251,7 +251,7 @@ StringRow::StringRow(QWidget* parent) : QWidget(parent)
     m_fretless->setObjectName(QStringLiteral("creatorFretless"));
     m_fretless->setToolTip(tr("No frets (upright bass, violin): a slide glides smoothly instead of stepping from fret to fret"));
     placement->addWidget(m_fretless);
-    connect(m_fretless, &QCheckBox::toggled, this, [this](bool an) { setFretless(an); });
+    connect(m_fretless, &QCheckBox::toggled, this, [this](bool on) { setFretless(on); });
 
     // Stage 28c-2a (SK11 a): the tremolo arm — how far it lowers and raises
     m_tremoloArm = new QCheckBox(tr("Tremolo arm"), this);
@@ -274,7 +274,7 @@ StringRow::StringRow(QWidget* parent) : QWidget(parent)
     m_tremoloArmUp = tremoloArmField("creatorTremoloUp", QStringLiteral("↑ "), tr("How far the arm raises the pitch, in semitones (0 = it only lowers)"));
     placement->addWidget(m_tremoloArmDown);
     placement->addWidget(m_tremoloArmUp);
-    connect(m_tremoloArm, &QCheckBox::toggled, this, [this](bool an) { setTremoloArm(an); });
+    connect(m_tremoloArm, &QCheckBox::toggled, this, [this](bool on) { setTremoloArm(on); });
     connect(m_tremoloArmDown, &QDoubleSpinBox::valueChanged, this, [this](double ht) { setTremoloArmDown(ht); });
     connect(m_tremoloArmUp, &QDoubleSpinBox::valueChanged, this, [this](double ht) { setTremoloArmUp(ht); });
 
@@ -383,11 +383,11 @@ void StringRow::setFretless(bool fretless)
     notify();
 }
 
-void StringRow::setTremoloArm(bool an)
+void StringRow::setTremoloArm(bool on)
 {
-    if (!m_strings.isStringInstrument() || fromCore() || an == m_strings.hasTremoloArm()) return;
-    m_strings.tremoloArmDownHt = an ? kTremoloArmDownDefault : 0.0;
-    m_strings.tremoloArmUpHt = an ? kTremoloArmUpDefault : 0.0;
+    if (!m_strings.isStringInstrument() || fromCore() || on == m_strings.hasTremoloArm()) return;
+    m_strings.tremoloArmDownHt = on ? kTremoloArmDownDefault : 0.0;
+    m_strings.tremoloArmUpHt = on ? kTremoloArmUpDefault : 0.0;
     notify();
 }
 
@@ -475,9 +475,9 @@ void StringRow::showFields()
     for (int i = 0; i < kStringsMax; ++i)
     {
         ToneField* field = m_tones[static_cast<std::size_t>(i)];
-        const bool da = i < m_strings.count();
-        field->setVisible(da);
-        if (!da) continue;
+        const bool present = i < m_strings.count();
+        field->setVisible(present);
+        if (!present) continue;
         field->setEnabled(!core);
         // counted as on the instrument (S-U2b a): the last in the list is 1
         field->setToolTip(core ? fromCoreTip

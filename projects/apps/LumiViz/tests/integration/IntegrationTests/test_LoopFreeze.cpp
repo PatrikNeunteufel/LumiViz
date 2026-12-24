@@ -123,7 +123,7 @@ QByteArray content(const QString& filePath)
 QByteArray instrumentInputs(const Instrument& instrument)
 {
     QCryptographicHash hash(QCryptographicHash::Sha1);
-    hash.addData(QJsonDocument(alsJson(instrument)).toJson(QJsonDocument::Compact));
+    hash.addData(QJsonDocument(asJson(instrument)).toJson(QJsonDocument::Compact));
     for (const Layer& layer : instrument.layers)
     {
         if (layer.oscillation == Oscillation::Sample) hash.addData(content(sampleFile(layer.sample)));
@@ -131,7 +131,7 @@ QByteArray instrumentInputs(const Instrument& instrument)
         {
             lumi::shape::Drawing drawing;
             if (lumi::shape::getDrawing(layer.form, drawing))
-                hash.addData(QJsonDocument(lumi::shape::alsJson(drawing)).toJson(QJsonDocument::Compact));
+                hash.addData(QJsonDocument(lumi::shape::asJson(drawing)).toJson(QJsonDocument::Compact));
         }
     }
     return hash.result().toHex();
@@ -146,10 +146,10 @@ QByteArray loopInputs(const QString& filePath)
     hash.addData(content(filePath));
     for (const Pattern& pattern : loop.pattern)
     {
-        if (pattern.art == PatternKind::Instrument)
+        if (pattern.kind == PatternKind::Instrument)
         {
             Instrument instrument;
-            hash.addData(holeInstrument(pattern.instrument, instrument) ? instrumentInputs(instrument) : QByteArrayLiteral("-"));
+            hash.addData(fetchInstrument(pattern.instrument, instrument) ? instrumentInputs(instrument) : QByteArrayLiteral("-"));
         }
         for (const Track& lane : pattern.lanes) hash.addData(content(soundFile(lane.isPlaying())));
     }
@@ -219,7 +219,7 @@ Loop probeLoop()
     reason.rows[0][8] = 0.7;
     Pattern keys;
     keys.name = QStringLiteral("Keys");
-    keys.art = PatternKind::Instrument;
+    keys.kind = PatternKind::Instrument;
     keys.instrument = QStringLiteral("piano");
     keys.bars = 1;
     keys.notes = {Note{0, 4, 60}, Note{8, 4, 64}};
@@ -316,7 +316,7 @@ TEST_SUITE("Loop Freeze")
         SUBCASE("live and without sound: same fingerprint")
         {
             CHECK(with([](Loop& l) { l.channels[1].gainDb = 6.0; }) == reason);         // Fader
-            CHECK(with([](Loop& l) { l.channels[1].an = false; }) == reason);           // Switch of the channel
+            CHECK(with([](Loop& l) { l.channels[1].on = false; }) == reason);           // Switch of the channel
             CHECK(with([](Loop& l) { l.loudness = 0.9; }) == reason);                      // Volume of the loop
             CHECK(with([](Loop& l) { l.limiter = false; }) == reason);                 // Limiter
             CHECK(with([](Loop& l) { l.tags.title = QStringLiteral("Neu"); }) == reason);
@@ -345,7 +345,7 @@ TEST_SUITE("Loop Freeze")
             CHECK(with([](Loop& l) { l.channels[1].clips[0].expression = {LanePoint{0.0, 0.5}}; }) != reason);
             CHECK(with([](Loop& l) {
                       ClipHall hall;
-                      hall.an = true;
+                      hall.on = true;
                       l.channels[1].clips[0].effects.series = {hall};
                   }) != reason);
             CHECK(clipFingerprint(loop, keys, 48000, strings) != reason);  // a different rate
@@ -421,7 +421,7 @@ TEST_SUITE("Loop Freeze")
         CHECK(frozenFile(QByteArrayLiteral("kein abdruck")).isEmpty());
         CHECK(frozenFile(a) == QDir(folder).filePath(QString::fromLatin1(a) + QStringLiteral(".wav")));
         CHECK(frozenStatus().files == 0);
-        CHECK_FALSE(holeFrozen(a, kRate).has_value());
+        CHECK_FALSE(fetchFrozen(a, kRate).has_value());
 
         // storing creates the folder, 32-bit float, every value exact — even above 0 dB
         const std::vector<float> waveform = {0.5f, -0.5f, 1.5f, -2.0f, 0.25f, 0.0f};
@@ -429,10 +429,10 @@ TEST_SUITE("Loop Freeze")
         REQUIRE(storeFrozen(b, std::vector<float>(2000, 0.1f), kRate));
         REQUIRE(storeFrozen(c, std::vector<float>(2000, 0.2f), kRate));
         CHECK(lumi::audio::readWav(frozenFile(a))->depth == lumi::audio::WavDepth::Float32);
-        const std::optional<std::vector<float>> loaded = holeFrozen(a, kRate);
+        const std::optional<std::vector<float>> loaded = fetchFrozen(a, kRate);
         REQUIRE(loaded.has_value());
         CHECK(*loaded == waveform);
-        CHECK_FALSE(holeFrozen(a, 48000).has_value());  // a different rate does not fit
+        CHECK_FALSE(fetchFrozen(a, 48000).has_value());  // a different rate does not fit
         FrozenStatus status = frozenStatus();
         CHECK(status.files == 3);
         CHECK(status.bytes == 3 * 58 + (6 + 2000 + 2000) * 4);
@@ -453,7 +453,7 @@ TEST_SUITE("Loop Freeze")
         setTime(frozenFile(a), 30);
         setTime(frozenFile(b), 20);
         setTime(frozenFile(c), 10);
-        (void)holeFrozen(b, kRate);  // b just played: now a is the oldest, then c
+        (void)fetchFrozen(b, kRate);  // b just played: now a is the oldest, then c
         enforceFrozenLimit(status.bytes - 1);
         CHECK_FALSE(QFileInfo::exists(frozenFile(a)));
         CHECK(QFileInfo::exists(frozenFile(b)));
@@ -525,16 +525,16 @@ TEST_SUITE("Loop Freeze")
 
             // Stage 30h (FZ5 a D, FZ7 a): the row Freeze hint — threshold and kind, remembered
             auto* threshold = settings.findChild<QDoubleSpinBox*>(QStringLiteral("loopFreezeHint"));
-            auto* art = settings.findChild<QComboBox*>(QStringLiteral("loopFreezeHintKind"));
+            auto* kind = settings.findChild<QComboBox*>(QStringLiteral("loopFreezeHintKind"));
             REQUIRE(threshold != nullptr);
-            REQUIRE(art != nullptr);
+            REQUIRE(kind != nullptr);
             CHECK(threshold->value() == doctest::Approx(1.0));
             CHECK(threshold->minimum() == doctest::Approx(0.1));
             CHECK(threshold->maximum() == doctest::Approx(60.0));
-            CHECK(art->count() == 2);
-            CHECK(art->currentText() == QStringLiteral("computing work"));
+            CHECK(kind->count() == 2);
+            CHECK(kind->currentText() == QStringLiteral("computing work"));
             threshold->setValue(2.5);
-            art->setCurrentIndex(1);
+            kind->setCurrentIndex(1);
             CHECK(rememberedFreezeHintS() == doctest::Approx(2.5));
             CHECK(rememberedFreezeHintKind() == FreezeHintKind::Waiting);
         }
@@ -571,7 +571,7 @@ TEST_SUITE("Loop Freeze")
 
         SUBCASE("always written; version 13; read without loss")
         {
-            const QJsonObject json = alsJson(loop);
+            const QJsonObject json = asJson(loop);
             CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
             const QJsonArray drums = clipsOf(json, 0);
             const QJsonArray pianoKeys = clipsOf(json, 1);
@@ -597,7 +597,7 @@ TEST_SUITE("Loop Freeze")
         }
         SUBCASE("a file of version 12 without the field: not frozen")
         {
-            QJsonObject old = alsJson(loop);
+            QJsonObject old = asJson(loop);
             old[QStringLiteral("version")] = 12;
             QJsonArray channels = old.value(QStringLiteral("channels")).toArray();
             for (int k = 0; k < channels.size(); ++k)

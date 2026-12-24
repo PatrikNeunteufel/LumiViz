@@ -92,7 +92,7 @@ std::pair<int, int> slotOf(const QString& role)
 {
     const std::optional<Role> loaded = readRole(role);
     if (!loaded) return {1000, 0};
-    return {static_cast<int>(roleKinds().indexOf(loaded->art)), loaded->number};
+    return {static_cast<int>(roleKinds().indexOf(loaded->kind)), loaded->number};
 }
 
 }  // namespace
@@ -257,13 +257,13 @@ void KitWindow::setupUI()
     });
     // Publish (Publish_Konzept.md P2 a): the selected kit as it is saved
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        const QString file = lumi::package::fileOfRef(lumi::package::Art::Kit, m_kit.name, {});
+        const QString file = lumi::package::fileOfRef(lumi::package::Kind::Kit, m_kit.name, {});
         if (file.isEmpty())  // a bundled one: the message, no saving
         {
-            lumi::ui::publishFromWindow(this, lumi::package::Art::Kit, file, false);
+            lumi::ui::publishFromWindow(this, lumi::package::Kind::Kit, file, false);
             return;
         }
-        lumi::ui::publishFromWindow(this, lumi::package::Art::Kit, file, changed(), [this, file] {
+        lumi::ui::publishFromWindow(this, lumi::package::Kind::Kit, file, changed(), [this, file] {
             return save().isEmpty() ? QString() : file;
         });
     });
@@ -352,7 +352,7 @@ void KitWindow::openFile(const QString& soundRef)
 bool KitWindow::select(const QString& soundRef)
 {
     DrumKit kit;
-    if (soundRef.isEmpty() || !holeKit(soundRef, kit)) return false;
+    if (soundRef.isEmpty() || !fetchKit(soundRef, kit)) return false;
     m_kit = kit;
     m_template = kit;
     m_undoStack.clear();
@@ -674,7 +674,7 @@ bool KitWindow::setInstrument(int row, const QString& soundRef)
         k.instrument = soundRef;
         if (!first) return;  // another instrument: Note and Length stay
         Instrument instrument;
-        k.height = holeInstrument(soundRef, instrument) ? InstrumentPalette::pitchForKind(instrument.art) : KitSound().height;
+        k.height = fetchInstrument(soundRef, instrument) ? InstrumentPalette::pitchForKind(instrument.kind) : KitSound().height;
         k.durationMs = kTrackDurationMs;
     });
 }
@@ -694,9 +694,9 @@ QStringList KitWindow::freeRoles() const
     // per kind the next number after the highest one taken (K5 a)
     std::map<QString, int> highest;
     for (const KitSound& k : m_kit.sounds)
-        if (const std::optional<Role> r = readRole(k.role)) highest[r->art] = std::max(highest[r->art], r->number);
+        if (const std::optional<Role> r = readRole(k.role)) highest[r->kind] = std::max(highest[r->kind], r->number);
     QStringList free;
-    for (const QString& art : roleKinds()) free << roleText({art, highest[art] + 1});
+    for (const QString& kind : roleKinds()) free << roleText({kind, highest[kind] + 1});
     return free;
 }
 

@@ -187,10 +187,10 @@ struct AudioRouting::LoopSource
 
     /// The loop as the running song: its tags, without a title the file name; the
     /// length is one pass.
-    [[nodiscard]] TrackInfo alsSong() const
+    [[nodiscard]] TrackInfo asSong() const
     {
         // the same as in the Loop panel (S127, 7a); the length is that of the sound generator
-        TrackInfo song = lumi::loop::loopAlsSong(loop, file, rate);
+        TrackInfo song = lumi::loop::loopAsSong(loop, file, rate);
         song.durationMs = static_cast<int>(std::lround(passMs));
         return song;
     }
@@ -212,7 +212,7 @@ TrackInfo readDisabled(IAudioEngine& engine, const QString& file)
         if (lumi::loop::getOpenLoop(file, loop) || lumi::loop::loadLoop(file, loop))
         {
             loop.sanitize();
-            return lumi::loop::loopAlsSong(loop, file, engine.getSampleRate());
+            return lumi::loop::loopAsSong(loop, file, engine.getSampleRate());
         }
     }
     else if (const AudioStreamHandle h = engine.createStream(file); h != INVALID_STREAM)
@@ -585,21 +585,21 @@ AudioRouting::Result AudioRouting::bar(const Composition& composition, std::int6
             else
                 engine.setSourcePositionMs(q.handle, static_cast<int>(position));
         };
-        const std::int64_t imClip = voicePosition - clip->startMs;
+        const std::int64_t inClip = voicePosition - clip->startMs;
         // in the pre-roll, or the song is over before the end of its clip: the source holds
         const bool atEnd = q.durationMs > 0 && target >= q.durationMs;
-        if (imClip < 0 || atEnd)
+        if (inClip < 0 || atEnd)
         {
-            if (q.imClip)
+            if (q.inClip)
             {
                 engine.setSourcePaused(q.handle, true);
-                q.imClip = false;
+                q.inClip = false;
             }
-            if (imClip < 0) continue;
+            if (inClip < 0) continue;
         }
         // the level curve of the clip times the curves of the whole composition at the
         // position of the voice — MASTER and, for the audio only, AUDIO (S101)
-        const double levelValue = clip->levelAt(imClip) * composition.audioLevelAt(voicePosition);
+        const double levelValue = clip->levelAt(inClip) * composition.audioLevelAt(voicePosition);
         if (!atEnd)
         {
             // what is heard is the level times the gain of the clip (S126, L1 a); the
@@ -610,7 +610,7 @@ AudioRouting::Result AudioRouting::bar(const Composition& composition, std::int6
                 engine.setVolume(q.handle, level);
                 q.level = level;
             }
-            const bool entering = !q.imClip;
+            const bool entering = !q.inClip;
             bool set = entering || jumped;
             if (!set && running && std::llabs(voicePosition - q.setAtMs) >= kGracePeriodMs)
             {
@@ -646,7 +646,7 @@ AudioRouting::Result AudioRouting::bar(const Composition& composition, std::int6
             if (entering)
             {
                 engine.setSourcePaused(q.handle, false);
-                q.imClip = true;
+                q.inClip = true;
             }
         }
         // the positions per loop for panel and editors (S127, W2 a; S130, W8 a): every clip,
@@ -686,7 +686,7 @@ AudioRouting::Result AudioRouting::bar(const Composition& composition, std::int6
             m_running = bestSource->key;
             result.songChanged = true;
             result.song =
-                loop != nullptr ? loop->alsSong() : readTrackInfo(engine, bestSource->handle, best->file);
+                loop != nullptr ? loop->asSong() : readTrackInfo(engine, bestSource->handle, best->file);
             m_runningDurationMs = loop != nullptr ? result.song.durationMs : bestSource->durationMs;
         }
         result.songDurationMs = m_runningDurationMs;
@@ -698,13 +698,13 @@ AudioRouting::Result AudioRouting::bar(const Composition& composition, std::int6
     if (best == nullptr)
         for (const Channel& channel : composition.channels)
         {
-            if (channel.art != ChannelKind::Audio || !channel.an) continue;
-            const auto da = std::find_if(channel.clips.begin(), channel.clips.end(), [positionMs](const Clip& c) {
-                return !c.an && c.startMs <= positionMs && positionMs < c.endMs;
+            if (channel.kind != ChannelKind::Audio || !channel.on) continue;
+            const auto present = std::find_if(channel.clips.begin(), channel.clips.end(), [positionMs](const Clip& c) {
+                return !c.on && c.startMs <= positionMs && positionMs < c.endMs;
             });
-            if (da != channel.clips.end())
+            if (present != channel.clips.end())
             {
-                muted = &*da;
+                muted = &*present;
                 break;
             }
         }
@@ -733,13 +733,13 @@ std::int64_t AudioRouting::positionInDisabled(const Composition& composition, do
     if (m_off.startMs < 0 || m_disabledDurationMs <= 0) return -1;
     for (const Channel& channel : composition.channels)
     {
-        if (channel.art != ChannelKind::Audio) continue;
+        if (channel.kind != ChannelKind::Audio) continue;
         for (const Clip& c : channel.clips)
         {
-            if (c.an || !(Key{c.file, c.startMs, c.onsetMs} == m_off)) continue;
+            if (c.on || !(Key{c.file, c.startMs, c.onsetMs} == m_off)) continue;
             // as in the running song (for a loop: in the first pass of the clip)
-            const auto imSong = static_cast<std::int64_t>(std::clamp(share, 0.0, 1.0) * m_disabledDurationMs);
-            return std::clamp<std::int64_t>(c.startMs + (imSong - c.onsetMs), c.startMs, c.endMs - 1);
+            const auto inSong = static_cast<std::int64_t>(std::clamp(share, 0.0, 1.0) * m_disabledDurationMs);
+            return std::clamp<std::int64_t>(c.startMs + (inSong - c.onsetMs), c.startMs, c.endMs - 1);
         }
     }
     return -1;
@@ -750,13 +750,13 @@ std::int64_t AudioRouting::positionInRunning(const Composition& composition, dou
     if (m_running.startMs < 0 || m_runningDurationMs <= 0) return -1;
     for (const Channel& channel : composition.channels)
     {
-        if (channel.art != ChannelKind::Audio || !channel.an) continue;
+        if (channel.kind != ChannelKind::Audio || !channel.on) continue;
         for (const Clip& c : channel.clips)
         {
-            if (!c.an || !(Key{c.file, c.startMs, c.onsetMs} == m_running)) continue;
-            const auto imSong = static_cast<std::int64_t>(std::clamp(share, 0.0, 1.0) * m_runningDurationMs);
+            if (!c.on || !(Key{c.file, c.startMs, c.onsetMs} == m_running)) continue;
+            const auto inSong = static_cast<std::int64_t>(std::clamp(share, 0.0, 1.0) * m_runningDurationMs);
             // what would lie before the onset or beyond the end of the clip does not exist in the composition
-            return std::clamp<std::int64_t>(c.startMs + (imSong - c.onsetMs), c.startMs, c.endMs - 1);
+            return std::clamp<std::int64_t>(c.startMs + (inSong - c.onsetMs), c.startMs, c.endMs - 1);
         }
     }
     return -1;
@@ -767,9 +767,9 @@ std::int64_t AudioRouting::songStart(const Composition& composition, std::int64_
     // the enabled songs of all enabled audio channels, by their start
     std::vector<Clip> clips;
     for (const Channel& channel : composition.channels)
-        if (channel.art == ChannelKind::Audio && channel.an)
+        if (channel.kind == ChannelKind::Audio && channel.on)
             std::copy_if(channel.clips.begin(), channel.clips.end(), std::back_inserter(clips),
-                         [](const Clip& c) { return c.an; });
+                         [](const Clip& c) { return c.on; });
     std::stable_sort(clips.begin(), clips.end(),
                      [](const Clip& a, const Clip& b) { return a.startMs < b.startMs; });
     if (before)

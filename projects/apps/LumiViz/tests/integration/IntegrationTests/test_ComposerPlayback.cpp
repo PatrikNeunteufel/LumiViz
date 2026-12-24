@@ -107,20 +107,20 @@ QString barPreset(const QTemporaryDir& dir, const QString& name, uint32_t color)
 }
 
 VisualClip clip(const QString& file, std::int64_t start, std::int64_t end,
-                MixMode art = MixMode::Normal)
+                MixMode kind = MixMode::Normal)
 {
     VisualClip c;
     c.file = file;
     c.startMs = start;
     c.endMs = end;
-    c.mixMode = art;
+    c.mixMode = kind;
     return c;
 }
 
 Channel visualChannel(const QString& name, std::vector<VisualClip> clips)
 {
     Channel k;
-    k.art = ChannelKind::Visual;
+    k.kind = ChannelKind::Visual;
     k.name = name;
     k.clips = std::move(clips);
     return k;
@@ -202,7 +202,7 @@ TEST_SUITE("ComposerPlayback")
         ClipSegment moveIn;
         moveIn.extentMs = 10000;
         moveIn.placement = 0.25;  // Center at 5 s: the segment lies on [0, 10 s)
-        moveIn.form.art = FormArt::Piece;
+        moveIn.form.kind = FormKind::Piece;
         moveIn.form.points = {ShapePoint{0.0, 0.0}, ShapePoint{0.6, 0.0}, ShapePoint{1.0, 1.0}};
         moveIn.form.sanitize();
         REQUIRE(moveIn.form.points.size() == 3);
@@ -220,7 +220,7 @@ TEST_SUITE("ComposerPlayback")
         Composition withLate;
         withLate.channels.push_back(visualChannel(QStringLiteral("CH1"), {late}));
         Composition loaded;
-        REQUIRE(fromJson(alsJson(withLate), loaded));
+        REQUIRE(fromJson(asJson(withLate), loaded));
         REQUIRE(loaded.channels[0].clips.size() == 1);
         CHECK(loaded.channels[0].clips[0].levelAt(3000) == doctest::Approx(0.0));
         CHECK(loaded.channels[0].clips[0].levelAt(8000) == doctest::Approx(0.5));
@@ -252,7 +252,7 @@ TEST_SUITE("ComposerPlayback")
         REQUIRE(v[1].pieces.size() == 1);
         CHECK(v[1].pieces[0].placement == doctest::Approx(1.0));
         CHECK(v[1].pieces[0].extentMs == 0);
-        CHECK(v[1].pieces[0].form.art == FormArt::Piece);
+        CHECK(v[1].pieces[0].form.kind == FormKind::Piece);
         CHECK(v[1].pieces[0].form.points.size() == 2);  // an empty shape gets its ends
         CHECK(report.size() == 2);
         CHECK(k.length() == 10000);                     // End of the last clip
@@ -273,8 +273,8 @@ TEST_SUITE("ComposerPlayback")
         CHECK(k.songsOverlap);
         CHECK_FALSE(k.visualsOverlap);
         // without the values the file looks as before
-        CHECK_FALSE(alsJson(k).contains(QStringLiteral("loop")));
-        CHECK_FALSE(alsJson(k).contains(QStringLiteral("fade")));
+        CHECK_FALSE(asJson(k).contains(QStringLiteral("loop")));
+        CHECK_FALSE(asJson(k).contains(QStringLiteral("fade")));
 
         // 10 s overlap: the cycle is 50 s; the first 10 s run together with the last 10 s
         k.overlapMs = 10000;
@@ -321,7 +321,7 @@ TEST_SUITE("ComposerPlayback")
         k.fadeOutMs = 2500;
         k.songsOverlap = false;
         k.visualsOverlap = true;
-        const QJsonObject json = alsJson(k);
+        const QJsonObject json = asJson(k);
         CHECK(json.value(QStringLiteral("loop")).toObject().value(QStringLiteral("overlap")).toDouble() == 7000);
         Composition g;
         REQUIRE(fromJson(json, g));
@@ -330,10 +330,10 @@ TEST_SUITE("ComposerPlayback")
         CHECK(g.fadeOutMs == 2500);
         CHECK_FALSE(g.songsOverlap);
         CHECK(g.visualsOverlap);
-        CHECK(alsJson(k) == alsJson(g));
+        CHECK(asJson(k) == asJson(g));
         Composition h = k;
         h.overlapMs = 7001;
-        CHECK_FALSE(alsJson(k) == alsJson(h));  // a change counts for undo (`same` compares the JSON)
+        CHECK_FALSE(asJson(k) == asJson(h));  // a change counts for undo (`same` compares the JSON)
         h.overlapMs = -5;
         h.fadeInMs = -1;
         h.fadeOutMs = -1;
@@ -381,13 +381,13 @@ TEST_SUITE("ComposerPlayback")
 
         // the file carries the color as "#rrggbb"
         k.channels[0].color = 0x0A1B2C;
-        const QJsonObject json = alsJson(k);
+        const QJsonObject json = asJson(k);
         CHECK(json.value(QStringLiteral("channels")).toArray().at(0).toObject().value(QStringLiteral("color")).toString() ==
               QStringLiteral("#0a1b2c"));
         Composition g;
         REQUIRE(fromJson(json, g));
         CHECK(g.channels[0].color == 0x0A1B2C);
-        CHECK(alsJson(g) == json);
+        CHECK(asJson(g) == json);
 
         // a file without colors (until S99): none assigned — drawing goes by the slot
         // among the channels of the kind, and `assignColors` writes down exactly that
@@ -395,13 +395,13 @@ TEST_SUITE("ComposerPlayback")
         old.channels.push_back(visualChannel(QStringLiteral("CH1"), {}));
         old.channels.push_back(visualChannel(QStringLiteral("CH2"), {}));
         Channel tone;
-        tone.art = ChannelKind::Audio;
+        tone.kind = ChannelKind::Audio;
         tone.name = QStringLiteral("A1");
         old.channels.push_back(tone);
-        CHECK_FALSE(alsJson(old).value(QStringLiteral("channels")).toArray().at(0).toObject().contains(
+        CHECK_FALSE(asJson(old).value(QStringLiteral("channels")).toArray().at(0).toObject().contains(
             QStringLiteral("color")));
         Composition loaded;
-        REQUIRE(fromJson(alsJson(old), loaded));
+        REQUIRE(fromJson(asJson(old), loaded));
         CHECK(loaded.channels[0].color == -1);
         CHECK(loaded.colorOf(0) == seriesColor(ChannelKind::Visual, 0));
         CHECK(loaded.colorOf(1) == seriesColor(ChannelKind::Visual, 1));
@@ -450,7 +450,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(names() == QStringLiteral("CH3 A1 CH2 CH1"));
         // the file carries the new order — it is the stack of the image channels, bottom first
         Composition g;
-        REQUIRE(fromJson(alsJson(k), g));
+        REQUIRE(fromJson(asJson(k), g));
         REQUIRE(g.channels.size() == 4);
         CHECK(g.channels[0].name == QStringLiteral("CH3"));
         CHECK(g.channels[3].name == QStringLiteral("CH1"));
@@ -482,7 +482,7 @@ TEST_SUITE("ComposerPlayback")
         Composition k;
         k.channels.push_back(visualChannel(QStringLiteral("CH1"), {clip(QStringLiteral("a.lvfx"), 0, 60000)}));
         CHECK_FALSE(k.hasCurve());
-        CHECK_FALSE(alsJson(k).contains(QStringLiteral("level")));
+        CHECK_FALSE(asJson(k).contains(QStringLiteral("level")));
 
         // a fade with a shape: the same value as the fade of a clip
         k.fadeInMs = 4000;
@@ -538,19 +538,19 @@ TEST_SUITE("ComposerPlayback")
         back.centerMs = 90000;
         back.extentMs = 4000;
         k.totalSegments.push_back(back);
-        const Clip alsClip = k.curveAsClip(&origin);
-        CHECK(alsClip.durationMs() == 60000);
-        REQUIRE(alsClip.pieces.size() == 1);
+        const Clip asClip = k.curveAsClip(&origin);
+        CHECK(asClip.durationMs() == 60000);
+        REQUIRE(asClip.pieces.size() == 1);
         REQUIRE(origin.size() == 1);
         CHECK(origin[0] == 0);
-        CHECK(alsClip.pieces[0].placement == doctest::Approx(0.5));
+        CHECK(asClip.pieces[0].placement == doctest::Approx(0.5));
         Composition restored = k;
-        restored.setCurveFromClip(alsClip);
+        restored.setCurveFromClip(asClip);
         CHECK(restored.totalSegments.size() == 2);
         for (const std::int64_t position : {0, 1000, 2000, 27000, 30000, 33000, 59000})
             CHECK(restored.fadeAt(position) == doctest::Approx(k.fadeAt(position)));
         // edited: the segment moved to three quarters in the clip = 45 s
-        Clip edited = alsClip;
+        Clip edited = asClip;
         edited.pieces[0].placement = 0.75;
         edited.baseLevel = 1.0;
         restored.setCurveFromClip(edited);
@@ -564,7 +564,7 @@ TEST_SUITE("ComposerPlayback")
 
         // the file: shapes, base level and segments (as a fixed time), round trip
         k.fadeOutMs = 8000;
-        const QJsonObject json = alsJson(k);
+        const QJsonObject json = asJson(k);
         const QJsonObject fade = json.value(QStringLiteral("fade")).toObject();
         CHECK(fade.contains(QStringLiteral("inShape")));
         CHECK_FALSE(fade.contains(QStringLiteral("outShape")));  // linear: as before
@@ -575,12 +575,12 @@ TEST_SUITE("ComposerPlayback")
               30000);
         Composition g;
         REQUIRE(fromJson(json, g));
-        CHECK(alsJson(g) == json);
+        CHECK(asJson(g) == json);
         for (const std::int64_t position : {0, 1000, 30000, 56000, 60000})
             CHECK(g.fadeAt(position) == doctest::Approx(k.fadeAt(position)));
 
         // a file from S99 (durations only): linear fades, no base level, no segments
-        QJsonObject old = alsJson(Composition{});
+        QJsonObject old = asJson(Composition{});
         QJsonObject durationsOnly;
         durationsOnly.insert(QStringLiteral("in"), 4000.0);
         durationsOnly.insert(QStringLiteral("out"), 8000.0);
@@ -610,15 +610,15 @@ TEST_SUITE("ComposerPlayback")
         // without curves: exactly 1 — image and audio as before
         CHECK(k.visualLevelAt(30000) == 1.0);
         CHECK(k.audioLevelAt(30000) == 1.0);
-        CHECK_FALSE(k.hasCurve(MasterArt::Image));
-        CHECK_FALSE(k.hasCurve(MasterArt::Audio));
+        CHECK_FALSE(k.hasCurve(MasterKind::Image));
+        CHECK_FALSE(k.hasCurve(MasterKind::Audio));
 
         // the audio master at half base level: only the audio
         k.audioCurve.baseLevel = 0.5;
         CHECK(k.audioLevelAt(30000) == doctest::Approx(0.5));
         CHECK(k.visualLevelAt(30000) == 1.0);
         CHECK(k.fadeAt(30000) == 1.0);
-        CHECK(k.hasCurve(MasterArt::Audio));
+        CHECK(k.hasCurve(MasterKind::Audio));
         CHECK_FALSE(k.hasCurve());  // the curve of the composition (MASTER) is a different one
 
         // the visual master fades in over 4 s: only the image
@@ -643,36 +643,36 @@ TEST_SUITE("ComposerPlayback")
 
         // as a clip and back — like the curve of the composition, but into its own curve
         std::vector<int> origin;
-        Clip alsClip = k.curveAsClip(&origin, MasterArt::Audio);
-        CHECK(alsClip.durationMs() == 60000);
-        CHECK(alsClip.baseLevel == doctest::Approx(0.5));
-        REQUIRE(alsClip.pieces.size() == 1);
-        CHECK(alsClip.pieces[0].placement == doctest::Approx(0.5));
-        alsClip.pieces[0].placement = 0.75;
+        Clip asClip = k.curveAsClip(&origin, MasterKind::Audio);
+        CHECK(asClip.durationMs() == 60000);
+        CHECK(asClip.baseLevel == doctest::Approx(0.5));
+        REQUIRE(asClip.pieces.size() == 1);
+        CHECK(asClip.pieces[0].placement == doctest::Approx(0.5));
+        asClip.pieces[0].placement = 0.75;
         Composition restored = k;
-        restored.setCurveFromClip(alsClip, MasterArt::Audio);
+        restored.setCurveFromClip(asClip, MasterKind::Audio);
         REQUIRE(restored.audioCurve.pieces.size() == 1);
         CHECK(restored.audioCurve.pieces[0].centerMs == 45000);
         CHECK(restored.totalSegments.empty());  // MASTER and VISUAL stay
         CHECK(restored.baseLevel == doctest::Approx(0.8));
         CHECK(restored.visualCurve.fadeInMs == 4000);
-        CHECK(k.curveAsClip(nullptr, MasterArt::Image).in.durationMs == 4000);
+        CHECK(k.curveAsClip(nullptr, MasterKind::Image).in.durationMs == 4000);
 
         // the karaoke curve (decision Patrik KS1: a) stands on its own: neither MASTER nor
         // VISUAL take the lyrics along, and it leaves image and audio alone
         CHECK(k.karaokeLevelAt(1000) == 1.0);
-        CHECK_FALSE(k.hasCurve(MasterArt::Karaoke));
+        CHECK_FALSE(k.hasCurve(MasterKind::Karaoke));
         k.karaokeCurve.fadeOutMs = 10000;
         CHECK(k.karaokeLevelAt(55000) == doctest::Approx(0.5));
         CHECK(k.karaokeLevelAt(30000) == doctest::Approx(1.0));  // not times MASTER (0.8)
         CHECK(k.visualLevelAt(55000) == doctest::Approx(0.8));
-        CHECK(k.curveAsClip(nullptr, MasterArt::Karaoke).out.durationMs == 10000);
-        CHECK(alsJson(k).value(QStringLiteral("karaokeMaster")).toObject().value(QStringLiteral("out")).toDouble() ==
+        CHECK(k.curveAsClip(nullptr, MasterKind::Karaoke).out.durationMs == 10000);
+        CHECK(asJson(k).value(QStringLiteral("karaokeMaster")).toObject().value(QStringLiteral("out")).toDouble() ==
               10000);
-        CHECK_FALSE(alsJson(Composition{}).contains(QStringLiteral("karaokeMaster")));
+        CHECK_FALSE(asJson(Composition{}).contains(QStringLiteral("karaokeMaster")));
 
         // the file: one object each, round trip
-        const QJsonObject json = alsJson(k);
+        const QJsonObject json = asJson(k);
         const QJsonObject image = json.value(QStringLiteral("visualMaster")).toObject();
         const QJsonObject tone = json.value(QStringLiteral("audioMaster")).toObject();
         CHECK(image.value(QStringLiteral("in")).toDouble() == 4000);
@@ -684,7 +684,7 @@ TEST_SUITE("ComposerPlayback")
               30000);
         Composition loaded;
         REQUIRE(fromJson(json, loaded));
-        CHECK(alsJson(loaded) == json);
+        CHECK(asJson(loaded) == json);
         for (const std::int64_t position : {0, 1000, 20000, 30000, 59000})
         {
             CHECK(loaded.visualLevelAt(position) == doctest::Approx(k.visualLevelAt(position)));
@@ -692,13 +692,13 @@ TEST_SUITE("ComposerPlayback")
         }
 
         // without the two curves the file looks as before — and such a file is read without them
-        const QJsonObject without = alsJson(Composition{});
+        const QJsonObject without = asJson(Composition{});
         CHECK_FALSE(without.contains(QStringLiteral("visualMaster")));
         CHECK_FALSE(without.contains(QStringLiteral("audioMaster")));
         Composition old;
         REQUIRE(fromJson(without, old));
-        CHECK_FALSE(old.hasCurve(MasterArt::Image));
-        CHECK_FALSE(old.hasCurve(MasterArt::Audio));
+        CHECK_FALSE(old.hasCurve(MasterKind::Image));
+        CHECK_FALSE(old.hasCurve(MasterKind::Audio));
 
         // Nonsense is sanitized
         Composition u = k;
@@ -734,10 +734,10 @@ TEST_SUITE("ComposerPlayback")
         a.pieces = {ClipSegment{0.25, 1500, true, dip()}};
         k.channels.push_back(visualChannel(QStringLiteral("CH1"), {a}));
         Channel two = visualChannel(QStringLiteral("CH2"), {clip(outer, 5000, 7000, MixMode::Xor)});
-        two.an = false;
+        two.on = false;
         k.channels.push_back(two);
         Channel audio;
-        audio.art = ChannelKind::Audio;
+        audio.kind = ChannelKind::Audio;
         audio.name = QStringLiteral("Audio");
         // an audio clip (C5): start and end like an image clip, plus song start, song length and level curve
         Clip song = clip(inner, 2000, 62000);
@@ -784,10 +784,10 @@ TEST_SUITE("ComposerPlayback")
         CHECK(ga.pieces[0].extentMs == 1500);
         CHECK(ga.pieces[0].flipped);
         CHECK(same(ga.pieces[0].form, dip()));
-        CHECK_FALSE(g.channels[1].an);
+        CHECK_FALSE(g.channels[1].on);
         CHECK(g.channels[1].clips[0].mixMode == MixMode::Xor);
         CHECK(QFileInfo(g.channels[1].clips[0].file) == QFileInfo(outer));
-        CHECK(g.channels[2].art == ChannelKind::Audio);
+        CHECK(g.channels[2].kind == ChannelKind::Audio);
         REQUIRE(g.channels[2].clips.size() == 1);
         CHECK(g.channels[2].clips[0].startMs == 2000);
         CHECK(g.channels[2].clips[0].endMs == 62000);
@@ -1108,7 +1108,7 @@ TEST_SUITE("ComposerPlayback")
 
         // --- a channel that is switched off is left out
         Composition without = k;
-        without.channels[1].an = false;
+        without.channels[1].on = false;
         w.setComposition(without);
         const QColor c = at(2500);
         CHECK(nearest(c.red(), 192));
@@ -1206,7 +1206,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(w.mixer().image().pixelColor(32, 32).blue() > 250);  // CH2 lies on top
 
         // CH2 off: the red below it, and the blue clip no longer has a renderer
-        k.channels[1].clips[0].an = false;
+        k.channels[1].clips[0].on = false;
         w.setComposition(k);
         REQUIRE(w.render(5033, 1.0f / 60.0f, size));
         CHECK(w.mixer().image().pixelColor(32, 32).red() > 250);
@@ -1218,7 +1218,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK_FALSE(w.hasRenderer(1, 0));
 
         // both off: black, like a gap
-        k.channels[0].clips[0].an = false;
+        k.channels[0].clips[0].on = false;
         w.setComposition(k);
         REQUIRE(w.render(5066, 1.0f / 60.0f, size));
         CHECK(w.mixedClips() == 0);

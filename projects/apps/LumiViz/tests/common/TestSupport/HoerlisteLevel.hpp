@@ -184,13 +184,13 @@ inline constexpr double kWithoutToneAfterS = 0.02;
 /// LV6-3 a: less than −80 dB of the energy of the sound after the first 20 ms (stereo, interleaved).
 inline bool withoutTone(const std::vector<float>& data, int rate)
 {
-    const std::size_t ab = static_cast<std::size_t>(std::lround(kWithoutToneAfterS * rate)) * 2;
+    const std::size_t from = static_cast<std::size_t>(std::lround(kWithoutToneAfterS * rate)) * 2;
     double total = 0.0, after = 0.0;
     for (std::size_t i = 0; i < data.size(); ++i)
     {
         const double e = static_cast<double>(data[i]) * data[i];
         total += e;
-        if (i >= ab) after += e;
+        if (i >= from) after += e;
     }
     return total > 0.0 && after < total * std::pow(10.0, kWithoutToneDb / 10.0);
 }

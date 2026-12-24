@@ -59,7 +59,7 @@ public:
                                QSettings* settings = nullptr);
 
     /// Set the checkbox of an area (`settings` = the settings).
-    void setOn(const QString& id, bool an);
+    void setOn(const QString& id, bool on);
     [[nodiscard]] bool isOn(const QString& id) const;
     void setTarget(const QString& filePath);
     [[nodiscard]] QString target() const;
@@ -123,7 +123,7 @@ public:
                       QSettings* settings = nullptr);
 
     [[nodiscard]] const lumi::core::databackup::Content& content() const { return m_content; }
-    void setOn(const QString& id, bool an);
+    void setOn(const QString& id, bool on);
     [[nodiscard]] bool isOn(const QString& id) const;
     void setRule(lumi::core::databackup::Rule rule);
     [[nodiscard]] lumi::core::databackup::Rule rule() const;

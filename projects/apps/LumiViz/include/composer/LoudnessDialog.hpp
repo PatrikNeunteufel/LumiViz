@@ -131,7 +131,7 @@ private:
     QTableWidget* m_table = nullptr;
     QLabel* m_warning = nullptr;
     QPushButton* m_suggestions = nullptr;
-    QPushButton* m_ab = nullptr;
+    QPushButton* m_from = nullptr;
     QPushButton* m_ok = nullptr;
     bool m_filling = false;  ///< the user interface is currently being filled — no feedback
 };

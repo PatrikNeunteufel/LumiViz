@@ -134,7 +134,7 @@ public:
     /// The check box "Right-click deletes" (Patrik's request S113): on = the
     /// right-click on a set step switches it off immediately; off = it always opens
     /// the menu, which has an entry for that.
-    void setRightClickDeletes(bool an) { m_rightClickDeletes = an; }
+    void setRightClickDeletes(bool on) { m_rightClickDeletes = on; }
     [[nodiscard]] bool rightClickDeletes() const { return m_rightClickDeletes; }
     /// Switch off a step (the menu: "Clear this step"). false = it was off.
     bool clearStep(StepPlace place);
@@ -290,7 +290,7 @@ public:
     /// visible part follows it (W3 a) — not while the scroll bar is being dragged.
     /// `beside`: the positions of the softer clips of the same loop in the composer,
     /// drawn paler (S130, W8 a); the visible part only follows `step`.
-    void showMarker(double step, lumi::ui::Axis::FollowPlayhead art, std::vector<double> beside = {});
+    void showMarker(double step, lumi::ui::Axis::FollowPlayhead kind, std::vector<double> beside = {});
     /// Where the grid currently is (the scroll bar), in pixels — for tests.
     [[nodiscard]] int rollX() const;
     /// The peak of the sum while something plays; below zero = no display.
@@ -429,7 +429,7 @@ public:
     /// The window remembers size and placement when hidden and restores them when
     /// built. The test exe turns this off (otherwise the outcome of the tests would
     /// depend on what was last set in the program).
-    static void setGeometryRemembered(bool an);
+    static void setGeometryRemembered(bool on);
     /// Remember size and placement now (called on hiding; for tests).
     void rememberGeometry() const;
 
@@ -444,7 +444,7 @@ public:
     [[nodiscard]] std::optional<ClipPlace> referenceClip() const;
     /// The button FX: set the switch of the reference clip (one undo step).
     /// false = no reference clip, or it was already set that way.
-    bool setEffectsOn(bool an);
+    bool setEffectsOn(bool on);
     /// **Edit kits...** (stage 21c, K7 a): open the window Kits, on the kit of the
     /// pattern (otherwise the first one). `showWindow` false only fills it (for tests).
     void openKits(bool showWindow = true);

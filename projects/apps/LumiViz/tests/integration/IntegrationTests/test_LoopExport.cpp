@@ -147,7 +147,7 @@ TEST_SUITE("Loop Export")
         const ClipPlace echo{2, 4};  // Keys, Piano stabs with echo
 
         ExportRequest request;
-        request.art = ExportArt::Clip;
+        request.kind = ExportKind::Clip;
         request.loop = loop;
         request.clip = echo;
         request.file = QDir(tmp.path()).filePath(QStringLiteral("clip.wav"));
@@ -215,7 +215,7 @@ TEST_SUITE("Loop Export")
         REQUIRE(version->channels.size() == loop.channels.size() + 1);
         for (std::size_t k = 0; k < loop.channels.size(); ++k)
             CHECK(version->channels[k].clips.size() == 3 * loop.channels[k].clips.size());
-        CHECK_FALSE(version->channels.back().an);
+        CHECK_FALSE(version->channels.back().on);
         CHECK(version->passBars() > 3 * loop.passBars());
         const std::optional<Waveform> withTail =
             computeLoop(loop, LoopEnd::Tail, 2, kRate, soundsFor(loopSoundNames(loop, LoopEnd::Tail, 2, strings)), strings);
@@ -229,7 +229,7 @@ TEST_SUITE("Loop Export")
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         ExportRequest request;
-        request.art = ExportArt::Loop;
+        request.kind = ExportKind::Loop;
         request.loop = loop;
         request.end = LoopEnd::Seamless;
         request.passes = 2;
@@ -254,7 +254,7 @@ TEST_SUITE("Loop Export")
         REQUIRE(tmp.isValid());
         const Loop loop = example("effects_demo.lvloop");
         ExportRequest request;
-        request.art = ExportArt::Excerpt;
+        request.kind = ExportKind::Excerpt;
         request.loop = loop;
         request.offsetMs = 3000.0;
         request.lengthMs = 7500.0;
@@ -289,7 +289,7 @@ TEST_SUITE("Loop Export")
         REQUIRE(tmp.isValid());
 
         ExportRequest request;
-        request.art = ExportArt::Loop;
+        request.kind = ExportKind::Loop;
         request.loop = example("tabs_demo.lvloop");  // many string tones: loading takes time
         request.end = LoopEnd::Tail;
         request.file = QDir(tmp.path()).filePath(QStringLiteral("abgebrochen.wav"));
@@ -304,7 +304,7 @@ TEST_SUITE("Loop Export")
         CHECK_FALSE(QFileInfo::exists(request.file));
 
         request.loop = example("effects_demo.lvloop");
-        request.art = ExportArt::Clip;
+        request.kind = ExportKind::Clip;
         request.clip = ClipPlace{2, 4};
         request.file = QDir(tmp.path()).filePath(QStringLiteral("gibt/es/nicht/x.wav"));
         ExportJob wrongButton(request, withoutEngine());
@@ -324,15 +324,15 @@ TEST_SUITE("Loop Export")
         const Loop loop = example("effects_demo.lvloop");
         ExportRequest request;
         request.loop = loop;
-        request.art = ExportArt::Clip;
+        request.kind = ExportKind::Clip;
         request.clip = ClipPlace{2, 4};
         CHECK(exportName(QStringLiteral("effects_demo"), request) == QStringLiteral("effects_demo_Piano stabs_bar5.wav"));
-        request.art = ExportArt::Loop;
+        request.kind = ExportKind::Loop;
         CHECK(exportName(QStringLiteral("effects_demo"), request) == QStringLiteral("effects_demo.wav"));
-        request.art = ExportArt::Excerpt;
+        request.kind = ExportKind::Excerpt;
         request.offsetMs = 72500.0;
         CHECK(exportName(QStringLiteral("effects_demo"), request) == QStringLiteral("effects_demo_1-13.wav"));
-        request.art = ExportArt::Loop;
+        request.kind = ExportKind::Loop;
         CHECK(exportName(QStringLiteral("a/b:c?"), request) == QStringLiteral("a_b_c_.wav"));
         CHECK(depthText(lumi::audio::WavDepth::Pcm24) == QStringLiteral("24-bit"));
     }
@@ -351,7 +351,7 @@ TEST_SUITE("Loop Export")
         ExportWindow::setFolderRevealerForTests([&shown](const QString& file) { shown << file; });
 
         ExportRequest clip;
-        clip.art = ExportArt::Clip;
+        clip.kind = ExportKind::Clip;
         clip.loop = example("effects_demo.lvloop");
         clip.clip = ClipPlace{2, 4};
         clip.rate = kRate;
@@ -403,7 +403,7 @@ TEST_SUITE("Loop Export")
 
         // --- the whole loop: Ending and Passes, with tail three times
         ExportRequest whole = clip;
-        whole.art = ExportArt::Loop;
+        whole.kind = ExportKind::Loop;
         {
             ExportWindow window(whole, QStringLiteral("effects_demo"), QStringLiteral("effects_demo"), withoutEngine());
             CHECK(window.findChild<QLabel*>(QStringLiteral("exportContains"))->text() ==

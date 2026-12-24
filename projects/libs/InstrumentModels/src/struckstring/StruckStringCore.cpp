@@ -22,15 +22,15 @@ constexpr std::string_view kNameNoteMax = "noteMax";
 constexpr std::string_view kPickupPositions = "pickupPositions";
 constexpr std::string_view kPosition = "position";
 
-ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind art, std::string_view unit = {},
+ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind kind, std::string_view unit = {},
                        double from = 0.0, double to = 1.0)
 {
     ParameterSpec a;
     a.name = std::string(name);
     a.title = std::string(title);
     a.group = std::string(group);
-    a.art = art;
-    a.rendering = renderingFor(art);
+    a.kind = kind;
+    a.rendering = renderingFor(kind);
     a.unit = std::string(unit);
     a.from = from;
     a.to = to;
@@ -281,7 +281,7 @@ ParameterTable buildTable(const Preset& templateValue)
     {
         ParameterSpec a = f.spec;
         a.defaultValue = f.read(defaultValue);
-        if (a.art == ValueKind::Curve)
+        if (a.kind == ValueKind::Curve)
         {
             const Curve& k = std::get<Curve>(a.defaultValue);
             a.evidenceLevel = k.evidenceLevel;
@@ -334,7 +334,7 @@ Values valuesOf(const Preset& templateValue)
 {
     Values w = valuesFrom(templateValue.performance);
     for (const ParameterSpec& a : coreType().table.values)
-        if (a.art != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
+        if (a.kind != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
     return w;
 }
 

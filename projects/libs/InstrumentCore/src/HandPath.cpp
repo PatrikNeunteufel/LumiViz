@@ -23,20 +23,20 @@ HandPath::HandPath(double rate, int headTone, const std::vector<HandChange>& cha
     for (const HandChange& w : changes)
     {
         const int tone = w.tone;
-        Section ab;
-        ab.arrival = std::max<std::int64_t>(previousChange, w.arrival);
-        ab.from = previous;
-        ab.to = tone;
-        ab.glides = w.glides;
-        ab.start = ab.arrival;
+        Section from;
+        from.arrival = std::max<std::int64_t>(previousChange, w.arrival);
+        from.from = previous;
+        from.to = tone;
+        from.glides = w.glides;
+        from.start = from.arrival;
         if (w.glides)
         {
             const auto duration = std::llround(std::abs(tone - previous) * perSemitone * rate / 1000.0);
-            ab.start = std::max<std::int64_t>(previousChange, ab.arrival - duration);
+            from.start = std::max<std::int64_t>(previousChange, from.arrival - duration);
         }
-        m_sections.push_back(ab);
+        m_sections.push_back(from);
         previous = tone;
-        previousChange = ab.arrival;
+        previousChange = from.arrival;
     }
 }
 
@@ -56,17 +56,17 @@ std::size_t HandPath::begun(std::int64_t t) const
     return k;
 }
 
-double HandPath::share(const Section& ab, std::int64_t t)
+double HandPath::share(const Section& from, std::int64_t t)
 {
-    return static_cast<double>(t - ab.start) / static_cast<double>(ab.arrival - ab.start);
+    return static_cast<double>(t - from.start) / static_cast<double>(from.arrival - from.start);
 }
 
 double HandPath::toneAt(std::int64_t t) const
 {
     const std::size_t k = begun(t);
     if (k == 0) return m_headPitch;
-    const Section& ab = m_sections[k - 1];
-    return t < ab.arrival ? glide(ab.from, ab.to, share(ab, t)) : ab.to;
+    const Section& from = m_sections[k - 1];
+    return t < from.arrival ? glide(from.from, from.to, share(from, t)) : from.to;
 }
 
 double HandPath::bendAt(std::int64_t t) const
@@ -101,7 +101,7 @@ double HandPath::laneAt(std::int64_t t) const
 double HandPath::highest() const
 {
     double tone = m_headPitch;
-    for (const Section& ab : m_sections) tone = std::max(tone, static_cast<double>(ab.to));
+    for (const Section& from : m_sections) tone = std::max(tone, static_cast<double>(from.to));
     double bend = 0.0;
     for (const auto& point : m_bend) bend = std::max(bend, point.second);
     double lane = 0.0;
@@ -114,7 +114,7 @@ double HandPath::highest() const
 double HandPath::lowest() const
 {
     double tone = m_headPitch;
-    for (const Section& ab : m_sections) tone = std::min(tone, static_cast<double>(ab.to));
+    for (const Section& from : m_sections) tone = std::min(tone, static_cast<double>(from.to));
     double bend = 0.0;
     for (const auto& point : m_bend) bend = std::min(bend, point.second);
     double lane = 0.0;

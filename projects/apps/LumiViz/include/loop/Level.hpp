@@ -65,7 +65,7 @@ void forgetRememberedDistances();
 /// The standard probe as a loop: 120 BPM, 4/4, sixteenths; a major scale over two octaves (15 tones, two steps each, volume
 /// 0.9), two steps of rest, then the chord root, third, fifth, octave over one bar (0.7); after it an empty bar for the
 /// release tail. Root C4, for the kind `bass` C2. Loop and pattern at volume 1, pattern in the centre.
-[[nodiscard]] Loop standardProbe(const QString& instrument, const QString& art);
+[[nodiscard]] Loop standardProbe(const QString& instrument, const QString& kind);
 
 /// Compute the standard probe of `instrument` — one pass, stereo, at `rate`. The planning gets the strings of this
 /// instrument (even if it has no file yet), every tone is computed with it.

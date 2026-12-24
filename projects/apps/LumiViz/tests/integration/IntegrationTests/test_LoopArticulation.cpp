@@ -54,7 +54,7 @@ Loop probe()
     Loop loop;
     Pattern m;
     m.name = QStringLiteral("Strum");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = QStringLiteral("guitar");
     m.bars = 1;
     m.notes = {Note{0, 2, 40}, Note{0, 2, 47}, Note{0, 2, 52}, Note{4, 2, 45}, Note{4, 2, 52},
@@ -96,9 +96,9 @@ InstrumentLookup guitarOnly()
     return [](const QString& instrument) { return instrument == QLatin1String("guitar") ? guitar() : StringSet{}; };
 }
 
-void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys)
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys)
 {
-    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, Qt::NoModifier);
+    QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, Qt::NoModifier);
     QCoreApplication::sendEvent(&target, &event);
 }
 
@@ -130,21 +130,21 @@ TEST_SUITE("LoopArticulation")
         Strum strum;
         CHECK(strum.grid == HandGrid::HalfBeat);  // default: eighths in 4/4
         CHECK(strum.spreadMs == doctest::Approx(kDefaultSpreadMs));
-        CHECK(directionAtPosition(strum, 0) == Direction::Ab);
+        CHECK(directionAtPosition(strum, 0) == Direction::Down);
         CHECK(directionAtPosition(strum, 1) == Direction::Up);
-        CHECK(directionAtPosition(strum, 6) == Direction::Ab);
+        CHECK(directionAtPosition(strum, 6) == Direction::Down);
         strum.hand = handFromText(QStringLiteral("DDUU"));
-        CHECK(directionAtPosition(strum, 1) == Direction::Ab);
+        CHECK(directionAtPosition(strum, 1) == Direction::Down);
         CHECK(directionAtPosition(strum, 2) == Direction::Up);
         CHECK(directionAtPosition(strum, 5) == Direction::Up);  // alternating again after that
-        CHECK(handAlsText(strum.hand) == QStringLiteral("DDUU"));
-        CHECK(handAlsText(handFromText(QStringLiteral("dxu?"))) == QStringLiteral("DUUU"));  // unknown: alternating
+        CHECK(handAsText(strum.hand) == QStringLiteral("DDUU"));
+        CHECK(handAsText(handFromText(QStringLiteral("dxu?"))) == QStringLiteral("DUUU"));  // unknown: alternating
 
         // --- sanitizing: one notation; what alternates anyway is dropped at the end
         Strum longLength;
         longLength.hand = handFromText(QStringLiteral("DDDUDUDU"));
         sanitizeStrum(longLength);
-        CHECK(handAlsText(longLength.hand) == QStringLiteral("DD"));  // from the third position on it alternates anyway
+        CHECK(handAsText(longLength.hand) == QStringLiteral("DD"));  // from the third position on it alternates anyway
         Strum alternating;
         alternating.hand = handFromText(QStringLiteral("DUDUDU"));
         sanitizeStrum(alternating);
@@ -153,7 +153,7 @@ TEST_SUITE("LoopArticulation")
         Strum tooMuch;
         tooMuch.hand = handFromText(QStringLiteral("UUUUUUUUUU"));
         sanitizeStrum(tooMuch, 4);  // a bar has only four positions
-        CHECK(handAlsText(tooMuch.hand) == QStringLiteral("UUU"));  // U U U U: the fourth would be Up anyway
+        CHECK(handAsText(tooMuch.hand) == QStringLiteral("UUU"));  // U U U U: the fourth would be Up anyway
         Strum wild;
         wild.spreadMs = 9999.0;
         wild.grid = static_cast<HandGrid>(7);
@@ -168,8 +168,8 @@ TEST_SUITE("LoopArticulation")
         for (const HandGrid grid : {HandGrid::Strike, HandGrid::HalfBeat, HandGrid::Step})
             CHECK(handGridFromName(handGridName(grid)) == grid);
         CHECK(handGridFromName(QStringLiteral("quarter")) == HandGrid::HalfBeat);
-        for (const StrokeKind art : {StrokeKind::Hand, StrokeKind::Ab, StrokeKind::Up, StrokeKind::Together})
-            CHECK(strokeKindFromName(strokeKindName(art)) == art);
+        for (const StrokeKind kind : {StrokeKind::Hand, StrokeKind::Down, StrokeKind::Up, StrokeKind::Together})
+            CHECK(strokeKindFromName(strokeKindName(kind)) == kind);
         CHECK(strokeKindFromName(QStringLiteral("sideways")) == StrokeKind::Hand);
 
         // --- a stroke deviates when its direction or its offset does
@@ -183,8 +183,8 @@ TEST_SUITE("LoopArticulation")
     {
         // --- without articulations: Strum is there all the same (S-W11 a), deviations and sixth values are not
         Loop simple = probe();
-        const QJsonObject without = patternJson(alsJson(simple));
-        CHECK(alsJson(simple).value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
+        const QJsonObject without = patternJson(asJson(simple));
+        CHECK(asJson(simple).value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
         CHECK(without.value(QStringLiteral("strum")).toObject() ==
               QJsonObject{{QStringLiteral("spread"), kDefaultSpreadMs}, {QStringLiteral("hand"), QStringLiteral("halfBeat")}});
         CHECK_FALSE(without.contains(QStringLiteral("strokes")));
@@ -203,7 +203,7 @@ TEST_SUITE("LoopArticulation")
         m.notes[8].stringIndex = 5;
         loop.sanitize();
 
-        const QJsonObject json = alsJson(loop);
+        const QJsonObject json = asJson(loop);
         const QJsonObject o = patternJson(json);
         const QJsonObject strum = o.value(QStringLiteral("strum")).toObject();
         CHECK(strum.value(QStringLiteral("spread")).toDouble() == doctest::Approx(35.0));
@@ -270,11 +270,11 @@ TEST_SUITE("LoopArticulation")
         const Pattern& g = riff(sanitized);
         CHECK(g.notes[1].articulations == kTapping);
         CHECK(stepsOf(g) == std::vector<int>{4, 8, 12});
-        CHECK(g.strokes[0].art == StrokeKind::Together);
-        CHECK(g.strokes[1].art == StrokeKind::Ab);
+        CHECK(g.strokes[0].kind == StrokeKind::Together);
+        CHECK(g.strokes[1].kind == StrokeKind::Down);
         CHECK(g.strokes[2] == Stroke{12, StrokeKind::Hand, kSpreadMaxMs});
         CHECK(g.strum.spreadMs == doctest::Approx(0.0));
-        CHECK(handAlsText(g.strum.hand) == QStringLiteral("UUUUUUU"));  // eight positions in 4/4; the eighth alternates
+        CHECK(handAsText(g.strum.hand) == QStringLiteral("UUUUUUU"));  // eight positions in 4/4; the eighth alternates
                                                                         // anyway
 
         // --- a drum kit carries none of it
@@ -298,11 +298,11 @@ TEST_SUITE("LoopArticulation")
         guitar.strings.openNote = {40, 45, 50, 55, 59, 64};
 
         // --- Strum is there with the default too (S-W11 a); Playing on every Extended KS / Waveguide string
-        QJsonObject json = alsJson(guitar);
+        QJsonObject json = asJson(guitar);
         CHECK(kInstrumentFormatVersion >= 12);  // the fields exist since version 12 (S136, stage 25c)
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // the latest one is written
-        CHECK(json.value(QStringLiteral("strings")).toObject().value(QStringLiteral("strum")).toObject() == strumAlsJson(Strum{}));
-        CHECK_FALSE(alsJson(Instrument{}).contains(QStringLiteral("strings")));  // no block without strings
+        CHECK(json.value(QStringLiteral("strings")).toObject().value(QStringLiteral("strum")).toObject() == strumAsJson(Strum{}));
+        CHECK_FALSE(asJson(Instrument{}).contains(QStringLiteral("strings")));  // no block without strings
         const QJsonObject performance = json.value(QStringLiteral("layers")).toArray().at(0).toObject().value(QStringLiteral("playing")).toObject();
         CHECK(performance.value(QStringLiteral("upLevel")).toDouble() == doctest::Approx(guitar.layers[0].upstrokeLevel));
         CHECK(performance.value(QStringLiteral("mute")).toDouble() == doctest::Approx(guitar.layers[0].handDamping));
@@ -312,7 +312,7 @@ TEST_SUITE("LoopArticulation")
         // --- a Classic string does not carry Playing (S-W6 a: no group there)
         Instrument classic = guitar;
         classic.layers[0].stringModel = StringModel::Classic;
-        CHECK_FALSE(alsJson(classic).value(QStringLiteral("layers")).toArray().at(0).toObject().contains(QStringLiteral("playing")));
+        CHECK_FALSE(asJson(classic).value(QStringLiteral("layers")).toArray().at(0).toObject().contains(QStringLiteral("playing")));
 
         // --- set: there and back
         guitar.strings.strum.spreadMs = 12.0;
@@ -329,7 +329,7 @@ TEST_SUITE("LoopArticulation")
         guitar.layers[0].glideMsPerSemitone = 35.0;
         guitar.layers[0].legatoLevel = 0.25;
         sanitizeStrings(guitar.strings);
-        json = alsJson(guitar);
+        json = asJson(guitar);
         CHECK(json.value(QStringLiteral("strings")).toObject().value(QStringLiteral("strum")).toObject().value(QStringLiteral("pattern")).toString() ==
               QStringLiteral("DDU"));  // sanitized: U D U at the end alternate anyway
         Instrument back;
@@ -354,7 +354,7 @@ TEST_SUITE("LoopArticulation")
         CHECK(back.layers[0].legatoLevel == doctest::Approx(1.0));
         CHECK(back.strings.fretless);  // from the state that was set
         CHECK(back.layers[0].nodePressure == doctest::Approx(Layer{}.nodePressure));  // missing: the default
-        QJsonObject ten = alsJson(Instrument{});
+        QJsonObject ten = asJson(Instrument{});
         ten[QStringLiteral("version")] = 10;
         CHECK(fromJson(ten, back));
         CHECK(back.strings.strum == Strum{});
@@ -367,7 +367,7 @@ TEST_SUITE("LoopArticulation")
         // --- a pattern gets the defaults of its instrument: String choice and Strum
         guitar.strings.choice = StringChoice::Hand;
         Pattern m;
-        m.art = PatternKind::Instrument;
+        m.kind = PatternKind::Instrument;
         applyDefaults(m, guitar.strings);
         CHECK(m.stringChoice == StringChoice::Hand);
         CHECK(m.strum == guitar.strings.strum);
@@ -397,11 +397,11 @@ TEST_SUITE("LoopArticulation")
             Loop loop = withDeviations();
             Pattern& m = riff(loop);
             CHECK(stepsOf(m) == std::vector<int>{0, 8});
-            CHECK(strokeAt(m, 0)->art == StrokeKind::Up);
+            CHECK(strokeAt(m, 0)->kind == StrokeKind::Up);
             CHECK(strokeAt(m, 4) == nullptr);
-            setStroke(m, Stroke{0, StrokeKind::Ab});  // replaced
+            setStroke(m, Stroke{0, StrokeKind::Down});  // replaced
             CHECK(m.strokes.size() == 2);
-            CHECK(strokeAt(m, 0)->art == StrokeKind::Ab);
+            CHECK(strokeAt(m, 0)->kind == StrokeKind::Down);
             setStroke(m, Stroke{0});  // does not deviate: removed
             CHECK(stepsOf(m) == std::vector<int>{8});
             setStroke(m, Stroke{6, StrokeKind::Up});  // nothing is struck there
@@ -422,7 +422,7 @@ TEST_SUITE("LoopArticulation")
             const NoteCopy without = copyNotes(m, placesAt(m, 12));
             CHECK(without.strokes.empty());
             (void)insertNotes(m, without, 0, kSteps);
-            CHECK(strokeAt(m, 0)->art == StrokeKind::Up);
+            CHECK(strokeAt(m, 0)->kind == StrokeKind::Up);
             // nothing goes beyond the end of the pattern
             (void)insertNotes(m, copy, 20, kSteps);
             CHECK(stepsOf(m) == std::vector<int>{0, 4, 8});
@@ -445,7 +445,7 @@ TEST_SUITE("LoopArticulation")
             std::vector<NotePlace> places = placesAt(m, 0);
             REQUIRE(shiftNotes(m, places, 2, 0, kSteps));
             CHECK(stepsOf(m) == std::vector<int>{2, 8});
-            CHECK(strokeAt(m, 2)->art == StrokeKind::Up);
+            CHECK(strokeAt(m, 2)->kind == StrokeKind::Up);
             // two of the three notes at 8 to 10 (one pitch higher): both steps carry it
             std::vector<NotePlace> part{{8, 43}, {8, 47}};
             REQUIRE(shiftNotes(m, part, 2, 1, kSteps));
@@ -454,11 +454,11 @@ TEST_SUITE("LoopArticulation")
             // a chord without a deviation that meets one with a deviation: that one stays
             std::vector<NotePlace> twelve = placesAt(m, 12);
             REQUIRE(shiftNotes(m, twelve, -2, 0, kSteps));
-            CHECK(strokeAt(m, 10)->art == StrokeKind::Together);
+            CHECK(strokeAt(m, 10)->kind == StrokeKind::Together);
             // a chord with a deviation that meets one: its own replaces the one there
             std::vector<NotePlace> two = placesAt(m, 2);
             REQUIRE(shiftNotes(m, two, 8, 0, kSteps));
-            CHECK(strokeAt(m, 10)->art == StrokeKind::Up);
+            CHECK(strokeAt(m, 10)->kind == StrokeKind::Up);
             CHECK(strokeAt(m, 2) == nullptr);
         }
 
@@ -470,8 +470,8 @@ TEST_SUITE("LoopArticulation")
             for (const Note& note : m.notes) all.push_back({note.step, note.height});
             REQUIRE(rotateNotes(m, all, 6, kSteps));
             CHECK(stepsOf(m) == std::vector<int>{6, 14});
-            CHECK(strokeAt(m, 6)->art == StrokeKind::Up);
-            CHECK(strokeAt(m, 14)->art == StrokeKind::Together);
+            CHECK(strokeAt(m, 6)->kind == StrokeKind::Up);
+            CHECK(strokeAt(m, 14)->kind == StrokeKind::Together);
         }
 
         SUBCASE("setPatternBars with Repeat when lengthening: the deviations repeat")
@@ -479,7 +479,7 @@ TEST_SUITE("LoopArticulation")
             Loop loop = withDeviations();
             REQUIRE(setPatternBars(loop, QStringLiteral("Strum"), 3, true));
             CHECK(stepsOf(riff(loop)) == std::vector<int>{0, 8, 16, 24, 32, 40});
-            CHECK(strokeAt(riff(loop), 40)->art == StrokeKind::Together);
+            CHECK(strokeAt(riff(loop), 40)->kind == StrokeKind::Together);
             // without repeating: the new bars are empty, hence without a deviation too
             Loop without = withDeviations();
             REQUIRE(setPatternBars(without, QStringLiteral("Strum"), 3, false));
@@ -524,13 +524,13 @@ TEST_SUITE("LoopArticulation")
             // grab the note at 12, drag it past the chord at 8 to 2
             mouse(grid, QEvent::MouseButtonPress, place(12, 60), Qt::LeftButton, Qt::LeftButton);
             mouse(grid, QEvent::MouseMove, place(8, 60), Qt::NoButton, Qt::LeftButton);
-            CHECK(strokeAt(grid.pattern(), 8)->art == StrokeKind::Up);  // on the way: it brings its own along
+            CHECK(strokeAt(grid.pattern(), 8)->kind == StrokeKind::Up);  // on the way: it brings its own along
             mouse(grid, QEvent::MouseMove, place(2, 60), Qt::NoButton, Qt::LeftButton);
             mouse(grid, QEvent::MouseButtonRelease, place(2, 60), Qt::LeftButton, Qt::NoButton);
             // the chord at 8 has its own again; the note at 2 carries its own, there is none at 12 any more
             CHECK(stepsOf(reported) == std::vector<int>{2, 8});
-            CHECK(strokeAt(reported, 2)->art == StrokeKind::Up);
-            CHECK(strokeAt(reported, 8)->art == StrokeKind::Together);
+            CHECK(strokeAt(reported, 2)->kind == StrokeKind::Up);
+            CHECK(strokeAt(reported, 8)->kind == StrokeKind::Together);
         }
     }
 
@@ -555,7 +555,7 @@ TEST_SUITE("LoopArticulation")
         // --- the default (S-W10 a): on; 0, 4, 8 are positions of the hand going down (1/2 beat, even positions)
         std::vector<StrokePlan> plan = planStrokes(m, guitar(), grips, 4, 4);
         CHECK(offset(plan) == std::vector<double>{0, 8, 16, 0, 8, 0, 8, 24, 0});  // at 8 the hand skips string 2
-        for (const StrokePlan& a : plan) CHECK(a.direction == Direction::Ab);
+        for (const StrokePlan& a : plan) CHECK(a.direction == Direction::Down);
 
         // --- the deviations: Up at 4, Together at 8, at 0 the hand with its own spread of 50 ms
         setStroke(m, Stroke{4, StrokeKind::Up});
@@ -565,8 +565,8 @@ TEST_SUITE("LoopArticulation")
         CHECK(offset(plan) == std::vector<double>{0, 50, 100, 8, 0, 0, 0, 0, 0});
         CHECK(plan[3].direction == Direction::Up);  // Up: the high string first
         CHECK(plan[4].direction == Direction::Up);
-        CHECK(plan[5].direction == Direction::Ab);   // Together sounds like Down
-        CHECK(plan[0].direction == Direction::Ab);
+        CHECK(plan[5].direction == Direction::Down);   // Together sounds like Down
+        CHECK(plan[0].direction == Direction::Down);
 
         // --- the pattern of the hand: position 6 (step 12) upward; Spread 0 = at the same time
         Loop two = probe();
@@ -574,7 +574,7 @@ TEST_SUITE("LoopArticulation")
         n.strum.hand = handFromText(QStringLiteral("DDDDDDUD"));
         plan = planStrokes(n, guitar(), grips, 4, 4);
         CHECK(plan[8].direction == Direction::Up);
-        CHECK(plan[0].direction == Direction::Ab);
+        CHECK(plan[0].direction == Direction::Down);
         n.strum.spreadMs = 0.0;
         plan = planStrokes(n, guitar(), grips, 4, 4);
         for (const StrokePlan& a : plan) CHECK(a.offsetMs == doctest::Approx(0.0));
@@ -606,7 +606,7 @@ TEST_SUITE("LoopArticulation")
 
         // --- the choice of string: each note by itself (different steps)
         Pattern m;
-        m.art = PatternKind::Instrument;
+        m.kind = PatternKind::Instrument;
         m.instrument = QStringLiteral("guitar");
         m.notes = {Note{0, 1, 52, 1.0, -1, kHarmonic},   // E3: n = 2 on the low E string
                    Note{2, 1, 59, 1.0, -1, kHarmonic},   // B3: n = 3 on E, before the artificial one on A
@@ -737,11 +737,11 @@ TEST_SUITE("LoopArticulation")
             const Pattern& riff = pattern(loop, "Riff");
             CHECK(count(riff, kPalmMute) == 3 * 7 * 2);
             CHECK(count(riff, kLetRing) == 3);
-            CHECK(handAlsText(riff.strum.hand) == QStringLiteral("DDDDDDDD"));
+            CHECK(handAsText(riff.strum.hand) == QStringLiteral("DDDDDDDD"));
             CHECK(count(pattern(loop, "Bass"), kPalmMute) == 3 * 7);
             const auto plan = planStrokes(riff, stringsOf(riff.instrument), gripNotes(riff, stringsOf(riff.instrument)),
                                         loop.beatsPerBar, loop.stepsPerBeat);
-            CHECK(std::all_of(plan.begin(), plan.end(), [](const StrokePlan& a) { return a.direction == Direction::Ab; }));
+            CHECK(std::all_of(plan.begin(), plan.end(), [](const StrokePlan& a) { return a.direction == Direction::Down; }));
         }
         // --- harmonics_demo: every flageolet is a natural one on an open string
         {
@@ -866,7 +866,7 @@ TEST_SUITE("LoopArticulation")
         bent.bend = {{0.0, 0.0}, {0.3, 2.0}, {1.0, 2.0}};
         m.notes.push_back(bent);
         loop.sanitize();
-        const QJsonObject json = alsJson(loop);
+        const QJsonObject json = asJson(loop);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
         const QJsonArray notes = json.value(QStringLiteral("patterns")).toArray()[0].toObject().value(QStringLiteral("notes")).toArray();
         bool legatoSeen = false, bendSeen = false;
@@ -896,7 +896,7 @@ TEST_SUITE("LoopArticulation")
         Loop bendOnly = probe();
         bendOnly.pattern[0].notes[8].bend = {{0.0, 0.0}, {1.0, 1.0}};
         const QJsonArray rows =
-            alsJson(bendOnly).value(QStringLiteral("patterns")).toArray()[0].toObject().value(QStringLiteral("notes")).toArray();
+            asJson(bendOnly).value(QStringLiteral("patterns")).toArray()[0].toObject().value(QStringLiteral("notes")).toArray();
         bool seen = false;
         for (const QJsonValue& v : rows)
             if (v.toArray().size() == 7)
@@ -908,7 +908,7 @@ TEST_SUITE("LoopArticulation")
         CHECK(seen);
 
         // --- an unknown bit (2048; 1024 is known since S304) is dropped, a bend without bending too
-        QJsonObject foreign = alsJson(probe());
+        QJsonObject foreign = asJson(probe());
         QJsonArray pattern = foreign.value(QStringLiteral("patterns")).toArray();
         QJsonObject first = pattern[0].toObject();
         QJsonArray withForeign = first.value(QStringLiteral("notes")).toArray();
@@ -931,12 +931,12 @@ TEST_SUITE("LoopArticulation")
         w.notes[8].articulations = kLegato;
         std::vector<NotePlace> places{{12, 64}};
         REQUIRE(shiftNotes(w, places, 1, 2, kSteps));
-        const auto da = std::find_if(w.notes.begin(), w.notes.end(), [](const Note& n) { return n.step == 13; });
-        REQUIRE(da != w.notes.end());
-        CHECK(da->height == 66);
-        CHECK(da->bend.size() == 3);
-        CHECK(da->articulations == kLegato);
-        const std::vector<BendPoint> expected = da->bend;  // `da` is no longer valid after inserting
+        const auto present = std::find_if(w.notes.begin(), w.notes.end(), [](const Note& n) { return n.step == 13; });
+        REQUIRE(present != w.notes.end());
+        CHECK(present->height == 66);
+        CHECK(present->bend.size() == 3);
+        CHECK(present->articulations == kLegato);
+        const std::vector<BendPoint> expected = present->bend;  // `da` is no longer valid after inserting
         const NoteCopy copy = copyNotes(w, {{13, 66}});
         (void)insertNotes(w, copy, 2, kSteps);
         const auto copied = std::find_if(w.notes.begin(), w.notes.end(), [](const Note& n) { return n.step == 2 && n.height == 66; });
@@ -959,7 +959,7 @@ TEST_SUITE("LoopArticulation")
             Loop loop;  // 120 BPM, 4/4, four steps per beat: a step is 125 ms
             Pattern m;
             m.name = QStringLiteral("Lauf");
-            m.art = PatternKind::Instrument;
+            m.kind = PatternKind::Instrument;
             m.instrument = QStringLiteral("guitar");
             m.bars = 1;
             m.notes = std::move(notes);
@@ -1103,7 +1103,7 @@ TEST_SUITE("LoopArticulation")
         Loop loop;  // 120 BPM: a step 125 ms, a bar 2 s
         Pattern m;
         m.name = QStringLiteral("Lauf");
-        m.art = PatternKind::Instrument;
+        m.kind = PatternKind::Instrument;
         m.instrument = QStringLiteral("guitar");
         m.bars = 1;
         Note h{2, 2, 59};
@@ -1180,7 +1180,7 @@ TEST_SUITE("LoopArticulation")
 
         // --- the file: `inALegato` on every layer except the string, with the default too (S-W11 a)
         instrument.layers[1].followsString = true;
-        const QJsonObject json = alsJson(instrument);
+        const QJsonObject json = asJson(instrument);
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // the latest one is written
         const QJsonArray layers = json.value(QStringLiteral("layers")).toArray();
         REQUIRE(layers.size() == 3);

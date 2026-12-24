@@ -44,7 +44,7 @@ public:
     void apply(Distortion& old) { m_state = old.m_state; }
 
 private:
-    bool m_an = false;
+    bool m_on = false;
     float m_strength = 0.0f;  ///< 8 * Drive
     float m_norm = 1.0f;     ///< 1 / tanh(m_strength)
     float m_low = 1.0f;     ///< coefficient of the low-pass, 1 = open
@@ -76,7 +76,7 @@ public:
 private:
     void computeSliding(float* stereo, int frames);
 
-    bool m_an = false;
+    bool m_on = false;
     int m_length = 0;  ///< fixed: the delay; gliding: the length of the memory
     int m_position = 0;
     bool m_sliding = false;
@@ -118,7 +118,7 @@ private:
         int position = 0;
     };
 
-    bool m_an = false;
+    bool m_on = false;
     float m_damping = 0.0f;
     float m_mix = 0.0f;
     std::array<std::array<Comb, kCombs>, 2> m_combs;
@@ -146,7 +146,7 @@ private:
         double y1 = 0.0;
         double y2 = 0.0;
     };
-    bool m_an = false;
+    bool m_on = false;
     double m_b0 = 1.0;
     double m_b1 = 0.0;
     double m_b2 = 0.0;
@@ -170,7 +170,7 @@ public:
     void apply(SidechainEffect& old) { m_envelope = old.m_envelope; }
 
 private:
-    bool m_an = false;
+    bool m_on = false;
     float m_depth = 0.0f;   ///< ln(10) / 20 · `depthDb`: the factor is exp(−m_depth · envelope)
     float m_attack = 1.0f;  ///< coefficient when rising
     float m_release = 1.0f; ///< coefficient when falling
@@ -195,7 +195,7 @@ public:
     /// effect block of the chain the block of its control signal or nullptr; without `controller`
     /// none has one.
     void compute(float* stereo, int frames, const float* const* controller = nullptr);
-    [[nodiscard]] bool an() const { return m_an; }
+    [[nodiscard]] bool on() const { return m_on; }
     /// Adopt the memory that matches from the chain of the same clip in the previous
     /// program: if someone changes only Mix, Feedback, Decay or Damping — or the
     /// pattern —, the tail is not cut off. If the echo time, the tempo or the size of
@@ -207,7 +207,7 @@ public:
 
 private:
     using ChainLink = std::variant<FilterEffect, Distortion, EchoEffect, ReverbEffect, SidechainEffect>;
-    bool m_an = false;
+    bool m_on = false;
     std::vector<ChainLink> m_chainMembers;  ///< one per effect block of the chain, in its order
 };
 

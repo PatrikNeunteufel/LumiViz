@@ -25,7 +25,7 @@ inline constexpr int kEffectBlocksMax = 8;
 /// The kind of a filter (stage 11e; sketch approved, Patrik S116). The low-pass
 /// lets through what lies below the cutoff, the high-pass what lies above it, the
 /// band-pass what lies around it.
-enum class FilterArt : int
+enum class FilterKind : int
 {
     LowPass = 0,
     HighPass,
@@ -33,16 +33,16 @@ enum class FilterArt : int
 };
 
 /// How the kind appears in a file: `lowpass`, `highpass`, `bandpass`.
-[[nodiscard]] inline QLatin1String filterArtName(FilterArt art)
+[[nodiscard]] inline QLatin1String filterKindName(FilterKind kind)
 {
-    return QLatin1String(art == FilterArt::HighPass ? "highpass" : art == FilterArt::Bandpass ? "bandpass" : "lowpass");
+    return QLatin1String(kind == FilterKind::HighPass ? "highpass" : kind == FilterKind::Bandpass ? "bandpass" : "lowpass");
 }
 /// If the kind is missing or unknown, the low-pass applies.
-[[nodiscard]] inline FilterArt filterKindFrom(const QString& name)
+[[nodiscard]] inline FilterKind filterKindFrom(const QString& name)
 {
-    return name == QLatin1String("highpass")   ? FilterArt::HighPass
-           : name == QLatin1String("bandpass") ? FilterArt::Bandpass
-                                               : FilterArt::LowPass;
+    return name == QLatin1String("highpass")   ? FilterKind::HighPass
+           : name == QLatin1String("bandpass") ? FilterKind::Bandpass
+                                               : FilterKind::LowPass;
 }
 
 }  // namespace lumi::loop

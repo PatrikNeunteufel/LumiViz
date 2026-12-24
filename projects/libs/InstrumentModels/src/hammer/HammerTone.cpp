@@ -185,8 +185,8 @@ public:
         {
             const Mode& m = modes[j];
             if (m.partial > m_partials) continue;
-            const std::size_t ab = static_cast<std::size_t>(m.partial) * positions;
-            for (const auto& [position, f] : m.form) m_contributions.push_back({j, ab + static_cast<std::size_t>(position), f.real(), f.imag()});
+            const std::size_t from = static_cast<std::size_t>(m.partial) * positions;
+            for (const auto& [position, f] : m.form) m_contributions.push_back({j, from + static_cast<std::size_t>(position), f.real(), f.imag()});
         }
         const double sigma = w.sigmaEarly1 * kLongitudinalSpeedRatio;
         for (int k = 1;; ++k)
@@ -203,12 +203,12 @@ public:
             m_modes.push_back(lm);
         }
         m_weight = std::sin(w.angle);  // at the bridge it acts with sin α (HT4 a)
-        m_an = m_partials > 0 && m_weight > 0.0;
+        m_on = m_partials > 0 && m_weight > 0.0;
         const double rc = 1.0 / (2.0 * pi * kLongitudinalHighPassHz);
         m_highPass = rc / (rc + 1.0 / fs);
     }
 
-    [[nodiscard]] bool an() const { return m_an; }
+    [[nodiscard]] bool on() const { return m_on; }
 
     /// One step: the longitudinal force at the bridge from the states of the transverse modes.
     double step(const std::vector<Mode>& modes, double dt)
@@ -266,7 +266,7 @@ private:
         double im = 0.0;
     };
 
-    bool m_an = false;
+    bool m_on = false;
     std::vector<Contribution> m_contributions;
     int m_slots = 2;  ///< 2N: string j, principal direction a at 2j + a
     int m_partials = 0;
@@ -443,53 +443,53 @@ double damperShare(int velocityLevel, bool touch)
 {
     if (velocityLevel <= 0) return 1.0;
     if (velocityLevel >= kDamperSteps) return 0.0;
-    const double zu = 1.0 - static_cast<double>(velocityLevel) / kDamperSteps;
-    return touch ? zu : std::pow(zu, kDamperExponent);
+    const double closed = 1.0 - static_cast<double>(velocityLevel) / kDamperSteps;
+    return touch ? closed : std::pow(closed, kDamperExponent);
 }
 
 std::vector<DamperPiece> damperPieces(const HammerStrike& strike)
 {
     std::vector<DamperPiece> pieces{{0, 0.0}};
     if (!strike.damped) return pieces;
-    const auto set = [&](std::int64_t ab, double share) {
-        while (!pieces.empty() && pieces.back().abFrame >= ab) pieces.pop_back();
-        if (pieces.empty() || pieces.back().share != share) pieces.push_back({ab, share});
+    const auto set = [&](std::int64_t from, double share) {
+        while (!pieces.empty() && pieces.back().fromFrame >= from) pieces.pop_back();
+        if (pieces.empty() || pieces.back().share != share) pieces.push_back({from, share});
     };
-    const std::int64_t los = std::max<std::int64_t>(0, strike.hold);
+    const std::int64_t release = std::max<std::int64_t>(0, strike.hold);
     // the steps from the release on: the last one before it (if there is none before it, the first one), then the
     // changes after it
     int velocityLevel = strike.dampers.empty() ? 0 : strike.dampers.front().velocityLevel;
     std::vector<DamperPoint> changes;
     for (const DamperPoint& p : strike.dampers)
-        if (p.abFrame <= los)
+        if (p.fromFrame <= release)
             velocityLevel = p.velocityLevel;
         else
             changes.push_back(p);
-    changes.insert(changes.begin(), DamperPoint{los, velocityLevel});
+    changes.insert(changes.begin(), DamperPoint{release, velocityLevel});
     const auto duration = std::max<std::int64_t>(1, std::llround(kTouchS * strike.rate));
     bool free = true;                  // until the release the key holds the damper off
     std::int64_t touchedUntil = 0;
     for (std::size_t i = 0; i < changes.size(); ++i)
     {
-        const std::int64_t ab = changes[i].abFrame;
+        const std::int64_t from = changes[i].fromFrame;
         const int s = std::clamp(changes[i].velocityLevel, 0, kDamperSteps);
-        const std::int64_t to = i + 1 < changes.size() ? changes[i + 1].abFrame : std::numeric_limits<std::int64_t>::max();
-        if (to <= ab) continue;  // two points at one position: the last one applies
+        const std::int64_t to = i + 1 < changes.size() ? changes[i + 1].fromFrame : std::numeric_limits<std::int64_t>::max();
+        if (to <= from) continue;  // two points at one position: the last one applies
         if (s >= kDamperSteps)
         {
             free = true;
-            set(ab, 0.0);
+            set(from, 0.0);
             continue;
         }
-        if (free) touchedUntil = ab + duration;
+        if (free) touchedUntil = from + duration;
         free = false;
-        if (ab < touchedUntil)
+        if (from < touchedUntil)
         {
-            set(ab, damperShare(s, true));
+            set(from, damperShare(s, true));
             if (touchedUntil < to) set(touchedUntil, damperShare(s, false));
         }
         else
-            set(ab, damperShare(s, false));
+            set(from, damperShare(s, false));
     }
     return pieces;
 }
@@ -501,8 +501,8 @@ namespace
 double sigmaWithDamper(double sigma, double sigmaDamper, double share)
 {
     if (share <= 0.0) return sigma;
-    const double zu = std::max(sigmaDamper, sigma);
-    return share >= 1.0 ? zu : sigma + (zu - sigma) * share;
+    const double closed = std::max(sigmaDamper, sigma);
+    return share >= 1.0 ? closed : sigma + (closed - sigma) * share;
 }
 
 /// The pole of a mode in one piece; at the ends exactly `pol` and `poleDamper`.
@@ -528,16 +528,16 @@ std::int64_t hammerTail(const HammerString& stringIndex, const HammerStrike& str
     const Values w = valuesAt(stringIndex, strike);
     // the 60 dB fall over the pieces after the release; without a contour it is one piece
     const std::vector<DamperPiece> pieces = damperPieces(strike);
-    const std::int64_t los = std::max<std::int64_t>(0, strike.hold);
+    const std::int64_t release = std::max<std::int64_t>(0, strike.hold);
     double rest = kLn1000;
     double frames = 0.0;
     for (std::size_t i = 0; i < pieces.size(); ++i)
     {
         const bool isLast = i + 1 == pieces.size();
-        if (!isLast && pieces[i + 1].abFrame <= los) continue;
+        if (!isLast && pieces[i + 1].fromFrame <= release) continue;
         const double sigma = sigmaWithDamper(w.sigmaEarly1 * w.lateToEarly, w.sigmaDamper, pieces[i].share);
         const double needed = rest / sigma * strike.rate;
-        const double length = isLast ? needed : static_cast<double>(pieces[i + 1].abFrame - std::max(pieces[i].abFrame, los));
+        const double length = isLast ? needed : static_cast<double>(pieces[i + 1].fromFrame - std::max(pieces[i].fromFrame, release));
         if (isLast || length >= needed)
         {
             frames += needed;
@@ -675,7 +675,7 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
     {
         double out = 0.0;
         for (const Mode& m : modes) out += m.bridge * m.state.imag();
-        if (longitudinal.an()) out += longitudinal.step(modes, dt);
+        if (longitudinal.on()) out += longitudinal.step(modes, dt);
         sum[static_cast<std::size_t>(n)] = out;
         if (n < measureEnd) displacement();
         for (int u = 0; u < oversampling; ++u)
@@ -740,13 +740,13 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
     const std::vector<DamperPiece> pieces = damperPieces(strike);
     const auto segmentAt = [&](std::int64_t frame) {
         std::size_t s = 0;
-        while (s + 1 < pieces.size() && pieces[s + 1].abFrame <= frame) ++s;
+        while (s + 1 < pieces.size() && pieces[s + 1].fromFrame <= frame) ++s;
         return s;
     };
-    const auto segmentEnd = [&](std::size_t s) { return s + 1 < pieces.size() ? std::min(pieces[s + 1].abFrame, frames) : frames; };
+    const auto segmentEnd = [&](std::size_t s) { return s + 1 < pieces.size() ? std::min(pieces[s + 1].fromFrame, frames) : frames; };
 
     // --- free with longitudinal force: tick by tick over all modes until the tension has died away ---
-    if (longitudinal.an())
+    if (longitudinal.on())
     {
         std::vector<Complex> pole(modes.size());
         std::size_t piece = 0;

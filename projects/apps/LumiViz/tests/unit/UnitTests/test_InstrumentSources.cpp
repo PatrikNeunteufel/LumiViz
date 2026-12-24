@@ -96,16 +96,16 @@ struct Check
     std::vector<std::string> errorText;
 };
 
-void checkKeys(const Register& r, const std::string& wo, const std::vector<std::string>& sources, Check& p)
+void checkKeys(const Register& r, const std::string& where, const std::vector<std::string>& sources, Check& p)
 {
     for (const std::string& key : sources)
     {
-        p.used[key].insert(wo);
+        p.used[key].insert(where);
         const auto it = r.find(key);
         if (it == r.end())
-            p.errorText.push_back(wo + ": nennt '" + key + "', das nicht im Register steht");
+            p.errorText.push_back(where + ": nennt '" + key + "', das nicht im Register steht");
         else if (!it->second.shippable)
-            p.errorText.push_back(wo + ": stammt aus '" + key + "' - daraus darf nichts ausgeliefert werden");
+            p.errorText.push_back(where + ": stammt aus '" + key + "' - daraus darf nichts ausgeliefert werden");
     }
 }
 
@@ -121,11 +121,11 @@ void checkInstrument(const Register& r, const std::string& name, const QJsonObje
         {
             const QJsonObject object = it.value().toObject();
             if (!object.contains(QStringLiteral("points"))) continue;
-            const std::string wo = name + " " + it.key().toStdString();
+            const std::string where = name + " " + it.key().toStdString();
             std::vector<std::string> sources;
             for (const QJsonValue& q : object.value(QStringLiteral("sources")).toArray()) sources.push_back(q.toString().toStdString());
-            if (sources.empty()) p.errorText.push_back(wo + ": nennt keine Quelle");
-            checkKeys(r, wo, sources, p);
+            if (sources.empty()) p.errorText.push_back(where + ": nennt keine Quelle");
+            checkKeys(r, where, sources, p);
         }
         // QM1 a: the values without a curve — every value of the table is in `coreSources` with its sources
         const lumi::core_models::CoreType* type = lumi::core_models::cores().type(core);
@@ -137,18 +137,18 @@ void checkInstrument(const Register& r, const std::string& name, const QJsonObje
         const QJsonObject sourcesPerValue = layer.value(QStringLiteral("coreSources")).toObject();
         for (const lumi::core_models::ParameterSpec& a : type->table.values)
         {
-            if (a.art == lumi::core_models::ValueKind::Curve) continue;
-            const std::string wo = name + " " + a.name;
+            if (a.kind == lumi::core_models::ValueKind::Curve) continue;
+            const std::string where = name + " " + a.name;
             const QString key = QString::fromStdString(a.name);
             if (!sourcesPerValue.contains(key))
             {
-                p.errorText.push_back(wo + ": fehlt in coreSources");
+                p.errorText.push_back(where + ": fehlt in coreSources");
                 continue;
             }
             std::vector<std::string> sources;
             for (const QJsonValue& q : sourcesPerValue.value(key).toArray()) sources.push_back(q.toString().toStdString());
-            if (sources.empty()) p.errorText.push_back(wo + ": nennt keine Quelle");
-            checkKeys(r, wo, sources, p);
+            if (sources.empty()) p.errorText.push_back(where + ": nennt keine Quelle");
+            checkKeys(r, where, sources, p);
         }
     }
 }
@@ -205,9 +205,9 @@ TEST_CASE("Instrument sources 34f: every bundled .lvinst names only known source
     REQUIRE_MESSAGE(c.open(QIODevice::ReadOnly), "asset/loop/instruments/CREDITS.md missing — make_instrument_credits.py");
     const std::string credits = QString::fromUtf8(c.readAll()).toStdString();
     std::vector<std::string> missing;
-    for (const auto& [key, wo] : p.used)
+    for (const auto& [key, where] : p.used)
         if (const auto it = r.find(key); it != r.end() && it->second.creditRequired && credits.find(it->second.credit) == std::string::npos)
-            missing.push_back(key + " (" + *wo.begin() + ")");
+            missing.push_back(key + " (" + *where.begin() + ")");
     CHECK_MESSAGE(missing.empty(), "missing in instruments/CREDITS.md — python asset/loop/make_instrument_credits.py:" << joined(missing));
 }
 
@@ -220,7 +220,7 @@ TEST_CASE("Instrument sources 34f: the guard turns red on an ND source; on an un
         QJsonObject curve{{QStringLiteral("points"), QJsonArray{QJsonArray{21, 1.0}}}, {QStringLiteral("sources"), sources}};
         QJsonObject perValue;
         for (const lumi::core_models::ParameterSpec& a : lumi::core_models::cores().type("hammerString")->table.values)
-            if (a.art != lumi::core_models::ValueKind::Curve) perValue[QString::fromStdString(a.name)] = QJsonArray{QStringLiteral("lumiviz")};
+            if (a.kind != lumi::core_models::ValueKind::Curve) perValue[QString::fromStdString(a.name)] = QJsonArray{QStringLiteral("lumiviz")};
         if (!object.isEmpty()) perValue[object] = valueSources;
         QJsonObject layer{{QStringLiteral("core"), QStringLiteral("hammerString")},
                             {QStringLiteral("coreParams"), QJsonObject{{QStringLiteral("decay"), curve}}},
@@ -370,7 +370,7 @@ TEST_CASE("Instrument sources QM1 a: the core files carry the sources of their p
             const kn::Values target = expectedOf(table.core, QFileInfo(d).completeBaseName().toStdString());
             for (const kn::ParameterSpec& a : table.values)
             {
-                if (a.art == kn::ValueKind::Curve) continue;
+                if (a.kind == kn::ValueKind::Curve) continue;
                 CAPTURE(a.name);
                 REQUIRE(s.coreValues.sourcesOf(a.name) != nullptr);
                 CHECK(*s.coreValues.sourcesOf(a.name) == *target.sourcesOf(a.name));
@@ -409,7 +409,7 @@ TEST_CASE("Instrument sources QM1 a: sources on the value — sanitize; compare;
     CHECK(*without.sourcesOf("shellVolume") == std::vector<std::string>{"lumiviz"});
     CHECK(without.sourcesOf("gibtEsNicht") == nullptr);
     std::size_t withoutCurve = 0;
-    for (const kn::ParameterSpec& a : table.values) withoutCurve += a.art != kn::ValueKind::Curve ? 1 : 0;
+    for (const kn::ParameterSpec& a : table.values) withoutCurve += a.kind != kn::ValueKind::Curve ? 1 : 0;
     CHECK(without.sources.size() == withoutCurve);
     for (const kn::Values& e : without.list("heads").entries) CHECK(e.sources.empty());
     // the file: `coreSources` there and back, also empty

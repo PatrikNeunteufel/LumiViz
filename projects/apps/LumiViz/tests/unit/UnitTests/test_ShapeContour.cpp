@@ -165,13 +165,13 @@ TEST_CASE("Shape contour: the file .lvcontour — there and back; fixed ids; lim
     drawing.usage = Usage::OnePath;
     drawing.jumps = Jumps::ByHand;
     drawing.bridgings.push_back(Bridging{1, QPointF(60.0, 20.25), 2, QPointF(100.0, 10.0)});
-    drawing.origin.art = OriginKind::Image;
+    drawing.origin.kind = OriginKind::Image;
     drawing.origin.source = QStringLiteral("foto.png");
     drawing.origin.settings = QJsonObject{{QStringLiteral("splitBy"), QStringLiteral("colour")}, {QStringLiteral("levels"), 6}};
     CHECK(drawing.nextId == 4);
 
     // --- as JSON and back
-    const QJsonObject json = alsJson(drawing);
+    const QJsonObject json = asJson(drawing);
     CHECK(json.value(QStringLiteral("format")).toString() == QStringLiteral("lumiviz-contour"));
     CHECK(json.value(QStringLiteral("version")).toInt() == kContourVersion);
     CHECK(kContourVersion == 1);
@@ -218,7 +218,7 @@ TEST_CASE("Shape contour: the file .lvcontour — there and back; fixed ids; lim
     CHECK(fewer.bridgings.empty());  // the bridging was attached to it
     CHECK(fewer.newContour(square(0.0, 0.0, 5.0)) == 4);
     Drawing afterFile;
-    REQUIRE(fromJson(alsJson(fewer), afterFile));
+    REQUIRE(fromJson(asJson(fewer), afterFile));
     CHECK(afterFile.nextId == 5);
     CHECK(afterFile.newContour(square(0.0, 0.0, 5.0)) == 5);
 
@@ -398,7 +398,7 @@ TEST_CASE("Shape contour: every bundled shape loads; is closed and yields a seri
         // writing and reading changes nothing
         Drawing again;
         again.name = drawing.name;
-        REQUIRE(fromJson(alsJson(drawing), again));
+        REQUIRE(fromJson(asJson(drawing), again));
         CHECK(again == drawing);
     }
 

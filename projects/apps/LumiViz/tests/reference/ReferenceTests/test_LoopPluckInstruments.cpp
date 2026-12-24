@@ -80,9 +80,9 @@ QString bodyOf(const pluck::Preset& v)
 Keyboard keyboardOf(const pluck::PluckPerformance& s)
 {
     Keyboard t;
-    t.left = PedalArt::None;
-    t.center = PedalArt::None;
-    t.right = PedalArt::None;
+    t.left = PedalKind::None;
+    t.center = PedalKind::None;
+    t.right = PedalKind::None;
     t.bassSustainTo = s.noteMin;
     sanitizeKeyboard(t);
     return t;
@@ -183,13 +183,13 @@ void setCoreValue(Instrument& inst, const char* name, const core_models::Value& 
 
 /// A chord (one bar, 90 BPM, a half note) through planning and compute core, as in the program: (pitch, string) per note,
 /// the stroke Down or Up. The instrument comes through the info from `asset/loop/instruments`.
-std::vector<float> chordAsInProgram(const QString& instrument, const std::vector<std::pair<int, int>>& grip, StrokeKind art)
+std::vector<float> chordAsInProgram(const QString& instrument, const std::vector<std::pair<int, int>>& grip, StrokeKind kind)
 {
     Loop loop;
     loop.bpm = 90.0;
     Pattern m;
     m.name = QStringLiteral("Chord");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = instrument;
     m.bars = 1;
     for (const auto& [height, stringIndex] : grip)
@@ -199,7 +199,7 @@ std::vector<float> chordAsInProgram(const QString& instrument, const std::vector
         n.stringIndex = stringIndex;
         m.notes.push_back(n);
     }
-    m.strokes = {Stroke{0, art, -1.0}};
+    m.strokes = {Stroke{0, kind, -1.0}};
     loop.pattern.push_back(m);
     loop.channels = {{m.name, true, {{m.name, 0, 1}}}};
     loop.sanitize();
@@ -211,8 +211,8 @@ std::vector<float> chordAsInProgram(const QString& instrument, const std::vector
 }
 
 // Am on guitar (open 40 45 50 55 59 64) and lute (open 38 41 43 48 53 57 62 67), (pitch, string counted from the lowest)
-const std::vector<std::pair<int, int>> kAmGuitar = {{45, 1}, {52, 2}, {57, 3}, {60, 4}, {64, 5}};
-const std::vector<std::pair<int, int>> kAmLute = {{45, 2}, {52, 3}, {57, 4}, {60, 5}, {64, 6}};
+const std::vector<std::pair<int, int>> kAtGuitar = {{45, 1}, {52, 2}, {57, 3}, {60, 4}, {64, 5}};
+const std::vector<std::pair<int, int>> kAtLute = {{45, 2}, {52, 3}, {57, 4}, {60, 5}, {64, 6}};
 const std::vector<std::pair<int, int>> kEGuitar = {{40, 0}, {47, 1}, {52, 2}, {56, 3}, {59, 4}, {64, 5}};
 
 }  // namespace
@@ -225,7 +225,7 @@ TEST_CASE("Loop pluck 34k-9 the bundled plucked instruments carry their preset a
             if (!v.shipped) continue;
             QFile out(fileOf(v));
             REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments not found — start from the project root");
-            REQUIRE(out.write(QJsonDocument(alsJson(forWriting(v))).toJson(QJsonDocument::Indented)) > 0);
+            REQUIRE(out.write(QJsonDocument(asJson(forWriting(v))).toJson(QJsonDocument::Indented)) > 0);
             MESSAGE(v.name << ".lvinst written — then InstrumentTuneTool <file> --all --reference, then instrument_catalog.py");
         }
 
@@ -439,17 +439,17 @@ TEST_CASE("Loop pluck 34k-10 listening samples (LUMIVIZ_34K_WAV) — list for Ho
              QStringLiteral("Welcher klingt mehr nach einer Laute (Doppelchor: zwei Saiten im Einklang, leicht schwebend)?"));
     }
     // (F) a chord as strum Down against Up (guitar, lute), through planning and compute core
-    for (const auto& [n, grip] : {std::pair<std::string, const std::vector<std::pair<int, int>>*>{"classical_guitar", &kAmGuitar},
-                                    std::pair<std::string, const std::vector<std::pair<int, int>>*>{"lute", &kAmLute}})
+    for (const auto& [n, grip] : {std::pair<std::string, const std::vector<std::pair<int, int>>*>{"classical_guitar", &kAtGuitar},
+                                    std::pair<std::string, const std::vector<std::pair<int, int>>*>{"lute", &kAtLute}})
     {
         const Instrument& i = inst.at(n);
         const QString name = QString::fromStdString(n);
-        const QString ab = name + QStringLiteral("_Am_strum_down"), isOpen = name + QStringLiteral("_Am_strum_up");
-        addEntry(ab, chordAsInProgram(name, *grip, StrokeKind::Ab), axesOf(i, grip->front().first, QStringLiteral("loop"), QStringLiteral("strum_down")),
+        const QString from = name + QStringLiteral("_Am_strum_down"), isOpen = name + QStringLiteral("_Am_strum_up");
+        addEntry(from, chordAsInProgram(name, *grip, StrokeKind::Down), axesOf(i, grip->front().first, QStringLiteral("loop"), QStringLiteral("strum_down")),
                   QStringLiteral("vorgabe"));
         addEntry(isOpen, chordAsInProgram(name, *grip, StrokeKind::Up), axesOf(i, grip->front().first, QStringLiteral("loop"), QStringLiteral("strum_up")),
                   QStringLiteral("vorgabe"));
-        pair(ab, isOpen, QStringLiteral("Klingen Down und Up glaubhaft verschieden (Up: hohe Saite zuerst, heller)? Welcher klingt natuerlicher?"));
+        pair(from, isOpen, QStringLiteral("Klingen Down und Up glaubhaft verschieden (Up: hohe Saite zuerst, heller)? Welcher klingt natuerlicher?"));
     }
     // (G) palm mute, flageolet (12th fret), bend by a whole tone — on guitar, lute, oud
     for (const auto& [n, stringIndex, empty] : {std::tuple<std::string, int, int>{"classical_guitar", 3, 55}, std::tuple<std::string, int, int>{"lute", 5, 57},
@@ -562,9 +562,9 @@ TEST_CASE("Loop pluck 34k-10 compute time: harp with sympathetic resonance; guit
     const double hx = share([&] { lastTone = renderTone(harp, t, kRate).data; }, 2.0);
     const double hs = static_cast<double>(lastTone.size() / 2) / kRate;
     MESSAGE("Harp C4 with sympathetic resonance, 2 s held (tone " << hs << " s): " << 100.0 * hx << " % of 2 s");
-    const double gx = share([&] { lastTone = chordAsInProgram(QStringLiteral("classical_guitar"), kEGuitar, StrokeKind::Ab); }, 4.0 * 60.0 / 90.0);
+    const double gx = share([&] { lastTone = chordAsInProgram(QStringLiteral("classical_guitar"), kEGuitar, StrokeKind::Down); }, 4.0 * 60.0 / 90.0);
     MESSAGE("Guitar E major, six notes, Strum Down, one bar at 90 BPM: " << 100.0 * gx << " % of real time");
-    const double lx = share([&] { lastTone = chordAsInProgram(QStringLiteral("lute"), kAmLute, StrokeKind::Ab); }, 4.0 * 60.0 / 90.0);
+    const double lx = share([&] { lastTone = chordAsInProgram(QStringLiteral("lute"), kAtLute, StrokeKind::Down); }, 4.0 * 60.0 / 90.0);
     MESSAGE("Lute Am, five courses, Strum Down, one bar at 90 BPM: " << 100.0 * lx << " % of real time");
     CHECK(hx > 0.0);
     CHECK(gx > 0.0);

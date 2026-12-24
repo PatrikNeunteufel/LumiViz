@@ -42,7 +42,7 @@ TEST_CASE("ZipArchive: writing and reading gives the same entries — names; byt
 {
     const std::vector<ZipEntry> intoSegment = probe();
     QString errorText;
-    const QByteArray zip = lumi::core::alsZip(intoSegment, &errorText);
+    const QByteArray zip = lumi::core::asZip(intoSegment, &errorText);
     REQUIRE_MESSAGE(!zip.isEmpty(), errorText.toStdString());
     CHECK(errorText.isEmpty());
     // packed: clearly smaller than the 160 000 bytes of the large entry
@@ -90,7 +90,7 @@ TEST_CASE("ZipArchive: into a file and back; also with umlauts in the path")
 TEST_CASE("ZipArchive: an empty archive is an archive")
 {
     QString errorText;
-    const QByteArray zip = lumi::core::alsZip({}, &errorText);
+    const QByteArray zip = lumi::core::asZip({}, &errorText);
     REQUIRE_MESSAGE(!zip.isEmpty(), errorText.toStdString());
     std::vector<ZipEntry> extracted{{QStringLiteral("vorher"), QByteArray("x"), {}}};
     REQUIRE(lumi::core::fromZip(zip, extracted, &errorText));
@@ -109,7 +109,7 @@ TEST_CASE("ZipArchive: what is no zip is rejected and reported — the list stay
     CHECK(extracted.size() == 1);
 
     // a truncated archive: the directory at the end is missing
-    const QByteArray whole = lumi::core::alsZip(probe());
+    const QByteArray whole = lumi::core::asZip(probe());
     REQUIRE(whole.size() > 100);
     CHECK_FALSE(lumi::core::fromZip(whole.left(whole.size() / 2), extracted, &errorText));
     CHECK(extracted.size() == 1);
@@ -124,7 +124,7 @@ TEST_CASE("ZipArchive: a damaged entry is noticed when unpacking")
 {
     // flip a byte in the middle of the packed data of the large entry:
     // the checksum of the entry then no longer matches
-    QByteArray zip = lumi::core::alsZip(probe());
+    QByteArray zip = lumi::core::asZip(probe());
     REQUIRE(zip.size() > 400);
     zip[200] = static_cast<char>(zip[200] ^ 0x5A);
     std::vector<ZipEntry> extracted;

@@ -135,7 +135,7 @@ private:
         std::atomic<double> startS{0.0};   ///< since `m_start`
         std::atomic<double> durationS{0.0};
         ToneState status;
-        QString art;                        ///< the instrument of a tone; empty for a file
+        QString kind;                        ///< the instrument of a tone; empty for a file
     };
     [[nodiscard]] double sinceStartS() const;
     void work();

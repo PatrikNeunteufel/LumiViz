@@ -52,23 +52,23 @@ std::vector<std::string> checkJob(const ToneJob& job)
     for (std::size_t i = 0; i < job.notes.size(); ++i)
     {
         const ChainNote& n = job.notes[i];
-        const std::string wo = "note " + std::to_string(i);
-        if (n.end <= n.start) errorText.push_back(wo + ": end not after start");
-        if (n.note < 0 || n.note > 127) errorText.push_back(wo + ": note outside 0 ... 127");
-        if (!(n.hz > 0.0) || !std::isfinite(n.hz)) errorText.push_back(wo + ": hz must be positive");
-        if (i > 0 && n.start < job.notes[i - 1].start) errorText.push_back(wo + ": not ordered by start");
-        if (n.stringIndex < -1) errorText.push_back(wo + ": string below -1");
-        if (n.fret < -1) errorText.push_back(wo + ": fret below -1");
-        if (n.fret >= 0 && n.stringIndex < 0) errorText.push_back(wo + ": fret without string");
+        const std::string where = "note " + std::to_string(i);
+        if (n.end <= n.start) errorText.push_back(where + ": end not after start");
+        if (n.note < 0 || n.note > 127) errorText.push_back(where + ": note outside 0 ... 127");
+        if (!(n.hz > 0.0) || !std::isfinite(n.hz)) errorText.push_back(where + ": hz must be positive");
+        if (i > 0 && n.start < job.notes[i - 1].start) errorText.push_back(where + ": not ordered by start");
+        if (n.stringIndex < -1) errorText.push_back(where + ": string below -1");
+        if (n.fret < -1) errorText.push_back(where + ": fret below -1");
+        if (n.fret >= 0 && n.stringIndex < 0) errorText.push_back(where + ": fret without string");
         if (n.partial < 1 || n.partial > kFlageoletPartialMax)
-            errorText.push_back(wo + ": harmonic outside 1 ... " + std::to_string(kFlageoletPartialMax));
-        if (n.direction != StrokeDirection::Ab && n.direction != StrokeDirection::Up) errorText.push_back(wo + ": unknown stroke direction");
+            errorText.push_back(where + ": harmonic outside 1 ... " + std::to_string(kFlageoletPartialMax));
+        if (n.direction != StrokeDirection::Down && n.direction != StrokeDirection::Up) errorText.push_back(where + ": unknown stroke direction");
         if (n.slur != Slur::New && n.slur != Slur::Legato && n.slur != Slur::Slide && n.slur != Slur::Soft)
-            errorText.push_back(wo + ": unknown binding");
-        else if (i == 0 && n.slur != Slur::New) errorText.push_back(wo + ": the first note cannot be bound");
+            errorText.push_back(where + ": unknown binding");
+        else if (i == 0 && n.slur != Slur::New) errorText.push_back(where + ": the first note cannot be bound");
         if (n.endGesture != EndGesture::None && n.endGesture != EndGesture::Fall && n.endGesture != EndGesture::Doit)
-            errorText.push_back(wo + ": unknown end gesture");
-        if (n.velocityLevel && (*n.velocityLevel < kVelocityLevelMin || *n.velocityLevel > 0)) errorText.push_back(wo + ": velocityLevel outside -40 ... 0");
+            errorText.push_back(where + ": unknown end gesture");
+        if (n.velocityLevel && (*n.velocityLevel < kVelocityLevelMin || *n.velocityLevel > 0)) errorText.push_back(where + ": velocityLevel outside -40 ... 0");
     }
     if (job.bridge)
         for (const std::string& f : checkBridge(*job.bridge)) errorText.push_back("bridge: " + f);

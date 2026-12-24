@@ -175,7 +175,7 @@ TEST_SUITE("Loop drum sources")
         const QString basis = QDir(u.tmp.path()).filePath(QStringLiteral("loops"));
         const Loop loop = threeSources(instFile);
 
-        const QJsonObject json = alsJson(loop, basis);
+        const QJsonObject json = asJson(loop, basis);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // the fields exist since version 4; the
                                                                                      // latest is written
         const QJsonArray lanes = json.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("tracks")).toArray();
@@ -200,7 +200,7 @@ TEST_SUITE("Loop drum sources")
 
         // --- a bundled instrument or one of the user's own is written by name
         Loop named = threeSources(QStringLiteral("user:kick_2"));
-        const QJsonObject json2 = alsJson(named, basis);
+        const QJsonObject json2 = asJson(named, basis);
         CHECK(json2.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("tracks")).toArray().at(2).toObject()
                   .value(QStringLiteral("instrument")).toString() == QStringLiteral("user:kick_2"));
         REQUIRE(fromJson(json2, loaded, basis, &report));
@@ -256,7 +256,7 @@ TEST_SUITE("Loop drum sources")
             m[QStringLiteral("tracks")] = tracks;
             pattern[0] = m;
             wild[QStringLiteral("patterns")] = pattern;
-            wild[QStringLiteral("version")] = alsJson(Loop{}).value(QStringLiteral("version")).toInt() + 1;  // from tomorrow
+            wild[QStringLiteral("version")] = asJson(Loop{}).value(QStringLiteral("version")).toInt() + 1;  // from tomorrow
         }
         report.clear();
         REQUIRE(fromJson(wild, loaded, basis, &report));
@@ -334,7 +334,7 @@ TEST_SUITE("Loop drum sources")
         CHECK_FALSE(isOwnSample(QStringLiteral("kit:kick")));
 
         // --- the ninth kind: between Percussion and Unusual; a strike plays low
-        const std::vector<InstrumentArt>& kinds = instrumentKinds();
+        const std::vector<InstrumentKind>& kinds = instrumentKinds();
         REQUIRE(kinds.size() == 9);
         CHECK(QLatin1String(kinds[6].key) == QLatin1String("percussion"));
         CHECK(QLatin1String(kinds[7].key) == QLatin1String("drums"));
@@ -348,9 +348,9 @@ TEST_SUITE("Loop drum sources")
         // an instrument with this kind can be read and written
         Instrument strike;
         strike.title = QStringLiteral("Kick 2");
-        strike.art = QStringLiteral("drums");
+        strike.kind = QStringLiteral("drums");
         Instrument loaded;
-        REQUIRE(fromJson(alsJson(strike), loaded));
-        CHECK(loaded.art == QStringLiteral("drums"));
+        REQUIRE(fromJson(asJson(strike), loaded));
+        CHECK(loaded.kind == QStringLiteral("drums"));
     }
 }

@@ -73,7 +73,7 @@ Instrument waveform(bool pickup, double drive = 0.0)
         s.pickupBridge = Pickup{PickupKind::SingleCoil, 40.0};
         s.pickupSelection = PickupSelection::Bridge;
     }
-    if (drive > 0.0) s.holeDrive().value = drive;
+    if (drive > 0.0) s.fetchDrive().value = drive;
     return instrument;
 }
 
@@ -127,7 +127,7 @@ Pattern guitarPattern(std::vector<Note> notes)
 {
     Pattern m;
     m.name = QStringLiteral("G");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = 1;
     m.instrument = QStringLiteral("probe");
     m.notes = std::move(notes);

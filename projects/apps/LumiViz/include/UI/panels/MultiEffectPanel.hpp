@@ -179,11 +179,11 @@ public:
     /// node itself, a section or an element) and mark the new one.
     /// `image` (sprite only): image file, entered as Image. false =
     /// not a Milkdrop node, or upper limit reached.
-    bool insertMilkElementAt(lumi::ui::MilkElement art, const QList<int>& anchor,
+    bool insertMilkElementAt(lumi::ui::MilkElement kind, const QList<int>& anchor,
                              const QString& image = {});
     /// Eye of the root of the bound tree — in trail mode "Trail on/off".
     [[nodiscard]] bool rootOn();
-    void setRootOn(bool an);
+    void setRootOn(bool on);
     ~MultiEffectPanel() override = default;
 
     // --- Karaoke layer as a whole (only useful in restricted mode) ---

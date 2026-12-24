@@ -215,10 +215,10 @@ TEST_CASE("Data backup dialog Import: only what is in the file; numbers and equa
     CHECK_FALSE(headIcon->pixmap().isNull());
 
     // only the areas from the file: no Composer, no lyrics, no empty ones
-    for (const char* da : {"visuals", "gradients", "nodepresets", "karaoke", "settings"})
+    for (const char* present : {"visuals", "gradients", "nodepresets", "karaoke", "settings"})
     {
-        CAPTURE(da);
-        CHECK(dialog.findChild<QCheckBox*>(QStringLiteral("dataImport_") + QLatin1String(da)) != nullptr);
+        CAPTURE(present);
+        CHECK(dialog.findChild<QCheckBox*>(QStringLiteral("dataImport_") + QLatin1String(present)) != nullptr);
     }
     for (const char* missing : {"composer", "lyrics", "shadertemplates", "shadertoy", "instruments"})
     {

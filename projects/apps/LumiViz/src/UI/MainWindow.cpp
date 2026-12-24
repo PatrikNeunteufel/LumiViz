@@ -222,13 +222,13 @@ MainWindow::MainWindow(QWidget* parent)
     // karaoke preset and composition are added further below.
     const QString startupFile =
         lumi::ui::startupfile::fromArguments(QCoreApplication::arguments());
-    const lumi::ui::startupfile::Art startArt = lumi::ui::startupfile::art(startupFile);
+    const lumi::ui::startupfile::Kind startKind = lumi::ui::startupfile::kind(startupFile);
     if (!startupFile.isEmpty())
         BasicLogger::logInfo("Start: file given as argument: " + startupFile.toStdString());
-    QTimer::singleShot(0, this, [this, startupFile, startArt]() {
+    QTimer::singleShot(0, this, [this, startupFile, startKind]() {
         auto* bus = m_pServices->tryResolve<IEventBus>();
         if (bus == nullptr) return;
-        if (startArt == lumi::ui::startupfile::Art::Preset)
+        if (startKind == lumi::ui::startupfile::Kind::Preset)
         {
             (void)lumi::ui::startupfile::openFile(*bus, startupFile, /*atStartup=*/true);
             return;
@@ -253,14 +253,14 @@ MainWindow::MainWindow(QWidget* parent)
 
     // S101: the file given as argument, unless it is a preset of the chain —
     // after the preset of the chain and after restoring the composition.
-    QTimer::singleShot(0, this, [this, startupFile, startArt]() {
+    QTimer::singleShot(0, this, [this, startupFile, startKind]() {
         auto* bus = m_pServices->tryResolve<IEventBus>();
         if (bus == nullptr) return;
-        if (startArt == lumi::ui::startupfile::Art::Karaoke)
+        if (startKind == lumi::ui::startupfile::Kind::Karaoke)
             (void)lumi::ui::startupfile::openFile(*bus, startupFile, /*atStartup=*/true);
         // Composer seam N8 (docs/ui/Composer_Konzept.md §12.2; S101): a
         // .lvcomp as argument — the same path as File → Open Composition
-        if (startArt == lumi::ui::startupfile::Art::Composition)
+        if (startKind == lumi::ui::startupfile::Kind::Composition)
             bus->publish(lumi::composer::OpenCompositionEvent{startupFile.toStdString()});
     });
 
@@ -1210,7 +1210,7 @@ void MainWindow::setRunningPreset(const QString& absolutePath)
     // S89: loaded, imported or saved — to the top of "recent",
     // and the preset row of the effect chain panel follows
     if (!absolutePath.isEmpty())
-        lumi::ui::PresetLists::rememberUsed(lumi::ui::PresetArt::Chain, absolutePath);
+        lumi::ui::PresetLists::rememberUsed(lumi::ui::PresetKind::Chain, absolutePath);
     if (auto* bus = m_pServices->tryResolve<IEventBus>())
     {
         bus->publish(CurrentPresetChangedEvent{absolutePath.toStdString()});
@@ -1855,7 +1855,7 @@ void MainWindow::openHandedOverFile(const QString& file)
     if (bus == nullptr) return;
     // Composer seam N8 (docs/ui/Composer_Konzept.md §12.2; S101): a .lvcomp —
     // the same path as File → Open Composition, with the confirmation if there is anything unsaved
-    if (lumi::ui::startupfile::art(file) == lumi::ui::startupfile::Art::Composition)
+    if (lumi::ui::startupfile::kind(file) == lumi::ui::startupfile::Kind::Composition)
     {
         bus->publish(lumi::composer::OpenCompositionEvent{file.toStdString()});
         return;

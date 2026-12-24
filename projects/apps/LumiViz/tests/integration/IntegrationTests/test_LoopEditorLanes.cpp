@@ -86,7 +86,7 @@ Loop probe(const QString& instrument)
     Loop loop;
     Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     mel.instrument = instrument;
     mel.notes = {Note{0, 4, 52, 1.0, -1}, Note{8, 4, 55, 1.0, -1}};
     loop.pattern = {mel};
@@ -95,11 +95,11 @@ Loop probe(const QString& instrument)
     return loop;
 }
 
-void mouse(QWidget* target, QEvent::Type art, QPoint place, Qt::MouseButtons pressed,
+void mouse(QWidget* target, QEvent::Type kind, QPoint place, Qt::MouseButtons pressed,
           Qt::KeyboardModifiers keys = Qt::NoModifier)
 {
-    const Qt::MouseButton button = art == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
-    QMouseEvent e(art, place, target->mapToGlobal(place), button, pressed, keys);
+    const Qt::MouseButton button = kind == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+    QMouseEvent e(kind, place, target->mapToGlobal(place), button, pressed, keys);
     QCoreApplication::sendEvent(target, &e);
 }
 
@@ -145,7 +145,7 @@ TEST_SUITE("LoopEditorLanes")
         own.layers.push_back(sinus(false));
         CHECK(lanes(own) == std::vector<bool>{true, true, true, true, true});
         // no layer on: none
-        synth.layers[0].an = false;
+        synth.layers[0].on = false;
         CHECK(lanes(synth) == std::vector<bool>{false, false, false, false, false});
     }
 

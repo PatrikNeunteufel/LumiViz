@@ -42,7 +42,7 @@ namespace lumi::measure
 std::vector<KeySum> readReport(const std::filesystem::path& filePath);
 
 /// A quantity at one key over the starting points (HW2 a, see file header).
-bool uniqueByHw2(const HearingThresholds& thresholds, const std::vector<const Deviation*>& jeStart);
+bool uniqueByHw2(const HearingThresholds& thresholds, const std::vector<const Deviation*>& perStart);
 
 /// The exact sign test, two-sided: k of n in one direction, p = min(1, 2·P(X ≤ min(k, n − k))).
 double signTestP(int k, int n);

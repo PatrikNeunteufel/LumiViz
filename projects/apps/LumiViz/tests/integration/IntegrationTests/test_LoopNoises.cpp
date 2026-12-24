@@ -55,7 +55,7 @@ Loop pianoLoop(int repeats = 1)
     loop.loudness = 1.0;
     Pattern m;
     m.name = QStringLiteral("P");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = 2;
     m.instrument = QStringLiteral("grand_piano");
     m.notes = {Note{0, 4, 48, 0.6}, Note{4, 4, 64, 0.5}, Note{28, 4, 60, 1.0}};
@@ -186,9 +186,9 @@ TEST_SUITE("LoopNoises")
         loop.loudness = 0.5;
         const InstrumentLookup strings = instrumentInfo();
         const auto g = noises(plane(loop, kRate, strings));
-        const Strike& ab = g.at(QStringLiteral("noise:grand_pedal_down_1")).front();
-        CHECK(ab.left == doctest::Approx(0.0));
-        CHECK(ab.right == doctest::Approx(0.25 * pedalFactor(*strings(QStringLiteral("grand_piano")).noises, true)));
+        const Strike& from = g.at(QStringLiteral("noise:grand_pedal_down_1")).front();
+        CHECK(from.left == doctest::Approx(0.0));
+        CHECK(from.right == doctest::Approx(0.25 * pedalFactor(*strings(QStringLiteral("grand_piano")).noises, true)));
     }
 
     TEST_CASE("Loop noises GR2 a: switched off everything else stays as it was")
@@ -240,9 +240,9 @@ TEST_SUITE("LoopNoises")
             for (auto i = static_cast<std::size_t>(fromS * kRate) * 2; i < static_cast<std::size_t>(toS * kRate) * 2; ++i) m = std::max(m, std::abs(out[i]));
             return static_cast<double>(m);
         };
-        const Sound ab = looptest::readWav(soundFile(QStringLiteral("noise:grand_pedal_down_1")));
+        const Sound from = looptest::readWav(soundFile(QStringLiteral("noise:grand_pedal_down_1")));
         float target = 0.0f;
-        for (const float v : ab.data) target = std::max(target, std::abs(v));
+        for (const float v : from.data) target = std::max(target, std::abs(v));
         CHECK(peak(0.0, 0.5) == doctest::Approx(target * pedalFactor(*strings(QStringLiteral("grand_piano")).noises, true)).epsilon(0.01));
         CHECK(peak(0.51, 0.74) == 0.0);  // nothing between pressing (0 s, 0.5 s long) and releasing (0.75 s)
         CHECK(peak(0.75, 1.0) > 0.0);

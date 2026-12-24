@@ -38,16 +38,16 @@ TEST_SUITE("Publish")
 {
     TEST_CASE("Publish exchange 33e: the kinds — extension; text; area")
     {
-        CHECK(pb::kindOfFile(QStringLiteral("a.lvpattern")) == pb::Art::Pattern);
-        CHECK(pb::kindOfFile(QStringLiteral("a.LVCLIP")) == pb::Art::Clip);
-        CHECK(pb::kindOfFile(QStringLiteral("a.lvtrack")) == pb::Art::Lane);
-        CHECK(pb::artText(pb::Art::Pattern) == QStringLiteral("lvpattern"));
-        CHECK(pb::kindFromText(QStringLiteral("lvtrack")) == pb::Art::Lane);
-        CHECK(pb::exchangeKind(pb::Art::Clip) == lp::ExchangeKind::Clip);
-        CHECK_FALSE(pb::exchangeKind(pb::Art::Loop).has_value());
-        CHECK(pb::areaFolder(pb::Art::Pattern) == QStringLiteral("patterns"));
-        CHECK(pb::areaFolder(pb::Art::Clip) == QStringLiteral("tracks"));
-        CHECK(pb::areaId(pb::Art::Lane) == QStringLiteral("tracks"));
+        CHECK(pb::kindOfFile(QStringLiteral("a.lvpattern")) == pb::Kind::Pattern);
+        CHECK(pb::kindOfFile(QStringLiteral("a.LVCLIP")) == pb::Kind::Clip);
+        CHECK(pb::kindOfFile(QStringLiteral("a.lvtrack")) == pb::Kind::Lane);
+        CHECK(pb::kindText(pb::Kind::Pattern) == QStringLiteral("lvpattern"));
+        CHECK(pb::kindFromText(QStringLiteral("lvtrack")) == pb::Kind::Lane);
+        CHECK(pb::exchangeKind(pb::Kind::Clip) == lp::ExchangeKind::Clip);
+        CHECK_FALSE(pb::exchangeKind(pb::Kind::Loop).has_value());
+        CHECK(pb::areaFolder(pb::Kind::Pattern) == QStringLiteral("patterns"));
+        CHECK(pb::areaFolder(pb::Kind::Clip) == QStringLiteral("tracks"));
+        CHECK(pb::areaId(pb::Kind::Lane) == QStringLiteral("tracks"));
     }
 
     TEST_CASE("Publish exchange 33e: an own pattern — collected; packed; at the receiver in patterns")
@@ -66,13 +66,13 @@ TEST_SUITE("Publish")
 
         const pb::FoundItem foundItem = pb::collect(file);
         REQUIRE_MESSAGE(foundItem.ok, foundItem.errorText.toStdString());
-        CHECK(foundItem.art == pb::Art::Pattern);
+        CHECK(foundItem.kind == pb::Kind::Pattern);
         CHECK(foundItem.mainName == QStringLiteral("drums"));
         // it names what D names: the kit mein (and in it bass with kick and herz), pump_bass with
         // snare_hit, the kick on the disk, the own kick
-        CHECK(foundItem.find(pb::Art::Kit, QStringLiteral("mein")) != nullptr);
-        CHECK(foundItem.find(pb::Art::Instrument, QStringLiteral("pump_bass")) != nullptr);
-        CHECK(foundItem.find(pb::Art::Sample, QStringLiteral("snare_hit")) != nullptr);
+        CHECK(foundItem.find(pb::Kind::Kit, QStringLiteral("mein")) != nullptr);
+        CHECK(foundItem.find(pb::Kind::Instrument, QStringLiteral("pump_bass")) != nullptr);
+        CHECK(foundItem.find(pb::Kind::Sample, QStringLiteral("snare_hit")) != nullptr);
         REQUIRE(foundItem.missing.size() == 1);
         CHECK(foundItem.missing.front().ref == QStringLiteral("user:gibt_es_nicht"));
 
@@ -86,7 +86,7 @@ TEST_SUITE("Publish")
         const ExchangeBase atReceiver(QDir(b.tmp.path()).filePath(QStringLiteral("empfaenger")));
         const pb::PackageContent content = pb::openPackage(package);
         REQUIRE_MESSAGE(content.ok, content.errorText.toStdString());
-        CHECK(content.art == pb::Art::Pattern);
+        CHECK(content.kind == pb::Kind::Pattern);
         CHECK_FALSE(content.needsTarget());
         const pb::PackageResult result = pb::importPackage(package, {});
         REQUIRE_MESSAGE(result.ok, result.errorText.toStdString());
@@ -101,7 +101,7 @@ TEST_SUITE("Publish")
         CHECK(d.lanes.at(1).instrument == QStringLiteral("user:pump_bass"));
         CHECK(d.lanes.at(4).sound == QStringLiteral("user:kick_2"));
         lp::Instrument pump;
-        REQUIRE(lp::holeInstrument(QStringLiteral("user:pump_bass"), pump));
+        REQUIRE(lp::fetchInstrument(QStringLiteral("user:pump_bass"), pump));
         CHECK(pump.layers.at(0).sample == QStringLiteral("user:snare_hit"));
     }
 }

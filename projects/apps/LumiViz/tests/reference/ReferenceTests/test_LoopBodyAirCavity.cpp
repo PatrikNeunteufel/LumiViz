@@ -246,13 +246,13 @@ TEST_CASE("Loop body 34k-5 air cavity closed-form solutions")
     }
     // box without a hole: the air is one more spring, ω² = ω_p² + α a²
     {
-        kp::AirCavityQuantities zu = g;
-        zu.acousticMass = 0.0;
-        zu.holes.clear();
+        kp::AirCavityQuantities closed = g;
+        closed.acousticMass = 0.0;
+        closed.holes.clear();
         const double a = 0.02;  // m²/√kg
-        const auto m = kp::coupleAirCavity({150.0, 300.0}, {a, 0.0}, zu);
+        const auto m = kp::coupleAirCavity({150.0, 300.0}, {a, 0.0}, closed);
         REQUIRE(m.size() == 2);
-        const double target = std::sqrt(std::pow(2.0 * kPi * 150.0, 2) + zu.alpha * a * a) / (2.0 * kPi);
+        const double target = std::sqrt(std::pow(2.0 * kPi * 150.0, 2) + closed.alpha * a * a) / (2.0 * kPi);
         CHECK(m[0].frequencyHz == doctest::Approx(target).epsilon(1e-10));
         CHECK(m[0].opening == 0.0);
         CHECK(m[1].frequencyHz == doctest::Approx(300.0).epsilon(1e-12));
@@ -284,7 +284,7 @@ TEST_CASE("Loop body 34k-5 air cavity closed-form solutions")
 TEST_CASE("Loop body 34k-5 air cavity build plan and file")
 {
     kp::BuildPlan plan = topPlate();
-    CHECK_FALSE(plan.cavity.an());
+    CHECK_FALSE(plan.cavity.on());
     CHECK(kp::airCavityQuantities(plan, 1.2, 343.0).alpha == 0.0);
     plan.cavity = {0.012, 1.7, 25.0, "Test"};
     REQUIRE(kp::check(plan).empty());
@@ -309,25 +309,25 @@ TEST_CASE("Loop body 34k-5 air cavity build plan and file")
     CHECK(g2.holes[0].share == doctest::Approx(0.5).epsilon(1e-9));
 
     // a cavity without a hole is closed
-    kp::BuildPlan zu = plan;
-    zu.plate.holes.clear();
-    CHECK(kp::airCavityQuantities(zu, 1.2, 343.0).acousticMass == 0.0);
-    CHECK(kp::airCavityQuantities(zu, 1.2, 343.0).alpha > 0.0);
+    kp::BuildPlan closed = plan;
+    closed.plate.holes.clear();
+    CHECK(kp::airCavityQuantities(closed, 1.2, 343.0).acousticMass == 0.0);
+    CHECK(kp::airCavityQuantities(closed, 1.2, 343.0).alpha > 0.0);
 
     // the file: `cavity` always written, round trip, version 3 without the block
-    const QJsonObject json = alsJson(plan);
+    const QJsonObject json = asJson(plan);
     const QJsonObject c = json.value(QStringLiteral("cavity")).toObject();
     for (const char* field : {"volume", "endCorrection", "q", "source"}) CHECK_MESSAGE(c.contains(QLatin1String(field)), field);
     kp::BuildPlan restored;
     REQUIRE(fromJson(json, restored));
     CHECK(restored == plan);
-    CHECK(alsJson(kp::BuildPlan{}).contains(QStringLiteral("cavity")));
+    CHECK(asJson(kp::BuildPlan{}).contains(QStringLiteral("cavity")));
     QJsonObject three = json;
     three.remove(QStringLiteral("cavity"));
     three[QStringLiteral("version")] = 3;
     kp::BuildPlan old;
     REQUIRE(fromJson(three, old));
-    CHECK_FALSE(old.cavity.an());
+    CHECK_FALSE(old.cavity.on());
     CHECK(old.cavity == kp::Cavity{});
 
     // the check
@@ -403,7 +403,7 @@ TEST_CASE("Loop body 34k-5 air cavity openings outside the plate (KQ17 a)")
     CHECK(std::abs(back[0]) == doctest::Approx(kp::Air{}.density / (4.0 * kPi) / 0.65).epsilon(1e-12));
 
     // the file: `openings` always written (since version 5), round trip; version 4 readable without the list
-    const QJsonObject json = alsJson(two);
+    const QJsonObject json = asJson(two);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     const QJsonObject c = json.value(QStringLiteral("cavity")).toObject();
     REQUIRE(c.value(QStringLiteral("openings")).toArray().size() == 2);
@@ -412,7 +412,7 @@ TEST_CASE("Loop body 34k-5 air cavity openings outside the plate (KQ17 a)")
     kp::BuildPlan restored;
     REQUIRE(fromJson(json, restored));
     CHECK(restored == two);
-    CHECK(alsJson(kp::BuildPlan{}).value(QStringLiteral("cavity")).toObject().contains(QStringLiteral("openings")));
+    CHECK(asJson(kp::BuildPlan{}).value(QStringLiteral("cavity")).toObject().contains(QStringLiteral("openings")));
     QJsonObject four = json;
     QJsonObject cFour = c;
     cFour.remove(QStringLiteral("openings"));
@@ -597,7 +597,7 @@ TEST_CASE("Loop body 34k-5 air cavity the bundled oud (KQ10 a; KQ42 a to KQ45 a)
         CHECK(1000.0 * material->density * length * bridge.width.front() * bridge.height.front() == doctest::Approx(24.5).epsilon(0.01));
     }
     // the cavity: the shell 21 cm deep, 20.6 l
-    REQUIRE(plan.cavity.an());
+    REQUIRE(plan.cavity.on());
     CHECK(plan.cavity.volumeM3 == doctest::Approx(0.0206).epsilon(0.005));
     const kp::AirCavityQuantities g = kp::airCavityQuantities(plan, kp::Air{}.density, kp::Air{}.speedOfSound);
     CHECK(plan.cavity.mouthOpening == doctest::Approx(1.52));
@@ -708,7 +708,7 @@ TEST_CASE("Loop body 34k-5 air cavity the bundled lute (KQ11 a; KQ12 a; LK1 a; L
     // seven transverse beams, the one through the rose divided; each reaches to the bowl
     CHECK(plan.ribs.size() == 8);
     // the cavity: 14.0 l of the drawing times the scale cubed
-    REQUIRE(plan.cavity.an());
+    REQUIRE(plan.cavity.on());
     CHECK(plan.cavity.volumeM3 == doctest::Approx(0.014 * scaleFactor * scaleFactor * scaleFactor).epsilon(1e-3));
     // eight courses in G (Woodhouse & Lynch-Aird 2019 Tab. II): D2 F2 G2 C3 F3 A3 D4 G4
     REQUIRE(plan.bridgePoints.size() == 8);
@@ -869,7 +869,7 @@ TEST_CASE("Loop body 34k-5 air cavity the bundled harpsichord (KQ13 a; KQ15 a; K
     REQUIRE(plan.plate.holes.size() == 1);
     CHECK(std::abs(kp::area(plan.plate.holes[0])) == doctest::Approx(kPi * 0.0385 * 0.0385).epsilon(1e-3));
     // KQ15 a: the depth 20.7 cm — Helmholtz with rigid wall like the calculation of the source (37 Hz), within 3 %
-    REQUIRE(plan.cavity.an());
+    REQUIRE(plan.cavity.on());
     CHECK(plan.cavity.volumeM3 == doctest::Approx(0.6908 * 0.207).epsilon(1e-3));
     const kp::AirCavityQuantities g = kp::airCavityQuantities(plan, kp::Air{}.density, kp::Air{}.speedOfSound);
     CHECK(std::abs(g.helmholtzHz() / 37.0 - 1.0) < 0.03);
@@ -949,7 +949,7 @@ TEST_CASE("Loop body 34k-5 air cavity the bundled harp (KQ19 a; KQ21 a; KQ46 a; 
     // the cavity with six openings in the back of the shell (KQ17 a), lengthwise as a tube (KQ59 a, KQ61 a); the
     // openings from their geometry as pistons in the wall with the inner loss from Bell (KQ71 a; guard in
     // test_LoopKoerperRohr)
-    REQUIRE(plan.cavity.an());
+    REQUIRE(plan.cavity.on());
     REQUIRE(plan.cavity.asTube());
     CHECK(plan.cavity.volumeM3 == doctest::Approx(0.027));
     CHECK(plan.cavity.openings.size() == 6);
@@ -1048,7 +1048,7 @@ TEST_CASE("Loop body 34k-5 air cavity the bundled harp (KQ19 a; KQ21 a; KQ46 a; 
         job.k = &system.k;
         job.m = &system.m;
         job.toHz = 1500.0;
-        job.jeMode = [&](const kp::Mode& mode) { plateModes.push_back(mode); };
+        job.perMode = [&](const kp::Mode& mode) { plateModes.push_back(mode); };
         const kp::EigenResult result = solver.front()->solve(job);
         REQUIRE_MESSAGE(result.errorText.empty(), result.errorText);
         std::sort(plateModes.begin(), plateModes.end(), [](const kp::Mode& a, const kp::Mode& b) { return a.frequencyHz < b.frequencyHz; });
@@ -1086,9 +1086,9 @@ TEST_CASE("Loop body 34k-5 air cavity the bundled harp (KQ19 a; KQ21 a; KQ46 a; 
     // KQ60 a (1): without strings the soundboard mode with sealed openings and the Helmholtz mode (rigid walls,
     // all openings open) lie within 3 % of each other — Bell p. 115: 191 against 187-190 Hz (box A), 196 against 194 Hz (F)
     {
-        kp::BuildPlan zu = withoutStrings;
-        zu.cavity.openings.clear();
-        const std::vector<kp::ModeInBody> modes = computeTo1500(zu);
+        kp::BuildPlan closed = withoutStrings;
+        closed.cavity.openings.clear();
+        const std::vector<kp::ModeInBody> modes = computeTo1500(closed);
         const kp::ModeInBody* noiseFloor = nullptr;
         for (const kp::ModeInBody& m : modes)
             if (m.frequencyHz > 150.0 && m.airShare < 0.5)

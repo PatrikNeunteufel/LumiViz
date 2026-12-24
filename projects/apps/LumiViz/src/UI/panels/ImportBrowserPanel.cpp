@@ -207,10 +207,10 @@ bool ImportBrowserPanel::jumpToActivePreset()
 void ImportBrowserPanel::updateJumpButton()
 {
     if (m_pJumpButton == nullptr) return;
-    const bool da = !m_lastPreset.isEmpty();
-    m_pJumpButton->setEnabled(da);
+    const bool present = !m_lastPreset.isEmpty();
+    m_pJumpButton->setEnabled(present);
     m_pJumpButton->setToolTip(
-        da ? tr("Jump to the active preset: show its folder and mark it\n%1")
+        present ? tr("Jump to the active preset: show its folder and mark it\n%1")
                  .arg(QDir::toNativeSeparators(m_lastPreset))
            : tr("Jump to the active preset (none is running)"));
 }
@@ -366,7 +366,7 @@ void ImportBrowserPanel::refresh()
         // a composition (Composer seam N8) is not a preset: no favorite
         const bool favorite = type != Type_Composition &&
                              lumi::ui::PresetLists::isFavorite(
-                                 type == Type_Karaoke ? lumi::ui::PresetArt::Karaoke : lumi::ui::PresetArt::Chain,
+                                 type == Type_Karaoke ? lumi::ui::PresetKind::Karaoke : lumi::ui::PresetKind::Chain,
                                  fi.absoluteFilePath());
         auto* item = new QListWidgetItem(
             icon, favorite ? QString::fromUtf8("★ ") + fi.fileName() : fi.fileName(), m_pListWidget);
@@ -391,15 +391,15 @@ void ImportBrowserPanel::refresh()
 
 void ImportBrowserPanel::refreshFavorites()
 {
-    using lumi::ui::PresetArt;
+    using lumi::ui::PresetKind;
     using lumi::ui::PresetLists;
     m_pListWidget->clear();
     m_pPathEdit->setText(tr("Favorites from all folders"));
 
     // Chain and karaoke favorites in one list, ordered by file name
     QFileInfoList files;
-    for (const PresetArt art : {PresetArt::Chain, PresetArt::Karaoke})
-        for (const QString& filePath : PresetLists::favorites(art)) files.append(QFileInfo(filePath));
+    for (const PresetKind kind : {PresetKind::Chain, PresetKind::Karaoke})
+        for (const QString& filePath : PresetLists::favorites(kind)) files.append(QFileInfo(filePath));
     std::sort(files.begin(), files.end(), [](const QFileInfo& a, const QFileInfo& b) {
         const int c = a.fileName().compare(b.fileName(), Qt::CaseInsensitive);
         return c != 0 ? c < 0 : a.absoluteFilePath() < b.absoluteFilePath();
@@ -434,7 +434,7 @@ void ImportBrowserPanel::refreshFavorites()
 
 bool ImportBrowserPanel::toggleFavorite(int series)
 {
-    using lumi::ui::PresetArt;
+    using lumi::ui::PresetKind;
     using lumi::ui::PresetLists;
     if (m_pListWidget == nullptr || series < 0 || series >= m_pListWidget->count()) return false;
     const QListWidgetItem* item = m_pListWidget->item(series);
@@ -442,8 +442,8 @@ bool ImportBrowserPanel::toggleFavorite(int series)
     if (type != Type_Avs && type != Type_Milk && type != Type_Lvfx && type != Type_Karaoke)
         return false;
     const QString filePath = item->data(Qt::UserRole).toString();
-    const PresetArt art = type == Type_Karaoke ? PresetArt::Karaoke : PresetArt::Chain;
-    PresetLists::setFavorite(art, filePath, !PresetLists::isFavorite(art, filePath));
+    const PresetKind kind = type == Type_Karaoke ? PresetKind::Karaoke : PresetKind::Chain;
+    PresetLists::setFavorite(kind, filePath, !PresetLists::isFavorite(kind, filePath));
     // the preset rows of the panels follow; if this panel is visible,
     // the event also arrives here — otherwise rebuild the list ourselves
     bool reported = false;
@@ -456,21 +456,21 @@ bool ImportBrowserPanel::toggleFavorite(int series)
     return true;
 }
 
-void ImportBrowserPanel::setFavoritesView(bool an)
+void ImportBrowserPanel::setFavoritesView(bool on)
 {
-    m_pFilterCombo->setCurrentIndex(static_cast<int>(an ? Filter::Favorites : Filter::All));
+    m_pFilterCombo->setCurrentIndex(static_cast<int>(on ? Filter::Favorites : Filter::All));
 }
 
 void ImportBrowserPanel::showContextMenu(const QPoint& position)
 {
-    using lumi::ui::PresetArt;
+    using lumi::ui::PresetKind;
     using lumi::ui::PresetLists;
     const QListWidgetItem* item = m_pListWidget->itemAt(position);
     if (item == nullptr) return;
     const int type = item->data(Qt::UserRole + 1).toInt();
     if (type != Type_Avs && type != Type_Milk && type != Type_Lvfx && type != Type_Karaoke) return;
     const bool favorite = PresetLists::isFavorite(
-        type == Type_Karaoke ? PresetArt::Karaoke : PresetArt::Chain,
+        type == Type_Karaoke ? PresetKind::Karaoke : PresetKind::Chain,
         item->data(Qt::UserRole).toString());
     const int series = m_pListWidget->row(item);
     QMenu menu(this);
@@ -514,8 +514,8 @@ void ImportBrowserPanel::openEntry(int type, const QString& path)
         !QFileInfo::exists(path))
     {
         const QString name = QFileInfo(path).fileName();
-        lumi::ui::PresetLists::forget(type == Type_Karaoke ? lumi::ui::PresetArt::Karaoke
-                                                              : lumi::ui::PresetArt::Chain,
+        lumi::ui::PresetLists::forget(type == Type_Karaoke ? lumi::ui::PresetKind::Karaoke
+                                                              : lumi::ui::PresetKind::Chain,
                                         path);
         if (auto* bus = eventBus()) bus->publish(PresetListsChangedEvent{});
         refresh();

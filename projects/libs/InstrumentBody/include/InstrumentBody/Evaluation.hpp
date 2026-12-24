@@ -107,7 +107,7 @@ struct ModeInBody
         return bridgeAngleDegrees == 0.0 ? atBridgePoint[i] : atBridgePoint[i] * std::cos(bridgeAngleDegrees * std::numbers::pi / 180.0);
     }
     /// The shape value parallel to the top plate (transverse to the strings) at bridge point `i`.
-    [[nodiscard]] double parallelAm(std::size_t i) const
+    [[nodiscard]] double parallelAt(std::size_t i) const
     {
         return bridgeAngleDegrees == 0.0 ? 0.0 : atBridgePoint[i] * std::sin(bridgeAngleDegrees * std::numbers::pi / 180.0);
     }
@@ -130,7 +130,7 @@ public:
                const DeformationEnergy* energy = nullptr, std::vector<double> materialLoss = {},
                const std::vector<Point2>& outline = {}, BackSide backSide = {})
         : m_air(air), m_damping(damping), m_energy(energy), m_materialLoss(std::move(materialLoss)),
-          m_nk(element.nodes()), m_backSide(backSide), m_hasBack(backSide.an() && outline.size() >= 3)
+          m_nk(element.nodes()), m_backSide(backSide), m_hasBack(backSide.on() && outline.size() >= 3)
     {
         for (const BridgePoint& sp : bridgePoints) m_bridge.push_back(sampling(s, element, sp.place));
 

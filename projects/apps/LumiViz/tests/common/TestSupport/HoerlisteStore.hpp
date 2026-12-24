@@ -42,7 +42,7 @@ inline QString listeningPoint(const QString& group, const QString& list)
 }
 
 /// The versioned copy of a list in the repo (`hoertest/listen/<list>`, IC under `hoertest/listen/ic/<list>`).
-inline QString imRepo(const QString& group, const QString& list)
+inline QString inRepo(const QString& group, const QString& list)
 {
     return repo().absoluteFilePath(QStringLiteral("hoertest/listen/") + (group == QLatin1String("IC") ? QStringLiteral("ic/") : QString()) + list);
 }
@@ -59,7 +59,7 @@ inline void storeInRepo(const QDir& place, const QString& group = QStringLiteral
                                          << group.toStdString() << "\\<liste> (AU3, S182)");
         return;
     }
-    const QString target = imRepo(group, place.dirName());
+    const QString target = inRepo(group, place.dirName());
     REQUIRE(QDir().mkpath(target));
     for (const char* name : {"liste.json", "klaenge.sha256"})
     {

@@ -138,7 +138,7 @@ TEST_CASE("Loop 34k-8e-1 String set from the core (ZG2 a)")
         CHECK(i.strings.strum.spreadMs == doctest::Approx(12.0));
 
         // the file: only capo, string choice, strum; when read it is the same instrument
-        const QJsonObject o = lumi::loop::alsJson(i);
+        const QJsonObject o = lumi::loop::asJson(i);
         const QJsonObject strings = o.value(QStringLiteral("strings")).toObject();
         CHECK(strings.contains(QStringLiteral("capo")));
         CHECK(strings.contains(QStringLiteral("stringChoice")));
@@ -409,7 +409,7 @@ TEST_CASE("Loop 34k-8e-3 the instrument in the program: file; planning; loop cor
     REQUIRE(saveInstrument(guitar, folder.filePath(QStringLiteral("kern_gitarre.lvinst"))));
     const QString name = QStringLiteral("user:kern_gitarre");
     Instrument loaded;
-    REQUIRE(holeInstrument(name, loaded));
+    REQUIRE(fetchInstrument(name, loaded));
     Instrument expected = guitar;  // loading sets name and title from the file
     expected.name = name;
     expected.title = QStringLiteral("kern_gitarre");
@@ -422,7 +422,7 @@ TEST_CASE("Loop 34k-8e-3 the instrument in the program: file; planning; loop cor
     Loop loop;  // 120 BPM: a step 125 ms
     Pattern m;
     m.name = QStringLiteral("Lauf");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = name;
     m.bars = 1;
     Note hammer{2, 2, 59};
@@ -532,7 +532,7 @@ TEST_CASE("Loop GS-5-1 Switch lanes reach the core: the pedals of the harp (GS12
     Loop loop;
     Pattern m;
     m.name = QStringLiteral("Pedale");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = name;
     m.bars = 1;
     m.notes = {Note{0, 2, 61}, Note{4, 2, 61}, Note{8, 2, 61}};
@@ -604,7 +604,7 @@ TEST_CASE("Loop GS-5-4 Harmonic on the harp: the planning gives partial 2 (GS13 
     Loop loop;
     Pattern m;
     m.name = QStringLiteral("Flageolett");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = QStringLiteral("user:kern_harfe");
     m.bars = 1;
     Note flag{0, 4, 72};
@@ -689,7 +689,7 @@ TEST_CASE("Loop GS-5-5 Let ring on the harp: until the next pluck of the same st
     const double passMs = loop.stepsPerBar() * stepMs;
     Pattern m;
     m.name = QStringLiteral("Klingen");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = QStringLiteral("user:kern_harfe");
     m.bars = 1;
     const auto isPlaying = [](int step, int length, int height) {
@@ -812,7 +812,7 @@ TEST_CASE("Loop 34k-10 the velocity level at the core with string set: the tone 
     Loop loop;  // 120 BPM: a step 125 ms
     Pattern m;
     m.name = QStringLiteral("Staerke");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = QStringLiteral("classical_guitar");
     m.bars = 1;
     Note soft{0, 6, 57};
@@ -893,7 +893,7 @@ lumi::loop::Loop probe(const QString& instrument, int height)
     Loop loop;
     Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     mel.instrument = instrument;
     mel.notes = {Note{0, 4, height, 1.0, -1}};
     loop.pattern = {mel};
@@ -937,7 +937,7 @@ TEST_CASE("Loop 34k-8f-1 Instrument editor: tabs of a lute of the core up to the
     };
 
     // eight lines, one per course; the set comes from the core (the file does not carry it)
-    CHECK(grid->tabAn());
+    CHECK(grid->tabOn());
     CHECK(grid->tabHeight() == 8 * NoteGrid::kTabRow + 2 * NoteGrid::kTabMargin);
 
     // "1", "2": the 12th fret is the last: one note
@@ -1021,7 +1021,7 @@ TEST_CASE("Loop GS-5-3 Instrument editor: the lane Pedals of the harp (GS15 a)")
     const auto mel = [&]() -> const Pattern& { return *loop.findPattern(QStringLiteral("Mel")); };
     const auto pointsOf = [&](const char* name) {
         for (const SwitchLane& s : mel().timeLanes.switchControl)
-            if (s.art == QLatin1String(name)) return s.points;
+            if (s.kind == QLatin1String(name)) return s.points;
         return std::vector<LanePoint>{};
     };
 
@@ -1132,7 +1132,7 @@ TEST_CASE("Loop S304 Manual: from the note to the tone; silent without a stop (R
     loop.pattern.front().timeLanes.switchControl = {SwitchLane{QStringLiteral("eightFront"), {{8.0, 1.0}}}};
     loop.sanitize();
     Loop loaded;
-    REQUIRE(fromJson(alsJson(loop), loaded));
+    REQUIRE(fromJson(asJson(loop), loaded));
     CHECK(loaded.pattern.front().notes == loop.pattern.front().notes);
 
     const Pattern& m = loop.pattern.front();
@@ -1229,15 +1229,15 @@ TEST_CASE("Loop S304 Instrument editor: lanes of the stops and menu Manual on th
     const std::vector<StripLane> visible = grid->visibleLanes();
     const int nr = static_cast<int>(std::find(visible.begin(), visible.end(), front) - visible.begin());
     const QPoint inLane(grid->xOfPosition(4.0) + 1, grid->laneTop(nr) + 5);
-    for (const QEvent::Type art : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease})
+    for (const QEvent::Type kind : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease})
     {
-        QMouseEvent mouse(art, QPointF(inLane), QPointF(grid->mapToGlobal(inLane)), Qt::LeftButton,
-                         art == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+        QMouseEvent mouse(kind, QPointF(inLane), QPointF(grid->mapToGlobal(inLane)), Qt::LeftButton,
+                         kind == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
         QCoreApplication::sendEvent(grid, &mouse);
     }
     const auto mel = [&]() -> const Pattern& { return *loop.findPattern(QStringLiteral("Mel")); };
     REQUIRE(mel().timeLanes.switchControl.size() == 1);
-    CHECK(mel().timeLanes.switchControl.front().art == QStringLiteral("eightFront"));
+    CHECK(mel().timeLanes.switchControl.front().kind == QStringLiteral("eightFront"));
     CHECK(mel().timeLanes.switchControl.front().points == std::vector<LanePoint>{{4.0, 1.0}});
     CHECK(register_() == target);
 
@@ -1264,9 +1264,9 @@ TEST_CASE("Loop S304 Instrument editor: lanes of the stops and menu Manual on th
     CHECK((mel().notes[1].articulations & kUpperManual) != 0);
     CHECK((mel().notes[2].articulations & kUpperManual) == 0);
     CHECK_FALSE(grid->setManual(true));  // changes nothing
-    CHECK_FALSE(grid->registerAn(0));
-    CHECK(grid->registerAn(1));
-    CHECK(grid->registerAn(2));
+    CHECK_FALSE(grid->registerOn(0));
+    CHECK(grid->registerOn(1));
+    CHECK(grid->registerOn(2));
     CHECK(grid->manualText(0) == QString::fromUtf8("C4 · upper manual · silent — no stop of this manual is on"));
     CHECK(grid->manualText(1) == QString::fromUtf8("D4 · upper manual"));
     CHECK(grid->manualText(2) == QString::fromUtf8("E4 · lower manual"));
@@ -1401,7 +1401,7 @@ TEST_CASE("Loop 34k-8f-3 Creator: the row Tuning of a lute of the core (ZG2 a)")
     const QString file = QDir(folder.path()).filePath(QStringLiteral("laute.lvinst"));
     REQUIRE(saveInstrument(lute, file));
     Instrument loaded;
-    REQUIRE(holeInstrument(file, loaded));
+    REQUIRE(fetchInstrument(file, loaded));
 
     InstrumentCreator creator;
     creator.openInstrument(loaded);
@@ -1448,7 +1448,7 @@ TEST_CASE("Loop 34k-8f-3 Creator: the row Tuning of a lute of the core (ZG2 a)")
     CHECK(creator.changed());
     REQUIRE(creator.save());
     Instrument again;
-    REQUIRE(holeInstrument(file, again));
+    REQUIRE(fetchInstrument(file, again));
     CHECK(again.strings.capo == 3);
     CHECK(again.strings.choice == StringChoice::Hand);
     CHECK(again.strings.openNote == loaded.strings.openNote);
@@ -1625,15 +1625,15 @@ TEST_CASE("Loop 34k-8g-1 Measurement case: all articulations through the path of
 
         const int s = i.strings.count() / 2;
         const int h = i.strings.openNote[static_cast<std::size_t>(s)] + 2;
-        const auto note = [&](int step, int length, int height, int art = 0) {
+        const auto note = [&](int step, int length, int height, int kind = 0) {
             Note n{step, length, height};
             n.stringIndex = s;
-            n.articulations = art;
+            n.articulations = kind;
             return n;
         };
         // the first major chord of the collection that the instrument can play with and without a capo
         const std::vector<Chord> chords = bundledChords(withCapo.strings);
-        const auto dur = std::find_if(chords.begin(), chords.end(), [](const Chord& a) { return a.art == QLatin1String("major"); });
+        const auto dur = std::find_if(chords.begin(), chords.end(), [](const Chord& a) { return a.kind == QLatin1String("major"); });
         REQUIRE(dur != chords.end());
         const std::vector<Note> grip = chordNotes(*dur, i.strings, 0, 8, 0), gripCapo = chordNotes(*dur, withCapo.strings, 0, 8, 0);
         REQUIRE(grip.size() >= 3);
@@ -1661,9 +1661,9 @@ TEST_CASE("Loop 34k-8g-1 Measurement case: all articulations through the path of
         bend.bend = {{0.0, 0.0}, {0.3, 1.0}};
         all.push_back({"Bend 1 Halbton", false, {bend}, {}, {}});
         all.push_back({"Vibrato 30 Cent", false, {note(0, 8, h)}, {}, {{0.0, 30.0}}});
-        all.push_back({"Strum Down " + dur->title.toStdString(), false, grip, {Stroke{0, StrokeKind::Ab, -1.0}}, {}});
+        all.push_back({"Strum Down " + dur->title.toStdString(), false, grip, {Stroke{0, StrokeKind::Down, -1.0}}, {}});
         all.push_back({"Strum Up " + dur->title.toStdString(), false, grip, {Stroke{0, StrokeKind::Up, -1.0}}, {}});
-        all.push_back({"Strum Down, Capo 2", true, gripCapo, {Stroke{0, StrokeKind::Ab, -1.0}}, {}});
+        all.push_back({"Strum Down, Capo 2", true, gripCapo, {Stroke{0, StrokeKind::Down, -1.0}}, {}});
 
         double downMomentary = lumi::audio::kLufsSilence, downPeak = lumi::audio::kLufsSilence, openMomentary = lumi::audio::kLufsSilence;
         for (const Articulation& w : all)
@@ -1672,7 +1672,7 @@ TEST_CASE("Loop 34k-8g-1 Measurement case: all articulations through the path of
             Loop loop;
             Pattern m;
             m.name = QStringLiteral("Probe");
-            m.art = PatternKind::Instrument;
+            m.kind = PatternKind::Instrument;
             m.instrument = w.capo ? nameCapo : name;
             m.bars = 1;
             m.notes = w.notes;
@@ -1708,7 +1708,7 @@ TEST_CASE("Loop 34k-8g-1 Measurement case: all articulations through the path of
                 // the body
                 ToneSpec ta;
                 Instrument loaded;
-                if (parseTone(kname, ta) && ta.part != TonePart::Own && holeInstrument(ta.instrument, loaded))
+                if (parseTone(kname, ta) && ta.part != TonePart::Own && fetchInstrument(ta.instrument, loaded))
                 {
                     const Layer& sk = loaded.layers.front();
                     const std::shared_ptr<const lumi::core_models::ToneCore> tk = toneCoreFor(sk);
@@ -1740,7 +1740,7 @@ TEST_CASE("Loop 34k-8g-1 Measurement case: all articulations through the path of
                             bestBridge = std::min(bestBridge, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
                         }
                         bridgeTone += bestBridge;
-                        // the whole tone with the instrument already loaded (without `holeInstrument`)
+                        // the whole tone with the instrument already loaded (without `fetchInstrument`)
                         double bestTone = 1e9;
                         for (int run = 0; run < 2; ++run)
                         {
@@ -1819,7 +1819,7 @@ TEST_CASE("Loop GS-4 Measurement case: LU per dB of velocity level on the model 
                 Loop loop;
                 Pattern m;
                 m.name = QStringLiteral("Probe");
-                m.art = PatternKind::Instrument;
+                m.kind = PatternKind::Instrument;
                 m.instrument = QString::fromStdString(name);
                 m.bars = 1;
                 Note n{0, 8, height};

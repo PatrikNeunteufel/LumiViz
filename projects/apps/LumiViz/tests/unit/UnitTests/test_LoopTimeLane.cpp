@@ -47,7 +47,7 @@ Loop instrumentLoop(int bars = 1, int start = 0, int times = 1)
     Loop loop;
     Pattern m;
     m.name = QStringLiteral("P");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = bars;
     m.instrument = QStringLiteral("piano");
     m.notes = {Note{0, 4, 60}};
@@ -98,10 +98,10 @@ TEST_SUITE("LoopTimeLane")
         // Switches: dropped without a name, per name the first one, sorted by name; the value stays (SR2 a, S273 —
         // rounding and clamping happen on reading, according to the core), just not beyond kSwitchMin … kSwitchMax
         REQUIRE(s.switchControl.size() == 3);
-        CHECK(s.switchControl[0].art == QStringLiteral("leslie"));
-        CHECK(s.switchControl[1].art == QStringLiteral("pedalD"));
+        CHECK(s.switchControl[0].kind == QStringLiteral("leslie"));
+        CHECK(s.switchControl[1].kind == QStringLiteral("pedalD"));
         CHECK(s.switchControl[1].points == std::vector<LanePoint>{{0.0, -0.8}, {2.0, -3.0}, {4.0, 0.4}});
-        CHECK(s.switchControl[2].art == QStringLiteral("unaCorda"));
+        CHECK(s.switchControl[2].kind == QStringLiteral("unaCorda"));
         CHECK(s.switchControl[2].points == std::vector<LanePoint>{{0.0, 0.2}, {4.0, 0.7}});
         TimeLanes farEnd;
         farEnd.switchControl = {SwitchLane{QStringLiteral("mute"), {{0.0, 40.0}, {2.0, -40.0}}}};
@@ -175,7 +175,7 @@ TEST_SUITE("LoopTimeLane")
         clip(old).expression = {{1.0, 0.25}, {3.0, 0.75}};
         const TimeLanes previous = z;
         const std::vector<LanePoint> clipBefore = clip(old).expression;
-        QJsonObject json = alsJson(old);
+        QJsonObject json = asJson(old);
         json[QStringLiteral("version")] = 18;
         Loop fresh;
         REQUIRE(fromJson(json, fresh));
@@ -208,15 +208,15 @@ TEST_SUITE("LoopTimeLane")
 
         // a file of version 19 is not converted: before the first point the default applies
         Loop now;
-        REQUIRE(fromJson(alsJson(old), now));
+        REQUIRE(fromJson(asJson(old), now));
         CHECK(pattern(now).timeLanes == previous);
-        CHECK(alsJson(now).value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
+        CHECK(asJson(now).value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
     }
 
     TEST_CASE("Loop time lane 28a: the file — lanes and expression always; version 12; old files; foreign switches")
     {
         // empty: the fields are there nevertheless (memory "Datei-Felder immer schreiben")
-        const QJsonObject empty = alsJson(instrumentLoop());
+        const QJsonObject empty = asJson(instrumentLoop());
         CHECK(empty.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // since S265: 19 (lines with jumps)
         const QJsonObject lanes =
             empty.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("lanes")).toObject();
@@ -243,14 +243,14 @@ TEST_SUITE("LoopTimeLane")
         clip(full).expression = {{-1.0, 0.1}, {0.0, 0.2}, {3.5, 1.0}, {9.0, 0.4}};  // the clip is 4 bars long
         full.sanitize();
         Loop loaded;
-        REQUIRE(fromJson(alsJson(full), loaded));
+        REQUIRE(fromJson(asJson(full), loaded));
         CHECK(loaded == full);
         CHECK(clip(loaded).expression.size() == 4);  // before the start and past the end stay
         REQUIRE(pattern(loaded).timeLanes.switchControl.size() == 1);
-        CHECK(pattern(loaded).timeLanes.switchControl.front().art == QStringLiteral("someFutureSwitch"));
+        CHECK(pattern(loaded).timeLanes.switchControl.front().kind == QStringLiteral("someFutureSwitch"));
 
         // a file of version 11 (without the fields) reads as empty
-        QJsonObject old = alsJson(full);
+        QJsonObject old = asJson(full);
         old[QStringLiteral("version")] = 11;
         QJsonArray patterns11 = old.value(QStringLiteral("patterns")).toArray();
         QJsonObject m11 = patterns11.at(0).toObject();
@@ -281,7 +281,7 @@ TEST_SUITE("LoopTimeLane")
         drums.pattern = {d};
         drums.sanitize();
         CHECK(drums.pattern.front().timeLanes.empty());
-        CHECK_FALSE(alsJson(drums).value(QStringLiteral("patterns")).toArray().at(0).toObject().contains(QStringLiteral("lanes")));
+        CHECK_FALSE(asJson(drums).value(QStringLiteral("patterns")).toArray().at(0).toObject().contains(QStringLiteral("lanes")));
     }
 
     TEST_CASE("Loop time lane 28a: edit — Repeat when lengthening; shorter; grid; left edge of the clip")

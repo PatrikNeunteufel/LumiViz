@@ -68,9 +68,9 @@ const std::map<std::string, std::string>& icFingerprints()
         while (std::getline(f, row))
         {
             std::istringstream z(row);
-            std::string art, name;
-            z >> art >> name;
-            if (art == "abdruck") z >> r[name];
+            std::string kind, name;
+            z >> kind >> name;
+            if (kind == "abdruck") z >> r[name];
         }
         return r;
     }();
@@ -113,20 +113,20 @@ double centroid(const std::vector<float>& t, std::size_t n)
     return a / b * 48000.0 / static_cast<double>(n);
 }
 
-double rmsAb(const std::vector<float>& t, std::size_t ab, std::size_t n)
+double rmsFrom(const std::vector<float>& t, std::size_t begin, std::size_t n)
 {
     double s = 0.0;
-    for (std::size_t i = ab; i < ab + n && i < t.size(); ++i) s += static_cast<double>(t[i]) * t[i];
+    for (std::size_t i = begin; i < begin + n && i < t.size(); ++i) s += static_cast<double>(t[i]) * t[i];
     return std::sqrt(s / static_cast<double>(n));
 }
 
 /// The strongest frequency between `from` and `to` in an excerpt (Hann, zeros up to 2^18; like IC).
-double strongestHz(const std::vector<float>& x, std::size_t ab, std::size_t n, double from, double to)
+double strongestHz(const std::vector<float>& x, std::size_t begin, std::size_t n, double from, double to)
 {
     const std::size_t longLength = 1u << 18;
     std::vector<double> z(longLength, 0.0);
-    for (std::size_t i = 0; i < n && ab + i < x.size(); ++i)
-        z[i] = x[ab + i] * (0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * static_cast<double>(i) / static_cast<double>(n)));
+    for (std::size_t i = 0; i < n && begin + i < x.size(); ++i)
+        z[i] = x[begin + i] * (0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * static_cast<double>(i) / static_cast<double>(n)));
     std::vector<std::complex<double>> s(longLength / 2 + 1);
     fft().forward(z, s);
     std::size_t best = 0;
@@ -253,10 +253,10 @@ TEST_CASE("InstrumentModels 34i-3: hammered dulcimer per clip — the other cour
     const struckstring::StringPerformance h = withIcReference(stringPreset("hammered_dulcimer"));
     REQUIRE(h.sympatheticResonance);
     const struckstring::StringStroke a = icStringStrike(60, -6, 4.0);
-    std::vector<float> je, clip;
-    struckstring::computeStringTone(h, a, je, 4 * 48000);
+    std::vector<float> per, clip;
+    struckstring::computeStringTone(h, a, per, 4 * 48000);
     struckstring::computeStringClip(h, {{0.0, a}}, clip, 4 * 48000);
-    CHECK(je != clip);
+    CHECK(per != clip);
     std::vector<float> two, c1, c2;
     const struckstring::StringStroke b = icStringStrike(67, -6, 4.0);
     struckstring::computeStringClip(h, {{0.0, a}, {0.5, b}}, two, 2 * 48000);
@@ -297,7 +297,7 @@ TEST_CASE("InstrumentModels 34i-3: clavinet — three semitones after the releas
     std::vector<float> with, without;
     struckstring::computeStringTone(c, s, with, a.rate);
     struckstring::computeStringTone(c, a, without, a.rate);
-    CHECK(rmsAb(with, 24000, 12000) < 0.1 * rmsAb(without, 24000, 12000));
+    CHECK(rmsFrom(with, 24000, 12000) < 0.1 * rmsFrom(without, 24000, 12000));
     std::vector<float> soft, loudness;
     struckstring::computeStringTone(c, icStringStrike(45, -20), soft, 16384);
     struckstring::computeStringTone(c, icStringStrike(45, 0), loudness, 16384);

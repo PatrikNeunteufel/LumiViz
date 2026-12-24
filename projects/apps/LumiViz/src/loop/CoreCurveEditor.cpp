@@ -133,7 +133,7 @@ QPointF CoreCurveEditor::placeOf(int note, double value) const
     return {f.left() + f.width() * (note - m_spec.noteMin) / span, f.bottom() - u * f.height()};
 }
 
-int CoreCurveEditor::noteAn(double x) const
+int CoreCurveEditor::noteAt(double x) const
 {
     const QRectF f = field();
     const int span = std::max(1, m_spec.noteMax - m_spec.noteMin);
@@ -150,7 +150,7 @@ double CoreCurveEditor::valueAtPlace(double y) const
     return std::clamp(rounded3(w), m_spec.from, m_spec.to);
 }
 
-CoreCurveEditor::Handle CoreCurveEditor::handleAt(QPointF wo) const
+CoreCurveEditor::Handle CoreCurveEditor::handleAt(QPointF where) const
 {
     Handle best;
     double nearest = kHandleReach;
@@ -158,7 +158,7 @@ CoreCurveEditor::Handle CoreCurveEditor::handleAt(QPointF wo) const
         for (const core_models::NoteValue& p : list)
         {
             if (p.note < m_spec.noteMin || p.note > m_spec.noteMax) continue;
-            const QPointF d = placeOf(p.note, p.value) - wo;
+            const QPointF d = placeOf(p.note, p.value) - where;
             const double farEnd = std::hypot(d.x(), d.y());
             if (farEnd > nearest || (farEnd == nearest && best.note >= 0)) continue;
             nearest = farEnd;
@@ -241,7 +241,7 @@ void CoreCurveEditor::mousePressEvent(QMouseEvent* event)
 
 void CoreCurveEditor::mouseMoveEvent(QMouseEvent* event)
 {
-    m_cursor = noteAn(event->position().x());
+    m_cursor = noteAt(event->position().x());
     if (m_drag.note < 0)
     {
         setCursor(m_spec.editable && handleAt(event->position()).note >= 0 ? Qt::OpenHandCursor
@@ -259,7 +259,7 @@ void CoreCurveEditor::mouseMoveEvent(QMouseEvent* event)
         // up to next to the neighbours: the order of the points stays
         const int from = place == list.begin() ? m_spec.noteMin : std::max(m_spec.noteMin, std::prev(place)->note + 1);
         const int to = std::next(place) == list.end() ? m_spec.noteMax : std::min(m_spec.noteMax, std::next(place)->note - 1);
-        if (from <= to) place->note = std::clamp(noteAn(event->position().x()), from, to);
+        if (from <= to) place->note = std::clamp(noteAt(event->position().x()), from, to);
         m_drag.note = place->note;
     }
     m_moved = true;
@@ -280,16 +280,16 @@ void CoreCurveEditor::mouseDoubleClickEvent(QMouseEvent* event)
     if (event->button() != Qt::LeftButton || !m_spec.editable) return;
     m_drag = Handle{};
     if (handleAt(event->position()).note >= 0) return;
-    (void)insertPoint(noteAn(event->position().x()), valueAtPlace(event->position().y()));
+    (void)insertPoint(noteAt(event->position().x()), valueAtPlace(event->position().y()));
 }
 
 void CoreCurveEditor::contextMenuEvent(QContextMenuEvent* event)
 {
     if (!m_spec.editable) return;
-    const QPointF wo = event->pos();
-    const Handle grip = handleAt(wo);
-    const int note = grip.note >= 0 ? grip.note : noteAn(wo.x());
-    const double value = valueAtPlace(wo.y());
+    const QPointF where = event->pos();
+    const Handle grip = handleAt(where);
+    const int note = grip.note >= 0 ? grip.note : noteAt(where.x());
+    const double value = valueAtPlace(where.y());
     const bool hasOwn = search(m_curve.deviations, note) != m_curve.deviations.end();
     QMenu menu(this);
     if (grip.note >= 0)

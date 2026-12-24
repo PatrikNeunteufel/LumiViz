@@ -22,9 +22,9 @@ constexpr double kPi = std::numbers::pi;
 class Excerpt
 {
 public:
-    Excerpt(std::span<const double> signal, std::size_t ab, std::size_t n, int rate) : m_rate(rate), m_x(n)
+    Excerpt(std::span<const double> signal, std::size_t from, std::size_t n, int rate) : m_rate(rate), m_x(n)
     {
-        for (std::size_t i = 0; i < n; ++i) m_x[i] = (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n))) * signal[ab + i];
+        for (std::size_t i = 0; i < n; ++i) m_x[i] = (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n))) * signal[from + i];
     }
     [[nodiscard]] double magnitude(double f) const
     {
@@ -131,16 +131,16 @@ Fundamental fitLine(const std::vector<Peak>& sp)
 
 }  // namespace
 
-Fundamental fundamentalFromPartials(std::span<const double> signal, int rate, double estimateHz, double abS, double durationS, int maximum,
+Fundamental fundamentalFromPartials(std::span<const double> signal, int rate, double estimateHz, double fromS, double durationS, int maximum,
                                double lowerLimitDb)
 {
     Fundamental g;
     if (rate <= 0 || !(estimateHz > 0.0) || maximum < 1) return g;
-    const auto ab = static_cast<std::size_t>(std::max(0.0, abS) * rate);
-    if (signal.size() <= ab) return g;
-    const std::size_t n = std::min(signal.size() - ab, static_cast<std::size_t>(durationS * rate));
+    const auto from = static_cast<std::size_t>(std::max(0.0, fromS) * rate);
+    if (signal.size() <= from) return g;
+    const std::size_t n = std::min(signal.size() - from, static_cast<std::size_t>(durationS * rate));
     if (n < 1000) return g;
-    const Excerpt a(signal, ab, n, rate);
+    const Excerpt a(signal, from, n, rate);
     const auto collect = [&](const Fundamental* previous, double widthCent) {
         std::vector<Peak> sp;
         for (int k = 1; k <= maximum; ++k)

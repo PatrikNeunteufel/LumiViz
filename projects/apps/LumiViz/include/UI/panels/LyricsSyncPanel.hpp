@@ -137,7 +137,7 @@ public:
     /// moves on to the next — after the last one to the next text line. The
     /// first word carries the time of the line. A line is only saved
     /// with word times if ALL its words have one.
-    void setWordMode(bool an);
+    void setWordMode(bool on);
     [[nodiscard]] bool wordMode() const;
     /// Select the word of the marked line that the next tap hits.
     void selectWord(int index);

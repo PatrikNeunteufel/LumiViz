@@ -153,7 +153,7 @@ void sanitizeWave(WaveSpec& wave, double steps);
 [[nodiscard]] double waveTempoFactor(const WaveSpec& wave, double loopBpm);
 
 /// What the values are called in a file: `general`/`voice`, `chromatic`/`major`/`minor`.
-[[nodiscard]] QString pitchKindName(PitchKind art);
+[[nodiscard]] QString pitchKindName(PitchKind kind);
 [[nodiscard]] PitchKind pitchKindFromName(const QString& name);
 [[nodiscard]] QString scaleName(Scale scale);
 /// An unknown name: chromatic.

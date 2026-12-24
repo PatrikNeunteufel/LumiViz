@@ -52,7 +52,7 @@ struct Chord
     QString name;          ///< the ref: `guitar/c_major_1`, `user:mein_c` or the path; not stored in the file
     QString title;         ///< as shown in the program: "C major"
     int rootNote = 0;      ///< 0 = C … 11 = B
-    QString art;           ///< `major`, `minor`, `7`, … — as the source calls it
+    QString kind;           ///< `major`, `minor`, `7`, … — as the source calls it
     QString origin;      ///< empty = from a source or drawn by the user; `computed` (S-T4 a)
     QString description;  ///< one sentence, may be missing
 
@@ -92,7 +92,7 @@ void sanitizeChord(Chord& chord);
 /// As JSON (format `lumiviz-chord`, version 1): `title`, `root`, `type`,
 /// `origin` (only if set), `description`; a chord diagram under `strings`
 /// (`open`, `frets`, `fingers`, `barres`), a voicing as `voicing`.
-[[nodiscard]] QJsonObject alsJson(const Chord& chord);
+[[nodiscard]] QJsonObject asJson(const Chord& chord);
 /// From JSON; `tooNew` = a version from tomorrow (then false). A chord without a
 /// played string or without tones is not valid. `name` stays.
 bool fromJson(const QJsonObject& root, Chord& chord, bool* tooNew = nullptr);
@@ -230,7 +230,7 @@ bool loadChordKinds(const QString& filePath, std::vector<ChordKind>& kinds);
 struct ChordName
 {
     int rootNote = 0;
-    QString art;    ///< `major`, `minor`, `7`, … (without the bass)
+    QString kind;    ///< `major`, `minor`, `7`, … (without the bass)
     int bass = -1;  ///< −1 = the root note is at the bottom; otherwise 0 … 11 (slash chord)
 
     [[nodiscard]] bool operator==(const ChordName&) const = default;
@@ -273,7 +273,7 @@ void toggleVoicingTone(Chord& voicing, int& lowest, int pitch);
 /// How the window *Chords* auditions.
 enum class ChordPlayingStyle : int
 {
-    Ab = 0,        ///< ↓ *Down* — the default
+    Down = 0,        ///< ↓ *Down* — the default
     Up = 1,       ///< ↑ *Up*
     DownUp = 2,     ///< ↓↑ *Down-up*: down, half a beat later up
     Together = 3,  ///< = *Together*: Spread 0
@@ -286,7 +286,7 @@ enum class ChordPlayingStyle : int
 /// with its lowest tone at `lowest`, all tones at once, without strings and stroke —
 /// `strings`, `strum` and `art` do not apply then.
 [[nodiscard]] Pattern chordForListening(const Chord& placement, const StringSet& strings, const Strum& strum,
-                                       ChordPlayingStyle art, int stepsPerBeat, int lowest = 48);
+                                       ChordPlayingStyle kind, int stepsPerBeat, int lowest = 48);
 
 /// The type as it appears in the file: `major`, `7`, for a slash `/E` or `m/E`.
 [[nodiscard]] QString chordKindText(const ChordName& name);

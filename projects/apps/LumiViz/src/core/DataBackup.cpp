@@ -97,7 +97,7 @@ Archive readArchive(const QString& file)
 
 // --- Settings: value <-> JSON ------------------------------------------------
 
-QJsonValue alsJson(const QVariant& entryValue)
+QJsonValue asJson(const QVariant& entryValue)
 {
     switch (entryValue.typeId())
     {
@@ -112,7 +112,7 @@ QJsonValue alsJson(const QVariant& entryValue)
         case QMetaType::QVariantList:
         {
             QJsonArray field;
-            for (const QVariant& piece : entryValue.toList()) field.append(alsJson(piece));
+            for (const QVariant& piece : entryValue.toList()) field.append(asJson(piece));
             return field;
         }
         case QMetaType::QByteArray:
@@ -276,7 +276,7 @@ QJsonObject readSettings(QSettings& settings)
     QJsonObject values;
     const QStringList all = settings.allKeys();
     for (const QString& key : all)
-        if (isSettingIncluded(key)) values.insert(key, alsJson(settings.value(key)));
+        if (isSettingIncluded(key)) values.insert(key, asJson(settings.value(key)));
     return values;
 }
 

@@ -68,7 +68,7 @@ struct Throwaway
     ~Throwaway() { setOwnChordFolderForTests(QString()); }
 };
 
-Chord hole(const QString& ref)
+Chord fetch(const QString& ref)
 {
     Chord a;
     REQUIRE(getChord(ref, a));
@@ -87,15 +87,15 @@ std::vector<int> pitches(const Pattern& m)
 TEST_CASE("Loop chord voicing 26f: placement; symbol; lowest tone; audition; set tones")
 {
     // the position from the description of the templates
-    CHECK(placementText(hole(QStringLiteral("voicings/c_major_root"))) == QStringLiteral("root"));
-    CHECK(placementText(hole(QStringLiteral("voicings/c_major_inv1"))) == QStringLiteral("1st inv."));
-    CHECK(placementText(hole(QStringLiteral("voicings/c_7_inv3"))) == QStringLiteral("3rd inv."));
-    CHECK(placementText(hole(QStringLiteral("voicings/c_major_open"))) == QStringLiteral("open"));
-    CHECK(placementText(hole(QStringLiteral("voicings/c_7_drop2"))) == QStringLiteral("drop 2"));
+    CHECK(placementText(fetch(QStringLiteral("voicings/c_major_root"))) == QStringLiteral("root"));
+    CHECK(placementText(fetch(QStringLiteral("voicings/c_major_inv1"))) == QStringLiteral("1st inv."));
+    CHECK(placementText(fetch(QStringLiteral("voicings/c_7_inv3"))) == QStringLiteral("3rd inv."));
+    CHECK(placementText(fetch(QStringLiteral("voicings/c_major_open"))) == QStringLiteral("open"));
+    CHECK(placementText(fetch(QStringLiteral("voicings/c_7_drop2"))) == QStringLiteral("drop 2"));
     // ... and computed if the description says nothing
     Chord own;
     own.title = QStringLiteral("C");
-    own.art = QStringLiteral("major");
+    own.kind = QStringLiteral("major");
     own.intervals = {0, 3, 8};  // E G C
     CHECK(placementText(own) == QStringLiteral("1st inv."));
     own.intervals = {0, 4, 7};
@@ -104,17 +104,17 @@ TEST_CASE("Loop chord voicing 26f: placement; symbol; lowest tone; audition; set
     CHECK(placementText(own) == QStringLiteral("open"));
 
     // which tone is at the bottom, and where it lies first
-    CHECK(lowestPitchClass(hole(QStringLiteral("voicings/c_major_inv1"))) == 4);
-    CHECK(lowestPitchClass(hole(QStringLiteral("voicings/c_major_inv2"))) == 7);
-    CHECK(lowestPitchClass(hole(QStringLiteral("voicings/c_major_root"))) == 0);
-    CHECK(defaultLowest(hole(QStringLiteral("voicings/c_major_inv1")), 48) == 52);  // E3
-    CHECK(defaultLowest(hole(QStringLiteral("voicings/c_major_inv1")), 36) == 40);  // a bass: E2
-    CHECK(gallerySymbol(hole(QStringLiteral("voicings/c_major_inv1"))) == QStringLiteral("C/E"));
-    CHECK(gallerySymbol(hole(QStringLiteral("voicings/c_major_root"))) == QStringLiteral("C"));
-    CHECK_FALSE(lowestPitchClass(hole(QStringLiteral("guitar/c_major_1"))).has_value());
+    CHECK(lowestPitchClass(fetch(QStringLiteral("voicings/c_major_inv1"))) == 4);
+    CHECK(lowestPitchClass(fetch(QStringLiteral("voicings/c_major_inv2"))) == 7);
+    CHECK(lowestPitchClass(fetch(QStringLiteral("voicings/c_major_root"))) == 0);
+    CHECK(defaultLowest(fetch(QStringLiteral("voicings/c_major_inv1")), 48) == 52);  // E3
+    CHECK(defaultLowest(fetch(QStringLiteral("voicings/c_major_inv1")), 36) == 40);  // a bass: E2
+    CHECK(gallerySymbol(fetch(QStringLiteral("voicings/c_major_inv1"))) == QStringLiteral("C/E"));
+    CHECK(gallerySymbol(fetch(QStringLiteral("voicings/c_major_root"))) == QStringLiteral("C"));
+    CHECK_FALSE(lowestPitchClass(fetch(QStringLiteral("guitar/c_major_1"))).has_value());
 
     // preview: all tones at once, without strings and stroke
-    const Pattern m = chordForListening(hole(QStringLiteral("voicings/c_major_inv1")), StringSet{}, Strum{},
+    const Pattern m = chordForListening(fetch(QStringLiteral("voicings/c_major_inv1")), StringSet{}, Strum{},
                                        ChordPlayingStyle::DownUp, 4, 52);
     CHECK(pitches(m) == std::vector<int>{52, 55, 60});
     CHECK(m.strokes.empty());
@@ -253,8 +253,8 @@ TEST_CASE("Loop chord voicing 26f: the window without strings — gallery; octav
             const QPointF place = keys->keyboardPlacement().point(tone);
             QMouseEvent pressure(QEvent::MouseButtonPress, place, keys->mapToGlobal(place), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
             QCoreApplication::sendEvent(keys, &pressure);
-            QMouseEvent los(QEvent::MouseButtonRelease, place, keys->mapToGlobal(place), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(keys, &los);
+            QMouseEvent release(QEvent::MouseButtonRelease, place, keys->mapToGlobal(place), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(keys, &release);
         }
         CHECK(dialog.chord().intervals == std::vector<int>{0, 7, 16});
         CHECK(dialog.lowest() == 48);
@@ -278,12 +278,12 @@ TEST_CASE("Loop chord voicing 26f: the window without strings — gallery; octav
     REQUIRE(window.fresh());
     lumi::ui::setDialogObserverForTests({});
     CHECK(window.selected() == QStringLiteral("user:c"));
-    const Chord saved = hole(QStringLiteral("user:c"));
+    const Chord saved = fetch(QStringLiteral("user:c"));
     CHECK_FALSE(saved.isChordDiagram());
     CHECK(saved.intervals == std::vector<int>{0, 7, 16});
     CHECK(placementText(saved) == QStringLiteral("open"));
     // without a tone nothing is saved
-    ChordDialog empty(Chord{}, StringSet{}, Strum{}, 4, ChordPlayingStyle::Ab, nullptr, 48);
+    ChordDialog empty(Chord{}, StringSet{}, Strum{}, 4, ChordPlayingStyle::Down, nullptr, 48);
     CHECK_FALSE(empty.save());
     CHECK(empty.hint() == QStringLiteral("Set at least one note"));
 }
@@ -300,7 +300,7 @@ TEST_CASE("Loop chord voicing 26f: through the editor — Chords... without stri
     Loop loop;
     Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     mel.instrument = file;
     mel.notes = {Note{4, 2, 52, 1.0, -1}, Note{4, 2, 72, 1.0, -1}};  // E3 and C5 at step 4
     loop.pattern = {mel};

@@ -69,7 +69,7 @@ double normalize(const Factory& factory, std::string_view core, Values values, s
 {
     const CoreType* t = factory.type(core);
     const ParameterSpec* spec = t != nullptr ? findSpec(t->table, referenceName) : nullptr;
-    if (t != nullptr && (spec == nullptr || spec->art != ValueKind::Number))
+    if (t != nullptr && (spec == nullptr || spec->kind != ValueKind::Number))
     {
         if (errors != nullptr) errors->push_back("reference is not a number of the table: " + std::string(referenceName));
         return 0.0;
@@ -98,7 +98,7 @@ ToneJob referenceProbe(const ParameterTable& table)
 namespace
 {
 
-ToneJob probeAn(int note)
+ToneJob probeAt(int note)
 {
     constexpr double kRate = 48000.0;
     const double hz = 440.0 * std::exp2((note - 69) / 12.0);
@@ -110,7 +110,7 @@ ToneJob probeAn(int note)
 ToneJob referenceProbe(const ParameterTable& table, const Values& values)
 {
     const auto [noteMin, noteMax] = keyRangeOf(table, values);
-    return probeAn((noteMin + noteMax) / 2);
+    return probeAt((noteMin + noteMax) / 2);
 }
 
 std::vector<PlayableKey> playableKeys(const CoreType& type, const Values& values)
@@ -144,7 +144,7 @@ ToneJob referenceProbe(const CoreType& type, const Values& values)
 {
     const int note = middlePlayableKey(type, values);
     if (note < 0) return referenceProbe(type.table, values);
-    return probeAn(note);
+    return probeAt(note);
 }
 
 double normalizeByTable(const Factory& factory, std::string_view core, const Values& values, std::vector<std::string>* errors)

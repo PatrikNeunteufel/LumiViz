@@ -98,10 +98,10 @@ TEST_CASE("Shape drawing: corner points — straight lines; closing only from th
     CHECK(anchorPoints(filePath).size() == 3);
 
     // closed: the last point lies on the first and does not count twice
-    QPainterPath zu = filePath;
-    zu.closeSubpath();
-    CHECK(anchorPoints(zu).size() == 3);
-    CHECK(pathAsText(zu) == QStringLiteral("M 0 0 L 100 0 L 50 80 L 0 0 Z"));
+    QPainterPath closed = filePath;
+    closed.closeSubpath();
+    CHECK(anchorPoints(closed).size() == 3);
+    CHECK(pathAsText(closed) == QStringLiteral("M 0 0 L 100 0 L 50 80 L 0 0 Z"));
 
     // mixed: after a corner point a segment leads to the start of the stroke, then curves
     QPainterPath mixed;

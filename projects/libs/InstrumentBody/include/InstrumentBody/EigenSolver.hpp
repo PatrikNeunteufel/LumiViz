@@ -42,7 +42,7 @@ struct EigenJob
     double fromHz = 0.0;   ///< the window [fromHz, toHz); 0 = from the bottom (then K positive definite)
     double toHz = 0.0;
     double tolerance = 1e-9;                      ///< relative, on the eigenvalue
-    std::function<void(const Mode&)> jeMode;      ///< ascending; empty = frequencies only
+    std::function<void(const Mode&)> perMode;      ///< ascending; empty = frequencies only
     std::function<bool(double share)> keepGoing;    ///< progress 0 … 1; false = cancel; empty = continue
 };
 

@@ -227,7 +227,7 @@ void simplifyOpen(const Polyline& tension, std::size_t from, std::size_t to, dou
     const double dy = b.y() - a.y();
     const double length = std::hypot(dx, dy);
     double farthestDistance = -1.0;
-    std::size_t wo = from;
+    std::size_t where = from;
     for (std::size_t i = from + 1; i < to; ++i)
     {
         const QPointF p = tension[i];
@@ -235,13 +235,13 @@ void simplifyOpen(const Polyline& tension, std::size_t from, std::size_t to, dou
         if (d > farthestDistance)
         {
             farthestDistance = d;
-            wo = i;
+            where = i;
         }
     }
     if (farthestDistance <= tolerance) return;
-    stays[wo] = true;
-    simplifyOpen(tension, from, wo, tolerance, stays);
-    simplifyOpen(tension, wo, to, tolerance, stays);
+    stays[where] = true;
+    simplifyOpen(tension, from, where, tolerance, stays);
+    simplifyOpen(tension, where, to, tolerance, stays);
 }
 
 /// Douglas-Peucker for a closed path: starting from the first point and the farthest one.
@@ -291,7 +291,7 @@ double ImageSettings::tolerance() const
     return 0.75 + (100.0 - std::clamp(detail, 0, 100)) / 100.0 * 4.25;
 }
 
-QJsonObject ImageSettings::alsJson() const
+QJsonObject ImageSettings::asJson() const
 {
     static const char* const kDivisions[] = {"colour", "brightness", "transparency"};
     return QJsonObject{{QStringLiteral("splitBy"), QLatin1String(kDivisions[static_cast<int>(division)])},
@@ -303,10 +303,10 @@ QJsonObject ImageSettings::alsJson() const
 
 void ImageSettings::fromJson(const QJsonObject& root)
 {
-    const QString art = root.value(QStringLiteral("splitBy")).toString();
-    if (art == QLatin1String("colour")) division = Division::Color;
-    if (art == QLatin1String("brightness")) division = Division::Brightness;
-    if (art == QLatin1String("transparency")) division = Division::Opacity;
+    const QString kind = root.value(QStringLiteral("splitBy")).toString();
+    if (kind == QLatin1String("colour")) division = Division::Color;
+    if (kind == QLatin1String("brightness")) division = Division::Brightness;
+    if (kind == QLatin1String("transparency")) division = Division::Opacity;
     levels = std::clamp(root.value(QStringLiteral("levels")).toInt(levels), 2, 8);
     smooth = std::clamp(root.value(QStringLiteral("smooth")).toInt(smooth), 0, 10);
     minPercent = std::clamp(root.value(QStringLiteral("minSize")).toDouble(minPercent), 0.0, 5.0);

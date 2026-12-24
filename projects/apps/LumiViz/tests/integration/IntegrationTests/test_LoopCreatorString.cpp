@@ -190,10 +190,10 @@ TEST_CASE("Loop Instrument Creator string: Model; the groups String and Body —
 namespace
 {
 
-void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButtons buttons)
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButtons buttons)
 {
-    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)),
-                         art == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, buttons, Qt::NoModifier);
+    QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)),
+                         kind == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, buttons, Qt::NoModifier);
     QCoreApplication::sendEvent(&target, &event);
 }
 
@@ -271,18 +271,18 @@ TEST_CASE("Loop Instrument Creator string: the string image — the markers pluc
     wg.strings = StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 600.0};
     wg.layers[0].pickupNeck = Pickup{PickupKind::SingleCoil, 160.0};
     creator.openInstrument(wg);
-    StringImage* imCreator = creator.stringImage();
-    REQUIRE(imCreator != nullptr);
-    CHECK_FALSE(imCreator->isHidden());
-    imCreator->resize(600 + 2 * 14, 92);
-    drag(*imCreator, imCreator->placeOf(StringImage::HandleStroke), QPoint(imCreator->xOf(0.3), 20));
+    StringImage* inCreator = creator.stringImage();
+    REQUIRE(inCreator != nullptr);
+    CHECK_FALSE(inCreator->isHidden());
+    inCreator->resize(600 + 2 * 14, 92);
+    drag(*inCreator, inCreator->placeOf(StringImage::HandleStroke), QPoint(inCreator->xOf(0.3), 20));
     CHECK(creator.layer().pluckPosition == doctest::Approx(0.3).epsilon(0.005));
     CHECK(creator.findChild<QSlider*>(QStringLiteral("creatorPluckPosition"))->value() == 30);  // the control follows
-    drag(*imCreator, imCreator->placeOf(StringImage::HandleNeck), QPoint(imCreator->xOf(120.0 / 600.0), 60));
+    drag(*inCreator, inCreator->placeOf(StringImage::HandleNeck), QPoint(inCreator->xOf(120.0 / 600.0), 60));
     CHECK(creator.layer().pickupNeck.mmFromBridge == 120.0);
     // Classic: no string image
     creator.changeLayer([](Layer& s) { s.stringModel = StringModel::Classic; });
-    CHECK(imCreator->isHidden());
+    CHECK(inCreator->isHidden());
 }
 
 TEST_CASE("Loop Instrument Creator string: the group Pickups — Pickup select; Type; Position; Cable")
@@ -309,8 +309,8 @@ TEST_CASE("Loop Instrument Creator string: the group Pickups — Pickup select; 
     REQUIRE(takeBridge != nullptr);
     REQUIRE(cable != nullptr);
     REQUIRE(resonance != nullptr);
-    const auto select = [](QComboBox* selection, PickupKind art) {
-        selection->setCurrentIndex(selection->findData(static_cast<int>(art)));
+    const auto select = [](QComboBox* selection, PickupKind kind) {
+        selection->setCurrentIndex(selection->findData(static_cast<int>(kind)));
         Q_EMIT selection->activated(selection->currentIndex());
     };
 
@@ -337,7 +337,7 @@ TEST_CASE("Loop Instrument Creator string: the group Pickups — Pickup select; 
 
     // a single coil at the neck: the position can be set, Cable takes effect, the resonance is displayed
     select(neckKind, PickupKind::SingleCoil);
-    CHECK(creator.layer().pickupNeck.art == PickupKind::SingleCoil);
+    CHECK(creator.layer().pickupNeck.kind == PickupKind::SingleCoil);
     CHECK(neckPlace->isEnabled());
     CHECK(cable->isEnabled());
     CHECK(resonance->text().startsWith(QStringLiteral("Resonance: neck ≈ ")));

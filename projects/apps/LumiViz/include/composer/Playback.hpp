@@ -187,7 +187,7 @@ private:
         /// The position in the clip at which this run was last mixed; -1 = never yet.
         /// After the window of the loop this decides which of two instances continues
         /// (S99).
-        std::int64_t imClipMs = -1;
+        std::int64_t inClipMs = -1;
     };
     using Key = std::pair<int, int>;  ///< (channel, clip)
 

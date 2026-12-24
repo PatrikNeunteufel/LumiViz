@@ -188,7 +188,7 @@ public:
     /// string really gets longer; a bend changes the tension, not the length).
     [[nodiscard]] double gripAt(long long tick) const;
     /// The filter at the placement (the placement held within the grid); `std::nullopt` if the term does not fit.
-    [[nodiscard]] std::optional<roundtrip::RoundTripFilter> filterAn(double placement) const;
+    [[nodiscard]] std::optional<roundtrip::RoundTripFilter> filterAt(double placement) const;
     /// The largest integer delay that occurs (the ring has to hold it).
     [[nodiscard]] int maxDelay() const { return m_maxDelay; }
     /// The length at the placement, m.

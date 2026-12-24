@@ -69,15 +69,15 @@ bool isRandomValue(std::string_view name)
     return std::find(std::begin(kRandomValues), std::end(kRandomValues), name) != std::end(kRandomValues);
 }
 
-ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind art, std::string_view unit = {},
+ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind kind, std::string_view unit = {},
                        double from = 0.0, double to = 1.0)
 {
     ParameterSpec a;
     a.name = std::string(name);
     a.title = std::string(title);
     a.group = std::string(group);
-    a.art = art;
-    a.rendering = renderingFor(art);
+    a.kind = kind;
+    a.rendering = renderingFor(kind);
     a.unit = std::string(unit);
     a.from = from;
     a.to = to;
@@ -196,14 +196,14 @@ const std::vector<Field<Mute>>& muteFields()
         number<Mute>("frequency", "Resonance", "", "Hz", 0.0, 20000.0, &Mute::hz),
         number<Mute>("q", "Quality factor", "", "", 0.1, 100.0, &Mute::q),
         number<Mute>("openArea", "Radiating share of the bell", "", "", 0.0, 1.0, &Mute::remainingArea),
-        number<Mute>("closedArea", "Share with the hand closed (wah-wah)", "", "", 0.0, 1.0, &Mute::restZu),
+        number<Mute>("closedArea", "Share with the hand closed (wah-wah)", "", "", 0.0, 1.0, &Mute::restClosed),
         [] {
             // 34m-8 (sketch S271): the kind of the mute, its name appears in the lane `mute`
             ParameterSpec a = spec("kind", "Kind", "", ValueKind::Choice);
             a.choices = {kMuteKinds.begin(), kMuteKinds.end()};
-            return Field<Mute>{std::move(a), [](const Mute& d) { return Value{d.art}; },
+            return Field<Mute>{std::move(a), [](const Mute& d) { return Value{d.kind}; },
                                   [](Mute& d, const Value& w) {
-                                      if (const auto* t = std::get_if<std::string>(&w)) d.art = *t;
+                                      if (const auto* t = std::get_if<std::string>(&w)) d.kind = *t;
                                   }};
         }(),
     };
@@ -349,7 +349,7 @@ struct TunedField
     std::string name, title, unit, origin;
     double from, to;
     Scale scale;
-    std::function<Curve&(BrassPerformance&)> zu;  ///< an accessor since S272 (BD1 a): the velocity levels are kept in a
+    std::function<Curve&(BrassPerformance&)> closed;  ///< an accessor since S272 (BD1 a): the velocity levels are kept in a
                                                   ///< list
 };
 
@@ -765,7 +765,7 @@ Values valuesOf(const Preset& preset)
 {
     Values w = valuesFrom(preset.performance);
     for (const ParameterSpec& a : coreType().table.values)
-        if (a.art != ValueKind::Curve) w.setSources(a.name, sourcesIn(preset, a.name));
+        if (a.kind != ValueKind::Curve) w.setSources(a.name, sourcesIn(preset, a.name));
     return w;
 }
 
@@ -797,7 +797,7 @@ const CoreType& coreType()
             if (lane != kLaneMute) return names;
             names.emplace_back("open");
             if (const Value* list = w.find(kMutes))
-                for (const Mute& d : entriesFrom(*list, muteFields())) names.push_back(d.art);
+                for (const Mute& d : entriesFrom(*list, muteFields())) names.push_back(d.kind);
             return names;
         };
         // 34m-9 (NT1 a): the playable keys with the natural tone (LR4 a, LR17 a, LR19 a, LR22 a); empty = the whole key
@@ -869,7 +869,7 @@ Values valuesFrom(const BrassPerformance& performance)
             if (f.spec.group == group) w.fields.emplace_back(f.spec.name, f.read(performance));
         listsOfGroup(group, performance, [&](std::string_view name, Value value, ParameterSpec) { w.fields.emplace_back(std::string(name), std::move(value)); });
         if (group == "Tunable")
-            for (const TunedField& g : tunedFields()) w.fields.emplace_back(g.name, g.zu(const_cast<BrassPerformance&>(performance)));  // read only
+            for (const TunedField& g : tunedFields()) w.fields.emplace_back(g.name, g.closed(const_cast<BrassPerformance&>(performance)));  // read only
     }
     w.fields.emplace_back(std::string(kReference), performance.outputReference);
     return w;
@@ -905,7 +905,7 @@ BrassPerformance performanceUnprepared(const Values& values)
     if (const Value* w = values.find(kSpread)) s.spread = entriesFrom(*w, spreadFields());
     for (const TunedField& g : tunedFields())
         if (const Value* w = values.find(g.name))
-            if (const Curve* k = std::get_if<Curve>(w)) g.zu(s) = *k;
+            if (const Curve* k = std::get_if<Curve>(w)) g.closed(s) = *k;
     if (const Value* w = values.find(kReference))
         if (const auto* d = std::get_if<double>(w)) s.outputReference = *d;
     return s;
@@ -998,8 +998,8 @@ BrassStroke strokeFrom(const ToneJob& job, const BrassPerformance& performance)
         const auto rim = static_cast<Frames>(std::ceil(0.5 * kPressureTransitionS * job.rate));
         for (std::size_t i = 0; i < job.notes.size(); ++i)
         {
-            const Frames ab = job.notes[i].start - first.start;
-            const Frames from = i == 0 ? kFromStart : std::min(job.notes[i - 1].start - first.start, ab - rim);
+            const Frames begin = job.notes[i].start - first.start;
+            const Frames from = i == 0 ? kFromStart : std::min(job.notes[i - 1].start - first.start, begin - rim);
             const Frames to = i + 1 == job.notes.size() ? kToEnd : job.notes[i + 1].start - first.start + rim;
             a.perLink.push_back(strengthOf(job.notes[i], from, to));
         }
@@ -1032,13 +1032,13 @@ BrassStroke strokeFrom(const ToneJob& job, const BrassPerformance& performance)
     a.dampers = k >= 1 && k <= static_cast<int>(performance.dampers.size()) ? k - 1 : -1;
     if (const Lane* w = findLane(job, kLaneWah); w != nullptr && !w->points.empty())
     {
-        const Lane ab = fromStart(*w, 0.0, 1.0);
-        if (ab.points.front().frame > 0)
+        const Lane begin = fromStart(*w, 0.0, 1.0);
+        if (begin.points.front().frame > 0)
         {
             const double defaultValue = std::clamp(performance.defaultWah, 0.0, 1.0);
-            a.wah = {{0.0, defaultValue}, {static_cast<double>(ab.points.front().frame) / job.rate, defaultValue}};
+            a.wah = {{0.0, defaultValue}, {static_cast<double>(begin.points.front().frame) / job.rate, defaultValue}};
         }
-        for (const LanePoint& p : ab.points)
+        for (const LanePoint& p : begin.points)
             a.wah.emplace_back(std::max(0.0, static_cast<double>(p.frame) / job.rate), p.value);
     }
     else if (performance.defaultWah < 1.0)

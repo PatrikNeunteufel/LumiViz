@@ -90,18 +90,18 @@ TEST_CASE("Loop effects: without an effect switched on the tone stays as it is")
     std::vector<float> values = previous;
     ClipEffectChain chain;
     ClipEffects effects;
-    effects.hole<ClipHall>().seconds = 5.0;  // set, but off
+    effects.fetch<ClipHall>().seconds = 5.0;  // set, but off
     chain.setUp(effects, kEffectRate, 120.0);
-    CHECK(!chain.an());
+    CHECK(!chain.on());
     chain.compute(values.data(), 4000);
     CHECK(values == previous);
 
     SUBCASE("an effect with Mix 0 changes nothing either")
     {
-        effects.hole<ClipDistortion>() = {true, 0.9, 0.5, 0.0};
-        effects.hole<ClipEcho>() = {true, EchoTime::Eighth, 0.5, 0.0, 0.0};
-        effects.hole<ClipHall>().an = true;
-        effects.hole<ClipHall>().mix = 0.0;
+        effects.fetch<ClipDistortion>() = {true, 0.9, 0.5, 0.0};
+        effects.fetch<ClipEcho>() = {true, EchoTime::Eighth, 0.5, 0.0, 0.0};
+        effects.fetch<ClipHall>().on = true;
+        effects.fetch<ClipHall>().mix = 0.0;
         chain.setUp(effects, kEffectRate, 120.0);
         chain.compute(values.data(), 4000);
         CHECK(values == previous);
@@ -171,7 +171,7 @@ TEST_CASE("Loop effects: the reverb falls by 60 dB in the time that is set")
 {
     ReverbEffect hall;
     ClipHall values;
-    values.an = true;
+    values.on = true;
     values.seconds = 2.0;
     values.damping = 0.0;
     values.mix = 1.0;
@@ -197,15 +197,15 @@ TEST_CASE("Loop effects: the reverb falls by 60 dB in the time that is set")
 TEST_CASE("Loop effects: no matter in which blocks it is computed the result is the same")
 {
     ClipEffects effects;
-    effects.hole<ClipDistortion>() = {true, 0.6, 0.4, 0.7};
-    effects.hole<ClipEcho>() = {true, EchoTime::Sixteenth, 0.6, 0.4, 0.4};
-    effects.hole<ClipHall>() = {true, 0.7, 1.2, 0.5, 0.3};
+    effects.fetch<ClipDistortion>() = {true, 0.6, 0.4, 0.7};
+    effects.fetch<ClipEcho>() = {true, EchoTime::Sixteenth, 0.6, 0.4, 0.4};
+    effects.fetch<ClipHall>() = {true, 0.7, 1.2, 0.5, 0.3};
     const int frames = 30000;
     const std::vector<float> tone = whiteNoise(frames);
 
     ClipEffectChain inOnePiece;
     inOnePiece.setUp(effects, kEffectRate, 128.0);
-    CHECK(inOnePiece.an());
+    CHECK(inOnePiece.on());
     std::vector<float> a = tone;
     inOnePiece.compute(a.data(), frames);
 
@@ -242,13 +242,13 @@ TEST_CASE("Loop effects: how long a clip rings on")
 {
     ClipEffects effects;
     CHECK(tailSeconds(effects, 120.0) == 0.0);
-    effects.hole<ClipDistortion>().an = true;  // a distortion has no tail
+    effects.fetch<ClipDistortion>().on = true;  // a distortion has no tail
     CHECK(tailSeconds(effects, 120.0) == 0.0);
-    effects.hole<ClipHall>().an = true;
-    effects.hole<ClipHall>().seconds = 1.8;
+    effects.fetch<ClipHall>().on = true;
+    effects.fetch<ClipHall>().seconds = 1.8;
     CHECK(tailSeconds(effects, 120.0) == doctest::Approx(1.8));
     // quarters at 120 BPM = 0.5 s; Feedback 0.5 needs ten repeats down to -60 dB
-    effects.hole<ClipEcho>() = {true, EchoTime::Quarter, 0.5, 0.0, 0.5};
+    effects.fetch<ClipEcho>() = {true, EchoTime::Quarter, 0.5, 0.0, 0.5};
     CHECK(tailSeconds(effects, 120.0) == doctest::Approx(0.5 * 11 + 1.8));
 }
 
@@ -307,7 +307,7 @@ float largestMagnitude(const std::vector<float>& values)
 ClipEffects echoOnly(double feedback = 0.8, double mix = 0.5, EchoTime time = EchoTime::Quarter)
 {
     ClipEffects effects;
-    effects.hole<ClipEcho>() = {true, time, feedback, 0.0, mix};
+    effects.fetch<ClipEcho>() = {true, time, feedback, 0.0, mix};
     return effects;
 }
 
@@ -316,8 +316,8 @@ ClipEffects echoOnly(double feedback = 0.8, double mix = 0.5, EchoTime time = Ec
 TEST_CASE("Loop effects in the sound generator: a clip with effects sounds like its tone through the chain")
 {
     ClipEffects effects = echoOnly(0.5);
-    effects.hole<ClipDistortion>() = {true, 0.5, 0.8, 1.0};
-    effects.hole<ClipHall>() = {true, 0.5, 0.6, 0.3, 0.3};
+    effects.fetch<ClipDistortion>() = {true, 0.5, 0.8, 1.0};
+    effects.fetch<ClipHall>() = {true, 0.5, 0.6, 0.3, 0.3};
     const Loop loop = effectLoop(effects);
     const auto sounds = effectSound();
     const int frames = 176400;
@@ -355,7 +355,7 @@ TEST_CASE("Loop effects in the sound generator: the effects hit only their clip 
     {
         // the distortion has no tail: at the second clip the first is over
         ClipEffects distorted;
-        distorted.hole<ClipDistortion>() = {true, 0.8, 0.5, 1.0};
+        distorted.fetch<ClipDistortion>() = {true, 0.8, 0.5, 1.0};
         Loop loop = effectLoop(distorted);
         loop.channels[0].clips[1].pattern = QStringLiteral("M");
         loop.sanitize();
@@ -473,10 +473,10 @@ TEST_CASE("Loop effects measurement: the compute time of a chain against the dur
     constexpr int kBlock = 441;  // 10 ms, as the playing mixer fetches them (evidence §6)
 
     ClipEffects reverbOnly;
-    reverbOnly.hole<ClipHall>() = {true, 0.5, 1.8, 0.4, 0.25};
+    reverbOnly.fetch<ClipHall>() = {true, 0.5, 1.8, 0.4, 0.25};
     ClipEffects all = reverbOnly;
-    all.hole<ClipDistortion>() = {true, 0.3, 0.5, 1.0};
-    all.hole<ClipEcho>() = {true, EchoTime::DottedEighth, 0.4, 0.3, 0.35};
+    all.fetch<ClipDistortion>() = {true, 0.3, 0.5, 1.0};
+    all.fetch<ClipEcho>() = {true, EchoTime::DottedEighth, 0.4, 0.3, 0.35};
 
     const auto measure = [&](const std::string& name, const ClipEffects& effects) {
         double worst = 0.0;
@@ -521,9 +521,9 @@ TEST_CASE("Loop effects measurement: many clips with effects in the sound genera
     constexpr int kBlock = 441;
 
     ClipEffects all;
-    all.hole<ClipHall>() = {true, 0.5, 1.8, 0.4, 0.25};
-    all.hole<ClipDistortion>() = {true, 0.3, 0.5, 1.0};
-    all.hole<ClipEcho>() = {true, EchoTime::DottedEighth, 0.4, 0.3, 0.35};
+    all.fetch<ClipHall>() = {true, 0.5, 1.8, 0.4, 0.25};
+    all.fetch<ClipDistortion>() = {true, 0.3, 0.5, 1.0};
+    all.fetch<ClipEcho>() = {true, EchoTime::DottedEighth, 0.4, 0.3, 0.35};
     const auto sounds = effectSound();
 
     const auto loopWith = [&](int channels) {

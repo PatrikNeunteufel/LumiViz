@@ -26,7 +26,7 @@ enum Rank : int
     kProgram = 3,
     kController = 4,
     kBend = 5,
-    kNoteAn = 6,
+    kNoteOn = 6,
 };
 
 struct MidiEvent
@@ -51,9 +51,9 @@ void length(std::string& target, std::uint64_t value)
     target += part;
 }
 
-std::string meta(int art, const std::string& content)
+std::string meta(int kind, const std::string& content)
 {
-    std::string out{static_cast<char>(0xFF), static_cast<char>(art)};
+    std::string out{static_cast<char>(0xFF), static_cast<char>(kind)};
     length(out, content.size());
     return out + content;
 }
@@ -145,7 +145,7 @@ std::string writeMidi(const MidiFile& file)
     for (const MidiVoice& s : file.voices)
         for (const MidiNote& n : s.notes)
         {
-            add(s.track, n.start, kNoteAn, channelMessage(0x90, s.channel, n.height, std::clamp(n.strength, 1, 127)));
+            add(s.track, n.start, kNoteOn, channelMessage(0x90, s.channel, n.height, std::clamp(n.strength, 1, 127)));
             add(s.track, std::max(n.end, n.start), kNoteOff, channelMessage(0x80, s.channel, n.height, 0));
         }
 

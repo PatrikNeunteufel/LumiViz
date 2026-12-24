@@ -28,10 +28,10 @@ double atC(const std::vector<double>& a, int n, int z, int s)
 }
 
 /// Zeros of f in [a, b] (n of them, ascending), each by bisection after a search for sign changes.
-std::vector<double> zeroCrossings(const std::function<double(double)>& f, double ab, int count)
+std::vector<double> zeroCrossings(const std::function<double(double)>& f, double from, int count)
 {
     std::vector<double> x;
-    double left = ab;
+    double left = from;
     double fl = f(left);
     const double step = 0.01;
     while (static_cast<int>(x.size()) < count)
@@ -183,7 +183,7 @@ std::vector<BeamMode> bendingModes(const Beam& b, int count)
     return modes;
 }
 
-double formAn(const BeamMode& mode, const Beam& beam, double x)
+double shapeAt(const BeamMode& mode, const Beam& beam, double x)
 {
     const auto nk = static_cast<int>(mode.displacement.size());
     if (nk < 2) return 0.0;

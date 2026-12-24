@@ -24,7 +24,7 @@ double hzOf(double note)
     return 440.0 * std::exp2((note - 69.0) / 12.0);
 }
 
-double an(const Curve& k, int note)
+double on(const Curve& k, int note)
 {
     return valueAtNote(k, note, Scale::Logarithmic);
 }
@@ -56,17 +56,17 @@ private:
 ReedAtKey reedAt(const ReedPerformance& s, int reedNote)
 {
     ReedAtKey z;
-    z.length = an(s.lengthM, reedNote);
-    z.width = an(s.widthM, reedNote);
+    z.length = on(s.lengthM, reedNote);
+    z.width = on(s.widthM, reedNote);
     // the mass from the mass per effective area (the order as on the test bench S190)
-    z.mass = an(s.arealMass, reedNote) * 0.5 * z.length * z.width;
-    z.zeta = an(s.zeta, reedNote);
-    z.rest = an(s.restM, reedNote);
-    z.gap = an(s.sideGapM, reedNote);
-    z.reedChamber = an(s.reedChamberM3, reedNote);
-    z.channelLength = an(s.channelLengthM, reedNote);
-    z.channelArea = an(s.channelAreaM2, reedNote);
-    z.valve = an(s.valveAreaM2, reedNote);
+    z.mass = on(s.arealMass, reedNote) * 0.5 * z.length * z.width;
+    z.zeta = on(s.zeta, reedNote);
+    z.rest = on(s.restM, reedNote);
+    z.gap = on(s.sideGapM, reedNote);
+    z.reedChamber = on(s.reedChamberM3, reedNote);
+    z.channelLength = on(s.channelLengthM, reedNote);
+    z.channelArea = on(s.channelAreaM2, reedNote);
+    z.valve = on(s.valveAreaM2, reedNote);
     return z;
 }
 
@@ -86,7 +86,7 @@ double bendStep(int k)
     return std::exp2(-(k + 1) / 4.0);
 }
 
-KeyBend bendAn(const ReedPerformance& s, int note)
+KeyBend bendAt(const ReedPerformance& s, int note)
 {
     KeyBend b;
     if (!s.bendByValve || s.bendLimitOpening.points.empty() || s.bendLimitCent.points.empty() ||
@@ -131,7 +131,7 @@ double openingFor(const KeyBend& b, double cent)
 
 double valveForCent(const ReedPerformance& s, int note, double cent)
 {
-    return openingFor(bendAn(s, note), cent);
+    return openingFor(bendAt(s, note), cent);
 }
 
 dynamics::AtLevel levelAt(const ReedPerformance& s, int note, double velocityLevelDb)
@@ -178,7 +178,7 @@ void computeOneReed(const ReedPerformance& s, double f0, int reedNote, const Ree
     const bool pitchRunning = a.valveFactor <= 0.0 && !a.pitchContour.points.empty();
     const bool vibratoRunning = !a.vibratoContour.points.empty();
     const bool bellowsRunning = !a.bellowsContour.points.empty();
-    const KeyBend bend = pitchRunning ? bendAn(s, a.note) : KeyBend{};
+    const KeyBend bend = pitchRunning ? bendAt(s, a.note) : KeyBend{};
     LaneReader eReader(a.expressionContour), pReader(a.pitchContour), vReader(a.vibratoContour), bReader(a.bellowsContour);
     double vibratoCent = a.vibratoCent;
     int direction = bellowsRunning ? (bReader.at(0) >= 0.5 ? 1 : 0) : 0;
@@ -254,7 +254,7 @@ void computeReedTone(const ReedPerformance& s, const ReedStroke& a, std::vector<
 {
     mono.assign(static_cast<std::size_t>(std::max<std::int64_t>(0, frames)), 0.0f);
     if (frames <= 0 || a.rate <= 0) return;
-    const bool bass = s.bassAb > 0 && a.note < s.bassAb;
+    const bool bass = s.bassFrom > 0 && a.note < s.bassFrom;
     const std::vector<Course>& courses = bass ? s.bassCourses : s.courses;
     std::vector<double> sum(static_cast<std::size_t>(frames), 0.0), tone;
     // the valve of the key opens equally for all its reeds: the bend from the curve of the played note (ZV9 a)

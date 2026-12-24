@@ -50,7 +50,7 @@ double tailSeconds(const ClipEffects& effects, double bpm)
     double seconds = 0.0;
     for (const ClipEffectBlock& effectBlock : effects.series)
     {
-        if (const auto* echo = std::get_if<ClipEcho>(&effectBlock); echo != nullptr && echo->an && bpm > 0.0)
+        if (const auto* echo = std::get_if<ClipEcho>(&effectBlock); echo != nullptr && echo->on && bpm > 0.0)
         {
             const double time = echoBeats(echo->time) * 60.0 / bpm;
             // as many repeats as it takes until feedback^n lies below 60 dB
@@ -59,9 +59,9 @@ double tailSeconds(const ClipEffects& effects, double bpm)
                 feedback > 0.0 ? std::ceil(std::log(kDecayed) / std::log(feedback)) : 0.0;
             seconds += time * (1.0 + repeats);
         }
-        else if (const auto* hall = std::get_if<ClipHall>(&effectBlock); hall != nullptr && hall->an)
+        else if (const auto* hall = std::get_if<ClipHall>(&effectBlock); hall != nullptr && hall->on)
             seconds += hall->seconds;
-        else if (const auto* filter = std::get_if<ClipFilter>(&effectBlock); filter != nullptr && filter->an)
+        else if (const auto* filter = std::get_if<ClipFilter>(&effectBlock); filter != nullptr && filter->on)
         {
             // a filter with resonance rings: fallen by 60 dB after ln(1000) * Q / (pi * cutoff)
             const double qFactor = 0.70710678118654752 * std::exp2(4.0 * std::clamp(filter->resonance, 0.0, 1.0));
@@ -75,9 +75,9 @@ double tailSeconds(const ClipEffects& effects, double bpm)
 
 void FilterEffect::setUp(const ClipFilter& values, int rate)
 {
-    m_an = values.an && rate > 0;
+    m_on = values.on && rate > 0;
     clear();
-    if (!m_an) return;
+    if (!m_on) return;
     // the formulas of the filter of a layer (Instrument.cpp), with a fixed cutoff
     constexpr double kNeutralQFactor = 0.70710678118654752;
     const double resonance = std::isfinite(values.resonance) ? std::clamp(values.resonance, 0.0, 1.0) : 0.0;
@@ -89,20 +89,20 @@ void FilterEffect::setUp(const ClipFilter& values, int rate)
     const double c = std::cos(w);
     const double a0 = 1.0 + alpha;
     m_loudness = 1.0;
-    switch (values.art)
+    switch (values.kind)
     {
-    case FilterArt::HighPass:
+    case FilterKind::HighPass:
         m_b0 = (1.0 + c) / 2.0 / a0;
         m_b1 = -(1.0 + c) / a0;
         m_b2 = m_b0;
         m_loudness = 1.0 / std::sqrt(qFactor / kNeutralQFactor);
         break;
-    case FilterArt::Bandpass:
+    case FilterKind::Bandpass:
         m_b0 = alpha / a0;
         m_b1 = 0.0;
         m_b2 = -alpha / a0;
         break;
-    case FilterArt::LowPass:
+    case FilterKind::LowPass:
     default:
         m_b0 = (1.0 - c) / 2.0 / a0;
         m_b1 = (1.0 - c) / a0;
@@ -121,7 +121,7 @@ void FilterEffect::clear()
 
 void FilterEffect::compute(float* stereo, int frames)
 {
-    if (!m_an) return;
+    if (!m_on) return;
     for (int f = 0; f < frames; ++f)
     {
         for (int side = 0; side < 2; ++side)
@@ -143,7 +143,7 @@ void FilterEffect::compute(float* stereo, int frames)
 
 void Distortion::setUp(const ClipDistortion& values, int rate)
 {
-    m_an = values.an && values.mix > 0.0 && values.drive > 0.0;
+    m_on = values.on && values.mix > 0.0 && values.drive > 0.0;
     // the same characteristic curve as Drive per layer in the instrument (§4f)
     m_strength = static_cast<float>(8.0 * values.drive);
     m_norm = m_strength > 0.0f ? 1.0f / std::tanh(m_strength) : 1.0f;
@@ -160,7 +160,7 @@ void Distortion::clear()
 
 void Distortion::compute(float* stereo, int frames)
 {
-    if (!m_an) return;
+    if (!m_on) return;
     for (int f = 0; f < frames; ++f)
     {
         for (int side = 0; side < 2; ++side)
@@ -191,14 +191,14 @@ void EchoEffect::setUp(const ClipEcho& values, int rate, double bpm, double slow
     }
     else if (rate > 0 && bpm > 0.0)
         m_length = std::max(1, static_cast<int>(std::lround(echoBeats(values.time) * 60.0 / bpm * rate)));
-    m_an = values.an && values.mix > 0.0 && m_length > 0;
+    m_on = values.on && values.mix > 0.0 && m_length > 0;
     m_feedback = static_cast<float>(std::clamp(values.feedback, 0.0, kEchoFeedbackMax));
     // Damping 0 = open (every repeat sounds like the one before), 1 = 1 kHz
     m_damping = values.damping <= 0.0
                       ? 1.0f
                       : lowPassCoefficient(18000.0 * std::pow(1000.0 / 18000.0, values.damping), rate);
     m_mix = static_cast<float>(values.mix);
-    m_memory.assign(m_an ? 2 * static_cast<std::size_t>(m_length) : 0, 0.0f);
+    m_memory.assign(m_on ? 2 * static_cast<std::size_t>(m_length) : 0, 0.0f);
     clear();
 }
 
@@ -219,7 +219,7 @@ void EchoEffect::setTempo(double bpmStart, double bpmEnd)
 
 int EchoEffect::delay() const
 {
-    if (!m_an) return 0;
+    if (!m_on) return 0;
     return m_sliding ? static_cast<int>(std::lround(m_delayFrom)) : m_length;
 }
 
@@ -252,7 +252,7 @@ void EchoEffect::computeSliding(float* stereo, int frames)
 
 void EchoEffect::compute(float* stereo, int frames)
 {
-    if (!m_an) return;
+    if (!m_on) return;
     if (m_sliding)
     {
         computeSliding(stereo, frames);
@@ -279,7 +279,7 @@ void EchoEffect::compute(float* stereo, int frames)
 
 void ReverbEffect::setUp(const ClipHall& values, int rate)
 {
-    m_an = values.an && values.mix > 0.0 && rate > 0;
+    m_on = values.on && values.mix > 0.0 && rate > 0;
     m_mix = static_cast<float>(values.mix);
     // Damping: the share of the old value that the low-pass in the comb keeps
     m_damping = static_cast<float>(std::clamp(values.damping, 0.0, 1.0) * 0.8);
@@ -293,16 +293,16 @@ void ReverbEffect::setUp(const ClipHall& values, int rate)
             Comb& comb = m_combs[static_cast<std::size_t>(side)][static_cast<std::size_t>(i)];
             const int length =
                 std::max(1, static_cast<int>(std::lround((kCombLengths[i] + side * kSpread) * stretch)));
-            comb.memory.assign(m_an ? static_cast<std::size_t>(length) : 0, 0.0f);
+            comb.memory.assign(m_on ? static_cast<std::size_t>(length) : 0, 0.0f);
             // fallen by 60 dB after `seconds`: per round trip 10^(-3 * length / (seconds * rate))
-            comb.feedback = m_an ? static_cast<float>(std::pow(10.0, -3.0 * length / (seconds * rate))) : 0.0f;
+            comb.feedback = m_on ? static_cast<float>(std::pow(10.0, -3.0 * length / (seconds * rate))) : 0.0f;
         }
         for (int i = 0; i < kAllPasses; ++i)
         {
             Allpass& allpass = m_allPasses[static_cast<std::size_t>(side)][static_cast<std::size_t>(i)];
             const int length =
                 std::max(1, static_cast<int>(std::lround((kAllpassLengths[i] + side * kSpread) * stretch)));
-            allpass.memory.assign(m_an ? static_cast<std::size_t>(length) : 0, 0.0f);
+            allpass.memory.assign(m_on ? static_cast<std::size_t>(length) : 0, 0.0f);
         }
     }
     clear();
@@ -327,7 +327,7 @@ void ReverbEffect::clear()
 
 void ReverbEffect::compute(float* stereo, int frames)
 {
-    if (!m_an) return;
+    if (!m_on) return;
     for (int f = 0; f < frames; ++f)
     {
         // the room hears both sides together
@@ -383,14 +383,14 @@ void ClipEffectChain::setUp(const ClipEffects& effects, int rate, double bpm, do
         else if (const auto* sidechain = std::get_if<ClipSidechain>(&effectBlock))
             std::get<SidechainEffect>(m_chainMembers.emplace_back(SidechainEffect{})).setUp(*sidechain, rate);
     }
-    m_an = effects.anyOn();
+    m_on = effects.anyOn();
 }
 
 // --- Sidechain (stage 15l) ---
 
 void SidechainEffect::setUp(const ClipSidechain& values, int rate)
 {
-    m_an = values.an;
+    m_on = values.on;
     m_depth = static_cast<float>(std::log(10.0) / 20.0 * std::clamp(values.depthDb, 0.0, kSidechainDepthMaxDb));
     // a first-order low-pass with the time constant Attack or Release respectively
     const auto coefficient = [rate](double ms) {
@@ -403,7 +403,7 @@ void SidechainEffect::setUp(const ClipSidechain& values, int rate)
 
 void SidechainEffect::compute(float* stereo, int frames, const float* controller)
 {
-    if (!m_an || controller == nullptr) return;
+    if (!m_on || controller == nullptr) return;
     for (int f = 0; f < frames; ++f)
     {
         const float peak = std::max(std::abs(controller[2 * f]), std::abs(controller[2 * f + 1]));
@@ -417,7 +417,7 @@ void SidechainEffect::compute(float* stereo, int frames, const float* controller
 
 void EchoEffect::apply(EchoEffect& old)
 {
-    if (!m_an || !old.m_an || m_sliding != old.m_sliding || m_length != old.m_length ||
+    if (!m_on || !old.m_on || m_sliding != old.m_sliding || m_length != old.m_length ||
         m_memory.size() != old.m_memory.size())
         return;
     m_memory.swap(old.m_memory);
@@ -428,7 +428,7 @@ void EchoEffect::apply(EchoEffect& old)
 
 void ReverbEffect::apply(ReverbEffect& old)
 {
-    if (!m_an || !old.m_an) return;
+    if (!m_on || !old.m_on) return;
     for (std::size_t side = 0; side < 2; ++side)
     {
         for (std::size_t i = 0; i < m_combs[side].size(); ++i)
@@ -460,11 +460,11 @@ void ClipEffectChain::apply(ClipEffectChain& old)
     std::array<std::size_t, std::variant_size_v<ChainLink>> seen{};
     for (ChainLink& link : m_chainMembers)
     {
-        const std::size_t art = link.index();
-        std::size_t number = seen[art]++;
+        const std::size_t kind = link.index();
+        std::size_t number = seen[kind]++;
         for (ChainLink& previous : old.m_chainMembers)
         {
-            if (previous.index() != art) continue;
+            if (previous.index() != kind) continue;
             if (number-- > 0) continue;
             std::visit(
                 [&previous](auto& fresh) { fresh.apply(std::get<std::remove_reference_t<decltype(fresh)>>(previous)); }, link);
@@ -481,7 +481,7 @@ void ClipEffectChain::clear()
 
 void ClipEffectChain::compute(float* stereo, int frames, const float* const* controller)
 {
-    if (!m_an || frames <= 0) return;
+    if (!m_on || frames <= 0) return;
     for (std::size_t i = 0; i < m_chainMembers.size(); ++i)
     {
         if (auto* sidechain = std::get_if<SidechainEffect>(&m_chainMembers[i]))

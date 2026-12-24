@@ -88,7 +88,7 @@ protected:
 private:
     struct Row
     {
-        QCheckBox* an = nullptr;
+        QCheckBox* on = nullptr;
         QToolButton* performance = nullptr;
         QLabel* name = nullptr;
         QLabel* extra = nullptr;

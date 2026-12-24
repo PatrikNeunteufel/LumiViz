@@ -39,20 +39,20 @@ namespace
 /// A permitted value that differs from the default (NaN = none).
 double counterValue(const ft::Field& f, double defaultValue)
 {
-    switch (f.art)
+    switch (f.kind)
     {
-    case ft::Art::Switch:
+    case ft::Kind::Switch:
         return defaultValue >= 0.5 ? 0.0 : 1.0;
-    case ft::Art::Color:
+    case ft::Kind::Color:
         return defaultValue == 0x123456 ? 0x654321 : 0x123456;
-    case ft::Art::Enumeration:
+    case ft::Kind::Enumeration:
         if (f.hi <= f.lo) return std::nan("");
         return defaultValue == f.lo ? f.hi : f.lo;
-    case ft::Art::Integer:
-    case ft::Art::Decimal:
+    case ft::Kind::Integer:
+    case ft::Kind::Decimal:
     {
         double v = std::isnan(f.lo) ? defaultValue + 1.0 : f.lo + (f.hi - f.lo) * 0.37;
-        if (f.art == ft::Art::Integer) v = std::round(v);
+        if (f.kind == ft::Kind::Integer) v = std::round(v);
         if (v == defaultValue) v = std::isnan(f.hi) ? defaultValue + 2.0 : (v == f.hi ? f.lo : f.hi);
         return v;
     }
@@ -197,7 +197,7 @@ TEST_SUITE("FieldBindings")
             {
                 if (ft::rendererOwned(t->typeKey, f.name)) continue;
                 const std::string n(f.name);
-                const std::string probe = f.art == ft::Art::Color ? n + "_r" : n;
+                const std::string probe = f.kind == ft::Kind::Color ? n + "_r" : n;
                 CHECK_MESSAGE(names.count(probe) == 1,
                               std::string(t->typeKey) << ": " << probe << " missing in the reference");
             }

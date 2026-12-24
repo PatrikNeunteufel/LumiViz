@@ -112,7 +112,7 @@ bool NoteGrid::hasTwoManuals() const
     return hasManuals(m_coreSwitches);
 }
 
-bool NoteGrid::registerAn(int slot) const
+bool NoteGrid::registerOn(int slot) const
 {
     return slot < 0 || registerIsPlaying(m_pattern, static_cast<std::size_t>(slot), m_coreSwitches);
 }
@@ -160,7 +160,7 @@ std::vector<NoteGrid::StripLane> NoteGrid::offeredLanes() const
     // GS-5-3 (GS15 a): with a pedal mechanism the seven pedals as one lane
     if (hasHarpPedals()) lanes.push_back({ControlLane::Sustain, {}, true});
     for (const SwitchLane& switchControl : m_pattern.timeLanes.switchControl)
-        if (!hasHarpPedals() || !isPedal(switchControl.art)) lanes.push_back({ControlLane::Sustain, switchControl.art});
+        if (!hasHarpPedals() || !isPedal(switchControl.kind)) lanes.push_back({ControlLane::Sustain, switchControl.kind});
     // 34m-8 (sketch S271): every switch of the core, even without points (the pedals of the harp have their own row)
     for (const CoreSwitch& k : m_coreSwitches)
     {
@@ -262,7 +262,7 @@ void NoteGrid::showLanesWithValues()
         m_controllerVisible[static_cast<std::size_t>(s)] = !m_pattern.timeLanes.from(s).empty();
     m_switchesVisible.clear();
     for (const SwitchLane& switchControl : m_pattern.timeLanes.switchControl)
-        if (!switchControl.points.empty()) m_switchesVisible.push_back(switchControl.art);
+        if (!switchControl.points.empty()) m_switchesVisible.push_back(switchControl.kind);
     m_linesVisible.clear();
     for (const LineLane& line : m_pattern.timeLanes.lines)
         if (!line.points.empty()) m_linesVisible.push_back(line.name);
@@ -413,7 +413,7 @@ auto pointsIn(M& pattern, const Lane& lane) -> decltype(&pattern.timeLanes.from(
     }
     if (lane.switchControl.isEmpty()) return &pattern.timeLanes.from(lane.controller);
     for (auto& switchControl : pattern.timeLanes.switchControl)
-        if (switchControl.art == lane.switchControl) return &switchControl.points;
+        if (switchControl.kind == lane.switchControl) return &switchControl.points;
     return nullptr;
 }
 
@@ -638,7 +638,7 @@ bool NoteGrid::clearLane(const StripLane& lane)
     {
         bool cleared = false;
         for (SwitchLane& s : m_pattern.timeLanes.switchControl)
-            if (isPedal(s.art) && !s.points.empty())
+            if (isPedal(s.kind) && !s.points.empty())
             {
                 s.points.clear();
                 cleared = true;
@@ -704,7 +704,7 @@ void NoteGrid::drawLanes(QPainter& p)
     if (lanes.empty()) return;
     const QPalette pal = palette();
     const QColor text = pal.color(QPalette::Text);
-    const QColor an = pal.color(QPalette::Highlight);
+    const QColor on = pal.color(QPalette::Highlight);
     // the switches coloured differently from the control lanes (sketch §1a)
     const QColor switchColor = pal.color(QPalette::Link);
     QColor soft = text;
@@ -789,7 +789,7 @@ void NoteGrid::drawLanes(QPainter& p)
         }
         if (empty) continue;
         // 34m-10e (sketch S280): the lines of the core in their own colour
-        const QColor color = !carried ? pale : !lane.line.isEmpty() ? QColor(29, 158, 117) : !lane.switchControl.isEmpty() ? switchColor : an;
+        const QColor color = !carried ? pale : !lane.line.isEmpty() ? QColor(29, 158, 117) : !lane.switchControl.isEmpty() ? switchColor : on;
         const bool steps = !isLine(lane);
         const int noiseFloor = yOfValue(nr, laneRange(lane).first);
         if (steps)
@@ -877,7 +877,7 @@ std::array<int, 7> NoteGrid::pedalState(double position) const
     std::array<int, 7> status = m_pedalTable.value_or(std::array<int, 7>{});
     for (std::size_t i = 0; i < status.size(); ++i)
         for (const SwitchLane& s : m_pattern.timeLanes.switchControl)
-            if (s.art == pedalNames()[i] && !s.points.empty())
+            if (s.kind == pedalNames()[i] && !s.points.empty())
                 status[i] = std::clamp(static_cast<int>(std::lround(levelAt(s.points, position, status[i]))), -1, 1);
     return status;
 }
@@ -886,7 +886,7 @@ std::vector<double> NoteGrid::pedalChanges() const
 {
     std::vector<double> positions;
     for (const SwitchLane& s : m_pattern.timeLanes.switchControl)
-        if (isPedal(s.art))
+        if (isPedal(s.kind))
             for (const lumi::loop::LanePoint& p : s.points) positions.push_back(p.position);
     std::sort(positions.begin(), positions.end());
     positions.erase(std::unique(positions.begin(), positions.end()), positions.end());
@@ -901,7 +901,7 @@ bool NoteGrid::setPedalChange(double position, const std::array<int, 7>& diagram
     {
         const QString& name = pedalNames()[i];
         auto lane = std::find_if(m_pattern.timeLanes.switchControl.begin(), m_pattern.timeLanes.switchControl.end(),
-                                 [&](const SwitchLane& s) { return s.art == name; });
+                                 [&](const SwitchLane& s) { return s.kind == name; });
         if (lane == m_pattern.timeLanes.switchControl.end())
         {
             m_pattern.timeLanes.switchControl.push_back(SwitchLane{name, {}});
@@ -922,7 +922,7 @@ bool NoteGrid::setPedalChange(double position, const std::array<int, 7>& diagram
         points = std::move(without);
     }
     // a pedal without points needs no lane in the file
-    std::erase_if(m_pattern.timeLanes.switchControl, [](const SwitchLane& s) { return isPedal(s.art) && s.points.empty(); });
+    std::erase_if(m_pattern.timeLanes.switchControl, [](const SwitchLane& s) { return isPedal(s.kind) && s.points.empty(); });
     sanitizeTimeLanes(m_pattern.timeLanes, steps());
     if (m_pattern == previous) return false;
     reportLanes(tr("Pedals"));
@@ -934,12 +934,12 @@ bool NoteGrid::removePedalChange(double position)
     bool cleared = false;
     for (SwitchLane& s : m_pattern.timeLanes.switchControl)
     {
-        if (!isPedal(s.art)) continue;
+        if (!isPedal(s.kind)) continue;
         const auto path = std::remove_if(s.points.begin(), s.points.end(), [&](const lumi::loop::LanePoint& p) { return p.position == position; });
         cleared = cleared || path != s.points.end();
         s.points.erase(path, s.points.end());
     }
-    std::erase_if(m_pattern.timeLanes.switchControl, [](const SwitchLane& s) { return isPedal(s.art) && s.points.empty(); });
+    std::erase_if(m_pattern.timeLanes.switchControl, [](const SwitchLane& s) { return isPedal(s.kind) && s.points.empty(); });
     if (cleared) reportLanes(tr("Remove pedal change"));
     return cleared;
 }
@@ -1157,10 +1157,10 @@ bool NoteGrid::laneMenu(const QContextMenuEvent& event)
 
 // --- 34m-10f-6b (sketch AZ1-S a): the Breath marks lane ---------------------------------------------------------------
 
-void NoteGrid::setBreathes(bool an)
+void NoteGrid::setBreathes(bool on)
 {
-    if (m_breathes == an) return;
-    m_breathes = an;
+    if (m_breathes == on) return;
+    m_breathes = on;
     update();
 }
 
@@ -1293,7 +1293,7 @@ void NoteGrid::drawBreath(QPainter& p)
     p.setFont(tiny);
     p.drawText(QRect(2, top, kKeyboardWidth - 4, kBreathHeight), Qt::AlignLeft | Qt::AlignVCenter, tr("Breath"));
     p.setClipRect(QRect(kKeyboardWidth, top, viewWidth(), kBreathHeight));
-    const QColor an = pal.color(QPalette::Highlight).lighter(130);
+    const QColor on = pal.color(QPalette::Highlight).lighter(130);
     p.setRenderHint(QPainter::Antialiasing, true);
     for (const lumi::loop::BreathMark& a : m_pattern.timeLanes.breath)
     {
@@ -1303,11 +1303,11 @@ void NoteGrid::drawBreath(QPainter& p)
         // bottom left
         const QPointF header(x, top + 6.5);
         p.setPen(Qt::NoPen);
-        p.setBrush(an);
+        p.setBrush(on);
         p.drawEllipse(header, 3.2, 3.2);
         QPainterPath tail(header + QPointF(3.0, 0.5));
         tail.cubicTo(header + QPointF(3.2, 5.0), header + QPointF(0.5, 8.0), header + QPointF(-2.5, 9.5));
-        p.setPen(QPen(an, 1.8, Qt::SolidLine, Qt::RoundCap));
+        p.setPen(QPen(on, 1.8, Qt::SolidLine, Qt::RoundCap));
         p.setBrush(Qt::NoBrush);
         p.drawPath(tail);
         p.setFont(tiny);
@@ -1337,7 +1337,7 @@ double NoteGrid::stepsPerMs() const
 
 bool NoteGrid::lungsEmptyAt(int slot) const
 {
-    return m_breathes && m_lungs.an && m_lungs.states.size() == m_pattern.notes.size() && slot >= 0 &&
+    return m_breathes && m_lungs.on && m_lungs.states.size() == m_pattern.notes.size() && slot >= 0 &&
            slot < static_cast<int>(m_lungs.ends.size()) && m_lungs.ends[static_cast<std::size_t>(slot)] >= 0;
 }
 
@@ -1360,23 +1360,23 @@ int NoteGrid::yOfLiters(double liters) const
 
 double NoteGrid::airSupplyAt(double position) const
 {
-    if (!m_breathes || !m_lungs.an || m_lungs.states.empty() || m_lungs.states.size() != m_pattern.notes.size()) return -1.0;
-    const double jeMs = stepsPerMs();
+    if (!m_breathes || !m_lungs.on || m_lungs.states.empty() || m_lungs.states.size() != m_pattern.notes.size()) return -1.0;
+    const double perMs = stepsPerMs();
     double value = m_lungs.states.front().previous;
     for (std::size_t k = 0; k < m_pattern.notes.size(); ++k)
     {
         const LungsState& s = m_lungs.states[k];
         const double a = noteStart(m_pattern.notes[k]);
         // 34m-10f-8 (EA1 a): the inhalation as a ramp before the onset
-        const double inhaleFrom = a + (s.inhaleFromMs - s.onsetMs) * jeMs;
-        const double inhaleTo = a + (s.inhaleToMs - s.onsetMs) * jeMs;
+        const double inhaleFrom = a + (s.inhaleFromMs - s.onsetMs) * perMs;
+        const double inhaleTo = a + (s.inhaleToMs - s.onsetMs) * perMs;
         if (k > 0 && position >= inhaleFrom && position < a)
         {
             const double previous = m_lungs.states[k - 1].after;
             return position >= inhaleTo || inhaleTo <= inhaleFrom ? s.previous : previous + (s.previous - previous) * (position - inhaleFrom) / (inhaleTo - inhaleFrom);
         }
         if (a > position) break;
-        const double e = a + s.endMs * jeMs;
+        const double e = a + s.endMs * perMs;
         if (position <= e && e > a)
             value = s.previous + (s.after - s.previous) * (position - a) / (e - a);
         else
@@ -1399,7 +1399,7 @@ void NoteGrid::drawLungs(QPainter& p)
     tiny.setPointSizeF(std::max(6.5, tiny.pointSizeF() - 1.0));
     p.setFont(tiny);
     p.drawText(QRect(2, top + 1, kKeyboardWidth - 4, 15), Qt::AlignLeft | Qt::AlignVCenter, tr("Lungs"));
-    if (!m_lungs.an)
+    if (!m_lungs.on)
     {
         // off: grayed out, the way it sounds
         QColor gray = pal.color(QPalette::Text);
@@ -1429,8 +1429,8 @@ void NoteGrid::drawLungs(QPainter& p)
         p.setFont(font());
         return;  // the levels do not match the notes yet (the thread is still computing)
     }
-    const double jeMs = stepsPerMs();
-    const QColor an = pal.color(QPalette::Highlight).lighter(130);
+    const double perMs = stepsPerMs();
+    const QColor on = pal.color(QPalette::Highlight).lighter(130);
     const QColor red(226, 75, 74);
     p.setRenderHint(QPainter::Antialiasing, true);
     QPolygonF line;
@@ -1441,16 +1441,16 @@ void NoteGrid::drawLungs(QPainter& p)
     {
         const LungsState& s = m_lungs.states[k];
         const double a = noteStart(m_pattern.notes[k]);
-        const double e = a + s.endMs * jeMs;
+        const double e = a + s.endMs * perMs;
         // 34m-10f-8 (EA1 a): the inhalation at breath marks as a ramp over its duration, at a gap a jump at the onset
-        const double inhaleFrom = a + (s.inhaleFromMs - s.onsetMs) * jeMs;
-        const double inhaleTo = a + (s.inhaleToMs - s.onsetMs) * jeMs;
+        const double inhaleFrom = a + (s.inhaleFromMs - s.onsetMs) * perMs;
+        const double inhaleTo = a + (s.inhaleToMs - s.onsetMs) * perMs;
         line << QPointF(x(inhaleFrom), yOfLiters(last)) << QPointF(x(inhaleTo), yOfLiters(s.previous)) << QPointF(x(a), yOfLiters(s.previous))
               << QPointF(x(e), yOfLiters(s.after));
         last = s.after;
     }
     line << QPointF(lane.right(), yOfLiters(last));
-    p.setPen(QPen(an, 1.6));
+    p.setPen(QPen(on, 1.6));
     p.setBrush(Qt::NoBrush);
     p.drawPolyline(line);
     // red where the supply is empty: from the note at which it runs out to its written end, at zero

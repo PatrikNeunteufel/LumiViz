@@ -44,38 +44,38 @@ QString extensionOf(const QString& filePath)
 }
 
 /// Where an own file of this kind with this name is (or would be).
-QString ownPath(Art art, const QString& name, const QString& extension)
+QString ownPath(Kind kind, const QString& name, const QString& extension)
 {
-    switch (art)
+    switch (kind)
     {
-        case Art::Instrument: return lp::ownFile(name);
-        case Art::Kit: return lp::ownKitFile(name);
-        case Art::Contour: return sh::ownContourFile(name);
-        case Art::Chord: return lp::ownChordFile(name);
-        case Art::Sample:
+        case Kind::Instrument: return lp::ownFile(name);
+        case Kind::Kit: return lp::ownKitFile(name);
+        case Kind::Contour: return sh::ownContourFile(name);
+        case Kind::Chord: return lp::ownChordFile(name);
+        case Kind::Sample:
         {
             const QString folder = lp::ownSampleFolder();
             if (folder.isEmpty() || !lp::isOwnName(name)) return {};
             return QDir(folder).filePath(name + QLatin1Char('.') + extension);
         }
-        case Art::Pattern:
-        case Art::Clip:
-        case Art::Lane:
+        case Kind::Pattern:
+        case Kind::Clip:
+        case Kind::Lane:
         {
-            const QString folder = lp::ownExchangeFolder(*exchangeKind(art));
+            const QString folder = lp::ownExchangeFolder(*exchangeKind(kind));
             if (folder.isEmpty() || !lp::isOwnName(name)) return {};
-            return QDir(folder).filePath(name + QLatin1Char('.') + artText(art));
+            return QDir(folder).filePath(name + QLatin1Char('.') + kindText(kind));
         }
-        case Art::Loop: break;
+        case Kind::Loop: break;
     }
     return {};
 }
 
 /// The own file with this name, if it exists — a sample under any extension.
-QString ownPresent(Art art, const QString& name, const QString& extension)
+QString ownPresent(Kind kind, const QString& name, const QString& extension)
 {
-    if (art == Art::Sample) return lp::ownSampleFile(name);
-    const QString filePath = ownPath(art, name, extension);
+    if (kind == Kind::Sample) return lp::ownSampleFile(name);
+    const QString filePath = ownPath(kind, name, extension);
     return !filePath.isEmpty() && QFileInfo(filePath).isFile() ? filePath : QString();
 }
 
@@ -86,12 +86,12 @@ QByteArray readFile(const QString& filePath)
 }
 
 /// The path in the package matches kind and name (and nothing leads outside).
-bool pathFits(Art art, const QString& filePath, const QString& name)
+bool pathFits(Kind kind, const QString& filePath, const QString& name)
 {
     if (!lp::isOwnName(name)) return false;
     const QString extension = extensionOf(filePath);
-    if (art == Art::Sample ? !lp::sampleExtensions().contains(extension) : extension != artText(art)) return false;
-    return filePath == QStringLiteral("data/") + areaFolder(art) + QLatin1Char('/') + name + QLatin1Char('.') + extension;
+    if (kind == Kind::Sample ? !lp::sampleExtensions().contains(extension) : extension != kindText(kind)) return false;
+    return filePath == QStringLiteral("data/") + areaFolder(kind) + QLatin1Char('/') + name + QLatin1Char('.') + extension;
 }
 
 struct ReadResult
@@ -148,20 +148,20 @@ ReadResult read(const QString& file)
         p.errorText = QStringLiteral("This is a backup of user data, not a package. Use Settings → User data → Import....");
         return g;
     }
-    const std::optional<Art> art = kindFromText(package.value(QStringLiteral("type")).toString());
-    if (!art)
+    const std::optional<Kind> kind = kindFromText(package.value(QStringLiteral("type")).toString());
+    if (!kind)
     {
         p.errorText = QStringLiteral("This package holds something this LumiViz doesn't know.");
         return g;
     }
-    p.art = *art;
+    p.kind = *kind;
     p.title = package.value(QStringLiteral("title")).toString();
     p.name = package.value(QStringLiteral("name")).toString();
     p.mainPath = package.value(QStringLiteral("main")).toString();
 
     const auto take = [&](PackageFile d) -> bool {
         const auto it = all.find(d.filePath);
-        if (it == all.end() || !pathFits(d.art, d.filePath, d.name) || g.data.count(d.filePath)) return false;
+        if (it == all.end() || !pathFits(d.kind, d.filePath, d.name) || g.data.count(d.filePath)) return false;
         d.size = it->second.size();
         g.data[d.filePath] = it->second;
         p.files.push_back(std::move(d));
@@ -169,12 +169,12 @@ ReadResult read(const QString& file)
     };
 
     // the main item
-    if (p.art == Art::Loop)
+    if (p.kind == Kind::Loop)
     {
         const QString fileName = p.mainPath.mid(8);  // to `package/`
         if (!p.mainPath.startsWith(QStringLiteral("package/")) || fileName.isEmpty() ||
             fileName.contains(QLatin1Char('/')) || fileName.contains(QLatin1Char('\\')) ||
-            extensionOf(fileName) != artText(Art::Loop) || !all.count(p.mainPath))
+            extensionOf(fileName) != kindText(Kind::Loop) || !all.count(p.mainPath))
         {
             p.errorText = QStringLiteral("The package is damaged (main file).");
             return g;
@@ -184,7 +184,7 @@ ReadResult read(const QString& file)
     else
     {
         PackageFile mainEntry;
-        mainEntry.art = p.art;
+        mainEntry.kind = p.kind;
         mainEntry.filePath = p.mainPath;
         mainEntry.name = p.name;
         mainEntry.mainItem = true;
@@ -197,14 +197,14 @@ ReadResult read(const QString& file)
     for (const QJsonValue& value : package.value(QStringLiteral("files")).toArray())
     {
         const QJsonObject o = value.toObject();
-        const std::optional<Art> a = kindFromText(o.value(QStringLiteral("type")).toString());
+        const std::optional<Kind> a = kindFromText(o.value(QStringLiteral("type")).toString());
         PackageFile d;
-        d.art = a.value_or(Art::Loop);
+        d.kind = a.value_or(Kind::Loop);
         d.filePath = o.value(QStringLiteral("path")).toString();
         d.name = o.value(QStringLiteral("name")).toString();
         d.ownAtSender = o.value(QStringLiteral("origin")).toString() != QStringLiteral("elsewhere");
         for (const QJsonValue& v : o.value(QStringLiteral("namedBy")).toArray()) d.namedBy << v.toString();
-        if (!a || *a == Art::Loop || !take(d))
+        if (!a || *a == Kind::Loop || !take(d))
         {
             p.errorText = QStringLiteral("The package is damaged (%1).").arg(d.filePath);
             return g;
@@ -217,18 +217,18 @@ ReadResult read(const QString& file)
         {
             const Ref n{*a, o.value(QStringLiteral("reference")).toString()};
             p.bundled.push_back(n);
-            if (findingOfRef(n.art, n.text, {}) != Finding::Bundled) p.bundledMissingHere.push_back(n);
+            if (findingOfRef(n.kind, n.text, {}) != Finding::Bundled) p.bundledMissingHere.push_back(n);
         }
     }
     for (const QJsonValue& value : package.value(QStringLiteral("missing")).toArray())
     {
         const QJsonObject o = value.toObject();
-        p.missing.push_back({kindFromText(o.value(QStringLiteral("type")).toString()).value_or(Art::Sample),
+        p.missing.push_back({kindFromText(o.value(QStringLiteral("type")).toString()).value_or(Kind::Sample),
                            o.value(QStringLiteral("reference")).toString(),
                            o.value(QStringLiteral("namedBy")).toString()});
     }
     // Waveforms of frozen clips (stage 30i): only for a loop, only under `frozen/<fingerprint>.wav`
-    if (p.art == Art::Loop)
+    if (p.kind == Kind::Loop)
     {
         for (const QJsonValue& value : package.value(QStringLiteral("frozen")).toArray())
         {
@@ -251,7 +251,7 @@ ReadResult read(const QString& file)
     // compare with the user folder
     for (PackageFile& d : p.files)
     {
-        const QString own = ownPresent(d.art, d.name, extensionOf(d.filePath));
+        const QString own = ownPresent(d.kind, d.name, extensionOf(d.filePath));
         if (own.isEmpty()) continue;
         d.ownFile = own;
         const QFileInfo info(own);
@@ -264,12 +264,12 @@ ReadResult read(const QString& file)
 }
 
 /// The names at the receiver: per kind old -> new, only where they change.
-using Renaming = std::map<Art, std::map<QString, QString>>;
+using Renaming = std::map<Kind, std::map<QString, QString>>;
 
-QString newName(const Renaming& um, Art art, const QString& ref)
+QString newName(const Renaming& um, Kind kind, const QString& ref)
 {
     if (!ref.startsWith(kOwn)) return ref;
-    const auto a = um.find(art);
+    const auto a = um.find(kind);
     if (a == um.end()) return ref;
     const auto it = a->second.find(ref.mid(kOwn.size()));
     return it == a->second.end() ? ref : kOwn + it->second;
@@ -279,8 +279,8 @@ void renameRefs(lp::Instrument& instrument, const Renaming& um)
 {
     for (lp::Layer& s : instrument.layers)
     {
-        s.sample = newName(um, Art::Sample, s.sample);
-        s.form = newName(um, Art::Contour, s.form);
+        s.sample = newName(um, Kind::Sample, s.sample);
+        s.form = newName(um, Kind::Contour, s.form);
     }
 }
 
@@ -288,8 +288,8 @@ void renameRefs(lp::DrumKit& kit, const Renaming& um)
 {
     for (lp::KitSound& k : kit.sounds)
     {
-        k.instrument = newName(um, Art::Instrument, k.instrument);
-        k.sound = newName(um, Art::Sample, k.sound);
+        k.instrument = newName(um, Kind::Instrument, k.instrument);
+        k.sound = newName(um, Kind::Sample, k.sound);
     }
 }
 
@@ -297,12 +297,12 @@ void renameRefs(lp::Loop& loop, const Renaming& um)
 {
     for (lp::Pattern& m : loop.pattern)
     {
-        m.instrument = newName(um, Art::Instrument, m.instrument);
-        m.kit = newName(um, Art::Kit, m.kit);
+        m.instrument = newName(um, Kind::Instrument, m.instrument);
+        m.kit = newName(um, Kind::Kit, m.kit);
         for (lp::Track& s : m.lanes)
         {
-            s.instrument = newName(um, Art::Instrument, s.instrument);
-            s.sound = newName(um, Art::Sample, s.sound);
+            s.instrument = newName(um, Kind::Instrument, s.instrument);
+            s.sound = newName(um, Kind::Sample, s.sound);
         }
     }
 }
@@ -315,54 +315,54 @@ bool writeRaw(const QString& filePath, const QByteArray& data)
 }
 
 /// Writes a file of the package to `filePath`, with rewritten references.
-bool write(Art art, const QByteArray& data, const QString& filePath, const Renaming& um)
+bool write(Kind kind, const QByteArray& data, const QString& filePath, const Renaming& um)
 {
     if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
     const QJsonObject json = QJsonDocument::fromJson(data).object();
-    switch (art)
+    switch (kind)
     {
-        case Art::Instrument:
+        case Kind::Instrument:
         {
             lp::Instrument instrument;
             if (!lp::fromJson(json, instrument)) return false;
             renameRefs(instrument, um);
             return lp::saveInstrument(instrument, filePath);
         }
-        case Art::Kit:
+        case Kind::Kit:
         {
             lp::DrumKit kit;
             if (!lp::fromJson(json, kit)) return false;
             renameRefs(kit, um);
             return lp::saveKit(filePath, kit);
         }
-        case Art::Loop:
+        case Kind::Loop:
         {
             lp::Loop loop;
             if (!lp::fromJson(json, loop)) return false;
             renameRefs(loop, um);
             return lp::saveLoop(loop, filePath);
         }
-        case Art::Contour:
+        case Kind::Contour:
         {
             sh::Drawing drawing;
             if (!sh::fromJson(json, drawing)) return false;
             return sh::saveDrawing(drawing, filePath);
         }
-        case Art::Sample: return writeRaw(filePath, data);
-        case Art::Chord:
+        case Kind::Sample: return writeRaw(filePath, data);
+        case Kind::Chord:
         {
             lp::Chord chord;
             if (!lp::fromJson(json, chord)) return false;
             return lp::saveChord(filePath, chord);
         }
-        case Art::Pattern:
-        case Art::Clip:
-        case Art::Lane:
+        case Kind::Pattern:
+        case Kind::Clip:
+        case Kind::Lane:
         {
             lp::Loop part;
-            if (!lp::exchangeFromText(data, *exchangeKind(art), part)) return false;
+            if (!lp::exchangeFromText(data, *exchangeKind(kind), part)) return false;
             renameRefs(part, um);
-            return lp::saveExchange(*exchangeKind(art), part, filePath);
+            return lp::saveExchange(*exchangeKind(kind), part, filePath);
         }
     }
     return false;
@@ -392,11 +392,11 @@ void placeWaveforms(const ReadResult& g, const PackageSelection& choice, Package
 
 }  // namespace
 
-std::optional<Art> kindFromText(const QString& text)
+std::optional<Kind> kindFromText(const QString& text)
 {
-    for (const Art art : {Art::Instrument, Art::Kit, Art::Loop, Art::Contour, Art::Sample, Art::Chord, Art::Pattern,
-                          Art::Clip, Art::Lane})
-        if (artText(art) == text) return art;
+    for (const Kind kind : {Kind::Instrument, Kind::Kit, Kind::Loop, Kind::Contour, Kind::Sample, Kind::Chord, Kind::Pattern,
+                          Kind::Clip, Kind::Lane})
+        if (kindText(kind) == text) return kind;
     return std::nullopt;
 }
 
@@ -435,11 +435,11 @@ QString keepBothName(const PackageContent& content, const PackageFile& file)
 {
     QSet<QString> inPackage;
     for (const PackageFile& d : content.files)
-        if (d.art == file.art) inPackage.insert(d.name);
+        if (d.kind == file.kind) inPackage.insert(d.name);
     for (int number = 2;; ++number)
     {
         const QString name = file.name.left(60) + QLatin1Char('_') + QString::number(number);
-        if (!inPackage.contains(name) && ownPresent(file.art, name, extensionOf(file.filePath)).isEmpty()) return name;
+        if (!inPackage.contains(name) && ownPresent(file.kind, name, extensionOf(file.filePath)).isEmpty()) return name;
     }
 }
 
@@ -507,7 +507,7 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
                 else
                 {
                     const QString name = keepBothName(p, d);
-                    um[d.art][d.name] = name;
+                    um[d.kind][d.name] = name;
                     jobs.push_back({&d, name, true, false});
                     ++result.renamed;
                     result.renamings << d.name + QStringLiteral(" → ") + name;
@@ -520,28 +520,28 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
     for (const Job& a : jobs)
     {
         const PackageFile& d = *a.file;
-        const QString filePath = ownPath(d.art, a.name, extensionOf(d.filePath));
+        const QString filePath = ownPath(d.kind, a.name, extensionOf(d.filePath));
         if (d.mainItem) result.mainFile = a.write ? filePath : d.ownFile;
         if (!a.write) continue;
         if (filePath.isEmpty())
         {
-            result.errorText = QStringLiteral("There is no folder for your %1.").arg(areaFolder(d.art));
+            result.errorText = QStringLiteral("There is no folder for your %1.").arg(areaFolder(d.kind));
             return result;
         }
         // Replace mine for a sample under a different extension: the own one goes
         if (a.replace && !d.ownFile.isEmpty() &&
             QFileInfo(d.ownFile).absoluteFilePath() != QFileInfo(filePath).absoluteFilePath())
             QFile::remove(d.ownFile);
-        if (!write(d.art, g.data.at(d.filePath), filePath, um))
+        if (!write(d.kind, g.data.at(d.filePath), filePath, um))
         {
             result.errorText = QStringLiteral("Can't write %1").arg(filePath);
             return result;
         }
-        if (d.art == Art::Sample) lp::forgetSampleData(kOwn + a.name);
+        if (d.kind == Kind::Sample) lp::forgetSampleData(kOwn + a.name);
     }
     if (p.needsTarget())
     {
-        if (!write(p.art, g.data.at(p.mainPath), choice.target, um))
+        if (!write(p.kind, g.data.at(p.mainPath), choice.target, um))
         {
             result.errorText = QStringLiteral("Can't write %1").arg(choice.target);
             return result;

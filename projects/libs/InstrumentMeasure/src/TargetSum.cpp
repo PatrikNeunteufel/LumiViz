@@ -62,16 +62,16 @@ std::vector<QuantityPerLayer> modelQuantities(const std::vector<ToneEnvelopes>& 
     std::vector<QuantityPerLayer> all = structureQuantities(layers, structure);
     for (int g = 0; g < 3; ++g)
     {
-        QuantityPerLayer je{"huelle_" + std::to_string(20 + 10 * g) + "_s", Scale::Factor, {}};
+        QuantityPerLayer per{"huelle_" + std::to_string(20 + 10 * g) + "_s", Scale::Factor, {}};
         for (const std::array<ChannelMeasurement, 2>& m : measurements)
         {
             LayerValues w;
             for (std::size_t k = 0; k < 2; ++k)
                 w.channels[k] = m[k].detected ? detail::envelopeOf(m[k], g) : std::nullopt;
             w.mean = w.channels[0] ? w.channels[0] : w.channels[1];
-            je.layers.push_back(w);
+            per.layers.push_back(w);
         }
-        all.push_back(std::move(je));
+        all.push_back(std::move(per));
     }
     return all;
 }

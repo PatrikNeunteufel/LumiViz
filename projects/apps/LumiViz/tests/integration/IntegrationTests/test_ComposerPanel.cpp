@@ -139,9 +139,9 @@ void click(QWidget& target, QPoint place)
     QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(place), QPointF(target.mapToGlobal(place)),
                       Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(&target, &pressure);
-    QMouseEvent los(QEvent::MouseButtonRelease, QPointF(place), QPointF(target.mapToGlobal(place)),
+    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(place), QPointF(target.mapToGlobal(place)),
                     Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&target, &los);
+    QCoreApplication::sendEvent(&target, &release);
 }
 
 }  // namespace
@@ -214,12 +214,12 @@ TEST_SUITE("ComposerPanel")
         // the panel puts the request on the bus as a LoadLoopEvent — like the double-click in the Audio Browser
         ServiceContainer services;
         services.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
-        QStringList amBus;
+        QStringList atBus;
         const auto subscription = services.tryResolve<IEventBus>()->subscribeScoped<LoadLoopEvent>(
-            [&amBus](const LoadLoopEvent& e) { amBus << QString::fromStdString(e.path); });
+            [&atBus](const LoadLoopEvent& e) { atBus << QString::fromStdString(e.path); });
         ComposerPanel panel(services);
         Q_EMIT panel.timeline()->openLoopInPanel(loopFile);
-        CHECK(amBus == QStringList{loopFile});
+        CHECK(atBus == QStringList{loopFile});
     }
 
     TEST_CASE("C2b Panel: the time as text")
@@ -275,7 +275,7 @@ TEST_SUITE("ComposerPanel")
         panel.show();
         REQUIRE(wait([&] { return panel.timeline()->width() > 400; }));
 
-        auto* an = panel.findChild<QCheckBox*>(QStringLiteral("composerAn"));
+        auto* on = panel.findChild<QCheckBox*>(QStringLiteral("composerAn"));
         auto* play = panel.findChild<QPushButton*>(QStringLiteral("composerPlay"));
         auto* stop = panel.findChild<QPushButton*>(QStringLiteral("composerStop"));
         auto* loop = panel.findChild<QPushButton*>(QStringLiteral("composerLoop"));
@@ -283,7 +283,7 @@ TEST_SUITE("ComposerPanel")
         auto* time = panel.findChild<QLabel*>(QStringLiteral("composerZeit"));
         auto* name = panel.findChild<QLabel*>(QStringLiteral("composerDatei"));
         auto* clipRow = panel.findChild<QLabel*>(QStringLiteral("composerClip"));
-        REQUIRE(an != nullptr);
+        REQUIRE(on != nullptr);
         REQUIRE(play != nullptr);
         REQUIRE(stop != nullptr);
         REQUIRE(loop != nullptr);
@@ -296,7 +296,7 @@ TEST_SUITE("ComposerPanel")
         Timeline* axis = panel.timeline();
 
         // --- nothing loaded: nothing to operate
-        CHECK_FALSE(an->isEnabled());
+        CHECK_FALSE(on->isEnabled());
         CHECK_FALSE(play->isEnabled());
         CHECK_FALSE(stop->isEnabled());
         CHECK(time->text().isEmpty());
@@ -304,8 +304,8 @@ TEST_SUITE("ComposerPanel")
 
         // --- loaded (via the session, as the menu does it): the panel follows
         REQUIRE(session->load(file));
-        CHECK(an->isEnabled());
-        CHECK_FALSE(an->isChecked());  // loaded is not on
+        CHECK(on->isEnabled());
+        CHECK_FALSE(on->isChecked());  // loaded is not on
         CHECK(play->isEnabled());
         CHECK(name->text() == QStringLiteral("probe.lvcomp"));
         CHECK(time->text() == QStringLiteral("0:00.0 / 1:00.0"));
@@ -337,15 +337,15 @@ TEST_SUITE("ComposerPanel")
         // --- click into the ruler with the Composer off: remembers the position
         click(*axis, QPoint(axis->xOf(30000), 6));
         CHECK(session->positionMs() == axis->positionOf(axis->xOf(30000)));
-        CHECK_FALSE(session->an());
+        CHECK_FALSE(session->on());
         // the time shows the position of the click (rounded to the pixel)
         CHECK(time->text().startsWith(ComposerPanel::timeText(session->positionMs())));
         CHECK(session->positionMs() == doctest::Approx(30000).epsilon(0.01));
 
         // --- Composer on
-        an->click();
-        REQUIRE(session->an());
-        CHECK(an->isChecked());
+        on->click();
+        REQUIRE(session->on());
+        CHECK(on->isChecked());
         CHECK_FALSE(session->running());
 
         // --- Play / Pause with one button, Stop
@@ -361,22 +361,22 @@ TEST_SUITE("ComposerPanel")
         CHECK(session->positionMs() == axis->positionOf(axis->xOf(10000)));
         stop->click();
         CHECK(session->positionMs() == 0);
-        CHECK(session->an());
+        CHECK(session->on());
 
         // --- Loop and Resume
         CHECK_FALSE(session->loop());
         loop->click();
         CHECK(session->loop());
         CHECK(loop->isChecked());
-        CHECK_FALSE(Session::resumeAn());
+        CHECK_FALSE(Session::resumeOn());
         CHECK(resume->styleSheet().isEmpty());
         resume->click();
-        CHECK(Session::resumeAn());
+        CHECK(Session::resumeOn());
         CHECK(resume->isChecked());
         CHECK_FALSE(resume->styleSheet().isEmpty());  // blue: on
         CHECK(resume->toolTip().contains(QStringLiteral("(ON)")));
         resume->click();
-        CHECK_FALSE(Session::resumeAn());
+        CHECK_FALSE(Session::resumeOn());
         // Sichttest 11 (S130): the click already toggles the button before the panel does —
         // it stayed blue and said "ON" although Resume was off
         CHECK_FALSE(resume->isChecked());
@@ -393,14 +393,14 @@ TEST_SUITE("ComposerPanel")
         }
 
         // --- Composer off via the switch; the composition stays
-        an->click();
-        CHECK_FALSE(session->an());
-        CHECK_FALSE(an->isChecked());
+        on->click();
+        CHECK_FALSE(session->on());
+        CHECK_FALSE(on->isChecked());
         CHECK(session->loaded());
 
         // --- Close Composition: the panel is empty again
         session->unload();
-        CHECK_FALSE(an->isEnabled());
+        CHECK_FALSE(on->isEnabled());
         CHECK(name->text().isEmpty());
         CHECK(time->text().isEmpty());
         CHECK(clipRow->text().isEmpty());
@@ -485,9 +485,9 @@ TEST_SUITE("ComposerPanel")
                                  Qt::NoButton, Qt::LeftButton, keys);
                 QCoreApplication::sendEvent(axis, &dragMove);
             }
-            QMouseEvent los(QEvent::MouseButtonRelease, QPointF(b), QPointF(axis->mapToGlobal(b)),
+            QMouseEvent release(QEvent::MouseButtonRelease, QPointF(b), QPointF(axis->mapToGlobal(b)),
                             Qt::LeftButton, Qt::NoButton, keys);
-            QCoreApplication::sendEvent(axis, &los);
+            QCoreApplication::sendEvent(axis, &release);
         };
 
         // --- Edit off (default): a drag changes nothing, the blend mode is locked
@@ -752,9 +752,9 @@ TEST_SUITE("ComposerPanel")
                                        Qt::NoButton, Qt::LeftButton, Qt::AltModifier);  // Alt: without snapping
                     QCoreApplication::sendEvent(axis, &moved);
                 }
-                QMouseEvent los(QEvent::MouseButtonRelease, QPointF(b), QPointF(axis->mapToGlobal(b)),
+                QMouseEvent release(QEvent::MouseButtonRelease, QPointF(b), QPointF(axis->mapToGlobal(b)),
                                 Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
-                QCoreApplication::sendEvent(axis, &los);
+                QCoreApplication::sendEvent(axis, &release);
             };
             auto* fadeIn = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerFadeIn"));
             REQUIRE(fadeIn != nullptr);
@@ -865,7 +865,7 @@ TEST_SUITE("ComposerPanel")
             const QPoint audioCenter(axis->xOf(30000), axis->yOfRow(Timeline::rowOf(Timeline::kMasterAudio)));
             dragPoint(audioCenter, audioCenter);
             CHECK(axis->isTotalSelected());
-            CHECK(axis->selectedMasterKind() == MasterArt::Audio);
+            CHECK(axis->selectedMasterKind() == MasterKind::Audio);
             REQUIRE(axis->selection() != nullptr);
             CHECK(axis->selection()->durationMs() == 60000);
             CHECK_FALSE(axis->copy());
@@ -879,7 +879,7 @@ TEST_SUITE("ComposerPanel")
             // the handle of the fade-in in the visual master: dragging makes a fade only for the image
             const QPoint imageCenter(axis->xOf(30000), axis->yOfRow(Timeline::rowOf(Timeline::kMasterVisual)));
             dragPoint(imageCenter, imageCenter);
-            CHECK(axis->selectedMasterKind() == MasterArt::Image);
+            CHECK(axis->selectedMasterKind() == MasterKind::Image);
             const QPoint imageHandle = axis->fadeHandle(Timeline::kMasterVisual, 0, true);
             REQUIRE(imageHandle.x() >= 0);
             CHECK(imageHandle.y() > axis->yOfRow(Timeline::rowOf(Timeline::kMaster)));
@@ -902,8 +902,8 @@ TEST_SUITE("ComposerPanel")
             }
             REQUIRE(bus->undo());  // the fade in the image
             REQUIRE(bus->undo());  // the segment in the audio
-            CHECK_FALSE(session->composition().hasCurve(MasterArt::Image));
-            CHECK_FALSE(session->composition().hasCurve(MasterArt::Audio));
+            CHECK_FALSE(session->composition().hasCurve(MasterKind::Image));
+            CHECK_FALSE(session->composition().hasCurve(MasterKind::Audio));
             CHECK_FALSE(session->unsaved());
 
             // --- S101 (decision Patrik KS1: a): the fourth row, KARAOKE — and the check box
@@ -914,7 +914,7 @@ TEST_SUITE("ComposerPanel")
             CHECK(axis->yOfRow(karaokeRow) < Timeline::kChannelsTop);
             const QPoint karaokeCenter(axis->xOf(30000), axis->yOfRow(karaokeRow));
             dragPoint(karaokeCenter, karaokeCenter);
-            CHECK(axis->selectedMasterKind() == MasterArt::Karaoke);
+            CHECK(axis->selectedMasterKind() == MasterKind::Karaoke);
             axis->addSegment(Timeline::kMasterKaraoke, 0, 30000);
             REQUIRE(session->composition().karaokeCurve.pieces.size() == 1);
             CHECK(session->composition().karaokeLevelAt(30000) == doctest::Approx(0.0));
@@ -922,7 +922,7 @@ TEST_SUITE("ComposerPanel")
             CHECK(session->composition().visualLevelAt(30000) == doctest::Approx(1.0));
             CHECK(session->composition().audioLevelAt(30000) == doctest::Approx(1.0));
             REQUIRE(bus->undo());
-            CHECK_FALSE(session->composition().hasCurve(MasterArt::Karaoke));
+            CHECK_FALSE(session->composition().hasCurve(MasterKind::Karaoke));
             // the Karaoke check box switches the layer (the path of the Karaoke panel). That it
             // follows that panel's check box is checked by the case "Karaoke im Composer" in test_PaletteUi.cpp —
             // there is no event bus here.
@@ -943,7 +943,7 @@ TEST_SUITE("ComposerPanel")
         {
             REQUIRE_FALSE(session->unsaved());
             const std::int32_t previous = session->composition().channels[0].color;
-            CHECK(previous == seriesColor(session->composition().channels[0].art, 0));
+            CHECK(previous == seriesColor(session->composition().channels[0].kind, 0));
             axis->colorChannel(0, 0x20C040);
             CHECK(session->composition().channels[0].color == 0x20C040);
             CHECK(session->unsaved());
@@ -1006,7 +1006,7 @@ TEST_SUITE("ComposerPanel")
             axis->addAudioChannel();
             const int tone = static_cast<int>(session->composition().channels.size()) - 1;
             axis->shiftChannel(tone, 0);
-            REQUIRE(session->composition().channels[0].art == ChannelKind::Audio);
+            REQUIRE(session->composition().channels[0].kind == ChannelKind::Audio);
             const QStringList mixed = names();
             tension(10000, 10000, 1);  // the same clip, now one row lower (the click on the name had cleared the selection)
             REQUIRE(axis->selectedChannel() == 1);
@@ -1148,9 +1148,9 @@ TEST_SUITE("ComposerPanel")
                                        Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
                     QCoreApplication::sendEvent(axis, &moved);
                 }
-                QMouseEvent los(QEvent::MouseButtonRelease, QPointF(b), QPointF(axis->mapToGlobal(b)),
+                QMouseEvent release(QEvent::MouseButtonRelease, QPointF(b), QPointF(axis->mapToGlobal(b)),
                                 Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-                QCoreApplication::sendEvent(axis, &los);
+                QCoreApplication::sendEvent(axis, &release);
             };
             const auto theClip = [&]() -> const VisualClip& { return channels()[0].clips[0]; };
             Fades b;
@@ -1237,9 +1237,9 @@ TEST_SUITE("ComposerPanel")
                                        Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
                     QCoreApplication::sendEvent(w, &moved);
                 }
-                QMouseEvent los(QEvent::MouseButtonRelease, QPointF(b), QPointF(w->mapToGlobal(b)),
+                QMouseEvent release(QEvent::MouseButtonRelease, QPointF(b), QPointF(w->mapToGlobal(b)),
                                 Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-                QCoreApplication::sendEvent(w, &los);
+                QCoreApplication::sendEvent(w, &release);
             };
             const auto doubleClick = [](QWidget* w, QPoint place) {
                 QMouseEvent doubled(QEvent::MouseButtonDblClick, QPointF(place), QPointF(w->mapToGlobal(place)),
@@ -1608,7 +1608,7 @@ TEST_SUITE("ComposerPanel")
         axis->renameChannel(2, QStringLiteral("   "));  // empty is not valid
         CHECK(channels()[2].name == QStringLiteral("Sterne"));
         axis->setChannelOn(1, false);
-        CHECK_FALSE(channels()[1].an);
+        CHECK_FALSE(channels()[1].on);
         CHECK(bus->undoDescription() == "Disable channel");
         axis->removeChannel(1);
         REQUIRE(channels().size() == 2);
@@ -1665,7 +1665,7 @@ TEST_SUITE("ComposerPanel")
         imageChannel.clips = {clip(red, 0, 60000)};
         Channel tone;
         tone.name = QStringLiteral("A1");
-        tone.art = ChannelKind::Audio;
+        tone.kind = ChannelKind::Audio;
         tone.clips = {clip(one, 0, 30000), clip(two, 32000, 60000)};
         tone.clips[0].quellMs = 30000;
         tone.clips[1].quellMs = 28000;
@@ -1722,9 +1722,9 @@ TEST_SUITE("ComposerPanel")
             QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(a), QPointF(axis->mapToGlobal(a)),
                               Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
             QCoreApplication::sendEvent(axis, &pressure);
-            QMouseEvent los(QEvent::MouseButtonRelease, QPointF(a), QPointF(axis->mapToGlobal(a)),
+            QMouseEvent release(QEvent::MouseButtonRelease, QPointF(a), QPointF(axis->mapToGlobal(a)),
                             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(axis, &los);
+            QCoreApplication::sendEvent(axis, &release);
         };
         const auto gainOf = [&](int c) { return session->composition().channels[1].clips[static_cast<std::size_t>(c)].gainDb; };
 
@@ -1793,38 +1793,38 @@ TEST_SUITE("ComposerPanel")
             QKeyEvent pressure(QEvent::KeyPress, Qt::Key_E, Qt::ControlModifier);
             QCoreApplication::sendEvent(axis, &pressure);
         };
-        const auto clipAn = [&](int channel, int c) {
-            return session->composition().channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(c)].an;
+        const auto clipOn = [&](int channel, int c) {
+            return session->composition().channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(c)].on;
         };
         click(10000, 1);
         ctrlE();  // without Edit: nothing
-        CHECK(clipAn(1, 0));
+        CHECK(clipOn(1, 0));
         edit->click();
         REQUIRE(axis->edit());
         click(10000, 1);
         ctrlE();
-        CHECK_FALSE(clipAn(1, 0));
+        CHECK_FALSE(clipOn(1, 0));
         CHECK(bus->undoDescription() == "Disable clip");
         click(10000, 0);  // an image clip likewise, via the path of the menu
         axis->toggleClip(0, 0, false);
-        CHECK_FALSE(clipAn(0, 0));
+        CHECK_FALSE(clipOn(0, 0));
         if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_GAIN_BILD"); !image.isEmpty())
         {
             QCoreApplication::processEvents();
             CHECK(panel.grab().save(image + QStringLiteral(".off.png")));
         }
         bus->undo();
-        CHECK(clipAn(0, 0));
+        CHECK(clipOn(0, 0));
         click(10000, 1);
         ctrlE();
-        CHECK(clipAn(1, 0));
+        CHECK(clipOn(1, 0));
         CHECK(bus->undoDescription() == "Enable clip");
         // saved and loaded again it stays off
         axis->toggleClip(1, 1, false);
         REQUIRE(session->save());
         REQUIRE(session->load(file));
-        CHECK_FALSE(clipAn(1, 1));
-        CHECK(clipAn(1, 0));
+        CHECK_FALSE(clipOn(1, 1));
+        CHECK(clipOn(1, 0));
     }
 
     TEST_CASE("C5 Panel: an audio channel — create; drag songs in; waveform; edges and fades")
@@ -1894,9 +1894,9 @@ TEST_SUITE("ComposerPanel")
                                    Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
                 QCoreApplication::sendEvent(axis, &moved);
             }
-            QMouseEvent los(QEvent::MouseButtonRelease, QPointF(b), QPointF(axis->mapToGlobal(b)),
+            QMouseEvent release(QEvent::MouseButtonRelease, QPointF(b), QPointF(axis->mapToGlobal(b)),
                             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(axis, &los);
+            QCoreApplication::sendEvent(axis, &release);
         };
 
         session->fresh();
@@ -1906,7 +1906,7 @@ TEST_SUITE("ComposerPanel")
         // --- an audio channel: is called A1, via undo
         axis->addAudioChannel();
         REQUIRE(channels().size() == 2);
-        CHECK(channels()[1].art == ChannelKind::Audio);
+        CHECK(channels()[1].kind == ChannelKind::Audio);
         CHECK(channels()[1].name == QStringLiteral("A1"));
         CHECK(bus->undoDescription() == "Add audio channel");
 
@@ -1938,7 +1938,7 @@ TEST_SUITE("ComposerPanel")
         // --- below the last row: a new channel of the kind of the file
         REQUIRE(axis->dropFiles(QPoint(axis->xOf(3000), axis->yOfRow(2)), {two}));
         REQUIRE(channels().size() == 3);
-        CHECK(channels()[2].art == ChannelKind::Audio);
+        CHECK(channels()[2].kind == ChannelKind::Audio);
         CHECK(channels()[2].name == QStringLiteral("A2"));
         CHECK(channels()[2].clips[0].endMs == 3000 + 8000);
         REQUIRE(bus->undo());
@@ -2404,7 +2404,7 @@ TEST_SUITE("ComposerPanel")
         SUBCASE("without zoom: the whole length across the width as up to S101")
         {
             CHECK(axis->showsWholeTime());
-            CHECK(axis->msJePixel() == doctest::Approx(whole));
+            CHECK(axis->msPerPixel() == doctest::Approx(whole));
             CHECK(axis->rollXMax() == 0);
             CHECK_FALSE(beam->isVisible());
             for (const std::int64_t ms : {std::int64_t{0}, std::int64_t{5000}, std::int64_t{12000}, length})
@@ -2421,12 +2421,12 @@ TEST_SUITE("ComposerPanel")
             const int x = axis->xOf(8000);
             rad(120, Qt::ControlModifier, x);
             CHECK_FALSE(axis->showsWholeTime());
-            CHECK(axis->msJePixel() == doctest::Approx(whole / Timeline::kZoomStep));
+            CHECK(axis->msPerPixel() == doctest::Approx(whole / Timeline::kZoomStep));
             CHECK(std::abs(axis->xOf(8000) - x) <= 1);
             for (int i = 0; i < 8; ++i) rad(120, Qt::ControlModifier, x);
-            CHECK(axis->msJePixel() == doctest::Approx(whole / std::pow(Timeline::kZoomStep, 9)));
+            CHECK(axis->msPerPixel() == doctest::Approx(whole / std::pow(Timeline::kZoomStep, 9)));
             CHECK(std::abs(axis->xOf(8000) - x) <= 1);
-            CHECK(std::abs(axis->positionOf(x) - 8000) <= static_cast<std::int64_t>(axis->msJePixel()) + 1);
+            CHECK(std::abs(axis->positionOf(x) - 8000) <= static_cast<std::int64_t>(axis->msPerPixel()) + 1);
             // the bar appears and stays in step
             CHECK(axis->rollXMax() > 0);
             REQUIRE(wait([&] { return beam->isVisible(); }));
@@ -2442,7 +2442,7 @@ TEST_SUITE("ComposerPanel")
         SUBCASE("the finest scale: one millisecond per pixel")
         {
             axis->zoomTime(1e9, axis->xOf(8000));
-            CHECK(axis->msJePixel() == doctest::Approx(Timeline::kFinestMsPerPixel));
+            CHECK(axis->msPerPixel() == doctest::Approx(Timeline::kFinestMsPerPixel));
             CHECK(axis->rollXMax() == static_cast<int>(length) - totalWidth);
             // drawing works there too (only the visible part)
             QElapsedTimer clock;
@@ -2476,12 +2476,12 @@ TEST_SUITE("ComposerPanel")
         {
             axis->zoomTime(4.0, axis->xOf(0));
             // the clip (2 to 12 s) starts outside on the left, its end is visible
-            axis->setRollX(static_cast<int>(6000.0 / axis->msJePixel()));
+            axis->setRollX(static_cast<int>(6000.0 / axis->msPerPixel()));
             REQUIRE(axis->xOf(2000) < Timeline::kHeaderWidth);
-            const int xImClip = axis->xOf(9000);
-            REQUIRE(xImClip > Timeline::kHeaderWidth);
-            REQUIRE(xImClip < axis->width());
-            click(*axis, QPoint(xImClip, axis->yOfRow(1)));
+            const int xInClip = axis->xOf(9000);
+            REQUIRE(xInClip > Timeline::kHeaderWidth);
+            REQUIRE(xInClip < axis->width());
+            click(*axis, QPoint(xInClip, axis->yOfRow(1)));
             CHECK(axis->selectedChannel() == 1);
             CHECK(axis->selectedClip() == 0);
             // the same row, over the channel name: there the clip only lies underneath
@@ -2489,9 +2489,9 @@ TEST_SUITE("ComposerPanel")
             CHECK(axis->selectedChannel() == -1);
 
             // a click into the ruler jumps to the time shown there
-            click(*axis, QPoint(xImClip, 10));
+            click(*axis, QPoint(xInClip, 10));
             CHECK(jumps == 1);
-            CHECK(std::abs(jumpedTo - 9000) <= static_cast<qint64>(axis->msJePixel()) + 1);
+            CHECK(std::abs(jumpedTo - 9000) <= static_cast<qint64>(axis->msPerPixel()) + 1);
             // over the column of the channel names: the first visible position
             click(*axis, QPoint(20, 10));
             CHECK(jumps == 2);
@@ -2510,11 +2510,11 @@ TEST_SUITE("ComposerPanel")
         {
             axis->zoomTime(1.2, axis->xOf(5000));
             REQUIRE_FALSE(axis->showsWholeTime());
-            const double fixed = axis->msJePixel();
+            const double fixed = axis->msPerPixel();
             frame.resize(760, 300);  // still too narrow: the scale stays
             REQUIRE(wait([&] { return axis->width() >= 740; }));
             CHECK_FALSE(axis->showsWholeTime());
-            CHECK(axis->msJePixel() == doctest::Approx(fixed));
+            CHECK(axis->msPerPixel() == doctest::Approx(fixed));
             frame.resize(1000, 300);
             REQUIRE(wait([&] { return axis->width() == 1000; }));
             CHECK(axis->showsWholeTime());
@@ -2524,11 +2524,11 @@ TEST_SUITE("ComposerPanel")
         SUBCASE("a loaded composition starts whole; the edited version keeps the zoom")
         {
             axis->zoomTime(4.0, axis->xOf(8000));
-            const double fixed = axis->msJePixel();
+            const double fixed = axis->msPerPixel();
             const int scrolled = axis->rollX();
             REQUIRE(scrolled > 0);
             axis->showEdited(k);
-            CHECK(axis->msJePixel() == doctest::Approx(fixed));
+            CHECK(axis->msPerPixel() == doctest::Approx(fixed));
             CHECK(axis->rollX() == scrolled);
             axis->setComposition(k, true);
             CHECK(axis->showsWholeTime());
@@ -2570,8 +2570,8 @@ TEST_SUITE("ComposerPanel")
         // takes width from the axis — only after that is its scale settled
         REQUIRE(wait([&] { return frame.isVisible() && axis->height() == 300 && axis->width() < 700; }));
 
-        const auto rad = [&](QPoint degree, Qt::KeyboardModifiers keys, QPoint wo) {
-            const QPointF place(wo);
+        const auto rad = [&](QPoint degree, Qt::KeyboardModifiers keys, QPoint where) {
+            const QPointF place(where);
             QWheelEvent event(place, axis->mapToGlobal(place), QPoint(), degree, Qt::NoButton, keys,
                                  Qt::NoScrollPhase, false);
             QCoreApplication::sendEvent(axis, &event);
@@ -2620,24 +2620,24 @@ TEST_SUITE("ComposerPanel")
 
         SUBCASE("Alt+wheel: ten percent per notch around the cursor — even when the system reports the wheel sideways")
         {
-            const QPoint wo(300, axis->yOfRow(1));
-            REQUIRE(wo.y() < axis->height());
-            rad(QPoint(0, 120), Qt::AltModifier, wo);
+            const QPoint where(300, axis->yOfRow(1));
+            REQUIRE(where.y() < axis->height());
+            rad(QPoint(0, 120), Qt::AltModifier, where);
             CHECK(axis->rowPercent() == 110);
-            CHECK(axis->channelAt(wo.y()) == 1);
-            CHECK(std::abs(axis->yOfRow(1) - wo.y()) <= 1);
-            rad(QPoint(120, 0), Qt::AltModifier, wo);  // this is how Windows reports the wheel with Alt
+            CHECK(axis->channelAt(where.y()) == 1);
+            CHECK(std::abs(axis->yOfRow(1) - where.y()) <= 1);
+            rad(QPoint(120, 0), Qt::AltModifier, where);  // this is how Windows reports the wheel with Alt
             CHECK(axis->rowPercent() == 120);
-            for (int i = 0; i < 6; ++i) rad(QPoint(0, 120), Qt::AltModifier, wo);
+            for (int i = 0; i < 6; ++i) rad(QPoint(0, 120), Qt::AltModifier, where);
             CHECK(axis->rowPercent() == 180);
-            CHECK(axis->channelAt(wo.y()) == 1);
-            CHECK(std::abs(axis->yOfRow(1) - wo.y()) <= 2);
-            rad(QPoint(0, -240), Qt::AltModifier, wo);
+            CHECK(axis->channelAt(where.y()) == 1);
+            CHECK(std::abs(axis->yOfRow(1) - where.y()) <= 2);
+            rad(QPoint(0, -240), Qt::AltModifier, where);
             CHECK(axis->rowPercent() == 160);
             // a fine wheel: two half notches are one step
-            rad(QPoint(0, 60), Qt::AltModifier, wo);
+            rad(QPoint(0, 60), Qt::AltModifier, where);
             CHECK(axis->rowPercent() == 160);
-            rad(QPoint(0, 60), Qt::AltModifier, wo);
+            rad(QPoint(0, 60), Qt::AltModifier, where);
             CHECK(axis->rowPercent() == 170);
             // the time stays as it is
             CHECK(axis->showsWholeTime());
@@ -2669,9 +2669,9 @@ TEST_SUITE("ComposerPanel")
                 QMouseEvent path(QEvent::MouseMove, QPointF(to), QPointF(axis->mapToGlobal(to)),
                                 Qt::NoButton, Qt::LeftButton, Qt::AltModifier);  // Alt: free, without snapping
                 QCoreApplication::sendEvent(axis, &path);
-                QMouseEvent los(QEvent::MouseButtonRelease, QPointF(to), QPointF(axis->mapToGlobal(to)),
+                QMouseEvent release(QEvent::MouseButtonRelease, QPointF(to), QPointF(axis->mapToGlobal(to)),
                                 Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
-                QCoreApplication::sendEvent(axis, &los);
+                QCoreApplication::sendEvent(axis, &release);
             };
 
             // 70 %: 25 pixels — the handle of the fade-in can be dragged
@@ -2742,8 +2742,8 @@ TEST_SUITE("ComposerPanel")
             QCoreApplication::sendEvent(&ownerWindow, &pressure);
         };
         const auto altRelease = [&] {
-            QKeyEvent los(QEvent::KeyRelease, Qt::Key_Alt, Qt::NoModifier);
-            QCoreApplication::sendEvent(&ownerWindow, &los);
+            QKeyEvent release(QEvent::KeyRelease, Qt::Key_Alt, Qt::NoModifier);
+            QCoreApplication::sendEvent(&ownerWindow, &release);
         };
 
         // Cross-check: Alt alone does activate the menu bar — otherwise the case would prove nothing
@@ -2851,8 +2851,8 @@ TEST_SUITE("ComposerPanel")
         frame.show();
         REQUIRE(wait([&] { return frame.isVisible() && axis->height() == 300 && axis->width() < 700; }));
 
-        const auto mouse = [&](QEvent::Type art, QPoint place, Qt::MouseButton pianoKey, Qt::MouseButtons pressed) {
-            QMouseEvent event(art, QPointF(place), QPointF(axis->mapToGlobal(place)), pianoKey, pressed,
+        const auto mouse = [&](QEvent::Type kind, QPoint place, Qt::MouseButton pianoKey, Qt::MouseButtons pressed) {
+            QMouseEvent event(kind, QPointF(place), QPointF(axis->mapToGlobal(place)), pianoKey, pressed,
                                  Qt::NoModifier);
             QCoreApplication::sendEvent(axis, &event);
         };
@@ -2904,12 +2904,12 @@ TEST_SUITE("ComposerPanel")
         {
             axis->setEditing(true);
             axis->zoomTime(4.0, axis->xOf(0));
-            const QPoint imClip(axis->xOf(6000), axis->yOfRow(0));
-            mouse(QEvent::MouseButtonPress, imClip, Qt::LeftButton, Qt::LeftButton);
-            mouse(QEvent::MouseButtonPress, imClip, Qt::MiddleButton, Qt::LeftButton | Qt::MiddleButton);
-            mouse(QEvent::MouseMove, imClip + QPoint(-80, 0), Qt::NoButton, Qt::LeftButton | Qt::MiddleButton);
+            const QPoint inClip(axis->xOf(6000), axis->yOfRow(0));
+            mouse(QEvent::MouseButtonPress, inClip, Qt::LeftButton, Qt::LeftButton);
+            mouse(QEvent::MouseButtonPress, inClip, Qt::MiddleButton, Qt::LeftButton | Qt::MiddleButton);
+            mouse(QEvent::MouseMove, inClip + QPoint(-80, 0), Qt::NoButton, Qt::LeftButton | Qt::MiddleButton);
             CHECK(axis->rollX() == 0);
-            mouse(QEvent::MouseButtonRelease, imClip + QPoint(-80, 0), Qt::LeftButton, Qt::NoButton);
+            mouse(QEvent::MouseButtonRelease, inClip + QPoint(-80, 0), Qt::LeftButton, Qt::NoButton);
         }
 
         SUBCASE("reset: the whole length and the normal height")
@@ -3009,9 +3009,9 @@ TEST_SUITE("ComposerPanel")
             QCoreApplication::sendEvent(axis, &pressure);
             axis->setPosition(50000);
             CHECK(axis->rollX() == 0);
-            QMouseEvent los(QEvent::MouseButtonRelease, QPointF(free), QPointF(axis->mapToGlobal(free)),
+            QMouseEvent release(QEvent::MouseButtonRelease, QPointF(free), QPointF(axis->mapToGlobal(free)),
                             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(axis, &los);
+            QCoreApplication::sendEvent(axis, &release);
             axis->setPosition(50033);
             CHECK(std::abs(axis->xOf(50033) - center) <= 1);
 
@@ -3034,7 +3034,7 @@ TEST_SUITE("ComposerPanel")
             {
                 Channel channel;
                 channel.name = QStringLiteral("K%1").arg(i + 1);
-                channel.art = i < 4 ? ChannelKind::Visual : ChannelKind::Audio;
+                channel.kind = i < 4 ? ChannelKind::Visual : ChannelKind::Audio;
                 for (int c = 0; c < 4; ++c)
                 {
                     VisualClip part = clip(i < 4 ? QStringLiteral("x.lvfx") : QStringLiteral("song.mp3"),
@@ -3050,8 +3050,8 @@ TEST_SUITE("ComposerPanel")
             frame.resize(1600, 600);
             REQUIRE(wait([&] { return axis->height() > 500; }));
             axis->zoomTime(20.0, axis->xOf(0));
-            const auto measure = [&](FollowPlayhead art) {
-                axis->setFollowPlayhead(art);
+            const auto measure = [&](FollowPlayhead kind) {
+                axis->setFollowPlayhead(kind);
                 axis->setPosition(200000);
                 QElapsedTimer clock;
                 clock.start();
@@ -3120,17 +3120,17 @@ TEST_SUITE("ComposerPanel")
         Session* session = panel.session();
         Timeline* axis = panel.timeline();
         auto* switchControl = panel.findChild<QCheckBox*>(QStringLiteral("composerScrollWithPlayhead"));
-        auto* an = panel.findChild<QCheckBox*>(QStringLiteral("composerAn"));
+        auto* on = panel.findChild<QCheckBox*>(QStringLiteral("composerAn"));
         auto* play = panel.findChild<QPushButton*>(QStringLiteral("composerPlay"));
         REQUIRE(switchControl != nullptr);
-        REQUIRE(an != nullptr);
+        REQUIRE(on != nullptr);
         REQUIRE(play != nullptr);
         CHECK(switchControl->isChecked());
 
         Session::setOpenHolds(true);
         REQUIRE(session->load(file));
-        an->click();
-        REQUIRE(session->an());
+        on->click();
+        REQUIRE(session->on());
         if (session->running()) play->click();  // start in the stopped state
         REQUIRE(wait([&] { return !session->running(); }));
         // (read the width only when checking: the window finds its width after the first frame)
@@ -3242,7 +3242,7 @@ TEST_SUITE("ComposerPanel")
         imageChannel.clips = {clip(red, 0, 60000)};
         Channel tone;
         tone.name = QStringLiteral("A1");
-        tone.art = ChannelKind::Audio;
+        tone.kind = ChannelKind::Audio;
         k.channels = {imageChannel, tone};
         const QString file = dir.filePath(QStringLiteral("loops.lvcomp"));
         REQUIRE(saveComposition(k, file));
@@ -3348,7 +3348,7 @@ TEST_SUITE("ComposerPanel")
         Composition k;
         Channel tone;
         tone.name = QStringLiteral("A1");
-        tone.art = ChannelKind::Audio;
+        tone.kind = ChannelKind::Audio;
         tone.clips = {clip(loopFile, 0, 8000)};
         k.channels = {tone};
         const QString file = dir.filePath(QStringLiteral("loops.lvcomp"));

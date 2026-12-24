@@ -48,7 +48,7 @@ public:
     /// The ONE path for toggling the layer (panel, menu, shortcut — KE4):
     /// remembers the setting (QSettings `karaoke/enabled`), switches the
     /// renderer and publishes `KaraokeEnabledChangedEvent`. `bus` may be null.
-    static void setKaraokeOn(IEventBus* bus, bool an);
+    static void setKaraokeOn(IEventBus* bus, bool on);
 
     // --- Karaoke presets: state of the whole layer as a file (decision K3 b) ---
     //

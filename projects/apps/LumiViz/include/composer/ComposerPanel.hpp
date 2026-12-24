@@ -76,10 +76,10 @@ public:
     [[nodiscard]] bool loop() const { return m_loop; }
     [[nodiscard]] std::int64_t secondPositionMs() const { return m_secondMs; }
     /// The Composer is off: the clips paler, the marker dashed.
-    void setAn(bool an);
+    void setOn(bool on);
     /// Editing (C3a, switch Edit): clips can be moved, dragged at the edges and
     /// deleted with Del. Off = view and click only.
-    void setEditing(bool an);
+    void setEditing(bool on);
     [[nodiscard]] bool edit() const { return m_edit; }
     /// Show the edited version of the same composition (also after undo); position
     /// and — where the clip still exists — selection stay.
@@ -161,7 +161,7 @@ public:
 
     void removeChannel(int channel);
     void renameChannel(int channel, const QString& name);
-    void setChannelOn(int channel, bool an);
+    void setChannelOn(int channel, bool on);
     /// Move the channel to another place in the list (S100, decision Patrik V1 a):
     /// the order is the mixing order of the image channels, the top CH is at the
     /// bottom in the image. Selection and insert marker follow their channel. Also
@@ -209,7 +209,7 @@ public:
     void resetGain(int channel, int clip);
     /// Toggle a clip on or off (right-click "Clip enabled", Ctrl+E; S126, D1 c).
     /// Only while editing, like "Channel enabled".
-    void toggleClip(int channel, int clip, bool an);
+    void toggleClip(int channel, int clip, bool on);
     /// The part the Curve Editor is attached to — marked on the clicked clip.
     void setPart(Part part);
     /// Center of a handle of the segment at the top of the clip: `which` 0 = the
@@ -267,7 +267,7 @@ public:
     /// The finest scale: one millisecond per pixel (my own choice).
     static constexpr double kFinestMsPerPixel = 1.0;
     /// The scale currently in effect.
-    [[nodiscard]] double msJePixel() const { return unitsPerPixel(); }
+    [[nodiscard]] double msPerPixel() const { return unitsPerPixel(); }
 
     // --- the level curve of the whole composition (S100, decision Patrik F7 c) --
     //
@@ -290,12 +290,12 @@ public:
     {
         return channel <= kMaster && channel >= kMasterKaraoke;
     }
-    [[nodiscard]] static constexpr MasterArt masterArt(int channel)
+    [[nodiscard]] static constexpr MasterKind masterKind(int channel)
     {
-        return channel == kMasterVisual      ? MasterArt::Image
-               : channel == kMasterAudio     ? MasterArt::Audio
-               : channel == kMasterKaraoke ? MasterArt::Karaoke
-                                         : MasterArt::Total;
+        return channel == kMasterVisual      ? MasterKind::Image
+               : channel == kMasterAudio     ? MasterKind::Audio
+               : channel == kMasterKaraoke ? MasterKind::Karaoke
+                                         : MasterKind::Total;
     }
     /// The row of a channel: CH1 in 0; MASTER in -4, VISUAL in -3, AUDIO
     /// in -2, KARAOKE in -1 (below the ruler).
@@ -310,7 +310,7 @@ public:
     }
     /// Is one of the three master rows clicked — and which one?
     [[nodiscard]] bool isTotalSelected() const { return isMaster(m_channel); }
-    [[nodiscard]] MasterArt selectedMasterKind() const { return masterArt(m_channel); }
+    [[nodiscard]] MasterKind selectedMasterKind() const { return masterKind(m_channel); }
     /// Click the curve of the composition (like a click into its row).
     void selectTotal();
 
@@ -374,7 +374,7 @@ private:
 
     Composition m_composition;
     bool m_loaded = false;
-    bool m_an = false;
+    bool m_on = false;
     bool m_loop = false;        ///< loop is on: show the windows of the overlap
     std::int64_t m_secondMs = -1;    ///< the position in the rear window, -1 = none
     int m_channel = -1;
@@ -480,7 +480,7 @@ public:
     [[nodiscard]] CurveWindow* curveWindow() const;
     /// The Edit switch — set like a click on the check box (S105, for the
     /// action `edit` of the Sichttest control).
-    void setEditing(bool an);
+    void setEditing(bool on);
     [[nodiscard]] bool edit() const;
 
     /// A position as text: minutes, seconds, tenths ("1:23.4").
@@ -544,7 +544,7 @@ private:
     QPointer<CurveWindow> m_curves;
     Part m_curvesPart;
 
-    QCheckBox* m_an = nullptr;
+    QCheckBox* m_on = nullptr;
     QPushButton* m_play = nullptr;
     QPushButton* m_stop = nullptr;
     QPushButton* m_loop = nullptr;

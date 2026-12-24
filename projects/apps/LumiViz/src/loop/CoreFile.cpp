@@ -47,7 +47,7 @@ core_models::Values specsFromJson(const std::vector<core_models::ParameterSpec>&
 
 QJsonValue valueToJson(const core_models::ParameterSpec& a, const core_models::Value& w)
 {
-    switch (a.art)
+    switch (a.kind)
     {
     case core_models::ValueKind::Number:
         if (const auto* z = std::get_if<double>(&w)) return *z;
@@ -78,7 +78,7 @@ QJsonValue valueToJson(const core_models::ParameterSpec& a, const core_models::V
 
 bool valueFromJson(const core_models::ParameterSpec& a, const QJsonValue& v, core_models::Value& w)
 {
-    switch (a.art)
+    switch (a.kind)
     {
     case core_models::ValueKind::Number:
         if (!v.isDouble()) return false;
@@ -188,7 +188,7 @@ QJsonObject sourcesToJson(const core_models::ParameterTable& table, const core_m
     QJsonObject o;
     for (const core_models::ParameterSpec& a : table.values)
     {
-        if (a.art == core_models::ValueKind::Curve) continue;
+        if (a.kind == core_models::ValueKind::Curve) continue;
         const std::vector<std::string>* q = values.sourcesOf(a.name);
         o[QString::fromStdString(a.name)] = keysToJson(q != nullptr ? *q : std::vector<std::string>{});
     }
@@ -199,7 +199,7 @@ void sourcesFromJson(const core_models::ParameterTable& table, const QJsonObject
 {
     for (const core_models::ParameterSpec& a : table.values)
     {
-        if (a.art == core_models::ValueKind::Curve) continue;
+        if (a.kind == core_models::ValueKind::Curve) continue;
         const QString name = QString::fromStdString(a.name);
         if (o.contains(name)) values.setSources(a.name, keysFromJson(o.value(name)));
     }

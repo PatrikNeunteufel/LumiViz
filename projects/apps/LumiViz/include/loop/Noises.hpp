@@ -42,7 +42,7 @@ struct Instrument;
 /// The factor of the release of a note with the volume `loudness` after `holdS` seconds, without pattern and fader.
 [[nodiscard]] double releaseFactor(const NoiseInfo& info, double loudness, double holdS);
 /// The factor of the pedal noise, `ab` = pressed.
-[[nodiscard]] double pedalFactor(const NoiseInfo& info, bool ab);
+[[nodiscard]] double pedalFactor(const NoiseInfo& info, bool from);
 
 /// A noise as `plane` needs it.
 struct PlannedNoise

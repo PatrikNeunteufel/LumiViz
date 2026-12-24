@@ -13,7 +13,7 @@
  * whole pieces (planned with the info about the strings, as in the program)
  * and one probe per bundled instrument. First one thread computes every tone alone and records
  * a checksum; then several threads fetch the tones from a
- * shared list, each fetching its instrument itself (`holeInstrument`) —
+ * shared list, each fetching its instrument itself (`fetchInstrument`) —
  * after `forgetToneShapes`, so that the shapes of the shape layers are also created on
  * several threads at once. Every checksum must be the same.
  ****************************************************************************************
@@ -82,7 +82,7 @@ Fingerprint fingerprint(const Sound& sound)
 Fingerprint compute(const ToneSpec& tone)
 {
     Instrument instrument;
-    if (!holeInstrument(tone.instrument, instrument)) return {};
+    if (!fetchInstrument(tone.instrument, instrument)) return {};
     return fingerprint(renderTone(instrument, tone, kRate));
 }
 

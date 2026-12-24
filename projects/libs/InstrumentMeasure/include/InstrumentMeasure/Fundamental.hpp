@@ -36,7 +36,7 @@ struct Fundamental
 
 /// The fundamental of a signal from its partials (see header): `estimateHz` is the prediction (the note or a first
 /// measurement, accurate to ±50 cents), the excerpt starts at `abS` and lasts `durationS`.
-[[nodiscard]] Fundamental fundamentalFromPartials(std::span<const double> signal, int rate, double estimateHz, double abS = 0.1, double durationS = 0.4,
+[[nodiscard]] Fundamental fundamentalFromPartials(std::span<const double> signal, int rate, double estimateHz, double fromS = 0.1, double durationS = 0.4,
                                              int maximum = 12, double lowerLimitDb = -60.0);
 
 }  // namespace lumi::measure

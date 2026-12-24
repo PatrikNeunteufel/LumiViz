@@ -47,9 +47,9 @@ std::vector<ChecksumEntry> readChecksums(const std::filesystem::path& file)
         if (row.size() < 66 || row[0] == '#') continue;
         ChecksumEntry s;
         s.sha256 = row.substr(0, 64);
-        std::size_t ab = 64;
-        while (ab < row.size() && (row[ab] == ' ' || row[ab] == '*')) ++ab;
-        s.filePath = row.substr(ab);
+        std::size_t from = 64;
+        while (from < row.size() && (row[from] == ' ' || row[from] == '*')) ++from;
+        s.filePath = row.substr(from);
         e.push_back(s);
     }
     return e;

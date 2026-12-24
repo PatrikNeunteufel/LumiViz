@@ -25,14 +25,14 @@ using Pedals = std::array<int, 7>;
 /// A switch point of the pedal lane.
 struct PedalPoint
 {
-    double abS = 0.0;
+    double fromS = 0.0;
     Pedals pedals{0, 0, 0, 0, 0, 0, 0};
 };
 
 /// A note of a passage: plucked from `abS` on.
 struct PedalNote
 {
-    double abS = 0.0;
+    double fromS = 0.0;
     int note = 60;
 };
 

@@ -61,13 +61,13 @@ void Axis::followMarker()
     if (target != m_rollX) setRollX(target);
 }
 
-int Axis::scrollForMarker(FollowPlayhead art, int inContent, int width, int currentScroll)
+int Axis::scrollForMarker(FollowPlayhead kind, int inContent, int width, int currentScroll)
 {
     // the marker in the middle — at the start and at the end it moves itself (the caller clamps)
-    if (art == FollowPlayhead::Continuous) return inContent - width / 2;
+    if (kind == FollowPlayhead::Continuous) return inContent - width / 2;
     // page-wise: only when the marker leaves the visible section, then it is at the left
     const int inWindow = inContent - currentScroll;
-    if (art == FollowPlayhead::PageWise && (inWindow < 0 || inWindow >= width)) return inContent;
+    if (kind == FollowPlayhead::PageWise && (inWindow < 0 || inWindow >= width)) return inContent;
     return currentScroll;
 }
 

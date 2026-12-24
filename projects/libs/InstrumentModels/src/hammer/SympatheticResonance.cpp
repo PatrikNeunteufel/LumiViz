@@ -56,7 +56,7 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
         const int j = body.bridgeKeys[p] - kKeyMin;
         if (j >= 0 && j < kKeyCount && point[static_cast<std::size_t>(j)] < 0) point[static_cast<std::size_t>(j)] = static_cast<int>(p);
     }
-    const auto formAn = [&](const SympatheticBody::Mode& mode, int j) {
+    const auto shapeAt = [&](const SympatheticBody::Mode& mode, int j) {
         const int p = point[static_cast<std::size_t>(j)];
         return p >= 0 && static_cast<std::size_t>(p) < mode.form.size() ? mode.form[static_cast<std::size_t>(p)] : 0.0;
     };
@@ -68,7 +68,7 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
         const double sigma = 0.5 * k.loss * w;
         slowest = std::min(slowest, sigma);
         const std::complex<double> p = std::exp(std::complex<double>(-sigma, w) * dt);
-        for (int j = 0; j < kKeyCount; ++j) m_phi.push_back(static_cast<float>(formAn(k, j)));
+        for (int j = 0; j < kKeyCount; ++j) m_phi.push_back(static_cast<float>(shapeAt(k, j)));
         m_pr.push_back(static_cast<float>(p.real()));
         m_pi.push_back(static_cast<float>(p.imag()));
         m_in.push_back(static_cast<float>(dt / w));
@@ -83,7 +83,7 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
     m_bodyS = std::isfinite(slowest) && slowest > 0.0 ? kThresholdPer60 * kLn1000 / slowest : 0.0;
     m_bodyTicks = static_cast<std::int64_t>(std::ceil(m_bodyS * rate));
 
-    m_ab.push_back(0);
+    m_from.push_back(0);
     for (int j = 0; j < kKeyCount; ++j)
     {
         HammerStrike a;
@@ -122,7 +122,7 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
             for (const SympatheticBody::Mode& k : body.modes)
             {
                 const double wn = 2.0 * pi * k.hz;
-                const double phi = formAn(k, j);
+                const double phi = shapeAt(k, j);
                 h += phi * phi / std::complex<double>(wn * wn - w * w, k.loss * wn * w);
             }
             const double im = -0.5 * c * h.imag();
@@ -146,7 +146,7 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
                 m_ci.push_back(static_cast<float>(g.imag()));
             }
         }
-        m_ab.push_back(static_cast<int>(m_sr.size()));
+        m_from.push_back(static_cast<int>(m_sr.size()));
         m_static.push_back(static_cast<float>(still));
         m_ringS.push_back(std::isfinite(slow) && slow > 0.0 ? kLn1000 / slow : 0.0);
     }
@@ -164,7 +164,7 @@ SympatheticResonance::StepPoles SympatheticResonance::polesAt(int velocityLevel)
     {
         const double sigmaD = kLn1000 / m_damperS[j];
         double still = 0.0;
-        for (auto k = static_cast<std::size_t>(m_ab[j]); k < static_cast<std::size_t>(m_ab[j + 1]); ++k)
+        for (auto k = static_cast<std::size_t>(m_from[j]); k < static_cast<std::size_t>(m_from[j + 1]); ++k)
         {
             const double sigma = -m_lambda[k].real();
             const std::complex<double> p =
@@ -198,7 +198,7 @@ SympatheticReach SympatheticResonance::reach(const OpenStrings& open, std::int64
     for (int j = 0; j < kKeyCount; ++j)
     {
         const auto J = static_cast<std::size_t>(j);
-        if (m_ab[J + 1] == m_ab[J]) continue;  // no partial up to the limit: it does not resonate
+        if (m_from[J + 1] == m_from[J]) continue;  // no partial up to the limit: it does not resonate
         const double ringSamples = m_ringS[J] * m_rate;
         if (kKeyMin + j >= m_undampedFrom)
         {
@@ -213,7 +213,7 @@ SympatheticReach SympatheticResonance::reach(const OpenStrings& open, std::int64
         r.keys.push_back(kKeyMin + j);
         // from the end of the excitation on: open, the level falls with its own time, closed, with the faster one
         const double openPerSample = 60.0 / std::max(ringSamples, 1.0);
-        const double zuJe = std::max(openPerSample, 60.0 / std::max(m_damperS[J] * m_rate, 1.0));
+        const double closedPer = std::max(openPerSample, 60.0 / std::max(m_damperS[J] * m_rate, 1.0));
         double level = 0.0;
         std::int64_t t = excitationEnd;
         std::size_t i = 0;
@@ -223,14 +223,14 @@ SympatheticReach SympatheticResonance::reach(const OpenStrings& open, std::int64
             const bool isOpen = i < s.size() && s[i].from <= t;
             const std::int64_t next = isOpen ? s[i].to : i < s.size() ? s[i].from : std::numeric_limits<std::int64_t>::max();
             // on a step in between the share of the damper (S306); free exactly `openPerSample`
-            const double je = isOpen ? openPerSample + (zuJe - openPerSample) * damperShare(s[i].velocityLevel, false) : zuJe;
-            const double untilSilent = (level + belowDb) / je;
+            const double per = isOpen ? openPerSample + (closedPer - openPerSample) * damperShare(s[i].velocityLevel, false) : closedPer;
+            const double untilSilent = (level + belowDb) / per;
             if (static_cast<double>(next - t) >= untilSilent)
             {
                 t += static_cast<std::int64_t>(std::ceil(untilSilent));
                 break;
             }
-            level -= je * static_cast<double>(next - t);
+            level -= per * static_cast<double>(next - t);
             t = next;
         }
         r.to.push_back(t);
@@ -329,11 +329,11 @@ std::vector<float> SympatheticResonance::compute(const std::vector<SympatheticSo
                 // it is at rest: its state becomes zero (based on the stretches, not on the signal)
                 states[J] = 0;
                 excited[J] = 0;
-                std::fill(zr.begin() + m_ab[J], zr.begin() + m_ab[J + 1], 0.0f);
-                std::fill(zi.begin() + m_ab[J], zi.begin() + m_ab[J + 1], 0.0f);
+                std::fill(zr.begin() + m_from[J], zr.begin() + m_from[J + 1], 0.0f);
+                std::fill(zi.begin() + m_from[J], zi.begin() + m_from[J + 1], 0.0f);
             }
             if (states[J] == 2 && body) openList.push_back(j);
-            if (states[J] > 0 && excited[J] != 0 && m_ab[J + 1] > m_ab[J]) soundingList.push_back(j);
+            if (states[J] > 0 && excited[J] != 0 && m_from[J + 1] > m_from[J]) soundingList.push_back(j);
         }
 
         // 1. the forces per key into their own set of modes; the own string gets its share subtracted
@@ -409,7 +409,7 @@ std::vector<float> SympatheticResonance::compute(const std::vector<SympatheticSo
                 const auto J = static_cast<std::size_t>(j);
                 const bool free = states[J] == 2;
                 const StepPoles* between = free && velocityLevel[J] < kDamperSteps ? &half[static_cast<std::size_t>(velocityLevel[J])] : nullptr;
-                const auto a0 = static_cast<std::size_t>(m_ab[J]), a1 = static_cast<std::size_t>(m_ab[J + 1]);
+                const auto a0 = static_cast<std::size_t>(m_from[J]), a1 = static_cast<std::size_t>(m_from[J + 1]);
                 const Real* PR = between != nullptr ? between->re.data() : free ? m_sr.data() : m_dr.data();
                 const Real* PI = between != nullptr ? between->im.data() : free ? m_si.data() : m_di.data();
                 const Real staticPart = between != nullptr ? between->staticPart[J] : m_static[J];

@@ -113,7 +113,7 @@ Loop waveLoop(const QString& file, const std::vector<AutotuneSection>& sections)
     loop.bpm = 120.0;
     Pattern m;
     m.name = QStringLiteral("Voc");
-    m.art = PatternKind::Wave;
+    m.kind = PatternKind::Wave;
     m.bars = 1;
     m.wave.file = file;
     m.wave.autotune.sections = sections;

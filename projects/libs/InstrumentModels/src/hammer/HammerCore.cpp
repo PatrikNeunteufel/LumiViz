@@ -33,7 +33,7 @@ ParameterSpec number(std::string_view name, std::string_view title, std::string_
     a.name = std::string(name);
     a.title = std::string(title);
     a.group = "Pedals";
-    a.art = ValueKind::Number;
+    a.kind = ValueKind::Number;
     a.rendering = Rendering::Control;
     a.unit = std::string(unit);
     a.from = from;
@@ -63,7 +63,7 @@ ParameterTable buildTable()
         a.name = std::string(name);
         a.title = title;
         a.group = "Keys";
-        a.art = ValueKind::Integer;
+        a.kind = ValueKind::Integer;
         a.rendering = Rendering::Control;
         a.unit = "MIDI";
         a.from = kKeyMin;
@@ -85,7 +85,7 @@ ParameterTable buildTable()
         a.name = std::string(k.name);
         a.title = std::string(k.title);
         a.group = std::string(k.group);
-        a.art = ValueKind::Curve;
+        a.kind = ValueKind::Curve;
         a.rendering = Rendering::Curve;
         a.unit = std::string(k.unit);
         a.scale = k.scale;
@@ -101,7 +101,7 @@ ParameterTable buildTable()
     undamped.name = std::string(kUndamped);
     undamped.title = "Undamped from";
     undamped.group = "Pedals";
-    undamped.art = ValueKind::Integer;
+    undamped.kind = ValueKind::Integer;
     undamped.rendering = Rendering::Control;
     undamped.unit = "MIDI";
     undamped.from = kKeyMin;
@@ -141,8 +141,8 @@ const CoreType& coreType()
         t.info.bodyOnLayer = true;  // FU1 a: the soundboard on the layer, the app convolves it
         t.info.damperLane = std::string(kLaneMute);  // S306 (HP7-3 a): half pedal
         t.damperLawFrom = [](const Values& w) -> DamperLaw {
-            return [stringIndex = stringFrom(w), ab = pedalValuesFrom(w).undampedFrom](int note, int velocityLevel) {
-                return note < ab ? damperReleaseTailS(stringIndex, note, velocityLevel) : 0.0;
+            return [stringIndex = stringFrom(w), from = pedalValuesFrom(w).undampedFrom](int note, int velocityLevel) {
+                return note < from ? damperReleaseTailS(stringIndex, note, velocityLevel) : 0.0;
             };
         };
         t.stringLoadFrom = [](const Values& w) {
@@ -179,7 +179,7 @@ Values valuesOf(const Preset& templateValue)
     Values w = valuesFrom(templateValue.stringIndex, templateValue.pedals, templateValue.keyRange);
     for (const ParameterSpec& a : coreType().table.values)
     {
-        if (a.art == ValueKind::Curve) continue;
+        if (a.kind == ValueKind::Curve) continue;
         std::vector<std::string> q{"lumiviz"};
         for (const auto& [n, s] : templateValue.sources)
             if (n == a.name) q = s;
@@ -240,7 +240,7 @@ HammerStrike strokeFrom(const ToneJob& job, const PedalValues& pedals)
         // S306 (HP7-3 a): the first point is the release of the key
         for (const LanePoint& p : damper->points)
             a.dampers.push_back({p.frame - n.start, static_cast<int>(std::lround(std::clamp(p.value, 0.0, 1.0) * kDamperSteps))});
-        a.hold = std::clamp<std::int64_t>(a.dampers.front().abFrame, 1, std::max<std::int64_t>(1, a.hold));
+        a.hold = std::clamp<std::int64_t>(a.dampers.front().fromFrame, 1, std::max<std::int64_t>(1, a.hold));
     }
     if (isPedalDown(job, kLaneSoft, n.start)) a.tempoFactor = pedals.softFactor;
     a.unaCorda = isPedalDown(job, kLaneUnaCorda, n.start);  // 31f (UF11 a)
@@ -269,7 +269,7 @@ std::vector<double> HammerCore::brakingFor(const std::shared_ptr<const Bridge>& 
     const std::pair<std::shared_ptr<const Bridge>, int> place{bridge, key};
     {
         const std::lock_guard<std::mutex> lock(m_mutex);
-        if (const auto da = m_braking.find(place); da != m_braking.end()) return da->second;
+        if (const auto present = m_braking.find(place); present != m_braking.end()) return present->second;
     }
     // computed without a lock: if two threads request the same key at the same time, both compute the same
     std::vector<double> fresh = backReaction(m_string, key, *bridge);

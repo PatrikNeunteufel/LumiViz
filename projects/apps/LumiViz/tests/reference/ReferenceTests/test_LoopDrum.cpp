@@ -72,9 +72,9 @@ QString fileOf(const drum::Preset& v)
 Keyboard keyboardOf(const drum::DrumPerformance& s)
 {
     Keyboard t;
-    t.left = PedalArt::None;
-    t.center = PedalArt::None;
-    t.right = PedalArt::None;
+    t.left = PedalKind::None;
+    t.center = PedalKind::None;
+    t.right = PedalKind::None;
     t.bassSustainTo = s.note;
     sanitizeKeyboard(t);
     return t;
@@ -119,10 +119,10 @@ IcReference icReference()
     while (std::getline(f, row))
     {
         std::istringstream z(row);
-        std::string art, name, value;
-        z >> art >> name >> value;
-        if (art == "abdruck") r.fingerprint[name] = value;
-        if (art == "bezug") r.reference[name] = value;
+        std::string kind, name, value;
+        z >> kind >> name >> value;
+        if (kind == "abdruck") r.fingerprint[name] = value;
+        if (kind == "bezug") r.reference[name] = value;
     }
     return r;
 }
@@ -136,7 +136,7 @@ TEST_CASE("Loop drum 34h the bundled drums carry their preset")
         {
             QFile out(fileOf(v));
             REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments not found — start from the project root");
-            REQUIRE(out.write(QJsonDocument(alsJson(instrumentOf(v))).toJson(QJsonDocument::Indented)) > 0);
+            REQUIRE(out.write(QJsonDocument(asJson(instrumentOf(v))).toJson(QJsonDocument::Indented)) > 0);
             MESSAGE(v.name << ".lvinst written — then InstrumentTuneTool <file> --reference, then instrument_catalog.py");
         }
 
@@ -256,7 +256,7 @@ TEST_CASE("Loop drum 34h-5 articulation in the file: .lvloop version 18 and .lvk
     loop.pattern = {m};
     loop.channels = {{QStringLiteral("K"), true, {{QStringLiteral("D"), 0, 1}}}};
     loop.sanitize();
-    const QJsonObject json = alsJson(loop, QString());
+    const QJsonObject json = asJson(loop, QString());
     CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
     const QJsonArray lanes = json.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("tracks")).toArray();
     REQUIRE(lanes.size() == 3);
@@ -281,7 +281,7 @@ TEST_CASE("Loop drum 34h-5 articulation in the file: .lvloop version 18 and .lvk
     kick.role = QStringLiteral("kick");
     kick.sound = QStringLiteral("kit:kick");
     kit.sounds = {kick, k};
-    const QJsonObject kj = alsJson(kit, QString());
+    const QJsonObject kj = asJson(kit, QString());
     CHECK(kj.value(QStringLiteral("version")).toInt() == 2);
     const QJsonArray roles = kj.value(QStringLiteral("roles")).toArray();
     CHECK_FALSE(roles.at(0).toObject().contains(QStringLiteral("coreTracks")));

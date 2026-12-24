@@ -22,7 +22,7 @@ double inLimits(double value, double from, double to, double fallback)
     return std::isfinite(value) ? std::clamp(value, from, to) : fallback;
 }
 
-double abNull(double value)
+double fromZero(double value)
 {
     return std::isfinite(value) ? std::max(0.0, value) : 0.0;
 }
@@ -53,8 +53,8 @@ void sanitizeAutotune(Autotune& autotune)
     std::vector<AutotuneSection>& list = autotune.sections;
     for (AutotuneSection& a : list)
     {
-        a.start = abNull(a.start);
-        a.end = abNull(a.end);
+        a.start = fromZero(a.start);
+        a.end = fromZero(a.end);
         a.targetPitch = std::clamp(a.targetPitch, 0, 127);
         a.targetCent = std::clamp(a.targetCent, -kAutotuneCentMax, kAutotuneCentMax);
         a.strength = inLimits(a.strength, 0.0, 1.0, autotune.strength);
@@ -85,8 +85,8 @@ double waveTempoFactor(const WaveSpec& wave, double loopBpm)
 void sanitizeWave(WaveSpec& wave, double steps)
 {
     wave.file = wave.file.trimmed();
-    wave.start = abNull(wave.start);
-    wave.end = abNull(wave.end);
+    wave.start = fromZero(wave.start);
+    wave.end = fromZero(wave.end);
     if (wave.end > 0.0 && wave.end <= wave.start) wave.end = 0.0;  // an empty excerpt: to the end
     const double farEnd = std::max(0.0, steps);
     wave.offset = inLimits(wave.offset, -farEnd, farEnd, 0.0);
@@ -94,15 +94,15 @@ void sanitizeWave(WaveSpec& wave, double steps)
     wave.fadeInMs = inLimits(wave.fadeInMs, 0.0, kWaveFadeMaxMs, 0.0);
     wave.fadeOutMs = inLimits(wave.fadeOutMs, 0.0, kWaveFadeMaxMs, 0.0);
     wave.referenceBpm = inLimits(wave.referenceBpm, kBpmMin, kBpmMax, 120.0);
-    const int art = static_cast<int>(wave.pitchKind);
-    if (art < static_cast<int>(PitchKind::General) || art > static_cast<int>(PitchKind::Voice))
+    const int kind = static_cast<int>(wave.pitchKind);
+    if (kind < static_cast<int>(PitchKind::General) || kind > static_cast<int>(PitchKind::Voice))
         wave.pitchKind = PitchKind::General;
     sanitizeAutotune(wave.autotune);
 }
 
-QString pitchKindName(PitchKind art)
+QString pitchKindName(PitchKind kind)
 {
-    return art == PitchKind::Voice ? QStringLiteral("voice") : QStringLiteral("general");
+    return kind == PitchKind::Voice ? QStringLiteral("voice") : QStringLiteral("general");
 }
 
 PitchKind pitchKindFromName(const QString& name)

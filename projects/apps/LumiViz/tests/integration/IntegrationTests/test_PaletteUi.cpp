@@ -274,7 +274,7 @@ struct DropResult
     bool accepted = false;          ///< drop event accepted
     std::optional<int> paletteIndex;  ///< onPaletteDrop called
     QTreeWidgetItem* target = nullptr;
-    ChainDrop wo = ChainDrop::Viewport;
+    ChainDrop where = ChainDrop::Viewport;
 };
 
 /// Chain tree as in the panel: the same drag configuration, three nodes, the
@@ -300,7 +300,7 @@ struct ChainTree
         tree.onPaletteDrop = [this](int idx, QTreeWidgetItem* t, ChainDrop w) {
             last.paletteIndex = idx;
             last.target = t;
-            last.wo = w;
+            last.where = w;
         };
         tree.resize(420, 400);
         showWindow(tree);
@@ -512,7 +512,7 @@ TEST_CASE("PaletteUi A12: drop ON a row -> OnItem with this target")
     REQUIRE(r.paletteIndex.has_value());
     CHECK(*r.paletteIndex == 7);
     CHECK(r.target == k.list);
-    CHECK(r.wo == ChainDrop::OnItem);
+    CHECK(r.where == ChainDrop::OnItem);
 }
 
 TEST_CASE("PaletteUi A13: drop on the edge between two rows -> Above/Below")
@@ -523,8 +523,8 @@ TEST_CASE("PaletteUi A13: drop on the edge between two rows -> Above/Below")
     const DropResult r = k.dragPalette(7, QPoint(rc.center().x(), rc.top() + 1));
     CHECK(r.accepted);
     REQUIRE(r.paletteIndex.has_value());
-    const bool interpolated = (r.target == k.c && r.wo == ChainDrop::Above) ||
-                          (r.target == k.list && r.wo == ChainDrop::Below);
+    const bool interpolated = (r.target == k.c && r.where == ChainDrop::Above) ||
+                          (r.target == k.list && r.where == ChainDrop::Below);
     CHECK(interpolated);
 }
 
@@ -540,7 +540,7 @@ TEST_CASE("PaletteUi A14: drop on the empty area far below the last row -> end")
     CHECK(r.accepted);
     REQUIRE(r.paletteIndex.has_value());
     CHECK(r.target == nullptr);
-    CHECK(r.wo == ChainDrop::Viewport);
+    CHECK(r.where == ChainDrop::Viewport);
 }
 
 TEST_CASE("PaletteUi A16: foreign data (no palette entry) is rejected")
@@ -768,7 +768,7 @@ TEST_CASE("Karaoke panel S89: switch; editor of the layer; store and karaoke pre
 
         // --- karaoke presets (job Patrik S89): freely chosen place, preset
         //     row with the running preset / recent; here without dialogs
-        using lumi::ui::PresetArt;
+        using lumi::ui::PresetKind;
         using lumi::ui::PresetLists;
         const KaraokePanel::Target target{&vis, &mutex, services.tryResolve<IEventBus>(), nullptr};
         const QString evening = tmp.filePath(QStringLiteral("woanders/Abend.lvkar"));
@@ -792,7 +792,7 @@ TEST_CASE("Karaoke panel S89: switch; editor of the layer; store and karaoke pre
         CHECK(QFile::exists(evening));
         CHECK_FALSE(vis.karaokeChanged());                        // saved = unchanged
         CHECK(QFileInfo(PresetLists::runningKaraokePreset()) == QFileInfo(evening));
-        CHECK(PresetLists::position(PresetLists::mostRecent(PresetArt::Karaoke), evening) == 0);
+        CHECK(PresetLists::position(PresetLists::mostRecent(PresetKind::Karaoke), evening) == 0);
         auto* row = panel.findChild<lumi::ui::PresetRow*>();
         REQUIRE(row != nullptr);
         QCoreApplication::processEvents();
@@ -1097,56 +1097,56 @@ TEST_CASE("Karaoke panel S92: trail presets — dropdown; load; (unsaved); Save 
 TEST_CASE("PresetLists S89: favorites and the ten most recently used; separate per kind")
 {
     UiEnvironment env;  // own, empty QSettings
-    using lumi::ui::PresetArt;
+    using lumi::ui::PresetKind;
     using L = lumi::ui::PresetLists;
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const auto filePath = [&](int i) { return dir.filePath(QStringLiteral("p%1.lvfx").arg(i)); };
 
-    CHECK(L::favorites(PresetArt::Chain).isEmpty());
-    CHECK(L::mostRecent(PresetArt::Chain).isEmpty());
+    CHECK(L::favorites(PresetKind::Chain).isEmpty());
+    CHECK(L::mostRecent(PresetKind::Chain).isEmpty());
 
     // recent: most recent first, at most ten, no entry twice
-    for (int i = 0; i < 12; ++i) L::rememberUsed(PresetArt::Chain, filePath(i));
-    QStringList z = L::mostRecent(PresetArt::Chain);
+    for (int i = 0; i < 12; ++i) L::rememberUsed(PresetKind::Chain, filePath(i));
+    QStringList z = L::mostRecent(PresetKind::Chain);
     REQUIRE(z.size() == L::kMostRecentMax);
     CHECK(QFileInfo(z.first()) == QFileInfo(filePath(11)));
     CHECK(QFileInfo(z.last()) == QFileInfo(filePath(2)));
-    L::rememberUsed(PresetArt::Chain, filePath(5));            // already in it: moves to the front
-    L::rememberUsed(PresetArt::Chain, filePath(5).toUpper());  // another spelling = the same file
-    z = L::mostRecent(PresetArt::Chain);
+    L::rememberUsed(PresetKind::Chain, filePath(5));            // already in it: moves to the front
+    L::rememberUsed(PresetKind::Chain, filePath(5).toUpper());  // another spelling = the same file
+    z = L::mostRecent(PresetKind::Chain);
     CHECK(z.size() == L::kMostRecentMax);
     CHECK(L::position(z, filePath(5)) == 0);
-    L::rememberUsed(PresetArt::Chain, QString());           // empty does not count
-    CHECK(L::mostRecent(PresetArt::Chain).size() == L::kMostRecentMax);
+    L::rememberUsed(PresetKind::Chain, QString());           // empty does not count
+    CHECK(L::mostRecent(PresetKind::Chain).size() == L::kMostRecentMax);
 
     // favorites: set, take away, no duplicate, order of setting
-    L::setFavorite(PresetArt::Chain, filePath(3), true);
-    L::setFavorite(PresetArt::Chain, filePath(1), true);
-    L::setFavorite(PresetArt::Chain, filePath(3).toUpper(), true);
-    CHECK(L::favorites(PresetArt::Chain).size() == 2);
-    CHECK(L::isFavorite(PresetArt::Chain, filePath(3)));
-    CHECK(L::position(L::favorites(PresetArt::Chain), filePath(3)) == 0);
-    L::setFavorite(PresetArt::Chain, filePath(3), false);
-    CHECK_FALSE(L::isFavorite(PresetArt::Chain, filePath(3)));
-    CHECK(L::isFavorite(PresetArt::Chain, filePath(1)));
+    L::setFavorite(PresetKind::Chain, filePath(3), true);
+    L::setFavorite(PresetKind::Chain, filePath(1), true);
+    L::setFavorite(PresetKind::Chain, filePath(3).toUpper(), true);
+    CHECK(L::favorites(PresetKind::Chain).size() == 2);
+    CHECK(L::isFavorite(PresetKind::Chain, filePath(3)));
+    CHECK(L::position(L::favorites(PresetKind::Chain), filePath(3)) == 0);
+    L::setFavorite(PresetKind::Chain, filePath(3), false);
+    CHECK_FALSE(L::isFavorite(PresetKind::Chain, filePath(3)));
+    CHECK(L::isFavorite(PresetKind::Chain, filePath(1)));
 
     // the kinds share nothing
-    CHECK(L::mostRecent(PresetArt::Karaoke).isEmpty());
-    L::rememberUsed(PresetArt::Karaoke, dir.filePath(QStringLiteral("abend.lvkar")));
-    L::setFavorite(PresetArt::Karaoke, dir.filePath(QStringLiteral("abend.lvkar")), true);
-    CHECK(L::mostRecent(PresetArt::Karaoke).size() == 1);
-    CHECK(L::favorites(PresetArt::Chain).size() == 1);
+    CHECK(L::mostRecent(PresetKind::Karaoke).isEmpty());
+    L::rememberUsed(PresetKind::Karaoke, dir.filePath(QStringLiteral("abend.lvkar")));
+    L::setFavorite(PresetKind::Karaoke, dir.filePath(QStringLiteral("abend.lvkar")), true);
+    CHECK(L::mostRecent(PresetKind::Karaoke).size() == 1);
+    CHECK(L::favorites(PresetKind::Chain).size() == 1);
 
     // vergiss: from both lists of the kind
-    L::forget(PresetArt::Chain, filePath(1));
-    CHECK_FALSE(L::isFavorite(PresetArt::Chain, filePath(1)));
-    CHECK(L::position(L::mostRecent(PresetArt::Chain), filePath(1)) < 0);
-    CHECK(L::mostRecent(PresetArt::Karaoke).size() == 1);
+    L::forget(PresetKind::Chain, filePath(1));
+    CHECK_FALSE(L::isFavorite(PresetKind::Chain, filePath(1)));
+    CHECK(L::position(L::mostRecent(PresetKind::Chain), filePath(1)) < 0);
+    CHECK(L::mostRecent(PresetKind::Karaoke).size() == 1);
 
     // the lists survive a "new program" (QSettings)
     CHECK(QSettings().value(QStringLiteral("presets/chain/recent")).toStringList().size() ==
-          L::mostRecent(PresetArt::Chain).size());
+          L::mostRecent(PresetKind::Chain).size());
 }
 
 // S89 (job Patrik): the preset row: running preset, favorites, recent;
@@ -1154,7 +1154,7 @@ TEST_CASE("PresetLists S89: favorites and the ten most recently used; separate p
 TEST_CASE("PresetRow S89: current preset; favorites; recent — selection reports loading but the wheel does not")
 {
     UiEnvironment env;
-    using lumi::ui::PresetArt;
+    using lumi::ui::PresetKind;
     using lumi::ui::PresetLists;
     using lumi::ui::PresetRow;
     QTemporaryDir dir;
@@ -1169,12 +1169,12 @@ TEST_CASE("PresetRow S89: current preset; favorites; recent — selection report
     const QString one = place(QStringLiteral("Eins.lvfx"));
     const QString two = place(QStringLiteral("Zwei.lvfx"));
     const QString path = dir.filePath(QStringLiteral("Weg.lvfx"));  // does not exist
-    PresetLists::rememberUsed(PresetArt::Chain, path);
-    PresetLists::rememberUsed(PresetArt::Chain, two);
-    PresetLists::rememberUsed(PresetArt::Chain, one);
-    PresetLists::setFavorite(PresetArt::Chain, two, true);
+    PresetLists::rememberUsed(PresetKind::Chain, path);
+    PresetLists::rememberUsed(PresetKind::Chain, two);
+    PresetLists::rememberUsed(PresetKind::Chain, one);
+    PresetLists::setFavorite(PresetKind::Chain, two, true);
 
-    PresetRow row(PresetArt::Chain);
+    PresetRow row(PresetKind::Chain);
     showWindow(row);
     auto* combo = row.findChild<QComboBox*>(QStringLiteral("presetZeileCombo"));
     auto* star = row.findChild<QToolButton*>(QStringLiteral("presetZeileStern"));
@@ -1227,16 +1227,16 @@ TEST_CASE("PresetRow S89: current preset; favorites; recent — selection report
     // a missing entry drops out of the lists when clicked (no loading)
     emit combo->activated(6);
     CHECK(loaded.size() == 1);
-    CHECK(PresetLists::position(PresetLists::mostRecent(PresetArt::Chain), path) < 0);
+    CHECK(PresetLists::position(PresetLists::mostRecent(PresetKind::Chain), path) < 0);
     CHECK(combo->count() == 6);
     CHECK(lists == 1);
 
     // ★ makes the running preset a favorite and takes it away again
     star->setChecked(true);
-    CHECK(PresetLists::isFavorite(PresetArt::Chain, one));
+    CHECK(PresetLists::isFavorite(PresetKind::Chain, one));
     CHECK(combo->count() == 7);
     star->setChecked(false);
-    CHECK_FALSE(PresetLists::isFavorite(PresetArt::Chain, one));
+    CHECK_FALSE(PresetLists::isFavorite(PresetKind::Chain, one));
     CHECK(lists == 3);
 
     // buttons report Load… / Save / Save As…
@@ -1257,10 +1257,10 @@ TEST_CASE("PresetRow S89: current preset; favorites; recent — selection report
 TEST_CASE("PaletteUi Panel S93: the dropdown of the chain always carries the entry for a new empty chain")
 {
     UiEnvironment env;
-    using lumi::ui::PresetArt;
+    using lumi::ui::PresetKind;
     using L = lumi::ui::PresetLists;
-    for (const QString& old : L::favorites(PresetArt::Chain)) L::setFavorite(PresetArt::Chain, old, false);
-    for (const QString& old : L::mostRecent(PresetArt::Chain)) L::forget(PresetArt::Chain, old);
+    for (const QString& old : L::favorites(PresetKind::Chain)) L::setFavorite(PresetKind::Chain, old, false);
+    for (const QString& old : L::mostRecent(PresetKind::Chain)) L::forget(PresetKind::Chain, old);
 
     PanelEnvironment p;
     auto* row = p.panel->findChild<lumi::ui::PresetRow*>();
@@ -1290,8 +1290,8 @@ TEST_CASE("PaletteUi Panel S93: the dropdown of the chain always carries the ent
 
     // --- with a running preset, favorite and recent: still row 1, nothing before it
     row->setRunning(QStringLiteral("C:/x/Mein Preset.lvfx"));
-    L::setFavorite(PresetArt::Chain, QStringLiteral("C:/x/Liebling.lvfx"), true);
-    L::rememberUsed(PresetArt::Chain, QStringLiteral("C:/x/Neulich.lvfx"));
+    L::setFavorite(PresetKind::Chain, QStringLiteral("C:/x/Liebling.lvfx"), true);
+    L::rememberUsed(PresetKind::Chain, QStringLiteral("C:/x/Neulich.lvfx"));
     row->refresh();
     REQUIRE(combo->count() == 6);  // running, new, header, favorite, header, recent
     CHECK(combo->itemText(0) == QStringLiteral("Mein Preset"));
@@ -1306,13 +1306,13 @@ TEST_CASE("PaletteUi Panel S93: the dropdown of the chain always carries the ent
     CHECK(combo->itemText(1) == kNew);
 
     // --- the karaoke panel has no such entry
-    lumi::ui::PresetRow karaoke(PresetArt::Karaoke);
+    lumi::ui::PresetRow karaoke(PresetKind::Karaoke);
     auto* kCombo = karaoke.findChild<QComboBox*>(QStringLiteral("presetZeileCombo"));
     REQUIRE(kCombo != nullptr);
     CHECK(kCombo->findText(kNew) < 0);
 
-    L::setFavorite(PresetArt::Chain, QStringLiteral("C:/x/Liebling.lvfx"), false);
-    L::forget(PresetArt::Chain, QStringLiteral("C:/x/Neulich.lvfx"));
+    L::setFavorite(PresetKind::Chain, QStringLiteral("C:/x/Liebling.lvfx"), false);
+    L::forget(PresetKind::Chain, QStringLiteral("C:/x/Neulich.lvfx"));
 }
 
 // S89: the preset row in the Effect Chain panel is attached to the same paths as the
@@ -1425,12 +1425,12 @@ TEST_CASE("Karaoke panel S89: shared switch (panel/menu/shortcut) and state row"
         }
         return state->text() == text;
     };
-    const auto setChain = [&](bool lyricsAn) {
+    const auto setChain = [&](bool lyricsOn) {
         ChainNode root;
         root.params = lumi::multieffect::ListParams{};
         ChainNode lyr;
         lyr.params = lumi::multieffect::LyricsParams{};
-        lyr.enabled = lyricsAn;
+        lyr.enabled = lyricsOn;
         root.children = {lyr};
         QMutexLocker lock(&mutex);
         vis.setChain(std::move(root));
@@ -1999,10 +1999,10 @@ TEST_CASE("PaletteUi Panel S93: Add preset in the context menu inserts favorites
 {
     UiEnvironment env;
     using lumi::multieffect::HostGroupParams;
-    using lumi::ui::PresetArt;
+    using lumi::ui::PresetKind;
     using L = lumi::ui::PresetLists;
-    for (const QString& old : L::favorites(PresetArt::Chain)) L::setFavorite(PresetArt::Chain, old, false);
-    for (const QString& old : L::mostRecent(PresetArt::Chain)) L::forget(PresetArt::Chain, old);
+    for (const QString& old : L::favorites(PresetKind::Chain)) L::setFavorite(PresetKind::Chain, old, false);
+    for (const QString& old : L::mostRecent(PresetKind::Chain)) L::forget(PresetKind::Chain, old);
 
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
@@ -2030,9 +2030,9 @@ TEST_CASE("PaletteUi Panel S93: Add preset in the context menu inserts favorites
         CHECK(presets->findChildren<QAction*>(QStringLiteral("chainMenuAddPresetEntry")).isEmpty());
     }
 
-    L::setFavorite(PresetArt::Chain, favorite, true);
-    L::rememberUsed(PresetArt::Chain, path);  // does not exist (any more)
-    L::rememberUsed(PresetArt::Chain, recent);
+    L::setFavorite(PresetKind::Chain, favorite, true);
+    L::rememberUsed(PresetKind::Chain, path);  // does not exist (any more)
+    L::rememberUsed(PresetKind::Chain, recent);
 
     // --- favorite first, then recent (most recent first); the missing file is gray
     {
@@ -2074,13 +2074,13 @@ TEST_CASE("PaletteUi Panel S93: Add preset in the context menu inserts favorites
     CHECK(p.root().children.size() == 5);
 
     // --- inserting is not loading: the lists stay as they were
-    CHECK(L::mostRecent(PresetArt::Chain).size() == 2);
-    CHECK(L::position(L::mostRecent(PresetArt::Chain), recent) == 0);
+    CHECK(L::mostRecent(PresetKind::Chain).size() == 2);
+    CHECK(L::position(L::mostRecent(PresetKind::Chain), recent) == 0);
     CHECK_FALSE(p.panel->insertPresetLink(QString(), {}));
 
-    L::setFavorite(PresetArt::Chain, favorite, false);
-    L::forget(PresetArt::Chain, recent);
-    L::forget(PresetArt::Chain, path);
+    L::setFavorite(PresetKind::Chain, favorite, false);
+    L::forget(PresetKind::Chain, recent);
+    L::forget(PresetKind::Chain, path);
 }
 
 // S93 (request Patrik): the favorites and the recently used modules of the
@@ -2808,13 +2808,13 @@ TEST_CASE("PaletteUi S101: a file as argument — selection; kind and load path"
     const QString exe = QStringLiteral("C:/x/LumiViz.exe");
 
     // --- the kind depends on the extension, regardless of upper and lower case
-    CHECK(sd::art(QStringLiteral("a.avs")) == sd::Art::Preset);
-    CHECK(sd::art(QStringLiteral("a.MILK")) == sd::Art::Preset);
-    CHECK(sd::art(QStringLiteral("a.lvfx2")) == sd::Art::Preset);
-    CHECK(sd::art(karaoke) == sd::Art::Karaoke);
-    CHECK(sd::art(composition) == sd::Art::Composition);
-    CHECK(sd::art(foreign) == sd::Art::None);
-    CHECK(sd::art(QString()) == sd::Art::None);
+    CHECK(sd::kind(QStringLiteral("a.avs")) == sd::Kind::Preset);
+    CHECK(sd::kind(QStringLiteral("a.MILK")) == sd::Kind::Preset);
+    CHECK(sd::kind(QStringLiteral("a.lvfx2")) == sd::Kind::Preset);
+    CHECK(sd::kind(karaoke) == sd::Kind::Karaoke);
+    CHECK(sd::kind(composition) == sd::Kind::Composition);
+    CHECK(sd::kind(foreign) == sd::Kind::None);
+    CHECK(sd::kind(QString()) == sd::Kind::None);
 
     // --- without an argument, only switches, a missing or foreign file: none
     CHECK(sd::fromArguments({}).isEmpty());
@@ -2881,28 +2881,28 @@ TEST_CASE("PaletteUi S101: karaoke in the Composer — the check mark follows th
         IEventBus* bus = services.tryResolve<IEventBus>();
         KaraokePanel karaokePanel(services);
         lumi::composer::ComposerPanel composer(services);
-        auto* imKaraoke = karaokePanel.findChild<QCheckBox*>(QStringLiteral("karaokeSchalter"));
-        auto* imComposer = composer.findChild<QCheckBox*>(QStringLiteral("composerKaraoke"));
-        REQUIRE(imKaraoke != nullptr);
-        REQUIRE(imComposer != nullptr);
-        CHECK_FALSE(imKaraoke->isChecked());
-        CHECK_FALSE(imComposer->isChecked());
+        auto* inKaraoke = karaokePanel.findChild<QCheckBox*>(QStringLiteral("karaokeSchalter"));
+        auto* inComposer = composer.findChild<QCheckBox*>(QStringLiteral("composerKaraoke"));
+        REQUIRE(inKaraoke != nullptr);
+        REQUIRE(inComposer != nullptr);
+        CHECK_FALSE(inKaraoke->isChecked());
+        CHECK_FALSE(inComposer->isChecked());
 
         // checked in the composer: the layer is on, the Karaoke panel shows it
-        imComposer->click();
+        inComposer->click();
         CHECK(MultiEffectVisualizer::karaokeLayer());
-        CHECK(imKaraoke->isChecked());
+        CHECK(inKaraoke->isChecked());
         CHECK(QSettings().value(QStringLiteral("karaoke/enabled")).toBool());
 
         // switched off in the Karaoke panel: the check box in the composer follows
-        imKaraoke->click();
+        inKaraoke->click();
         CHECK_FALSE(MultiEffectVisualizer::karaokeLayer());
-        CHECK_FALSE(imComposer->isChecked());
+        CHECK_FALSE(inComposer->isChecked());
 
         // menu and keyboard shortcut take the same path
         KaraokePanel::setKaraokeOn(bus, true);
-        CHECK(imComposer->isChecked());
-        CHECK(imKaraoke->isChecked());
+        CHECK(inComposer->isChecked());
+        CHECK(inKaraoke->isChecked());
         KaraokePanel::setKaraokeOn(bus, false);
         lumi::composer::Session::setBus(nullptr);  // the composer panel had set it
     }
@@ -3511,7 +3511,7 @@ TEST_CASE("Karaoke S92: double-click switches the layer on; the store is not in 
 TEST_CASE("PaletteUi S91: Effect Browser — mark favorites; toggle; view Favorites")
 {
     UiEnvironment env;
-    using lumi::ui::PresetArt;
+    using lumi::ui::PresetKind;
     using lumi::ui::PresetLists;
     QTemporaryDir dir1;
     QTemporaryDir dir2;
@@ -3570,7 +3570,7 @@ TEST_CASE("PaletteUi S91: Effect Browser — mark favorites; toggle; view Favori
 
     // --- toggling without loading: star before the name, list of the preset row, message
     REQUIRE(browser.toggleFavorite(series(QStringLiteral("Anfang.lvfx"))));
-    CHECK(PresetLists::isFavorite(PresetArt::Chain, a));
+    CHECK(PresetLists::isFavorite(PresetKind::Chain, a));
     CHECK(series(QString::fromUtf8("★ Anfang.lvfx")) >= 0);
     CHECK(series(QStringLiteral("Bogen.lvfx")) >= 0);  // the neighbor stays without
     CHECK(lists == 1);
@@ -3579,16 +3579,16 @@ TEST_CASE("PaletteUi S91: Effect Browser — mark favorites; toggle; view Favori
     CHECK_FALSE(browser.toggleFavorite(series(QStringLiteral(".."))));
     CHECK_FALSE(browser.toggleFavorite(-1));
     // a star from outside (preset row) arrives
-    PresetLists::setFavorite(PresetArt::Chain, b, true);
+    PresetLists::setFavorite(PresetKind::Chain, b, true);
     bus->publish(PresetListsChangedEvent{});
     CHECK(series(QString::fromUtf8("★ Bogen.lvfx")) >= 0);
-    PresetLists::setFavorite(PresetArt::Chain, b, false);
+    PresetLists::setFavorite(PresetKind::Chain, b, false);
 
     // --- view "★ Favorites": all favorites from all folders, by name,
     //     karaoke favorites included, a missing file is still listed
-    PresetLists::setFavorite(PresetArt::Chain, c, true);
-    PresetLists::setFavorite(PresetArt::Karaoke, k, true);
-    PresetLists::setFavorite(PresetArt::Chain, path, true);
+    PresetLists::setFavorite(PresetKind::Chain, c, true);
+    PresetLists::setFavorite(PresetKind::Karaoke, k, true);
+    PresetLists::setFavorite(PresetKind::Chain, path, true);
     browser.setFavoritesView(true);
     CHECK(browser.favoritesView());
     CHECK(filter->currentText().contains(QStringLiteral("Favorites")));
@@ -3605,19 +3605,19 @@ TEST_CASE("PaletteUi S91: Effect Browser — mark favorites; toggle; view Favori
     const int listsBefore = lists;
     bus->publish(PresetStepEvent{1});
     CHECK(imports == 0);
-    CHECK_FALSE(PresetLists::isFavorite(PresetArt::Chain, path));
+    CHECK_FALSE(PresetLists::isFavorite(PresetKind::Chain, path));
     CHECK(lists == listsBefore + 1);
     CHECK(texts() == QStringList{QStringLiteral("Anfang.lvfx"), QStringLiteral("Chor.lvfx"),
                                  QStringLiteral("Karaoke.lvkar")});
 
     // --- taking away a favorite in the view: it disappears
     REQUIRE(browser.toggleFavorite(series(QStringLiteral("Anfang.lvfx"))));
-    CHECK_FALSE(PresetLists::isFavorite(PresetArt::Chain, a));
+    CHECK_FALSE(PresetLists::isFavorite(PresetKind::Chain, a));
     CHECK(texts() == QStringList{QStringLiteral("Chor.lvfx"), QStringLiteral("Karaoke.lvkar")});
     // the karaoke favorite goes into ITS list
     REQUIRE(browser.toggleFavorite(series(QStringLiteral("Karaoke.lvkar"))));
-    CHECK_FALSE(PresetLists::isFavorite(PresetArt::Karaoke, k));
-    CHECK(PresetLists::isFavorite(PresetArt::Chain, c));
+    CHECK_FALSE(PresetLists::isFavorite(PresetKind::Karaoke, k));
+    CHECK(PresetLists::isFavorite(PresetKind::Chain, c));
 
     snapshot(browser, "S91_effect_browser_favoriten");
 
@@ -5216,9 +5216,9 @@ TEST_CASE("PaletteUi S92: Lyrics Sync — Pre-roll; jump bar; context menu depen
             QMouseEvent pressure(QEvent::MouseButtonPress, place, bar->mapToGlobal(place),
                               Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
             QCoreApplication::sendEvent(bar, &pressure);
-            QMouseEvent los(QEvent::MouseButtonRelease, place, bar->mapToGlobal(place),
+            QMouseEvent release(QEvent::MouseButtonRelease, place, bar->mapToGlobal(place),
                             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(bar, &los);
+            QCoreApplication::sendEvent(bar, &release);
         }
         CHECK(audio.player->lastJump > 140000);
         CHECK(audio.player->lastJump < 160000);

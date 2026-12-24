@@ -75,8 +75,8 @@ double StringImage::shareAt(int x) const
 
 bool StringImage::draggable(int slot) const
 {
-    const PickupKind art = m_pickups[static_cast<std::size_t>(slot)].art;
-    return m_withPickups && art != PickupKind::None && art != PickupKind::Piezo;
+    const PickupKind kind = m_pickups[static_cast<std::size_t>(slot)].kind;
+    return m_withPickups && kind != PickupKind::None && kind != PickupKind::Piezo;
 }
 
 QPoint StringImage::placeOf(Handle handle) const
@@ -105,7 +105,7 @@ StringImage::Handle StringImage::gripAt(QPoint place) const
         const Pickup& a = m_pickups[static_cast<std::size_t>(slot)];
         int distance = std::abs(place.x() - xOf(a.mmFromBridge / m_scaleLength));
         // a humbucker can be grabbed at its second coil too
-        if (a.art == PickupKind::Humbucker)
+        if (a.kind == PickupKind::Humbucker)
             distance = std::min(distance, std::abs(place.x() - xOf((a.mmFromBridge + kHumbuckerDistanceMm) / m_scaleLength)));
         if (distance < nearest)
         {
@@ -201,9 +201,9 @@ void StringImage::paintEvent(QPaintEvent* /*event*/)
         for (int slot = 0; slot < 2; ++slot)
         {
             const Pickup& a = m_pickups[static_cast<std::size_t>(slot)];
-            if (a.art == PickupKind::None) continue;
+            if (a.kind == PickupKind::None) continue;
             const QString name = slot == 0 ? tr("neck") : tr("bridge");
-            if (a.art == PickupKind::Piezo)
+            if (a.kind == PickupKind::Piezo)
             {
                 // fixed at the bridge, not draggable
                 painter.fillRect(QRect(right() - 6, y + 4, 6, 10), matt);
@@ -211,7 +211,7 @@ void StringImage::paintEvent(QPaintEvent* /*event*/)
                 continue;
             }
             std::vector<double> coils = {a.mmFromBridge};
-            if (a.art == PickupKind::Humbucker) coils.push_back(a.mmFromBridge + kHumbuckerDistanceMm);
+            if (a.kind == PickupKind::Humbucker) coils.push_back(a.mmFromBridge + kHumbuckerDistanceMm);
             for (const double mm : coils)
                 painter.fillRect(QRect(xOf(mm / m_scaleLength) - 2, y + 4, 5, 18), pickupColor);
             drawLabel(xOf(a.mmFromBridge / m_scaleLength), y + 36,

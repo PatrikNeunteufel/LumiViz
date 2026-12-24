@@ -170,8 +170,8 @@ QString addToOwn(const QString& source)
     for (int number = 1; number < 1000; ++number)
     {
         const QString name = number == 1 ? reason : reason.left(60) + QLatin1Char('_') + QString::number(number);
-        const QString da = ownSampleFile(name);
-        if (da.isEmpty())
+        const QString present = ownSampleFile(name);
+        if (present.isEmpty())
         {
             const QString target = QDir(folder).filePath(name + QLatin1Char('.') + extension);
             if (!QFile::copy(source, target)) return {};
@@ -179,7 +179,7 @@ QString addToOwn(const QString& source)
             return QLatin1String(kSamplePrefix) + name;
         }
         // the same file is already there (also: it was chosen from the folder itself)
-        if (checksum(da) == content) return QLatin1String(kSamplePrefix) + name;
+        if (checksum(present) == content) return QLatin1String(kSamplePrefix) + name;
     }
     return {};
 }

@@ -44,7 +44,7 @@ bool bouncePossible(const Loop& loop, ClipPlace place)
     if (clip < 0) return false;
     const LoopClip& c = loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)];
     const Pattern* m = loop.findPattern(c.pattern);
-    return m != nullptr && m->art != PatternKind::Wave;
+    return m != nullptr && m->kind != PatternKind::Wave;
 }
 
 int bounceBars(const Loop& loop, ClipPlace place, const Waveform& waveform, bool* cutOff)
@@ -82,7 +82,7 @@ QString insertBounce(Loop& loop, ClipPlace place, const QString& soundRef, const
 
     Pattern wave;
     wave.name = freePatternName(loop, c.pattern + QStringLiteral(" bounce"));
-    wave.art = PatternKind::Wave;
+    wave.kind = PatternKind::Wave;
     wave.bars = bars;
     wave.wave.file = soundRef;
     wave.wave.referenceBpm = loop.bpm;  // WV7 a: the tempo of the loop, Follow tempo off
@@ -103,7 +103,7 @@ bool renewBounce(Loop& loop, const QString& wave, const Loop& source, ClipPlace 
 {
     Pattern* target = nullptr;
     for (Pattern& m : loop.pattern)
-        if (m.name == wave && m.art == PatternKind::Wave) target = &m;
+        if (m.name == wave && m.kind == PatternKind::Wave) target = &m;
     const int clip = findClip(source, place);
     if (target == nullptr || clip < 0 || soundRef.isEmpty()) return false;
     const std::optional<Loop> origin = clipFile(source, place.channel, clip);
@@ -121,7 +121,7 @@ bool renewBounce(Loop& loop, const QString& wave, const Loop& source, ClipPlace 
 
 bool hasSource(const Pattern& wave)
 {
-    return wave.art == PatternKind::Wave && originClip(wave) != nullptr;
+    return wave.kind == PatternKind::Wave && originClip(wave) != nullptr;
 }
 
 bool sourceChanged(const Loop& loop, const Pattern& wave)

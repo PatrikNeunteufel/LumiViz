@@ -876,8 +876,8 @@ void ShapeWindow::setupUI()
     connect(m_up, &QPushButton::clicked, this, [this] { (void)slide(current(), -1); });
     connect(m_down, &QPushButton::clicked, this, [this] { (void)slide(current(), +1); });
     connect(m_harmonicsControl, &QSlider::valueChanged, this, [this](int w) { setHarmonics(std::exp2(w / 40.0)); });
-    connect(m_play, &QPushButton::clicked, this, [this](bool an) {
-        if (an)
+    connect(m_play, &QPushButton::clicked, this, [this](bool on) {
+        if (on)
             (void)play();
         else
             stop();
@@ -898,7 +898,7 @@ void ShapeWindow::setupUI()
     connect(m_usagePath, &QRadioButton::clicked, this, [this] { setUsage(shape::Usage::OnePath); });
     connect(m_jumps, QOverload<int>::of(&QComboBox::activated), this,
             [this](int index) { setJumps(static_cast<shape::Jumps>(index)); });
-    connect(m_showImage, &QCheckBox::toggled, this, [this](bool an) { m_canvas->setImage(&m_imageData, m_imagePlacement, an); });
+    connect(m_showImage, &QCheckBox::toggled, this, [this](bool on) { m_canvas->setImage(&m_imageData, m_imagePlacement, on); });
     m_imageTimer = new QTimer(this);
     m_imageTimer->setSingleShot(true);
     m_imageTimer->setInterval(kImagePauseMs);
@@ -914,12 +914,12 @@ void ShapeWindow::setupUI()
     };
     connect(m_division, QOverload<int>::of(&QComboBox::currentIndexChanged), this, controlMoved);
     for (QSlider* s : {m_steps, m_smoothing, m_minimum, m_detail}) connect(s, &QSlider::valueChanged, this, controlMoved);
-    connect(m_liveCheckBox, &QCheckBox::clicked, this, [this](bool an) {
-        QSettings().setValue(QLatin1String(kImageLive), an);
-        setLive(an);
+    connect(m_liveCheckBox, &QCheckBox::clicked, this, [this](bool on) {
+        QSettings().setValue(QLatin1String(kImageLive), on);
+        setLive(on);
     });
     connect(m_take, &QPushButton::clicked, this, [this] {
-        InsertMode art = InsertMode::Replace;
+        InsertMode kind = InsertMode::Replace;
         if (!m_drawing.contours.empty())
         {
             QMessageBox prompt(QMessageBox::Question, windowTitle(),
@@ -932,11 +932,11 @@ void ShapeWindow::setupUI()
             prompt.setDefaultButton(add);
             prompt.exec();
             if (prompt.clickedButton() == add)
-                art = InsertMode::Add;
+                kind = InsertMode::Add;
             else if (prompt.clickedButton() != replace)
                 return;
         }
-        (void)applyPreview(art);
+        (void)applyPreview(kind);
     });
     m_live = QSettings().value(QLatin1String(kImageLive), true).toBool();
     connect(m_save, &QPushButton::clicked, this, &ShapeWindow::askAndSave);
@@ -944,8 +944,8 @@ void ShapeWindow::setupUI()
     // Publish (Publish_Konzept.md P2 a): the saved shape — Save closes the window, so
     // Publish only asks whether the saved version should go
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        lumi::ui::publishFromWindow(this, lumi::package::Art::Contour,
-                                            lumi::package::fileOfRef(lumi::package::Art::Contour, m_soundRef, {}),
+        lumi::ui::publishFromWindow(this, lumi::package::Kind::Contour,
+                                            lumi::package::fileOfRef(lumi::package::Kind::Contour, m_soundRef, {}),
                                             changed());
     });
     auto* back = new QShortcut(QKeySequence::Undo, this);
@@ -1107,13 +1107,13 @@ int ShapeWindow::addContour(const QPainterPath& filePath)
     return id;
 }
 
-void ShapeWindow::setSelected(int id, bool an)
+void ShapeWindow::setSelected(int id, bool on)
 {
     for (shape::Contour& k : m_drawing.contours)
-        if (k.id == id && k.selected != an)
+        if (k.id == id && k.selected != on)
         {
             remember();
-            k.selected = an;
+            k.selected = on;
             changedNow();
             return;
         }
@@ -1413,13 +1413,13 @@ void ShapeWindow::showButtons()
         m_save->setToolTip(tr("Built-in shapes and files stay as they are — use Save as..."));
 }
 
-int ShapeWindow::takeSvg(const QString& file, InsertMode art)
+int ShapeWindow::takeSvg(const QString& file, InsertMode kind)
 {
     const shape::SvgContours svg = shape::readSvgContours(file);
     if (!svg.loaded) return -1;
     if (svg.parts.empty()) return 0;
     remember();
-    const bool replace = art == InsertMode::Replace || m_drawing.contours.empty();
+    const bool replace = kind == InsertMode::Replace || m_drawing.contours.empty();
     QTransform placement;
     int path = svg.dropped;
     if (replace)
@@ -1469,7 +1469,7 @@ void ShapeWindow::askForSvg()
                                                        tr("SVG files (*.svg)"));
     if (file.isEmpty()) return;
     settings.setValue(QLatin1String(kLastSvgFolder), QFileInfo(file).absolutePath());
-    InsertMode art = InsertMode::Replace;
+    InsertMode kind = InsertMode::Replace;
     if (!m_drawing.contours.empty())
     {
         // O1 a: if there are contours already, the user decides
@@ -1483,13 +1483,13 @@ void ShapeWindow::askForSvg()
         prompt.setDefaultButton(add);
         prompt.exec();
         if (prompt.clickedButton() == replace)
-            art = InsertMode::Replace;
+            kind = InsertMode::Replace;
         else if (prompt.clickedButton() == add)
-            art = InsertMode::Add;
+            kind = InsertMode::Add;
         else
             return;
     }
-    const int add = takeSvg(file, art);
+    const int add = takeSvg(file, kind);
     if (add < 0)
         QMessageBox::warning(this, windowTitle(), tr("Could not read %1 as an SVG file").arg(QDir::toNativeSeparators(file)));
     else if (add == 0)
@@ -1510,20 +1510,20 @@ bool ShapeWindow::atBorder(int id) const
     return std::find(m_borderIds.begin(), m_borderIds.end(), id) != m_borderIds.end();
 }
 
-int ShapeWindow::takeImage(const QString& file, InsertMode art)
+int ShapeWindow::takeImage(const QString& file, InsertMode kind)
 {
     QImageReader reader(file);
     reader.setAutoTransform(true);  // a photo stands the way it was taken
     const QImage image = reader.read();
     if (image.isNull()) return -1;
-    return takeImage(image, QFileInfo(file).fileName(), art);
+    return takeImage(image, QFileInfo(file).fileName(), kind);
 }
 
-int ShapeWindow::takeImage(const QImage& image, const QString& name, InsertMode art)
+int ShapeWindow::takeImage(const QImage& image, const QString& name, InsertMode kind)
 {
     const QImage prepared = shape::imageForDetection(image);
     if (prepared.isNull()) return -1;
-    const bool replace = art == InsertMode::Replace || m_drawing.contours.empty();
+    const bool replace = kind == InsertMode::Replace || m_drawing.contours.empty();
     m_imageData = prepared;
     m_imageName = name;
     m_imagePlacement = QTransform();
@@ -1553,7 +1553,7 @@ int ShapeWindow::takeImage(const QImage& image, const QString& name, InsertMode 
         m_drawing.contours.clear();
         m_drawing.bridgings.clear();
         m_borderIds.clear();
-        m_drawing.origin = shape::Origin{shape::OriginKind::Image, name, m_imageSettings.alsJson()};
+        m_drawing.origin = shape::Origin{shape::OriginKind::Image, name, m_imageSettings.asJson()};
     }
     m_imageIds.clear();  // what came from an earlier image stays as it is
     const int add = setImageContours();
@@ -1583,8 +1583,8 @@ int ShapeWindow::setImageContours()
     }
     m_dropped = path;
     // the origin carries the controls as long as they name this image
-    if (m_drawing.origin.art == shape::OriginKind::Image && m_drawing.origin.source == m_imageName)
-        m_drawing.origin.settings = m_imageSettings.alsJson();
+    if (m_drawing.origin.kind == shape::OriginKind::Image && m_drawing.origin.source == m_imageName)
+        m_drawing.origin.settings = m_imageSettings.asJson();
     return add;
 }
 
@@ -1618,16 +1618,16 @@ void ShapeWindow::computePreview()
     showButtons();
 }
 
-int ShapeWindow::applyPreview(InsertMode art)
+int ShapeWindow::applyPreview(InsertMode kind)
 {
     if (!hasImage() || m_live) return 0;
     remember();
-    if (art == InsertMode::Replace || m_drawing.contours.empty())
+    if (kind == InsertMode::Replace || m_drawing.contours.empty())
     {
         m_drawing.contours.clear();
         m_drawing.bridgings.clear();
         m_borderIds.clear();
-        m_drawing.origin = shape::Origin{shape::OriginKind::Image, m_imageName, m_imageSettings.alsJson()};
+        m_drawing.origin = shape::Origin{shape::OriginKind::Image, m_imageName, m_imageSettings.asJson()};
     }
     m_imageIds.clear();
     const int add = setImageContours();
@@ -1640,17 +1640,17 @@ int ShapeWindow::applyPreview(InsertMode art)
 void ShapeWindow::setImageSettings(const shape::ImageSettings& settings)
 {
     m_imageSettings = settings;
-    m_imageSettings.fromJson(settings.alsJson());  // into the limits
+    m_imageSettings.fromJson(settings.asJson());  // into the limits
     showImageControls();
     detectAgain();
 }
 
-void ShapeWindow::setLive(bool an)
+void ShapeWindow::setLive(bool on)
 {
-    m_live = an;
+    m_live = on;
     {
         const QSignalBlocker rest(m_liveCheckBox);
-        m_liveCheckBox->setChecked(an);
+        m_liveCheckBox->setChecked(on);
     }
     computePreview();  // off: suggest; on: the preview disappears
 }
@@ -1678,7 +1678,7 @@ void ShapeWindow::askForImage()
                                                        tr("Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"));
     if (file.isEmpty()) return;
     settings.setValue(QLatin1String(kLastImageFolder), QFileInfo(file).absolutePath());
-    InsertMode art = InsertMode::Replace;
+    InsertMode kind = InsertMode::Replace;
     if (m_live && !m_drawing.contours.empty())
     {
         // O1 a: if there are contours already, the user decides (without Apply live only at Take contours)
@@ -1692,15 +1692,15 @@ void ShapeWindow::askForImage()
         prompt.setDefaultButton(add);
         prompt.exec();
         if (prompt.clickedButton() == add)
-            art = InsertMode::Add;
+            kind = InsertMode::Add;
         else if (prompt.clickedButton() != replace)
             return;
     }
     else if (!m_drawing.contours.empty())
     {
-        art = InsertMode::Add;  // without Apply live: the image lies fitted next to the contours, Take contours asks
+        kind = InsertMode::Add;  // without Apply live: the image lies fitted next to the contours, Take contours asks
     }
-    if (takeImage(file, art) < 0)
+    if (takeImage(file, kind) < 0)
         QMessageBox::warning(this, windowTitle(), tr("Could not read %1 as a picture").arg(QDir::toNativeSeparators(file)));
 }
 

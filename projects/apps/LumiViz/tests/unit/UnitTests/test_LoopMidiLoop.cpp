@@ -105,7 +105,7 @@ TEST_SUITE("Loop MIDI conversion")
         MidiFile d = file({{0, 480, 60, 127}, {500, 730, 64, 64}, {960, 960, 67, 1}});
         d.tempo = {{0, 100.0}, {960, 80.0}};
         d.timeSignatures = {{0, 3, 4}};
-        const auto [loop, m] = alsLoop(d, all(d), QStringLiteral("Titel"));
+        const auto [loop, m] = asLoop(d, all(d), QStringLiteral("Titel"));
         CHECK(m == MidiMessages{});
         CHECK(loop.beatsPerBar == 3);
         CHECK(loop.stepsPerBeat == 4);
@@ -137,7 +137,7 @@ TEST_SUITE("Loop MIDI conversion")
         const MidiFile d = file({{0, 100, 60, 80}, {50, 200, 60, 100}, {70, 490, 62, 90}});
         MidiOptions o = all(d);
         o.snap = true;
-        const auto [loop, m] = alsLoop(d, o);
+        const auto [loop, m] = asLoop(d, o);
         REQUIRE(loop.pattern.size() == 1);
         const std::vector<Note>& notes = loop.pattern[0].notes;
         REQUIRE(notes.size() == 2);
@@ -155,7 +155,7 @@ TEST_SUITE("Loop MIDI conversion")
         d.timeSignatures = {{0, 6, 8}, {1440, 6, 8}, {1500, 3, 4}, {9999, 2, 4}};
         d.tempo = {{0, 90.0}};
         {
-            const auto [loop, m] = alsLoop(d, all(d));
+            const auto [loop, m] = asLoop(d, all(d));
             CHECK(loop.beatsPerBar == 6);
             CHECK(loop.bpm == 180.0);  // the beat is the eighth
             CHECK(m.timeSignatureChanges == 1);  // the same one again and one past the end do not count
@@ -163,25 +163,25 @@ TEST_SUITE("Loop MIDI conversion")
         }
         d.timeSignatures = {{0, 18, 16}};
         {
-            const auto [loop, m] = alsLoop(d, all(d));
+            const auto [loop, m] = asLoop(d, all(d));
             CHECK(loop.beatsPerBar == 9);
             CHECK_FALSE(m.timeSignatureReplaced);
             CHECK(loop.timeline().msAt(played(loop, loop.channels[0])[1].start) == doctest::Approx(msOf(d, 1440)));
         }
         d.timeSignatures = {{0, 19, 16}};
-        CHECK(alsLoop(d, all(d)).messages.timeSignatureReplaced);
-        CHECK(alsLoop(d, all(d)).loop.beatsPerBar == 4);
+        CHECK(asLoop(d, all(d)).messages.timeSignatureReplaced);
+        CHECK(asLoop(d, all(d)).loop.beatsPerBar == 4);
         d.timeSignatures = {{0, 12, 8}};
         d.tempo = {{0, 260.0}};  // 520 eighths per minute: count in quarters
         {
-            const auto [loop, m] = alsLoop(d, all(d));
+            const auto [loop, m] = asLoop(d, all(d));
             CHECK(loop.beatsPerBar == 6);
             CHECK(loop.bpm == 260.0);
             CHECK_FALSE(m.tempoClamped);
         }
         d.timeSignatures = {{0, 3, 4}};
         d.tempo = {{0, 500.0}};
-        CHECK(alsLoop(d, all(d)).messages.tempoClamped);
+        CHECK(asLoop(d, all(d)).messages.tempoClamped);
     }
 
     TEST_CASE("Loop MIDI 35c: pedals; Expression with Volume; Pitch Bend with its range")
@@ -192,7 +192,7 @@ TEST_SUITE("Loop MIDI conversion")
                     {480, 64, 0},  {600, 11, 64}, {960, 7, 50}, {960, 67, 100}, {1000, 67, 100}, {1200, 1, 30}};
         k.bend = {{960, 0, 0}, {1000, 0, 2048}, {1040, 0, 4096}, {1800, 0, 0}};
         d.channels = {k};
-        const auto [loop, m] = alsLoop(d, all(d));
+        const auto [loop, m] = asLoop(d, all(d));
         const Pattern& pattern = loop.pattern.at(0);
         const TimeLanes& z = pattern.timeLanes;
         const auto value = [&](ControlLane lane, double tick) { return curveAt(z.from(lane), tick / 120.0, laneDefault(lane)); };
@@ -211,20 +211,20 @@ TEST_SUITE("Loop MIDI conversion")
         CHECK(pattern.pan == 1.0);
         // the file carries everything: saved and loaded the same
         Loop again;
-        REQUIRE(fromJson(alsJson(loop), again));
+        REQUIRE(fromJson(asJson(loop), again));
         CHECK(again == loop);
         CHECK(m.modulation == 1);
         // Stage 35f (ME4 a): the grand piano knows Una corda — the lane `unaCorda`, pressed from tick 960, not reported
         CHECK(m.softPedal == 0);
         REQUIRE(z.switchControl.size() == 1);
-        CHECK(z.switchControl[0].art == QStringLiteral("unaCorda"));
+        CHECK(z.switchControl[0].kind == QStringLiteral("unaCorda"));
         CHECK(levelAt(z.switchControl[0].points, 7.9) == 0.0);
         CHECK(levelAt(z.switchControl[0].points, 8.0) == 1.0);
         CHECK(levelAt(z.switchControl[0].points, 15.0) == 1.0);
         // an instrument without Una corda: reported, no lane
         MidiOptions flute = all(d);
         flute.voices[0].instrument = QStringLiteral("flute");
-        const auto [without, mWithout] = alsLoop(d, flute);
+        const auto [without, mWithout] = asLoop(d, flute);
         CHECK(mWithout.softPedal == 1);
         CHECK(without.pattern.at(0).timeLanes.switchControl.empty());
     }
@@ -240,7 +240,7 @@ TEST_SUITE("Loop MIDI conversion")
         b.controllers = {{0, 7, 60}};
         b.programme = {{0, 0, 33}};
         d.channels = {a, b};
-        const auto [loop, m] = alsLoop(d, all(d));
+        const auto [loop, m] = asLoop(d, all(d));
         REQUIRE(loop.channels.size() == 2);
         CHECK(curveAt(loop.pattern[0].timeLanes.from(ControlLane::Sustain), 3.0, 0.0) == doctest::Approx(60.0 / 127.0));
         CHECK(loop.channels[0].gainDb == 0.0);
@@ -258,15 +258,15 @@ TEST_SUITE("Loop MIDI conversion")
         d.channels = {k};
         CHECK(voiceNames(d) == QStringList{QStringLiteral("Piano (ch 1)"), QStringLiteral("Piano (ch 2)")});
         MidiOptions o = all(d);
-        o.voices[1].an = false;
-        const auto [loop, m] = alsLoop(d, o);
+        o.voices[1].on = false;
+        const auto [loop, m] = asLoop(d, o);
         REQUIRE(loop.channels.size() == 1);
         CHECK(loop.pattern[0].notes.size() == 2);
         CHECK(loop.pattern[0].instrument == QStringLiteral("violin"));
         CHECK(m.outside == 2);
         CHECK(m.programChanges == 1);
-        o.voices[0].an = false;
-        CHECK(alsLoop(d, o).loop.channels.empty());
+        o.voices[0].on = false;
+        CHECK(asLoop(d, o).loop.channels.empty());
     }
 
     TEST_CASE("Loop MIDI 35c: drums — roles; fallback; rounded and merged strikes")
@@ -279,11 +279,11 @@ TEST_SUITE("Loop MIDI conversion")
         d.end = 1925;
         MidiOptions o = all(d);
         o.voices[0].kit = QStringLiteral("classic");
-        const auto [loop, m] = alsLoop(d, o);
+        const auto [loop, m] = asLoop(d, o);
         REQUIRE(loop.channels.size() == 1);
         CHECK(loop.channels[0].name == QStringLiteral("Drums"));
         const Pattern& pattern = loop.pattern.at(0);
-        CHECK(pattern.art == PatternKind::Drumkit);
+        CHECK(pattern.kind == PatternKind::Drumkit);
         CHECK(pattern.kit == QStringLiteral("classic"));
         CHECK(pattern.bars == 2);  // the last beat rounds to the start of the second bar
         REQUIRE(pattern.lanes.size() == 4);
@@ -291,7 +291,7 @@ TEST_SUITE("Loop MIDI conversion")
         CHECK(pattern.lanes[3].name == QStringLiteral("Crash"));
         CHECK(pattern.lanes[3].role == QStringLiteral("crash"));
         DrumKit classic;
-        REQUIRE(holeKit(QStringLiteral("classic"), classic));
+        REQUIRE(fetchKit(QStringLiteral("classic"), classic));
         CHECK(pattern.lanes[3].isPlaying() == trackFromKitSound(*classic.findFor({QStringLiteral("open hat"), 1})).isPlaying());
         CHECK(m.rolesReplaced == QStringList{QStringLiteral("Crash → open hat")});
         CHECK(pattern.rows[0][16] == doctest::Approx(1.0));
@@ -301,16 +301,16 @@ TEST_SUITE("Loop MIDI conversion")
         CHECK(m.strikesMerged == 1);
         CHECK(m.strikesWithoutSound == 0);
         Loop again;
-        REQUIRE(fromJson(alsJson(loop), again));
+        REQUIRE(fromJson(asJson(loop), again));
         CHECK(again == loop);
         // a kit that does not exist: every beat is reported, no empty channel
         o.voices[0].kit = QStringLiteral("gibt_es_nicht");
-        const auto without = alsLoop(d, o);
+        const auto without = asLoop(d, o);
         CHECK(without.messages.strikesWithoutSound == 7);
         CHECK(without.loop.channels.empty());
         // the suggestion takes a kit with crash
         DrumKit selected;
-        REQUIRE(holeKit(suggestion(d).voices[0].kit, selected));
+        REQUIRE(fetchKit(suggestion(d).voices[0].kit, selected));
         CHECK(selected.findFor({QStringLiteral("crash"), 1}) != nullptr);
     }
 
@@ -327,7 +327,7 @@ TEST_SUITE("Loop MIDI conversion")
         MidiChannel k;
         k.controllers = {{0, 11, 127}, {90000, 11, 60}};  // im 47. Takt
         d.channels = {k};
-        const auto [loop, m] = alsLoop(d, all(d));
+        const auto [loop, m] = asLoop(d, all(d));
         CHECK(m.shortened == 0);
         REQUIRE(loop.channels.size() == 1);
         REQUIRE(loop.channels[0].clips.size() == 2);
@@ -340,7 +340,7 @@ TEST_SUITE("Loop MIDI conversion")
         // if something sounds above it everywhere, it is shortened and reported
         for (MidiNote& n : notes) n.end = n.start + 2000;
         notes.back().end = notes.back().start + 100;
-        const auto [hard, message] = alsLoop(file(notes), all(file(notes)));
+        const auto [hard, message] = asLoop(file(notes), all(file(notes)));
         CHECK(message.shortened == 1);
         CHECK(hard.channels[0].clips[1].startBar == 64);
     }
@@ -381,7 +381,7 @@ TEST_SUITE("Loop MIDI conversion")
         target.stepsPerBeat = 3;
         Pattern own;
         own.name = QStringLiteral("Piano");
-        own.art = PatternKind::Instrument;
+        own.kind = PatternKind::Instrument;
         target.pattern = {own};
         target.channels.resize(1);
         target.channels[0].clips = {LoopClip(QStringLiteral("Piano"), 0, 1)};
@@ -389,10 +389,10 @@ TEST_SUITE("Loop MIDI conversion")
         const Loop previous = target;
 
         MidiOptions o = all(d, target.stepsPerBeat);
-        CHECK(insertTracks(target, alsLoop(d, o).loop, 4) == 0);  // the grid of the file does not fit
+        CHECK(insertTracks(target, asLoop(d, o).loop, 4) == 0);  // the grid of the file does not fit
         CHECK(target == previous);
         o.beatsPerBar = target.beatsPerBar;
-        const Loop part = alsLoop(d, o).loop;
+        const Loop part = asLoop(d, o).loop;
         CHECK(insertTracks(target, part, 4) == 1);
         CHECK(target.bpm == 130.0);
         CHECK(target.tempo.empty());
@@ -424,7 +424,7 @@ TEST_SUITE("Loop MIDI conversion")
             INFO(name);
             REQUIRE(d);
             const MidiOptions o = suggestion(*d);
-            const auto [loop, m] = alsLoop(*d, o, QString::fromStdString(name));
+            const auto [loop, m] = asLoop(*d, o, QString::fromStdString(name));
             const TempoMap axis = loop.timeline();
             double largest = 0.0;
             std::size_t number = 0;
@@ -437,18 +437,18 @@ TEST_SUITE("Loop MIDI conversion")
                 REQUIRE(voice < d->voices.size());
                 std::multimap<int, double> starts;
                 for (const MidiNote& n : d->voices[voice].notes) starts.emplace(n.height, msOf(*d, static_cast<double>(n.start)));
-                std::map<int, std::vector<double>> je;
-                for (const auto& [height, ms] : starts) je[height].push_back(ms);
-                for (auto& [height, list] : je) std::sort(list.begin(), list.end());
+                std::map<int, std::vector<double>> per;
+                for (const auto& [height, ms] : starts) per[height].push_back(ms);
+                for (auto& [height, list] : per) std::sort(list.begin(), list.end());
                 for (const Played& g : played(loop, channel))
                 {
                     const double ms = axis.msAt(g.start);
-                    const std::vector<double>& list = je[g.height];
+                    const std::vector<double>& list = per[g.height];
                     const auto it = std::lower_bound(list.begin(), list.end(), ms);
-                    double ab = 1e9;
-                    if (it != list.end()) ab = std::min(ab, std::abs(*it - ms));
-                    if (it != list.begin()) ab = std::min(ab, std::abs(*std::prev(it) - ms));
-                    largest = std::max(largest, ab);
+                    double from = 1e9;
+                    if (it != list.end()) from = std::min(from, std::abs(*it - ms));
+                    if (it != list.begin()) from = std::min(from, std::abs(*std::prev(it) - ms));
+                    largest = std::max(largest, from);
                     ++number;
                 }
             }

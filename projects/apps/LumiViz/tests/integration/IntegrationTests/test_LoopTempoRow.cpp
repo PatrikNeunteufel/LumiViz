@@ -43,10 +43,10 @@ using namespace lumi::loop;
 namespace
 {
 
-void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys,
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys,
           Qt::KeyboardModifiers add = Qt::NoModifier)
 {
-    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, add);
+    QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, add);
     QCoreApplication::sendEvent(&target, &event);
 }
 
@@ -275,13 +275,13 @@ TEST_CASE("SPT-5 Tempo row in the bar ruler: placement; click; drag; jump; menu;
 
     // in the menu at the point where a ramp starts: its shape (TP1-1 a)
     const QPoint newFront(tempoMap.xOfTempoPosition(32.0), tempoMap.yOfTempo(84.5));
-    bool formAn = false;
+    bool shapeAt = false;
     rightClick(tempoMap, newFront, [&](QMenu& menu) -> QAction* {
         auto* form = menu.findChild<QMenu*>(QStringLiteral("loopTempoShapeMenu"));
-        formAn = form != nullptr && form->isEnabled();
+        shapeAt = form != nullptr && form->isEnabled();
         return actionWithText(menu, QStringLiteral("2 —"));
     });
-    CHECK(formAn);
+    CHECK(shapeAt);
     CHECK(mostRecent == QStringLiteral("Change ramp shape"));
     CHECK(tempo()[0].q == 2);
     // no ramp starts at the second point of the jump: the shape is locked

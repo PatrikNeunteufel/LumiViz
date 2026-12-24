@@ -202,7 +202,7 @@ TEST_CASE("Shape image: color; opacity; Min size; Detail; Smooth; more than 64; 
     e.minPercent = 1.5;
     e.detail = 20;
     shape::ImageSettings back;
-    back.fromJson(e.alsJson());
+    back.fromJson(e.asJson());
     CHECK(back == e);
     back.fromJson(QJsonObject{{QStringLiteral("levels"), 99}, {QStringLiteral("detail"), -5}, {QStringLiteral("splitBy"), QStringLiteral("colour")}});
     CHECK(back.levels == 8);
@@ -233,7 +233,7 @@ TEST_CASE("Shape image in the window: Apply live — the controls replace only t
     CHECK(window.hasImage());
     CHECK(fromImage->isEnabled());
     CHECK(showImage->isEnabled());
-    CHECK(z.origin.art == shape::OriginKind::Image);
+    CHECK(z.origin.kind == shape::OriginKind::Image);
     CHECK(z.origin.source == QStringLiteral("probe.png"));
     CHECK(z.origin.settings.value(QStringLiteral("levels")).toInt() == 2);
     REQUIRE(z.contours.size() == 4);
@@ -279,7 +279,7 @@ TEST_CASE("Shape image in the window: Apply live — the controls replace only t
     REQUIRE(second.addContour(triangle) == 1);
     const QRectF view = second.area()->view();
     REQUIRE(second.takeImage(circleAndSquare(), QStringLiteral("probe.png"), ShapeWindow::InsertMode::Add) == 4);
-    CHECK(second.drawing().origin.art == shape::OriginKind::Drawn);  // Add: the origin stays
+    CHECK(second.drawing().origin.kind == shape::OriginKind::Drawn);  // Add: the origin stays
     const QRectF reason = second.drawing().contours[1].path.boundingRect();  // the image border, fitted in
     CHECK(reason.width() == doctest::Approx(view.width() / 1.5));
     CHECK(reason.center().x() == doctest::Approx(view.center().x()));
@@ -348,7 +348,7 @@ TEST_CASE("Shape image in the window: without Apply live — preview in gray; Ta
     // --- Take contours: into the drawing, one step for Undo
     REQUIRE(window.applyPreview(ShapeWindow::InsertMode::Replace) == 3);
     REQUIRE(window.drawing().contours.size() == 3);
-    CHECK(window.drawing().origin.art == shape::OriginKind::Image);
+    CHECK(window.drawing().origin.kind == shape::OriginKind::Image);
     const int square = window.drawing().contours[1].id;
     // after that the controls change only the preview
     window.setImageSettings(exact());

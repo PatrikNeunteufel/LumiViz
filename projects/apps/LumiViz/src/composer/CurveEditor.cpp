@@ -41,8 +41,8 @@ const QColor kHandleColor(255, 220, 120);
 LevelShape* shapeOf(VisualClip& clip, Part part)
 {
     if (!hasPart(clip, part)) return nullptr;
-    if (part.art == PartKind::In) return &clip.in.form;
-    if (part.art == PartKind::Off) return &clip.out.form;
+    if (part.kind == PartKind::In) return &clip.in.form;
+    if (part.kind == PartKind::Off) return &clip.out.form;
     return &clip.pieces[static_cast<std::size_t>(part.piece)].form;
 }
 
@@ -77,10 +77,10 @@ void ShapeCanvas::setForm(const LevelShape& form)
     update();
 }
 
-void ShapeCanvas::setEditable(bool an)
+void ShapeCanvas::setEditable(bool on)
 {
-    if (an == m_editable) return;
-    m_editable = an;
+    if (on == m_editable) return;
+    m_editable = on;
     m_drag = Drag::None;
     update();
 }
@@ -165,7 +165,7 @@ bool ShapeCanvas::isFixedX(int point) const
 bool ShapeCanvas::isFixedY(int point) const
 {
     // a fade runs from (0,0) to (1,1); the ends of a segment may move in height
-    return m_form.art == FormArt::Fade && isFixedX(point);
+    return m_form.kind == FormKind::Fade && isFixedX(point);
 }
 
 void ShapeCanvas::insertPoint(double x, double y)
@@ -395,9 +395,9 @@ CurveWindow::CurveWindow(QWidget* parent) : QWidget(parent, Qt::Tool)
     showState(nullptr, {}, {}, false);
 }
 
-FormArt CurveWindow::art() const
+FormKind CurveWindow::kind() const
 {
-    return m_part.art == PartKind::Segment ? FormArt::Piece : FormArt::Fade;
+    return m_part.kind == PartKind::Segment ? FormKind::Piece : FormKind::Fade;
 }
 
 LevelShape* CurveWindow::form()
@@ -533,11 +533,11 @@ void CurveWindow::setupUI()
     });
     connect(m_duration, &QDoubleSpinBox::valueChanged, this, [this](double s) {
         const Part part = m_part;
-        changeValue(part.art == PartKind::Segment ? tr("Change shape width") : tr("Change fade duration"),
+        changeValue(part.kind == PartKind::Segment ? tr("Change shape width") : tr("Change fade duration"),
                     [part, s](VisualClip& c) {
-                        if (part.art == PartKind::In)
+                        if (part.kind == PartKind::In)
                             c.in.durationMs = millis(s);
-                        else if (part.art == PartKind::Off)
+                        else if (part.kind == PartKind::Off)
                             c.out.durationMs = millis(s);
                         else
                             c.pieces[static_cast<std::size_t>(part.piece)].extentMs = millis(s);
@@ -545,16 +545,16 @@ void CurveWindow::setupUI()
     });
     connect(m_placement, &QDoubleSpinBox::valueChanged, this, [this](double s) {
         const Part part = m_part;
-        if (part.art != PartKind::Segment) return;
+        if (part.kind != PartKind::Segment) return;
         changeValue(tr("Move shape"), [part, s](VisualClip& c) {
             const double duration = std::max(1.0, static_cast<double>(c.durationMs()));
             c.pieces[static_cast<std::size_t>(part.piece)].placement = std::clamp(s * 1000.0 / duration, 0.0, 1.0);
         });
     });
-    connect(m_flipped, &QCheckBox::clicked, this, [this](bool an) {
-        if (!m_hasValue || !m_editable || m_part.art != PartKind::Segment) return;
+    connect(m_flipped, &QCheckBox::clicked, this, [this](bool on) {
+        if (!m_hasValue || !m_editable || m_part.kind != PartKind::Segment) return;
         VisualClip fresh = m_clip;
-        fresh.pieces[static_cast<std::size_t>(m_part.piece)].flipped = an;
+        fresh.pieces[static_cast<std::size_t>(m_part.piece)].flipped = on;
         Q_EMIT clipChanged(fresh, tr("Flip shape"));
     });
     connect(m_base, &QDoubleSpinBox::valueChanged, this, [this](double percent) {
@@ -600,8 +600,8 @@ void CurveWindow::showState(const VisualClip* clip, Part part, const QString& na
     QString title = tr("No curve selected");
     if (m_hasValue)
     {
-        const QString was = part.art == PartKind::In   ? tr("Fade in")
-                            : part.art == PartKind::Off ? tr("Fade out")
+        const QString was = part.kind == PartKind::In   ? tr("Fade in")
+                            : part.kind == PartKind::Off ? tr("Fade out")
                                                        : tr("Shape %1").arg(part.piece + 1);
         title = QStringLiteral("%1 — %2").arg(was, name);
         if (!m_editable) title += tr("  (Edit is off)");
@@ -610,9 +610,9 @@ void CurveWindow::showState(const VisualClip* clip, Part part, const QString& na
 
     // The canvas shows the effect on the clip (decision Patrik S96): a fade-out
     // falls, a flipped segment raises.
-    const bool backward = m_hasValue && part.art == PartKind::Off;
+    const bool backward = m_hasValue && part.kind == PartKind::Off;
     const bool flipped =
-        m_hasValue && part.art == PartKind::Segment && m_clip.pieces[static_cast<std::size_t>(part.piece)].flipped;
+        m_hasValue && part.kind == PartKind::Segment && m_clip.pieces[static_cast<std::size_t>(part.piece)].flipped;
     m_canvas->setView(backward, flipped);
     m_view->setText(backward ? tr("Shown as it plays: a fade out is the same curve as a fade in, "
                                         "backwards. Saved as a preset it fits both ends.")
@@ -636,7 +636,7 @@ void CurveWindow::showState(const VisualClip* clip, Part part, const QString& na
 
 void CurveWindow::showValues()
 {
-    const bool piece = m_hasValue && m_part.art == PartKind::Segment;
+    const bool piece = m_hasValue && m_part.kind == PartKind::Segment;
     m_durationTitle->setText(piece ? tr("Width:") : tr("Duration:"));
     m_placementTitle->setVisible(piece);
     m_placement->setVisible(piece);
@@ -653,8 +653,8 @@ void CurveWindow::showValues()
         return;
     }
     const std::int64_t configured =
-        m_part.art == PartKind::In   ? m_clip.in.durationMs
-        : m_part.art == PartKind::Off ? m_clip.out.durationMs
+        m_part.kind == PartKind::In   ? m_clip.in.durationMs
+        : m_part.kind == PartKind::Off ? m_clip.out.durationMs
                                      : m_clip.pieces[static_cast<std::size_t>(m_part.piece)].extentMs;
     m_duration->setValue(seconds(configured));
     // both numbers when the part is compressed (decision Patrik S96)
@@ -679,12 +679,12 @@ void CurveWindow::showPresets()
     if (m_hasValue)
     {
         const LevelShape* now = form();
-        for (const formpresets::Entry& e : formpresets::list(art()))
+        for (const formpresets::Entry& e : formpresets::list(kind()))
         {
             m_presets->addItem(e.name, e.name);
             m_presets->setItemData(m_presets->count() - 1, e.bundled, Qt::UserRole + 1);
             LevelShape f;
-            if (sameEntry == 0 && formpresets::load(e.filePath, art(), f) && same(f, *now))
+            if (sameEntry == 0 && formpresets::load(e.filePath, kind(), f) && same(f, *now))
                 sameEntry = m_presets->count() - 1;
         }
     }
@@ -696,9 +696,9 @@ void CurveWindow::showPresets()
 bool CurveWindow::loadPreset(const QString& name)
 {
     if (!m_hasValue || !m_editable) return false;
-    const formpresets::Entry e = formpresets::find(art(), name);
+    const formpresets::Entry e = formpresets::find(kind(), name);
     LevelShape loaded;
-    if (e.filePath.isEmpty() || !formpresets::load(e.filePath, art(), loaded)) return false;
+    if (e.filePath.isEmpty() || !formpresets::load(e.filePath, kind(), loaded)) return false;
     VisualClip fresh = m_clip;
     *shapeOf(fresh, m_part) = loaded;
     Q_EMIT clipChanged(fresh, tr("Load curve preset"));
@@ -715,7 +715,7 @@ bool CurveWindow::savePreset(const QString& name)
 
 bool CurveWindow::deletePreset(const QString& name)
 {
-    const bool ok = formpresets::deleteEntry(art(), formpresets::find(art(), name));
+    const bool ok = formpresets::deleteEntry(kind(), formpresets::find(kind(), name));
     showPresets();
     return ok;
 }

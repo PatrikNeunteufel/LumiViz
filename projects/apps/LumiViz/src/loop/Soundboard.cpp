@@ -117,7 +117,7 @@ std::shared_ptr<const SoundboardInSound> soundboardOf(const QString& link)
     if (filePath.isEmpty()) return nullptr;
 
     static OncePer<QString, SoundboardInSound> remembered;
-    return remembered.hole(filePath, [&]() -> std::shared_ptr<const SoundboardInSound> { return loadSoundboard(filePath); });  // around 0.1 s
+    return remembered.fetch(filePath, [&]() -> std::shared_ptr<const SoundboardInSound> { return loadSoundboard(filePath); });  // around 0.1 s
 }
 
 std::shared_ptr<const SoundboardInSound> soundboardFor(const Layer& layer)
@@ -131,7 +131,7 @@ std::shared_ptr<const SoundboardInSound> soundboardFor(const Layer& layer)
     for (const core_models::StringLoad& s : last) hash.addData(QByteArray::number(s.key) + ':' + QByteArray::number(s.impedance, 'g', 17) + ' ');
     const QString fingerprint = QString::fromLatin1(hash.result().toHex());
     static OncePer<QString, SoundboardInSound> remembered(16);
-    return remembered.hole(fingerprint, [&]() -> std::shared_ptr<const SoundboardInSound> {
+    return remembered.fetch(fingerprint, [&]() -> std::shared_ptr<const SoundboardInSound> {
         auto noiseFloor = std::make_shared<SoundboardInSound>(*blank);
         body::stringUp(noiseFloor->body, last);
         noiseFloor->modes = allModes(noiseFloor->body);
@@ -147,7 +147,7 @@ std::shared_ptr<const Sound> soundboardResponseFor(const SoundboardInSound& nois
     const int j = bridgePointOf(noiseFloor.body, key, bridge);
     if (j < 0) return nullptr;
     const QString fileKey = QStringLiteral("body:%1:%2:%3").arg(noiseFloor.fingerprint).arg(key).arg(rate) + (bridge > 0 ? QStringLiteral(":b%1").arg(bridge) : QString());
-    if (std::shared_ptr<const Sound> da = toneCache().hole(fileKey)) return da;
+    if (std::shared_ptr<const Sound> present = toneCache().fetch(fileKey)) return present;
     const auto start = std::chrono::steady_clock::now();
     const std::vector<double> left = soundboardResponse(noiseFloor.modes, static_cast<std::size_t>(j), static_cast<std::size_t>(noiseFloor.left), rate, noiseFloor.lengthS);
     const std::vector<double> right = soundboardResponse(noiseFloor.modes, static_cast<std::size_t>(j), static_cast<std::size_t>(noiseFloor.right), rate, noiseFloor.lengthS);

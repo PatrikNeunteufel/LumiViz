@@ -54,7 +54,7 @@ Loop laneLoop(std::vector<Note> notes, int times = 1, int bars = 1)
     loop.loudness = 1.0;
     Pattern m;
     m.name = QStringLiteral("P");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = bars;
     m.instrument = QStringLiteral("probe");
     m.notes = std::move(notes);
@@ -241,7 +241,7 @@ TEST_SUITE("LoopVibratoPitch")
     TEST_CASE("Loop Vibrato Pitch 28c-1b: the file — pitchRange on every layer; always; version 14")
     {
         Instrument instrument = sinus(7.0);
-        const QJsonObject json = alsJson(instrument);
+        const QJsonObject json = asJson(instrument);
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // pitchRange since 14; the latest one is
                                                                                            // written
         const QJsonObject layer = json.value(QStringLiteral("layers")).toArray().at(0).toObject();
@@ -251,7 +251,7 @@ TEST_SUITE("LoopVibratoPitch")
         REQUIRE(fromJson(json, loaded));
         CHECK(loaded.layers.front().pitchRangeHt == 7.0);
         // the default is there too (memory "Datei-Felder immer schreiben"); if it is missing, ±2 applies
-        CHECK(alsJson(Instrument{}).value(QStringLiteral("layers")).toArray().at(0).toObject().contains(QStringLiteral("pitchRange")));
+        CHECK(asJson(Instrument{}).value(QStringLiteral("layers")).toArray().at(0).toObject().contains(QStringLiteral("pitchRange")));
         QJsonObject without = json;
         QJsonArray layers = without.value(QStringLiteral("layers")).toArray();
         QJsonObject s0 = layers.at(0).toObject();

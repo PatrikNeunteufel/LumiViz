@@ -705,10 +705,10 @@ std::optional<Values> valuesAt(const Position& s, const std::vector<Biquad>& cha
     // before interpF(f1, rest) − interpF(f1, kv) with f1 the first partial of the target)
     if (!ku::tuneAtFundamental(w.filter, s.string, s.length)) return std::nullopt;
     // delay of the model on F: loss + chain + term + N ω
-    const Vec an = ku::thiranDenominator(w.filter.termDelay, order);
-    const Vec bn(an.rbegin(), an.rend());
+    const Vec on = ku::thiranDenominator(w.filter.termDelay, order);
+    const Vec bn(on.rbegin(), on.rend());
     std::vector<cplx> hf(kGrid);
-    for (std::size_t i = 0; i < kGrid; ++i) hf[i] = ku::response(bn, an, omegaOf(F[i], s.rate));
+    for (std::size_t i = 0; i < kGrid; ++i) hf[i] = ku::response(bn, on, omegaOf(F[i], s.rate));
     const Vec gv = delayOf(hf);
     Vec phm(kGrid);
     for (std::size_t i = 0; i < kGrid; ++i)
@@ -928,18 +928,18 @@ Vec stepInRegion(std::size_t n, std::size_t m, const Svd& d, double Delta, doubl
     double top = norm2(suf) / Delta, bottom = 0.0;
     if (fullRank)
     {
-        double ab = 0.0;
-        const double ph = phi(0.0, ab);
-        bottom = -ph / ab;
+        double from = 0.0;
+        const double ph = phi(0.0, from);
+        bottom = -ph / from;
     }
     if (!fullRank && alpha == 0.0) alpha = std::max(0.001 * top, std::sqrt(bottom * top));
     for (int it = 0; it < 10; ++it)
     {
         if (alpha < bottom || alpha > top) alpha = std::max(0.001 * top, std::sqrt(bottom * top));
-        double ab = 0.0;
-        const double ph = phi(alpha, ab);
+        double from = 0.0;
+        const double ph = phi(alpha, from);
         if (ph < 0.0) top = alpha;
-        const double ratio = ph / ab;
+        const double ratio = ph / from;
         bottom = std::max(bottom, alpha - ratio);
         alpha -= (ph + Delta) * ratio / Delta;
         if (std::abs(ph) < 0.01 * Delta) break;
@@ -1446,10 +1446,10 @@ LossPosition lossPositionOf(const Vec& magnitude, const Partials& tt, double rat
 }
 
 // ln|H| and on request the derivative with respect to the n parameters
-double lnMagnitude(const double* q, std::size_t S, cplx z, double* ab)
+double lnMagnitude(const double* q, std::size_t S, cplx z, double* from)
 {
     double s = q[0];
-    if (ab != nullptr) ab[0] = 1.0;
+    if (from != nullptr) from[0] = 1.0;
     for (int part = 0; part < 2; ++part)
     {
         const double vz = part == 0 ? 1.0 : -1.0;
@@ -1461,12 +1461,12 @@ double lnMagnitude(const double* q, std::size_t S, cplx z, double* ab)
             const cplx d = 1.0 + z * (c1 + c2 * z);
             const double n = std::max(std::norm(d), 1e-300);
             s += vz * 0.5 * std::log(n);
-            if (ab != nullptr)
+            if (from != nullptr)
             {
                 const double g1 = (std::conj(d) * z).real() / n, g2 = (std::conj(d) * z * z).real() / n;
                 const double d2 = 1.0 - c2 * c2;
-                ab[1 + static_cast<std::size_t>(part) * 2 * S + k] = vz * g1 * (1.0 + c2) * (1.0 - tp * tp);
-                ab[1 + static_cast<std::size_t>(part) * 2 * S + S + k] = vz * (g1 * tp + g2) * d2;
+                from[1 + static_cast<std::size_t>(part) * 2 * S + k] = vz * g1 * (1.0 + c2) * (1.0 - tp * tp);
+                from[1 + static_cast<std::size_t>(part) * 2 * S + S + k] = vz * (g1 * tp + g2) * d2;
             }
         }
     }
@@ -1479,16 +1479,16 @@ std::size_t rowsOf(const LossPosition& s) { return s.f.size() + s.zg.size(); }
 template <typename Setter>
 void lossResiduals(const LossPosition& s, const double* q, std::size_t S, double* out, const Setter* set)
 {
-    Vec ab(1 + 4 * S);
-    double* pab = set != nullptr ? ab.data() : nullptr;
+    Vec from(1 + 4 * S);
+    double* pab = set != nullptr ? from.data() : nullptr;
     for (std::size_t k = 0; k < s.f.size(); ++k)
     {
         const double h = lnMagnitude(q, S, s.z[k], pab);
         out[k] = s.weight[k] * (h / s.lg[k] - 1.0);
         if (set != nullptr)
         {
-            for (double& x : ab) x *= s.weight[k] / s.lg[k];
-            (*set)(k, ab);
+            for (double& x : from) x *= s.weight[k] / s.lg[k];
+            (*set)(k, from);
         }
     }
     for (std::size_t g = 0; g < s.zg.size(); ++g)
@@ -1497,8 +1497,8 @@ void lossResiduals(const LossPosition& s, const double* q, std::size_t S, double
         out[s.f.size() + g] = h > 0.0 ? kLossPenalty * h : 0.0;
         if (set != nullptr)
         {
-            for (double& x : ab) x *= h > 0.0 ? kLossPenalty : 0.0;
-            (*set)(s.f.size() + g, ab);
+            for (double& x : from) x *= h > 0.0 ? kLossPenalty : 0.0;
+            (*set)(s.f.size() + g, from);
         }
     }
 }
@@ -1520,8 +1520,8 @@ Vec lossAlone(const LossPosition& s, std::size_t S, const Vec& start, int nfev, 
     const auto jac = [&](const Vec& q) {
         Matrix J(all, n);
         Vec r(all, 0.0);
-        const SetRow set = [&](std::size_t z, const Vec& ab) {
-            for (std::size_t i = 0; i < n; ++i) J(z, i) = ab[i];
+        const SetRow set = [&](std::size_t z, const Vec& from) {
+            for (std::size_t i = 0; i < n; ++i) J(z, i) = from[i];
         };
         lossResiduals<SetRow>(s, q.data(), S, r.data(), &set);
         if (neighbor != nullptr)
@@ -1732,7 +1732,7 @@ bool lossConstrained(const StringValues& sa, double scaleLength, int nb, double 
     std::vector<std::size_t> off(nB + 1, 0);
     for (std::size_t i = 0; i < nB; ++i) off[i + 1] = off[i] + rowsOf(st[i]);
     const std::size_t all = off[nB] + n * (P1 - 1);
-    const auto qAn = [&](const Vec& c, std::size_t i) {
+    const auto qAt = [&](const Vec& c, std::size_t i) {
         Vec q(n, 0.0);
         for (std::size_t k = 0; k < n; ++k)
             for (std::size_t j = 0; j < P1; ++j) q[k] += c[k * P1 + j] * V[i][j];
@@ -1742,7 +1742,7 @@ bool lossConstrained(const StringValues& sa, double scaleLength, int nb, double 
         Vec r(all, 0.0);
         for (std::size_t i = 0; i < nB; ++i)
         {
-            const Vec q = qAn(c, i);
+            const Vec q = qAt(c, i);
             lossResiduals<SetRow>(st[i], q.data(), S, r.data() + off[i], nullptr);
         }
         std::size_t z = off[nB];
@@ -1755,10 +1755,10 @@ bool lossConstrained(const StringValues& sa, double scaleLength, int nb, double 
         Vec r(all, 0.0);
         for (std::size_t i = 0; i < nB; ++i)
         {
-            const Vec q = qAn(c, i);
-            const SetRow set = [&](std::size_t z, const Vec& ab) {
+            const Vec q = qAt(c, i);
+            const SetRow set = [&](std::size_t z, const Vec& from) {
                 for (std::size_t k = 0; k < n; ++k)
-                    for (std::size_t j = 0; j < P1; ++j) J(off[i] + z, k * P1 + j) = ab[k] * V[i][j];
+                    for (std::size_t j = 0; j < P1; ++j) J(off[i] + z, k * P1 + j) = from[k] * V[i][j];
             };
             lossResiduals<SetRow>(st[i], q.data(), S, r.data() + off[i], &set);
         }
@@ -1854,7 +1854,7 @@ struct Series
 {
     int M = 0, P = 0;
     Vec A, B;  // M × (P + 1)
-    [[nodiscard]] std::vector<Biquad> an(double x) const
+    [[nodiscard]] std::vector<Biquad> on(double x) const
     {
         const Vec v = ku::legendre(2.0 * x - 1.0, P);
         std::vector<Biquad> k(static_cast<std::size_t>(M));
@@ -2089,7 +2089,7 @@ std::optional<TableKey> designPerKey(const StringValues& string, double length, 
                 {
                     continue;
                 }
-                const std::optional<Values> w = valuesAt(s, series.an(0.0), order);
+                const std::optional<Values> w = valuesAt(s, series.on(0.0), order);
                 if (w && better(*w, current)) current = w;
             }
             if (!current) continue;
@@ -2118,7 +2118,7 @@ namespace
 Rating row(const std::vector<Position>& positions, const Series& series, int order)
 {
     std::vector<std::optional<Values>> w(positions.size());
-    parallelCancellable(positions.size(), [&](std::size_t i) { w[i] = valuesAt(positions[i], series.an(positions[i].x), order); });
+    parallelCancellable(positions.size(), [&](std::size_t i) { w[i] = valuesAt(positions[i], series.on(positions[i].x), order); });
     Rating b;
     b.evaluable = true;
     b.centLargest = 0.0;
@@ -2224,7 +2224,7 @@ std::optional<TableString> designPerString(const StringValues& string, double sc
     return t;
 }
 
-std::optional<RoundTripFilter> filterAn(const TableString& table, const StringValues& string, double placement, Rating* rating)
+std::optional<RoundTripFilter> filterAt(const TableString& table, const StringValues& string, double placement, Rating* rating)
 {
     RoundTripFilter f;
     f.rate = table.rate;

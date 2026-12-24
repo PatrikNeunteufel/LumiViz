@@ -103,9 +103,9 @@ std::vector<float> resample(std::span<const float> tone, int channels, int fromR
         const std::size_t position = m * step, i = position / f->phases, p = position % f->phases;
         const double* h = f->h.data() + p * f->width;
         // the first input value of the row is i − half + 1
-        const std::size_t ab = i + 1 >= f->half ? 0 : f->half - 1 - i;
+        const std::size_t from = i + 1 >= f->half ? 0 : f->half - 1 - i;
         std::fill(sum.begin(), sum.end(), 0.0);
-        for (std::size_t j = ab; j < f->width; ++j)
+        for (std::size_t j = from; j < f->width; ++j)
         {
             const std::size_t q = i + 1 + j - f->half;
             if (q >= in) break;

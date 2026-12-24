@@ -724,15 +724,15 @@ void LyricsSyncPanel::setupUI()
                      "next line (Enter or T anywhere in this panel, except in input fields)."));
     auto* minus = button(tr("−100 ms"), "lyricsSyncMinus", tr("Selected lines 100 ms earlier."));
     auto* plus = button(tr("+100 ms"), "lyricsSyncPlus", tr("Selected lines 100 ms later."));
-    auto* abMinus = button(tr("From here −"), "lyricsSyncFromMinus",
+    auto* fromHereMinus = button(tr("From here −"), "lyricsSyncFromMinus",
                           tr("All lines from the first selected one 100 ms earlier."));
-    auto* abPlus = button(tr("From here +"), "lyricsSyncFromPlus",
+    auto* fromHerePlus = button(tr("From here +"), "lyricsSyncFromPlus",
                          tr("All lines from the first selected one 100 ms later."));
     firstRow->addWidget(m_tap);
     firstRow->addWidget(minus);
     firstRow->addWidget(plus);
-    firstRow->addWidget(abMinus);
-    firstRow->addWidget(abPlus);
+    firstRow->addWidget(fromHereMinus);
+    firstRow->addWidget(fromHerePlus);
     firstRow->addStretch(1);
     vl->addLayout(firstRow);
 
@@ -863,8 +863,8 @@ void LyricsSyncPanel::setupUI()
             [this]() { tap(MultiEffectVisualizer::playPositionMs()); });
     connect(minus, &QPushButton::clicked, this, [this]() { shiftLines(-kStepMs, false); });
     connect(plus, &QPushButton::clicked, this, [this]() { shiftLines(kStepMs, false); });
-    connect(abMinus, &QPushButton::clicked, this, [this]() { shiftLines(-kStepMs, true); });
-    connect(abPlus, &QPushButton::clicked, this, [this]() { shiftLines(kStepMs, true); });
+    connect(fromHereMinus, &QPushButton::clicked, this, [this]() { shiftLines(-kStepMs, true); });
+    connect(fromHerePlus, &QPushButton::clicked, this, [this]() { shiftLines(kStepMs, true); });
     connect(clearButton, &QPushButton::clicked, this, &LyricsSyncPanel::deleteTime);
     connect(fresh, &QPushButton::clicked, this, [this]() { adoptRunning(true); });
     connect(m_save, &QPushButton::clicked, this, &LyricsSyncPanel::save);
@@ -1169,11 +1169,11 @@ std::vector<ly::Word> LyricsSyncPanel::wordsOf(const ly::Row& z)
     return out;
 }
 
-void LyricsSyncPanel::setWordMode(bool an)
+void LyricsSyncPanel::setWordMode(bool on)
 {
-    if (m_wordsOn->isChecked() != an)
+    if (m_wordsOn->isChecked() != on)
     {
-        m_wordsOn->setChecked(an);  // calls back in here
+        m_wordsOn->setChecked(on);  // calls back in here
         return;
     }
     m_word = -1;
@@ -1223,10 +1223,10 @@ void LyricsSyncPanel::deleteWordTimes()
 void LyricsSyncPanel::showWords()
 {
     if (m_wordList == nullptr || m_wordsOn == nullptr) return;
-    const bool an = wordMode();
-    m_wordList->setVisible(an);
-    m_wordClear->setVisible(an);
-    if (!an) return;
+    const bool on = wordMode();
+    m_wordList->setVisible(on);
+    m_wordClear->setVisible(on);
+    if (!on) return;
     const bool wasFilling = m_filling;
     m_filling = true;
     m_wordList->clear();

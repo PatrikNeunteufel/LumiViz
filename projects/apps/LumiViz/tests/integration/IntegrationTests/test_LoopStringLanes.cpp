@@ -122,7 +122,7 @@ TEST_SUITE("LoopStringLanes")
     TEST_CASE("Loop string lanes 28c-2a: the tremolo arm in the file and in the row Tuning")
     {
         Instrument instrument = stringIndex(3.0, 1.5);
-        const QJsonObject json = alsJson(instrument);
+        const QJsonObject json = asJson(instrument);
         CHECK(kInstrumentFormatVersion >= 15);  // the arm exists since version 15
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // the latest one is written
         const QJsonObject strings = json.value(QStringLiteral("strings")).toObject();
@@ -132,7 +132,7 @@ TEST_SUITE("LoopStringLanes")
         REQUIRE(fromJson(json, loaded));
         CHECK(loaded.strings == instrument.strings);
         // without the arm both are there, as 0 (memory "Datei-Felder immer schreiben")
-        CHECK(alsJson(stringIndex()).value(QStringLiteral("strings")).toObject().contains(QStringLiteral("tremoloDown")));
+        CHECK(asJson(stringIndex()).value(QStringLiteral("strings")).toObject().contains(QStringLiteral("tremoloDown")));
         CHECK_FALSE(stringIndex().strings.hasTremoloArm());
         // clamped to their limits
         StringSet tooMuch = guitar(-1.0, 99.0);
@@ -237,7 +237,7 @@ TEST_SUITE("LoopStringLanes")
         Loop loop;
         Pattern m;
         m.name = QStringLiteral("G");
-        m.art = PatternKind::Instrument;
+        m.kind = PatternKind::Instrument;
         m.bars = 1;
         m.instrument = QStringLiteral("probe");
         m.notes = {Note{0, 8, 64}, Note{8, 8, 67}};

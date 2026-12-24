@@ -185,12 +185,12 @@ void SoundGenerator::render(float* out, int frames)
             std::fill(effects->silence.begin(), effects->silence.end(), kLongSilent);
         }
         const std::size_t buses = effects->chains.size();
-        for (int ab = 0; ab < frames; ab += kEffectFrames)
+        for (int begin = 0; begin < frames; begin += kEffectFrames)
         {
-            const int n = std::min(kEffectFrames, frames - ab);
+            const int n = std::min(kEffectFrames, frames - begin);
             const auto values = 2 * static_cast<std::ptrdiff_t>(n);
-            float* const target = out + 2 * static_cast<std::ptrdiff_t>(ab);
-            compute(p->procedure, sounds, from + ab, n, target, effects->pointer.data(), effects->tapPointers.data());
+            float* const target = out + 2 * static_cast<std::ptrdiff_t>(begin);
+            compute(p->procedure, sounds, from + begin, n, target, effects->pointer.data(), effects->tapPointers.data());
             // SPT-3: the tempo at the start and end of the block to the gliding echoes (the position in the pass)
             if (effects->tempoMap && p->procedure.passFrames > 0 && p->procedure.rate > 0)
             {
@@ -199,8 +199,8 @@ void SoundGenerator::render(float* out, int frames)
                     const TempoMap& tempoMap = *effects->tempoMap;
                     return tempoMap.bpmAt(tempoMap.stepAtMs(static_cast<double>(inPass) * 1000.0 / p->procedure.rate));
                 };
-                const double start = bpmAt(from + ab);
-                const double end = bpmAt(from + ab + n);
+                const double start = bpmAt(from + begin);
+                const double end = bpmAt(from + begin + n);
                 for (ClipEffectChain& chain : effects->chains) chain.setTempo(start, end);
             }
             // the effects of a bus; nullptr = faded away, nothing to mix in

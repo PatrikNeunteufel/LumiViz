@@ -24,7 +24,7 @@ const QLatin1String kPrefix("noise:");
 constexpr double kReleaseDb = -37.0;       // volume=-37
 constexpr double kReleasePerSecond = 2.0;  // rt_decay=2
 constexpr double kReleaseTracking = 0.82;     // amp_veltrack=82
-constexpr double kPedalAbDb = -20.0;
+constexpr double kPedalFromDb = -20.0;
 constexpr double kPedalUpDb = -19.0;
 // the reference to our grand piano (measured S303, see header)
 constexpr double kReferenceDb = -3.85;
@@ -65,9 +65,9 @@ double releaseFactor(const NoiseInfo& info, double loudness, double holdS)
     return factorFrom(info, kReleaseDb - kReleasePerSecond * std::max(0.0, holdS)) * std::pow(loudness, kReleaseTracking);
 }
 
-double pedalFactor(const NoiseInfo& info, bool ab)
+double pedalFactor(const NoiseInfo& info, bool from)
 {
-    return factorFrom(info, ab ? kPedalAbDb : kPedalUpDb);
+    return factorFrom(info, from ? kPedalFromDb : kPedalUpDb);
 }
 
 std::vector<PlannedNoise> noisesInChannel(const Loop& loop, std::size_t channelIndex, const InstrumentLookup& strings,
@@ -83,7 +83,7 @@ std::vector<PlannedNoise> noisesInChannel(const Loop& loop, std::size_t channelI
         const LoopClip& clip = channel.clips[clipNr];
         if (frozen.contains({static_cast<int>(channelIndex), clip.startBar})) continue;
         const Pattern* pattern = loop.findPattern(clip.pattern);
-        if (pattern == nullptr || pattern->art != PatternKind::Instrument || pattern->muted) continue;
+        if (pattern == nullptr || pattern->kind != PatternKind::Instrument || pattern->muted) continue;
         const std::optional<NoiseInfo> info = strings(pattern->instrument).noises;
         if (!info) continue;
         const QString set = kPrefix + noisesName(info->set);

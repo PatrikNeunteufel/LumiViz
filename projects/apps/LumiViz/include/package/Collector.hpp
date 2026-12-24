@@ -31,7 +31,7 @@ namespace lumi::package
 {
 
 /// The kinds of the loop family (stage P-A); composition and effect chain follow in P-B.
-enum class Art : int
+enum class Kind : int
 {
     Instrument = 0,
     Kit,
@@ -50,12 +50,12 @@ enum class Art : int
 
 /// How the kind appears in the manifest and in the name of the package: `lvinst`, `lvkit`,
 /// `lvloop`, `lvcontour`, `sample`, `lvchord`, `lvpattern`, `lvclip`, `lvtrack`.
-[[nodiscard]] QString artText(Art art);
+[[nodiscard]] QString kindText(Kind kind);
 /// Pattern, clip and track as the kind of the files in the loop (`loop/Exchange.hpp`); nothing = none of them.
-[[nodiscard]] std::optional<loop::ExchangeKind> exchangeKind(Art art);
+[[nodiscard]] std::optional<loop::ExchangeKind> exchangeKind(Kind kind);
 /// The kind of a file by its extension; a sample by any extension of
 /// `loop::sampleExtensions`. Empty = not a kind that can be published.
-[[nodiscard]] std::optional<Art> kindOfFile(const QString& file);
+[[nodiscard]] std::optional<Kind> kindOfFile(const QString& file);
 
 enum class Origin : int
 {
@@ -66,7 +66,7 @@ enum class Origin : int
 /// A file that goes into the package.
 struct Dependency
 {
-    Art art = Art::Sample;
+    Kind kind = Kind::Sample;
     QString file;  ///< absolute, as it is at the sender
     /// The name at the receiver: `user:<name>`. Own ones keep their name,
     /// a file in a free place gets it from the file name
@@ -82,7 +82,7 @@ struct Dependency
 
 struct MissingItem
 {
-    Art art = Art::Sample;
+    Kind kind = Kind::Sample;
     QString ref;
     QString namedBy;
 
@@ -93,7 +93,7 @@ struct MissingItem
 /// tell the kind (`piano` is an instrument, `heart` a shape).
 struct Ref
 {
-    Art art = Art::Sample;
+    Kind kind = Kind::Sample;
     QString text;
 
     [[nodiscard]] bool operator==(const Ref&) const = default;
@@ -103,7 +103,7 @@ struct FoundItem
 {
     bool ok = false;
     QString errorText;  ///< only if `ok` is false: the main file is missing or not readable
-    Art art = Art::Loop;
+    Kind kind = Kind::Loop;
     QString mainFile;  ///< absolut
     QString title;       ///< what the program calls the item
     /// For instrument, kit, contour, sample and chord: the name at the receiver
@@ -117,7 +117,7 @@ struct FoundItem
     std::vector<MissingItem> missing;
 
     /// The dependency of a kind with this name; nullptr = none.
-    [[nodiscard]] const Dependency* find(Art art, const QString& name) const;
+    [[nodiscard]] const Dependency* find(Kind kind, const QString& name) const;
 };
 
 /// Collects what `file` refers to, over all levels. Every file occurs once,
@@ -134,9 +134,9 @@ enum class Finding : int
 };
 /// Resolves a reference of a kind like the collector does (a relative path from
 /// `basis`); for `Finding::File`, `file` holds the path.
-[[nodiscard]] Finding findingOfRef(Art art, const QString& ref, const QString& basis, QString* file = nullptr);
+[[nodiscard]] Finding findingOfRef(Kind kind, const QString& ref, const QString& basis, QString* file = nullptr);
 /// The file that a reference points to. Empty = bundled, nothing or missing.
-[[nodiscard]] QString fileOfRef(Art art, const QString& ref, const QString& basis);
+[[nodiscard]] QString fileOfRef(Kind kind, const QString& ref, const QString& basis);
 /// A key that counts a file once, even under two spellings.
 [[nodiscard]] QString fileKey(const QString& file);
 

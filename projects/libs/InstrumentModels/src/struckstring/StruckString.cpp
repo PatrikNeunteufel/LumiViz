@@ -501,11 +501,11 @@ void computeStringClip(const StringPerformance& s, const std::vector<StringClipN
     {
         StringStroke a = cn.stroke;
         a.sympatheticResonance = true;
-        const auto ab = static_cast<std::int64_t>(std::llround(std::max(0.0, cn.abS) * a.rate));
-        if (ab >= frames) continue;
+        const auto from = static_cast<std::int64_t>(std::llround(std::max(0.0, cn.fromS) * a.rate));
+        if (from >= frames) continue;
         std::vector<float> tone;
-        computeStringTone(s, a, tone, frames - ab);
-        for (std::size_t i = 0; i < tone.size(); ++i) sum[static_cast<std::size_t>(ab) + i] += tone[i];
+        computeStringTone(s, a, tone, frames - from);
+        for (std::size_t i = 0; i < tone.size(); ++i) sum[static_cast<std::size_t>(from) + i] += tone[i];
     }
     for (std::size_t i = 0; i < mono.size(); ++i) mono[i] = static_cast<float>(sum[i]);
 }

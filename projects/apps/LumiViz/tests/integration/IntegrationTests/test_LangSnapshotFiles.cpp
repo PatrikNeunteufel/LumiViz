@@ -121,8 +121,8 @@ bool moved(bool saved, const QString& path, const QString& to) { return saved &&
 
 const std::map<QString, RoundTrip>& roundTrips()
 {
-    using lumi::composer::FormArt;
-    static const auto curve = [](FormArt kind)
+    using lumi::composer::FormKind;
+    static const auto curve = [](FormKind kind)
     {
         return [kind](const QString& from, const QString& to, QStringList&)
         {
@@ -175,8 +175,8 @@ const std::map<QString, RoundTrip>& roundTrips()
              return lumi::composer::loadComposition(from, composition, &report) &&
                     lumi::composer::saveComposition(composition, to);
          }},
-        {QStringLiteral("lvfade"), curve(FormArt::Fade)},
-        {QStringLiteral("lvshape"), curve(FormArt::Piece)},
+        {QStringLiteral("lvfade"), curve(FormKind::Fade)},
+        {QStringLiteral("lvshape"), curve(FormKind::Piece)},
         {QStringLiteral("lvmute"),
          [](const QString& from, const QString& to, QStringList&)
          {

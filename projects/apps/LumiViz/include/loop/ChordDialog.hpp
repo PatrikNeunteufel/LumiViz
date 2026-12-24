@@ -101,14 +101,14 @@ public:
     bool redo();
     void setTitle(const QString& title);
     void setRootNote(int rootNote);
-    void setKind(const QString& art);
+    void setKind(const QString& kind);
     void setDescription(const QString& text);
     /// L: what the placed tones sound like; nothing = no suggestion.
     [[nodiscard]] std::optional<ChordName> suggestion() const;
     /// **Use name**: root note, type and title from the suggestion. false = none.
     bool applySuggestion();
     bool audition();
-    void setPlayingStyle(ChordPlayingStyle art, bool withAudition = false);
+    void setPlayingStyle(ChordPlayingStyle kind, bool withAudition = false);
     /// P: save — false (with a hint in the dialog) if no string plays or the file
     /// cannot be written; otherwise the dialog closes as accepted.
     bool save();
@@ -122,7 +122,7 @@ public:
 Q_SIGNALS:
     void previewRequested(const lumi::loop::Pattern& notes);
     /// The playing style was changed in the dialog — the window remembers it (S-T10 a).
-    void playingStyleSelected(lumi::loop::ChordPlayingStyle art);
+    void playingStyleSelected(lumi::loop::ChordPlayingStyle kind);
 
 private:
     /// A change to the chord diagram: remember the previous state for Ctrl+Z.
@@ -135,7 +135,7 @@ private:
     StringSet m_strings;
     Strum m_strum;
     int m_perBeat = 4;
-    ChordPlayingStyle m_playingStyle = ChordPlayingStyle::Ab;
+    ChordPlayingStyle m_playingStyle = ChordPlayingStyle::Down;
     int m_first = 1;
     int m_lowest = 48;     ///< Voicing
     int m_keyboardFrom = 36;  ///< Voicing: the first tone of the keyboard
@@ -150,7 +150,7 @@ private:
     QPushButton* m_play = nullptr;
     QLineEdit* m_title = nullptr;
     QComboBox* m_rootNote = nullptr;
-    QComboBox* m_art = nullptr;
+    QComboBox* m_kind = nullptr;
     QLineEdit* m_description = nullptr;
     QLabel* m_tones = nullptr;
     QLabel* m_suggestion = nullptr;

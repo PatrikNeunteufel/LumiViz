@@ -67,7 +67,7 @@ TEST_SUITE("Publish")
 
         const pb::PackageContent content = pb::openPackage(package);
         REQUIRE_MESSAGE(content.ok, content.errorText.toStdString());
-        CHECK(content.art == pb::Art::Loop);
+        CHECK(content.kind == pb::Kind::Loop);
         CHECK(content.needsTarget());
         CHECK(content.fileName() == QStringLiteral("titan.lvloop"));
         CHECK(content.appVersion == QStringLiteral("1.2.3"));
@@ -101,12 +101,12 @@ TEST_SUITE("Publish")
         CHECK(loop.pattern.at(0).lanes.at(1).instrument == QStringLiteral("user:pump_bass"));
         CHECK(loop.pattern.at(2).instrument == QStringLiteral("user:bass"));
         lp::Instrument pumpInstrument;
-        REQUIRE(lp::holeInstrument(QStringLiteral("user:pump_bass"), pumpInstrument));
+        REQUIRE(lp::fetchInstrument(QStringLiteral("user:pump_bass"), pumpInstrument));
         CHECK(pumpInstrument.layers.at(0).sample == QStringLiteral("user:snare_hit"));
         CHECK(readBytes(lp::sampleFile(QStringLiteral("user:snare_hit"))) == "snare");
         CHECK(readBytes(lp::sampleFile(QStringLiteral("user:kick_2"))) == "ein anderer kick");
         lp::DrumKit kit;
-        REQUIRE(lp::holeKit(QStringLiteral("user:mein"), kit));
+        REQUIRE(lp::fetchKit(QStringLiteral("user:mein"), kit));
         CHECK(kit.sounds.at(1).instrument == QStringLiteral("user:bass"));
         lumi::shape::Drawing heart;
         CHECK(lumi::shape::getDrawing(QStringLiteral("user:herz"), heart));
@@ -154,10 +154,10 @@ TEST_SUITE("Publish")
             CHECK(result.renamings.contains(QStringLiteral("bass → bass_2")));
 
             lp::Instrument own;
-            REQUIRE(lp::holeInstrument(QStringLiteral("user:bass"), own));
+            REQUIRE(lp::fetchInstrument(QStringLiteral("user:bass"), own));
             CHECK(own.title == QStringLiteral("Empfaenger Bass"));  // the own one stays
             lp::Instrument broughtAlong;
-            REQUIRE(lp::holeInstrument(QStringLiteral("user:bass_2"), broughtAlong));
+            REQUIRE(lp::fetchInstrument(QStringLiteral("user:bass_2"), broughtAlong));
             CHECK(broughtAlong.title == QStringLiteral("Mein Bass"));
             CHECK(broughtAlong.layers.at(0).sample == QStringLiteral("user:kick"));  // same: the own one
 
@@ -165,10 +165,10 @@ TEST_SUITE("Publish")
             REQUIRE(lp::loadLoop(loopTarget, loop));
             CHECK(loop.pattern.at(2).instrument == QStringLiteral("user:bass_2"));
             lp::DrumKit kit;
-            REQUIRE(lp::holeKit(QStringLiteral("user:mein"), kit));
+            REQUIRE(lp::fetchKit(QStringLiteral("user:mein"), kit));
             CHECK(kit.sounds.at(1).instrument == QStringLiteral("user:bass_2"));
             lp::Instrument pump;
-            REQUIRE(lp::holeInstrument(QStringLiteral("user:pump_bass"), pump));
+            REQUIRE(lp::fetchInstrument(QStringLiteral("user:pump_bass"), pump));
             CHECK(pump.layers.at(0).sample == QStringLiteral("user:snare_hit_2"));
             CHECK(readBytes(QDir(e.samples).filePath(QStringLiteral("snare_hit.flac"))) == "andere snare");
             CHECK(readBytes(lp::sampleFile(QStringLiteral("user:snare_hit_2"))) == "snare");
@@ -188,7 +188,7 @@ TEST_SUITE("Publish")
             REQUIRE(lp::loadLoop(loopTarget, loop));
             CHECK(loop.pattern.at(2).instrument == QStringLiteral("user:bass"));
             lp::Instrument own;
-            REQUIRE(lp::holeInstrument(QStringLiteral("user:bass"), own));
+            REQUIRE(lp::fetchInstrument(QStringLiteral("user:bass"), own));
             CHECK(own.title == QStringLiteral("Empfaenger Bass"));
             CHECK_FALSE(QFileInfo::exists(QDir(e.samples).filePath(QStringLiteral("snare_hit.flac"))));
             CHECK(readBytes(lp::sampleFile(QStringLiteral("user:snare_hit"))) == "snare");
@@ -251,8 +251,8 @@ TEST_SUITE("Publish")
             const pb::PackageContent content = pb::openPackage(package);
             REQUIRE(content.ok);
             CHECK(content.bundledMissingHere ==
-                  std::vector<pb::Ref>{{pb::Art::Sample, QStringLiteral("lib:gibt_es_hier_nicht")},
-                                           {pb::Art::Instrument, QStringLiteral("gibt_es_hier_nicht")}});
+                  std::vector<pb::Ref>{{pb::Kind::Sample, QStringLiteral("lib:gibt_es_hier_nicht")},
+                                           {pb::Kind::Instrument, QStringLiteral("gibt_es_hier_nicht")}});
         }
     }
 }

@@ -45,7 +45,7 @@ namespace modeltest
 {
 
 // The pool (`parallelJe`, `poolThreads`, at most 11 threads) has been in InstrumentCore/Pool.hpp since S175 (KN2 a).
-using lumi::core_models::parallelJe;
+using lumi::core_models::parallelPer;
 using lumi::core_models::poolThreads;
 
 /// The grand piano of the probe and the search with the string `stringIndex` (soundboard `steinway_d`, undamped from 89
@@ -65,7 +65,7 @@ inline int durationMsFrom(const lumi::measure::ToneStructure& structure)
 {
     std::size_t to = 0;
     for (const lumi::measure::PartialStructure& s : structure)
-        if (s.da) to = std::max(to, s.to);
+        if (s.present) to = std::max(to, s.to);
     const int ms = static_cast<int>(static_cast<double>(to) * lumi::measure::Settings{}.stepS * 1000.0) + 1500;
     return std::max(ms, 2000);
 }
@@ -109,7 +109,7 @@ inline std::vector<lumi::measure::QuantityPerLayer> modelAt(const lumi::core_mod
     const lumi::loop::Instrument instrument = grandPianoWith(stringIndex);
     const int durationMs = durationMsFrom(structure);
     std::vector<LayerMeasurement> layers(kSearchLayers.size());
-    parallelJe(kSearchLayers.size(),
+    parallelPer(kSearchLayers.size(),
                [&](std::size_t i) { layers[i] = measureLayer(instrument, midi, kSearchLayers[i], durationMs); }, poolThreads());
     return quantitiesFrom(layers, structure);
 }
@@ -140,25 +140,25 @@ inline std::vector<Evaluation> valuesFrom(const std::vector<lumi::core_models::h
     for (const int m : keys) duration.push_back(durationMsFrom(structureAt(m)));
 
     // one job per tone (string, key, layer); the longest first, so that the pool does not wait for a single one at the end
-    const std::size_t je = kSearchLayers.size();
-    const std::size_t number = strings.size() * keys.size() * je;
+    const std::size_t per = kSearchLayers.size();
+    const std::size_t number = strings.size() * keys.size() * per;
     std::vector<std::size_t> series(number);
     std::iota(series.begin(), series.end(), std::size_t{0});
-    std::stable_sort(series.begin(), series.end(), [&](std::size_t a, std::size_t b) { return duration[(a / je) % keys.size()] > duration[(b / je) % keys.size()]; });
+    std::stable_sort(series.begin(), series.end(), [&](std::size_t a, std::size_t b) { return duration[(a / per) % keys.size()] > duration[(b / per) % keys.size()]; });
     std::vector<LayerMeasurement> measurements(number);
-    parallelJe(number, [&](std::size_t i) {
+    parallelPer(number, [&](std::size_t i) {
         const std::size_t job = series[i];
-        const std::size_t key = (job / je) % keys.size();
-        const std::size_t stringIndex = job / (je * keys.size());
-        measurements[job] = measureLayer(instruments[stringIndex], keys[key], kSearchLayers[job % je], duration[key]);
+        const std::size_t key = (job / per) % keys.size();
+        const std::size_t stringIndex = job / (per * keys.size());
+        measurements[job] = measureLayer(instruments[stringIndex], keys[key], kSearchLayers[job % per], duration[key]);
     }, threads == 0 ? poolThreads() : threads);
 
     std::vector<Evaluation> all(strings.size());
     for (std::size_t s = 0; s < strings.size(); ++s)
         for (std::size_t t = 0; t < keys.size(); ++t)
         {
-            const auto ab = measurements.begin() + static_cast<std::ptrdiff_t>((s * keys.size() + t) * je);
-            const std::vector<LayerMeasurement> layers(ab, ab + static_cast<std::ptrdiff_t>(je));
+            const auto from = measurements.begin() + static_cast<std::ptrdiff_t>((s * keys.size() + t) * per);
+            const std::vector<LayerMeasurement> layers(from, from + static_cast<std::ptrdiff_t>(per));
             const auto z = targets.find(keys[t]);
             const lumi::measure::KeyTargets empty;
             lumi::measure::KeySum sum =

@@ -86,7 +86,7 @@ struct ModeSum
                                                   double fromHz, double toHz, int rate, double remainderOhm, double fcHz, double* kOut = nullptr);
 
 /// The smallest real part of Z_d on the grid `fromHz` … `toHz` (passivity: ≥ 0); `wo` the frequency.
-[[nodiscard]] double smallestRealPart(const ModeSum& m, double fromHz, double toHz, double stepHz = 2.0, double* wo = nullptr);
+[[nodiscard]] double smallestRealPart(const ModeSum& m, double fromHz, double toHz, double stepHz = 2.0, double* where = nullptr);
 
 /// The resonator in the time step (input impedance).
 class ModalCore

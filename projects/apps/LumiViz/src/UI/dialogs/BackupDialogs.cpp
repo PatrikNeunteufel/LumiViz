@@ -193,12 +193,12 @@ DataExportDialog::DataExportDialog(const QString& userFolder, QWidget* parent, Q
     updateSum();
 }
 
-void DataExportDialog::setOn(const QString& id, bool an)
+void DataExportDialog::setOn(const QString& id, bool on)
 {
     if (id == kSettingsId)
-        m_settings->setChecked(an);
+        m_settings->setChecked(on);
     else if (const auto match = m_checkBoxes.find(id); match != m_checkBoxes.end())
-        match->second->setChecked(an);
+        match->second->setChecked(on);
 }
 
 bool DataExportDialog::isOn(const QString& id) const
@@ -368,16 +368,16 @@ DataPerFileDialog::DataPerFileDialog(const std::vector<ds::ImportArea>& areas, Q
             // the icon of the file kind, where there is one (S120, decision Patrik
             // A2 a): files of different kinds are listed below each other here. A
             // gradient is a `.json` — it carries the icon of its area.
-            QIcon art = fileIconForExtension(QFileInfo(file.rel).suffix());
-            if (art.isNull() && range->id == QLatin1String("gradients")) art = fileKindIcon(QStringLiteral("grad"));
+            QIcon kind = fileIconForExtension(QFileInfo(file.rel).suffix());
+            if (kind.isNull() && range->id == QLatin1String("gradients")) kind = fileKindIcon(QStringLiteral("grad"));
             // without an icon an empty one of the same size: the names line up
-            if (art.isNull())
+            if (kind.isNull())
             {
                 QPixmap empty(m_list->iconSize().isValid() ? m_list->iconSize() : QSize(16, 16));
                 empty.fill(Qt::transparent);
-                art = QIcon(empty);
+                kind = QIcon(empty);
             }
-            row->setIcon(kColumnName, art);
+            row->setIcon(kColumnName, kind);
             row->setToolTip(kColumnName, QDir::toNativeSeparators(file.rel));
             row->setData(kColumnName, kRoleRel, file.rel);
             row->setText(kColumnMine, dateAndSize(file.ownChanged, file.ownSize) +
@@ -596,14 +596,14 @@ DataImportDialog::DataImportDialog(const QString& file, const QString& userFolde
     refresh();
 }
 
-void DataImportDialog::setOn(const QString& id, bool an)
+void DataImportDialog::setOn(const QString& id, bool on)
 {
     if (id == kSettingsId)
     {
-        if (m_settings != nullptr) m_settings->setChecked(an);
+        if (m_settings != nullptr) m_settings->setChecked(on);
     }
     else if (const auto match = m_checkBoxes.find(id); match != m_checkBoxes.end())
-        match->second->setChecked(an);
+        match->second->setChecked(on);
 }
 
 bool DataImportDialog::isOn(const QString& id) const

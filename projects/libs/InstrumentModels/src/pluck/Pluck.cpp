@@ -24,17 +24,17 @@ std::optional<KeyString> keyStringFrom(const PluckPerformance& s, int key)
         return std::any_of(k.points.begin(), k.points.end(), [&](const NoteValue& p) { return p.note == key; });
     };
     if (!has(s.length)) return std::nullopt;
-    const auto an = [&](const Curve& k) { return valueAtNote(k, key, Scale::Linear); };
+    const auto on = [&](const Curve& k) { return valueAtNote(k, key, Scale::Linear); };
     KeyString t;
-    t.values.tension = an(s.tension);
-    t.values.mass = an(s.mass);
-    t.values.bendingStiffness = an(s.bendingStiffness);
-    t.values.lossBending = an(s.lossBending);
-    t.values.lossInner = an(s.lossInner);
-    t.values.lossAir = an(s.lossAir);
-    t.values.diameter = an(s.diameter);
-    t.values.density = an(s.density);
-    t.length = an(s.length);
+    t.values.tension = on(s.tension);
+    t.values.mass = on(s.mass);
+    t.values.bendingStiffness = on(s.bendingStiffness);
+    t.values.lossBending = on(s.lossBending);
+    t.values.lossInner = on(s.lossInner);
+    t.values.lossAir = on(s.lossAir);
+    t.values.diameter = on(s.diameter);
+    t.values.density = on(s.density);
+    t.length = on(s.length);
     t.pluckPoint = valueAtNote(s.pluckPoint, key, Scale::Linear);
     t.bridgeKey = key;
     return t;
@@ -181,7 +181,7 @@ std::vector<LoopString> stringsOfCourse(const PluckPerformance& s, std::size_t c
         table.scaleLength = stringSet.scaleLength;
         // the placement of the length: a course detuned in unison is shifted by −12 lb(factor) frets
         const double placementLength = placement - 12.0 * std::log2(cs.lengthFactor);
-        const std::optional<roundtrip::RoundTripFilter> f = roundtrip::filterAn(table, cs.values, placementLength);
+        const std::optional<roundtrip::RoundTripFilter> f = roundtrip::filterAt(table, cs.values, placementLength);
         if (!f)
         {
             errorText = "the loop filter does not fit this string";
@@ -330,7 +330,7 @@ PluckNote pluckNote(const PluckPerformance& s, int note, int stringIndex, double
     n.pluck = {xp, d, s.angleDegrees, s.width, s.tempo * factor, velocityLevel, s.tiltPerVelocityLevel};
     n.impulseMomentum = s.impulseMomentum * std::pow(10.0, s.impulsePerVelocityLevel * velocityLevel / 20.0);  // GZ10 a
     // ZN1 a: the damper at the nut from the end of the note on, by 60 dB in `dampS`
-    const long long ab = std::llround(kPreRoll * rate) + std::max(0LL, hold);
+    const long long from = std::llround(kPreRoll * rate) + std::max(0LL, hold);
     for (LoopString& sa : n.strings)
     {
         const double z0 = std::sqrt(sa.values.tension * sa.values.mass);
@@ -345,7 +345,7 @@ PluckNote pluckNote(const PluckPerformance& s, int note, int stringIndex, double
             sa.nutResistance = s.feltResistance;
             sa.nutDistance = s.feltDistance;
         }
-        sa.damperStart = ab;
+        sa.damperStart = from;
         sa.damperRamp = std::llround(s.dampS * rate);
         sa.damperConductance = f1 > 0.0 ? conductanceForDecay(z0, f1, s.dampS) : 0.0;
     }
@@ -354,27 +354,27 @@ PluckNote pluckNote(const PluckPerformance& s, int note, int stringIndex, double
 
 RegisterState registersFrom(const PluckPerformance& s, const ToneJob& job)
 {
-    const auto an = [&](std::string_view name, bool fallback) {
+    const auto on = [&](std::string_view name, bool fallback) {
         const Lane* lane = findLane(job, name);
         return lane != nullptr && !lane->points.empty() ? laneValue(*lane, 0, fallback ? 1.0 : 0.0) >= 0.5 : fallback;
     };
-    return {an(kRegisterNames[0], s.eightBack != 0), an(kRegisterNames[1], s.eightFront != 0), an(kRegisterNames[2], s.fourFoot != 0),
-            an(kRegisterNames[3], s.coupler != 0), an(kRegisterNames[4], s.buffStop)};
+    return {on(kRegisterNames[0], s.eightBack != 0), on(kRegisterNames[1], s.eightFront != 0), on(kRegisterNames[2], s.fourFoot != 0),
+            on(kRegisterNames[3], s.coupler != 0), on(kRegisterNames[4], s.buffStop)};
 }
 
 std::optional<KeyString> fourFootFrom(const PluckPerformance& s, int key)
 {
     if (!s.hasRegisters || key < s.noteMin || key > s.noteMax || s.fourLength.points.empty()) return std::nullopt;
-    const auto an = [&](const Curve& k) { return valueAtNote(k, key, Scale::Linear); };
+    const auto on = [&](const Curve& k) { return valueAtNote(k, key, Scale::Linear); };
     KeyString t;
-    t.values.tension = an(s.fourTension);
-    t.values.mass = an(s.fourMass);
-    t.values.bendingStiffness = an(s.fourBendingStiffness);
-    t.values.lossBending = an(s.fourLossBending);
-    t.values.diameter = an(s.fourDiameter);
-    t.values.density = an(s.fourDensity);
-    t.length = an(s.fourLength);
-    t.pluckPoint = an(s.fourPluckPoint);
+    t.values.tension = on(s.fourTension);
+    t.values.mass = on(s.fourMass);
+    t.values.bendingStiffness = on(s.fourBendingStiffness);
+    t.values.lossBending = on(s.fourLossBending);
+    t.values.diameter = on(s.fourDiameter);
+    t.values.density = on(s.fourDensity);
+    t.length = on(s.fourLength);
+    t.pluckPoint = on(s.fourPluckPoint);
     t.bridgeKey = key;
     return t;
 }
@@ -540,7 +540,7 @@ bool setPlacementRun(const PluckPerformance& s, PluckNote& n, int key, int strin
         table.scaleLength = stringSet.scaleLength;
         const double start = placement - 12.0 * std::log2(cs.lengthFactor);
         auto run = std::make_shared<const PlacementRun>(std::move(table), cs.values, start, path, preRoll, s.slideLossDb);
-        const std::optional<roundtrip::RoundTripFilter> startFilter = run->valid() ? run->filterAn(run->placementAt(0)) : std::nullopt;
+        const std::optional<roundtrip::RoundTripFilter> startFilter = run->valid() ? run->filterAt(run->placementAt(0)) : std::nullopt;
         if (!startFilter)
         {
             n.errorText = "the loop filter does not fit this string along the way of the hand";
@@ -567,9 +567,9 @@ PluckClip buildPluckClip(const PluckPerformance& s, const Bridge& bridge, const 
     const auto pointOf = [&](int key) -> std::optional<std::size_t> {
         const Bridge::Point* p = bridge.pointFor(key);
         if (p == nullptr) return std::nullopt;
-        const auto da = std::find(a.points.begin(), a.points.end(), p);
-        const auto k = static_cast<std::size_t>(da - a.points.begin());
-        if (da == a.points.end())
+        const auto present = std::find(a.points.begin(), a.points.end(), p);
+        const auto k = static_cast<std::size_t>(present - a.points.begin());
+        if (present == a.points.end())
         {
             a.points.push_back(p);
             c.keys.push_back(key);

@@ -40,7 +40,7 @@ QByteArray fileRevision(const QString& file)
 
 }  // namespace
 
-std::shared_ptr<const Sound> ToneCache::hole(const QString& key)
+std::shared_ptr<const Sound> ToneCache::fetch(const QString& key)
 {
     const std::lock_guard<std::mutex> support(m_lock);
     const auto place = m_places.find(key);
@@ -206,7 +206,7 @@ void rememberToneCacheLimitMb(int mb)
 QByteArray instrumentFingerprint(const Instrument& instrument)
 {
     QCryptographicHash hash(QCryptographicHash::Sha1);
-    hash.addData(QJsonDocument(alsJson(instrument)).toJson(QJsonDocument::Compact));
+    hash.addData(QJsonDocument(asJson(instrument)).toJson(QJsonDocument::Compact));
     for (const Layer& layer : instrument.layers)
     {
         // 34k-7e (GZ7 a): the body of a core layer, from the content of its file
@@ -225,7 +225,7 @@ QByteArray instrumentFingerprint(const Instrument& instrument)
             hash.addData(QByteArrayView("|shape|"));
             shape::Drawing drawing;
             if (shape::getDrawing(layer.form, drawing))
-                hash.addData(QJsonDocument(shape::alsJson(drawing)).toJson(QJsonDocument::Compact));
+                hash.addData(QJsonDocument(shape::asJson(drawing)).toJson(QJsonDocument::Compact));
         }
     }
     return hash.result().toHex();

@@ -509,7 +509,7 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
              "Zieltonhöhe (Median, Cent), Fehler der Hülle bis 4,5 kHz (dB), Lage F1 und F2 gegen den Klang (%), "
              "Pegel gegen den Klang (dB), Pegel gegen die Hülle des Klangs an den neuen Teiltönen (dB; 0 = der "
              "Pegel folgt allein den Formanten), Nebengeräusch des Ergebnisses (dB, in Klammern der Klang).\n\n";
-        std::map<std::string, double> msJe;
+        std::map<std::string, double> msPer;
         std::map<std::string, double> secondsPer;
         for (const Voice& s : kVoices)
         {
@@ -529,7 +529,7 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
                 {
                     std::vector<float> out;
                     const Measurement m = miss(*u, s, in, ht, stretch, &out);
-                    msJe[brief(*u)] += m.ms;
+                    msPer[brief(*u)] += m.ms;
                     secondsPer[brief(*u)] += 3.0 * stretch;
                     t << "| " << QString::fromStdString(brief(*u)) << " | " << ht << " | " << stretch << " | " << number(m.cent)
                       << " | " << (s.vibratoCent > 0.0 ? QStringLiteral("–") : number(m.envelopeDb)) << " | " << number(m.f1Percent)
@@ -547,7 +547,7 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
             t << "\n";
         }
         t << "## Rechenzeit (Release oder Testing, wie gebaut)\n\n| Umsetzung | % der Echtzeit |\n|---|---|\n";
-        for (const auto& [name, ms] : msJe) t << "| " << QString::fromStdString(name) << " | " << number(ms / 10.0 / secondsPer[name], 2) << " |\n";
+        for (const auto& [name, ms] : msPer) t << "| " << QString::fromStdString(name) << " | " << number(ms / 10.0 / secondsPer[name], 2) << " |\n";
 
         // real voices (vocadito, CC BY 4.0) only as listening samples
         const QString vocadito = qEnvironmentVariable("LUMIVIZ_VOCADITO");

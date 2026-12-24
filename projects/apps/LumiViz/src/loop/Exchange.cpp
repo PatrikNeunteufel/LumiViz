@@ -23,9 +23,9 @@ namespace lumi::loop
 namespace
 {
 
-QString formatOf(ExchangeKind art)
+QString formatOf(ExchangeKind kind)
 {
-    switch (art)
+    switch (kind)
     {
     case ExchangeKind::Pattern: return QStringLiteral("lumiviz-pattern");
     case ExchangeKind::Clip: return QStringLiteral("lumiviz-clip");
@@ -46,9 +46,9 @@ Loop frameOf(const Loop& loop)
 }
 
 /// Does the small loop have the layout of its kind?
-bool hasLayout(ExchangeKind art, const Loop& part)
+bool hasLayout(ExchangeKind kind, const Loop& part)
 {
-    switch (art)
+    switch (kind)
     {
     case ExchangeKind::Pattern: return part.pattern.size() == 1 && part.channels.empty();
     case ExchangeKind::Clip:
@@ -61,9 +61,9 @@ bool hasLayout(ExchangeKind art, const Loop& part)
 
 }  // namespace
 
-QString exchangeExtension(ExchangeKind art)
+QString exchangeExtension(ExchangeKind kind)
 {
-    switch (art)
+    switch (kind)
     {
     case ExchangeKind::Pattern: return QLatin1String(kPatternFileExtension);
     case ExchangeKind::Clip: return QLatin1String(kClipFileExtension);
@@ -74,15 +74,15 @@ QString exchangeExtension(ExchangeKind art)
 
 std::optional<ExchangeKind> exchangeKindOfFile(const QString& file)
 {
-    for (const ExchangeKind art : {ExchangeKind::Pattern, ExchangeKind::Clip, ExchangeKind::Lane})
-        if (file.endsWith(exchangeExtension(art), Qt::CaseInsensitive)) return art;
+    for (const ExchangeKind kind : {ExchangeKind::Pattern, ExchangeKind::Clip, ExchangeKind::Lane})
+        if (file.endsWith(exchangeExtension(kind), Qt::CaseInsensitive)) return kind;
     return std::nullopt;
 }
 
 namespace
 {
 
-QString& basisImTest()
+QString& basisInTest()
 {
     static QString basis;
     return basis;
@@ -90,17 +90,17 @@ QString& basisImTest()
 
 }  // namespace
 
-QString ownExchangeFolder(ExchangeKind art)
+QString ownExchangeFolder(ExchangeKind kind)
 {
-    const QString basis = !basisImTest().isEmpty() ? basisImTest()
+    const QString basis = !basisInTest().isEmpty() ? basisInTest()
                                                    : QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (basis.isEmpty()) return {};
-    return QDir(basis).filePath(art == ExchangeKind::Pattern ? QStringLiteral("patterns") : QStringLiteral("tracks"));
+    return QDir(basis).filePath(kind == ExchangeKind::Pattern ? QStringLiteral("patterns") : QStringLiteral("tracks"));
 }
 
 void setExchangeBaseForTests(const QString& basis)
 {
-    basisImTest() = basis;
+    basisInTest() = basis;
 }
 
 std::optional<Loop> patternFile(const Loop& loop, const QString& name)
@@ -143,50 +143,50 @@ std::optional<Loop> trackFile(const Loop& loop, int channel)
     return part;
 }
 
-QJsonObject exchangeToJson(ExchangeKind art, const Loop& part, const QString& baseFolder)
+QJsonObject exchangeToJson(ExchangeKind kind, const Loop& part, const QString& baseFolder)
 {
     QJsonObject envelope;
-    envelope[QStringLiteral("format")] = formatOf(art);
+    envelope[QStringLiteral("format")] = formatOf(kind);
     envelope[QStringLiteral("version")] = kExchangeFormatVersion;
-    envelope[QStringLiteral("loop")] = alsJson(part, baseFolder);
+    envelope[QStringLiteral("loop")] = asJson(part, baseFolder);
     return envelope;
 }
 
-QByteArray exchangeText(ExchangeKind art, const Loop& part, const QString& baseFolder)
+QByteArray exchangeText(ExchangeKind kind, const Loop& part, const QString& baseFolder)
 {
-    return loopFileText(exchangeToJson(art, part, baseFolder));
+    return loopFileText(exchangeToJson(kind, part, baseFolder));
 }
 
-bool saveExchange(ExchangeKind art, const Loop& part, const QString& filePath)
+bool saveExchange(ExchangeKind kind, const Loop& part, const QString& filePath)
 {
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly)) return false;
-    return file.write(exchangeText(art, part, QFileInfo(filePath).absolutePath())) >= 0 && file.commit();
+    return file.write(exchangeText(kind, part, QFileInfo(filePath).absolutePath())) >= 0 && file.commit();
 }
 
-bool loadExchange(const QString& filePath, ExchangeKind art, Loop& part, QStringList* report, bool* tooNew)
+bool loadExchange(const QString& filePath, ExchangeKind kind, Loop& part, QStringList* report, bool* tooNew)
 {
     if (tooNew != nullptr) *tooNew = false;
     QFile file(filePath);
     if (!file.open(QIODevice::ReadOnly)) return false;
-    return exchangeFromText(file.readAll(), art, part, QFileInfo(filePath).absolutePath(), report, tooNew);
+    return exchangeFromText(file.readAll(), kind, part, QFileInfo(filePath).absolutePath(), report, tooNew);
 }
 
-bool exchangeFromText(const QByteArray& text, ExchangeKind art, Loop& part, const QString& baseFolder,
+bool exchangeFromText(const QByteArray& text, ExchangeKind kind, Loop& part, const QString& baseFolder,
                       QStringList* report, bool* tooNew)
 {
     if (tooNew != nullptr) *tooNew = false;
     QJsonParseError errorText;
     const QJsonDocument doc = QJsonDocument::fromJson(text, &errorText);
     if (errorText.error != QJsonParseError::NoError || !doc.isObject()) return false;
-    return exchangeFromJson(doc.object(), art, part, baseFolder, report, tooNew);
+    return exchangeFromJson(doc.object(), kind, part, baseFolder, report, tooNew);
 }
 
-bool exchangeFromJson(const QJsonObject& envelope, ExchangeKind art, Loop& part, const QString& baseFolder,
+bool exchangeFromJson(const QJsonObject& envelope, ExchangeKind kind, Loop& part, const QString& baseFolder,
                       QStringList* report, bool* tooNew)
 {
     if (tooNew != nullptr) *tooNew = false;
-    if (envelope.value(QStringLiteral("format")).toString() != formatOf(art)) return false;
+    if (envelope.value(QStringLiteral("format")).toString() != formatOf(kind)) return false;
     if (envelope.value(QStringLiteral("version")).toInt(1) > kExchangeFormatVersion)
     {
         if (tooNew != nullptr) *tooNew = true;  // a version from tomorrow: rather nothing than something wrong
@@ -196,7 +196,7 @@ bool exchangeFromJson(const QJsonObject& envelope, ExchangeKind art, Loop& part,
     QStringList here;
     if (!fromJson(envelope.value(QStringLiteral("loop")).toObject(), loaded, baseFolder, &here))
         return false;
-    if (!hasLayout(art, loaded)) return false;
+    if (!hasLayout(kind, loaded)) return false;
     if (report != nullptr) *report = here;
     part = std::move(loaded);
     return true;
@@ -217,7 +217,7 @@ Conversion convertGrid(Loop& part, int beatsPerBar, int stepsPerBeat)
     {
         const int beats = m.bars * part.beatsPerBar;
         const int bars = std::clamp(static_cast<int>(std::ceil(static_cast<double>(beats) / beatsPerBar - kExact)),
-                                     kBarsMin, maxBars(m.art));
+                                     kBarsMin, maxBars(m.kind));
         const int steps = bars * beatsPerBar * stepsPerBeat;
 
         // a wave pattern (stage 15b): the placement in steps; section and autotune are given
@@ -300,10 +300,10 @@ bool hasRoom(const Loop& loop, const Channel& channel, int bar, int bars)
 
 }  // namespace
 
-Insertion insertInto(Loop& target, Loop part, ExchangeKind art, int channel, int bar)
+Insertion insertInto(Loop& target, Loop part, ExchangeKind kind, int channel, int bar)
 {
     Insertion e;
-    if (!hasLayout(art, part)) return e;
+    if (!hasLayout(kind, part)) return e;
     e.converted = part.beatsPerBar != target.beatsPerBar || part.stepsPerBeat != target.stepsPerBeat;
     e.conversion = convertGrid(part, target.beatsPerBar, target.stepsPerBeat);
 
@@ -342,7 +342,7 @@ Insertion insertInto(Loop& target, Loop part, ExchangeKind art, int channel, int
                     }
     };
 
-    if (art == ExchangeKind::Lane)
+    if (kind == ExchangeKind::Lane)
     {
         const int fresh = freeId(target);
         references(fresh);
@@ -354,13 +354,13 @@ Insertion insertInto(Loop& target, Loop part, ExchangeKind art, int channel, int
         return e;
     }
 
-    LoopClip clip = art == ExchangeKind::Clip ? part.channels[0].clips[0] : LoopClip(part.pattern[0].name, 0, 1);
+    LoopClip clip = kind == ExchangeKind::Clip ? part.channels[0].clips[0] : LoopClip(part.pattern[0].name, 0, 1);
     clip.startBar = std::max(0, bar);
     const int bars = target.clipBars(clip);
     if (channel >= 0 && channel < static_cast<int>(target.channels.size()) &&
         hasRoom(target, target.channels[static_cast<std::size_t>(channel)], clip.startBar, bars))
     {
-        if (art == ExchangeKind::Clip)
+        if (kind == ExchangeKind::Clip)
         {
             references(target.channels[static_cast<std::size_t>(channel)].id);
             clip.effects = part.channels[0].clips[0].effects;
@@ -371,9 +371,9 @@ Insertion insertInto(Loop& target, Loop part, ExchangeKind art, int channel, int
     else
     {
         Channel fresh;
-        fresh.name = art == ExchangeKind::Clip ? part.channels[0].name : part.pattern[0].name;
+        fresh.name = kind == ExchangeKind::Clip ? part.channels[0].name : part.pattern[0].name;
         fresh.id = freeId(target);
-        if (art == ExchangeKind::Clip)
+        if (kind == ExchangeKind::Clip)
         {
             references(fresh.id);
             clip.effects = part.channels[0].clips[0].effects;

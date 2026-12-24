@@ -86,17 +86,17 @@ public:
         // before the first position the motor stands still; at each position it runs linearly from the value it had to
         // the new one
         double value = 0.0;
-        double ab = -1e9;
+        double begin = -1e9;
         double from = 0.0;
         double target = 0.0;
         for (const MotorPoint& s : m_lane)
         {
             if (s.timeS > t) break;
-            from = valueAt(from, target, s.timeS - ab);
-            ab = s.timeS;
+            from = valueAt(from, target, s.timeS - begin);
+            begin = s.timeS;
             target = s.rotationSpeed;
         }
-        value = valueAt(from, target, t - ab);
+        value = valueAt(from, target, t - begin);
         return value;
     }
 
@@ -148,8 +148,8 @@ ToneBarModes toneBarModes(const ToneBarPerformance& s, const ToneBarStroke& a)
         m.hz = hz;
         const double xi = xi1 * std::pow(r, kappaXi);
         m.t60S = kLn1000 / (xi * 2.0 * kPi * hz);
-        m.form = formAn(f.modes[static_cast<std::size_t>(k)], f.beam, position);
-        m.pickup = formAn(f.modes[static_cast<std::size_t>(k)], f.beam, pickup);
+        m.form = shapeAt(f.modes[static_cast<std::size_t>(k)], f.beam, position);
+        m.pickup = shapeAt(f.modes[static_cast<std::size_t>(k)], f.beam, pickup);
         m.radiation = std::pow(static_cast<double>(k + 1), gExp);
         result.toneBar.push_back(m);
     }
@@ -172,13 +172,13 @@ ToneBarModes toneBarModes(const ToneBarPerformance& s, const ToneBarStroke& a)
             result.toneBar.push_back(m);
         }
     // Partner
-    if (s.partner != PartnerArt::None)
+    if (s.partner != PartnerKind::None)
     {
         const double fr = f1 * lin(s.partnerRatio, n);
         const double xiP = logw(s.partnerXi, n);
         const double kPerCritical = lin(s.couplingPerCritical, n);
         const double gP = logw(s.partnerRadiation, n);
-        for (int m = 1; m <= (s.partner == PartnerArt::TubeClosed ? 12 : 1); ++m)
+        for (int m = 1; m <= (s.partner == PartnerKind::TubeClosed ? 12 : 1); ++m)
         {
             const double hz = (2 * m - 1) * fr;
             if (hz >= limit) break;
@@ -370,9 +370,9 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
         ToneBarPerformance sb = s;
         sb.strikePosition = curveFromPoints({{note, std::clamp(s.bowPosition, 0.0, 1.0)}});
         sb.transverseOffset = curveFromPoints({{note, 0.0}});
-        ToneBarStroke ab = a;
-        ab.positionOffset = 0.0;
-        const ToneBarModes smB = toneBarModes(sb, ab);
+        ToneBarStroke begin = a;
+        begin.positionOffset = 0.0;
+        const ToneBarModes smB = toneBarModes(sb, begin);
         for (std::size_t k = 0; k < bm.size() && k < smB.toneBar.size(); ++k)
         {
             phiB[k] = smB.toneBar[k].form;
@@ -491,10 +491,10 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
     {
         measurement->stickShare = measureCount > 0 ? static_cast<double>(stickCount) / static_cast<double>(measureCount) : 0.0;
         const auto holdF = static_cast<std::size_t>(std::min<std::int64_t>(frames, hold));
-        const auto ab = static_cast<std::size_t>(0.5 * a.holdS * fs);
+        const auto begin = static_cast<std::size_t>(0.5 * a.holdS * fs);
         // the sustained part for the pitch — measuring happens in the tuner (IK2-2 a; IC measured here with YIN)
-        if (holdF > ab + 4800)
-            measurement->held.assign(sum.begin() + static_cast<std::ptrdiff_t>(ab), sum.begin() + static_cast<std::ptrdiff_t>(holdF));
+        if (holdF > begin + 4800)
+            measurement->held.assign(sum.begin() + static_cast<std::ptrdiff_t>(begin), sum.begin() + static_cast<std::ptrdiff_t>(holdF));
     }
     const auto fade = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(kFadeOutS * fs)));
     for (std::int64_t i = 0; i < frames; ++i)

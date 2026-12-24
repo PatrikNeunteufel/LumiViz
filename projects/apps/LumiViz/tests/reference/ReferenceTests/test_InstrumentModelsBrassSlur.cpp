@@ -65,9 +65,9 @@ const std::map<std::string, std::map<std::string, Curve>>& tunedCurves()
         while (std::getline(f, row))
         {
             std::istringstream z(row);
-            std::string art, name, which, hex;
+            std::string kind, name, which, hex;
             int note = 0;
-            if (!(z >> art >> name >> which >> note >> hex) || art != "kurve") continue;
+            if (!(z >> kind >> name >> which >> note >> hex) || kind != "kurve") continue;
             const std::uint64_t bits = std::stoull(hex, nullptr, 16);
             double value = 0.0;
             std::memcpy(&value, &bits, sizeof value);
@@ -120,7 +120,7 @@ Frames frames(double s) { return static_cast<Frames>(std::llround(s * kRate)); }
 /// last until `endS`.
 struct JobNote
 {
-    double abS;
+    double fromS;
     int note;
     std::optional<int> velocityLevel;
 };
@@ -133,8 +133,8 @@ ToneJob chainFrom(const BrassPerformance& s, const std::vector<JobNote>& notes, 
     for (std::size_t i = 0; i < notes.size(); ++i)
     {
         ChainNote n;
-        n.start = frames(notes[i].abS);
-        n.end = frames(i + 1 < notes.size() ? notes[i + 1].abS : endS);
+        n.start = frames(notes[i].fromS);
+        n.end = frames(i + 1 < notes.size() ? notes[i + 1].fromS : endS);
         n.note = notes[i].note;
         n.hz = targetToneHz(s, notes[i].note);
         n.slur = i == 0 ? Slur::New : Slur::Legato;
@@ -193,7 +193,7 @@ constexpr double kStrengths[] = {0.2, 0.5, 0.9};
 std::vector<Run> computePairs(const BrassPerformance& s, const std::vector<std::pair<int, int>>& pairs, Slur slur)
 {
     const bool modal = s.resonator == Resonator::Modal;
-    const double ab = modal ? 2.5 : 1.5, duration = modal ? 5.0 : 3.0;
+    const double from = modal ? 2.5 : 1.5, duration = modal ? 5.0 : 3.0;
     std::vector<Run> runs;
     std::map<std::pair<int, double>, Audio> alone;
     for (const auto& [n1, n2] : pairs)
@@ -212,15 +212,15 @@ std::vector<Run> computePairs(const BrassPerformance& s, const std::vector<std::
         a.rate = kRate;
         return a;
     };
-    parallelJe(open.size(), [&](std::size_t i) {
+    parallelPer(open.size(), [&](std::size_t i) {
         const auto& [note, e] = open[i]->first;
         open[i]->second = compute(s, stroke({{0.0, note, targetToneHz(s, note)}}, e), duration);
     });
-    parallelJe(runs.size(), [&](std::size_t i) {
+    parallelPer(runs.size(), [&](std::size_t i) {
         Run& l = runs[i];
         const double f1 = targetToneHz(s, l.n1), f2 = targetToneHz(s, l.n2);
-        const Audio t = compute(s, stroke({{0.0, l.n1, f1}, {ab, l.n2, f2, false, slur}}, l.e), duration);
-        l.m = lumi::measure::measureSlur(t.soundPressure, t.cup, kRate, ab, f1, f2);
+        const Audio t = compute(s, stroke({{0.0, l.n1, f1}, {from, l.n2, f2, false, slur}}, l.e), duration);
+        l.m = lumi::measure::measureSlur(t.soundPressure, t.cup, kRate, from, f1, f2);
         const Audio& a = alone.at({l.n2, l.e});
         l.alone = lumi::measure::measureEnd(a.soundPressure, a.cup, kRate, f1, f2);
     });
@@ -240,7 +240,7 @@ void write(const std::string& preparedSet, const std::string& instrument, const 
     {
         char z[300];
         std::snprintf(z, sizeof z, "| %d→%d | %.1f | %.1f | %.0f | %.0f | %.0f | %.0f | %+.1f | %+.1f | %+.1f | %+.2f |\n", l.n1, l.n2, l.e, l.m.dipDb,
-                      l.m.below10Ms, l.m.below20Ms, l.m.anMs, l.m.settledMs, l.m.peakDb, l.m.jumpDb, l.tone(), l.level());
+                      l.m.below10Ms, l.m.below20Ms, l.m.onMs, l.m.settledMs, l.m.peakDb, l.m.jumpDb, l.tone(), l.level());
         f << z;
     }
     REQUIRE(f.good());
@@ -286,25 +286,25 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: strength and rest per note o
     {
         const char* name;
         int n1, n2;
-        double ab, duration;
+        double from, duration;
     } cases[] = {{"trombone", 58, 62, 1.2, 2.8}, {"trumpet", 65, 70, 1.0, 2.4}, {"alphorn", 61, 66, 2.0, 4.6}};
     for (const auto& f : cases)
     {
         CAPTURE(f.name);
         const BrassPerformance& s = tuned(f.name);
         // without a spec the velocity level of the job applies: sample for sample as when stated explicitly
-        const Audio without = computeJob(s, chainFrom(s, {{0.0, f.n1, {}}, {f.ab, f.n2, {}}}, f.duration, -6, 0.6));
-        const Audio with = computeJob(s, chainFrom(s, {{0.0, f.n1, -6}, {f.ab, f.n2, -6}}, f.duration, 0, 0.6));
+        const Audio without = computeJob(s, chainFrom(s, {{0.0, f.n1, {}}, {f.from, f.n2, {}}}, f.duration, -6, 0.6));
+        const Audio with = computeJob(s, chainFrom(s, {{0.0, f.n1, -6}, {f.from, f.n2, -6}}, f.duration, 0, 0.6));
         CHECK(without.soundPressure == with.soundPressure);
         // soft → loud, loud → soft, and below the dynamics of the key (the rest as level, BD3 a)
         for (const auto& [st1, st2] : std::vector<std::pair<int, int>>{{-14, -2}, {-2, -14}, {-4, -34}})
         {
             CAPTURE(st1);
             CAPTURE(st2);
-            const Audio k = computeJob(s, chainFrom(s, {{0.0, f.n1, st1}, {f.ab, f.n2, st2}}, f.duration, 0, f.duration));
+            const Audio k = computeJob(s, chainFrom(s, {{0.0, f.n1, st1}, {f.from, f.n2, st2}}, f.duration, 0, f.duration));
             const Audio alone = computeJob(s, chainFrom(s, {{0.0, f.n2, st2}}, f.duration, 0, f.duration));
             const double f1 = targetToneHz(s, f.n1), f2 = targetToneHz(s, f.n2);
-            const lumi::measure::SlurMeasure m = lumi::measure::measureSlur(k.soundPressure, k.cup, kRate, f.ab, f1, f2);
+            const lumi::measure::SlurMeasure m = lumi::measure::measureSlur(k.soundPressure, k.cup, kRate, f.from, f1, f2);
             const lumi::measure::EndTone e = lumi::measure::measureEnd(alone.soundPressure, alone.cup, kRate, f1, f2);
             MESSAGE(std::string(f.name) << " " << f.n1 << " → " << f.n2 << ", velocity level " << st1 << " → " << st2 << " dB: level against the note alone "
                                         << m.level2Db - e.levelDb << " dB, tone " << cent(m.hz2, e.hz) << " cents, dip " << m.dipDb << " dB");
@@ -317,7 +317,7 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: strength and rest per note o
 TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: expression and breath run over the chain and a push along the curve of every key")
 {
     const BrassPerformance& s = tuned("trumpet");
-    const double ab = 1.0, duration = 2.4;
+    const double from = 1.0, duration = 2.4;
     const auto withLanes = [&](ToneJob a, const std::vector<std::pair<double, double>>& expression, const std::vector<std::pair<double, double>>& breath) {
         for (const auto& [name, points] : {std::pair{std::string(lane::kExpression), expression}, std::pair{std::string(kLaneBreath), breath}})
         {
@@ -330,7 +330,7 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: expression and breath run ov
     };
     // the levels above the dynamics of the keys (4.7 and 5.2 dB) — below that the strength would be 0 and the lanes
     // without effect
-    const ToneJob chain = chainFrom(s, {{0.0, 65, 0}, {ab, 70, -2}}, duration, 0, duration);
+    const ToneJob chain = chainFrom(s, {{0.0, 65, 0}, {from, 70, -2}}, duration, 0, duration);
     const ToneJob alone = chainFrom(s, {{0.0, 70, -2}}, duration, 0, duration);
     const struct
     {
@@ -347,7 +347,7 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: expression and breath run ov
         const Audio k = computeJob(s, withLanes(chain, f.expression, f.breath));
         const Audio a = computeJob(s, withLanes(alone, f.expression, f.breath));
         const double f1 = targetToneHz(s, 65), f2 = targetToneHz(s, 70);
-        const lumi::measure::SlurMeasure m = lumi::measure::measureSlur(k.soundPressure, k.cup, kRate, ab, f1, f2);
+        const lumi::measure::SlurMeasure m = lumi::measure::measureSlur(k.soundPressure, k.cup, kRate, from, f1, f2);
         const lumi::measure::EndTone e = lumi::measure::measureEnd(a.soundPressure, a.cup, kRate, f1, f2);
         MESSAGE(std::string(f.name) << ": level " << m.level2Db << " dB, against the note alone " << m.level2Db - e.levelDb << " dB, tone " << cent(m.hz2, e.hz) << " Cent");
         level.push_back(m.level2Db);
@@ -391,7 +391,7 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: a trill of short slurred not
         const int count = 12;
         const double preRoll = 0.8;
         for (int k = 0; k <= count; ++k) notes.push_back({k == 0 ? 0.0 : preRoll + f.noteS * (k - 1), k % 2 == 0 ? f.n1 : f.n2, {}});
-        const double last = notes.back().abS, duration = last + 1.2;
+        const double last = notes.back().fromS, duration = last + 1.2;
         const Audio t = computeJob(s, chainFrom(s, notes, duration, -8, duration));
         const Audio alone = computeJob(s, chainFrom(s, {{0.0, f.n1, {}}}, duration, -8, duration));
         const double f1 = targetToneHz(s, f.n1), f2 = targetToneHz(s, f.n2);
@@ -399,10 +399,10 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: a trill of short slurred not
         const lumi::measure::EndTone b = lumi::measure::measureEnd(alone.soundPressure, alone.cup, kRate, f1, f2);
         // the softest section of 30 ms in the trill against the sustained tone
         double softest = 1e9;
-        for (double ab = preRoll; ab + 0.03 < last; ab += 0.01)
+        for (double from = preRoll; from + 0.03 < last; from += 0.01)
         {
             double e = 0.0;
-            for (Frames i = frames(ab); i < frames(ab + 0.03); ++i) e += t.soundPressure[static_cast<std::size_t>(i)] * t.soundPressure[static_cast<std::size_t>(i)];
+            for (Frames i = frames(from); i < frames(from + 0.03); ++i) e += t.soundPressure[static_cast<std::size_t>(i)] * t.soundPressure[static_cast<std::size_t>(i)];
             softest = std::min(softest, 10.0 * std::log10(e / static_cast<double>(frames(0.03)) + 1e-30) - b.levelDb);
         }
         MESSAGE(std::string(f.name) << " Triller " << f.n1 << " / " << f.n2 << " per " << f.noteS * 1e3 << " ms: softest section " << softest
@@ -424,8 +424,8 @@ TEST_CASE("InstrumentModels 34m-10h-1 guard: the 87 pairs of the derivation S294
         const bool modal = s.resonator == Resonator::Modal;
         const std::vector<Run> runs = computePairs(s, pairsFrom(pairsText().at(name)), Slur::Legato);
         write("Legato ohne Stoss", name, runs);
-        std::vector<double> onsetUp, anAb;
-        double anMax = 0.0, jumpMax = -1e9, toneMax = 0.0, levelMax = 0.0;
+        std::vector<double> onsetUp, onsetFrom;
+        double onMax = 0.0, jumpMax = -1e9, toneMax = 0.0, levelMax = 0.0;
         for (const Run& l : runs)
         {
             CAPTURE(l.n1);
@@ -441,20 +441,20 @@ TEST_CASE("InstrumentModels 34m-10h-1 guard: the 87 pairs of the derivation S294
             // known deviation: the 2nd natural tone of the alphorn (key 42) settles slowly — measured S294 up to 1.2 s
             // onto it, 0.19 s from it
             const bool second = modal && (l.n1 == 42 || l.n2 == 42);
-            CHECK(l.m.anMs >= 0.0);
+            CHECK(l.m.onMs >= 0.0);
             if (second)
-                CHECK(l.m.anMs <= (l.n2 == 42 ? 1300.0 : 200.0));
+                CHECK(l.m.onMs <= (l.n2 == 42 ? 1300.0 : 200.0));
             else
             {
-                CHECK(l.m.anMs <= (name == "trumpet" ? 40.0 : 150.0));
-                anMax = std::max(anMax, l.m.anMs);
-                (upward(l) ? onsetUp : anAb).push_back(l.m.anMs);
+                CHECK(l.m.onMs <= (name == "trumpet" ? 40.0 : 150.0));
+                onMax = std::max(onMax, l.m.onMs);
+                (upward(l) ? onsetUp : onsetFrom).push_back(l.m.onMs);
             }
             CHECK(l.m.jumpDb <= 20.0);
         }
         const Overview u = overview(runs, [](const Run&) { return true; });
         CHECK(u.median >= -10.0);
-        MESSAGE(name << ": " << text(u) << ", on median up " << medianOf(onsetUp) << " / down " << medianOf(anAb) << " / largest " << anMax
+        MESSAGE(name << ": " << text(u) << ", on median up " << medianOf(onsetUp) << " / down " << medianOf(onsetFrom) << " / largest " << onMax
                      << " ms, jump largest " << jumpMax << " dB, tone at most " << toneMax << " cents, level at most " << levelMax
                      << " dB beside the note alone");
     }
@@ -471,21 +471,21 @@ TEST_CASE("InstrumentModels 34m-10h-5 guard: soft valve slurs of the trumpet do 
         for (const int i : {-4, -3, -2, -1, 1, 2, 3, 4})
             if (a + i >= 54 && a + i <= 80) pairs.emplace_back(a, a + i);
     REQUIRE(pairs.size() == 192);
-    const double ab = 0.6, duration = 1.1;
+    const double from = 0.6, duration = 1.1;
     std::vector<double> dip(pairs.size()), belowMs(pairs.size());
     std::vector<ToneJob> jobs;
-    for (const auto& [a, b] : pairs) jobs.push_back(chainFrom(s, {{0.0, a, {}}, {ab, b, {}}}, duration, velocityLevelOf(0.3), duration));
-    parallelJe(pairs.size(), [&](std::size_t i) {
+    for (const auto& [a, b] : pairs) jobs.push_back(chainFrom(s, {{0.0, a, {}}, {from, b, {}}}, duration, velocityLevelOf(0.3), duration));
+    parallelPer(pairs.size(), [&](std::size_t i) {
         const Audio t = computeJob(s, jobs[i]);
         const auto level = [&](double from, double to) {
             double e = 0.0;
             for (Frames n = frames(from); n < frames(to); ++n) e += t.soundPressure[static_cast<std::size_t>(n)] * t.soundPressure[static_cast<std::size_t>(n)];
             return 10.0 * std::log10(e / static_cast<double>(frames(to) - frames(from)) + 1e-30);
         };
-        const double isSteady = level(ab + 0.3, ab + 0.47);
+        const double isSteady = level(from + 0.3, from + 0.47);
         for (int k = 0; k < 60; ++k)
         {
-            const double h = level(ab + 0.005 * k, ab + 0.005 * k + 0.01) - isSteady;
+            const double h = level(from + 0.005 * k, from + 0.005 * k + 0.01) - isSteady;
             dip[i] = std::min(dip[i], h);
             if (h < -6.0) belowMs[i] = 5.0 * (k + 1);
         }
@@ -513,7 +513,7 @@ TEST_CASE("InstrumentModels 34m-10h-2 guard: Soft tongue lowers the level at the
     const struct
     {
         const char* name;
-        double isOpen, ab;
+        double isOpen, from;
     } cases[] = {{"trombone", -12.4, -15.2}, {"trumpet", -12.4, -10.6}, {"alphorn", -10.3, -9.3}};
     for (const auto& f : cases)
     {
@@ -528,10 +528,10 @@ TEST_CASE("InstrumentModels 34m-10h-2 guard: Soft tongue lowers the level at the
             CHECK(std::abs(l.tone()) <= 15.0);
             CHECK(std::abs(l.level()) <= 1.0);
         }
-        const Overview isOpen = overview(runs, upward), ab = overview(runs, isDownward);
-        MESSAGE(std::string(f.name) << " Soft tongue up: " << text(isOpen) << "; down: " << text(ab));
+        const Overview isOpen = overview(runs, upward), from = overview(runs, isDownward);
+        MESSAGE(std::string(f.name) << " Soft tongue up: " << text(isOpen) << "; down: " << text(from));
         CHECK(std::abs(isOpen.median - f.isOpen) <= 1.5);
-        CHECK(std::abs(ab.median - f.ab) <= 1.5);
+        CHECK(std::abs(from.median - f.from) <= 1.5);
     }
     // the trombone in legato: the tonguing only where the slide moves
     const BrassPerformance& s = tuned("trombone");

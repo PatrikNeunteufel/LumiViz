@@ -159,7 +159,7 @@ private:
     /// A new job for `set`, in the order of the onsets (LS2 a); its onsets go to `onset`.
     [[nodiscard]] std::unique_ptr<ToneJob> newJob(const SoundSet& set, IAudioEngine& engine, Onsets& onset) const;
     /// The distance from the start to the first onset of the name `i` in samples; empty = never needed.
-    [[nodiscard]] std::optional<double> abStart(std::size_t i) const;
+    [[nodiscard]] std::optional<double> fromStart(std::size_t i) const;
     /// LS2-1 a: is every tone, by the estimate plus margin, done before its onset?
     [[nodiscard]] bool safelyAhead(const ToneJob::Estimate& s) const;
     /// LS2 a: the program with the sounds that are already there and the limit before the first missing one.

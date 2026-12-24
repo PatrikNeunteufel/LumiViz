@@ -193,21 +193,21 @@ public:
     /// Enable the A/B switch run (S67) — details in the file header
     void configureAbRun(bool clearBuffers, int abFrames, bool audioRestart)
     {
-        m_ab = true;
+        m_from = true;
         m_abClearBuffers = clearBuffers;
         m_abFrames = abFrames;
         m_abAudioRestart = audioRestart;
     }
 
     /// Enable the view fade of the core (S67, reproduce app behaviour)
-    void setFade(bool an) { m_fade = an; }
+    void setFade(bool on) { m_fade = on; }
 
     /// Correlated audio envelopes (S67, diagnosis of beat detector presets)
-    void setAudioBeat(bool an) { m_audioBeat = an; }
+    void setAudioBeat(bool on) { m_audioBeat = on; }
     /// Beat rate in Hz (2.0 = 120 BPM). Values <= 0 are clamped to 2.0.
     void setBeatHz(double hz) { m_beatHz = hz > 0.0 ? hz : 2.0; }
     /// Moving spectral balance + harmonics in the wave.
-    void setTimbre(bool an) { m_timbre = an; }
+    void setTimbre(bool on) { m_timbre = on; }
 
     /// Real music instead of the synthetic signal (S74). The pointer belongs
     /// to the caller and must outlive the window. NOT for
@@ -217,7 +217,7 @@ public:
         m_audioSource = source;
     }
     /// Also play the file audibly (only useful interactively)
-    void setAudioAudible(bool an) { m_audioAudible = an; }
+    void setAudioAudible(bool on) { m_audioAudible = on; }
 
     /// Pattern of the synthetic signal (S74): klassisch = sine + beat pulse as
     /// before, musik = envelopes derived from a recording. Both are
@@ -258,7 +258,7 @@ protected:
         ++m_audioFrame;
         m_time += 1.0 / 60.0;
 
-        if (m_ab)
+        if (m_from)
         {
             stepAbRun();
         }
@@ -618,7 +618,7 @@ private:
     bool m_audioBeat = false;       ///< correlated envelopes (S67, diagnosis)
     double m_beatHz = 2.0;          ///< Beat rate (S73), 2.0 = 120 BPM
     bool m_timbre = false;      ///< moving spectral balance (S73)
-    bool m_ab = false;              ///< A/B switch run (S67)
+    bool m_from = false;              ///< A/B switch run (S67)
     bool m_abClearBuffers = true;       ///< Switch mode: clear (otherwise keep)
     bool m_abAudioRestart = false; ///< Audio clock to 0 at the switch
     int m_abFrames = 300;           ///< Measurement frames after the switch

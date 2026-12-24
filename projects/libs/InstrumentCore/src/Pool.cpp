@@ -40,7 +40,7 @@ unsigned poolThreads()
     return std::clamp(std::thread::hardware_concurrency(), 1u, poolMax());
 }
 
-void parallelJe(std::size_t count, const std::function<void(std::size_t)>& task, unsigned threads)
+void parallelPer(std::size_t count, const std::function<void(std::size_t)>& task, unsigned threads)
 {
     if (count == 0) return;
     if (threads == 0) threads = poolThreads();

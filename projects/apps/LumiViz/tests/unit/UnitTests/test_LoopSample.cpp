@@ -105,7 +105,7 @@ float peak(const Sound& sound, std::int64_t from, std::int64_t to, std::size_t s
 }
 
 /// The period in samples: the shift with the largest agreement.
-int period(const Sound& sound, int ab, int length, int from, int to)
+int period(const Sound& sound, int begin, int length, int from, int to)
 {
     int best = from;
     double bestValue = -1e30;
@@ -113,8 +113,8 @@ int period(const Sound& sound, int ab, int length, int from, int to)
     {
         double sum = 0.0;
         for (int i = 0; i < length; ++i)
-            sum += static_cast<double>(sound.data[static_cast<std::size_t>(2 * (ab + i))]) *
-                     sound.data[static_cast<std::size_t>(2 * (ab + i + lag))];
+            sum += static_cast<double>(sound.data[static_cast<std::size_t>(2 * (begin + i))]) *
+                     sound.data[static_cast<std::size_t>(2 * (begin + i + lag))];
         if (sum > bestValue)
         {
             bestValue = sum;
@@ -310,10 +310,10 @@ TEST_SUITE("Loop Sample")
 
         // --- Filter and Drive apply: a narrow filter makes it softer, Drive reshapes
         Instrument dull = instrument;
-        dull.layers[0].holeFilter().partial = 0.25;  // Cutoff at a quarter of the tone
+        dull.layers[0].fetchFilter().partial = 0.25;  // Cutoff at a quarter of the tone
         CHECK(peak(renderTone(dull, 69, 500.0, kRate), 4000, 20000) < 0.2f);
         Instrument hard = instrument;
-        hard.layers[0].holeDrive().value = 1.0;
+        hard.layers[0].fetchDrive().value = 1.0;
         const Sound distorted = renderTone(hard, 69, 500.0, kRate);
         CHECK(distorted.data != a4.data);
         CHECK(peak(distorted, 2000, 20000) <= 1.001f);
@@ -355,7 +355,7 @@ TEST_SUITE("Loop Sample")
         s.loopToMs = 1850.0;
         instrument.layers.push_back(Layer{});  // plus a sine
 
-        const QJsonObject json = alsJson(instrument);
+        const QJsonObject json = asJson(instrument);
         CHECK(kInstrumentFormatVersion >= 4);  // the fields exist since version 4; the latest one is written
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);
         const QJsonArray layers = json.value(QStringLiteral("layers")).toArray();
@@ -443,7 +443,7 @@ TEST_SUITE("Loop Sample")
         without.layers.push_back(sampleInstrument(QString()).layers[0]);
         without.layers.push_back(sampleInstrument(QStringLiteral("user:gibt_es_nicht")).layers[0]);
         without.layers.push_back(sampleInstrument(QStringLiteral("user:ton")).layers[0]);
-        without.layers[3].an = false;  // a muted layer is not loaded
+        without.layers[3].on = false;  // a muted layer is not loaded
         REQUIRE(saveInstrument(without, pathMissing));
         const Sounds muted =
             loadSounds({toneSound(pathMissing, 69, 250), toneSound(pathMissing, 71, 250)}, engine, kRate, &report);
@@ -495,14 +495,14 @@ TEST_SUITE("Loop Sample")
         CHECK(renderTone(instrument, 69, 1500.0, kRate).data == even.data);
 
         // --- Stage 11e: the recording too goes through high-pass and band-pass, one filter per side
-        instrument.layers[0].holeFilter().partial = 8.0;  // 3520 Hz, the recording is at 440 Hz
-        instrument.layers[0].holeFilter().art = FilterArt::HighPass;
+        instrument.layers[0].fetchFilter().partial = 8.0;  // 3520 Hz, the recording is at 440 Hz
+        instrument.layers[0].fetchFilter().kind = FilterKind::HighPass;
         const Sound thin = renderTone(instrument, 69, 1500.0, kRate);
         CHECK(peak(thin, 8820, 30000) < 0.03f);
         CHECK(peak(thin, 8820, 30000, 1) < 0.015f);  // half as loud on the right, like the recording
         CHECK(peak(thin, 8820, 30000, 1) > 0.0f);
-        instrument.layers[0].holeFilter().art = FilterArt::Bandpass;
-        instrument.layers[0].holeFilter().partial = 1.0;
+        instrument.layers[0].fetchFilter().kind = FilterKind::Bandpass;
+        instrument.layers[0].fetchFilter().partial = 1.0;
         CHECK(peak(renderTone(instrument, 69, 1500.0, kRate), 8820, 30000) == doctest::Approx(1.0f).epsilon(0.03));
     }
 
@@ -567,7 +567,7 @@ TEST_SUITE("Loop Sample")
         CHECK(report.isEmpty());
         REQUIRE(loop.pattern.size() == 1);
         CHECK(loop.pattern[0].lanes[0].sound == QStringLiteral("lib:snap"));
-        CHECK(alsJson(loop, basis).value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("tracks"))
+        CHECK(asJson(loop, basis).value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("tracks"))
                   .toArray().at(0).toObject().value(QStringLiteral("sound")).toString() == QStringLiteral("lib:snap"));
         // a bundled sample that does not exist is in the report
         lane[QStringLiteral("sound")] = QStringLiteral("lib:gibt_es_nicht");

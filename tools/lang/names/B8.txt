@@ -366,7 +366,7 @@ aInSumme aInSum
 abAlle allDown
 abAuf downUp
 abBei downAt
-abKaputt abBroken
+abKaputt fromBroken
 abTon fromOffset
 abb fromFigure
 abb5 figure5
@@ -1336,8 +1336,8 @@ jsonKlassik jsonClassical
 jsonOhne jsonWithout
 jsonZahl jsonNumber
 kAbdruckFrames kFingerprintFrames
-kAmGitarre kAmGuitar
-kAmLaute kAmLute
+kAmGitarre kAtGuitar
+kAmLaute kAtLute
 kAnker kAnchor
 kAnkunft kArrival
 kAtemDemos kBreathDemos

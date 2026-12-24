@@ -44,7 +44,7 @@ namespace lumi::loop
 /// there or not enough room up to the next one: -1, nothing changed.
 /// With `PatternKind::Instrument` an empty instrument clip (stage 9): the same
 /// length, without notes, the instrument is the first one of the selection.
-int newClip(Loop& loop, int channel, int startBar, PatternKind art = PatternKind::Drumkit);
+int newClip(Loop& loop, int channel, int startBar, PatternKind kind = PatternKind::Drumkit);
 
 /// Put the clip into `targetChannel` at `startBar`. If there is no room, it moves
 /// to the nearest free position — to the edge of the clip in the way, before or
@@ -103,7 +103,7 @@ std::optional<ClipPlace> newWaveClip(Loop& loop, int channel, int startBar, cons
 /// reference clip (`referenceClip`, E1 a). Without the pattern: the loop as it is.
 [[nodiscard]] Loop soloVersion(const Loop& loop, const QString& pattern, std::optional<ClipPlace> marked);
 /// Set the switch of the effects of a clip. false = it does not exist, or it was already set that way.
-bool setEffectsOn(Loop& loop, ClipPlace place, bool an);
+bool setEffectsOn(Loop& loop, ClipPlace place, bool on);
 /// Shift all given clips by the same bars and channels — their placement relative to
 /// each other stays. The offset is reduced so far that no clip lands before bar 0
 /// or outside the channels. Unlike a single clip the group does not move to a free
@@ -135,7 +135,7 @@ bool setPatternBars(Loop& loop, const QString& pattern, int bars, bool repeat = 
 /// The check box "Repeat when lengthening" of both editors (B2 a): the program
 /// remembers it, initially it is on.
 [[nodiscard]] bool repeatWhenLengthening();
-void setRepeatWhenLengthening(bool an);
+void setRepeatWhenLengthening(bool on);
 /// Set the grid of the whole loop (1 to `kGridMax` each). Every step stays at its
 /// position in the bar where the new grid knows it: a beat that no longer exists
 /// and a step that falls between two new ones are lost. A point of a lane over time
@@ -166,7 +166,7 @@ int addChannel(Loop& loop);
 /// Remove the channel with its clips; bases without a clip go too.
 bool removeChannel(Loop& loop, int channel);
 bool renameChannel(Loop& loop, int channel, const QString& name);
-bool setChannelOn(Loop& loop, int channel, bool an);
+bool setChannelOn(Loop& loop, int channel, bool on);
 /// Move the channel `from` to the index `to`, with its clips (S127, 7b a). The
 /// sound does not change. false = does not exist, or nothing to do.
 bool shiftChannel(Loop& loop, int from, int to);

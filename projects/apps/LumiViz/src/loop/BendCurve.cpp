@@ -73,7 +73,7 @@ void BendCurve::paintEvent(QPaintEvent*)
     p.setRenderHint(QPainter::Antialiasing);
     const QPalette pal = palette();
     const QColor text = pal.color(QPalette::Text);
-    const QColor an = pal.color(QPalette::Highlight);
+    const QColor on = pal.color(QPalette::Highlight);
     p.fillRect(rect(), pal.color(QPalette::Base));
     const QRectF f = field();
     // a fine line per quarter tone, a stronger one per semitone with the height in whole tones
@@ -105,12 +105,12 @@ void BendCurve::paintEvent(QPaintEvent*)
     curve.moveTo(placeOf({0.0, m_points.front().semitones}));
     for (const BendPoint& point : m_points) curve.lineTo(placeOf(point));
     curve.lineTo(placeOf({1.0, m_points.back().semitones}));
-    p.setPen(QPen(an, 2.0));
+    p.setPen(QPen(on, 2.0));
     p.drawPath(curve);
     for (std::size_t i = 0; i < m_points.size(); ++i)
     {
         p.setPen(QPen(text, 1.2));
-        p.setBrush(static_cast<int>(i) == m_dragged ? an : pal.color(QPalette::Base));
+        p.setBrush(static_cast<int>(i) == m_dragged ? on : pal.color(QPalette::Base));
         p.drawEllipse(placeOf(m_points[i]), 4.5, 4.5);
     }
 }

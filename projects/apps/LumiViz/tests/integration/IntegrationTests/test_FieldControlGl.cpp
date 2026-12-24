@@ -68,22 +68,22 @@ EffectParams alternative(std::size_t i)
 /// Valid value different from the default (as in test_FieldBindings); NaN = none.
 double counterValue(const ft::Field& f, double defaultValue)
 {
-    switch (f.art)
+    switch (f.kind)
     {
-    case ft::Art::Switch:
+    case ft::Kind::Switch:
         return defaultValue >= 0.5 ? 0.0 : 1.0;
-    case ft::Art::Enumeration:
+    case ft::Kind::Enumeration:
         if (f.hi <= f.lo) return std::nan("");
         return defaultValue == f.lo ? f.hi : f.lo;
-    case ft::Art::Integer:
-    case ft::Art::Decimal:
+    case ft::Kind::Integer:
+    case ft::Kind::Decimal:
     {
         double v = std::isnan(f.lo) ? defaultValue + 1.0 : f.lo + (f.hi - f.lo) * 0.37;
-        if (f.art == ft::Art::Integer) v = std::round(v);
+        if (f.kind == ft::Kind::Integer) v = std::round(v);
         if (v == defaultValue) v = std::isnan(f.hi) ? defaultValue + 2.0 : (v == f.hi ? f.lo : f.hi);
         return v;
     }
-    case ft::Art::Color:
+    case ft::Kind::Color:
         return static_cast<double>(0x336699);  // r=0.2, g=0.4, b=0.6
     }
     return std::nan("");
@@ -190,7 +190,7 @@ std::pair<int, int> checkLiveFields(const std::function<bool(const ft::Type&)>& 
             const double v = counterValue(f, f.read(p));
             if (std::isnan(v)) continue;
             const std::string n(f.name);
-            if (f.art == ft::Art::Color)
+            if (f.kind == ft::Kind::Color)
                 code += n + "_r=0.2; " + n + "_g=0.4; " + n + "_b=0.6; ";
             else
                 code += n + "=" + number(v) + "; ";
@@ -730,7 +730,7 @@ TEST_CASE("Lyrics Trail S87: the line that has just ended for the hold time at t
         int bright = 0;
         double y = 0.0;
     };
-    const auto drawAt = [](const LyricsTrailParams& tp, bool lyricsAn, bool trailAn,
+    const auto drawAt = [](const LyricsTrailParams& tp, bool lyricsOn, bool trailOn,
                             const std::string& lyricsName = "Lyrics") {
         ChainNode root;
         root.params = ListParams{};
@@ -744,10 +744,10 @@ TEST_CASE("Lyrics Trail S87: the line that has just ended for the hold time at t
         lp.colorNext = 0x202020;
         lyr.params = lp;
         lyr.displayName = lyricsName;
-        lyr.enabled = lyricsAn;
+        lyr.enabled = lyricsOn;
         ChainNode trail;
         trail.params = tp;
-        trail.enabled = trailAn;
+        trail.enabled = trailOn;
         root.children = {clear, lyr, trail};
         MultiEffectVisualizer vis;
         vis.setChain(std::move(root));
@@ -2423,7 +2423,7 @@ TEST_CASE("Karaoke layer S88: text above the image; root surface untouched; the 
 
     // A chain WITH feedback and without Clear: everything that got into the
     // root surface would stay there and be carried on.
-    const auto chain = [](bool withLyrics, bool lyricsAn) {
+    const auto chain = [](bool withLyrics, bool lyricsOn) {
         ChainNode root;
         root.params = ListParams{};
         ChainNode beam;
@@ -2443,7 +2443,7 @@ TEST_CASE("Karaoke layer S88: text above the image; root surface untouched; the 
             lp.vAlign = 0;  // top — the layer draws at the bottom
             lp.yShift = 6;
             lyr.params = lp;
-            lyr.enabled = lyricsAn;
+            lyr.enabled = lyricsOn;
             root.children.push_back(lyr);
         }
         return root;
@@ -2484,13 +2484,13 @@ TEST_CASE("Karaoke layer S88: text above the image; root surface untouched; the 
     CHECK(difference(out.window, out.root, 0, out.root.height()) == 0);
 
     // --- layer on, first line running: text in the window, at the bottom
-    const Run an = run(chain(false, false), true, 11000);
-    CHECK(an.drawn);
-    CHECK(an.root == out.root);  // the core: the root surface is BIT-IDENTICAL
-    const int h = an.root.height();
+    const Run on = run(chain(false, false), true, 11000);
+    CHECK(on.drawn);
+    CHECK(on.root == out.root);  // the core: the root surface is BIT-IDENTICAL
+    const int h = on.root.height();
     // toImage() delivers the image with the origin at the top: the text is in the lower half
-    CHECK(difference(an.window, an.root, h / 2, h) > 200);
-    CHECK(difference(an.window, an.root, 0, h / 4) == 0);
+    CHECK(difference(on.window, on.root, h / 2, h) > 200);
+    CHECK(difference(on.window, on.root, 0, h / 4) == 0);
 
     // --- shortly after the line change: trail and new line, root still bit-identical
     const Run changeOff = run(chain(false, false), false, 13060);
@@ -2500,9 +2500,9 @@ TEST_CASE("Karaoke layer S88: text above the image; root surface untouched; the 
     // Images to look at (rule from S87: check visual effects on images)
     if (const QString snap = qEnvironmentVariable("LUMIVIZ_KARAOKE_SNAP"); !snap.isEmpty())
     {
-        an.window.save(snap + QStringLiteral("/karaoke_zeile.png"));
+        on.window.save(snap + QStringLiteral("/karaoke_zeile.png"));
         switchOn.window.save(snap + QStringLiteral("/karaoke_wechsel.png"));
-        an.root.save(snap + QStringLiteral("/karaoke_root.png"));
+        on.root.save(snap + QStringLiteral("/karaoke_root.png"));
     }
 
     // --- without lyrics the layer draws nothing
@@ -2782,7 +2782,7 @@ TEST_CASE("Karaoke layer S88: blend modes of the line compute as stated; the out
     // Expectation per mode for source white, coverage 1, over (64,128,192)
     struct Fall
     {
-        int art;
+        int kind;
         const char* name;
         int r, g, b;
     };
@@ -2809,7 +2809,7 @@ TEST_CASE("Karaoke layer S88: blend modes of the line compute as stated; the out
     for (const Fall& f : cases)
     {
         CAPTURE(f.name);
-        const QImage image = window(f.art, 100, 1, 11000, f.name);
+        const QImage image = window(f.kind, 100, 1, 11000, f.name);
         CHECK(wrongButton(image, f.r, f.g, f.b) == 0);
         // outside the text the ground stays as it is
         CHECK(image.pixel(5, 5) == reason);
@@ -3350,7 +3350,7 @@ TEST_CASE("Lyrics S88: blend modes on the node compute as in the karaoke layer")
 
     struct Fall
     {
-        int art;
+        int kind;
         const char* name;
         int r, g, b;
     };
@@ -3364,7 +3364,7 @@ TEST_CASE("Lyrics S88: blend modes on the node compute as in the karaoke layer")
     for (const Fall& f : cases)
     {
         CAPTURE(f.name);
-        const QImage img = image(f.art, f.name);
+        const QImage img = image(f.kind, f.name);
         int wrongButton = 0;
         for (const QPoint& p : inner)
         {
@@ -3375,7 +3375,7 @@ TEST_CASE("Lyrics S88: blend modes on the node compute as in the karaoke layer")
         }
         CHECK(wrongButton == 0);
         CHECK(img.pixel(5, 5) == reason);  // unchanged outside the text
-        if (f.art >= 3)  // from Subtract on the outline stays normal: black ring
+        if (f.kind >= 3)  // from Subtract on the outline stays normal: black ring
         {
             int black = 0;
             for (int y = 0; y < img.height(); ++y)
@@ -3488,7 +3488,7 @@ TEST_CASE("Lyrics Trail S88: follows the script values of the Lyrics node and kn
     };
     // The lines of the Lyrics node are dark, the trail draws in its own,
     // bright color — so bright pixels belong to the trail alone.
-    const auto drawAt = [](LyricsParams lp, bool trailAn, int frames, int beatEvery) {
+    const auto drawAt = [](LyricsParams lp, bool trailOn, int frames, int beatEvery) {
         ChainNode root;
         root.params = ListParams{};
         ChainNode clear;
@@ -3506,7 +3506,7 @@ TEST_CASE("Lyrics Trail S88: follows the script values of the Lyrics node and kn
         tp.useOwnColor = true;
         tp.color = 0xFFFFFF;
         trail.params = tp;  // Hold time: default 300 ms
-        trail.enabled = trailAn;
+        trail.enabled = trailOn;
         root.children = {clear, lyr, trail};
         MultiEffectVisualizer vis;
         vis.setChain(std::move(root));

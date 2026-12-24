@@ -282,7 +282,7 @@ struct StringTable
 /// The filter of a string at the placement `placement` (frets, fractional; the length is scaleLength ·
 /// 2^(−placement/12)): chain and loss from the table, the term (Thiran 5) tuned at the fundamental. `std::nullopt` if
 /// it does not fit.
-[[nodiscard]] std::optional<RoundTripFilter> filterAn(const StringTable& table, const StringValues& string, double placement);
+[[nodiscard]] std::optional<RoundTripFilter> filterAt(const StringTable& table, const StringValues& string, double placement);
 
 /// An IIR in transposed direct form II (a₀ = 1), double precision.
 class Iir
@@ -339,11 +339,11 @@ public:
     /// Since 0.28.0 (GW5 a): `amRing` — for a string with changing placement. All parts in direct form I (`IirSignal`), the
     /// term first: it reads in the ring (`stepAtRing`), after it loss and chain. The same filters as without `amRing`,
     /// in the steady state the same output except for rounding; `step` is then not valid.
-    RoundTripRunner(const RoundTripFilter& filter, bool amRing);
+    RoundTripRunner(const RoundTripFilter& filter, bool atRing);
     double step(double x);
     /// Only with `amRing`: one sample, the input is ring[readIndex].
     double stepAtRing(const std::vector<double>& ring, std::size_t readIndex);
-    [[nodiscard]] bool amRing() const { return m_amRing; }
+    [[nodiscard]] bool atRing() const { return m_atRing; }
     void clear();
     /// Since 0.26.0 (34k-8c, a string with changing placement): the coefficients of another filter of the same layout
     /// (number of sections, of biquads and order of the term), the state of every part stays.
@@ -354,7 +354,7 @@ private:
     std::vector<Iir> m_loss;
     std::vector<Iir> m_chain;
     Iir m_term;
-    bool m_amRing = false;
+    bool m_atRing = false;
     std::vector<IirSignal> m_lossS;
     std::vector<IirSignal> m_chainS;
     IirSignal m_termS;

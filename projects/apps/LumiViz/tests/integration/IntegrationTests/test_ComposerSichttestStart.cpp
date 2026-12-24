@@ -183,7 +183,7 @@ bool prepare(Run& run, const QString& file, Path path, bool edit)
     {
         QStringList report;
         if (!startComposition(run.widget, file, &report) || !report.isEmpty()) return false;
-        run.session().setAn(true);
+        run.session().setOn(true);
         run.checkBox("composerEdit")->setChecked(edit);
         run.panel.timeline()->resetZoom();
         QCoreApplication::processEvents();
@@ -209,7 +209,7 @@ QStringList core(Run& run, const Composition& target, bool withPlayback)
         QStringLiteral("datei=%1").arg(QFileInfo(s.file()).fileName()),
         QStringLiteral("wie die Datei=%1").arg(s.loaded() && same(s.composition(), target)),
         QStringLiteral("ungespeichert=%1").arg(s.unsaved()),
-        QStringLiteral("Composer on=%1").arg(s.an()),
+        QStringLiteral("Composer on=%1").arg(s.on()),
         QStringLiteral("Haken Composer on=%1").arg(run.checkBox("composerAn")->isChecked()),
         QStringLiteral("Haken Edit=%1").arg(run.checkBox("composerEdit")->isChecked()),
         QStringLiteral("Achse bearbeiten=%1").arg(axis.edit()),
@@ -514,7 +514,7 @@ TEST_SUITE("ComposerSichttestStart")
 
         // --- nothing loaded
         CHECK(action::composer(run.widget, value("an")).status == Result::Status::Error);
-        CHECK_FALSE(s.an());
+        CHECK_FALSE(s.on());
         CHECK(action::composer(run.widget, value("aus")).status == Result::Status::Ok);
         CHECK(action::composer(run.widget, value("ein")).status == Result::Status::Invalid);
         CHECK(action::edit(run.widget, QJsonObject{}).status == Result::Status::Invalid);
@@ -537,13 +537,13 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK(loaded.status == Result::Status::Ok);
         CHECK(loaded.text.isEmpty());
         CHECK(s.loaded());
-        CHECK_FALSE(s.an());
+        CHECK_FALSE(s.on());
         CHECK_FALSE(s.running());
         CHECK(s.positionMs() == 0);
 
         // --- the switches
         CHECK(action::composer(run.widget, value("an")).status == Result::Status::Ok);
-        CHECK(s.an());
+        CHECK(s.on());
         CHECK_FALSE(s.running());
         CHECK(action::edit(run.widget, value("an")).status == Result::Status::Ok);
         CHECK(run.panel.edit());
@@ -556,7 +556,7 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK(action::fit(run.widget).status == Result::Status::Ok);
         CHECK_FALSE(run.panel.timeline()->zoomChanged());
         CHECK(action::composer(run.widget, value("aus")).status == Result::Status::Ok);
-        CHECK_FALSE(s.an());
+        CHECK_FALSE(s.on());
 
         // --- play marker: also with the Composer off, limited to the length (template B: 6:00)
         const auto time = [](const char* text) {
@@ -576,7 +576,7 @@ TEST_SUITE("ComposerSichttestStart")
         // --- transport: start switches the Composer on, pause pauses, stopp goes to the start
         CHECK(action::playheadAction(run.widget, time("0:30")).status == Result::Status::Ok);
         CHECK(action::playback(run.widget, value("start")).status == Result::Status::Ok);
-        CHECK(s.an());
+        CHECK(s.on());
         CHECK(s.running());
         CHECK(wait([&] { return s.positionMs() > 30300; }));
         CHECK(action::playback(run.widget, value("pause")).status == Result::Status::Ok);
@@ -625,13 +625,13 @@ TEST_SUITE("ComposerSichttestStart")
         // --- the setting on: Composer on after loading, and it is running
         Session::setSichttestPlaysAfterLoad(true);
         CHECK(action::loadCompositionAction(run.widget, root(), templateValue).status == Result::Status::Ok);
-        CHECK(s.an());
+        CHECK(s.on());
         CHECK(s.running());
         CHECK(wait([&] { return s.positionMs() > 300; }));
         // and off again: the same action stops at the start, even while running
         Session::setSichttestPlaysAfterLoad(false);
         CHECK(action::loadCompositionAction(run.widget, root(), templateValue).status == Result::Status::Ok);
-        CHECK_FALSE(s.an());
+        CHECK_FALSE(s.on());
         CHECK(s.positionMs() == 0);
     }
 

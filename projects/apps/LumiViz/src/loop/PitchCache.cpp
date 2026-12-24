@@ -115,7 +115,7 @@ std::optional<PitchContour> pitchContourOf(const QString& filePath, const Decode
     if (fingerprint.isEmpty()) return std::nullopt;
     {
         const std::lock_guard<std::mutex> lock(cacheLock());
-        if (const auto da = remembered().find(fingerprint); da != remembered().end()) return da->second;
+        if (const auto present = remembered().find(fingerprint); present != remembered().end()) return present->second;
     }
     const QString folder = pitchFolder();
     const QString file = folder.isEmpty() ? QString() : QDir(folder).filePath(QString::fromLatin1(fingerprint) + QStringLiteral(".lvpitch"));

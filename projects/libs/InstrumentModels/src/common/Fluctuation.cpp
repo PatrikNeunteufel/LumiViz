@@ -93,8 +93,8 @@ void Fluctuation::step(RandomSequence& sequence, double dt, double cornerHz)
     m_x2 = m_from2 + (m_target2 - m_from2) * share;
 }
 
-JetNoise::JetNoise(double rate, double q, double jeU)
-    : m_rate(rate), m_q(std::max(0.05, q)), m_jeU(jeU), m_smooth(1.0 - std::exp(-1.0 / (kSmoothS * rate)))
+JetNoise::JetNoise(double rate, double q, double perU)
+    : m_rate(rate), m_q(std::max(0.05, q)), m_perU(perU), m_smooth(1.0 - std::exp(-1.0 / (kSmoothS * rate)))
 {
     setCenter(0.0);
 }
@@ -119,7 +119,7 @@ double JetNoise::step(RandomSequence& sequence)
     if (++m_counter >= kCenterEvery)
     {
         m_counter = 0;
-        setCenter(m_jeU * m_u);
+        setCenter(m_perU * m_u);
     }
     const double x = sequence.normal();
     const double y = m_b0 * x + m_b2 * m_x2 - m_a1 * m_y1 - m_a2 * m_y2;

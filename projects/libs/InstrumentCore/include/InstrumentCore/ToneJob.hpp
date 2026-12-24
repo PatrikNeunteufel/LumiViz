@@ -35,7 +35,7 @@ using Frames = std::int64_t;
 /// first, as the app counts `Direction::Ab`) or up.
 enum class StrokeDirection : int
 {
-    Ab = 0,
+    Down = 0,
     Up = 1,
 };
 
@@ -85,7 +85,7 @@ struct ChainNote
     int fret = -1;
     /// Since 0.12.0 (34k-8b, GZ1-1 a, ZG1 a): how the note is played on the string set. If not specified (down, nothing
     /// damped, plucked, partial 1), as before; cores without a string set do not read it.
-    StrokeDirection direction = StrokeDirection::Ab;
+    StrokeDirection direction = StrokeDirection::Down;
     bool damped = false;  ///< *Palm mute*: the heel of the hand lies on the string near the bridge
     bool tapped = false;    ///< *Tapping*: the finger strikes the string at the fret instead of plucking it
     /// *Harmonic*: the partial that sounds (2 … `kFlageoletPartialMax`; 1 = none). `note` and `hz` are the sounding

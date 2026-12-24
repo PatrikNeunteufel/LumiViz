@@ -45,7 +45,7 @@ Loop example(const QString& sample)
     drums.rows = {{1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}, {0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0.5, 0, 0, 0}};
     Pattern bass;
     bass.name = QStringLiteral("Bass");
-    bass.art = PatternKind::Instrument;
+    bass.kind = PatternKind::Instrument;
     bass.bars = 2;
     bass.instrument = QStringLiteral("piano");
     bass.notes = {{0, 4, 36, 1.0}, {8, 2, 43, 0.7}, {16, 8, 41, 0.9}};
@@ -55,7 +55,7 @@ Loop example(const QString& sample)
 
     LoopClip withEcho(QStringLiteral("Drums"), 0, 2);
     ClipEcho echo;
-    echo.an = true;
+    echo.on = true;
     echo.feedback = 0.5;
     withEcho.effects.series = {echo};
     LoopClip withoutFx(QStringLiteral("Drums"), 4, 1);
@@ -147,7 +147,7 @@ TEST_CASE("Loop exchange 33a: the three files — write; read; layout; version")
 
     struct Fall
     {
-        ExchangeKind art;
+        ExchangeKind kind;
         Loop part;
         const char* file;
         const char* format;
@@ -161,8 +161,8 @@ TEST_CASE("Loop exchange 33a: the three files — write; read; layout; version")
     {
         CAPTURE(f.file);
         const QString filePath = here.filePath(QLatin1String(f.file));
-        CHECK(exchangeKindOfFile(filePath) == f.art);
-        REQUIRE(saveExchange(f.art, f.part, filePath));
+        CHECK(exchangeKindOfFile(filePath) == f.kind);
+        REQUIRE(saveExchange(f.kind, f.part, filePath));
         QFile file(filePath);
         REQUIRE(file.open(QIODevice::ReadOnly));
         const QByteArray content = file.readAll();
@@ -172,13 +172,13 @@ TEST_CASE("Loop exchange 33a: the three files — write; read; layout; version")
 
         Loop loaded;
         QStringList report;
-        REQUIRE(loadExchange(filePath, f.art, loaded, &report));
+        REQUIRE(loadExchange(filePath, f.kind, loaded, &report));
         CHECK(report.isEmpty());
         CHECK(loaded == f.part);
 
         // every other kind does not read this file
         for (const ExchangeKind other : {ExchangeKind::Pattern, ExchangeKind::Clip, ExchangeKind::Lane})
-            if (other != f.art) CHECK_FALSE(loadExchange(filePath, other, loaded));
+            if (other != f.kind) CHECK_FALSE(loadExchange(filePath, other, loaded));
     }
     CHECK_FALSE(exchangeKindOfFile(QStringLiteral("a.lvloop")).has_value());
 
@@ -246,7 +246,7 @@ TEST_CASE("Loop exchange 33b: conversion by beats (PE2 a)")
         Note brief{13, 1, 50, 0.5};
         brief.endOffset = -0.5;
         m.notes.push_back(brief);
-        m.strokes = {{8, StrokeKind::Ab, -1.0}};
+        m.strokes = {{8, StrokeKind::Down, -1.0}};
         m.timeLanes.from(ControlLane::Expression) = {{6.0, 0.5}, {20.0, 1.0}};
         part.sanitize();
         const Pattern old = part.pattern[0];
@@ -402,7 +402,7 @@ TEST_CASE("Loop exchange 33c: insert — names; place; new channel")
         REQUIRE(target.channels.size() == 3);
         CHECK(target.channels[2].name == QStringLiteral("Low"));
         CHECK(target.channels[2].gainDb == 2.0);
-        CHECK_FALSE(target.channels[2].an);
+        CHECK_FALSE(target.channels[2].on);
         REQUIRE(target.channels[2].clips.size() == 1);
         CHECK(target.channels[2].clips[0].startBar == 2);
         // 2 bars of 3 beats = 6 beats → 2 bars of 4; the notes lie on the same

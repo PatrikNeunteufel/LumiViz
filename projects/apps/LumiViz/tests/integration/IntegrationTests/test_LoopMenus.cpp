@@ -324,7 +324,7 @@ TEST_SUITE("Loop menus")
         Loop loop;
         Pattern mel;
         mel.name = QStringLiteral("Mel");
-        mel.art = PatternKind::Instrument;
+        mel.kind = PatternKind::Instrument;
         mel.instrument = QStringLiteral("piano");
         loop.pattern = {mel};
         loop.channels = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
@@ -448,8 +448,8 @@ TEST_SUITE("Loop menus")
         const int y0 = axis.clipRectangle(0, 0).center().y();
         const int row = axis.clipRectangle(1, 0).center().y() - y0;
         const auto center = [&](int channel) { return y0 + channel * row; };
-        const auto mouse = [&](QEvent::Type art, QPoint place, Qt::MouseButtons keys) {
-            QMouseEvent e(art, QPointF(place), QPointF(axis.mapToGlobal(place)), Qt::LeftButton, keys, Qt::NoModifier);
+        const auto mouse = [&](QEvent::Type kind, QPoint place, Qt::MouseButtons keys) {
+            QMouseEvent e(kind, QPointF(place), QPointF(axis.mapToGlobal(place)), Qt::LeftButton, keys, Qt::NoModifier);
             QCoreApplication::sendEvent(&axis, &e);
         };
 
@@ -529,11 +529,11 @@ TEST_SUITE("Loop menus")
             for (const Track& s : last.pattern[0].lanes) n << s.name;
             return n;
         };
-        const auto mouse = [&](int lane, QEvent::Type art, int targetTrack, Qt::MouseButtons keys) {
+        const auto mouse = [&](int lane, QEvent::Type kind, int targetTrack, Qt::MouseButtons keys) {
             QLabel* l = name(lane);
             QWidget* target = editor.trackRow(targetTrack);
             const QPoint global = target->mapToGlobal(QPoint(5, target->height() / 2));
-            QMouseEvent e(art, QPointF(l->mapFromGlobal(global)), QPointF(global), Qt::LeftButton, keys, Qt::NoModifier);
+            QMouseEvent e(kind, QPointF(l->mapFromGlobal(global)), QPointF(global), Qt::LeftButton, keys, Qt::NoModifier);
             QCoreApplication::sendEvent(l, &e);
         };
         REQUIRE(name(0) != nullptr);

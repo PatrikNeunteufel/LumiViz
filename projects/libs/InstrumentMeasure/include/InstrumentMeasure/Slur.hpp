@@ -31,7 +31,7 @@ struct SlurMeasure
                                           ///< sustained tone
     double below10Ms = 0.0;                 ///< this long more than 10 dB below the softer sustained tone …
     double below20Ms = 0.0;                 ///< … more than 20 dB
-    double anMs = -1.0;                     ///< from the change until the second pitch stays within ±25 cents; −1 = never
+    double onMs = -1.0;                     ///< from the change until the second pitch stays within ±25 cents; −1 = never
     double settledMs = 0.0;                   ///< from the change until the level stays within ±3 dB of the second
                                               ///< sustained tone
     double peakDb = 0.0;                  ///< largest magnitude in the 60 ms after the change against that of the

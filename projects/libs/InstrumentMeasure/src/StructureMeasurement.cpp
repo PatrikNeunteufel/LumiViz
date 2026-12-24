@@ -20,7 +20,7 @@ PartialStructure structureFrom(const Partial& m, double nominalFrequency, const 
     PartialStructure s;
     if (m.rangeTo <= m.rangeFrom || m.rangeTo > m.levelDb.size()) return s;
     if (static_cast<double>(m.rangeTo - m.rangeFrom) * settings.stepS < 0.3) return s;
-    s.da = true;
+    s.present = true;
     s.from = m.rangeFrom;
     s.to = m.rangeTo;
     s.layers = 1;
@@ -46,11 +46,11 @@ PartialStructure structureFrom(const Partial& m, double nominalFrequency, const 
 PartialStructure condenseStructure(const std::vector<PartialStructure>& layers)
 {
     std::vector<double> from, to, kink, hz;
-    int da = 0, withKink = 0, withBeating = 0;
+    int present = 0, withKink = 0, withBeating = 0;
     for (const PartialStructure& e : layers)
     {
-        if (!e.da) continue;
-        ++da;
+        if (!e.present) continue;
+        ++present;
         from.push_back(static_cast<double>(e.from));
         to.push_back(static_cast<double>(e.to));
         if (e.kink)
@@ -65,19 +65,19 @@ PartialStructure condenseStructure(const std::vector<PartialStructure>& layers)
         }
     }
     PartialStructure s;
-    if (da == 0) return s;
-    s.da = true;
-    s.layers = da;
+    if (present == 0) return s;
+    s.present = true;
+    s.layers = present;
     s.withKink = withKink;
     s.withBeating = withBeating;
     s.from = static_cast<std::size_t>(std::lround(detail::median(std::move(from))));
     s.to = static_cast<std::size_t>(std::lround(detail::median(std::move(to))));
-    if (2 * withKink >= da)
+    if (2 * withKink >= present)
     {
         s.kink = true;
         s.kinkS = detail::median(std::move(kink));
     }
-    if (2 * withBeating >= da)
+    if (2 * withBeating >= present)
     {
         s.isBeating = true;
         s.beatingHz = detail::median(std::move(hz));
@@ -88,7 +88,7 @@ PartialStructure condenseStructure(const std::vector<PartialStructure>& layers)
 StructureValues measureAtStructure(const Partial& t, const PartialStructure& s, const Settings& settings, double marginS)
 {
     StructureValues w;
-    if (!s.da || t.levelDb.empty()) return w;
+    if (!s.present || t.levelDb.empty()) return w;
     const double step = settings.stepS;
     const std::size_t from = s.from;
     const std::size_t to = std::min(s.to, t.levelDb.size());
@@ -231,7 +231,7 @@ bool writeStructure(const std::filesystem::path& filePath, const Structures& str
         for (std::size_t i = 0; i < tone.size(); ++i)
         {
             const PartialStructure& s = tone[i];
-            if (!s.da) continue;
+            if (!s.present) continue;
             out << midi << '\t' << i + 1 << '\t' << s.from << '\t' << s.to << '\t' << (s.kink ? s.kinkS : 0.0) << '\t'
                 << (s.isBeating ? s.beatingHz : 0.0) << '\t' << s.layers << '\t' << s.withKink << '\t' << s.withBeating << '\n';
         }
@@ -256,7 +256,7 @@ std::optional<Structures> readStructure(const std::filesystem::path& filePath)
         const int k = std::stoi(parts[1]);
         if (k < 1 || k > kCurvePartials) return std::nullopt;
         PartialStructure& t = all[std::stoi(parts[0])][static_cast<std::size_t>(k - 1)];
-        t.da = true;
+        t.present = true;
         t.from = std::stoul(parts[2]);
         t.to = std::stoul(parts[3]);
         t.kinkS = std::stod(parts[4]);

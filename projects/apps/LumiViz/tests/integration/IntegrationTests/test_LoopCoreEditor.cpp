@@ -57,10 +57,10 @@ namespace core_models = lumi::core_models;
 namespace
 {
 
-void mouse(QWidget& target, QEvent::Type art, QPointF place, Qt::MouseButton key, Qt::MouseButtons keys,
+void mouse(QWidget& target, QEvent::Type kind, QPointF place, Qt::MouseButton key, Qt::MouseButtons keys,
           Qt::KeyboardModifiers add = Qt::NoModifier)
 {
-    QMouseEvent event(art, place, target.mapToGlobal(place), key, keys, add);
+    QMouseEvent event(kind, place, target.mapToGlobal(place), key, keys, add);
     QCoreApplication::sendEvent(&target, &event);
 }
 
@@ -119,7 +119,7 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     QApplication app(argc, argv);
     const OwnFolder folder;
     Instrument grandPiano;
-    REQUIRE_MESSAGE(holeInstrument(QStringLiteral("grand_piano"), grandPiano), "grand_piano not found — start from the project root");
+    REQUIRE_MESSAGE(fetchInstrument(QStringLiteral("grand_piano"), grandPiano), "grand_piano not found — start from the project root");
 
     InstrumentCreator creator;
     creator.openInstrument(grandPiano);
@@ -139,15 +139,15 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     CHECK(creator.changed());
 
     // --- a key: the number field
-    auto* ab = view->findChild<QSpinBox*>(QStringLiteral("creatorCoreNumber_undampedFrom"));
-    REQUIRE(ab != nullptr);
-    CHECK(ab->value() == 89);
-    CHECK(ab->text() == QStringLiteral("F6 (89)"));
-    ab->setValue(91);
+    auto* from = view->findChild<QSpinBox*>(QStringLiteral("creatorCoreNumber_undampedFrom"));
+    REQUIRE(from != nullptr);
+    CHECK(from->value() == 89);
+    CHECK(from->text() == QStringLiteral("F6 (89)"));
+    from->setValue(91);
     CHECK(values(creator).integer("undampedFrom") == 91);
     creator.reset();
     CHECK_FALSE(creator.changed());
-    CHECK(ab->value() == 89);
+    CHECK(from->value() == 89);
     CHECK(marker(*view, "softFactor") == evidenceBefore);
 
     // --- a curve: a click on its row opens it on the right
@@ -167,7 +167,7 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     // dragging a point with Shift: only the value; reported on release
     const core_models::NoteValue point = previous.points[1];
     const QPointF place = editor->placeOf(point.note, point.value);
-    CHECK(editor->noteAn(place.x()) == point.note);
+    CHECK(editor->noteAt(place.x()) == point.note);
     drag(*editor, place, place + QPointF(80, -30), Qt::ShiftModifier);
     const core_models::Curve dragged = values(creator).curve("decay");
     REQUIRE(dragged.points.size() == previous.points.size());
@@ -279,8 +279,8 @@ TEST_CASE("Loop core editor 31g: Retune on the harp — Cancel; other instrument
     QApplication app(argc, argv);
     const OwnFolder folder;
     Instrument harp, marimba;
-    REQUIRE(holeInstrument(QStringLiteral("concert_harp"), harp));
-    REQUIRE(holeInstrument(QStringLiteral("marimba"), marimba));
+    REQUIRE(fetchInstrument(QStringLiteral("concert_harp"), harp));
+    REQUIRE(fetchInstrument(QStringLiteral("marimba"), marimba));
     auto creator = std::make_unique<InstrumentCreator>();
     // a curve from which the table is tuned, a little different: its design would take about an hour
     const core_models::ParameterTable& table = core_models::cores().type("pluckedString")->table;
@@ -330,8 +330,8 @@ TEST_CASE("Loop core editor 31g: Retune on the harp — Cancel; other instrument
     makeStale();
     creator->reset();  // otherwise closing asks about saving
     const double closeSeconds = seconds([&] {
-        QCloseEvent zu;
-        QCoreApplication::sendEvent(creator.get(), &zu);
+        QCloseEvent closing;
+        QCoreApplication::sendEvent(creator.get(), &closing);
     });
     CHECK(closeSeconds < 2.0);
     CHECK_FALSE(creator->isTuning());
@@ -353,7 +353,7 @@ TEST_CASE("Loop core editor 31g: the membranes of the snare — Edit...; number;
     QApplication app(argc, argv);
     const OwnFolder folder;
     Instrument snare;
-    REQUIRE(holeInstrument(QStringLiteral("snare_drum"), snare));
+    REQUIRE(fetchInstrument(QStringLiteral("snare_drum"), snare));
     InstrumentCreator creator;
     creator.openInstrument(snare);
     CoreView* view = creator.coreView();
@@ -373,7 +373,7 @@ TEST_CASE("Loop core editor 31g: the membranes of the snare — Edit...; number;
         lumi::ui::setDialogObserverForTests({});
     };
     int column = 0;  // the first number
-    while (spec.fields[static_cast<std::size_t>(column)].art != core_models::ValueKind::Number) ++column;
+    while (spec.fields[static_cast<std::size_t>(column)].kind != core_models::ValueKind::Number) ++column;
     const core_models::ParameterSpec& field = spec.fields[static_cast<std::size_t>(column)];
     with(QDialog::Accepted, [&](QDialog&, QTableWidget& t) {
         CHECK(t.rowCount() == 2);
@@ -420,7 +420,7 @@ TEST_CASE("Loop core editor 31g: the marimba — list and check marks; stale tun
     QApplication app(argc, argv);
     const OwnFolder folder;
     Instrument marimba;
-    REQUIRE(holeInstrument(QStringLiteral("marimba"), marimba));
+    REQUIRE(fetchInstrument(QStringLiteral("marimba"), marimba));
     InstrumentCreator creator;
     creator.openInstrument(marimba);
     CoreView* view = creator.coreView();

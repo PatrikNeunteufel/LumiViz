@@ -49,7 +49,7 @@ Loop instrumentLoop(std::vector<Note> notes, QStringList voices = {})
     Loop loop;
     Pattern m;
     m.name = QStringLiteral("P");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = 1;
     m.instrument = QStringLiteral("piano");
     m.notes = std::move(notes);
@@ -84,7 +84,7 @@ TEST_CASE("Loop notes 31d-9 Voice and offset in the file (version 14)")
 {
     const Loop loop = instrumentLoop({Note{0, 4, 60}, withOffset(4, 2, 64, 0.25, -0.5, 2)},
                                      {QStringLiteral("Left hand"), QStringLiteral("Right hand")});
-    const QJsonObject json = alsJson(loop);
+    const QJsonObject json = asJson(loop);
     CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
     const QJsonObject pattern = json.value(QStringLiteral("patterns")).toArray().first().toObject();
     CHECK(pattern.value(QStringLiteral("voices")).toArray() ==
@@ -106,7 +106,7 @@ TEST_CASE("Loop notes 31d-9 Voice and offset in the file (version 14)")
     CHECK(loaded == loop);
 
     // without voices: `voices` is there nevertheless (empty)
-    const QJsonObject without = alsJson(instrumentLoop({Note{0, 4, 60}})).value(QStringLiteral("patterns")).toArray().first().toObject();
+    const QJsonObject without = asJson(instrumentLoop({Note{0, 4, 60}})).value(QStringLiteral("patterns")).toArray().first().toObject();
     CHECK(without.contains(QStringLiteral("voices")));
     CHECK(without.value(QStringLiteral("voices")).toArray().isEmpty());
 

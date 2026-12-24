@@ -143,7 +143,7 @@ Loop probe(const QString& file)
     Loop loop;
     Pattern w;
     w.name = QStringLiteral("Voc");
-    w.art = PatternKind::Wave;
+    w.kind = PatternKind::Wave;
     w.bars = 1;
     w.wave.file = file;
     w.wave.start = 0.5;
@@ -160,11 +160,11 @@ Loop probe(const QString& file)
     return loop;
 }
 
-void mouse(QWidget* target, QEvent::Type art, QPoint place, Qt::MouseButtons pressed,
+void mouse(QWidget* target, QEvent::Type kind, QPoint place, Qt::MouseButtons pressed,
           Qt::KeyboardModifiers keys = Qt::NoModifier)
 {
-    const Qt::MouseButton button = art == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
-    QMouseEvent e(art, place, target->mapToGlobal(place), button, pressed, keys);
+    const Qt::MouseButton button = kind == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+    QMouseEvent e(kind, place, target->mapToGlobal(place), button, pressed, keys);
     QCoreApplication::sendEvent(target, &e);
 }
 

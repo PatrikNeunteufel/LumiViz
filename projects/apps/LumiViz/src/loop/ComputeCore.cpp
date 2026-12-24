@@ -85,7 +85,7 @@ std::vector<Tap> planTaps(const Loop& loop, const Frozen& frozen, std::vector<in
         }
     };
     for (std::size_t k = 0; k < loop.channels.size(); ++k)
-        if (loop.channels[k].an) visit(visit, k);
+        if (loop.channels[k].on) visit(visit, k);
     return taps;
 }
 
@@ -133,12 +133,12 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
         const Channel& channel = loop.channels[channelIndex];
         // a named channel sounds even when switched off — only as a control signal (before the switch)
         const int tap = tapOf[channelIndex];
-        if (!channel.an && tap < 0) continue;
+        if (!channel.on && tap < 0) continue;
         // the fader (stage 27e-1) and the volume of the loop (stage 30, WX5 a): without effects on the beat, with
         // effects on the bus — after the effects, as on a mixing console. In a named channel the tap carries both,
         // after the control signal (15l).
         const double fader = channel.gainFactor();
-        const auto output = static_cast<float>(channel.an ? fader * loop.loudness : 0.0);
+        const auto output = static_cast<float>(channel.on ? fader * loop.loudness : 0.0);
         if (tap >= 0) procedure.taps[static_cast<std::size_t>(tap)].factor = output;
         const double faderWithoutBus = tap < 0 ? fader : 1.0;
         const double loopWithoutBus = tap < 0 ? loop.loudness : 1.0;
@@ -209,11 +209,11 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
             // like an instrument without strings XB1 a (S296): an instrument with sustained excitation (brass, reed)
             // carries it in the tone, as the strength of the excitation
             int expression = -1;
-            const bool inTone = pattern->art == PatternKind::Instrument && strings && expressionInTone(strings(pattern->instrument));
+            const bool inTone = pattern->kind == PatternKind::Instrument && strings && expressionInTone(strings(pattern->instrument));
             if (tonesOfClip.empty() && !inTone)
             {
                 static const std::vector<LanePoint> kNone;
-                const std::vector<LanePoint>& lane = pattern->art == PatternKind::Instrument || pattern->art == PatternKind::Wave
+                const std::vector<LanePoint>& lane = pattern->kind == PatternKind::Instrument || pattern->kind == PatternKind::Wave
                                                          ? pattern->timeLanes.from(ControlLane::Expression)
                                                          : kNone;
                 if (!lane.empty() || !clip.expression.empty())
@@ -231,7 +231,7 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                 }
             }
             atStrike[clipNr] = {true, loopAtStrike * faderAtStrike, pattern->pan, bus, expression, tapAtStrike};
-            if (pattern->art == PatternKind::Wave)
+            if (pattern->kind == PatternKind::Wave)
             {
                 // Stage 15c (WV8 a): per repeat one beat at the start of the pattern — without swing, without pan; the
                 // next repeat cuts off the previous one (it ends there)
@@ -283,7 +283,7 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                 }
                 continue;
             }
-            if (pattern->art == PatternKind::Instrument)
+            if (pattern->kind == PatternKind::Instrument)
             {
                 if (pattern->muted) continue;
                 const double patternVolume = pattern->loudness * loopAtStrike * faderAtStrike;
@@ -455,7 +455,7 @@ void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from
     const std::int64_t pass = procedure.passFrames;
     const std::int64_t to = from + frames;
     if (pass <= 0 || to <= 0) return;
-    const std::int64_t ab = std::max<std::int64_t>(0, from);
+    const std::int64_t begin = std::max<std::int64_t>(0, from);
 
     for (const Voice& voice : procedure.voices)
     {
@@ -475,11 +475,11 @@ void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from
         };
         // The last beat that has already started at `ab` — and the one before it: it may still sound in its cut fade.
         // If the voice does not cut itself (FV1 a), as far back as its sound reaches.
-        const std::int64_t round = ab / pass;
+        const std::int64_t round = begin / pass;
         std::int64_t g = 0;
         if (voice.cuts)
         {
-            const auto after = std::upper_bound(strikes.begin(), strikes.end(), ab - round * pass,
+            const auto after = std::upper_bound(strikes.begin(), strikes.end(), begin - round * pass,
                                                  [](std::int64_t position, const Strike& h) { return position < h.frame; });
             g = round * count + (after - strikes.begin()) - 2;
         }
@@ -517,14 +517,14 @@ void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from
             }
             if (strike.expression < 0)
             {
-                for (std::int64_t f = std::max(ab, start); f < std::min(to, end); ++f)
+                for (std::int64_t f = std::max(begin, start); f < std::min(to, end); ++f)
                 {
                     const float fade =
                         f < next ? 1.0f : 1.0f - static_cast<float>(f - next) / kCutFrames;
                     const std::int64_t inSound = f - start;
-                    const std::int64_t imBlock = f - from;
-                    target[2 * imBlock] += sound[2 * inSound] * strike.left * fade * fader;
-                    target[2 * imBlock + 1] += sound[2 * inSound + 1] * strike.right * fade * fader;
+                    const std::int64_t inBlock = f - from;
+                    target[2 * inBlock] += sound[2 * inSound] * strike.left * fade * fader;
+                    target[2 * inBlock + 1] += sound[2 * inSound + 1] * strike.right * fade * fader;
                 }
                 continue;
             }
@@ -533,17 +533,17 @@ void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from
             const Expression& expression = procedure.expressions[static_cast<std::size_t>(strike.expression)];
             PieceReader pattern(expression.pattern);
             PieceReader clip(expression.clip);
-            for (std::int64_t f = std::max(ab, start); f < std::min(to, end); ++f)
+            for (std::int64_t f = std::max(begin, start); f < std::min(to, end); ++f)
             {
                 const float fade =
                     f < next ? 1.0f : 1.0f - static_cast<float>(f - next) / kCutFrames;
                 const std::int64_t inSound = f - start;
-                const std::int64_t imBlock = f - from;
+                const std::int64_t inBlock = f - from;
                 const std::int64_t x = std::min(strike.frame + inSound, expression.end);
                 const double e = pattern.at(x) * clip.at(x);
                 const auto level = static_cast<float>(e * e);
-                target[2 * imBlock] += sound[2 * inSound] * strike.left * fade * fader * level;
-                target[2 * imBlock + 1] += sound[2 * inSound + 1] * strike.right * fade * fader * level;
+                target[2 * inBlock] += sound[2 * inSound] * strike.left * fade * fader * level;
+                target[2 * inBlock + 1] += sound[2 * inSound + 1] * strike.right * fade * fader * level;
             }
         }
     }

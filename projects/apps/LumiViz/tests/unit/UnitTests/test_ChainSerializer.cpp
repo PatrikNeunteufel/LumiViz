@@ -517,7 +517,7 @@ TEST_SUITE("ChainSerializer")
         MosaicParams ms; ms.frameCode = "quality=50+bass*40"; push(ms);
         GrainParams gr; gr.frameCode = "amount=20+vol*60"; push(gr);
         FadeoutParams fo; fo.frameCode = "fadelen=8+bass*20"; push(fo);
-        AddBordersParams ab; ab.frameCode = "size=2+vol*10"; push(ab);
+        AddBordersParams from; from.frameCode = "size=2+vol*10"; push(from);
         ColorClipParams cc; cc.frameCode = "distance=10+treb*40"; push(cc);
         BloomParams bl; bl.frameCode = "intensity=0.5+bass"; push(bl);
         VideoDelayParams vd; vd.frameCode = "delay=4+vol*20"; push(vd);

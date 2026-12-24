@@ -17,7 +17,7 @@
 namespace lumi::measure::fitting
 {
 
-using core_models::parallelJe;
+using core_models::parallelPer;
 
 namespace
 {
@@ -131,7 +131,7 @@ std::vector<std::vector<double>> evaluateAll(const std::vector<Group>& groups, c
                                            const std::vector<std::pair<std::size_t, std::vector<double>>>& tasks, unsigned threads)
 {
     std::vector<std::vector<double>> out(tasks.size());
-    parallelJe(
+    parallelPer(
         tasks.size(),
         [&](std::size_t k) {
             const Group& g = groups[tasks[k].first];
@@ -252,7 +252,7 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
     const auto jacobi = [&](double factor, const std::vector<std::size_t>& which) {
         // one evaluation per group and free column — all in one pool call (L8)
         std::vector<std::pair<std::size_t, std::vector<double>>> a;
-        std::vector<std::pair<std::size_t, std::size_t>> wo;
+        std::vector<std::pair<std::size_t, std::size_t>> where;
         for (const std::size_t g : which)
             for (std::size_t j = 0; j < z[g].u.size(); ++j)
             {
@@ -261,14 +261,14 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
                 const double h = factor * stepOf(groups[g].parameter[j], e);
                 u[j] = u[j] + h <= 1.0 ? u[j] + h : u[j] - h;
                 a.push_back({g, u});
-                wo.push_back({g, j});
+                where.push_back({g, j});
             }
         const auto r = evaluateAll(groups, model, a, e.threads);
         std::vector<measure::Matrix> jj(ng);
         for (const std::size_t g : which) jj[g] = measure::Matrix(groups[g].targets.size(), z[g].u.size());
         for (std::size_t k = 0; k < a.size(); ++k)
         {
-            const auto [g, j] = wo[k];
+            const auto [g, j] = where[k];
             const double hh = a[k].second[j] - z[g].u[j];
             for (std::size_t i = 0; i < groups[g].targets.size(); ++i) jj[g](i, j) = (r[k][i] - z[g].r[i]) / hh;
         }
@@ -372,8 +372,8 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
     // one after the other, a block the free parameters of a group, the group of the finite difference the k-th free
     // column of every group (at most one parameter per block)
     {
-        std::vector<std::size_t> ab(ng + 1, 0);
-        for (std::size_t g = 0; g < ng; ++g) ab[g + 1] = ab[g] + z[g].u.size();
+        std::vector<std::size_t> from(ng + 1, 0);
+        for (std::size_t g = 0; g < ng; ++g) from[g + 1] = from[g] + z[g].u.size();
         measure::LmSpace space;
         std::vector<double> difference;
         std::vector<double> x0;
@@ -391,9 +391,9 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
                 difference.push_back(stepOf(p, e));
                 x0.push_back(z[g].u[j]);
                 if (!z[g].free[j]) continue;
-                blocks[g].parameter.push_back(ab[g] + j);
+                blocks[g].parameter.push_back(from[g] + j);
                 if (columns.size() <= k) columns.resize(k + 1);
-                columns[k++].push_back(ab[g] + j);
+                columns[k++].push_back(from[g] + j);
             }
         }
         measure::LmStartBlocks lmStart(x0);
@@ -406,7 +406,7 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
             lmStart.end.push_back(z[g].done ? z[g].end : (blocks[g].parameter.empty() ? std::string("keine freien Parameter") : std::string()));
         }
         const auto uOf = [&](const std::vector<double>& x, std::size_t g) {
-            return std::vector<double>(x.begin() + static_cast<std::ptrdiff_t>(ab[g]), x.begin() + static_cast<std::ptrdiff_t>(ab[g + 1]));
+            return std::vector<double>(x.begin() + static_cast<std::ptrdiff_t>(from[g]), x.begin() + static_cast<std::ptrdiff_t>(from[g + 1]));
         };
         const measure::LmResidualsBlocks residuals = [&](const std::vector<std::vector<double>>& points, const std::vector<std::size_t>& which) {
             std::vector<std::pair<std::size_t, std::vector<double>>> tasks;
@@ -420,7 +420,7 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
         lm.maxIterations = e.maxIterations;
         lm.maxAttempts = e.maxAttempts;
         lm.minEffect = e.minEffect;
-        const measure::LmObserverBlocks jeIteration = [&](const measure::LmIterationBlocks& it) {
+        const measure::LmObserverBlocks perIteration = [&](const measure::LmIterationBlocks& it) {
             for (std::size_t g = 0; g < ng; ++g)
             {
                 const measure::LmBlockStep& s = it.blocks[g];
@@ -432,7 +432,7 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
                 z[g].done = !s.end.empty();
                 ++z[g].iterations;
                 z[g].withoutEffect.clear();
-                for (const std::size_t j : s.withoutEffect) z[g].withoutEffect.push_back(j - ab[g]);
+                for (const std::size_t j : s.withoutEffect) z[g].withoutEffect.push_back(j - from[g]);
             }
             writeLog(e.logFolder, it.index, groups, z);
             if (!e.observer) return;
@@ -455,7 +455,7 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
                 gs.values = valuesFrom(groups[g], z[g].u);
                 gs.diagonal.assign(z[g].u.size(), 0.0);
                 for (std::size_t q = 0; q < s.diagonal.size() && q < blocks[g].parameter.size(); ++q)
-                    gs.diagonal[blocks[g].parameter[q] - ab[g]] = s.diagonal[q];
+                    gs.diagonal[blocks[g].parameter[q] - from[g]] = s.diagonal[q];
                 gs.withoutEffect = z[g].withoutEffect;
                 gs.end = z[g].end;
                 out.groups.push_back(std::move(gs));
@@ -463,7 +463,7 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
             e.observer(out);
         };
         const measure::LmResultBlocks result =
-            measure::levenbergMarquardtJeBlock(residuals, blocks, columns, difference, lmStart, space, lm, jeIteration);
+            measure::levenbergMarquardtPerBlock(residuals, blocks, columns, difference, lmStart, space, lm, perIteration);
         for (std::size_t g = 0; g < ng; ++g)
         {
             z[g].u = uOf(result.x, g);
@@ -537,7 +537,7 @@ std::vector<std::pair<double, std::vector<double>>> cut(const Group& g, std::siz
     std::vector<std::pair<double, std::vector<double>>> out(static_cast<std::size_t>(std::max(2, points)));
     std::vector<double> values;
     for (const Parameter& p : g.parameter) values.push_back(p.value);
-    parallelJe(out.size(), [&](std::size_t k) {
+    parallelPer(out.size(), [&](std::size_t k) {
         std::vector<double> w = values;
         w[parameter] = fromU(g.parameter[parameter], static_cast<double>(k) / (out.size() - 1));
         out[k] = {w[parameter], model(group, w)};
@@ -621,9 +621,9 @@ std::vector<bool> unique(const MultiStart& m, std::size_t group, const measure::
     if (m.runs.empty()) return out;
     for (std::size_t i = 0; i < m.runs.front().groups[group].quantities.size(); ++i)
     {
-        std::vector<const measure::Deviation*> jeStart;
-        for (const Report& b : m.runs) jeStart.push_back(&b.groups[group].quantities[i]);
-        out.push_back(measure::uniqueByHw2(thresholds, jeStart));
+        std::vector<const measure::Deviation*> perStart;
+        for (const Report& b : m.runs) perStart.push_back(&b.groups[group].quantities[i]);
+        out.push_back(measure::uniqueByHw2(thresholds, perStart));
     }
     return out;
 }

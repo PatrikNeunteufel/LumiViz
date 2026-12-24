@@ -51,10 +51,10 @@ ReedTone measureReedTone(std::span<const double> tone, double holdS, int rate, d
     m.amplitudeRel = amplitudeRel;
     const auto frames = static_cast<std::int64_t>(tone.size());
     const auto holdF = static_cast<std::size_t>(std::min<std::int64_t>(frames, std::llround(holdS * rate)));
-    const auto ab = static_cast<std::size_t>(0.5 * holdS * rate);
-    if (holdF > ab + 4800)
+    const auto from = static_cast<std::size_t>(0.5 * holdS * rate);
+    if (holdF > from + 4800)
     {
-        const std::vector<double> piece(tone.begin() + static_cast<std::ptrdiff_t>(ab), tone.begin() + static_cast<std::ptrdiff_t>(holdF));
+        const std::vector<double> piece(tone.begin() + static_cast<std::ptrdiff_t>(from), tone.begin() + static_cast<std::ptrdiff_t>(holdF));
         const Pitch th = pitch(piece, rate, 30.0, 3000.0);
         std::vector<double> hz;
         for (const double x : th.hz)
@@ -83,7 +83,7 @@ ReedTone measureOneReed(const ReedPerformance& performance, double f0, int reedN
 
 ReedTone measureFirstReed(const ReedPerformance& performance, const ReedStroke& a, std::int64_t frames)
 {
-    const bool bass = performance.bassAb > 0 && a.note < performance.bassAb;
+    const bool bass = performance.bassFrom > 0 && a.note < performance.bassFrom;
     const std::vector<Course>& courses = bass ? performance.bassCourses : performance.courses;
     if (courses.empty() || frames <= 0 || a.rate <= 0) return ReedTone{};
     const core_models::reed::ReedOfCourse z = core_models::reed::reedOfCourse(performance, courses.front(), a.note);
@@ -353,11 +353,11 @@ ReedTuning reedTuning(const ReedPerformance& s)
     withF0.bendLimitOpening = st.bendLimitOpening;
     withF0.bendLimitCent = st.bendLimitCent;
     // per key the dynamics and the 18 release tails (ZV13 a) as separate jobs on the pool
-    constexpr std::size_t kH = std::size(kTailHold), kS = std::size(kTailStrengths), kJe = 1 + kH * kS;
+    constexpr std::size_t kH = std::size(kTailHold), kS = std::size(kTailStrengths), kPerStep = 1 + kH * kS;
     std::vector<Dynamics> dynamics(count);
     std::vector<double> releaseTail(count * kH * kS, 0.0);
-    parallelCancellable(kJe * count, [&](std::size_t k) {
-        const std::size_t i = k / kJe, j = k % kJe;
+    parallelCancellable(kPerStep * count, [&](std::size_t k) {
+        const std::size_t i = k / kPerStep, j = k % kPerStep;
         const int note = s.noteMin + static_cast<int>(i);
         if (j == 0)
             dynamics[i] = measureDynamics(withF0, note);

@@ -35,7 +35,7 @@ inline constexpr const char* kBodyExtension = ".lvinstbody";
 inline constexpr const char* kBuildPlanFormat = "lumiviz-instrument-body-plan";
 
 /// The build plan as JSON, all fields.
-[[nodiscard]] QJsonObject alsJson(const body::BuildPlan& plan);
+[[nodiscard]] QJsonObject asJson(const body::BuildPlan& plan);
 /// Reads a build plan. false = not a build plan (wrong `format`) or a
 /// version this program does not know — then `tooNew` is set; `plan`
 /// stays as it was. Whether the build plan is consistent in itself is told by `body::check`.

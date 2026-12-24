@@ -61,7 +61,7 @@ bool contains(const std::vector<std::string>& names, std::string_view name)
 
 Curve toneBarPartnerLevel(const ToneBarPerformance& performance)
 {
-    if (performance.partner == PartnerArt::None || (performance.pickupPoint != PickupPoint::Acoustic && performance.pickupPoint != PickupPoint::Bridge))
+    if (performance.partner == PartnerKind::None || (performance.pickupPoint != PickupPoint::Acoustic && performance.pickupPoint != PickupPoint::Bridge))
         return constant(1.0, "without effect: no acoustic partner", {"lumiviz"}, performance);
     // IC setzePartnerAbstrahl (before normiere: reference 1)
     ToneBarPerformance s = performance;
@@ -75,7 +75,7 @@ Curve toneBarPartnerLevel(const ToneBarPerformance& performance)
     a.velocityLevel = -6;
     const auto frames = static_cast<std::int64_t>(0.5 * a.rate);
     ToneBarPerformance without = s;
-    without.partner = PartnerArt::None;
+    without.partner = PartnerKind::None;
     std::vector<float> tone;
     computeToneBarTone(without, a, tone, frames);
     const double reference = rms(tone);

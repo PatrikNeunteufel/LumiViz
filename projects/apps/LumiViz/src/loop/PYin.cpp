@@ -126,17 +126,17 @@ std::vector<PYinCandidate> candidatesFrom(const std::vector<double>& dn, int rat
     const std::int64_t lowest = *std::min_element(valleys.begin(), valleys.end(), [&dn](std::int64_t a, std::int64_t b) {
         return dn[static_cast<std::size_t>(a)] < dn[static_cast<std::size_t>(b)];
     });
-    std::map<std::int64_t, double> je;
+    std::map<std::int64_t, double> per;
     for (int i = 0; i < kThresholds; ++i)
     {
         const double s = (i + 1) / 100.0;
         const auto first = std::find_if(valleys.begin(), valleys.end(), [&dn, s](std::int64_t t) { return dn[static_cast<std::size_t>(t)] < s; });
         if (first == valleys.end())
-            je[lowest] += pa * weights[static_cast<std::size_t>(i)];
+            per[lowest] += pa * weights[static_cast<std::size_t>(i)];
         else
-            je[*first] += weights[static_cast<std::size_t>(i)];
+            per[*first] += weights[static_cast<std::size_t>(i)];
     }
-    for (const auto& [tau, p] : je) candidates.push_back({refinedHz(dn, rate, tau), p});
+    for (const auto& [tau, p] : per) candidates.push_back({refinedHz(dn, rate, tau), p});
     return candidates;
 }
 

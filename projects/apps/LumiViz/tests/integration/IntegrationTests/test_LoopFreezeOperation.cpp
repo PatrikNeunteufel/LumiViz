@@ -100,7 +100,7 @@ Loop probeLoop()
 {
     Pattern keys;
     keys.name = QStringLiteral("Keys");
-    keys.art = PatternKind::Instrument;
+    keys.kind = PatternKind::Instrument;
     keys.instrument = QStringLiteral("piano");
     keys.bars = 4;
     keys.notes = {Note{0, 4, 60}, Note{8, 4, 64}};
@@ -381,9 +381,9 @@ TEST_SUITE("Loop Freeze operation")
                 ToneSpec tone;
                 REQUIRE(parseTone(name, tone));
                 Instrument instrument;
-                REQUIRE(holeInstrument(tone.instrument, instrument));
+                REQUIRE(fetchInstrument(tone.instrument, instrument));
                 const QString key = toneKey(name, 44100, instrumentFingerprint(instrument));
-                const std::shared_ptr<const Sound> sound = toneCache().hole(key);
+                const std::shared_ptr<const Sound> sound = toneCache().fetch(key);
                 REQUIRE(sound != nullptr);
                 toneCache().store(key, sound, 600.0);
                 ++tones;
@@ -452,8 +452,8 @@ TEST_CASE("Loop Freeze FZ8 a: every clip alone names the sounds of the loop play
         Loop loop;
         REQUIRE_MESSAGE(loadLoop(filePath, loop), filePath.toStdString());
         loop.sanitize();
-        const QStringList imLoop = loop.soundNames(strings);
-        const QSet<QString> known(imLoop.begin(), imLoop.end());
+        const QStringList inLoop = loop.soundNames(strings);
+        const QSet<QString> known(inLoop.begin(), inLoop.end());
         for (std::size_t k = 0; k < loop.channels.size(); ++k)
             for (const LoopClip& clip : loop.channels[k].clips)
             {

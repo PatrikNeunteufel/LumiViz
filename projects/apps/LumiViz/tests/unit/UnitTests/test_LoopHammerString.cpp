@@ -73,7 +73,7 @@ Instrument modelledGrand()
 Instrument back(const Instrument& instrument)
 {
     Instrument loaded;
-    REQUIRE(fromJson(alsJson(instrument), loaded));
+    REQUIRE(fromJson(asJson(instrument), loaded));
     return loaded;
 }
 
@@ -120,7 +120,7 @@ TEST_CASE("Loop hammer string 31d-8 grand_piano carries the default")
         QFile out(kGrandPianoFile);
         REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate),
                         "asset/loop/instruments not found — start from the project root");
-        REQUIRE(out.write(QJsonDocument(alsJson(target)).toJson(QJsonDocument::Indented)) > 0);
+        REQUIRE(out.write(QJsonDocument(asJson(target)).toJson(QJsonDocument::Indented)) > 0);
         MESSAGE("grand_piano.lvinst written — then python asset/loop/instrument_catalog.py");
     }
 
@@ -130,7 +130,7 @@ TEST_CASE("Loop hammer string 31d-8 grand_piano carries the default")
     REQUIRE_MESSAGE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual),
                     "grand_piano.lvinst not readable (version 21?) — LUMIVIZ_GRAND_PIANO_SCHREIBEN=1, then instrument_catalog.py");
     CHECK(actual.title == target.title);
-    CHECK(actual.art == QStringLiteral("keys"));
+    CHECK(actual.kind == QStringLiteral("keys"));
     REQUIRE(actual.layers.size() == 1);
     REQUIRE(isCoreLayer(actual.layers[0]));
     CHECK(actual.layers[0].coreName == QStringLiteral("hammerString"));
@@ -294,10 +294,10 @@ TEST_CASE("Loop hammer string 34d File")
         grandpianotest::setString(instrument.layers[0], h);
         grandpianotest::setUndampedFrom(instrument.layers[0], 80);
         instrument.layers[0].bodyRef = QStringLiteral("lib:steinway_d");
-        instrument.keyboard->left = PedalArt::Soft;
-        instrument.keyboard->center = PedalArt::Moderator;
+        instrument.keyboard->left = PedalKind::Soft;
+        instrument.keyboard->center = PedalKind::Moderator;
 
-        const QJsonObject json = alsJson(instrument);
+        const QJsonObject json = asJson(instrument);
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // since KL4 a: no `range` in the block
                                                                                            // `keyboard`; since QM1 a: sources per
                                                                                            // value `coreSources`; since 34f-1:
@@ -320,7 +320,7 @@ TEST_CASE("Loop hammer string 34d File")
             CAPTURE(a.name);
             const QJsonValue w = values.value(QString::fromStdString(a.name));
             REQUIRE_FALSE(w.isUndefined());
-            if (a.art != lumi::core_models::ValueKind::Curve) continue;
+            if (a.kind != lumi::core_models::ValueKind::Curve) continue;
             const QJsonObject k = w.toObject();
             CHECK(k.value(QStringLiteral("points")).isArray());
             CHECK(k.value(QStringLiteral("overrides")).isArray());  // also empty
@@ -347,7 +347,7 @@ TEST_CASE("Loop hammer string 34d File")
     }
     SUBCASE("a missing value makes the file unreadable — no silent fallback (IK2-11 a)")
     {
-        QJsonObject json = alsJson(modelledGrand());
+        QJsonObject json = asJson(modelledGrand());
         QJsonObject layer = firstLayer(json);
         QJsonObject values = layer.value(QStringLiteral("coreParams")).toObject();
         values.remove(QStringLiteral("strikeUnevennessLoud"));
@@ -358,7 +358,7 @@ TEST_CASE("Loop hammer string 34d File")
     }
     SUBCASE("a core that this program does not know does so too")
     {
-        QJsonObject json = alsJson(modelledGrand());
+        QJsonObject json = asJson(modelledGrand());
         QJsonObject layer = firstLayer(json);
         layer[QStringLiteral("core")] = QStringLiteral("gibtEsNicht");
         setFirstLayer(json, layer);
@@ -369,7 +369,7 @@ TEST_CASE("Loop hammer string 34d File")
     {
         // since 34d the grand piano is the core `hammerString` (no backward maintenance, the program is unpublished);
         // an old layer becomes a string Classic, the bundled files are in version 21
-        QJsonObject json = alsJson(modelledGrand());
+        QJsonObject json = asJson(modelledGrand());
         json[QStringLiteral("version")] = 20;
         QJsonObject layer = firstLayer(json);
         layer.remove(QStringLiteral("core"));
@@ -388,7 +388,7 @@ TEST_CASE("Loop hammer string 34d File")
         Instrument instrument;
         instrument.layers[0].oscillation = Oscillation::String;
         instrument.layers[0].stringModel = StringModel::Waveguide;
-        const QJsonObject json = alsJson(instrument);
+        const QJsonObject json = asJson(instrument);
         const QJsonObject layer = firstLayer(json);
         CHECK(layer.value(QStringLiteral("excitation")).toString() == QStringLiteral("pluck"));
         CHECK_FALSE(layer.contains(QStringLiteral("core")));
@@ -401,7 +401,7 @@ TEST_CASE("Loop hammer string 34d File")
         // Classic still writes only `damping`, as up to version 15
         Instrument classic;
         classic.layers[0].oscillation = Oscillation::String;
-        const QJsonObject k = firstLayer(alsJson(classic));
+        const QJsonObject k = firstLayer(asJson(classic));
         CHECK_FALSE(k.contains(QStringLiteral("excitation")));
     }
     SUBCASE("the keyboard within its limits")
@@ -416,14 +416,14 @@ TEST_CASE("Loop hammer string 34d File")
         const Keyboard t = keyboardFromJson(o);
         CHECK(t.bassSustainTo == kKeyboardMax + 1);   // up to the highest key + 1
         CHECK_FALSE(keyboardToJson(t).contains(QStringLiteral("range")));
-        CHECK(t.left == PedalArt::None);             // Sustain belongs on the right
-        CHECK(t.center == PedalArt::None);             // unknown
-        CHECK(t.right == PedalArt::Sustain);          // missing: the default
+        CHECK(t.left == PedalKind::None);             // Sustain belongs on the right
+        CHECK(t.center == PedalKind::None);             // unknown
+        CHECK(t.right == PedalKind::Sustain);          // missing: the default
         CHECK_FALSE(keyboardToJson(t).contains(QStringLiteral("undampedFrom")));
-        for (const PedalArt art : {PedalArt::UnaCorda, PedalArt::Soft})
-            CHECK(pedalAllowed(PedalSlot::Left, art));
-        CHECK_FALSE(pedalAllowed(PedalSlot::Center, PedalArt::UnaCorda));
-        CHECK(pedalAllowed(PedalSlot::Right, PedalArt::None));
+        for (const PedalKind kind : {PedalKind::UnaCorda, PedalKind::Soft})
+            CHECK(pedalAllowed(PedalSlot::Left, kind));
+        CHECK_FALSE(pedalAllowed(PedalSlot::Center, PedalKind::UnaCorda));
+        CHECK(pedalAllowed(PedalSlot::Right, PedalKind::None));
     }
     SUBCASE("the second plane and the impulse per string within their limits (P7 a; US4 a)")
     {
@@ -443,7 +443,7 @@ TEST_CASE("Loop hammer string 34d File")
     }
     SUBCASE("this program does not read a version from tomorrow")
     {
-        QJsonObject json = alsJson(modelledGrand());
+        QJsonObject json = asJson(modelledGrand());
         json[QStringLiteral("version")] = kInstrumentFormatVersion + 1;
         Instrument loaded;
         bool tooNew = false;
@@ -510,6 +510,6 @@ TEST_CASE("Loop hammer string 31a No fretted string; sounds since 31b")
     REQUIRE_FALSE(sound.data.empty());
     CHECK(std::any_of(sound.data.begin(), sound.data.end(), [](float w) { return w != 0.0f; }));
     Instrument out = instrument;
-    out.layers[0].an = false;
+    out.layers[0].on = false;
     CHECK_FALSE(velocityLevelInName(out));
 }

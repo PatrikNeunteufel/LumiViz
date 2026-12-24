@@ -74,7 +74,7 @@ Loop waveLoop(const QString& file)
     loop.loudness = 0.5;
     Pattern m;
     m.name = QStringLiteral("Voc");
-    m.art = PatternKind::Wave;
+    m.kind = PatternKind::Wave;
     m.bars = 1;
     m.wave.file = file;
     loop.pattern = {m};
@@ -130,7 +130,7 @@ TEST_SUITE("LoopWaveSound")
             Loop loop;  // 120 BPM, 4/4, four steps per beat: one step 125 ms
             Pattern m;
             m.name = QStringLiteral("Voc");
-            m.art = PatternKind::Wave;
+            m.kind = PatternKind::Wave;
             m.bars = 8;
             m.wave.file = QStringLiteral("user:take_1");
             m.wave.offset = -2.5;
@@ -157,7 +157,7 @@ TEST_SUITE("LoopWaveSound")
         Loop loop;  // 120 BPM, 4/4, four steps per beat: one step 125 ms
         Pattern m;
         m.name = QStringLiteral("Voc");
-        m.art = PatternKind::Wave;
+        m.kind = PatternKind::Wave;
         m.bars = 1;
         m.wave.file = QStringLiteral("user:take_1");
         loop.pattern = {m};
@@ -329,7 +329,7 @@ TEST_SUITE("LoopWaveSound")
         SUBCASE("a channel off or a pattern without a file: no voice")
         {
             Loop off1 = loop;
-            off1.channels[0].an = false;
+            off1.channels[0].on = false;
             CHECK(plane(off1, kRate).voices.empty());
             Loop without = loop;
             without.pattern[0].wave.file.clear();

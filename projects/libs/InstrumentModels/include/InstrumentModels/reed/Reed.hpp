@@ -76,7 +76,7 @@ struct ReedPerformance
     // --- wind (ZV2 a): one pressure for all keys ---
     double windMinPa = 200.0, windMaxPa = 1600.0;
     std::vector<Course> courses{{0, 0.0, 1.0}};  // 8′
-    int bassAb = 0;                                    ///< notes below: bass side (Stradella, F-5 a); 0 = none
+    int bassFrom = 0;                                    ///< notes below: bass side (Stradella, F-5 a); 0 = none
     std::vector<Course> bassCourses;
     double housingLowPassHz = 0.0;                   ///< harmonium/cassotto (open); 0 = without
     bool bendByValve = false;                      ///< ZV7 a: accordion and melodica; otherwise without bend
@@ -120,7 +120,7 @@ struct KeyBend
     std::vector<double> opening;  ///< falling, first 1
     std::vector<double> cent;      ///< first 0
 };
-[[nodiscard]] KeyBend bendAn(const ReedPerformance& s, int note);
+[[nodiscard]] KeyBend bendAt(const ReedPerformance& s, int note);
 /// The valve opening for a bend in cents (ZV9 a): downward only, clipped at the limit of the key, linear in
 /// ln(opening); 1 without bend.
 [[nodiscard]] double openingFor(const KeyBend& b, double cent);

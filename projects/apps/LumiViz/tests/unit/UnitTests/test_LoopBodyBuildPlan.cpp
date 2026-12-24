@@ -73,7 +73,7 @@ kp::BuildPlan simplePlan()
     spruce.source = "MAESSTRO Tab. 2 (Dichte gerundet)";
     kp::Material glass;
     glass.name = "glass";
-    glass.art = kp::MaterialArt::Isotropic;
+    glass.kind = kp::MaterialKind::Isotropic;
     glass.density = 2500.0;
     glass.ex = 70.0e9;
     glass.nuxy = 0.22;
@@ -204,7 +204,7 @@ TEST_CASE("Loop body 31c-1 File")
     plan.backSide = {0.4, 68.0, "Test"};        // Version 3 (HU4 a)
     plan.damping = {2.0e-5, 0.07, 4.5, "Test"};  // Version 3 (HU4-1 a)
 
-    const QJsonObject json = alsJson(plan);
+    const QJsonObject json = asJson(plan);
     CHECK(json.value(QStringLiteral("format")).toString() == QLatin1String(kBuildPlanFormat));
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     // every field is there, even an empty one
@@ -223,7 +223,7 @@ TEST_CASE("Loop body 31c-1 File")
         two[QStringLiteral("version")] = 2;
         kp::BuildPlan old;
         REQUIRE(fromJson(two, old));
-        CHECK_FALSE(old.backSide.an());
+        CHECK_FALSE(old.backSide.on());
         CHECK(old.damping == kp::Damping{});
         CHECK(old.damping.c == 0.0);
         CHECK(old.damping.lossFactor(1000.0) == doctest::Approx(0.0143).epsilon(0.01));
@@ -246,7 +246,7 @@ TEST_CASE("Loop body 31c-1 File")
     CHECK(back == plan);
 
     // an empty build plan also makes the round trip, with all fields
-    const QJsonObject isEmpty = alsJson(kp::BuildPlan{});
+    const QJsonObject isEmpty = asJson(kp::BuildPlan{});
     CHECK(isEmpty.value(QStringLiteral("plate")).toObject().contains(QStringLiteral("thicknessGrid")));
     kp::BuildPlan emptyBack;
     REQUIRE(fromJson(isEmpty, emptyBack));
@@ -590,7 +590,7 @@ TEST_CASE("Loop body 31c-8 Glass soundboards")
         // GL1 a: isotropic, ρ 2500, E 70 GPa, ν 0.2, η 1·10⁻³ fixed
         const kp::Material* g = kp::findMaterial(glass, "glass");
         REQUIRE(g);
-        CHECK(g->art == kp::MaterialArt::Isotropic);
+        CHECK(g->kind == kp::MaterialKind::Isotropic);
         CHECK(g->density == doctest::Approx(2500.0));
         CHECK(g->ex == doctest::Approx(70.0e9));
         CHECK(g->nuxy == doctest::Approx(0.2));

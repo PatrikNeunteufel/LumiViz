@@ -69,11 +69,11 @@ const IcReference& icReference()
         while (std::getline(f, row))
         {
             std::istringstream z(row);
-            std::string art, name;
-            z >> art >> name;
-            if (art == "abdruck")
+            std::string kind, name;
+            z >> kind >> name;
+            if (kind == "abdruck")
                 z >> r.fingerprint[name];
-            else if (art == "fenster")
+            else if (kind == "fenster")
             {
                 Curve k;
                 std::string pair;
@@ -182,13 +182,13 @@ double peak(const std::vector<float>& t)
 }
 
 /// The magnitude of the DFT at f over an excerpt (Hann window) — like IC `test_stab.cpp`.
-double bandMagnitude(const std::vector<float>& x, std::size_t ab, std::size_t n, double f, double fs)
+double bandMagnitude(const std::vector<float>& x, std::size_t from, std::size_t n, double f, double fs)
 {
     Complex s(0.0, 0.0);
-    for (std::size_t i = 0; i < n && ab + i < x.size(); ++i)
+    for (std::size_t i = 0; i < n && from + i < x.size(); ++i)
     {
         const double w = 0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * i / n);
-        s += w * x[ab + i] * std::exp(Complex(0.0, -2.0 * std::numbers::pi * f * (ab + i) / fs));
+        s += w * x[from + i] * std::exp(Complex(0.0, -2.0 * std::numbers::pi * f * (from + i) / fs));
     }
     return std::abs(s);
 }
@@ -237,7 +237,7 @@ TEST_CASE("InstrumentModels 34g beam: free–free 1 : 2.757 : 5.404; f1 after (�
     // node line of the first mode at 0.2242·L (textbook)
     double nodes = 0.0;
     for (int i = 1; i <= 40; ++i)
-        if (formAn(m[0], b, (i - 1) * 0.25 / 40) * formAn(m[0], b, i * 0.25 / 40) <= 0.0) nodes = (i - 0.5) * 0.25 / 40;
+        if (shapeAt(m[0], b, (i - 1) * 0.25 / 40) * shapeAt(m[0], b, i * 0.25 / 40) <= 0.0) nodes = (i - 0.5) * 0.25 / 40;
     CHECK(nodes / 0.5 == doctest::Approx(0.2242).epsilon(0.02));
     b.left = Support::Clamped;
     const std::vector<BeamMode> k = bendingModes(b, 3);
@@ -425,7 +425,7 @@ TEST_CASE("InstrumentModels 34g tone bar against Rucz & Ulveczki 2021: T60 witho
     CHECK(falloff == doctest::Approx(0.4 * 60.0 / (kLn1000 / sigmaPair)).epsilon(0.15));
     // +15 dB (tuned, KS2 a): with tube against without, RMS value of the first 0.5 s
     ToneBarPerformance without = s;
-    without.partner = PartnerArt::None;
+    without.partner = PartnerKind::None;
     std::vector<float> t1, t2;
     computeToneBarTone(s, a, t1, 24000);
     computeToneBarTone(without, a, t2, 24000);
@@ -572,7 +572,7 @@ TEST_CASE("InstrumentModels 34g vibraphone bowed (KS3 a): upper range at pp and 
     CHECK(hit * 10 >= total * 9);
     // without a resonator the low range plays too (with it, it locks onto the upper mode of the coupling, IC offen.md)
     ToneBarPerformance without = v;
-    without.partner = PartnerArt::None;
+    without.partner = PartnerKind::None;
     ToneBarStroke a = bowed(60, 0.5);
     a.bowForceN = 1.6;
     a.bowVbMS = 0.18;

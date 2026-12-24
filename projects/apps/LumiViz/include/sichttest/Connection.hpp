@@ -73,7 +73,7 @@ enum Flag : unsigned
 /// The root of the project: from `ab` upward the first folder that
 /// contains `.sichttest/sichttest.projekt.json` — the same rule as in the
 /// tester. Empty = none found.
-[[nodiscard]] QString projectRoot(const QString& ab);
+[[nodiscard]] QString projectRoot(const QString& from);
 
 /// A file from the arguments of an action: absolute as given, relative
 /// from `root` (the lists name their templates relative to the root of the project).

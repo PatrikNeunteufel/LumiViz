@@ -54,7 +54,7 @@ bool getOpenLoop(const QString& file, Loop& loop)
     return true;
 }
 
-TrackInfo loopAlsSong(const Loop& loop, const QString& file, int rate)
+TrackInfo loopAsSong(const Loop& loop, const QString& file, int rate)
 {
     TrackInfo song;
     song.filePath = file;

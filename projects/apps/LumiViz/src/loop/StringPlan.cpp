@@ -290,13 +290,13 @@ std::vector<StrokePlan> planStrokes(const Pattern& pattern, const StringSet& str
         while (b < notes.size() && notes[b].step == notes[a].step) ++b;
         const int step = notes[a].step;
         const Stroke* deviation = strokeAt(pattern, step);
-        const StrokeKind art = deviation != nullptr ? deviation->art : StrokeKind::Hand;
+        const StrokeKind kind = deviation != nullptr ? deviation->kind : StrokeKind::Hand;
         const double spreadMs =
             deviation != nullptr && deviation->spreadMs >= 0.0 ? deviation->spreadMs : pattern.strum.spreadMs;
-        Direction direction = Direction::Ab;  // with Together too
-        if (art == StrokeKind::Up)
+        Direction direction = Direction::Down;  // with Together too
+        if (kind == StrokeKind::Up)
             direction = Direction::Up;
-        else if (art == StrokeKind::Hand)
+        else if (kind == StrokeKind::Hand)
             direction = directionAtPosition(pattern.strum,
                                         handPositionOf(pattern.strum.grid, step, beatsPerBar, stepsPerBeat));
 
@@ -312,10 +312,10 @@ std::vector<StrokePlan> planStrokes(const Pattern& pattern, const StringSet& str
         {
             plan[i].direction = direction;
             const int stringIndex = grips[i].stringIndex;
-            if (art == StrokeKind::Together || stringIndex < 0) continue;
+            if (kind == StrokeKind::Together || stringIndex < 0) continue;
             // Down: the first string on the instrument first, Up: the last one — later by Spread for each string
             // of the way up to here (S-W12 a)
-            const int path = direction == Direction::Ab ? stringIndex - first : last - stringIndex;
+            const int path = direction == Direction::Down ? stringIndex - first : last - stringIndex;
             plan[i].offsetMs = spreadMs * path;
         }
         a = b;
@@ -380,7 +380,7 @@ std::vector<ClipTones> tonesInChannel(const Loop& loop, std::size_t channelIndex
             continue;
         }
         const Pattern* pattern = loop.findPattern(clip.pattern);
-        if (pattern == nullptr || pattern->art != PatternKind::Instrument) continue;
+        if (pattern == nullptr || pattern->kind != PatternKind::Instrument) continue;
         auto place = fretted.find(pattern);
         if (place == fretted.end())
         {
@@ -586,9 +586,9 @@ void setChain(ToneSpec& tone, const Loop& loop, const Pattern& pattern, const Ch
     for (const std::size_t g : chain.members)
     {
         const Note& note = pattern.notes[g];
-        const double ab = startMs(note) - nullMs;
-        tone.contour.push_back(ToneChange{static_cast<int>(std::lround(ab)), note.height, (note.articulations & kSlide) != 0});
-        endMs = std::max(endMs, ab + durationMs(note));
+        const double from = startMs(note) - nullMs;
+        tone.contour.push_back(ToneChange{static_cast<int>(std::lround(from)), note.height, (note.articulations & kSlide) != 0});
+        endMs = std::max(endMs, from + durationMs(note));
     }
     tone.durationMs = std::max(tone.durationMs, static_cast<int>(std::lround(endMs)));
 
@@ -601,21 +601,21 @@ void setChain(ToneSpec& tone, const Loop& loop, const Pattern& pattern, const Ch
     for (const std::size_t i : all)
     {
         const Note& note = pattern.notes[i];
-        const int ab = static_cast<int>(std::lround(startMs(note) - nullMs));
+        const int from = static_cast<int>(std::lround(startMs(note) - nullMs));
         const int length = durationMs(note);
-        if (!tone.bend.empty() && tone.bend.back().ms < ab) set(ab, tone.bend.back().quarter);
+        if (!tone.bend.empty() && tone.bend.back().ms < from) set(from, tone.bend.back().quarter);
         if (note.bend.empty())
         {
-            if (!tone.bend.empty() && tone.bend.back().quarter != 0) set(ab, 0);
+            if (!tone.bend.empty() && tone.bend.back().quarter != 0) set(from, 0);
             continue;
         }
-        if (tone.bend.empty() && ab > 0)
+        if (tone.bend.empty() && from > 0)
         {
             set(0, 0);
-            set(ab, 0);
+            set(from, 0);
         }
         for (const BendPoint& p : note.bend)
-            set(ab + static_cast<int>(std::lround(p.time * length)), static_cast<int>(std::lround(p.semitones / kBendGrid)));
+            set(from + static_cast<int>(std::lround(p.time * length)), static_cast<int>(std::lround(p.semitones / kBendGrid)));
     }
 }
 

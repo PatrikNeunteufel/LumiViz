@@ -69,10 +69,10 @@ struct Window
     std::int64_t from = 0;
     std::int64_t to = 0;
 };
-Window window(double hz, int oscillations = 40, double abMs = 100.0)
+Window window(double hz, int oscillations = 40, double fromMs = 100.0)
 {
     Window f;
-    f.from = std::llround(abMs * kRate / 1000.0);
+    f.from = std::llround(fromMs * kRate / 1000.0);
     f.to = f.from + std::llround(oscillations * kRate / hz);
     return f;
 }
@@ -366,7 +366,7 @@ TEST_CASE("Shape tone: the file — version 9; there and back; an older one; one
         s.backward = true;
     });
     instrument.layers.push_back(Layer{});  // a sine beside it
-    const QJsonObject json = alsJson(instrument);
+    const QJsonObject json = asJson(instrument);
     CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);
     const QJsonArray layers = json.value(QStringLiteral("layers")).toArray();
     REQUIRE(layers.size() == 2);
@@ -413,7 +413,7 @@ TEST_CASE("Shape tone: the file — version 9; there and back; an older one; one
     CHECK(loaded.layers[0].shapeContour == 0);
 
     // a file of version 8 does not know the fields: the defaults
-    QJsonObject old = alsJson(Instrument{});
+    QJsonObject old = asJson(Instrument{});
     old[QStringLiteral("version")] = 8;
     REQUIRE(fromJson(old, loaded));
     CHECK(loaded.layers[0].form.isEmpty());

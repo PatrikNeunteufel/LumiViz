@@ -193,7 +193,7 @@ private:
         AudioStreamHandle handle = INVALID_STREAM;  ///< INVALID_STREAM = could not be opened
         std::shared_ptr<LoopSource> loop;           ///< only for a loop clip
         int durationMs = 0;
-        bool imClip = false;             ///< the clock was within its clip on the last timer tick
+        bool inClip = false;             ///< the clock was within its clip on the last timer tick
         float level = -1.0f;             ///< last set
         /// The position in the song at which the source should have been on the last
         /// timer tick — by it the source is recognized on the next one (two sources of

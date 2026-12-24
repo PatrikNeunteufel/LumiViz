@@ -55,15 +55,15 @@ constexpr std::string_view kSympatheticResonanceChoices[] = {"none", "openString
 /// The groups of the table in their order (`valuesFrom` writes in the same one).
 constexpr std::string_view kGroups[] = {"Keys", "Strings", "Pluck", "Left hand", "Articulation", "Sympathetic strings", "Pedals", "Key knock", "Registers", "Buff stop", "Tunable", "Output"};
 
-ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind art, std::string_view unit = {},
+ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind kind, std::string_view unit = {},
                        double from = 0.0, double to = 1.0)
 {
     ParameterSpec a;
     a.name = std::string(name);
     a.title = std::string(title);
     a.group = std::string(group);
-    a.art = art;
-    a.rendering = renderingFor(art);
+    a.kind = kind;
+    a.rendering = renderingFor(kind);
     a.unit = std::string(unit);
     a.from = from;
     a.to = to;
@@ -579,7 +579,7 @@ ParameterTable buildTable(const Preset& templateValue)
                 {
                     const Value value = f.read(defaultValue);
                     a.defaultValue = value;
-                    if (a.art != ValueKind::Curve) evidence(a);
+                    if (a.kind != ValueKind::Curve) evidence(a);
                     else if (const Curve* k = std::get_if<Curve>(&value))
                     {
                         a.evidenceLevel = k->evidenceLevel;
@@ -591,7 +591,7 @@ ParameterTable buildTable(const Preset& templateValue)
                     // a rigid bridge)
                     if (a.group == "Strings" && a.name != kFretless && a.name != kBridgePoints) stringNames.push_back(a.name);
                     if (a.name == kNameNoteMin || a.name == kNameNoteMax || a.name == kRegisterChoice ||
-                        (a.group == "Registers" && a.art == ValueKind::Curve && a.name != "fourPluckPoint"))
+                        (a.group == "Registers" && a.kind == ValueKind::Curve && a.name != "fourPluckPoint"))
                         fourFootNames.push_back(a.name);
                 }
                 t.values.push_back(std::move(a));
@@ -701,7 +701,7 @@ Values valuesOf(const Preset& templateValue)
 {
     Values w = valuesFrom(templateValue.performance);
     for (const ParameterSpec& a : coreType().table.values)
-        if (a.art != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
+        if (a.kind != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
     return w;
 }
 
@@ -730,8 +730,8 @@ const CoreType& coreType()
             if (std::find(std::begin(kPedalNames), std::end(kPedalNames), lane) != std::end(kPedalNames))
             {
                 const Value* mechanism = w.find(kMechanism);
-                const auto* art = mechanism != nullptr ? std::get_if<std::string>(mechanism) : nullptr;
-                return art != nullptr && *art == kChoiceHarp;
+                const auto* kind = mechanism != nullptr ? std::get_if<std::string>(mechanism) : nullptr;
+                return kind != nullptr && *kind == kChoiceHarp;
             }
             if (std::find(std::begin(kRegisterNames), std::end(kRegisterNames), lane) == std::end(kRegisterNames)) return true;
             const Value* choice = w.find(kRegisterChoice);
@@ -881,9 +881,9 @@ std::vector<PluckEvent> leftHand(const PluckPerformance& performance, const Tone
         for (std::size_t i = 0; i < S; ++i)
         {
             const double l0 = note.strings[i].length;
-            PluckEvent zu{i, z, k.start - header.start, l0 * std::exp2(-(placement - headPlacement) / 12.0)};
-            if (placement < previousPlacement) zu.pluck.place = l0 * std::exp2(-(previousPlacement - headPlacement) / 12.0);  // Pull-off: am alten Bund
-            later.push_back(zu);
+            PluckEvent closed{i, z, k.start - header.start, l0 * std::exp2(-(placement - headPlacement) / 12.0)};
+            if (placement < previousPlacement) closed.pluck.place = l0 * std::exp2(-(previousPlacement - headPlacement) / 12.0);  // Pull-off: am alten Bund
+            later.push_back(closed);
         }
         isSpecial = true;
     }
@@ -947,9 +947,9 @@ void buildNote(const PluckPerformance& performance, const ToneJob& job, NoteAtBr
         {
             const Bridge::Point* q = bridge->pointFor(f.bridgeKey);
             if (q == nullptr) continue;
-            const auto da = std::find(a.points.begin(), a.points.end(), q);
-            f.stringIndex.point = static_cast<std::size_t>(da - a.points.begin());
-            if (da == a.points.end())
+            const auto present = std::find(a.points.begin(), a.points.end(), q);
+            f.stringIndex.point = static_cast<std::size_t>(present - a.points.begin());
+            if (present == a.points.end())
             {
                 a.points.push_back(q);
                 out.keys.push_back(f.bridgeKey);
@@ -1031,10 +1031,10 @@ public:
             forces[p].force.assign(length, 0.0f);
         }
         // before the start of the note it is silent, the loop runs from there
-        const Frames ab = std::clamp<Frames>(m_note.start - m_position, 0, static_cast<Frames>(length));
+        const Frames from = std::clamp<Frames>(m_note.start - m_position, 0, static_cast<Frames>(length));
         m_position += static_cast<Frames>(length);
-        if (!m_loop || ab == static_cast<Frames>(length)) return;
-        const LoopForce force = m_loop->advance(length - static_cast<std::size_t>(ab));
+        if (!m_loop || from == static_cast<Frames>(length)) return;
+        const LoopForce force = m_loop->advance(length - static_cast<std::size_t>(from));
         for (std::size_t p = 0; p < force.points.size(); ++p)
         {
             const std::vector<double>& vertical = force.points[p].vertical;
@@ -1042,10 +1042,10 @@ public:
             {
                 double x = vertical[i];
                 if (p == 0 && m_elapsed + i < m_note.rest.size()) x += m_note.rest[m_elapsed + i];  // 34k-8d-2
-                forces[p].force[static_cast<std::size_t>(ab) + i] = static_cast<float>(x * m_factor);
+                forces[p].force[static_cast<std::size_t>(from) + i] = static_cast<float>(x * m_factor);
             }
         }
-        m_elapsed += length - static_cast<std::size_t>(ab);
+        m_elapsed += length - static_cast<std::size_t>(from);
     }
 
 private:

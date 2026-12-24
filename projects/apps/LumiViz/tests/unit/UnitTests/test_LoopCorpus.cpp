@@ -163,7 +163,7 @@ TEST_CASE("Loop string body: the file — Body and Body amount")
         s.body = BodyKind::Parlor;
         s.bodyAmount = 0.8;
     });
-    const QJsonObject json = alsJson(with);
+    const QJsonObject json = asJson(with);
     const QJsonObject layer = json.value(QStringLiteral("layers")).toArray().at(0).toObject();
     CHECK(layer.value(QStringLiteral("body")).toString() == QStringLiteral("parlor"));
     CHECK(layer.value(QStringLiteral("bodyAmount")).toDouble() == 0.8);
@@ -172,7 +172,7 @@ TEST_CASE("Loop string body: the file — Body and Body amount")
     CHECK(loaded == with);
     // Classical guitar
     Instrument classical = stringWith([](Layer& s) { s.body = BodyKind::Classical; });
-    const QJsonObject jsonClassical = alsJson(classical);
+    const QJsonObject jsonClassical = asJson(classical);
     CHECK(jsonClassical.value(QStringLiteral("layers")).toArray().at(0).toObject().value(QStringLiteral("body")).toString() ==
           QStringLiteral("classical"));
     Instrument readClassical;
@@ -268,8 +268,8 @@ TEST_CASE("Loop string body: listening samples (LUMIVIZ_KORPUS_WAV)")
         for (const int height : {40, 45, 52, 57, 64})
         {
             const Sound tone = renderTone(instrument, height, 2000.0, kRate);
-            const auto ab = static_cast<std::size_t>(2 * nr * kRate / 2);
-            for (std::size_t i = 0; i < tone.data.size() && ab + i < sequence.size(); ++i) sequence[ab + i] += tone.data[i] * 0.5f;
+            const auto from = static_cast<std::size_t>(2 * nr * kRate / 2);
+            for (std::size_t i = 0; i < tone.data.size() && from + i < sequence.size(); ++i) sequence[from + i] += tone.data[i] * 0.5f;
             ++nr;
         }
         REQUIRE(writeWav(QDir(folder).filePath(QString::fromLatin1(name) + QStringLiteral(".wav")), sequence, kRate));

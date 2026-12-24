@@ -1176,11 +1176,11 @@ bool MultiEffectPanel::rootOn()
     return rootNode().enabled;
 }
 
-void MultiEffectPanel::setRootOn(bool an)
+void MultiEffectPanel::setRootOn(bool on)
 {
     if (m_host == nullptr || m_mutex == nullptr) return;
     QMutexLocker lock(m_mutex);
-    rootNode().enabled = an;
+    rootNode().enabled = on;
     recompile();
 }
 
@@ -1295,7 +1295,7 @@ void MultiEffectPanel::setupUI()
     if (m_treeKind == Tree::Chain)
     {
         using lumi::ui::PresetLists;
-        m_presetRow = new lumi::ui::PresetRow(lumi::ui::PresetArt::Chain, this);
+        m_presetRow = new lumi::ui::PresetRow(lumi::ui::PresetKind::Chain, this);
         m_presetRow->setRunning(PresetLists::runningChainPreset());
         // S93 (request Patrik): start a new preset quickly — the same path
         // as File → New Effect Chain, including the confirmation of the window
@@ -1572,21 +1572,21 @@ QString expansionKey(const QTreeWidgetItem* item)
     return parent + QStringLiteral("/") + item->text(0);
 }
 
-void collectCollapsed(const QTreeWidgetItem* item, QSet<QString>& zu)
+void collectCollapsed(const QTreeWidgetItem* item, QSet<QString>& collapsed)
 {
     if (item->childCount() > 0 && !item->isExpanded())
     {
         const QString k = expansionKey(item);
-        if (!k.isEmpty()) zu.insert(k);
+        if (!k.isEmpty()) collapsed.insert(k);
     }
-    for (int i = 0; i < item->childCount(); ++i) collectCollapsed(item->child(i), zu);
+    for (int i = 0; i < item->childCount(); ++i) collectCollapsed(item->child(i), collapsed);
 }
 
-void applyCollapsed(QTreeWidgetItem* item, const QSet<QString>& zu)
+void applyCollapsed(QTreeWidgetItem* item, const QSet<QString>& collapsed)
 {
-    if (item->childCount() > 0 && zu.contains(expansionKey(item)))
+    if (item->childCount() > 0 && collapsed.contains(expansionKey(item)))
         item->setExpanded(false);
-    for (int i = 0; i < item->childCount(); ++i) applyCollapsed(item->child(i), zu);
+    for (int i = 0; i < item->childCount(); ++i) applyCollapsed(item->child(i), collapsed);
 }
 }  // namespace
 
@@ -2244,13 +2244,13 @@ void MultiEffectPanel::fillChainMenu(QMenu& menu, const QList<int>& click)
     // preset reference at the click position — the preset row above LOADS them,
     // here they go INTO the chain.
     {
-        using lumi::ui::PresetArt;
+        using lumi::ui::PresetKind;
         using lumi::ui::PresetLists;
         QMenu* presets = menu.addMenu(tr("Add preset"));
         presets->setObjectName(QStringLiteral("chainMenuAddPreset"));
         presets->setToolTipsVisible(true);
-        const QStringList favorites = PresetLists::favorites(PresetArt::Chain);
-        const QStringList mostRecent = PresetLists::mostRecent(PresetArt::Chain);
+        const QStringList favorites = PresetLists::favorites(PresetKind::Chain);
+        const QStringList mostRecent = PresetLists::mostRecent(PresetKind::Chain);
         const auto fill = [this, presets, path](const QString& title, const QStringList& files) {
             if (files.isEmpty()) return;
             presets->addSection(title);
@@ -2258,9 +2258,9 @@ void MultiEffectPanel::fillChainMenu(QMenu& menu, const QList<int>& click)
             {
                 QAction* a = presets->addAction(QFileInfo(file).completeBaseName());
                 a->setObjectName(QStringLiteral("chainMenuAddPresetEntry"));
-                const bool da = QFileInfo::exists(file);
-                a->setEnabled(da);
-                a->setToolTip(da ? tr("Adds this preset as a preset reference:\n%1")
+                const bool present = QFileInfo::exists(file);
+                a->setEnabled(present);
+                a->setToolTip(present ? tr("Adds this preset as a preset reference:\n%1")
                                        .arg(QDir::toNativeSeparators(file))
                                  : tr("File not found:\n%1").arg(QDir::toNativeSeparators(file)));
                 connect(a, &QAction::triggered, this,
@@ -2441,19 +2441,19 @@ void MultiEffectPanel::dropPlace(const QList<int>& targetPath, ChainDrop where,
     // Target on a Milkdrop section/element: the node is meant.
     const MilkPathInfo mp = splitMilkPath(targetPath);
     const QList<int> targetCombo = mp.nodePath;
-    const ChainDrop wo = mp.section >= 0 ? ChainDrop::Below : where;
+    const ChainDrop dropPlace = mp.section >= 0 ? ChainDrop::Below : where;
 
     // The same rules as when moving (moveNodesLocked).
     parentPath.clear();
     pos = -1;
-    if (targetCombo.isEmpty() || wo == ChainDrop::Viewport) return;
+    if (targetCombo.isEmpty() || dropPlace == ChainDrop::Viewport) return;
     QMutexLocker lock(m_mutex);
     const ChainNode* tnode = nodeAtPath(targetCombo);
     parentPath = targetCombo;
     const int idx = parentPath.takeLast();
-    if (wo == ChainDrop::OnItem && tnode != nullptr && tnode->acceptsChildren())
+    if (dropPlace == ChainDrop::OnItem && tnode != nullptr && tnode->acceptsChildren())
         parentPath = targetCombo;  // into it, at the end
-    else if (wo == ChainDrop::Above)
+    else if (dropPlace == ChainDrop::Above)
         pos = idx;
     else
         pos = idx + 1;
@@ -2611,7 +2611,7 @@ bool MultiEffectPanel::insertMilkElement(int paletteIndex, const QList<int>& anc
     return insertMilkElementAt(chosen.milkElement, anchorPath);
 }
 
-bool MultiEffectPanel::insertMilkElementAt(MilkElement art, const QList<int>& anchorPath,
+bool MultiEffectPanel::insertMilkElementAt(MilkElement kind, const QList<int>& anchorPath,
                                            const QString& image)
 {
     if (m_treeKind != Tree::Chain) return false;  // the karaoke layer has no Milkdrop nodes
@@ -2625,7 +2625,7 @@ bool MultiEffectPanel::insertMilkElementAt(MilkElement art, const QList<int>& an
         auto* milk = node ? std::get_if<MilkdropNodeParams>(&node->params) : nullptr;
         if (milk == nullptr) return;  // Target is not a Milkdrop node
         auto& preset = milk->preset;
-        switch (art)
+        switch (kind)
         {
             case MilkElement::Wave:
             {
@@ -4201,7 +4201,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             ft::canModulate(*modType, *modField))
         {
             const std::string fieldName(field);
-            const bool isColor = modField->art == ft::Art::Color;  // F4b (S86)
+            const bool isColor = modField->kind == ft::Kind::Color;  // F4b (S86)
             auto* row = new QWidget(m_propPage);
             auto* hl = new QHBoxLayout(row);
             hl->setContentsMargins(0, 0, 0, 0);
@@ -6582,7 +6582,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             for (int n = 1; n <= ic::kSourceBufferCount; ++n)
                 bindings << tr("AVS buffer %1").arg(n);
             // Encoding -> combo index (the values are not without gaps).
-            const auto zuIndex = [](int b) {
+            const auto toIndex = [](int b) {
                 if (b == ic::kSourceChain) return 0;
                 if (b == ic::kSourceBlack) return 1;
                 if (b == ic::kSourceAudioWave) return 2;
@@ -6609,7 +6609,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                        "(e.g. inputImage)."));
                 auto* combo = new QComboBox(row);
                 combo->addItems(bindings);
-                combo->setCurrentIndex(zuIndex(q.binding));
+                combo->setCurrentIndex(toIndex(q.binding));
                 auto* del = new QToolButton(row);
                 del->setText(QStringLiteral("✕"));
                 del->setToolTip(tr("Remove this input"));
@@ -6982,8 +6982,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                "Off: the content is a copy in the chain and freely editable."));
         const std::string currentSource = p->sourceFile;
         connect(linkBox, &QCheckBox::toggled, this,
-                [this, path, currentSource, loadLink, rebuildEditor](bool an) {
-                    if (an)
+                [this, path, currentSource, loadLink, rebuildEditor](bool on) {
+                    if (on)
                     {
                         if (currentSource.empty())
                         {
@@ -7529,7 +7529,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                        "session 129. "
                                        "With a warp AND a comp shader, set both rows the same way: before, "
                                        "the two mirrorings cancelled each other out."),
-                                    [](lumi::milkdrop::PresetState& s, bool an) { s.warpYOriginal = an; }));
+                                    [](lumi::milkdrop::PresetState& s, bool on) { s.warpYOriginal = on; }));
                 form->addRow(tr("Comp shader"),
                              yCombo(p->preset.compYOriginal,
                                     tr("How the comp shader runs. Original (default) = like MilkDrop: the "
@@ -7543,7 +7543,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                        "and built matrices came out transposed; the look up to session 129. "
                                        "With a warp AND a comp shader, set both rows the same way: before, "
                                        "the two mirrorings cancelled each other out."),
-                                    [](lumi::milkdrop::PresetState& s, bool an) { s.compYOriginal = an; }));
+                                    [](lumi::milkdrop::PresetState& s, bool on) { s.compYOriginal = on; }));
             }
 
             // --- Buffer change (S66) --------------------------------------------
@@ -8418,8 +8418,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             bold->setObjectName(QStringLiteral("fontBold"));
             bold->setChecked(p->fontWeight >= 600);
             auto* weight = m_propContainer->findChild<QSpinBox*>(QStringLiteral("fontWeight"));
-            connect(bold, &QCheckBox::toggled, this, [this, path, weight](bool an) {
-                const int w = an ? 700 : 400;
+            connect(bold, &QCheckBox::toggled, this, [this, path, weight](bool on) {
+                const int w = on ? 700 : 400;
                 mutate(path, [w](ChainNode& n) { std::get<TextParams>(n.params).fontWeight = w; });
                 if (weight != nullptr)
                 {

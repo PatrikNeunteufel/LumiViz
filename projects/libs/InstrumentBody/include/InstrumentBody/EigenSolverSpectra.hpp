@@ -260,9 +260,9 @@ private:
             int extra = std::max(4, (c + 1) / 2);
             for (int attempt = 0;; ++attempt)
             {
-                const int da = inPiece();
-                if (da == c) break;
-                if (da > c) throw std::runtime_error("more modes between two shifts than counted");
+                const int present = inPiece();
+                if (present == c) break;
+                if (present > c) throw std::runtime_error("more modes between two shifts than counted");
                 if (attempt >= 8) throw std::runtime_error("could not find every mode between two shifts");
 
                 const int locked = static_cast<int>(found.size());
@@ -279,7 +279,7 @@ private:
                 if (locked > 0) startVector -= phi * (mphiG.transpose() * startVector);
                 op.lock(std::move(phi), std::move(mphiG));
                 const int free = n - locked;
-                const int nev = std::min(free - 1, c - da + extra);
+                const int nev = std::min(free - 1, c - present + extra);
                 if (nev < 1) throw std::runtime_error("no room left for the missing modes");
                 const int ncv = std::min(free, std::max(2 * nev + 1, nev + 20));
                 Solver solver(op, bop, nev, ncv, sigma);
@@ -373,12 +373,12 @@ private:
                     throw std::runtime_error(text);
                 }
                 result.frequenciesHz.push_back(frequencyOf(g.lambda));
-                if (a.jeMode)
+                if (a.perMode)
                 {
                     Mode mode;
                     mode.frequencyHz = result.frequenciesHz.back();
                     mode.form.assign(g.phi.data(), g.phi.data() + n);
-                    a.jeMode(mode);
+                    a.perMode(mode);
                 }
             }
             delivered += c;

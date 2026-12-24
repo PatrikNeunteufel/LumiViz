@@ -56,7 +56,7 @@ struct Band
 
 std::function<double(double)> paddingFunction(const Padding& b)
 {
-    if (!b.an) return {};
+    if (!b.on) return {};
     return [b](double x) { return 1.0 + (b.sigma * b.sigma - 1.0) * 0.5 * (1.0 - std::tanh((x - b.edge) / b.width)); };
 }
 
@@ -91,7 +91,7 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
     std::vector<double> mass, omega0, resoCenter;
     for (const FellMode& fm : *s.modes)
     {
-        const double phi = formAn(fm, rel, 0);
+        const double phi = shapeAt(fm, rel, 0);
         Mode m = modeFrom(fm.hz * factor, fm.t60S / damping, fm.massKg, phi, phi, fm.radiation, Output::Acceleration);
         // (−i)^m: the phase of the far field per nodal diameter
         const Complex rotation = std::pow(Complex(0.0, -1.0), fm.m);
@@ -99,14 +99,14 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
         modes.push_back(m);
         mass.push_back(fm.massKg);
         omega0.push_back(2.0 * kPi * fm.hz * factor);
-        resoCenter.push_back(fm.membranes > 1 ? formAn(fm, 0.0, 1) : 0.0);
+        resoCenter.push_back(fm.membranes > 1 ? shapeAt(fm, 0.0, 1) : 0.0);
     }
     ModalBank bank(modes, fs);
     std::vector<double> sum(static_cast<std::size_t>(frames), 0.0);
     // the strikes: one, or a roll (alternating hands ±10 %, open), `bounces` impacts per strike
     struct Hit
     {
-        std::int64_t ab;
+        std::int64_t from;
         double tempo;
     };
     std::vector<Hit> hits;
@@ -136,7 +136,7 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
     std::size_t next = 0;
     for (std::int64_t n = 0; n < frames;)
     {
-        if (next < hits.size() && n >= hits[next].ab)
+        if (next < hits.size() && n >= hits[next].from)
         {
             std::vector<double> impulse;
             ImpulseMeasurement sm;
@@ -161,7 +161,7 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
             ++next;
             continue;
         }
-        const std::int64_t end = std::min<std::int64_t>(frames, std::min<std::int64_t>(n + kBlock, next < hits.size() ? hits[next].ab : frames));
+        const std::int64_t end = std::min<std::int64_t>(frames, std::min<std::int64_t>(n + kBlock, next < hits.size() ? hits[next].from : frames));
         // the glide: the energy now, the poles for the block
         double energy = 0.0;
         auto& bm = bank.modes();

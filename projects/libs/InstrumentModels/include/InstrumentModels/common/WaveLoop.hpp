@@ -104,7 +104,7 @@ public:
     void setSecondSet(LoopFilter second);
     /// Two sets with the hand closed on the mute (wah-wah, before the first sample): for the first and the second set.
     /// Mixing is bilinear: (1 − h)·[(1 − w)·A + w·B] + h·[(1 − w)·C + w·D].
-    void setHandSets(LoopFilter zuA, LoopFilter zuB);
+    void setHandSets(LoopFilter toA, LoopFilter toB);
     /// w: 0 = the first set, 1 = the second.
     void setMix(double w) { m_mix = w; }
     /// h: 0 = hand open, 1 = hand closed.
@@ -157,7 +157,7 @@ private:
     void afterSlide(double w);
     static void mixSet(const LoopFilter& a, const LoopFilter& b, double x, LoopFilter& out);
 
-    LoopFilter m_open, m_zu;  ///< mixed by the slide: hand open, hand closed
+    LoopFilter m_open, m_closed;  ///< mixed by the slide: hand open, hand closed
     LoopFilter m_mixed;     ///< additionally by the hand
     double m_slideFor = -1.0, m_handFor = -1.0;    ///< what `m_open` / `m_zu` and `m_mixed` are valid for
     double m_lastW = -1.0, m_lastHand = -1.0;  ///< mix and hand in the previous sample

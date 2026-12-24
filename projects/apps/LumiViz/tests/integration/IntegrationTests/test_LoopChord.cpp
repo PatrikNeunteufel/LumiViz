@@ -56,7 +56,7 @@ Chord cDur()
     Chord a;
     a.title = QStringLiteral("C major");
     a.rootNote = 0;
-    a.art = QStringLiteral("major");
+    a.kind = QStringLiteral("major");
     a.emptyStrings = guitar().openNote;
     a.frets = {-1, 3, 2, 0, 1, 0};
     a.finger = {0, 3, 2, 0, 1, 0};
@@ -68,7 +68,7 @@ Chord voicing(std::vector<int> intervals)
     Chord a;
     a.title = QStringLiteral("C major");
     a.rootNote = 0;
-    a.art = QStringLiteral("major");
+    a.kind = QStringLiteral("major");
     a.intervals = std::move(intervals);
     return a;
 }
@@ -113,7 +113,7 @@ TEST_SUITE("LoopChord")
         c.barre = {3};
         c.origin = QString::fromLatin1(kOriginComputed);
         c.description = QStringLiteral("Open position");
-        const QJsonObject json = alsJson(c);
+        const QJsonObject json = asJson(c);
         CHECK(json.value(QStringLiteral("format")).toString() == QStringLiteral("lumiviz-chord"));
         CHECK(json.value(QStringLiteral("version")).toInt() == kChordVersion);
         CHECK(json.value(QStringLiteral("root")).toString() == QStringLiteral("C"));
@@ -129,7 +129,7 @@ TEST_SUITE("LoopChord")
         CHECK(back.isChordDiagram());
 
         // without an origin there is no `origin` in the file
-        CHECK_FALSE(alsJson(cDur()).contains(QStringLiteral("origin")));
+        CHECK_FALSE(asJson(cDur()).contains(QStringLiteral("origin")));
 
         // Limits: frets −1 … 24, fingers 0 … 4, missing strings do not play, barre correct
         QJsonObject wild = json;
@@ -168,7 +168,7 @@ TEST_SUITE("LoopChord")
     TEST_CASE("Loop chord 26a: voicing — the intervals ascending from 0 in the file")
     {
         const Chord reason = voicing({0, 4, 7});
-        const QJsonObject json = alsJson(reason);
+        const QJsonObject json = asJson(reason);
         CHECK_FALSE(json.contains(QStringLiteral("strings")));
         CHECK(json.value(QStringLiteral("voicing")).toArray() == QJsonArray{0, 4, 7});
         Chord back;
@@ -274,7 +274,7 @@ TEST_SUITE("LoopChord")
         REQUIRE(saveChord(file, cDur()));
         Chord jazz = voicing({0, 4, 10, 14});
         jazz.title = QStringLiteral("C9 shell");
-        jazz.art = QStringLiteral("9");
+        jazz.kind = QStringLiteral("9");
         REQUIRE(saveChord(ownChordFile(QStringLiteral("c9_shell")), jazz));
 
         const std::vector<Chord> own = ownChords();
@@ -360,9 +360,9 @@ TEST_SUITE("LoopChord")
                 REQUIRE(tones.has_value());
                 if (!o.computed) continue;
                 // computed (S-T4 a): only tones of the kind, the root note in the bass, at most four frets
-                REQUIRE(intervals.count(a.art) == 1);
+                REQUIRE(intervals.count(a.kind) == 1);
                 std::vector<int> steps;
-                for (const int s : intervals.at(a.art)) steps.push_back((a.rootNote + s) % 12);
+                for (const int s : intervals.at(a.kind)) steps.push_back((a.rootNote + s) % 12);
                 int lowest = 1000;
                 for (const ChordTone& t : *tones)
                 {
@@ -473,8 +473,8 @@ TEST_SUITE("LoopChord")
         CHECK(range->folder == QStringList{QStringLiteral("chords")});
         CHECK(range->initiallyOn);
 
-        CHECK(pk::kindOfFile(QStringLiteral("a/b.LVCHORD")) == pk::Art::Chord);
-        CHECK(pk::artText(pk::Art::Chord) == QStringLiteral("lvchord"));
+        CHECK(pk::kindOfFile(QStringLiteral("a/b.LVCHORD")) == pk::Kind::Chord);
+        CHECK(pk::kindText(pk::Kind::Chord) == QStringLiteral("lvchord"));
 
         // an own chord as the main item: it refers to nothing and has the same name at the receiver as here
         OwnFolder throwaway;
@@ -482,7 +482,7 @@ TEST_SUITE("LoopChord")
         REQUIRE(saveChord(file, cDur()));
         const pk::FoundItem foundItem = pk::collect(file);
         REQUIRE(foundItem.ok);
-        CHECK(foundItem.art == pk::Art::Chord);
+        CHECK(foundItem.kind == pk::Kind::Chord);
         CHECK(foundItem.title == QStringLiteral("C major"));
         CHECK(foundItem.mainName == QStringLiteral("mein_c"));
         CHECK(foundItem.dependencies.empty());

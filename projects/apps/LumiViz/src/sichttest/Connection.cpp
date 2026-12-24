@@ -48,10 +48,10 @@ bool present(const QString& exeFolder)
 #endif
 }
 
-QString projectRoot(const QString& ab)
+QString projectRoot(const QString& from)
 {
-    QDir folder(ab);
-    if (ab.isEmpty() || !folder.exists()) return {};
+    QDir folder(from);
+    if (from.isEmpty() || !folder.exists()) return {};
     for (;;)
     {
         if (QFileInfo(folder.filePath(kProjectFile)).isFile()) return folder.absolutePath();

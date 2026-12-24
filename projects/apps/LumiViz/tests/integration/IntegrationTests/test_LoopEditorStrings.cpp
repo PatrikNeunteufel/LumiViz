@@ -53,7 +53,7 @@ Loop probe(const QString& instrument)
     Loop loop;
     Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     mel.instrument = instrument;
     mel.notes = {Note{0, 4, 40, 1.0, -1}, Note{0, 4, 45, 1.0, -1}, Note{0, 4, 50, 1.0, -1}, Note{4, 2, 36, 1.0, -1},
                  Note{8, 4, 52, 1.0, 2},  Note{12, 2, 40, 1.0, -1}};

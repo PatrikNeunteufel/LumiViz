@@ -166,7 +166,7 @@ void fromOldPoints(VisualClip& clip, std::vector<OldPoint> points)
     ClipSegment piece;
     piece.placement = 0.5;
     piece.extentMs = duration;
-    piece.form.art = FormArt::Piece;
+    piece.form.kind = FormKind::Piece;
     piece.form.points.clear();
     if (points.front().timeMs > 0)  // before the first point its level applied
         piece.form.points.push_back(ShapePoint{0.0, points.front().level});
@@ -205,45 +205,45 @@ std::int64_t Composition::endPositionFor(std::int64_t positionMs) const
 
 double Composition::fadeAt(std::int64_t positionMs) const
 {
-    return masterAt(MasterArt::Total, positionMs);
+    return masterAt(MasterKind::Total, positionMs);
 }
 
-double Composition::masterAt(MasterArt art, std::int64_t positionMs) const
+double Composition::masterAt(MasterKind kind, std::int64_t positionMs) const
 {
-    if (!hasCurve(art) || length() <= 0) return 1.0;
-    return std::clamp(curveAsClip(nullptr, art).levelAt(positionMs), 0.0, 1.0);
+    if (!hasCurve(kind) || length() <= 0) return 1.0;
+    return std::clamp(curveAsClip(nullptr, kind).levelAt(positionMs), 0.0, 1.0);
 }
 
 double Composition::visualLevelAt(std::int64_t positionMs) const
 {
-    return masterAt(MasterArt::Total, positionMs) * masterAt(MasterArt::Image, positionMs);
+    return masterAt(MasterKind::Total, positionMs) * masterAt(MasterKind::Image, positionMs);
 }
 
 double Composition::audioLevelAt(std::int64_t positionMs) const
 {
-    return masterAt(MasterArt::Total, positionMs) * masterAt(MasterArt::Audio, positionMs);
+    return masterAt(MasterKind::Total, positionMs) * masterAt(MasterKind::Audio, positionMs);
 }
 
-MasterCurve Composition::masterCurve(MasterArt art) const
+MasterCurve Composition::masterCurve(MasterKind kind) const
 {
-    switch (art)
+    switch (kind)
     {
-        case MasterArt::Image: return visualCurve;
-        case MasterArt::Audio: return audioCurve;
-        case MasterArt::Karaoke: return karaokeCurve;
-        case MasterArt::Total: break;
+        case MasterKind::Image: return visualCurve;
+        case MasterKind::Audio: return audioCurve;
+        case MasterKind::Karaoke: return karaokeCurve;
+        case MasterKind::Total: break;
     }
     return {fadeInMs, fadeOutMs, fadeInShape, fadeOutShape, baseLevel, totalSegments};
 }
 
-void Composition::setMasterCurve(MasterArt art, MasterCurve curve)
+void Composition::setMasterCurve(MasterKind kind, MasterCurve curve)
 {
-    switch (art)
+    switch (kind)
     {
-        case MasterArt::Image: visualCurve = std::move(curve); return;
-        case MasterArt::Audio: audioCurve = std::move(curve); return;
-        case MasterArt::Karaoke: karaokeCurve = std::move(curve); return;
-        case MasterArt::Total: break;
+        case MasterKind::Image: visualCurve = std::move(curve); return;
+        case MasterKind::Audio: audioCurve = std::move(curve); return;
+        case MasterKind::Karaoke: karaokeCurve = std::move(curve); return;
+        case MasterKind::Total: break;
     }
     fadeInMs = curve.fadeInMs;
     fadeOutMs = curve.fadeOutMs;
@@ -253,21 +253,21 @@ void Composition::setMasterCurve(MasterArt art, MasterCurve curve)
     totalSegments = std::move(curve.pieces);
 }
 
-bool Composition::hasCurve(MasterArt art) const
+bool Composition::hasCurve(MasterKind kind) const
 {
-    switch (art)
+    switch (kind)
     {
-        case MasterArt::Image: return visualCurve.isEffective();
-        case MasterArt::Audio: return audioCurve.isEffective();
-        case MasterArt::Karaoke: return karaokeCurve.isEffective();
-        case MasterArt::Total: break;
+        case MasterKind::Image: return visualCurve.isEffective();
+        case MasterKind::Audio: return audioCurve.isEffective();
+        case MasterKind::Karaoke: return karaokeCurve.isEffective();
+        case MasterKind::Total: break;
     }
     return fadeInMs > 0 || fadeOutMs > 0 || baseLevel < 1.0 || !totalSegments.empty();
 }
 
-Clip Composition::curveAsClip(std::vector<int>* origin, MasterArt art) const
+Clip Composition::curveAsClip(std::vector<int>* origin, MasterKind kind) const
 {
-    const MasterCurve curve = masterCurve(art);
+    const MasterCurve curve = masterCurve(kind);
     Clip c;
     c.startMs = 0;
     c.endMs = length();
@@ -291,10 +291,10 @@ Clip Composition::curveAsClip(std::vector<int>* origin, MasterArt art) const
     return c;
 }
 
-void Composition::setCurveFromClip(const Clip& clip, MasterArt art)
+void Composition::setCurveFromClip(const Clip& clip, MasterKind kind)
 {
     const std::int64_t end = length();
-    MasterCurve curve = masterCurve(art);
+    MasterCurve curve = masterCurve(kind);
     curve.baseLevel = std::clamp(clip.baseLevel, 0.0, 1.0);
     curve.fadeInMs = std::max<std::int64_t>(0, clip.in.durationMs);
     curve.fadeInShape = clip.in.form;
@@ -319,35 +319,35 @@ void Composition::setCurveFromClip(const Clip& clip, MasterArt art)
         }
     }
     curve.pieces = std::move(fresh);
-    setMasterCurve(art, std::move(curve));
+    setMasterCurve(kind, std::move(curve));
 }
 
-std::int32_t seriesColor(ChannelKind art, int nr)
+std::int32_t seriesColor(ChannelKind kind, int nr)
 {
     // image: cool, audio: warm (the colors in UI/widgets/Farbreihen, S128 N1 b)
-    return ui::seriesColor(art == ChannelKind::Audio ? ui::ColorSeries::Warm : ui::ColorSeries::Cool, nr);
+    return ui::seriesColor(kind == ChannelKind::Audio ? ui::ColorSeries::Warm : ui::ColorSeries::Cool, nr);
 }
 
-std::int32_t Composition::freeColor(ChannelKind art) const
+std::int32_t Composition::freeColor(ChannelKind kind) const
 {
     int sameKindCount = 0;
     for (const Channel& k : channels)
-        if (k.art == art) ++sameKindCount;
+        if (k.kind == kind) ++sameKindCount;
     for (int nr = 0; nr < kSeriesColors; ++nr)
     {
-        const std::int32_t color = seriesColor(art, nr);
+        const std::int32_t color = seriesColor(kind, nr);
         const bool taken = std::any_of(channels.begin(), channels.end(), [&](const Channel& k) {
-            return k.art == art && k.color == color;
+            return k.kind == kind && k.color == color;
         });
         if (!taken) return color;
     }
-    return seriesColor(art, sameKindCount);  // more channels than colors: the series wraps around
+    return seriesColor(kind, sameKindCount);  // more channels than colors: the series wraps around
 }
 
 void Composition::assignColors()
 {
     for (Channel& k : channels)
-        if (k.color < 0) k.color = freeColor(k.art);
+        if (k.color < 0) k.color = freeColor(k.kind);
 }
 
 std::int32_t Composition::colorOf(int channel) const
@@ -357,8 +357,8 @@ std::int32_t Composition::colorOf(int channel) const
     if (k.color >= 0) return k.color;
     int slot = 0;
     for (int i = 0; i < channel; ++i)
-        if (channels[static_cast<std::size_t>(i)].art == k.art) ++slot;
-    return seriesColor(k.art, slot);
+        if (channels[static_cast<std::size_t>(i)].kind == k.kind) ++slot;
+    return seriesColor(k.kind, slot);
 }
 
 std::int64_t Composition::clipEnd() const
@@ -376,7 +376,7 @@ void Composition::sanitize(QStringList* report)
     };
     for (Channel& channel : channels)
     {
-        const bool tone = channel.art == ChannelKind::Audio;
+        const bool tone = channel.kind == ChannelKind::Audio;
         for (Clip& c : channel.clips)
         {
             c.startMs = std::max<std::int64_t>(0, c.startMs);
@@ -397,14 +397,14 @@ void Composition::sanitize(QStringList* report)
             for (ClipFade* b : {&c.in, &c.out})
             {
                 b->durationMs = std::max<std::int64_t>(0, b->durationMs);
-                b->form.art = FormArt::Fade;
+                b->form.kind = FormKind::Fade;
                 b->form.sanitize();
             }
             for (ClipSegment& s : c.pieces)
             {
                 s.placement = std::clamp(s.placement, 0.0, 1.0);
                 s.extentMs = std::max<std::int64_t>(0, s.extentMs);
-                s.form.art = FormArt::Piece;
+                s.form.kind = FormKind::Piece;
                 s.form.sanitize();
             }
         }
@@ -432,14 +432,14 @@ void Composition::sanitize(QStringList* report)
     baseLevel = std::clamp(baseLevel, 0.0, 1.0);
     for (LevelShape* f : {&fadeInShape, &fadeOutShape})
     {
-        f->art = FormArt::Fade;
+        f->kind = FormKind::Fade;
         f->sanitize();
     }
     for (TotalSegment& s : totalSegments)
     {
         s.centerMs = std::max<std::int64_t>(0, s.centerMs);
         s.extentMs = std::max<std::int64_t>(0, s.extentMs);
-        s.form.art = FormArt::Piece;
+        s.form.kind = FormKind::Piece;
         s.form.sanitize();
     }
     // Visual master and audio master (S101): the same rules
@@ -450,14 +450,14 @@ void Composition::sanitize(QStringList* report)
         curve->baseLevel = std::clamp(curve->baseLevel, 0.0, 1.0);
         for (LevelShape* f : {&curve->fadeInShape, &curve->fadeOutShape})
         {
-            f->art = FormArt::Fade;
+            f->kind = FormKind::Fade;
             f->sanitize();
         }
         for (TotalSegment& s : curve->pieces)
         {
             s.centerMs = std::max<std::int64_t>(0, s.centerMs);
             s.extentMs = std::max<std::int64_t>(0, s.extentMs);
-            s.form.art = FormArt::Piece;
+            s.form.kind = FormKind::Piece;
             s.form.sanitize();
         }
     }
@@ -466,7 +466,7 @@ void Composition::sanitize(QStringList* report)
 int Composition::audioChannel() const
 {
     for (int k = 0; k < static_cast<int>(channels.size()); ++k)
-        if (channels[static_cast<std::size_t>(k)].art == ChannelKind::Audio && channels[static_cast<std::size_t>(k)].an)
+        if (channels[static_cast<std::size_t>(k)].kind == ChannelKind::Audio && channels[static_cast<std::size_t>(k)].on)
             return k;
     return -1;
 }
@@ -479,9 +479,9 @@ std::vector<const Clip*> Composition::audioClipsAt(std::int64_t positionMs, std:
     std::vector<const Clip*> tones;
     for (const Channel& channel : channels)
     {
-        if (channel.art != ChannelKind::Audio || !channel.an) continue;
+        if (channel.kind != ChannelKind::Audio || !channel.on) continue;
         for (const Clip& c : channel.clips)
-            if (c.an && positionMs >= c.startMs - preRollMs && positionMs < c.endMs) tones.push_back(&c);
+            if (c.on && positionMs >= c.startMs - preRollMs && positionMs < c.endMs) tones.push_back(&c);
     }
     return tones;
 }
@@ -495,7 +495,7 @@ void Composition::completeAudio(const SongLength& lengthOf)
 {
     for (Channel& channel : channels)
     {
-        if (channel.art != ChannelKind::Audio) continue;
+        if (channel.kind != ChannelKind::Audio) continue;
         for (Clip& c : channel.clips)
         {
             if (isLoop(c.file))
@@ -513,22 +513,22 @@ void Composition::completeAudio(const SongLength& lengthOf)
     }
 }
 
-QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
+QJsonObject asJson(const Composition& composition, const QString& baseFolder)
 {
     QJsonArray channels;
     for (const Channel& channel : composition.channels)
     {
         QJsonObject k;
         k.insert(QStringLiteral("kind"),
-                 channel.art == ChannelKind::Audio ? QStringLiteral("audio") : QStringLiteral("visual"));
+                 channel.kind == ChannelKind::Audio ? QStringLiteral("audio") : QStringLiteral("visual"));
         k.insert(QStringLiteral("name"), channel.name);
-        k.insert(QStringLiteral("enabled"), channel.an);
+        k.insert(QStringLiteral("enabled"), channel.on);
         // the color of the channel (S100), if it has one: "#rrggbb"
         if (channel.color >= 0)
             k.insert(QStringLiteral("color"),
                      QStringLiteral("#%1").arg(channel.color & 0xFFFFFF, 6, 16, QLatin1Char('0')));
         QJsonArray clips;
-        const bool tone = channel.art == ChannelKind::Audio;
+        const bool tone = channel.kind == ChannelKind::Audio;
         {
             for (const Clip& c : channel.clips)
             {
@@ -536,7 +536,7 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
                 o.insert(QStringLiteral("file"), forFile(c.file, baseFolder));
                 o.insert(QStringLiteral("start"), static_cast<double>(c.startMs));
                 o.insert(QStringLiteral("end"), static_cast<double>(c.endMs));
-                if (!c.an) o.insert(QStringLiteral("enabled"), false);  // only when off (S126, D1 c)
+                if (!c.on) o.insert(QStringLiteral("enabled"), false);  // only when off (S126, D1 c)
                 if (tone)
                 {
                     o.insert(QStringLiteral("offset"), static_cast<double>(c.onsetMs));
@@ -550,7 +550,7 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
                 const auto fade = [](const ClipFade& b) {
                     QJsonObject bo;
                     bo.insert(QStringLiteral("ms"), static_cast<double>(b.durationMs));
-                    bo.insert(QStringLiteral("shape"), formAlsJson(b.form));
+                    bo.insert(QStringLiteral("shape"), formAsJson(b.form));
                     return bo;
                 };
                 if (c.in.durationMs > 0) o.insert(QStringLiteral("fadeIn"), fade(c.in));
@@ -564,7 +564,7 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
                         so.insert(QStringLiteral("pos"), s.placement);
                         so.insert(QStringLiteral("width"), static_cast<double>(s.extentMs));
                         so.insert(QStringLiteral("flipped"), s.flipped);
-                        so.insert(QStringLiteral("shape"), formAlsJson(s.form));
+                        so.insert(QStringLiteral("shape"), formAsJson(s.form));
                         pieces.append(so);
                     }
                     o.insert(QStringLiteral("shapes"), pieces);
@@ -599,9 +599,9 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
         fade.insert(QStringLiteral("out"), static_cast<double>(composition.fadeOutMs));
         // the shapes (S100) only when they deviate from the linear default
         if (composition.fadeInMs > 0 && !same(composition.fadeInShape, simpleFade()))
-            fade.insert(QStringLiteral("inShape"), formAlsJson(composition.fadeInShape));
+            fade.insert(QStringLiteral("inShape"), formAsJson(composition.fadeInShape));
         if (composition.fadeOutMs > 0 && !same(composition.fadeOutShape, simpleFade()))
-            fade.insert(QStringLiteral("outShape"), formAlsJson(composition.fadeOutShape));
+            fade.insert(QStringLiteral("outShape"), formAsJson(composition.fadeOutShape));
         root.insert(QStringLiteral("fade"), fade);
     }
     // Base level and segments of the whole composition (S100): the placement as a
@@ -617,7 +617,7 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
             so.insert(QStringLiteral("at"), static_cast<double>(s.centerMs));
             so.insert(QStringLiteral("width"), static_cast<double>(s.extentMs));
             so.insert(QStringLiteral("flipped"), s.flipped);
-            so.insert(QStringLiteral("shape"), formAlsJson(s.form));
+            so.insert(QStringLiteral("shape"), formAsJson(s.form));
             pieces.append(so);
         }
         if (!pieces.isEmpty()) level.insert(QStringLiteral("shapes"), pieces);
@@ -632,13 +632,13 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
         {
             o.insert(QStringLiteral("in"), static_cast<double>(curve.fadeInMs));
             if (!same(curve.fadeInShape, simpleFade()))
-                o.insert(QStringLiteral("inShape"), formAlsJson(curve.fadeInShape));
+                o.insert(QStringLiteral("inShape"), formAsJson(curve.fadeInShape));
         }
         if (curve.fadeOutMs > 0)
         {
             o.insert(QStringLiteral("out"), static_cast<double>(curve.fadeOutMs));
             if (!same(curve.fadeOutShape, simpleFade()))
-                o.insert(QStringLiteral("outShape"), formAlsJson(curve.fadeOutShape));
+                o.insert(QStringLiteral("outShape"), formAsJson(curve.fadeOutShape));
         }
         if (curve.baseLevel < 1.0) o.insert(QStringLiteral("base"), curve.baseLevel);
         QJsonArray pieces;
@@ -648,7 +648,7 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
             so.insert(QStringLiteral("at"), static_cast<double>(s.centerMs));
             so.insert(QStringLiteral("width"), static_cast<double>(s.extentMs));
             so.insert(QStringLiteral("flipped"), s.flipped);
-            so.insert(QStringLiteral("shape"), formAlsJson(s.form));
+            so.insert(QStringLiteral("shape"), formAsJson(s.form));
             pieces.append(so);
         }
         if (!pieces.isEmpty()) o.insert(QStringLiteral("shapes"), pieces);
@@ -723,11 +723,11 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
     {
         const QJsonObject k = kv.toObject();
         Channel channel;
-        channel.art = k.value(QStringLiteral("kind")).toString() == QLatin1String("audio")
+        channel.kind = k.value(QStringLiteral("kind")).toString() == QLatin1String("audio")
                         ? ChannelKind::Audio
                         : ChannelKind::Visual;
         channel.name = k.value(QStringLiteral("name")).toString();
-        channel.an = k.value(QStringLiteral("enabled")).toBool(true);
+        channel.on = k.value(QStringLiteral("enabled")).toBool(true);
         // without a readable color (files up to S99) it stays -1: whoever loads assigns it
         if (const QString color = k.value(QStringLiteral("color")).toString();
             color.size() == 7 && color.startsWith(QLatin1Char('#')))
@@ -748,10 +748,10 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
                 c.file = file;
                 c.startMs = static_cast<std::int64_t>(o.value(QStringLiteral("start")).toDouble());
                 c.endMs = static_cast<std::int64_t>(o.value(QStringLiteral("end")).toDouble());
-                c.an = o.value(QStringLiteral("enabled")).toBool(true);
+                c.on = o.value(QStringLiteral("enabled")).toBool(true);
                 c.mixMode = static_cast<MixMode>(
                     std::clamp(o.value(QStringLiteral("blend")).toInt(), 0, kBlendModes - 1));
-                if (channel.art == ChannelKind::Audio)
+                if (channel.kind == ChannelKind::Audio)
                 {
                     c.onsetMs = static_cast<std::int64_t>(o.value(QStringLiteral("offset")).toDouble());
                     c.quellMs = static_cast<std::int64_t>(o.value(QStringLiteral("sourceLength")).toDouble());
@@ -840,7 +840,7 @@ bool saveComposition(const Composition& composition, const QString& filePath)
 {
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly)) return false;
-    const QJsonDocument doc(alsJson(composition, QFileInfo(filePath).absolutePath()));
+    const QJsonDocument doc(asJson(composition, QFileInfo(filePath).absolutePath()));
     return file.write(doc.toJson(QJsonDocument::Indented)) >= 0 && file.commit();
 }
 

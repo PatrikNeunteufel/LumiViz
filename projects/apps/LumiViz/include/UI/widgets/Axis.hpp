@@ -131,7 +131,7 @@ public:
         Continuous,
         PageWise,
     };
-    void setFollowPlayhead(FollowPlayhead art) { m_followPlayhead = art; }
+    void setFollowPlayhead(FollowPlayhead kind) { m_followPlayhead = kind; }
     [[nodiscard]] FollowPlayhead followPlayhead() const { return m_followPlayhead; }
     /// A scroll bar is being dragged (or released): nothing follows for that long.
     void holdFollowPlayhead(bool hold) { m_scrollBarHeld = hold; }
@@ -139,7 +139,7 @@ public:
     /// editors of the loop): the marker lies `inContent` pixels from the start of the
     /// content, visible are `width` pixels from `currentScroll` on. Returns where
     /// to scroll to (unclamped; `currentScroll` = stay).
-    [[nodiscard]] static int scrollForMarker(FollowPlayhead art, int inContent, int width, int currentScroll);
+    [[nodiscard]] static int scrollForMarker(FollowPlayhead kind, int inContent, int width, int currentScroll);
 
     /// The row under `y`: negative = a header row, from 0 on a row — also
     /// a number beyond the last one (the free area below it).

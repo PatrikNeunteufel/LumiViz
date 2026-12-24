@@ -176,7 +176,7 @@ private:
     std::vector<float> m_phi;          ///< [mode][key − 21]
     std::vector<float> m_pr, m_pi, m_in, m_w2;
     std::array<std::vector<float>, 2> m_gr, m_gi;
-    std::vector<int> m_ab;             ///< the range of its modes per string (89 entries)
+    std::vector<int> m_from;             ///< the range of its modes per string (89 entries)
     std::vector<float> m_sr, m_si, m_dr, m_di, m_cr, m_ci;
     std::vector<std::complex<double>> m_lambda, m_input;  ///< λ per mode and the exact coupling — for `polesAt`
     std::vector<float> m_static;     ///< per string the response to a static displacement (is subtracted)

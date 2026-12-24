@@ -56,7 +56,7 @@ struct TempoPoint
 bool sanitizeTempo(std::vector<TempoPoint>& points, double bpmMin, double bpmMax);
 
 /// The tempo lane as JSON (`[{ "position", "bpm", "q" }]`, always every field) and back.
-[[nodiscard]] QJsonArray tempoAlsJson(const std::vector<TempoPoint>& points);
+[[nodiscard]] QJsonArray tempoAsJson(const std::vector<TempoPoint>& points);
 [[nodiscard]] std::vector<TempoPoint> tempoFromJson(const QJsonArray& list);
 
 /// The tempo map of a loop: position in steps <-> time. The position counts from the
@@ -153,7 +153,7 @@ public:
     /// Milliseconds from `from` to `to`. Fixed: `(to - from) * (60000 / bpm / stepsPerBeat)`.
     [[nodiscard]] double ms(double from, double to) const;
     /// Milliseconds of a duration from `ab`. Fixed: `duration * 60000 / bpm / stepsPerBeat`.
-    [[nodiscard]] double durationMs(double ab, double duration) const;
+    [[nodiscard]] double durationMs(double from, double duration) const;
     /// The position `ms` milliseconds after `from`. Fixed: `from + ms / (60000 / bpm / stepsPerBeat)`.
     [[nodiscard]] double stepAfter(double from, double ms) const;
     /// The length of a step at the position. Fixed: `60000 / bpm / stepsPerBeat`.

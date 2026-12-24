@@ -24,13 +24,13 @@ constexpr int kKinkLookahead = 8;       // ticks beyond the half-width up to whi
 class BlepTable
 {
 public:
-    static constexpr int kJe = 512;
+    static constexpr int kPerStep = 512;
     static constexpr int kHalf = 16;
 
     BlepTable()
     {
         constexpr double fc = 0.4325, beta = 6.76;
-        const int n = 2 * kHalf * kJe + 1;
+        const int n = 2 * kHalf * kPerStep + 1;
         std::vector<double> h(static_cast<std::size_t>(n));
         const auto bessel = [](double x) {
             double sum = 1.0, term = 1.0;
@@ -44,7 +44,7 @@ public:
         double total = 0.0;
         for (int i = 0; i < n; ++i)
         {
-            const double x = static_cast<double>(i - kHalf * kJe) / kJe;
+            const double x = static_cast<double>(i - kHalf * kPerStep) / kPerStep;
             const double a = 2.0 * kPi * fc * x;
             const double sinc = std::abs(a) < 1e-12 ? 1.0 : std::sin(a) / a;
             const double u = x / kHalf;
@@ -63,14 +63,14 @@ public:
         double area = 0.0;
         for (int i = 0; i < n; ++i)
         {
-            if (i > 0) area += 0.5 * (m_step[static_cast<std::size_t>(i - 1)] + m_step[static_cast<std::size_t>(i)]) / kJe;
+            if (i > 0) area += 0.5 * (m_step[static_cast<std::size_t>(i - 1)] + m_step[static_cast<std::size_t>(i)]) / kPerStep;
             m_ramp[static_cast<std::size_t>(i)] = area;
         }
     }
     /// r(x) = band-limited step − step.
     [[nodiscard]] double velocityLevel(double x) const
     {
-        const double pos = (x + kHalf) * kJe;
+        const double pos = (x + kHalf) * kPerStep;
         if (pos <= 0.0 || pos >= static_cast<double>(m_step.size() - 1)) return 0.0;
         const auto i = static_cast<std::size_t>(pos);
         const double f = pos - static_cast<double>(i);
@@ -79,7 +79,7 @@ public:
     /// r2(x) = band-limited ramp − max(0, x).
     [[nodiscard]] double ramp(double x) const
     {
-        const double pos = (x + kHalf) * kJe;
+        const double pos = (x + kHalf) * kPerStep;
         if (pos <= 0.0 || pos >= static_cast<double>(m_ramp.size() - 1)) return 0.0;
         const auto i = static_cast<std::size_t>(pos);
         const double f = pos - static_cast<double>(i);
@@ -190,10 +190,10 @@ void WaveLoop::setSecondSet(LoopFilter second)
     updateEndQuantity();
 }
 
-void WaveLoop::setHandSets(LoopFilter zuA, LoopFilter zuB)
+void WaveLoop::setHandSets(LoopFilter toA, LoopFilter toB)
 {
-    m_c = std::move(zuA);
-    m_d = std::move(zuB);
+    m_c = std::move(toA);
+    m_d = std::move(toB);
     m_withHand = true;
     m_slideFor = -1.0;  // the mixed sets anew
     updateEndQuantity();
@@ -245,7 +245,7 @@ void WaveLoop::reflectionAndRadiation(const double* h, double& refl, double& rad
     afterSlide(w);
     if (hand == 0.0 || hand == 1.0)
     {
-        const LoopFilter& s = hand == 0.0 ? m_open : m_zu;
+        const LoopFilter& s = hand == 0.0 ? m_open : m_closed;
         refl = out(s, true);
         radiated = out(s, false);
         return;
@@ -255,7 +255,7 @@ void WaveLoop::reflectionAndRadiation(const double* h, double& refl, double& rad
         // only the hand in motion: two dot products per kind, the outputs mixed
         const auto mixed = [&](bool reflection) {
             const double open = out(m_open, reflection);
-            return open + hand * (out(m_zu, reflection) - open);
+            return open + hand * (out(m_closed, reflection) - open);
         };
         refl = mixed(true);
         radiated = mixed(false);
@@ -264,7 +264,7 @@ void WaveLoop::reflectionAndRadiation(const double* h, double& refl, double& rad
     // everything at rest: the filters mixed once by hand as well, one dot product per kind
     if (hand != m_handFor)
     {
-        mixSet(m_open, m_zu, hand, m_mixed);
+        mixSet(m_open, m_closed, hand, m_mixed);
         m_handFor = hand;
     }
     refl = out(m_mixed, true);
@@ -309,7 +309,7 @@ void WaveLoop::afterSlide(double w)
 {
     if (w == m_slideFor) return;
     mixSet(m_a, m_b, w, m_open);
-    if (m_withHand) mixSet(m_c, m_d, w, m_zu);
+    if (m_withHand) mixSet(m_c, m_d, w, m_closed);
     m_slideFor = w;
     m_handFor = -1.0;
 }

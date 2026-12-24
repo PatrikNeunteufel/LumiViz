@@ -369,10 +369,10 @@ KeyValues condense(int midi, const std::vector<std::array<ChannelMeasurement, 2>
         w.levelRange = detail::medianValue(extent);
         w.thirdOctaveL = measurements[11][0].thirdOctaveDb;
         w.thirdOctaveR = measurements[11][1].thirdOctaveDb;
-        std::map<int, std::vector<double>> je;
+        std::map<int, std::vector<double>> per;
         for (const ChannelMeasurement& m : measurements.back())
-            for (const Phantom& p : m.phantoms) je[p.n].push_back(p.distanceDb);
-        for (auto& [n, values] : je)
+            for (const Phantom& p : m.phantoms) per[p.n].push_back(p.distanceDb);
+        for (auto& [n, values] : per)
             if (values.size() == 2) w.phantoms.emplace_back(n, 0.5 * (values[0] + values[1]));
     }
     return w;
@@ -730,7 +730,7 @@ std::vector<QuantityPerLayer> detectionQuantities(const std::vector<std::array<C
     std::vector<QuantityPerLayer> all;
     for (const FitQuantity& g : fitQuantities())
     {
-        QuantityPerLayer je{g.name, g.scale, {}};
+        QuantityPerLayer per{g.name, g.scale, {}};
         for (std::size_t e = static_cast<std::size_t>(kCurvesFromLayer) - 1; e < measurements.size(); ++e)
         {
             LayerValues w;
@@ -741,9 +741,9 @@ std::vector<QuantityPerLayer> detectionQuantities(const std::vector<std::array<C
             const auto& k = e < perChannel.size() ? perChannel[e] : measurements[e];
             w.channels[0] = k[0].detected ? g.value(k[0], g.k) : std::nullopt;
             w.channels[1] = k[1].detected ? g.value(k[1], g.k) : std::nullopt;
-            je.layers.push_back(w);
+            per.layers.push_back(w);
         }
-        all.push_back(std::move(je));
+        all.push_back(std::move(per));
     }
     return all;
 }
@@ -780,8 +780,8 @@ bool writeTargets(const std::filesystem::path& filePath, const Targets& targets)
     if (!out) return false;
     out.precision(6);
     out << kTargetHeader;
-    for (const auto& [midi, je] : targets)
-        for (const auto& [name, z] : je)
+    for (const auto& [midi, per] : targets)
+        for (const auto& [name, z] : per)
             if (z.target.count > 0 && z.tolerance.isMeasured())
                 out << midi << '\t' << name << '\t' << scaleName(z.scale) << '\t' << z.target.value << '\t' << z.target.count << '\t'
                     << z.tolerance.value() << '\t' << z.tolerance.layers << '\t' << z.tolerance.channels << '\t' << z.tolerance.layerPairs << '\t'

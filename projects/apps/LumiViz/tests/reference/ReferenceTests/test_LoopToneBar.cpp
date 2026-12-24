@@ -73,9 +73,9 @@ QString fileOf(const tonebar::Preset& v)
 Keyboard keyboardOf(const tonebar::ToneBarPerformance& s)
 {
     Keyboard t;
-    t.left = PedalArt::None;
-    t.center = PedalArt::None;
-    t.right = s.damper != tonebar::DamperKind::None ? PedalArt::Sustain : PedalArt::None;
+    t.left = PedalKind::None;
+    t.center = PedalKind::None;
+    t.right = s.damper != tonebar::DamperKind::None ? PedalKind::Sustain : PedalKind::None;
     t.bassSustainTo = s.noteMin;
     sanitizeKeyboard(t);
     return t;
@@ -114,11 +114,11 @@ IcReference icReference()
     while (std::getline(f, row))
     {
         std::istringstream z(row);
-        std::string art, name;
-        z >> art >> name;
-        if (art == "abdruck")
+        std::string kind, name;
+        z >> kind >> name;
+        if (kind == "abdruck")
             z >> r.fingerprint[name];
-        else if (art == "fenster")
+        else if (kind == "fenster")
         {
             std::string pair;
             while (z >> pair)
@@ -141,7 +141,7 @@ TEST_CASE("Loop tone bar 34g the bundled bar instruments carry their preset")
             if (!v.shipped) continue;
             QFile out(fileOf(v));
             REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments not found — start from the project root");
-            REQUIRE(out.write(QJsonDocument(alsJson(instrumentOf(v))).toJson(QJsonDocument::Indented)) > 0);
+            REQUIRE(out.write(QJsonDocument(asJson(instrumentOf(v))).toJson(QJsonDocument::Indented)) > 0);
             MESSAGE(v.name << ".lvinst written — then InstrumentTuneTool <file> --all --reference, then instrument_catalog.py");
         }
 

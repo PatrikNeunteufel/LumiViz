@@ -120,13 +120,13 @@ Composition probe()
     image.clips = {clipOf(QStringLiteral("C:/p/rot.lvfx"), 0, 60000)};
     Channel a1;
     a1.name = QStringLiteral("A1");
-    a1.art = ChannelKind::Audio;
+    a1.kind = ChannelKind::Audio;
     a1.clips = {clipOf(QStringLiteral("C:/m/eins.mp3"), 0, 30000), clipOf(QStringLiteral("C:/m/zwei.mp3"), 32000, 60000)};
     a1.clips[1].onsetMs = 5000;
     Channel a2;
     a2.name = QStringLiteral("A2");
-    a2.art = ChannelKind::Audio;
-    a2.an = false;
+    a2.kind = ChannelKind::Audio;
+    a2.on = false;
     a2.clips = {clipOf(QStringLiteral("C:/m/drei.mp3"), 10000, 20000)};
     k.channels = {image, a1, a2};
     return k;
@@ -289,13 +289,13 @@ TEST_SUITE("ComposerMatching")
         image.clips = {clipOf(red, 0, 60000)};
         Channel a1;
         a1.name = QStringLiteral("A1");
-        a1.art = ChannelKind::Audio;
+        a1.kind = ChannelKind::Audio;
         a1.clips = {clipOf(one, 0, 30000), clipOf(two, 32000, 60000)};
         a1.clips[0].quellMs = 30000;
         a1.clips[1].quellMs = 28000;
         Channel a2;
         a2.name = QStringLiteral("A2");
-        a2.art = ChannelKind::Audio;
+        a2.kind = ChannelKind::Audio;
         a2.clips = {clipOf(loop, 0, 20000)};
         k.channels = {image, a1, a2};
         const QString file = dir.filePath(QStringLiteral("abgleich.lvcomp"));
@@ -343,9 +343,9 @@ TEST_SUITE("ComposerMatching")
             QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(a), QPointF(axis->mapToGlobal(a)), Qt::LeftButton,
                               Qt::LeftButton, Qt::NoModifier);
             QCoreApplication::sendEvent(axis, &pressure);
-            QMouseEvent los(QEvent::MouseButtonRelease, QPointF(a), QPointF(axis->mapToGlobal(a)), Qt::LeftButton,
+            QMouseEvent release(QEvent::MouseButtonRelease, QPointF(a), QPointF(axis->mapToGlobal(a)), Qt::LeftButton,
                             Qt::NoButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(axis, &los);
+            QCoreApplication::sendEvent(axis, &release);
         };
 
         // --- the button: always there once a composition is loaded (Patrik's request
@@ -425,15 +425,15 @@ TEST_SUITE("ComposerMatching")
         CHECK(bus->undoCount() == stepsBefore);
         CHECK(session->unsaved());
         // Lists A/B
-        auto* ab = dialog->findChild<QPushButton*>(QStringLiteral("matchListenAB"));
-        REQUIRE(ab != nullptr);
-        CHECK(ab->text() == QStringLiteral("Hearing: B (dialog)"));
-        ab->click();
+        auto* from = dialog->findChild<QPushButton*>(QStringLiteral("matchListenAB"));
+        REQUIRE(from != nullptr);
+        CHECK(from->text() == QStringLiteral("Hearing: B (dialog)"));
+        from->click();
         CHECK(dialog->isListeningBefore());
-        CHECK(ab->text() == QStringLiteral("Hearing: A (before)"));
+        CHECK(from->text() == QStringLiteral("Hearing: A (before)"));
         CHECK(gainOf(1, 1) == 0.0);
         CHECK(gainOf(1, 0) == doctest::Approx(6.0));
-        ab->click();
+        from->click();
         CHECK(gainOf(1, 1) == doctest::Approx(9.0));
 
         // --- ▶: the middle of two, the Composer plays

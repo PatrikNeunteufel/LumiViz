@@ -649,16 +649,16 @@ void PlayerPanel::setupUI()
     m_pResumeButton->setFixedSize(32, 32);
     buttonLayout->addWidget(m_pResumeButton);
     updateResumeButton(lumi::audio::resumeOn());
-    connect(m_pResumeButton, &QPushButton::clicked, this, [this](bool an) {
-        lumi::audio::setResume(an);
-        updateResumeButton(an);
+    connect(m_pResumeButton, &QPushButton::clicked, this, [this](bool on) {
+        lumi::audio::setResume(on);
+        updateResumeButton(on);
     });
     // the switch in Settings → Audio may have changed the value
     auto* resumeTimer = new QTimer(this);
     resumeTimer->setInterval(1000);
     connect(resumeTimer, &QTimer::timeout, this, [this]() {
-        const bool an = lumi::audio::resumeOn();
-        if (m_pResumeButton->isChecked() != an) updateResumeButton(an);
+        const bool on = lumi::audio::resumeOn();
+        if (m_pResumeButton->isChecked() != on) updateResumeButton(on);
     });
     resumeTimer->start();
 

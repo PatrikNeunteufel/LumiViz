@@ -77,7 +77,7 @@ TEST_SUITE("LoopEffectsSwitch")
         CHECK(plane(loop, 48000).buses.size() == 1u);       // only the reverb in Perc
 
         // --- the file: version 7, `fxOn` only at the clip switched off
-        const QJsonObject json = alsJson(loop);
+        const QJsonObject json = asJson(loop);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // fxOn since 7; the latest one is written
         const QJsonArray drums = json.value(QStringLiteral("channels")).toArray().at(0).toObject().value(QStringLiteral("clips")).toArray();
         CHECK(drums.at(0).toObject().value(QStringLiteral("fxOn")) == QJsonValue(false));

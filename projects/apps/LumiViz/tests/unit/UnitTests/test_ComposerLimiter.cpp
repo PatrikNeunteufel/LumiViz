@@ -45,10 +45,10 @@ std::vector<float> sinus(double seconds, double amplitudeL, double amplitudeR, d
     return out;
 }
 
-float peak(const std::vector<float>& values, std::size_t ab = 0)
+float peak(const std::vector<float>& values, std::size_t from = 0)
 {
     float s = 0.0f;
-    for (std::size_t i = ab; i < values.size(); ++i) s = std::max(s, std::abs(values[i]));
+    for (std::size_t i = from; i < values.size(); ++i) s = std::max(s, std::abs(values[i]));
     return s;
 }
 
@@ -93,8 +93,8 @@ TEST_SUITE("ComposerLimiter")
             if (std::abs(previous[2 * i]) > 0.1f)
                 CHECK(tone[2 * (i + v) + 1] / tone[2 * (i + v)] == doctest::Approx(0.5).epsilon(1e-5));
         // the last second (two values per frame): bit for bit the same again, the gain exactly 1
-        const std::size_t ab = previous.size() - static_cast<std::size_t>(kRate) * 2;
-        CHECK(std::memcmp(tone.data() + ab, previous.data() + ab - 2 * v, (previous.size() - ab) * sizeof(float)) == 0);
+        const std::size_t from = previous.size() - static_cast<std::size_t>(kRate) * 2;
+        CHECK(std::memcmp(tone.data() + from, previous.data() + from - 2 * v, (previous.size() - from) * sizeof(float)) == 0);
         CHECK(b.gain() == 1.0);
         MESSAGE("limited frames: " << b.limitedFrames() << " of " << tone.size() / 2);
     }

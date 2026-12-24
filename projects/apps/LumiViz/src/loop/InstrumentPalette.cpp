@@ -60,10 +60,10 @@ constexpr int kMeasurementTickMs = 100;    // how often the window checks whethe
 
 }  // namespace
 
-int InstrumentPalette::pitchForKind(const QString& art)
+int InstrumentPalette::pitchForKind(const QString& kind)
 {
     // a bass and a beat for a drum track (K3 a) play low
-    const QString key = validKind(art);
+    const QString key = validKind(kind);
     return key == QLatin1String("bass") || key == QLatin1String("drums") ? kPitchBass : kPitchOther;
 }
 
@@ -172,7 +172,7 @@ InstrumentPalette::InstrumentPalette(QWidget* parent) : QWidget(parent, Qt::Wind
         // another instrument: the pitch of its kind
         if (fresh != nullptr)
             if (const Instrument* instrument = findInstrument(fresh->data(0, kRoleSoundRef).toString()))
-                setPreviewPitch(pitchForKind(instrument->art));
+                setPreviewPitch(pitchForKind(instrument->kind));
         showDetail();
     });
     connect(m_tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem* entry) {
@@ -184,7 +184,7 @@ InstrumentPalette::InstrumentPalette(QWidget* parent) : QWidget(parent, Qt::Wind
     connect(m_tree, &QTreeWidget::customContextMenuRequested, this, [this](const QPoint& place) { showMenu(place); });
     connect(m_play, &QPushButton::clicked, this, [this] { (void)audition(); });
     connect(m_use, &QPushButton::clicked, this, [this] { (void)useSelected(); });
-    connect(m_favorite, &QToolButton::clicked, this, [this](bool an) { setFavorite(an); });
+    connect(m_favorite, &QToolButton::clicked, this, [this](bool on) { setFavorite(on); });
 
     m_measurementTimer = new QTimer(this);
     m_measurementTimer->setInterval(kMeasurementTickMs);
@@ -316,8 +316,8 @@ void InstrumentPalette::waitForDistances()
 
 std::optional<double> InstrumentPalette::distanceOf(const QString& soundRef) const
 {
-    const auto da = m_distances.find(soundRef);
-    return da == m_distances.end() ? std::nullopt : std::optional<double>(da->second);
+    const auto present = m_distances.find(soundRef);
+    return present == m_distances.end() ? std::nullopt : std::optional<double>(present->second);
 }
 
 void InstrumentPalette::reread()
@@ -366,9 +366,9 @@ void InstrumentPalette::buildTree()
 {
     const QString previous = selected();
     // the headers that were folded stay folded
-    QStringList zu;
+    QStringList folded;
     for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
-        if (!m_tree->topLevelItem(i)->isExpanded()) zu << m_tree->topLevelItem(i)->data(0, kRoleHeader).toString();
+        if (!m_tree->topLevelItem(i)->isExpanded()) folded << m_tree->topLevelItem(i)->data(0, kRoleHeader).toString();
 
     const QSignalBlocker rest(m_tree);
     m_tree->clear();
@@ -388,11 +388,11 @@ void InstrumentPalette::buildTree()
     };
     list(kHeaderFavorites, m_favorites);
     list(kHeaderRecent, m_mostRecent);
-    for (const InstrumentArt& art : instrumentKinds())
+    for (const InstrumentKind& kind : instrumentKinds())
     {
-        QTreeWidgetItem* entry = header(QLatin1String(art.title));
+        QTreeWidgetItem* entry = header(QLatin1String(kind.title));
         for (const Instrument& instrument : m_all)
-            if (!isOwnInstrument(instrument.name) && validKind(instrument.art) == QLatin1String(art.key))
+            if (!isOwnInstrument(instrument.name) && validKind(instrument.kind) == QLatin1String(kind.key))
                 leaf(entry, instrument);
     }
     QTreeWidgetItem* own = header(kHeaderOwn);
@@ -406,7 +406,7 @@ void InstrumentPalette::buildTree()
         empty->setFlags(Qt::NoItemFlags);
     }
     for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
-        m_tree->topLevelItem(i)->setExpanded(!zu.contains(m_tree->topLevelItem(i)->data(0, kRoleHeader).toString()));
+        m_tree->topLevelItem(i)->setExpanded(!folded.contains(m_tree->topLevelItem(i)->data(0, kRoleHeader).toString()));
     applyFilter();
     if (!previous.isEmpty()) (void)select(previous);
     showDetail();
@@ -416,7 +416,7 @@ bool InstrumentPalette::fits(const Instrument& instrument) const
 {
     const QString genre = m_genre->currentData().toString();
     if (!genre.isEmpty() && !instrument.genres.contains(genre, Qt::CaseInsensitive)) return false;
-    const QString heu = QStringList{instrument.title, kindTitle(instrument.art),
+    const QString heu = QStringList{instrument.title, kindTitle(instrument.kind),
                                     instrument.genres.join(QLatin1Char(' ')), instrument.description,
                                     deluxeOf(instrument) != nullptr ? deluxeTitle() : QString()}
                             .join(QLatin1Char(' '));
@@ -514,9 +514,9 @@ void InstrumentPalette::showInFront()
     m_search->selectAll();
 }
 
-bool InstrumentPalette::showKind(const QString& art)
+bool InstrumentPalette::showKind(const QString& kind)
 {
-    const QString title = kindTitle(art);
+    const QString title = kindTitle(kind);
     for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
     {
         QTreeWidgetItem* header = m_tree->topLevelItem(i);
@@ -605,11 +605,11 @@ bool InstrumentPalette::isFavorite(const QString& soundRef) const
     return m_favorites.contains(soundRef);
 }
 
-void InstrumentPalette::setFavorite(bool an)
+void InstrumentPalette::setFavorite(bool on)
 {
     const QString soundRef = selected();
-    if (soundRef.isEmpty() || an == isFavorite(soundRef)) return;
-    if (an)
+    if (soundRef.isEmpty() || on == isFavorite(soundRef)) return;
+    if (on)
         m_favorites.append(soundRef);
     else
         m_favorites.removeAll(soundRef);
@@ -648,7 +648,7 @@ void InstrumentPalette::showDetail()
     }
     else
     {
-        QStringList parts{kindTitle(instrument->art)};
+        QStringList parts{kindTitle(instrument->kind)};
         if (!instrument->genres.isEmpty()) parts << instrument->genres.join(QStringLiteral(", "));
         if (isOwnInstrument(instrument->name))
             parts << tr("My files (%1.lvinst)").arg(instrument->name.mid(static_cast<int>(qstrlen(kOwnPrefix))));
@@ -662,15 +662,15 @@ void InstrumentPalette::showDetail()
         m_sentence->setText(instrument->description.isEmpty() ? number
                                                           : QStringLiteral("%1 %2").arg(instrument->description, number));
     }
-    const bool da = instrument != nullptr;
-    m_play->setEnabled(da);
-    m_pitch->setEnabled(da);
-    m_favorite->setEnabled(da);
+    const bool present = instrument != nullptr;
+    m_play->setEnabled(present);
+    m_pitch->setEnabled(present);
+    m_favorite->setEnabled(present);
     {
         const QSignalBlocker rest(m_favorite);
-        m_favorite->setChecked(da && isFavorite(instrument->name));
+        m_favorite->setChecked(present && isFavorite(instrument->name));
     }
-    m_use->setEnabled(da && !m_target.isEmpty());
+    m_use->setEnabled(present && !m_target.isEmpty());
     m_use->setToolTip(m_target.isEmpty() ? tr("Open an instrument pattern first")
                                        : tr("Use this instrument in the pattern %1").arg(m_target));
 }

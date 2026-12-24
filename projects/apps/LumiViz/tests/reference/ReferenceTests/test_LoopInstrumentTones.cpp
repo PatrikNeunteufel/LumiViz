@@ -71,7 +71,7 @@ Loop noteLoop(std::vector<Note> notes, const QString& instrument = QStringLitera
     loop.loudness = 1.0;
     Pattern m;
     m.name = QStringLiteral("M");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = instrument;
     m.notes = std::move(notes);
     loop.pattern = {m};
@@ -89,7 +89,7 @@ float peak(const std::vector<float>& data)
 
 /// The period of a tone in samples, from the autocorrelation of an
 /// excerpt — the shift with the largest agreement.
-int period(const Sound& sound, int ab, int length, int from, int to)
+int period(const Sound& sound, int begin, int length, int from, int to)
 {
     int best = from;
     double bestValue = -1e30;
@@ -97,8 +97,8 @@ int period(const Sound& sound, int ab, int length, int from, int to)
     {
         double sum = 0.0;
         for (int i = 0; i < length; ++i)
-            sum += static_cast<double>(sound.data[static_cast<std::size_t>(2 * (ab + i))]) *
-                     sound.data[static_cast<std::size_t>(2 * (ab + i + lag))];
+            sum += static_cast<double>(sound.data[static_cast<std::size_t>(2 * (begin + i))]) *
+                     sound.data[static_cast<std::size_t>(2 * (begin + i + lag))];
         if (sum > bestValue)
         {
             bestValue = sum;
@@ -215,7 +215,7 @@ TEST_SUITE("LoopInstrumentTones")
             // (S128, decisions Patrik C2 a and C2-G a: Cowbell and Clave are recordings, their fundamental lies on the
             // note of the loops — 81 and 84 —, not on the pitch of the strike; the values are pinned down by
             // test_LoopWerte)
-            const bool strike = instrument.art == QStringLiteral("drums") || instrument.name == QStringLiteral("cowbell") ||
+            const bool strike = instrument.kind == QStringLiteral("drums") || instrument.name == QStringLiteral("cowbell") ||
                                 instrument.name == QStringLiteral("clave");
             if (!strike) CHECK(instrument.layers[0].offsetSemitones == 0);
             CHECK(instrument.layers[0].onsetMs == 0.0);
@@ -223,7 +223,7 @@ TEST_SUITE("LoopInstrumentTones")
             double vibrato = 0.0;
             for (const Layer& layer : instrument.layers)
             {
-                CHECK(layer.an);
+                CHECK(layer.on);
                 longestReleaseTail = std::max(longestReleaseTail, layer.releaseMs);
                 vibrato = std::max(vibrato, layer.vibratoCent);
             }
@@ -261,7 +261,7 @@ TEST_SUITE("LoopInstrumentTones")
             // S179 (34h-6): the kit drums of the core `membrane` are at the reference like every core instrument (peak
             // around 2 at ff); the Volume of their kit makes them softer (modelled_drums: bass drum 0.42) — the limit
             // does not apply to them
-            const bool drum = instrument.art == QLatin1String("drums") &&
+            const bool drum = instrument.kind == QLatin1String("drums") &&
                               !(isCoreLayer(instrument.layers[0]) && instrument.layers[0].coreName == QStringLiteral("membrane"));
             if (drum) CHECK(largest <= 0.75f);
             bool isFinite = true;
@@ -301,14 +301,14 @@ TEST_SUITE("LoopInstrumentTones")
                     const double f1 = 440.0 * std::exp2((note - 69) / 12.0) *
                                       lumi::core_models::valueAtNote(performance.fundamentalPerNote, std::clamp(note, performance.noteMin, performance.noteMax), lumi::core_models::Scale::Linear);
                     double bestF = f1, bestMagnitude = -1.0;
-                    const std::size_t ab = 2400, n = 16384;
+                    const std::size_t begin = 2400, n = 16384;
                     for (double f = 0.95 * f1; f <= 1.05 * f1; f *= 1.0005)
                     {
                         std::complex<double> s(0.0, 0.0);
-                        for (std::size_t i = 0; i < n && 2 * (ab + i) < k.data.size(); ++i)
+                        for (std::size_t i = 0; i < n && 2 * (begin + i) < k.data.size(); ++i)
                         {
                             const double w = 0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * static_cast<double>(i) / static_cast<double>(n));
-                            s += w * k.data[2 * (ab + i)] * std::polar(1.0, -2.0 * std::numbers::pi * f * static_cast<double>(ab + i) / kRate);
+                            s += w * k.data[2 * (begin + i)] * std::polar(1.0, -2.0 * std::numbers::pi * f * static_cast<double>(begin + i) / kRate);
                         }
                         if (std::abs(s) > bestMagnitude)
                         {

@@ -61,7 +61,7 @@ Loop probe(const QString& instrument)
     Loop loop;
     Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     mel.instrument = instrument;
     mel.notes = {Note{0, 4, 40, 1.0, -1}, Note{0, 4, 45, 1.0, -1}, Note{0, 4, 50, 1.0, -1}, Note{4, 2, 55, 1.0, -1}};
     loop.pattern = {mel};
@@ -70,9 +70,9 @@ Loop probe(const QString& instrument)
     return loop;
 }
 
-void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButtons keys)
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButtons keys)
 {
-    QMouseEvent e(art, QPointF(place), QPointF(target.mapToGlobal(place)), Qt::LeftButton, keys, Qt::NoModifier);
+    QMouseEvent e(kind, QPointF(place), QPointF(target.mapToGlobal(place)), Qt::LeftButton, keys, Qt::NoModifier);
     QCoreApplication::sendEvent(&target, &e);
 }
 
@@ -120,7 +120,7 @@ TEST_CASE("Loop editor tab 26c: the tab lines — strings; fret numbers; the che
     CHECK(checkBox->isChecked());  // in the test exe the editor remembers nothing: on by itself
 
     // A: one line per string, the highest at the top; below the lane Strum, above the notes
-    CHECK(grid->tabAn());
+    CHECK(grid->tabOn());
     CHECK(grid->tabTop() == grid->strumTop() + grid->strumHeight());
     CHECK(grid->tabHeight() == 6 * NoteGrid::kTabRow + 2 * NoteGrid::kTabMargin);
     CHECK(grid->gridTop() == grid->tabTop() + grid->tabHeight());
@@ -278,7 +278,7 @@ TEST_CASE("Loop editor tab finding S137: the height of a bend covers no number")
     bent.bend = bendTemplate(BendTemplate::Bend, 2.0);
     Pattern m;
     m.name = QStringLiteral("Mel");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = 1;
     m.notes = {bent, Note{1, 1, 59, 1.0, 4}};
     grid.setPattern(m, 4, 4);

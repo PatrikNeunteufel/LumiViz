@@ -47,10 +47,10 @@ namespace
 constexpr int kRate = 48000;
 constexpr int kR = kSympatheticRate;
 
-double energy(const std::vector<float>& x, std::size_t ab = 0)
+double energy(const std::vector<float>& x, std::size_t from = 0)
 {
     double e = 0.0;
-    for (std::size_t i = ab; i < x.size(); ++i) e += static_cast<double>(x[i]) * x[i];
+    for (std::size_t i = from; i < x.size(); ++i) e += static_cast<double>(x[i]) * x[i];
     return e;
 }
 
@@ -84,7 +84,7 @@ const Scenario& fourNotes()
     static const Scenario s = [] {
         struct N
         {
-            double an, los, to;
+            double on, release, to;
             int key;
             double loudness;
         };
@@ -97,7 +97,7 @@ const Scenario& fourNotes()
             a.key = n.key;
             a.hz = 440.0 * std::exp2((n.key - 69) / 12.0);
             a.velocityLevel = velocityLevelOf(n.loudness);
-            a.hold = std::max<std::int64_t>(1, std::llround(std::round(n.to - n.an) / 1000.0 * kRate));
+            a.hold = std::max<std::int64_t>(1, std::llround(std::round(n.to - n.on) / 1000.0 * kRate));
             a.damped = n.key < kDefaultUndampedFrom;
             a.rate = kRate;
             const std::int64_t frames = a.hold + hammerTail(stringIndex, a, 30LL * kRate);
@@ -106,7 +106,7 @@ const Scenario& fourNotes()
             for (float& v : force) v *= static_cast<float>(kHammerForceReference);
             SympatheticSource q;
             q.key = n.key;
-            q.start = std::llround(n.an / 1000.0 * kR);
+            q.start = std::llround(n.on / 1000.0 * kR);
             q.force = resample(force, 1, kRate, kR);
             z.length = std::max<std::int64_t>(z.length, q.start + static_cast<std::int64_t>(q.force.size()));
             z.sources.push_back(std::move(q));
@@ -116,7 +116,7 @@ const Scenario& fourNotes()
             if (21 + j >= kDefaultUndampedFrom) continue;
             std::vector<OpenStretch> raw{{0, 2 * kR}};
             for (const N& n : notes)
-                if (n.key == 21 + j) raw.push_back({std::llround(n.an / 1000.0 * kR), std::llround(n.los / 1000.0 * kR)});
+                if (n.key == 21 + j) raw.push_back({std::llround(n.on / 1000.0 * kR), std::llround(n.release / 1000.0 * kR)});
             std::sort(raw.begin(), raw.end(), [](const OpenStretch& a, const OpenStretch& b) { return a.from < b.from; });
             for (const OpenStretch& x : raw)
                 if (!z.open[static_cast<std::size_t>(j)].empty() && x.from <= z.open[static_cast<std::size_t>(j)].back().to)
@@ -131,7 +131,7 @@ const Scenario& fourNotes()
 }
 
 /// The stretches from `a` on, cut off at 0.
-OpenStrings ab(const OpenStrings& open, std::int64_t a)
+OpenStrings from(const OpenStrings& open, std::int64_t a)
 {
     OpenStrings r(open.size());
     for (std::size_t j = 0; j < open.size(); ++j)
@@ -196,7 +196,7 @@ TEST_CASE("InstrumentModels 31e-2 sympathetic resonance: windows add up to the w
             part.push_back(std::move(t));
         }
         if (part.empty()) continue;
-        const OpenStrings relative = ab(s.open, a);
+        const OpenStrings relative = from(s.open, a);
         const SympatheticReach r = m.reach(relative, forceEnd);
         // only the stretches of the reach, per string only until it is silent
         OpenStrings tight(88);

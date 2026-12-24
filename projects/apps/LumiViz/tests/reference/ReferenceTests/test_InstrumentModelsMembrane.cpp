@@ -82,11 +82,11 @@ double peak(std::span<const float> t)
     return s;
 }
 
-double band(const std::vector<float>& t, std::size_t ab, std::size_t n, double f)
+double band(const std::vector<float>& t, std::size_t from, std::size_t n, double f)
 {
     std::complex<double> s(0.0, 0.0);
-    for (std::size_t i = 0; i < n && ab + i < t.size(); ++i)
-        s += (0.5 - 0.5 * std::cos(2.0 * kPi * i / n)) * double(t[ab + i]) * std::exp(std::complex<double>(0.0, -2.0 * kPi * f * (ab + i) / 48000.0));
+    for (std::size_t i = 0; i < n && from + i < t.size(); ++i)
+        s += (0.5 - 0.5 * std::cos(2.0 * kPi * i / n)) * double(t[from + i]) * std::exp(std::complex<double>(0.0, -2.0 * kPi * f * (from + i) / 48000.0));
     return std::abs(s);
 }
 
@@ -116,10 +116,10 @@ const IcReference& icReference()
         while (std::getline(f, row))
         {
             std::istringstream z(row);
-            std::string art, name, value;
-            z >> art >> name >> value;
-            if (art == "abdruck") r.fingerprint[name] = value;
-            if (art == "bezug") r.reference[name] = value;
+            std::string kind, name, value;
+            z >> kind >> name >> value;
+            if (kind == "abdruck") r.fingerprint[name] = value;
+            if (kind == "bezug") r.reference[name] = value;
         }
         return r;
     }();
@@ -217,10 +217,10 @@ TEST_CASE("InstrumentModels 34h-1 membrane: zeros of J_m and the shape of the mo
         CAPTURE(x.m);
         CAPTURE(x.n);
         // silent at the rim; m > 0 silent in the center; the shape is normalized to the largest magnitude 1
-        CHECK(std::abs(formAn(x, 1.0)) < 1e-9);
-        if (x.m > 0) CHECK(std::abs(formAn(x, 0.0)) < 1e-12);
+        CHECK(std::abs(shapeAt(x, 1.0)) < 1e-9);
+        if (x.m > 0) CHECK(std::abs(shapeAt(x, 0.0)) < 1e-12);
         double largest = 0.0;
-        for (int r = 0; r <= 200; ++r) largest = std::max(largest, std::abs(formAn(x, r / 200.0)));
+        for (int r = 0; r <= 200; ++r) largest = std::max(largest, std::abs(shapeAt(x, r / 200.0)));
         CHECK(largest == doctest::Approx(1.0).epsilon(1e-9));
         CHECK(x.t60S > 0.0);
         CHECK(x.massKg > 0.0);
@@ -243,7 +243,7 @@ TEST_CASE("InstrumentModels 34h-3 core membrane: table; factory; presets; values
     {
         CAPTURE(a.name);
         CHECK_FALSE(a.tuned);
-        CHECK(a.art != ValueKind::Curve);
+        CHECK(a.kind != ValueKind::Curve);
         CHECK_FALSE(a.sources.empty());
     }
     // TM4 a: the seven presets in the order of the IC defaults
@@ -458,7 +458,7 @@ TEST_CASE("InstrumentModels 34h-3 drum: determinism on threads")
     std::vector<float> a;
     computeDrumTone(tom, DrumStrike{}, a, 24000);
     std::vector<std::vector<float>> q(2);
-    parallelJe(2, [&](std::size_t i) { computeDrumTone(tom, DrumStrike{}, q[i], 24000); }, 2);
+    parallelPer(2, [&](std::size_t i) { computeDrumTone(tom, DrumStrike{}, q[i], 24000); }, 2);
     CHECK(a == q[0]);
     CHECK(a == q[1]);
 }

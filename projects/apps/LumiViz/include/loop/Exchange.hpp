@@ -47,13 +47,13 @@ inline constexpr const char* kClipFileExtension = ".lvclip";
 inline constexpr const char* kTrackFileExtension = ".lvtrack";
 
 /// `.lvpattern`, `.lvclip`, `.lvtrack`.
-[[nodiscard]] QString exchangeExtension(ExchangeKind art);
+[[nodiscard]] QString exchangeExtension(ExchangeKind kind);
 /// The kind by the extension of a file; nothing = none of these three.
 [[nodiscard]] std::optional<ExchangeKind> exchangeKindOfFile(const QString& file);
 
 /// The folder in the user folder that the dialogs suggest (PE1): `patterns` for
 /// `.lvpattern`, `tracks` for `.lvclip` and `.lvtrack`. Empty = no user folder.
-[[nodiscard]] QString ownExchangeFolder(ExchangeKind art);
+[[nodiscard]] QString ownExchangeFolder(ExchangeKind kind);
 /// In tests: `basis` instead of the user folder (with `patterns`, `tracks` below it); empty = back.
 void setExchangeBaseForTests(const QString& basis);
 
@@ -75,22 +75,22 @@ void setExchangeBaseForTests(const QString& basis);
 
 /// Writes the small loop into the wrapper of the kind. Paths of the user's own files relative
 /// to the file if they lie below it — as with a `.lvloop`.
-bool saveExchange(ExchangeKind art, const Loop& part, const QString& filePath);
+bool saveExchange(ExchangeKind kind, const Loop& part, const QString& filePath);
 /// Reads a file of the kind `art`. false = no such file: a different format, a
 /// version from tomorrow (`tooNew`), no loop in it, or not the layout of the kind
 /// (`.lvpattern` one pattern without a channel, `.lvclip` one channel with one clip,
 /// `.lvtrack` one channel). If a referenced file is missing, `report` says so.
-bool loadExchange(const QString& filePath, ExchangeKind art, Loop& part, QStringList* report = nullptr,
+bool loadExchange(const QString& filePath, ExchangeKind kind, Loop& part, QStringList* report = nullptr,
                    bool* tooNew = nullptr);
 /// The same without a file — the text as `saveExchange` writes it (Publish packs
 /// bytes); paths relative to `baseFolder`.
-[[nodiscard]] QByteArray exchangeText(ExchangeKind art, const Loop& part, const QString& baseFolder = {});
-bool exchangeFromText(const QByteArray& text, ExchangeKind art, Loop& part, const QString& baseFolder = {},
+[[nodiscard]] QByteArray exchangeText(ExchangeKind kind, const Loop& part, const QString& baseFolder = {});
+bool exchangeFromText(const QByteArray& text, ExchangeKind kind, Loop& part, const QString& baseFolder = {},
                       QStringList* report = nullptr, bool* tooNew = nullptr);
 /// The same as a JSON object — the wrapper inside another file, for example the origin of a
 /// wave pattern in the `.lvloop` (stage 15b, WV7 a).
-[[nodiscard]] QJsonObject exchangeToJson(ExchangeKind art, const Loop& part, const QString& baseFolder = {});
-bool exchangeFromJson(const QJsonObject& envelope, ExchangeKind art, Loop& part, const QString& baseFolder = {},
+[[nodiscard]] QJsonObject exchangeToJson(ExchangeKind kind, const Loop& part, const QString& baseFolder = {});
+bool exchangeFromJson(const QJsonObject& envelope, ExchangeKind kind, Loop& part, const QString& baseFolder = {},
                       QStringList* report = nullptr, bool* tooNew = nullptr);
 
 // --- Conversion (PE2 a) ---------------------------------------------------------
@@ -149,6 +149,6 @@ struct Insertion
 ///    channel the clip goes into), an effect block that refers to it follows; if one refers to
 ///    another channel, it refers to none afterwards (`withoutControlSignal`).
 /// After that `target` is sanitized. A `part` without the layout of its kind changes nothing (channel −1).
-Insertion insertInto(Loop& target, Loop part, ExchangeKind art, int channel = -1, int bar = 0);
+Insertion insertInto(Loop& target, Loop part, ExchangeKind kind, int channel = -1, int bar = 0);
 
 }  // namespace lumi::loop

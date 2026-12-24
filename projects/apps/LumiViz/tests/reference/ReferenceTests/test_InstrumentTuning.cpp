@@ -90,7 +90,7 @@ ParameterSpec number(std::string name, double from, double to, double defaultVal
     a.name = std::move(name);
     a.title = a.name;
     a.group = "Main";
-    a.art = ValueKind::Number;
+    a.kind = ValueKind::Number;
     a.rendering = Rendering::Control;
     a.from = from;
     a.to = to;
@@ -115,7 +115,7 @@ CoreType checkType()
     p.name = "pitch";
     p.title = "Pitch";
     p.group = "Main";
-    p.art = ValueKind::Curve;
+    p.kind = ValueKind::Curve;
     p.rendering = Rendering::Curve;
     p.unit = "Hz";
     p.from = 1.0;
@@ -240,10 +240,10 @@ TEST_CASE("Instrument tuning 31g: the signal stops it — in pool tasks and thro
     Values w = included;
     w.set("t60", 3.0);
     const Values previous = w;
-    const lumi::measure::TuningReport ab = lumi::measure::tuneAndNormalize(factory, {longLength}, "testTuned", w, false, true, &signal);
-    CHECK(ab.cancelled);
-    CHECK_FALSE(ab.changed());
-    CHECK(ab.errorText.empty());
+    const lumi::measure::TuningReport from = lumi::measure::tuneAndNormalize(factory, {longLength}, "testTuned", w, false, true, &signal);
+    CHECK(from.cancelled);
+    CHECK_FALSE(from.changed());
+    CHECK(from.errorText.empty());
     CHECK(w == previous);
     CHECK(after < 4000);
     CHECK(lumi::measure::cancelSignal() == nullptr);  // the section is closed
@@ -415,12 +415,12 @@ TEST_CASE("Instrument tuning 34k-7d: a tuned list — tune; fingerprint; guard; 
     table.name = "loopTable";
     table.title = "Loop table";
     table.group = "Main";
-    table.art = ValueKind::List;
+    table.kind = ValueKind::List;
     table.rendering = Rendering::Dialog;
     ParameterSpec key;
     key.name = "key";
     key.title = "Key";
-    key.art = ValueKind::Integer;
+    key.kind = ValueKind::Integer;
     key.rendering = Rendering::Control;
     key.from = 0.0;
     key.to = 127.0;

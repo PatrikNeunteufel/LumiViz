@@ -68,10 +68,10 @@ double pitchNear(const std::vector<double>& x, double target, double durationS)
 {
     const auto n = std::min<std::size_t>(x.size(), static_cast<std::size_t>(std::max(0.0, durationS) * kRate));
     if (n < 16 || target <= 0.0) return 0.0;
-    const std::size_t ab = x.size() - n;
+    const std::size_t from = x.size() - n;
     std::vector<double> h(n);
     for (std::size_t i = 0; i < n; ++i)
-        h[i] = x[ab + i] * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n - 1)));
+        h[i] = x[from + i] * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n - 1)));
     const auto magnitude = [&](double f) {
         const Complex step = std::exp(Complex(0.0, -2.0 * kPi * f / kRate));
         Complex z(1.0, 0.0), s(0.0, 0.0);
@@ -191,15 +191,15 @@ double halfTime(const std::vector<double>& x, double hz, double endStroke)
 {
     const double end = static_cast<double>(x.size()) / kRate;
     const double window = std::max(0.025, 2.0 / std::max(20.0, hz));
-    double ab = -1.0;
+    double from = -1.0;
     bool isAbove = false;
     for (double t = 0.0; t + window <= end; t += 0.5 * window)
     {
         const bool now = stroke(x, t, t + window) >= 0.5 * endStroke;
-        if (now && !isAbove) ab = t + 0.5 * window;
+        if (now && !isAbove) from = t + 0.5 * window;
         isAbove = now;
     }
-    return isAbove ? ab : -1.0;
+    return isAbove ? from : -1.0;
 }
 
 }  // namespace

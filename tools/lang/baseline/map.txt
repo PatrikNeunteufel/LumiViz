@@ -687,7 +687,7 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "        x.nachIndex.assign(std::variant_size_v<EffectParams>, nullptr);\n" "        x.byIndex.assign(std::variant_size_v<EffectParams>, nullptr);\n"
 "    1-3 s je Band" "    1-3 s per band"
 "    Band je 100 ms ab 4,8 s:" "    band per 100 ms from 4.8 s:"
-"    Feld{json, name, alias, skala, Art::art, Klasse::klasse, lo, hi,           \\\n" "    Field{json, name, alias, scale, Art::art, FieldClass::fieldClass, lo, hi,           \\\n"
+"    Feld{json, name, alias, skala, Art::art, Klasse::klasse, lo, hi,           \\\n" "    Field{json, name, alias, scale, Kind::kind, FieldClass::fieldClass, lo, hi,           \\\n"
 "    Punkt " "    Point "
 "    Saite " "    String "
 "    Umlauf-Filter gegen genau (dB je Umlauf / in 0,4 s), f0 " "    Round-trip filter against exact (dB per round trip / in 0.4 s), f0 "
@@ -1537,7 +1537,7 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "# v1 ... v16 (V1 a). Geschrieben von test_LoopSalamander.cpp (LUMIVIZ_31D3_MODELL=<Ordner>).\n" "# v1 ... v16 (V1 a). Written by test_LoopSalamander.cpp (LUMIVIZ_31D3_MODELL=<folder>).\n"
 "# ziel = Median ueber die Ebenen v6-v16 am Kanalmittel (anzahl Ebenen); ebenen = Median des Abstands benachbarter\n" "# target = median over the layers v6-v16 at the channel mean (count of layers); layers = median of the distance of neighboring\n"
 "#define LUMI_MUSIK_PROFIL_HPP\n\n" "#define LUMI_MUSIC_PROFILE_HPP\n\n"
-"#define LV_FELD(T, member, json, name, alias, skala, art, klasse, lo, hi)      \\\n" "#define LV_FIELD(T, member, json, name, alias, scale, art, fieldClass, lo, hi)      \\\n"
+"#define LV_FELD(T, member, json, name, alias, skala, art, klasse, lo, hi)      \\\n" "#define LV_FIELD(T, member, json, name, alias, scale, kind, fieldClass, lo, hi)      \\\n"
 "#define ohne Namen" "#define without a name"
 "#define: ')' fehlt" "#define: ')' missing"
 "#else ohne #if" "#else without #if"
@@ -5872,6 +5872,7 @@ A_NACH A_TO
 A_NUR A_ONLY
 A_OHNE A_WITHOUT
 A_VOLL A_FULL
+Ab Down
 AbAuf DownUp
 AbbruchBereich CancelScope
 Abdruck Fingerprint
@@ -5945,6 +5946,7 @@ Anzeige Display
 AppEinstellung AppSetting
 Arbeit Work
 Archiv Archive
+Art Kind!
 Artikulation Articulation
 ArtikulationsFall ArticulationCase
 Atem Breath
@@ -6252,6 +6254,7 @@ Erste First
 Erwartung Expectation
 ErweiterterKs ExtendedKs
 Exponentiell Exponential!
+ExportArt ExportKind
 ExportAuftrag ExportJob
 ExportErgebnis ExportResult
 ExportFenster ExportWindow
@@ -6310,6 +6313,7 @@ FellMitBelag MembraneWithPadding
 Fenster Window!
 Fertig Done
 FestesPotential FixedPotential
+FilterArt FilterKind
 FilterEffekt FilterEffect
 Flaechen Areas
 Flageolett Flageolet
@@ -6319,6 +6323,7 @@ FlussAuskunft FlowInfo
 FlussPunkt FlowPoint
 Flussgesetz FlowLaw
 Folgend Following
+FormArt FormKind
 FormBild ShapeImage
 FormFenster ShapeWindow
 FormFlaeche ShapeCanvas
@@ -6522,6 +6527,7 @@ Innen Inner
 Innere InnerQuantities
 InnereGroesse InnerQuantity
 InnererVerlust InnerLoss
+InstrumentArt InstrumentKind
 InstrumentAuskunft InstrumentInfo
 InstrumentVon InstrumentLookup
 Instrumente Instruments
@@ -6785,8 +6791,10 @@ Magnetisch Magnetic
 Marke Marker
 Markieren Mark
 Masse Dimensions
+MasterArt MasterKind
 MasterKurve MasterCurve
 MaszRechner DimensionCalculator
+MaterialArt MaterialKind
 Mehrfach MultiStart
 Meine Mine
 MeineBehalten KeepMine
@@ -6974,7 +6982,9 @@ ParamWert ParamValue!
 ParameterAngabe ParameterSpec
 Parametertafel ParameterTable
 Parkplatz ParkingSlot
+PartnerArt PartnerKind
 PcmGeber PcmProvider
+PedalArt PedalKind
 PedalPlatz PedalSlot
 PedalStelle PedalPoint
 Pedale Pedals
@@ -6993,6 +7003,7 @@ Platz Slot!
 PlayerAttrappe DummyPlayer
 PlaylistListe PlaylistListWidget
 Polbank PoleBank
+PresetArt PresetKind
 PresetDateiArt PresetFileKind
 PresetListen PresetLists
 PresetMarke PresetMarker
@@ -7632,8 +7643,17 @@ abAlle allDown
 abAuf downUp
 abBeginn fromStart
 abBei downAt
+abFrame fromFrame
 abHier fromHere
-abKaputt abBroken
+abKaputt fromBroken
+abM fromM
+abMinus fromHereMinus
+abMs fromMs
+abNull fromZero
+abPlus fromHerePlus
+abQ fromQ
+abS fromS
+abStart fromStart
 abTakt fromBar
 abTon fromOffset
 abb fromFigure
@@ -7908,27 +7928,43 @@ alphornOhneStimmung alphornWithoutTuning
 alphornTon alphornTone
 alsBiegung asBend
 alsBildQuellen asImageSources
+alsClip asClip
 alsDatei asFile
 alsDateiname toFileName
 alsEigen asEigen
 alsFeld toArray!
+alsFloat asFloat
+alsForm asForm
+alsJson asJson
 alsKraft asForce
 alsLaenge asLength
 alsLaengeText asLengthText
 alsLeistung asPower
+alsLoop asLoop
 alsMeldung asMessage
+alsMidi asMidi
 alsNeu asNew
+alsNote asNote
 alsParamGruppe asParamGroup
+alsQColor asQColor
+alsQString asQString
 alsRohr asTube
+alsSample asSample
 alsSechs asSix
+alsSinus asSinus
+alsSlash asSlash
+alsSong asSong
 alsSongtext asLyrics
 alsSpur asTrack
 alsStufe asStep
 alsTasten asKeys
+alsText asText
 alsTon asTone
 alsUnteresDreieck asLowerTriangle
+alsUtf8 asUtf8
 alsWert asValue
 alsZiel asTarget
+alsZip asZip
 alt old!
 altDruck altPress
 altLos altRelease
@@ -7954,27 +7990,36 @@ alter_abschnitt old_section
 altes oldRenderer
 amAnfang atStart
 amAnschlag atOnset
+amBin atBin
+amBus atBus
+amDb atDb
 amDeckel atCap
 amEnde atEnd!
 amEndeZu atEndTo
 amKnoten atNode
 amLoslassen atRelease
 amOrt inPlace!
-amPhaseGrad amPhaseDegrees
+amPhaseGrad atPhaseDegrees
 amPunkt atPoint
+amRing atRing
 amSattel atNut
 amSchlag atStrike
+amStart atStart
 amSteg atBridge
 amStegpunkt atBridgePoint
 amStueck inOnePiece
-amTiefeDb amDepthDb
+amThread onThread
+amTiefeDb atDepthDb
 amTon atTone
 am_tiefsten at_lowest
 ampLaenge ampPerLength
 ampRuhe ampPerRest
 ampVor ampBefore
 amplitudenBei amplitudesAt
+anA onA
+anAb onsetFrom
 anAuf onsetUp
+anB onB
 anBei atFactor
 anDenAnfang toStart!
 anDerGrenze atLimit!
@@ -7984,6 +8029,8 @@ anGrenzeIn atLimitIn
 anJederTaste atEveryKey
 anKante atEdge!
 anLuecken atGaps
+anMax onMax
+anMs onMs
 anOderAus onOrOff
 anStufe atLevel
 anStufeMitFaktor atLevelWithFactor
@@ -8124,14 +8171,17 @@ argumente arguments!
 arme arms
 artAus kindFrom
 artAusText kindFromText
+artName kindName
 artNamens kindNamed
 artOhneBass kindWithoutBass
 artOrdner kindFolder
+artText kindText
 artTitel kindTitle
 artVon kindOf
 artVonDatei kindOfFile
 artVor kindBefore
 artWort kindWord
+art_ kind_
 art_ton tone_kind
 art_von kind_of
 arten kinds!
@@ -8373,6 +8423,7 @@ autotuneKorrektur autotuneCorrection
 autotuneOben autotuneTop
 avsSpalte avsColumn
 avsZeile avsRow
+avxDa avxPresent
 avxMoeglich avxPossible
 bFehler bError
 bGleich bSame
@@ -8412,8 +8463,10 @@ barre_bei barre_at
 basen bases!
 basisBis basisUpTo
 basisFarbe baseColor
+basisImTest basisInTest
 basisNutzer baseUsers
 basisOrdner baseFolder
+bassAb bassFrom
 bassChoere bassCourses
 bassOhne bassWithout
 bassPfad bassPath
@@ -8611,6 +8664,8 @@ belegteGrenze occupiedLimit
 bemerkt noticed
 bemerkung remark
 benannt named!
+bendAlsJson bendAsJson
+bendAn bendAt
 bendAusJson bendFromJson
 bendBei bendAt
 bendCentJeStufe bendCentPerStep
@@ -8974,6 +9029,7 @@ cd_groesse cd_size
 cd_lage cd_offset
 cembaloSaite harpsichordString
 cembaloVierfuss harpsichordFourFoot
+centAm centAt
 centBei centAt
 centFehler centError
 centGenau centExact
@@ -9011,6 +9067,7 @@ clearFarbe clearColor
 clear_nur_erst clear_only_first
 clipAbdruck clipFingerprint
 clipAlt oldClip
+clipAn clipOn
 clipBei clipAt
 clipDatei clipFile
 clipEffekte clipEffects
@@ -9040,6 +9097,7 @@ clipVorher clipBefore
 clipZeile clipRow
 clipZwei clipTwo
 clipsGeprueft clipsChecked
+clipsIm clipsIn!
 clipsStehen clipsStopped
 clipsVon clipsOf
 clipsVorher clipsBefore
@@ -9171,6 +9229,7 @@ davorRauschen whiteNoiseBefore
 dazwischen between
 dbBekannt dbKnown
 dbIst dbActual
+dbJeS dbPerS
 dbJeSekunde dbPerSecond
 dbKraft dbForce
 dbLaut dbLoud
@@ -9650,6 +9709,7 @@ endungen extensions!
 energie energy!
 energieAmEnde energyAtEnd
 energieVor energyBefore
+engineDa enginePresent
 entartet degenerate
 entf deleteKey
 entferne remove!
@@ -10134,6 +10194,7 @@ faktoren factors
 faktorenFuer factorsFor
 faktorisierungen factorizations
 fallDateien dropFileList
+fallJeS fallPerS
 fallSchatten dropShadows
 fallen dropEvent!
 fallend falling
@@ -10288,7 +10349,10 @@ fftAmOrt fftInPlace
 fftUmsetzungen fftImplementations
 fichte spruce
 figur figure
+filterAn filterAt
+filterArt filterKind
 filterArtAus filterKindFrom
+filterArtName filterKindName
 filterAus filterOff
 filterAusJson filterFromJson
 filterHinten filterLast
@@ -10389,10 +10453,13 @@ folgtDerSaite layerFollowsString
 folgtSaite followsString
 folgtTempo followsTempo
 folk_walzer folk_waltz
+formAlsJson formAsJson
 formAmEnde shapeAtEnd
+formAn shapeAt
 formAus shapeFrom
 formAusJson shapeFromJson!
 formBild shapeImage
+formDa formPresent
 formFenster shapeWindow
 formKnoepfe shapeButtons
 formKontur shapeContour
@@ -11194,6 +11261,7 @@ hammerNamen hammerNames
 hammerSaiteVorgabe defaultHammerString
 hammerSteife hammerStiffness
 hammerTeiltonModen hammerPartialModes
+handAlsText handAsText
 handAusText handFromText
 handBeschleunigung handAcceleration
 handDaempfung handDamping
@@ -11206,6 +11274,7 @@ handRuhig handSteady
 handStelleVon handPositionOf
 handStellen handPositions
 handZeitS handTimeS
+handZu handClosed
 handbuch manual!
 handler_fuer handler_for
 hannFenster hannWindow
@@ -11416,8 +11485,15 @@ hoertVorher isListeningBefore
 hoertestFragen hoertestQuestions
 hoheE highE
 hohlraum cavity
+hole fetch!
 holeAkkord getChord
+holeDrive fetchDrive
+holeFilter fetchFilter
+holeFrozen fetchFrozen
+holeInstrument fetchInstrument
+holeKit fetchKit
 holeOderLeer getOrEmpty
+holeSample fetchSample
 holeZeichnung getDrawing
 hole_bereich get_range
 hole_datei get_file
@@ -11476,31 +11552,48 @@ imAnschlag inStroke
 imAusklang inReleaseTail
 imAusschnitt inExcerpt
 imBalken inBarre
+imBand inBand
 imBeatFenster inBeatWindow
 imBereich inRange
 imBild inImage
+imBlock inBlock!
+imClip inClip
+imClipMs inClipMs
+imComposer inComposer
+imCreator inCreator
+imDialog inDialog
 imDiskant inTreble
 imDurchlauf inPass
 imFaktor withinFactor
 imFenster inWindow
 imGriff inGrip
 imInhalt inContent
+imKaraoke inKaraoke
 imKern inCore
 imKlang inSound
 imKreis wrapAround!
 imLoch inHole
+imLoop inLoop
 imMenue inMenu
 imMuster inPattern
 imNamen inName
 imNetz inMesh
 imPaket inPackage
+imPlayer inPlayer
 imProjekt inProject
+imRepo inRepo
+imRoot inRoot
 imSchlag inBeat!
+imSlide inSlide!
+imSong inSong
 imSprung inJump
 imStueck inPiece
+imTagView inTagView
 imTakt inBar
 imTal inValley
 imTempoSprung inTempoJump
+imTest inTest
+imText inText
 imTon inTone
 imUmriss insideOutline
 imWert inValue
@@ -11546,6 +11639,7 @@ inZeichnung inDrawing
 inZwei inTwo
 indexVon indexOf!
 indizes indices!
+infoDa infoPresent
 inhalt content!
 inhaltErsetzen replaceContent
 inhaltHoehe contentHeight
@@ -11605,6 +11699,7 @@ integralEinsDurchD integralOneOverD
 integrationsPunkte integrationPoints
 integriert integrated
 interpoliert interpolated
+intonationImClip intonationInClip
 invertiere invert!
 irgendeine anyLayer
 irgendwo anywhere
@@ -11711,25 +11806,33 @@ jacobiEinzeln jacobiSingly
 jacobiJeGruppe jacobiPerGroup
 jacobiSpalten jacobiColumns
 jahr year!
+jeArt perKind
 jeBereich perArea
 jeBild perFrame!
 jeDatei perFile
 jeEbene perLayer
 jeGlied perLink
 jeHalbton perSemitone
+jeIteration perIteration
 jeKanal perChannel
 jeLoch perHole
+jeMode perMode
+jeMs perMs
+jeNote perNote
 jeOeffnung perOpening
 jeOrt perPlace
+jeRate perRate
 jeRateSperre perRateLock
 jeSaite perString
 jeSchlag perBeat
 jeSchritt perStep
 jeSekunde perSecond
 jeSpitze perPeak
+jeStart perStart
 jeStimme perVoice
 jeTakt perBar
 jeTaste perKey
+jeU perU
 jeUmlauf perRoundTrip
 jeWerkstoff perMaterial
 je_akkord per_chord
@@ -11781,8 +11884,9 @@ kAllpassLaengen kAllpassLengths
 kAlphornBecher kAlphornBell
 kAlphornKegel1M kAlphornCone1M
 kAmEnde kAtEnd
-kAmGitarre kAmGuitar
-kAmLaute kAmLute
+kAmGitarre kAtGuitar
+kAmLaute kAtLute
+kAnCent kOnCent
 kAnfasserFarbe kHandleColor
 kAngekommen kReceived
 kAnker kAnchor
@@ -11797,6 +11901,9 @@ kAnstiegS kRiseS
 kAnteil kShare
 kAnteilZaehlt kShareCounts
 kAnzahl kCount!
+kArtDrumkit kKindDrumkit
+kArtInstrument kKindInstrument
+kArtWave kKindWave
 kArten kKinds
 kArtikulationenAlle kAllArticulations
 kAtemDauerMaxS kBreathDurationMaxS
@@ -12129,6 +12236,7 @@ kInstrumentOrdner kInstrumentFolder
 kInstrumentVorgabe kInstrumentDefault
 kInstrumente kInstruments
 kJahr kYear
+kJe kPerStep
 kJeKrit kPerCritical
 kKabelMaxPf kCableMaxPf
 kKabelMinPf kCableMinPf
@@ -12357,6 +12465,7 @@ kNie kNever
 kNochNicht kNotYet
 kNormSpitze kNormPeak
 kNormalSpitze kNormalPeak
+kNoteAn kNoteOn
 kNoteAus kNoteOff
 kNotenHysterese kNoteHysteresis
 kNotenLueckeS kNoteGapS
@@ -12399,6 +12508,7 @@ kParamTiefeMax kParamDepthMax
 kPartnerPegel kPartnerLevel
 kPartnerZielDb kPartnerTargetDb
 kPartnerZielNote kPartnerTargetNote
+kPedalAbDb kPedalFromDb
 kPedalAufDb kPedalUpDb
 kPedalBreite kPedalWidth
 kPedalBuchstaben kPedalLetters
@@ -13631,6 +13741,7 @@ leuchteBei indicatorLightAt
 leuchtend litPixels
 leuchtetBei glowsAt
 level_wert level_value
+levenbergMarquardtJeBlock levenbergMarquardtPerBlock
 levyEineKanteFrei levyOneEdgeFree
 levyMitDrehfeder levyWithTorsionSpring
 lhm_werte lhm_values
@@ -13703,6 +13814,7 @@ lies_verzeichnis read_directory
 lies_wav read_wav
 liest reads
 liestSpur readsLane
+limiterAn limiterOn
 limiterAufrufe limiterCalls
 linRichtung linDirection
 linStaerke linStrength
@@ -13795,7 +13907,7 @@ lmSchritt lmStep
 lnBetrag lnMagnitude
 lnFlussJeStaerke lnFlowPerStrength
 loTaste loKey
-loch hole!
+loch hole
 lochAbstrahlung holeRadiation
 lochAbstrahlungJeLoch holeRadiationPerHole
 lochFlaeche holeArea
@@ -13855,6 +13967,7 @@ logarithmisch logarithmic
 logik logic!
 logikOp logicOp
 lokal local!
+loopAlsSong loopAsSong
 loopAmSchlag loopAtStrike
 loopDatei loopFile
 loopDateiText loopFileText
@@ -13878,6 +13991,7 @@ loopZiel loopTarget
 loop_lautstaerke loop_volume
 loopsDerWerte loopsOfValues
 loopsMitKit loopsWithKit
+losMs releaseMs!
 losTakt releaseTick
 losgelassenNach releasedAfter
 loslassFaktor releaseFactor
@@ -13916,6 +14030,7 @@ lungen lungs
 lungenAnzeige lungsDisplay
 lungenStaendeImClip lungsStatesInClip
 lyricsAltZeile lyricsOldLine
+lyricsAn lyricsOn
 lyricsBild lyricsImage
 lyricsBildAlt lyricsOldImage
 lyricsBildZeile lyricsImageLine
@@ -13945,6 +14060,7 @@ lyricsWortZeit lyricsWordTime
 lyricsZeile lyricsLine
 mOhne mWithout
 mZunge mReed
+m_ab m_from
 m_abAudioNeustart m_abAudioRestart
 m_abLoeschen m_abClearBuffers
 m_abbrechen m_cancel
@@ -13981,6 +14097,8 @@ m_allpaesse m_allPasses
 m_alt m_old!
 m_altVersatz m_oldOffset
 m_amEnde m_atEnd
+m_amRing m_atRing
+m_an m_on
 m_angabe m_spec
 m_angefangen m_started
 m_angelegt m_created
@@ -13998,6 +14116,7 @@ m_anteil m_share
 m_anzahl m_count
 m_anzahlName m_countName
 m_arbeiter m_worker
+m_art m_kind
 m_atemAuftrag m_breathJob
 m_atemFertig m_breathDoneTimer
 m_atemIndex m_breathIndex
@@ -14193,6 +14312,8 @@ m_festLufs m_fixedLufs
 m_festStand m_pinRevision
 m_festZuletzt m_lastPinned
 m_festerPfad m_fixedPath
+m_filterArt m_filterKind
+m_filterArtName m_filterKindName
 m_filterVerzug m_filterDelay
 m_fluss m_flow
 m_folge m_sequence
@@ -14370,6 +14491,7 @@ m_isfHinweise m_isfHints
 m_istZug m_isDrag
 m_jeDatei m_perFile
 m_jeSchlag m_perBeat
+m_jeU m_perU
 m_jetzt m_now
 m_kaemme m_combs
 m_kaesten m_boxes
@@ -14393,6 +14515,7 @@ m_karaokeLeinwand m_karaokeCanvas
 m_karaokeSpeichern m_karaokeSaveTimer
 m_karaokeStand m_karaokeRevision
 m_karaokeTraeger m_karaokeHolder
+m_karaokeTrailArt m_karaokeTrailKind
 m_karaokeTrailStaerke m_karaokeTrailStrength
 m_karaokeVon m_karaokeSource
 m_karaokeWurzel m_karaokeRoot
@@ -14851,6 +14974,7 @@ m_suchen m_browse
 m_summe m_sum
 m_summeVeraltet m_sumStale
 m_summenAuftrag m_sumJob
+m_tabAn m_tabOn
 m_tabHaken m_tabCheckBox
 m_tabSaite m_tabString
 m_tabSchritt m_tabStep
@@ -15053,6 +15177,7 @@ m_zielBpm m_targetBpm
 m_zielVonHand m_targetByHand
 m_zielZeile m_targetRow
 m_ziele m_targets
+m_zu m_closed
 m_zuege m_draws
 m_zug m_drag
 m_zugClip m_dragClip
@@ -15122,12 +15247,14 @@ masseExponent massExponent
 masseJeFlaeche massPerArea
 masseKg massKg
 massen masses
+masterArt masterKind
 masterBei masterAt
 masterFarbe masterColor
 masterHoch masterHeight
 masterKurve masterCurve
 masterVonZeile masterOfRow
 masz dimension
+materialAlsJson materialAsJson
 materialAusJson materialFromJson
 materialien materials
 matrizen matrices
@@ -15137,6 +15264,7 @@ maxAuswertungen maxEvaluations
 maxBetrag maxMagnitude
 maxGegen maxAgainst
 maxGroesse maxSize!
+maxJe maxPer
 maxSekunden maxSeconds!
 maxSoll maxExpected
 maxZiel maxTarget
@@ -15622,7 +15750,9 @@ msErstes msFirst
 msGanz msWhole
 msGleitet msGliding
 msImStueck msInPiece
+msJe msPer
 msJeHalbton msPerSemitone
+msJePixel msPerPixel
 msJeSchlag msPerBeat
 msJeSchritt msPerStep
 msJeTakt msPerBar
@@ -15933,6 +16063,7 @@ normieren normalize!
 normiert normalized!
 normierteDifferenz normalizedDifference
 normierteWerte normalizedValues
+noteAn noteAt
 noteBei noteAt
 noteDruck pressureNote
 noteGewaehlt noteSelected
@@ -16327,7 +16458,9 @@ panelFuer panelFor
 panelZeigen showPanel!
 papp fake
 parallelAbbrechbar parallelCancellable
+parallelAm parallelAt
 parallelAnteil parallelShare
+parallelJe parallelPer
 parallel_anteil parallel_share
 paramBeobachterFuerTest paramObserverForTest
 parambaum paramtree
@@ -16520,6 +16653,7 @@ proKante perEdge
 proWelle perWave
 proWert perValue
 probeAbnahme probePickupPoint
+probeAn probeAt
 probeRand probeRim
 probeStunden probeHours
 probeTasten probeKeys
@@ -16623,6 +16757,7 @@ pxJeTakt pxPerBar
 pxReihe pxRow
 pyinKandidaten pyinCandidates
 pyinStufeHz pyinStepHz
+qAn qAt
 qOrdner qFolder
 qtMal qtTimes
 quadrat square
@@ -16878,6 +17013,7 @@ regel rule!
 regelwerk ruleset
 regelwerkFromKey rulesetFromKey
 regelwerkKey rulesetKey
+registerAn registerOn
 registerAus registersFrom
 registerDesCembalos registersOfHarpsichord
 registerKlingt registerIsPlaying
@@ -16945,7 +17081,9 @@ restTeile restParts
 restUmStufen residualAroundSteps
 restVon residualOf
 restVorher residualBefore
+restZu restClosed
 reste residuals
+resumeAn resumeOn
 resumeUhr resumeTimer
 retryAfterSek retryAfterSec
 rhythmus rhythm
@@ -17000,6 +17138,7 @@ rippen ribs
 rippen_aus_d ribs_from_d
 rippen_maske ribs_mask
 rippenwinkel rib_angle
+rmsAb rmsFrom
 rmsAnfang rmsStart
 rmsDbKanaele rmsDbChannels
 rmsGanz rmsWhole
@@ -17174,6 +17313,7 @@ saitenwahlAusName stringChoiceFromName
 saitenwahlName stringChoiceName
 salDatei salFile
 salPaare salPairs
+salamanderAn salamanderAt
 salamanderDatei salamanderFile
 salamanderOrdner salamanderFolder
 salamanderTasten salamanderKeys
@@ -17531,6 +17671,7 @@ senkrecht vertical
 senkrechtAm verticalAt
 serie image_series
 setAmEnde setAtEnd
+setAn setOn
 setAnsicht setView
 setAudioEndungen setAudioExtensions
 setAudioHoerbar setAudioAudible
@@ -17617,6 +17758,7 @@ setStartmarke setStartMarker
 setStelle setPosition!
 setStelleSchritte setPositionSteps
 setStereoSpektrum setStereoSpectrum
+setTabAn setTabOn
 setTeil setPart
 setUebergeordneterFilter setParentFilter
 setUeberlappungMs setOverlapMs
@@ -17988,6 +18130,7 @@ skripteAn scriptsOn
 slideFaktor slideFactor
 slideVerlustDb slideLossDb
 slotLaeufe slotRuns
+slotsAn slotsOn
 slotsVorher slotsBefore
 snareDatei snareFile
 snarePfad snarePath
@@ -18021,6 +18164,7 @@ songSchluessel songKey
 songStelle songPosition
 songStelleMs songPositionMs
 songWechsel songChange
+songsAn songsOn
 songsDoppelt songsOverlap
 songsVorher songsBefore
 songtext lyrics!
@@ -18332,8 +18476,10 @@ stapel_liste stack_list
 stark strong
 starkBekannt strongKnown
 starrerSteg rigidBridge
+startArt startKind
 startDatei startupFile
 startFaktor startFactor
+startImLoop startInLoop
 startOffen startOpen
 startOrdner startFolder
 startRahmen startFrame
@@ -18577,6 +18723,7 @@ strukturGroessen structureQuantities
 strukturWert structureValue
 strukturen structures
 strukturenDesModells structuresOfModel
+strumAlsJson strumAsJson
 strumAusJson strumFromJson
 strumBei strumAt
 strumEintraege strumEntries
@@ -18676,6 +18823,7 @@ sustainGetreten sustainPressed
 sustainStufen sustainSteps
 svdMit svdWith
 svgKonturen svgContours
+swDa swPresent
 swingFramesBei swingFramesAt
 swingMsBei swingMsAt
 swingVon swingOf
@@ -18700,6 +18848,7 @@ t_abdruck t_fingerprint
 t_letzteKraft t_lastForce
 t_stand t_state
 t_verweisStapel t_linkStack
+tabAn tabOn
 tabBendFeld tabBendField
 tabFelder tabFields
 tabHoehe tabHeight
@@ -18821,6 +18970,7 @@ teiltonTon partialTone
 teiltonW partialW
 teilung division
 tempDatei tempFile
+tempoAlsJson tempoAsJson
 tempoAusJson tempoFromJson
 tempoAusschnitt tempoExcerpt
 tempoBeiY tempoAtY
@@ -18858,6 +19008,7 @@ testfenster testwindow
 testpfade testpaths
 teuer expensive
 textAllein textAlone
+textAmStream textAtStream
 textGemischt textMixed
 textNach textAfter
 texte texts!
@@ -18878,6 +19029,7 @@ threadZyklen threadCycles
 tickBeiMs tickAtMs
 tickBeiSchritt tickAtStep
 tickJeSchritt ticksPerStep
+ticksJePixel ticksPerPixel
 ticksJeViertel ticksPerQuarter
 tiefAn lowAt
 tiefFarbe lowColor
@@ -19014,6 +19166,7 @@ traegtSaite carriesString
 traegtSpur carriesLane
 traegtStufe carriesVelocityLevel
 traegtYin carriesYin
+trailAn trailOn
 trailAus trailOff
 trailListe trailList
 trailListeVon trailListOf
@@ -19127,6 +19280,7 @@ uebrige remaining!
 uhrMs clockMs
 uhrVersatz clockOffset
 uiKipp uiToggles
+umHz aroundHz
 umbenannt renamed!
 umbenennen rename!
 umbenennenLocked renameLocked
@@ -19713,6 +19867,7 @@ wartete wasWaiting
 warum why!
 wavKopf wavHeader
 wavKopie wavCopy
+waveAlsJson waveAsJson
 waveAufnahme waveRecording
 waveAufnahmeVerlangt waveRecordingRequested
 waveAusJson waveFromJson!
@@ -19887,6 +20042,7 @@ wirkung effect!
 wirkungMin effectMin
 wirkungMindestens minEffect
 wirkungslos ineffective
+woT whereT
 woanders elsewhere
 woerter words!
 woher cameFrom
@@ -19932,6 +20088,7 @@ xBester xBest
 xEnde xEnd
 xFest fixedX
 xHinten xBack
+xImClip xInClip
 xMarke xMarker
 xMitte xCenter
 xNachher xAfter
@@ -20300,14 +20457,20 @@ zittern jitter
 zoomGesten zoomGestures
 zoomVerstellt zoomChanged
 zoomeZeit zoomTime
+zuA toA
+zuB toB
 zuBindung toBinding
+zuByte toByte!
 zuDrehen toRotate
 zuEigenen toOwn
 zuEnde atEnd!
 zuFrueh tooEarly
 zuGross tooLarge
 zuHoeren toHear
+zuIndex toIndex!
+zuJe closedPer
 zuLeeren toClear
+zuMs closedMs
 zuNeu tooNew!
 zuRechnen toCompute
 zuSpitz tooAcute
@@ -20780,13 +20943,17 @@ schreib write_index
 abgeschnitten cutOff
 akkorde chords!
 alle all!
+am at!
+an on!
 anlauf startUp
 archiv archive!
+art kind!
 aus out!
 ausser except!
 auswertung evaluation
 bericht report!
 beschreibung description!
+da present!
 ersetze replaceTags
 erstes first!
 exePfad exePath!
@@ -20804,6 +20971,7 @@ heute today!
 hoerort listeningPoint
 hoerorte listeningPoints
 huelle envelope!
+je per
 jeWert perValue
 karte map!
 kennung id!
@@ -20818,6 +20986,7 @@ leisten ribList
 lies read!
 linie line!
 liste list!
+los release!
 massstab scaleFactor
 mittel mean!
 muster pattern!
@@ -20847,7 +21016,6 @@ umlaeufe roundTrips!
 umriss outline!
 voll full!
 volumen volumeM3
-von from!
 vorgabe defaultValue!
 vorlauf preRoll
 werte values!
@@ -20908,6 +21076,7 @@ Reihe Series
 Stand Revision
 Ton Audio!
 Zug Drag
+ab from!
 aktion action!
 anfang start!
 anker anchor!
@@ -20961,9 +21130,11 @@ tasten keys!
 treffer matches!
 uhr clock!
 umlauf roundTrip
+von from!
 vorschau preview!
 weich soft!
 wert value!
+wo where!
 zahl number!
 zeile row!
 zuege draws!
@@ -21131,6 +21302,7 @@ schluessel key!
 verweis link!
 wurzel root!
 ziel target!
+zu closed!
 [projects/apps/LumiViz/include/loop/Akkord.hpp]
 abstaende intervals
 grundton rootNote
@@ -21531,6 +21703,7 @@ Herkunft ImportOrigin
 bindung binding
 leer empty!
 pfad filePath!
+zu closeAt
 [projects/apps/LumiViz/include/visualizers/KaltstartSaat.hpp]
 reihe series
 [projects/apps/LumiViz/include/visualizers/MultiEffectVisualizer.hpp]
@@ -21651,6 +21824,7 @@ strich tick!
 suche search!
 takt bar
 unter below!
+von from!
 wert value!
 zahl number!
 zeige showState
@@ -21756,9 +21930,11 @@ setze apply!
 treffer matches!
 ueber oversampling
 weg removeButton
+wo dropPlace
 wurzel rootNode
 zeile row!
 ziel target!|targetCombo
+zu collapsed!
 [projects/apps/LumiViz/src/UI/panels/PlayerPanel.cpp]
 laeuft running
 [projects/apps/LumiViz/src/UI/panels/PlaylistPanel.cpp]
@@ -21796,6 +21972,7 @@ reihe series
 modell model!
 pfad filePath!
 [projects/apps/LumiViz/src/audio/*]
+ab from!
 breit wide!
 daten data!
 fertig done!
@@ -21860,6 +22037,7 @@ spiele play!
 takt bar
 treffer matches!
 unter below!
+von from!
 vorlage templateValue
 warte wait!
 weg path!
@@ -22056,6 +22234,7 @@ vorrat airSupply
 vorschau preview!
 weg path!
 weich soft!
+wo where!
 wurzel root!
 zeiger pointer
 zeile row!
@@ -22081,6 +22260,7 @@ schlage strike
 soll expected!
 sperre lock!
 stufen degrees!|steps!
+von from!
 wert value!
 zahl number!
 [projects/apps/LumiViz/src/loop/AkkordDialog.cpp]
@@ -22094,6 +22274,7 @@ leer empty!|emptyStrings|openNote
 m_zurueck m_undoStack!
 taste key!
 tiefer lowerButton
+von from!
 vorlage chordTemplate
 zeige showState
 zurueck undoShortcut
@@ -22119,6 +22300,7 @@ zurueck back!
 nach to!
 nennung soundRef
 pfad filePath!
+von from!
 wert value!
 zahl number!
 [projects/apps/LumiViz/src/loop/AufnahmeFenster.cpp]
@@ -22136,6 +22318,7 @@ ruhe rest!
 seite side!
 spiele play!
 vergeben taken
+von from!
 wert value!
 wiederholen repeat!
 zeige showState
@@ -22149,6 +22332,7 @@ nummer number!
 schlag beat!
 spuren lanes!
 vergeben taken
+von from!
 wert value!
 [projects/apps/LumiViz/src/loop/Austausch.cpp]
 Spur Lane
@@ -22176,6 +22360,7 @@ neue newOnes
 schliesse closeTone
 sicher confidence!
 stufen scaleSteps
+von from!
 wert value!
 [projects/apps/LumiViz/src/loop/Bearbeiten.cpp]
 Spur Track
@@ -22193,6 +22378,7 @@ schlag strike
 spur lane
 spuren lanes!
 vergeben assign!
+von from!
 vorlage templateValue
 wiederholen repeat!
 zahl number!
@@ -22238,6 +22424,7 @@ ruhe rest!
 schrift textFont
 seite page
 verzerrer distortionPage
+von from!
 wert value!
 zahl number!
 zeige showState
@@ -22283,6 +22470,7 @@ spurBei trackAt!
 spurMenue trackMenu
 spuren lanes!|tracks!
 traeger holder!
+von from!
 wege paths!
 wert value!
 zahl number!
@@ -22301,6 +22489,7 @@ spur lane
 spuren lanes!
 suche dirIterator
 vergeben taken
+von from!
 wert value!
 zahl isNumber
 [projects/apps/LumiViz/src/loop/Effekte.cpp]
@@ -22346,6 +22535,7 @@ seite side!
 spiele play!
 stufen levels!
 vergeben taken
+von from!
 wert value!
 zahl number!
 zeige showState
@@ -22365,11 +22555,13 @@ schreiben target!
 sperre lock!
 spur lane
 spuren lanes!
+von from!
 zaehler counter!
 [projects/apps/LumiViz/src/loop/FreezeAuftrag.cpp]
 daten data!
 warte wait!
 [projects/apps/LumiViz/src/loop/Geraeusche.cpp]
+ab from!
 achse axis!
 getreten pressed!
 hoehe height!
@@ -22384,17 +22576,21 @@ hoehe height!|pitch!
 leer emptyStrings
 schrift textFont
 taste key!
+von from!
 [projects/apps/LumiViz/src/loop/Grundton.cpp]
+ab from!
 fenster window!
 gemessen measured
 grundton fundamental
 hoehe height!
 kLeise kSilentLevel
+von begin!
 wert value!
 [projects/apps/LumiViz/src/loop/Instrument.cpp]
 Reihe FilterChain
 Spur Lane
 Stufe VelocityLevel
+ab segment
 anschlagStufe velocityLevel
 beginn start!
 bindet slurs
@@ -22437,11 +22633,13 @@ spuren lanes!
 steif stiffness!
 stufen steps!
 verzerrer distortion
+von from!
 wechselAus changesFrom
 wert value!
 zahl number!
 [projects/apps/LumiViz/src/loop/InstrumentCreator.cpp]
 Regler Control!
+ab from!
 angleichen matchAction
 breit maxWidth
 breite totalWidth
@@ -22481,12 +22679,14 @@ schluessel key!
 spielen play!
 stimmt isTuning
 taste key!
+von from!
 vorlage templateValue
 weit distanceHere
 wert value!
 zahl number!
 zeige showState
 zeigen showWindow
+zu closed!
 [projects/apps/LumiViz/src/loop/InstrumentEditor.cpp]
 Zug Drag
 bindet isSlurring|slurs
@@ -22526,6 +22726,7 @@ spurName laneName
 spuren lanes!
 strich divider
 taste key!
+von from!
 vorlage templateValue
 wert valueBox
 wiederholen repeat!
@@ -22554,6 +22755,7 @@ spuren lanes!
 strich tick!
 stufen steps!
 teiler dividerX
+von from!
 war cleared
 wert value!
 zahl number!
@@ -22581,6 +22783,7 @@ taste keyEvent!
 unter below!
 zahl number!
 zeigen showWindow
+zu folded
 zurueck back!
 [projects/apps/LumiViz/src/loop/KernAnsicht.cpp]
 dazu add!
@@ -22594,10 +22797,12 @@ m_vorlage m_template
 m_zeilen m_rows
 ruhe rest!
 schluessel key!
+von from!
 vorlage templateValue
 wert value!
 zahl number!
 zeige showState
+zu closed!
 [projects/apps/LumiViz/src/loop/KernDatei.cpp]
 finde find!
 kern core_models
@@ -22607,6 +22812,7 @@ griff grip
 kern core_models
 nah nearest
 suche search!
+von from!
 weit farEnd
 wert value!
 [projects/apps/LumiViz/src/loop/Kit.cpp]
@@ -22647,8 +22853,10 @@ ruhe rest!
 spur lane
 wert value!
 [projects/apps/LumiViz/src/loop/Klangerzeuger.cpp]
+ab begin!
 achse tempoMap
 nach to!
+von from!
 wert value!
 [projects/apps/LumiViz/src/loop/Koerper.cpp]
 koerper body!
@@ -22689,6 +22897,7 @@ spuren lanes!
 strich tick!
 ueber excess
 vergeben taken
+von from!
 wert value!
 [projects/apps/LumiViz/src/loop/LoopPanel.cpp]
 Spur Track
@@ -22751,6 +22960,7 @@ spuren lanes!
 taste key!
 vergeben taken
 versetzt shifted!
+von from!
 wert value!
 zahl number!
 [projects/apps/LumiViz/src/loop/MidiFenster.cpp]
@@ -22779,6 +22989,7 @@ Regler Control!
 Schlag Strike
 Spur Lane|Track
 Verlauf Contour
+ab from!
 achse axis!
 darueber crossing
 fuer findFor
@@ -22798,6 +23009,7 @@ spur lane
 spurVon trackOf
 spuren lanes!
 vergeben taken
+von from!
 weit farEnd
 wert value!
 zaehler counter!|numerator
@@ -22812,6 +23024,7 @@ spuren lanes!
 wert value!
 zaehler numerator
 [projects/apps/LumiViz/src/loop/Mitschwingen.cpp]
+ab from!
 achse axis!
 anschlagStufe velocityLevel
 daten data!
@@ -22830,6 +23043,7 @@ schluessel key!
 strich tick!
 taste key!
 versetzt shifted!
+von from!
 weit farEnd
 wert value!
 [projects/apps/LumiViz/src/loop/Offen.cpp]
@@ -22837,6 +23051,7 @@ nummer trackNumber!
 [projects/apps/LumiViz/src/loop/PYin.cpp]
 kern core_models
 stufen steps!
+von from!
 wert value!
 zurueck back!
 [projects/apps/LumiViz/src/loop/Pedalplan.cpp]
@@ -22857,8 +23072,10 @@ stufen levelChanges
 suche search!
 vergeben taken
 versetzt shifted!
+von from!
 vorkommen occurrence
 wert value!
+zu closed!
 [projects/apps/LumiViz/src/loop/Pegel.cpp]
 Spur Track
 daten data!
@@ -22873,12 +23090,14 @@ fenster window!
 gipfel findPeak
 glied term!
 teiler divisor!
+von from!
 [projects/apps/LumiViz/src/loop/RasterZeile.cpp]
 ruhe rest!
 zeige showState
 [projects/apps/LumiViz/src/loop/Rechenkern.cpp]
 Schlag Strike
 Spur Track
+ab begin!
 achse axis!
 beginn startOf
 daten data!
@@ -22891,6 +23110,7 @@ schlage strum!
 spur lane
 spuren lanes!
 versetzt shifted!
+von from!
 wert value!
 [projects/apps/LumiViz/src/loop/Saiten.cpp]
 hoehe height!
@@ -22916,6 +23136,7 @@ wert value!
 zahl number!
 zeige showState
 [projects/apps/LumiViz/src/loop/Saitenplan.cpp]
+ab from!
 achse axis!
 anschlagStufe velocityLevel
 gesetzt isSet!
@@ -22930,6 +23151,7 @@ schluessel key!
 spuren lanes!
 suche search!
 versetzt shifted!
+von from!
 vorkommen occurrences
 zaehle countFret
 [projects/apps/LumiViz/src/loop/Sample.cpp]
@@ -22954,9 +23176,11 @@ lege arrangeBoxes
 m_zeilen m_rows
 nach to!
 schrift textFont
+von from!
 wert value!
 [projects/apps/LumiViz/src/loop/Spieler.cpp]
 Satz SoundSet
+ab from!
 fertig done!
 halte stop!
 m_satz m_set
@@ -22984,6 +23208,7 @@ zahl number!
 zeige showState
 [projects/apps/LumiViz/src/loop/StrumZeile.cpp]
 Schlag Strike
+ab from!
 abwechselnd setAlternating
 ruhe rest!
 zeige showState
@@ -23004,6 +23229,7 @@ pfad filePath!
 schrift textColor
 speichern saving
 taste key!
+von from!
 wert value!
 zahl number!
 zurueck back!
@@ -23019,9 +23245,12 @@ zahl number!
 wert value!
 [projects/apps/LumiViz/src/loop/Tempo.cpp]
 Stueck Piece
+ab from!
 achse tempoMap
 m_achse m_tempoMap
+von from!
 [projects/apps/LumiViz/src/loop/Tonauftrag.cpp]
+ab from!
 beginn start!
 daten data!
 fenster window!
@@ -23071,6 +23300,7 @@ spurName laneName
 strich tick!
 stufen steps!
 unter below!
+von from!
 war wasFilling
 wert value!
 zeige showState
@@ -23080,13 +23310,16 @@ achse axis!
 daten data!
 kWerte kValueCount
 spur lane
+von from!
 wert value!
 zahl number!
 [projects/apps/LumiViz/src/loop/WaveMuster.cpp]
 grundton rootNote
+von from!
 weit farEnd
 wert value!
 [projects/apps/LumiViz/src/loop/Wellenform.cpp]
+ab from!
 achse axis!
 daten data!|samples!
 einmal single!
@@ -23099,6 +23332,7 @@ schalter switchControl
 spur lane
 spuren lanes!
 stufen steps!
+von from!
 wert value!
 [projects/apps/LumiViz/src/paket/*]
 Herkunft Origin!
@@ -23157,7 +23391,9 @@ neu fresh!
 pfad path!
 reihe series
 schluessel key!
+von from!
 wert value!
+wo where!
 wurzel root!
 zahl number!
 ziel target!
@@ -23205,10 +23441,12 @@ anker anchors
 dazu added!
 verschiebe move!
 weitest farthest
+zu isClosed!
 [projects/apps/LumiViz/src/sichttest/*]
 pfad filePath!
 [projects/apps/LumiViz/src/sichttest/Anbindung.cpp]
 Ergebnis Result|Ergebnis
+ab from!
 aktion action!|aktion
 lade load!|lade
 letzterFehler lastError!|letzterFehler
@@ -23246,6 +23484,7 @@ zeile row!
 ziel target!
 [projects/apps/LumiViz/src/visualizers/ChainSerializer.cpp]
 Herkunft ImportOrigin
+ab from!
 breite width!
 hoehe height!
 [projects/apps/LumiViz/src/visualizers/FieldBindings.cpp]
@@ -23299,6 +23538,7 @@ steigt rises
 strich tick!
 suche search!
 ursprung originPoint
+von from!
 vorrat cacheKey!
 vorschau preview!
 wand wallMs
@@ -23404,6 +23644,7 @@ tiefer lower!
 traeger carrier
 unter below!
 versetzt shifted!
+von from!
 vorrat airSupply
 vorschau preview!
 warte wait!
@@ -23411,6 +23652,7 @@ wege paths!
 weich soft!
 weit farEnd
 wiederholen repeat!
+wo where!
 zaehle count!
 zeigen showWindow
 zeiger pointer
@@ -23419,6 +23661,7 @@ zufall random!
 zugehoerige dependencies
 zustand state!
 [projects/apps/LumiViz/tests/common/*]
+ab from!
 anschlagStufe velocityLevel
 bereich range!
 daten data!
@@ -23552,6 +23795,7 @@ taste key!
 tasten keys!
 ziel target!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_ComposerAbgleich.cpp]
+ab from!
 achse axis!
 dienste services!
 einstellungen settings!
@@ -23573,6 +23817,7 @@ pfad filePath!
 rot red!
 wurzel rootNode
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_ComposerBelegeTon.cpp]
+ab from!
 pfad filePath!
 soll expected!
 wurzel rootNode
@@ -23764,6 +24009,7 @@ verschiebe shiftFrets
 vorlage chordTemplate
 ziel target!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopAkkordFenster.cpp]
+ab from!
 daten data!
 fenster window!
 hoehe height!
@@ -23802,6 +24048,7 @@ ziel target!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopAufnahme.cpp]
 "mit" "with"
 "ohne" "without"
+ab from!
 daten data!
 pfad filePath!
 wert value!
@@ -23826,6 +24073,7 @@ wert value!
 ziel target!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopAufnahmeUhr.cpp]
 Schlag Beat!
+ab from!
 aufnahme recording
 dienste services!
 einstellungen settings!
@@ -24090,6 +24338,7 @@ stand status!
 starte start!
 ziel target!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopFreezeSpielen.cpp]
+ab from!
 daten data!|samples!
 eis frozenSounds
 ergebnis result!
@@ -24100,6 +24349,7 @@ schlaege strikes
 stand status!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopGeraeusche.cpp]
 Schlag Strike
+ab from!
 daten data!
 mit with!
 oeffne openInstrument
@@ -24116,6 +24366,7 @@ stufen degrees!|steps!
 ziel target!
 zwischen between
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopInstrument.cpp]
+ab begin!
 beides bothOscillations
 daten data!
 hoehe height!
@@ -24168,6 +24419,7 @@ zeige showState
 ziel target!
 zurueck back!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopKernEditor.cpp]
+ab from!
 anschlagStufe velocityLevelOf
 daten data!
 kern core_models
@@ -24182,6 +24434,7 @@ taste key!
 tasten keys!
 wert value!
 ziel target!
+zu closing
 zurueck back!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopKitFenster.cpp]
 Spur Track
@@ -24249,6 +24502,7 @@ umsetzung conversion
 wert value!
 ziel target!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopMitschwingen.cpp]
+ab from!
 achse axis!
 daten data!
 fenster window!
@@ -24286,6 +24540,7 @@ leer openNote
 soll target!
 zeige showState
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSaiten.cpp]
+ab from!
 anschlagStufe velocityLevel
 daten data!
 hoehe height!
@@ -24338,6 +24593,7 @@ wurzel root!
 ziel target!
 zurueck back!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSpielweiseKlang.cpp]
+ab from!
 auf upCount
 aufnahme recording
 daten data!
@@ -24350,6 +24606,7 @@ pfad filePath!
 spur lane
 wurzel root!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopStart.cpp]
+ab from!
 beginn begin!
 ergebnis result!
 halte stops!
@@ -24441,6 +24698,7 @@ neu fresh!
 pfad filePath!
 spur lane
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopWellenform.cpp]
+ab from!
 daten data!|samples!
 durch through
 mit with!
@@ -24670,6 +24928,7 @@ wert value!
 wirbel roll!
 wurzel root!
 ziel target!
+zu closed!
 zusammen horizontalSum
 zwischen interpolated
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentMeasureAnblasschwelle.cpp]
@@ -24698,6 +24957,7 @@ leise softTone
 ", Ton " ", tone "
 Satz ParameterSet
 Spur Lane
+ab from!
 anschlag stroke!
 daempfer damper!|dampers
 gegen versus
@@ -24737,6 +24997,7 @@ zahl number!
 ", Stufe " ", velocity level "
 ": gehalten " ": held "
 Spur Lane
+ab from!
 anschlag stroke!
 anschlagStufe velocityLevelOf
 kern core_models
@@ -24748,6 +25009,7 @@ stoss tonguing
 vorlagen presets!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsHammerPedal.cpp]
 Spur Lane
+ab from!
 anschlag strike
 daempfer dampers
 kern core!|core_models
@@ -24757,6 +25019,7 @@ schalter switchControl|switches!
 takte bars!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsKlasse1.cpp]
 Spur Lane
+ab begin!
 kern core!|core_models
 leise soft!
 mit with!
@@ -24765,6 +25028,7 @@ vorlagen templates
 zurueck back!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsMembran.cpp]
 Spur Lane
+ab from!
 bereitet preparedDrum
 kern core_models
 leise soft!
@@ -24774,6 +25038,7 @@ trommel drum!
 vorlage templateValue
 vorlagen templates
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsMitschwingen.cpp]
+ab from!
 anschlagStufe velocityLevelOf
 kern core_models
 mit with!
@@ -24783,6 +25048,7 @@ zurueck back!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsStab.cpp]
 " von " " of "
 Spur Lane
+ab from!
 anschlag stroke!
 kern core_models
 leer empty!
@@ -24799,6 +25065,7 @@ zurueck back!
 " s auf " " s on "
 " von " " of "
 Spur Lane
+ab from!
 kStufen kSteps
 kern core_models
 leer empty!
@@ -24815,6 +25082,7 @@ zahl number!
 " bis " " to "
 ", ohne Ergebnis " ", without a result "
 Spur Lane
+ab from!
 daempfen dampSeconds
 eis frozen!
 kern core_models
@@ -24836,6 +25104,7 @@ weg path!
 Saite StringSpec
 Spur Lane
 Stueck Piece
+ab begin!
 anfang start!
 aufbau construction
 bleiben stays
@@ -24864,6 +25133,7 @@ weg path!
 zahl number!
 zurueck back!|inverse!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentStimmen.cpp]
+ab from!
 anfang start!
 aufrufe calls!
 faden worker
@@ -24885,6 +25155,7 @@ stille silence!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopHammerTon.cpp]
 " s Ton (" " s tone ("
 ", gehalten " ", held "
+ab from!
 anfang start!
 anschlag strike
 anschlagStufe velocityLevel
@@ -24904,6 +25175,7 @@ ueber fitOver
 zahl number!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopInstrumentToene.cpp]
 Saite String!
+ab begin!
 kHoeheMax kPitchMax
 kHoeheMin kPitchMin
 kern core_models
@@ -24912,6 +25184,7 @@ richte sanitize!
 stab tonebar
 trommel isDrumCore
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKlasse1.cpp]
+ab from!
 anschlag stroke!
 anschlagStufe velocityLevel
 kern core_models
@@ -24924,6 +25197,7 @@ vorlage preset!
 vorlagen templates
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperKlang.cpp]
 ", Spitze " ", peak "
+ab from!
 anschlagStufe velocityLevel
 kern core_models
 koerper body!|bodyRef
@@ -24935,6 +25209,7 @@ stoss impulse
 treffer matches!
 verweis link!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperLoch.cpp]
+ab from!
 koerper body!
 schall speedOfSound
 soll target!
@@ -24957,6 +25232,7 @@ koerper body!
 soll target!
 zahl number!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperPlatte.cpp]
+ab from!
 dreh rotation!
 koerper body!
 messung measurement
@@ -24970,6 +25246,7 @@ zurueck back!
 koerper body!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopLeiserAnschlag.cpp]
 Satz SoundSet
+ab from!
 kern core_models
 leise soft!
 messung measure!
@@ -24991,6 +25268,7 @@ weisen articulationCount
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopPegel.cpp]
 " an " " at "
 " bis " " to "
+ab begin!
 anschlagStufe velocityLevel
 kern core_models
 takte bars!
@@ -25028,6 +25306,7 @@ stoss impulse
 takte bars!
 zahl decimal|number!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderProbe.cpp]
+ab from!
 amRand atRim
 anschlagStufe velocityLevel
 groessen quantities
@@ -25055,6 +25334,7 @@ messung measure!
 " an " " at "
 " von " " of "
 "Teilton " "Partial "
+ab from!
 anfang startTime
 anschlag stroke!
 aufrufe callCount!|calls!
@@ -25076,6 +25356,7 @@ zurueck back!
 " keine" " none"
 ", fehlend " ", missing "
 ", fertige Tasten " ", finished keys "
+ab from!
 groessen quantities|sizes!
 kern core_models
 messung measure!
@@ -25126,6 +25407,7 @@ vorlage templateValue
 vorlagen templates
 zahl number!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopZupfInstrumente.cpp]
+ab from!
 anschlagStufe velocityLevel
 kern core_models
 koerper body!|bodyRef
@@ -25184,10 +25466,13 @@ zurueck back!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_AlbumCover.cpp]
 koerper body!
 pfad filePath!
+[projects/apps/LumiViz/tests/unit/UnitTests/test_AvsChainTranslator.cpp]
+ab from!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_AvsParser.cpp]
 "Korpus nicht vorhanden (" "Corpus not present ("
 "leer" "empty"
 [projects/apps/LumiViz/tests/unit/UnitTests/test_ChainSerializer.cpp]
+ab from!
 geschuetzt protectedFolders
 neu fresh!
 pfad filePath!
@@ -25199,6 +25484,8 @@ fest fixed!
 gerade straight
 gleich same!
 neu fresh!
+[projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerBegrenzer.cpp]
+ab from!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerFormPresets.cpp]
 Stueck Piece
 falsch wrong
@@ -25252,6 +25539,7 @@ neu fresh!
 pfad filePath!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentCore.cpp]
 Spur Lane
+ab from!
 anschlagStufe velocityLevelOf
 bindung slur
 dazu add!
@@ -25269,6 +25557,7 @@ spur lane
 wert value!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentMeasure.cpp]
 Spur Track
+ab from!
 gleich same!
 kWerte kValuesFile
 kern core_models
@@ -25423,6 +25712,7 @@ falsch wrongButton
 gleich uniform!
 koerper body!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopKorpus.cpp]
+ab from!
 wert value!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopMidiDatei.cpp]
 regler control!|controllers
@@ -25430,6 +25720,7 @@ spur track!
 wert value!
 zaehler numerator
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopMidiLoop.cpp]
+ab from!
 achse axis!
 fuer findFor
 leer empty!
@@ -25442,6 +25733,7 @@ gleich same!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopNotenStimme.cpp]
 schlaege strikes
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopPYin.cpp]
+ab from!
 bester best!
 pfad filePath!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopPedal.cpp]
@@ -25464,6 +25756,7 @@ saite stringIndex
 schlaege strikes
 wert value!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopSaiteKs.cpp]
+ab from!
 hoehen treble!
 leer openNote
 saite stringIndex
@@ -25471,8 +25764,10 @@ steif stiffness!
 wenig little
 wert value!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopSaiteWg.cpp]
+ab from!
 leer empty!|openNote
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopSample.cpp]
+ab begin!
 gerade even
 gleich same!
 nennung soundRef
@@ -25483,6 +25778,7 @@ steigt rising
 stimmt matches!
 wert value!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopTempo.cpp]
+ab from!
 achse tempoMap
 fest fixed!
 gegen counterpart
@@ -25557,6 +25853,7 @@ bogen arc!
 dazu added!
 pfad filePath!
 weitest farthest
+zu closed!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_SongtextQuelle.cpp]
 fern remote
 leer empty!
@@ -25619,6 +25916,7 @@ fenster window!
 kanaele channels!
 rahmen frameCount!
 schleife eventLoop
+von from!
 [projects/exec/common/RefBildschirm.hpp]
 arbeit workArea
 ende end!
@@ -25707,8 +26005,11 @@ trommel drum!
 umsetzung implementation
 unter below!
 vier fourFoot
+von from!
 wert value!
+wo where!
 wurzel root!
+zu closed!
 zufall random!
 zurueck back!
 zustand state!
@@ -25722,6 +26023,7 @@ zahl count!
 anfang start!
 kopf header!
 [projects/libs/HlslTranspiler/include/HlslTranspiler.hpp]
+ab from!
 quadratisch isSquare
 [projects/libs/InstrumentBody/*]
 Leiste Rib
@@ -25794,6 +26096,7 @@ schub shear
 werkstoffe materialCount
 [projects/libs/InstrumentCore/*]
 Spur Lane
+ab from!
 dazu add!
 ende end!
 klein tiny!
@@ -25927,6 +26230,7 @@ messung measure!
 kern core_models
 messung measure!
 [projects/libs/InstrumentMeasure/include/InstrumentMeasure/Bausteine.hpp]
+ab from!
 kern core_models
 messung measure!
 [projects/libs/InstrumentMeasure/include/InstrumentMeasure/Bindung.hpp]
@@ -26011,11 +26315,13 @@ kern core_models
 messung measure!
 ueber onProgress
 [projects/libs/InstrumentMeasure/src/Bausteine.cpp]
+ab from!
 kern core_models
 messung measure!
 rahmen frameCount!
 weiter advance!
 [projects/libs/InstrumentMeasure/src/Bindung.cpp]
+ab from!
 ende end!
 gipfel isPeak
 kern core_models
@@ -26024,6 +26330,7 @@ rahmen frame!
 ruhig quiet!
 schall soundPressure
 [projects/libs/InstrumentMeasure/src/BlechMessung.cpp]
+ab from!
 dreh rotate!
 durch through
 ende end!
@@ -26035,6 +26342,7 @@ schall sound!
 teiler divisor!
 ueber isAbove
 [projects/libs/InstrumentMeasure/src/BlechStimmen.cpp]
+ab begin!
 anfang startPlace
 ende end!
 gitter gridValue
@@ -26068,6 +26376,7 @@ ueber fitOver
 umfang extent!
 zeile line!
 [projects/libs/InstrumentMeasure/src/Grundton.cpp]
+ab from!
 bester best!
 dreh rotation!
 gerade fitLine
@@ -26093,6 +26402,7 @@ messung measure!
 strich separator!
 zeile row!
 [projects/libs/InstrumentMeasure/src/Samples.cpp]
+ab from!
 dazu add!
 fertig finish
 kern core_models
@@ -26103,6 +26413,7 @@ zeile row!
 ", hoerbar getroffen " ", audibly hit "
 "bestanden" "passed"
 "verfehlt" "failed"
+ab from!
 bester bestReport
 ende end!
 fertig done!
@@ -26151,6 +26462,7 @@ suche search!
 ueber fitOver
 zeiger pointer
 [projects/libs/InstrumentMeasure/src/UmlaufEntwurf.cpp]
+ab from!
 bew rating
 bisZurGrenze stepToLimit
 ende solutions
@@ -26174,6 +26486,7 @@ fertig done!
 gueltig valid!
 messung measure!
 [projects/libs/InstrumentMeasure/src/ZungeStimmen.cpp]
+ab from!
 ende endFrame!
 kern core_models
 messung measure!
@@ -26302,6 +26615,7 @@ Daempfer Mute
 kessel cup
 rand rim!
 [projects/libs/InstrumentModels/src/blech/Blech.cpp]
+ab from!
 daempfer damper!|dampers
 grund base!
 kern core!|core_models
@@ -26314,6 +26628,7 @@ verlauf contour!
 weg displacement
 ziel target!
 [projects/libs/InstrumentModels/src/blech/BlechKern.cpp]
+ab begin!
 anfang start!
 belege addSources
 daempfer damper!|dampers
@@ -26329,6 +26644,7 @@ kern core_models
 daempfer dampers
 kern core_models
 [projects/libs/InstrumentModels/src/gemeinsam/*]
+ab from!
 kern core_models
 [projects/libs/InstrumentModels/src/gemeinsam/Dynamik.cpp]
 anfang start!
@@ -26367,6 +26683,7 @@ summe total!
 takte taps!
 ziel target!
 [projects/libs/InstrumentModels/src/hammer/*]
+ab from!
 anschlag strike
 daempfer dampers
 summe sum!
@@ -26407,6 +26724,7 @@ Mitte Middle
 daempfer damper!
 saite struckstring
 [projects/libs/InstrumentModels/src/saite/Saite.cpp]
+ab from!
 anschlag stroke!
 kern core_models
 mit selectedModes
@@ -26425,6 +26743,7 @@ kern core_models
 [projects/libs/InstrumentModels/src/stab/*]
 daempfer damper!
 [projects/libs/InstrumentModels/src/stab/Stab.cpp]
+ab begin!
 ansatz bowAttack
 kern core_models
 m_spur m_lane
@@ -26451,6 +26770,7 @@ Mitte Center!
 kessel kettle
 [projects/libs/InstrumentModels/src/trommel/Trommel.cpp]
 Treffer Hit!
+ab from!
 dreh rotation!
 kern core_models
 schlaege strikeSpan
@@ -26482,6 +26802,7 @@ vorlage templateValue
 vorlagen templates
 [projects/libs/InstrumentModels/src/zupf/*]
 Daempfer Damper
+ab from!
 daempfer damper!
 grund reason!
 satz stringSet

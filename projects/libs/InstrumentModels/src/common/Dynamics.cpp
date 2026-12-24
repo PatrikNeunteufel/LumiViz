@@ -79,9 +79,9 @@ LevelContour levelContour(const Lane& a, const Lane& b, double rate, const std::
     const Frames ms = std::max<Frames>(1, static_cast<Frames>(rate / 1000.0));
     v.strength.name = std::string(lane::kExpression);
     v.rest.name = "level";  // only in the core, not a lane of the app
-    const auto add = [&](Frames f, const AtLevel& an) {
-        v.strength.points.push_back({f, an.strength});
-        v.rest.points.push_back({f, an.level});
+    const auto add = [&](Frames f, const AtLevel& on) {
+        v.strength.points.push_back({f, on.strength});
+        v.rest.points.push_back({f, on.level});
     };
     for (std::size_t i = 0; i < positions.size(); ++i)
     {

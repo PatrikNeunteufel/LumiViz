@@ -71,10 +71,10 @@ Loop probe()
     return loop;
 }
 
-void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys,
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys,
           Qt::KeyboardModifiers add = Qt::NoModifier)
 {
-    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, add);
+    QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, add);
     QCoreApplication::sendEvent(&target, &event);
 }
 

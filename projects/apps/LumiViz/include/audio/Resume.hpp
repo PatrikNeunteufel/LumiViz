@@ -50,9 +50,9 @@ struct ResumeStatus
     return QSettings().value(QStringLiteral("player/resumePlayback"), false).toBool();
 }
 
-inline void setResume(bool an)
+inline void setResume(bool on)
 {
-    QSettings().setValue(QStringLiteral("player/resumePlayback"), an);
+    QSettings().setValue(QStringLiteral("player/resumePlayback"), on);
 }
 
 /// Status of the player as it is to be recorded on quit.

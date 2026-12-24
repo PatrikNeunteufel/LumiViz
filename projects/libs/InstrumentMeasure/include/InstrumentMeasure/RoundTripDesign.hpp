@@ -158,7 +158,7 @@ struct TableString : StringTable
 
 /// The filter of a string at the placement `placement`: chain and loss from the table, the term tuned at the fundamental;
 /// measures it at the same time (`rating`, if not `nullptr`).
-[[nodiscard]] std::optional<RoundTripFilter> filterAn(const TableString& table, const StringValues& string, double placement,
+[[nodiscard]] std::optional<RoundTripFilter> filterAt(const TableString& table, const StringValues& string, double placement,
                                                    Rating* rating = nullptr);
 
 }  // namespace lumi::measure::roundtrip

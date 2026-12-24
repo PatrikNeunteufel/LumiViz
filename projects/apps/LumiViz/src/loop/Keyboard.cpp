@@ -12,44 +12,44 @@
 namespace lumi::loop
 {
 
-bool pedalAllowed(PedalSlot slot, PedalArt art)
+bool pedalAllowed(PedalSlot slot, PedalKind kind)
 {
-    if (art == PedalArt::None) return true;
+    if (kind == PedalKind::None) return true;
     switch (slot)
     {
-        case PedalSlot::Left: return art == PedalArt::UnaCorda || art == PedalArt::Soft;
-        case PedalSlot::Center: return art == PedalArt::Sostenuto || art == PedalArt::Moderator || art == PedalArt::BassSustain;
-        case PedalSlot::Right: return art == PedalArt::Sustain;
+        case PedalSlot::Left: return kind == PedalKind::UnaCorda || kind == PedalKind::Soft;
+        case PedalSlot::Center: return kind == PedalKind::Sostenuto || kind == PedalKind::Moderator || kind == PedalKind::BassSustain;
+        case PedalSlot::Right: return kind == PedalKind::Sustain;
     }
     return false;
 }
 
-QLatin1String pedalName(PedalArt art)
+QLatin1String pedalName(PedalKind kind)
 {
-    switch (art)
+    switch (kind)
     {
-        case PedalArt::UnaCorda: return QLatin1String("unaCorda");
-        case PedalArt::Soft: return QLatin1String("soft");
-        case PedalArt::Sostenuto: return QLatin1String("sostenuto");
-        case PedalArt::Moderator: return QLatin1String("practice");
-        case PedalArt::Sustain: return QLatin1String("sustain");
-        case PedalArt::BassSustain: return QLatin1String("bassSustain");
-        case PedalArt::None: break;
+        case PedalKind::UnaCorda: return QLatin1String("unaCorda");
+        case PedalKind::Soft: return QLatin1String("soft");
+        case PedalKind::Sostenuto: return QLatin1String("sostenuto");
+        case PedalKind::Moderator: return QLatin1String("practice");
+        case PedalKind::Sustain: return QLatin1String("sustain");
+        case PedalKind::BassSustain: return QLatin1String("bassSustain");
+        case PedalKind::None: break;
     }
     return QLatin1String("none");
 }
 
-PedalArt pedalFromName(const QString& name)
+PedalKind pedalFromName(const QString& name)
 {
-    for (const PedalArt art : {PedalArt::UnaCorda, PedalArt::Soft, PedalArt::Sostenuto, PedalArt::Moderator, PedalArt::Sustain,
-                               PedalArt::BassSustain})
-        if (name == pedalName(art)) return art;
-    return PedalArt::None;
+    for (const PedalKind kind : {PedalKind::UnaCorda, PedalKind::Soft, PedalKind::Sostenuto, PedalKind::Moderator, PedalKind::Sustain,
+                               PedalKind::BassSustain})
+        if (name == pedalName(kind)) return kind;
+    return PedalKind::None;
 }
 
-QLatin1String noisesName(KeyNoises art)
+QLatin1String noisesName(KeyNoises kind)
 {
-    return art == KeyNoises::GrandPiano ? QLatin1String("grand") : QLatin1String("none");
+    return kind == KeyNoises::GrandPiano ? QLatin1String("grand") : QLatin1String("none");
 }
 
 KeyNoises noisesFromName(const QString& name)
@@ -60,9 +60,9 @@ KeyNoises noisesFromName(const QString& name)
 void sanitizeKeyboard(Keyboard& t)
 {
     t.bassSustainTo = std::clamp(t.bassSustainTo, kKeyboardMin, kKeyboardMax + 1);
-    if (!pedalAllowed(PedalSlot::Left, t.left)) t.left = PedalArt::None;
-    if (!pedalAllowed(PedalSlot::Center, t.center)) t.center = PedalArt::None;
-    if (!pedalAllowed(PedalSlot::Right, t.right)) t.right = PedalArt::None;
+    if (!pedalAllowed(PedalSlot::Left, t.left)) t.left = PedalKind::None;
+    if (!pedalAllowed(PedalSlot::Center, t.center)) t.center = PedalKind::None;
+    if (!pedalAllowed(PedalSlot::Right, t.right)) t.right = PedalKind::None;
 }
 
 QJsonObject keyboardToJson(const Keyboard& t)
@@ -83,7 +83,7 @@ Keyboard keyboardFromJson(const QJsonObject& o)
     t.bassSustainTo = o.value(QStringLiteral("bassSustainBelow")).toInt(t.bassSustainTo);
     const QJsonObject pedals = o.value(QStringLiteral("pedals")).toObject();
     // if the entry of a slot is missing, the default applies; an unknown one means none
-    const auto pedal = [&pedals](const char* slot, PedalArt defaultValue) {
+    const auto pedal = [&pedals](const char* slot, PedalKind defaultValue) {
         const QJsonValue value = pedals.value(QLatin1String(slot));
         return value.isString() ? pedalFromName(value.toString()) : defaultValue;
     };

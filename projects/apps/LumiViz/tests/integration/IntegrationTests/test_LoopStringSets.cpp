@@ -50,7 +50,7 @@ Loop guitarLoop()
     Loop loop;
     Pattern m;
     m.name = QStringLiteral("Riff");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = QStringLiteral("guitar");
     m.bars = 1;
     m.notes = {Note{0, 4, 40, 1.0, 0}, Note{0, 4, 47, 0.8, 1}, Note{4, 2, 52, 0.9}, Note{8, 2, 64, 1.0, 5}};
@@ -153,7 +153,7 @@ TEST_CASE("Loop strings: .lvinst version 10 — the block strings; there and bac
     instrument.layers[0].oscillation = Oscillation::String;
     instrument.strings = StringSet{tuningTemplates()[0].openNote, 2, StringChoice::Hand};
 
-    const QJsonObject json = alsJson(instrument);
+    const QJsonObject json = asJson(instrument);
     CHECK(kInstrumentFormatVersion >= 10);  // the strings exist since version 10; the latest one is written (S134: 11)
     CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);
     const QJsonObject strings = json.value(QStringLiteral("strings")).toObject();
@@ -173,7 +173,7 @@ TEST_CASE("Loop strings: .lvinst version 10 — the block strings; there and bac
 
     // --- without strings the file carries no block
     Instrument piano;
-    const QJsonObject without = alsJson(piano);
+    const QJsonObject without = asJson(piano);
     CHECK_FALSE(without.contains(QStringLiteral("strings")));
     REQUIRE(fromJson(without, loaded));
     CHECK_FALSE(loaded.strings.isStringInstrument());
@@ -203,7 +203,7 @@ TEST_CASE("Loop strings: .lvinst version 10 — the block strings; there and bac
 TEST_CASE("Loop strings: .lvloop version 8 — the string of a note and String choice on the pattern")
 {
     const Loop loop = guitarLoop();
-    const QJsonObject json = alsJson(loop);
+    const QJsonObject json = asJson(loop);
     CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // since version 8; the latest one is
                                                                                  // written (S134: 9, S136: 10, S139: 11,
                                                                                  // S140: 12, S144: 13)
@@ -229,7 +229,7 @@ TEST_CASE("Loop strings: .lvloop version 8 — the string of a note and String c
     // --- Per chord is the default and is not in the file
     Loop perChord = loop;
     perChord.pattern[0].stringChoice = StringChoice::PerSound;
-    const QJsonObject without = alsJson(perChord);
+    const QJsonObject without = asJson(perChord);
     CHECK_FALSE(without.value(QStringLiteral("patterns")).toArray().at(0).toObject().contains(QStringLiteral("stringChoice")));
     REQUIRE(fromJson(without, loaded));
     CHECK(loaded.pattern[0].stringChoice == StringChoice::PerSound);
@@ -261,7 +261,7 @@ TEST_CASE("Loop strings: .lvloop version 8 — the string of a note and String c
     CHECK(wild.pattern[0].notes[1].stringIndex == -1);
     CHECK(wild.pattern[0].stringChoice == StringChoice::PerSound);
     Loop drum = loop;
-    drum.pattern[0].art = PatternKind::Drumkit;
+    drum.pattern[0].kind = PatternKind::Drumkit;
     drum.sanitize();
     CHECK(drum.pattern[0].stringChoice == StringChoice::PerSound);
     CHECK(drum.pattern[0].notes.empty());
@@ -307,10 +307,10 @@ TEST_CASE("Loop strings: every bundled file reads and writes the same — string
         REQUIRE(loadInstrument(instruments.filePath(file), instrument));
         const bool target = kWithStrings.contains(file);
         CHECK(instrument.strings.isStringInstrument() == target);
-        CHECK(alsJson(instrument).contains(QStringLiteral("strings")) == target);
+        CHECK(asJson(instrument).contains(QStringLiteral("strings")) == target);
         Instrument again;
         again.name = instrument.name;
-        REQUIRE(fromJson(alsJson(instrument), again));
+        REQUIRE(fromJson(asJson(instrument), again));
         CHECK(again == instrument);
     }
 
@@ -358,7 +358,7 @@ TEST_CASE("Loop strings: every bundled file reads and writes the same — string
         }
         const QString basis = QFileInfo(filePath).absolutePath();
         Loop again;
-        REQUIRE(fromJson(alsJson(loop, basis), again, basis));
+        REQUIRE(fromJson(asJson(loop, basis), again, basis));
         CHECK(again == loop);
     }
     MESSAGE(files.size() << " instruments, " << loops.size() << " loops with " << notes << " notes checked");
@@ -384,7 +384,7 @@ Pattern patternFrom(std::vector<Note> notes, StringChoice choice = StringChoice:
     Loop loop;
     Pattern m;
     m.name = QStringLiteral("M");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = QStringLiteral("gitarre");
     m.bars = 1;
     m.notes = std::move(notes);
@@ -530,7 +530,7 @@ TEST_CASE("Loop strings 23b: the tones per occurrence — the end at the next no
     Loop loop;
     Pattern m;
     m.name = QStringLiteral("Riff");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = QStringLiteral("gitarre");
     m.bars = 1;
     m.notes = {Note{0, 4, 64, 1.0, 5}, Note{2, 2, 64, 1.0, 5}, Note{8, 1, 40, 1.0}};
@@ -593,12 +593,12 @@ TEST_CASE("Loop strings 23b: a tone with an end is silent there — before it th
     CHECK(damped.frames() == rate * 300 / 1000);
     // the same values up to the fade, softer in the fade, almost silent at the end
     const std::int64_t fade = rate * kDampOutMs / 1000;
-    const std::int64_t ab = damped.frames() - fade;
+    const std::int64_t from = damped.frames() - fade;
     bool same = true;
-    for (std::int64_t f = 0; f < 2 * ab; ++f)
+    for (std::int64_t f = 0; f < 2 * from; ++f)
         if (damped.data[static_cast<std::size_t>(f)] != free.data[static_cast<std::size_t>(f)]) same = false;
     CHECK(same);
-    for (std::int64_t f = ab; f < damped.frames(); ++f)
+    for (std::int64_t f = from; f < damped.frames(); ++f)
         CHECK(std::abs(damped.data[static_cast<std::size_t>(2 * f)]) <=
               std::abs(free.data[static_cast<std::size_t>(2 * f)]) + 1e-9f);
     CHECK(std::abs(damped.data[damped.data.size() - 2]) <= std::abs(free.data[damped.data.size() - 2]) / 4.0f + 1e-9f);
@@ -626,7 +626,7 @@ TEST_CASE("Loop strings 23b: a bundled loop without a string instrument plans wi
         bool playsHammer = false;
         bool softer = false;  // S281 (TE1 a): a note below level 0; only that one carries `:a` in the name
         for (const Pattern& m : loop.pattern)
-            if (m.art == PatternKind::Instrument && strings(m.instrument).velocityLevelInName)
+            if (m.kind == PatternKind::Instrument && strings(m.instrument).velocityLevelInName)
             {
                 playsHammer = true;
                 for (const Note& n : m.notes)
@@ -651,7 +651,7 @@ TEST_CASE("Loop strings 23b: a bundled loop without a string instrument plans wi
         }
         bool playsStrings = false;
         for (const Pattern& m : loop.pattern)
-            if (m.art == PatternKind::Instrument && strings(m.instrument).strings.isStringInstrument()) playsStrings = true;
+            if (m.kind == PatternKind::Instrument && strings(m.instrument).strings.isStringInstrument()) playsStrings = true;
         if (playsStrings)
         {
             ++withStrings;

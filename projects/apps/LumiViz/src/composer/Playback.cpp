@@ -249,14 +249,14 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
         bool running;
         double level;  ///< only for running ones
         bool fresh = false;            ///< the second instance of the clip (`m_freshRuns`)
-        std::int64_t imClipMs = -1;     ///< the position in the clip at which it is mixed
+        std::int64_t inClipMs = -1;     ///< the position in the clip at which it is mixed
     };
     std::vector<Due> due;
     const std::int64_t secondMs = loop.secondMs;
     for (int k = 0; k < static_cast<int>(m_composition.channels.size()); ++k)
     {
         const Channel& channel = m_composition.channels[static_cast<size_t>(k)];
-        if (channel.art != ChannelKind::Visual || !channel.an) continue;
+        if (channel.kind != ChannelKind::Visual || !channel.on) continue;
         // In the window of the loop two clips lie in one channel at the same time:
         // that of the end first, that of the start above it — the new one goes on
         // top, like a higher channel. Outside there is only one pass.
@@ -266,7 +266,7 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
             for (int c = 0; c < static_cast<int>(channel.clips.size()); ++c)
             {
                 const VisualClip& clip = channel.clips[static_cast<size_t>(c)];
-                if (!clip.an) continue;  // switched off (S126, D1 c): as in a disabled channel
+                if (!clip.on) continue;  // switched off (S126, D1 c): as in a disabled channel
                 const bool front = positionMs >= clip.startMs && positionMs < clip.endMs;
                 const bool back = secondMs >= clip.startMs && secondMs < clip.endMs;
                 if (backOnly != (back && !front)) continue;
@@ -323,7 +323,7 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
         const Channel& channel = m_composition.channels[static_cast<size_t>(m_pinned.first)];
         const bool already = std::any_of(due.begin(), due.end(),
                                        [&](const Due& d) { return d.key == m_pinned; });
-        if (!already && channel.art == ChannelKind::Visual && m_pinned.second >= 0 &&
+        if (!already && channel.kind == ChannelKind::Visual && m_pinned.second >= 0 &&
             m_pinned.second < static_cast<int>(channel.clips.size()))
             due.push_back({m_pinned, &channel.clips[static_cast<size_t>(m_pinned.second)], false, 0.0});
     }
@@ -347,11 +347,11 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
         });
         const auto old = m_runs.find(s);
         bool advances = false;
-        if (single != due.end() && it->second.renderer != nullptr && it->second.imClipMs >= 0)
+        if (single != due.end() && it->second.renderer != nullptr && it->second.inClipMs >= 0)
         {
-            const std::int64_t toFresh = std::llabs(it->second.imClipMs - single->imClipMs);
-            advances = old == m_runs.end() || old->second.imClipMs < 0 ||
-                     toFresh < std::llabs(old->second.imClipMs - single->imClipMs);
+            const std::int64_t toFresh = std::llabs(it->second.inClipMs - single->inClipMs);
+            advances = old == m_runs.end() || old->second.inClipMs < 0 ||
+                     toFresh < std::llabs(old->second.inClipMs - single->inClipMs);
         }
         if (advances)
         {
@@ -407,7 +407,7 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
         if (!d.running) continue;
         Run& run = ensureRun(d.key, *d.clip, size, positionMs, false, d.fresh);
         if (run.renderer == nullptr) continue;
-        run.imClipMs = d.imClipMs;
+        run.inClipMs = d.inClipMs;
         // Keep computing even at level 0: the visual lives, it just cannot be seen.
         // If the clock is stopped, its last frame stays — unless it has none yet or
         // the size has changed.

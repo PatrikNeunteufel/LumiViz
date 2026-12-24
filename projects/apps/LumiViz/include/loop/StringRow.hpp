@@ -88,7 +88,7 @@ public:
     void setFretless(bool fretless);
     /// *Tremolo arm* (stage 28c-2a, SK11 a): on = the defaults (2 down, 1 up),
     /// off = both 0. The limits per direction in semitones; if both are 0, it is off.
-    void setTremoloArm(bool an);
+    void setTremoloArm(bool on);
     void setTremoloArmDown(double ht);
     void setTremoloArmUp(double ht);
 

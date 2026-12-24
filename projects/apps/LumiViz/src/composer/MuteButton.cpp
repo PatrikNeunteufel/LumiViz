@@ -160,7 +160,7 @@ MuteProfileDialog::MuteProfileDialog(QWidget* parent) : QDialog(parent)
         form = new QComboBox(this);
         form->setObjectName(QString::fromLatin1(nameForm));
         form->setToolTip(tr("The curve of this fade — the fade presets of the Composer."));
-        for (const formpresets::Entry& e : formpresets::list(FormArt::Fade)) form->addItem(e.name, e.name);
+        for (const formpresets::Entry& e : formpresets::list(FormKind::Fade)) form->addItem(e.name, e.name);
         series->addWidget(form, 1);
         fields->addRow(title, series);
     };
@@ -247,8 +247,8 @@ void MuteProfileDialog::showShape(QComboBox* choice, const LevelShape& form)
     for (int i = 0; i < choice->count(); ++i)
     {
         LevelShape preset;
-        const formpresets::Entry e = formpresets::find(FormArt::Fade, choice->itemData(i).toString());
-        if (!e.filePath.isEmpty() && formpresets::load(e.filePath, FormArt::Fade, preset) && same(preset, form))
+        const formpresets::Entry e = formpresets::find(FormKind::Fade, choice->itemData(i).toString());
+        if (!e.filePath.isEmpty() && formpresets::load(e.filePath, FormKind::Fade, preset) && same(preset, form))
         {
             choice->setCurrentIndex(i);
             return;
@@ -264,8 +264,8 @@ LevelShape MuteProfileDialog::shapeOf(const QComboBox* choice, const LevelShape&
     const QString name = choice->currentData().toString();
     if (name == kOwnShape) return fallback;
     LevelShape form;
-    const formpresets::Entry e = formpresets::find(FormArt::Fade, name);
-    if (!e.filePath.isEmpty() && formpresets::load(e.filePath, FormArt::Fade, form)) return form;
+    const formpresets::Entry e = formpresets::find(FormKind::Fade, name);
+    if (!e.filePath.isEmpty() && formpresets::load(e.filePath, FormKind::Fade, form)) return form;
     return fallback;
 }
 

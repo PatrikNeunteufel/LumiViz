@@ -51,7 +51,7 @@ bool sanitizeTempo(std::vector<TempoPoint>& points, double bpmMin, double bpmMax
     return points != previous;
 }
 
-QJsonArray tempoAlsJson(const std::vector<TempoPoint>& points)
+QJsonArray tempoAsJson(const std::vector<TempoPoint>& points)
 {
     QJsonArray list;
     for (const TempoPoint& p : points)
@@ -274,9 +274,9 @@ double TimeInClip::ms(double from, double to) const
     return m_tempoMap.msAt(m_clip + to) - m_tempoMap.msAt(m_clip + from);
 }
 
-double TimeInClip::durationMs(double ab, double duration) const
+double TimeInClip::durationMs(double from, double duration) const
 {
-    return m_tempoMap.durationMs(m_clip + ab, duration);
+    return m_tempoMap.durationMs(m_clip + from, duration);
 }
 
 double TimeInClip::stepAfter(double from, double ms) const

@@ -29,12 +29,12 @@ constexpr int kBars = 4;  // three bars of probe, one of release tail
 
 }  // namespace
 
-Loop standardProbe(const QString& instrument, const QString& art)
+Loop standardProbe(const QString& instrument, const QString& kind)
 {
-    const int reason = art == QLatin1String("bass") ? 36 : 60;
+    const int reason = kind == QLatin1String("bass") ? 36 : 60;
     Pattern m;
     m.name = QStringLiteral("Probe");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = instrument;
     m.bars = kBars;
     int step = 0;
@@ -57,7 +57,7 @@ Loop standardProbe(const QString& instrument, const QString& art)
 std::vector<float> computeStandardProbe(const Instrument& instrument, int rate)
 {
     const QString name = instrument.name.isEmpty() ? QStringLiteral("probe") : instrument.name;
-    const Loop probe = standardProbe(name, instrument.art);
+    const Loop probe = standardProbe(name, instrument.kind);
     const InstrumentInfo info = infoOf(instrument);
     const InstrumentLookup infoByName = [info](const QString&) { return info; };
     const Procedure procedure = plane(probe, rate, infoByName);
@@ -82,9 +82,9 @@ audio::Loudness measureInstrument(const Instrument& instrument, int rate)
 
 bool levelMeasurable(const Instrument& instrument)
 {
-    if (instrument.art == QLatin1String("drums")) return false;
+    if (instrument.kind == QLatin1String("drums")) return false;
     for (const Layer& layer : instrument.layers)
-        if (layer.an && layer.oscillation == Oscillation::Sample && sampleData(layer.sample) == nullptr)
+        if (layer.on && layer.oscillation == Oscillation::Sample && sampleData(layer.sample) == nullptr)
             return false;
     return true;
 }
@@ -186,7 +186,7 @@ std::vector<float> computeDrumProbe(const Sound& strike, int rate)
 {
     Pattern m;
     m.name = QStringLiteral("Probe");
-    m.art = PatternKind::Drumkit;
+    m.kind = PatternKind::Drumkit;
     m.bars = 3;  // two bars of probe, one of release tail
     m.lanes = {Track(QStringLiteral("Probe"), QStringLiteral("kit:probe"), 1.0, 0.0)};
     m.rows = {std::vector<double>(static_cast<std::size_t>(3 * 16), 0.0)};

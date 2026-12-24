@@ -344,14 +344,14 @@ private:
         codeBody = content;
         return {};
     }
-    const int zu = content.indexOf(QStringLiteral("*/"), i + 2);
-    if (zu < 0)
+    const int closeAt = content.indexOf(QStringLiteral("*/"), i + 2);
+    if (closeAt < 0)
     {
         codeBody = content;
         return {};
     }
-    codeBody = content.mid(zu + 2);
-    return content.mid(i + 2, zu - (i + 2)).trimmed();
+    codeBody = content.mid(closeAt + 2);
+    return content.mid(i + 2, closeAt - (i + 2)).trimmed();
 }
 
 /**

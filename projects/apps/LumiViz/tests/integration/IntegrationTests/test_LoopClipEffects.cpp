@@ -79,9 +79,9 @@ ClipEffects& effectsIn(Loop& loop, int channel, int clip)
     return loop.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)].effects;
 }
 
-void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys)
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys)
 {
-    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, Qt::NoModifier);
+    QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, Qt::NoModifier);
     QCoreApplication::sendEvent(&target, &event);
 }
 
@@ -98,10 +98,10 @@ void drag(QWidget& target, QPoint from, QPoint to)
     mouse(target, QEvent::MouseButtonRelease, to, Qt::LeftButton, Qt::NoButton);
 }
 
-template <class Art>
+template <class Kind>
 bool actual(const ClipEffectBlock& effectBlock)
 {
-    return std::holds_alternative<Art>(effectBlock);
+    return std::holds_alternative<Kind>(effectBlock);
 }
 
 }  // namespace
@@ -129,7 +129,7 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
     path->resize(1200, 40);  // wide enough for one row
     auto* header = window.findChild<QLabel*>(QStringLiteral("fxHead"));
     auto* clips = window.findChild<QLabel*>(QStringLiteral("fxClips"));
-    auto* an = window.findChild<QCheckBox*>(QStringLiteral("fxBlockOn"));
+    auto* on = window.findChild<QCheckBox*>(QStringLiteral("fxBlockOn"));
     auto* pages = window.findChild<QStackedWidget*>(QStringLiteral("fxPages"));
     auto* emptyText = window.findChild<QLabel*>(QStringLiteral("fxEmpty"));
     auto* showingChoice = window.findChild<QComboBox*>(QStringLiteral("fxShowing"));
@@ -144,7 +144,7 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
     auto* mix = window.findChild<QSlider*>(QStringLiteral("fxReverbMix"));
     auto* mixValue = window.findChild<QLabel*>(QStringLiteral("fxReverbMixValue"));
     auto* drive = window.findChild<QSlider*>(QStringLiteral("fxDistDrive"));
-    auto* filterArt = window.findChild<QComboBox*>(QStringLiteral("fxFilterType"));
+    auto* filterKind = window.findChild<QComboBox*>(QStringLiteral("fxFilterType"));
     auto* cutoff = window.findChild<QSlider*>(QStringLiteral("fxFilterCutoff"));
     auto* cutoffValue = window.findChild<QLabel*>(QStringLiteral("fxFilterCutoffValue"));
     auto* left = window.findChild<QPushButton*>(QStringLiteral("fxBlockLeft"));
@@ -153,8 +153,8 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
     auto* copy = window.findChild<QPushButton*>(QStringLiteral("fxCopy"));
     auto* pasteButton = window.findChild<QPushButton*>(QStringLiteral("fxPaste"));
     auto* back = window.findChild<QPushButton*>(QStringLiteral("fxReset"));
-    for (QObject* part : std::initializer_list<QObject*>{header, clips, an, pages, emptyText, showingChoice, hintLine, hint, match,
-                                                         time, timeMs, feedback, decay, decayValue, mix, mixValue, drive, filterArt,
+    for (QObject* part : std::initializer_list<QObject*>{header, clips, on, pages, emptyText, showingChoice, hintLine, hint, match,
+                                                         time, timeMs, feedback, decay, decayValue, mix, mixValue, drive, filterKind,
                                                          cutoff, cutoffValue, left, right, remove2, copy, pasteButton, back})
         REQUIRE(part != nullptr);
     CHECK(window.findChild<QLabel*>(QStringLiteral("fxPathHint")) != nullptr);  // says that it can be clicked and dragged
@@ -169,7 +169,7 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         CHECK(header->text() == QStringLiteral("No clip selected"));
         CHECK(clips->text() == QStringLiteral("Select one or more clips in the Loop panel"));
         CHECK_FALSE(path->isEnabled());
-        CHECK(an->isHidden());
+        CHECK(on->isHidden());
         CHECK_FALSE(back->isEnabled());
         CHECK_FALSE(window.reset());
         CHECK_FALSE(window.newEffectBlock(ClipEcho{}));
@@ -188,7 +188,7 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         CHECK(path->isEnabled());
         CHECK(path->addPossible());
         CHECK(window.position() == ClipEffectWindow::kPositionClip);
-        CHECK(an->isHidden());
+        CHECK(on->isHidden());
         CHECK(remove2->isHidden());
         CHECK(pages->currentIndex() == 0);
         CHECK(emptyText->text().startsWith(QStringLiteral("No effects on this clip.")));
@@ -200,14 +200,14 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         CHECK(changes == 1);
         CHECK(mostRecent == QStringLiteral("Clip effects"));
         REQUIRE(effectsIn(loop, 0, 1).series.size() == 1);
-        CHECK(effectsIn(loop, 0, 1).value<ClipEcho>().an);
+        CHECK(effectsIn(loop, 0, 1).value<ClipEcho>().on);
         CHECK(effectsIn(loop, 0, 0).series.empty());  // the other clip of the same base stays
         CHECK(names() == QStringList{QStringLiteral("Clip"), QStringLiteral("Echo"), QStringLiteral("Out")});
         CHECK(window.position() == 0);
         CHECK(path->selected() == 1);
-        CHECK_FALSE(an->isHidden());
-        CHECK(an->text() == QStringLiteral("Echo"));
-        CHECK(an->checkState() == Qt::Checked);
+        CHECK_FALSE(on->isHidden());
+        CHECK(on->text() == QStringLiteral("Echo"));
+        CHECK(on->checkState() == Qt::Checked);
         CHECK(pages->currentIndex() == 3);  // the page Echo
         CHECK(path->boxes()[1].value == QString::fromUtf8("1/8 dotted · 35 %"));
         CHECK(time->currentText() == QStringLiteral("1/8 dotted"));
@@ -227,7 +227,7 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         REQUIRE(window.newEffectBlock(ClipHall{}));
         CHECK(names() == QStringList{QStringLiteral("Clip"), QStringLiteral("Echo"), QStringLiteral("Reverb"), QStringLiteral("Out")});
         CHECK(window.position() == 1);
-        CHECK(an->text() == QStringLiteral("Reverb"));
+        CHECK(on->text() == QStringLiteral("Reverb"));
         CHECK(pages->currentIndex() == 4);
         CHECK(decay->value() == 18);  // 1.8 s, the default
         CHECK(decayValue->text() == QStringLiteral("1.8 s"));
@@ -249,13 +249,13 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         CHECK(effectsIn(loop, 0, 1).value<ClipHall>().mix == doctest::Approx(0.6));
 
         // --- the check box: switched off, the effect block is dimmed in the chain and stays
-        an->click();
-        CHECK_FALSE(effectsIn(loop, 0, 1).value<ClipHall>().an);
+        on->click();
+        CHECK_FALSE(effectsIn(loop, 0, 1).value<ClipHall>().on);
         CHECK(effectsIn(loop, 0, 1).series.size() == 2);
         CHECK(path->boxes()[2].matt);
         CHECK(effectsIn(loop, 0, 1).anyOn());  // the echo is still on
-        an->click();
-        CHECK(effectsIn(loop, 0, 1).value<ClipHall>().an);
+        on->click();
+        CHECK(effectsIn(loop, 0, 1).value<ClipHall>().on);
         CHECK_FALSE(path->boxes()[2].matt);
 
         // --- ← Move, and dragging back
@@ -271,10 +271,10 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         // a click on a box selects it; the fixed ones show no controls
         click(*path, path->boxRect(1).center());
         CHECK(window.position() == 0);
-        CHECK(an->text() == QStringLiteral("Echo"));
+        CHECK(on->text() == QStringLiteral("Echo"));
         click(*path, path->boxRect(3).center());
         CHECK(window.position() == ClipEffectWindow::kPositionOut);
-        CHECK(an->isHidden());
+        CHECK(on->isHidden());
         CHECK(pages->currentIndex() == 0);
         CHECK(emptyText->text() == QStringLiteral("Click a block in the path to see its controls."));
 
@@ -290,10 +290,10 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
 
         // --- the Filter (K3 a): Type, the cutoff in hertz, Resonance
         REQUIRE(window.newEffectBlock(ClipFilter{}));
-        CHECK(effectsIn(loop, 0, 1).value<ClipFilter>() == ClipFilter{true, FilterArt::LowPass, 1000.0, 0.0});
+        CHECK(effectsIn(loop, 0, 1).value<ClipFilter>() == ClipFilter{true, FilterKind::LowPass, 1000.0, 0.0});
         CHECK(pages->currentIndex() == 1);
-        CHECK(an->text() == QStringLiteral("Filter"));
-        CHECK(filterArt->currentText() == QStringLiteral("Low-pass"));
+        CHECK(on->text() == QStringLiteral("Filter"));
+        CHECK(filterKind->currentText() == QStringLiteral("Low-pass"));
         CHECK(cutoffValue->text() == QStringLiteral("1.0 kHz"));
         CHECK(path->boxes()[1].value == QStringLiteral("Low-pass 1.0 kHz"));
         cutoff->setValue(cutoff->minimum());
@@ -302,9 +302,9 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         cutoff->setValue(cutoff->maximum());
         CHECK(effectsIn(loop, 0, 1).value<ClipFilter>().hz == doctest::Approx(kClipFilterHzMax));
         CHECK(cutoffValue->text() == QStringLiteral("18.0 kHz"));
-        filterArt->setCurrentIndex(filterArt->findText(QStringLiteral("High-pass")));
-        Q_EMIT filterArt->activated(filterArt->currentIndex());
-        CHECK(effectsIn(loop, 0, 1).value<ClipFilter>().art == FilterArt::HighPass);
+        filterKind->setCurrentIndex(filterKind->findText(QStringLiteral("High-pass")));
+        Q_EMIT filterKind->activated(filterKind->currentIndex());
+        CHECK(effectsIn(loop, 0, 1).value<ClipFilter>().kind == FilterKind::HighPass);
         CHECK(path->boxes()[1].value == QStringLiteral("High-pass 18.0 kHz"));
 
         // --- at most eight (K4 a)
@@ -327,7 +327,7 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         CHECK(hintLine->isHidden());  // the same order: no hint, no selection
         CHECK(showingChoice->isHidden());
         CHECK(window.position() == 0);  // the first effect block is selected
-        CHECK(an->checkState() == Qt::Unchecked);
+        CHECK(on->checkState() == Qt::Unchecked);
         CHECK(time->currentIndex() == -1);
         CHECK(timeMs->text().isEmpty());
         // the short value says which part differs: the time, not the mix
@@ -389,14 +389,14 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         }
 
         window.selectPosition(1);
-        CHECK(an->checkState() == Qt::PartiallyChecked);  // one on, one off
+        CHECK(on->checkState() == Qt::PartiallyChecked);  // one on, one off
         CHECK(decayValue->text() == QStringLiteral("mixed"));
         CHECK(mixValue->text() == QStringLiteral("mixed"));
         // a click on "partly on" switches all on
-        an->click();
-        CHECK(effectsIn(loop, 0, 1).value<ClipHall>().an);
-        CHECK(effectsIn(loop, 1, 0).value<ClipHall>().an);
-        CHECK(an->checkState() == Qt::Checked);
+        on->click();
+        CHECK(effectsIn(loop, 0, 1).value<ClipHall>().on);
+        CHECK(effectsIn(loop, 1, 0).value<ClipHall>().on);
+        CHECK(on->checkState() == Qt::Checked);
         // the control sets the value for both; what it does not touch stays different
         decay->setValue(25);
         CHECK(effectsIn(loop, 0, 1).value<ClipHall>().seconds == doctest::Approx(2.5));
@@ -420,7 +420,7 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         // Decision Patrik S118, K5 a
         effectsIn(loop, 0, 0).series = {ClipEcho{true, EchoTime::Eighth, 0.4, 0.3, 0.35}};
         effectsIn(loop, 0, 1).series = {ClipEcho{true, EchoTime::Quarter, 0.2, 0.3, 0.5}};
-        effectsIn(loop, 1, 0).series = {ClipFilter{true, FilterArt::LowPass, 800.0, 0.0}, ClipHall{true, 0.5, 3.0, 0.4, 0.4}};
+        effectsIn(loop, 1, 0).series = {ClipFilter{true, FilterKind::LowPass, 800.0, 0.0}, ClipHall{true, 0.5, 3.0, 0.4, 0.4}};
         const ClipEffects different = effectsIn(loop, 1, 0);
         window.showState(loop, {{0, 0}, {0, 4}, {1, 0}});
         CHECK(header->text() == QString::fromUtf8("Signal path — 3 clips"));
@@ -510,7 +510,7 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         CHECK(changes == 2);
         CHECK(effectsIn(loop, 0, 1) == ClipEffects{});
         CHECK(effectsIn(loop, 1, 0) == ClipEffects{});
-        CHECK(effectsIn(loop, 0, 0).value<ClipDistortion>().an);  // not marked
+        CHECK(effectsIn(loop, 0, 0).value<ClipDistortion>().on);  // not marked
         back->click();  // already reset: nothing to report
         CHECK(changes == 2);
     }
@@ -539,7 +539,7 @@ TEST_CASE("Loop Clip effects: the window shows the chain of the marked clips —
         const QString file = qEnvironmentVariable("LUMIVIZ_CLIP_EFFEKTE_BILD");
         if (!file.isEmpty()) CHECK(image.save(file));
         // three clips, one with a different chain
-        effectsIn(loop, 0, 0).series = {ClipFilter{true, FilterArt::LowPass, 800.0, 0.0}, ClipHall{true, 0.5, 3.0, 0.4, 0.4},
+        effectsIn(loop, 0, 0).series = {ClipFilter{true, FilterKind::LowPass, 800.0, 0.0}, ClipHall{true, 0.5, 3.0, 0.4, 0.4},
                                        ClipEcho{false, EchoTime::Quarter, 0.4, 0.3, 0.2}};
         window.showState(loop, {{0, 4}, {1, 0}, {0, 0}});
         // the hint has been added: the window only grows once the layout has been computed anew
@@ -593,23 +593,23 @@ TEST_CASE("Loop Clip effects in the panel: Effects opens the window; it follows 
         REQUIRE(window != nullptr);
         CHECK(window->places() == std::vector<ClipPlace>{{0, 4}});
 
-        auto* an = window->findChild<QCheckBox*>(QStringLiteral("fxBlockOn"));
+        auto* on = window->findChild<QCheckBox*>(QStringLiteral("fxBlockOn"));
         auto* header = window->findChild<QLabel*>(QStringLiteral("fxHead"));
         auto* hintLine = window->findChild<QWidget*>(QStringLiteral("fxDifferRow"));
         auto* clipRow = panel.findChild<QLabel*>(QStringLiteral("loopClip"));
-        REQUIRE(an != nullptr);
+        REQUIRE(on != nullptr);
         REQUIRE(header != nullptr);
         REQUIRE(hintLine != nullptr);
         REQUIRE(clipRow != nullptr);
 
         // a change in the window goes through the CommandBus of the panel
         REQUIRE(window->newEffectBlock(ClipHall{}));
-        CHECK(panel.loop().channels[0].clips[1].effects.value<ClipHall>().an);
+        CHECK(panel.loop().channels[0].clips[1].effects.value<ClipHall>().on);
         CHECK(panel.loop().channels[0].clips[0].effects.series.empty());
         CHECK(bus->undoDescription() == "Clip effects");
         CHECK(panel.loopPlayer().loop() == panel.loop());  // what would be played has the effect
         CHECK(panel.unsaved());
-        CHECK(an->checkState() == Qt::Checked);
+        CHECK(on->checkState() == Qt::Checked);
         CHECK(window->position() == 0);  // the version came back: the new effect block is still selected
 
         // the window follows the marks: two clips, one without effects — different chains (K5 a)
@@ -624,13 +624,13 @@ TEST_CASE("Loop Clip effects in the panel: Effects opens the window; it follows 
 
         // Undo: the effect is gone again, the window shows it
         axis->mark({{0, 4}});
-        CHECK(window->shownChain().value<ClipHall>().an);
+        CHECK(window->shownChain().value<ClipHall>().on);
         REQUIRE(bus->undo());
         CHECK(panel.loop().channels[0].clips[1].effects.series.empty());
         CHECK(window->shownChain().series.empty());
-        CHECK(an->isHidden());
+        CHECK(on->isHidden());
         REQUIRE(bus->redo());
-        CHECK(window->shownChain().value<ClipHall>().an);
+        CHECK(window->shownChain().value<ClipHall>().on);
 
         // the effects travel with the clip: moving and copying in the panel
         std::vector<ClipPlace> places = {{0, 4}};
@@ -638,7 +638,7 @@ TEST_CASE("Loop Clip effects in the panel: Effects opens the window; it follows 
         REQUIRE(shiftClips(shifted, places, 0, 8));
         panel.edit(shifted, QStringLiteral("Move clip"));
         CHECK(panel.loop().channels[0].clips[1].startBar == 12);
-        CHECK(panel.loop().channels[0].clips[1].effects.value<ClipHall>().an);
+        CHECK(panel.loop().channels[0].clips[1].effects.value<ClipHall>().on);
 
         // New: the window no longer has a clip
         panel.fresh();

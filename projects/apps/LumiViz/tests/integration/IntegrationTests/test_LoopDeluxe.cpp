@@ -103,9 +103,9 @@ TEST_CASE("Loop deluxe 31h-2 derived from what the file computes")
     }
 
     Instrument i = read(QStringLiteral("grand_piano"));
-    i.layers[0].an = false;  // a muted layer computes nothing
+    i.layers[0].on = false;  // a muted layer computes nothing
     CHECK(deluxeOf(i) == nullptr);
-    i.layers[0].an = true;
+    i.layers[0].on = true;
     i.layers[0].bodyRef.clear();
     CHECK(deluxeOf(i) == nullptr);
 
@@ -221,7 +221,7 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
         loop.bpm = 120.0;  // one step = 125 ms
         Pattern m;
         m.name = QStringLiteral("Note");
-        m.art = PatternKind::Instrument;
+        m.kind = PatternKind::Instrument;
         m.instrument = instrument;
         m.bars = 4;
         m.notes = {Note{0, 16, key, std::pow(10.0, strengthDb / 20.0)}};
@@ -301,16 +301,16 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
         l.sanitize();
         return render(l, 0.0, 2.0 * l.stepsPerBar());
     };
-    const QString piece = QStringLiteral("Beispiel, Takte 1 und 2"), imLoop = QStringLiteral("loop");
-    const QString demoWood = storeLine(QStringLiteral("demo_grand_piano"), example(wood), axes(read(wood).title, piece, imLoop), defaultValue);
+    const QString piece = QStringLiteral("Beispiel, Takte 1 und 2"), inLoop = QStringLiteral("loop");
+    const QString demoWood = storeLine(QStringLiteral("demo_grand_piano"), example(wood), axes(read(wood).title, piece, inLoop), defaultValue);
     for (const auto& [name, version] : glassVariants)
     {
-        const QString id = storeLine(QStringLiteral("demo_") + name, example(name), axes(read(name).title, piece, imLoop), version);
+        const QString id = storeLine(QStringLiteral("demo_") + name, example(name), axes(read(name).title, piece, inLoop), version);
         single(id, QStringLiteral("Ein gedachter Fluegel mit Boden aus Glas: vorzeigbar als eigenes Instrument?"));
         pair(id, demoWood, QStringLiteral("Welcher klingt mehr nach einem Fluegel?"));
     }
     pair(demoWood,
-         storeLine(QStringLiteral("demo_grand_piano_no_noises"), example(QStringLiteral("user:no_noises")), axes(read(wood).title, piece, imLoop),
+         storeLine(QStringLiteral("demo_grand_piano_no_noises"), example(QStringLiteral("user:no_noises")), axes(read(wood).title, piece, inLoop),
                  QStringLiteral("ohne_geraeusche")),
          QStringLiteral("Welcher klingt natuerlicher (mit leisen Geraeuschen von Taste und Pedal)?"));
     // (D) Una corda, brought to equal loudness: what remains is the color and the longer tail
@@ -343,10 +343,10 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
         const QString title = read(QStringLiteral("harpsichord")).title;
         for (std::size_t i = 0; i < std::size(status); ++i)
         {
-            const QString art = QLatin1String(status[i].first);
-            single(storeLine(QStringLiteral("harpsichord_") + art,
+            const QString kind = QLatin1String(status[i].first);
+            single(storeLine(QStringLiteral("harpsichord_") + kind,
                            std::vector<float>(all.begin() + static_cast<std::ptrdiff_t>(i * half), all.begin() + static_cast<std::ptrdiff_t>((i + 1) * half)),
-                           axes(title, QStringLiteral("Dreiklang"), imLoop, art), i == 0 ? defaultValue : QStringLiteral("register")),
+                           axes(title, QStringLiteral("Dreiklang"), inLoop, kind), i == 0 ? defaultValue : QStringLiteral("register")),
                    QString::fromUtf8(status[i].second));
         }
         pair(QStringLiteral("harpsichord_8_back"), QStringLiteral("harpsichord_8_front"), QStringLiteral("Welches 8' klingt heller und naeselnder?"));
@@ -358,7 +358,7 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
             loop.bpm = 120.0;  // one step = 125 ms
             Pattern m;
             m.name = QStringLiteral("Note");
-            m.art = PatternKind::Instrument;
+            m.kind = PatternKind::Instrument;
             m.instrument = wood;
             m.bars = 4;
             m.notes = {Note{0, 8, 55, std::pow(10.0, -10 / 20.0)}};
@@ -368,9 +368,9 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
             loop.sanitize();
             return render(loop, 0.0, 32.0);
         };
-        const auto place = [&](const char* art, double pedalPosition, const QString& version) {
-            return storeLine(QStringLiteral("grand_piano_55_pedal_") + QLatin1String(art), withPedal(pedalPosition),
-                           axes(read(wood).title, toneName(55), QStringLiteral("a-10"), QStringLiteral("pedal_") + QLatin1String(art)), version);
+        const auto place = [&](const char* kind, double pedalPosition, const QString& version) {
+            return storeLine(QStringLiteral("grand_piano_55_pedal_") + QLatin1String(kind), withPedal(pedalPosition),
+                           axes(read(wood).title, toneName(55), QStringLiteral("a-10"), QStringLiteral("pedal_") + QLatin1String(kind)), version);
         };
         const QString without = place("ohne", 0.0, defaultValue), half = place("halb", 0.5, QStringLiteral("halbes_pedal")),
                       whole = place("ganz", 1.0, QStringLiteral("ganzes_pedal"));

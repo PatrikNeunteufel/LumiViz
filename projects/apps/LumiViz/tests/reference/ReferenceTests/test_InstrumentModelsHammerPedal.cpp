@@ -76,7 +76,7 @@ lumi::loop::Loop grandPianoLoop(std::vector<lumi::loop::Note> notes)
     Loop loop;
     Pattern m;
     m.name = QStringLiteral("P");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = 1;
     m.instrument = QStringLiteral("probe");
     m.notes = std::move(notes);
@@ -219,19 +219,19 @@ namespace
 {
 
 /// The level per 20 ms from the release on in dB against the 20 ms before it, without the DC component.
-std::vector<double> levelAfterRelease(const std::vector<float>& x, std::int64_t los, double durationS)
+std::vector<double> levelAfterRelease(const std::vector<float>& x, std::int64_t release, double durationS)
 {
     const auto width = static_cast<std::size_t>(kRate / 50);
-    const auto db = [&](std::size_t ab) {
+    const auto db = [&](std::size_t from) {
         double mean = 0.0, square = 0.0;
-        for (std::size_t i = ab; i < ab + width; ++i) mean += i < x.size() ? x[i] : 0.0;
+        for (std::size_t i = from; i < from + width; ++i) mean += i < x.size() ? x[i] : 0.0;
         mean /= static_cast<double>(width);
-        for (std::size_t i = ab; i < ab + width; ++i) square += std::pow((i < x.size() ? x[i] : 0.0) - mean, 2.0);
+        for (std::size_t i = from; i < from + width; ++i) square += std::pow((i < x.size() ? x[i] : 0.0) - mean, 2.0);
         return 10.0 * std::log10(square / static_cast<double>(width) + 1e-30);
     };
-    const double reference = db(static_cast<std::size_t>(los) - width);
+    const double reference = db(static_cast<std::size_t>(release) - width);
     std::vector<double> level;
-    for (std::size_t k = 0; k < static_cast<std::size_t>(durationS * 50.0); ++k) level.push_back(db(static_cast<std::size_t>(los) + k * width) - reference);
+    for (std::size_t k = 0; k < static_cast<std::size_t>(durationS * 50.0); ++k) level.push_back(db(static_cast<std::size_t>(release) + k * width) - reference);
     return level;
 }
 

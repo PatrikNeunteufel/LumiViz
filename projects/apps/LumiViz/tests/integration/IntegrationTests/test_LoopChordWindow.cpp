@@ -107,7 +107,7 @@ TEST_CASE("Loop chord window S158: time to open per instrument (LUMIVIZ_OEFFNEN_
         Loop loop;
         Pattern mel;
         mel.name = QStringLiteral("Mel");
-        mel.art = PatternKind::Instrument;
+        mel.kind = PatternKind::Instrument;
         mel.instrument = QLatin1String(name);
         mel.notes = {Note{0, 4, 60, 0.8}};
         loop.pattern = {mel};
@@ -126,7 +126,7 @@ TEST_CASE("Loop chord window S158: time to open per instrument (LUMIVIZ_OEFFNEN_
         const qint64 edit = clock.restart();
         // what the Creator then measures in the foreground through its timer (m_measurementTimer)
         Instrument instrument;
-        REQUIRE(holeInstrument(mel.instrument, instrument));
+        REQUIRE(fetchInstrument(mel.instrument, instrument));
         clock.restart();
         const auto distance = distanceToReference(instrument, 44100);
         const qint64 measure = clock.restart();
@@ -142,17 +142,17 @@ TEST_CASE("Loop chord window 26e-2: audition in four playing styles; foreign ton
     Chord c;
     c.title = QStringLiteral("C");
     c.rootNote = 0;
-    c.art = QStringLiteral("major");
+    c.kind = QStringLiteral("major");
     c.emptyStrings = standard().openNote;
     c.frets = {-1, 3, 2, 0, 1, 0};
     Strum strum;
     strum.spreadMs = 12.0;
 
-    const Pattern ab = chordForListening(c, standard(), strum, ChordPlayingStyle::Ab, 4);
-    CHECK(pitches(ab) == std::vector<int>{48, 52, 55, 60, 64});
-    CHECK(ab.notes.front() == Note{0, 8, 48, 1.0, 1});  // on their string, two beats long
-    CHECK(ab.strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Ab}});
-    CHECK(ab.strum.spreadMs == 12.0);
+    const Pattern from = chordForListening(c, standard(), strum, ChordPlayingStyle::Down, 4);
+    CHECK(pitches(from) == std::vector<int>{48, 52, 55, 60, 64});
+    CHECK(from.notes.front() == Note{0, 8, 48, 1.0, 1});  // on their string, two beats long
+    CHECK(from.strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Down}});
+    CHECK(from.strum.spreadMs == 12.0);
     CHECK(chordForListening(c, standard(), strum, ChordPlayingStyle::Up, 4).strokes ==
           std::vector<Stroke>{Stroke{0, StrokeKind::Up}});
     CHECK(chordForListening(c, standard(), strum, ChordPlayingStyle::Together, 4).strokes ==
@@ -163,16 +163,16 @@ TEST_CASE("Loop chord window 26e-2: audition in four playing styles; foreign ton
     CHECK(downUp.notes[0].step == 0);
     CHECK(downUp.notes[0].length == 2);
     CHECK(downUp.notes[5].step == 2);
-    CHECK(downUp.strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Ab}, Stroke{2, StrokeKind::Up}});
+    CHECK(downUp.strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Down}, Stroke{2, StrokeKind::Up}});
     CHECK(chordForListening(c, standard(), strum, ChordPlayingStyle::DownUp, 3).strokes.back().step == 1);
     // with capo two: everything two semitones higher, the same strings
     StringSet capo = standard();
     capo.capo = 2;
-    CHECK(pitches(chordForListening(c, capo, strum, ChordPlayingStyle::Ab, 4)) == std::vector<int>{50, 54, 57, 62, 66});
+    CHECK(pitches(chordForListening(c, capo, strum, ChordPlayingStyle::Down, 4)) == std::vector<int>{50, 54, 57, 62, 66});
     // a different tuning: nothing
     StringSet dropD = standard();
     dropD.openNote[0] = 38;
-    CHECK(chordForListening(c, dropD, strum, ChordPlayingStyle::Ab, 4).notes.empty());
+    CHECK(chordForListening(c, dropD, strum, ChordPlayingStyle::Down, 4).notes.empty());
 
     // the position, as the gallery names it
     CHECK(placementText(c) == QStringLiteral("open"));
@@ -187,7 +187,7 @@ TEST_CASE("Loop chord window 26e-2: audition in four playing styles; foreign ton
     CHECK(foreignPitchClasses(getOrEmpty(QStringLiteral("guitar/a_over_ab_1"))) == std::vector<int>{});
     // alt: unknown, no verdict
     for (const Chord& a : bundledChords())
-        if (a.art == QLatin1String("alt"))
+        if (a.kind == QLatin1String("alt"))
         {
             CHECK_FALSE(foreignPitchClasses(a).has_value());
             break;
@@ -239,10 +239,10 @@ TEST_CASE("Loop chord window 26e-2: tree; gallery; bar; playing style; favorites
     CHECK(window.shift() == 2);
 
     // G: preview — Down at the start; the playing style stays for the next click
-    CHECK(window.playingStyle() == ChordPlayingStyle::Ab);
+    CHECK(window.playingStyle() == ChordPlayingStyle::Down);
     REQUIRE(window.audition());
     REQUIRE(heard.size() == 1);
-    CHECK(heard.back().strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Ab}});
+    CHECK(heard.back().strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Down}});
     CHECK(pitches(heard.back()) == std::vector<int>{50, 54, 57, 62, 66});  // the shifted position
     auto* downUp = window.findChild<QToolButton*>(QStringLiteral("chordPlayDownUp"));
     REQUIRE(downUp != nullptr);
@@ -261,7 +261,7 @@ TEST_CASE("Loop chord window 26e-2: tree; gallery; bar; playing style; favorites
     CHECK(window.selected() == QStringLiteral("guitar/c_major_2"));
     CHECK(window.shift() == 0);
     REQUIRE(heard.size() == 3);
-    CHECK(heard.back().strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Ab}, Stroke{2, StrokeKind::Up}});
+    CHECK(heard.back().strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Down}, Stroke{2, StrokeKind::Up}});
     // not remembered in the test exe
     CHECK_FALSE(QSettings().contains(QStringLiteral("chordWindow/playAs")));
 
@@ -341,7 +341,7 @@ TEST_CASE("Loop chord window 26e-2: through the editor — Chords...; Use at the
     Loop loop;
     Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     mel.instrument = file;
     mel.notes = {Note{4, 2, 40, 1.0, 0}, Note{4, 2, 55, 1.0, 3}};  // E2 on the low E string and G3 on the G string at
                                                                    // step 4

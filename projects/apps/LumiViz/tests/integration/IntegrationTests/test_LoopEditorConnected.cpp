@@ -65,7 +65,7 @@ Loop probe(const QString& instrument)
     Loop loop;
     Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     mel.instrument = instrument;
     mel.notes = {Note{0, 2, 57, 1.0, -1}, Note{2, 2, 59, 1.0, -1}, Note{4, 2, 60, 1.0, -1}, Note{8, 4, 55, 1.0, -1}};
     loop.pattern = {mel};
@@ -112,9 +112,9 @@ TEST_CASE("Loop editor connected 26d: templates of the bend and the font of its 
     CHECK(bendTemplate(BendTemplate::PreBend, 3.0) == std::vector<BendPoint>{{0.0, 3.0}});
     CHECK(bendTemplate(BendTemplate::PreBendRelease, 2.0) == std::vector<BendPoint>{{0.0, 2.0}, {0.5, 2.0}, {0.8, 0.0}});
     CHECK(bendTemplate(BendTemplate::Bend, 9.0) == std::vector<BendPoint>{{0.0, 0.0}, {0.3, kBendSemitonesMax}});  // the limit
-    for (const BendTemplate art : {BendTemplate::None, BendTemplate::Bend, BendTemplate::BendRelease, BendTemplate::PreBend,
+    for (const BendTemplate kind : {BendTemplate::None, BendTemplate::Bend, BendTemplate::BendRelease, BendTemplate::PreBend,
                                   BendTemplate::PreBendRelease})
-        for (const double h : {1.0, 2.0, 3.0, 4.0}) CHECK(bendTemplateOf(bendTemplate(art, h)) == art);
+        for (const double h : {1.0, 2.0, 3.0, 4.0}) CHECK(bendTemplateOf(bendTemplate(kind, h)) == kind);
     CHECK(bendTemplate(BendTemplate::Bend, 4.0) == std::vector<BendPoint>{{0.0, 0.0}, {0.3, 4.0}});
     CHECK_FALSE(bendTemplateOf({{0.0, 0.0}, {0.5, 1.0}, {1.0, 0.5}}).has_value());  // an own shape
     CHECK(bendHeight({{0.0, 0.5}, {0.5, 2.5}}) == 2.5);

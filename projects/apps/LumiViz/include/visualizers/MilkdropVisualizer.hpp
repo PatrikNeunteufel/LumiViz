@@ -153,7 +153,7 @@ public:
      *        Default OFF (test benches/triage unchanged); the app switches
      *        it on via QSettings `milkdrop/sichtBlende`.
      */
-    void setViewFade(bool an);
+    void setViewFade(bool on);
 
     /// @brief Currently loaded preset state (for tests/panel)
     [[nodiscard]] const lumi::milkdrop::PresetState& presetState() const { return m_state; }

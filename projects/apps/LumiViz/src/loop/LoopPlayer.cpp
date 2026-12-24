@@ -118,7 +118,7 @@ std::unique_ptr<ToneJob> LoopPlayer::newJob(const SoundSet& set, IAudioEngine& e
     return job;
 }
 
-std::optional<double> LoopPlayer::abStart(std::size_t i) const
+std::optional<double> LoopPlayer::fromStart(std::size_t i) const
 {
     if (i >= m_jobOnsets.frames.size() || !std::isfinite(m_jobOnsets.frames[i])) return std::nullopt;
     const double e = m_jobOnsets.frames[i];
@@ -132,10 +132,10 @@ bool LoopPlayer::safelyAhead(const ToneJob::Estimate& s) const
     const double rate = std::max(1, m_jobSet.rate);
     for (std::size_t i = 0; i < s.endS.size(); ++i)
     {
-        const std::optional<double> ab = abStart(i);
-        if (!ab) continue;                 // never needed
+        const std::optional<double> from = fromStart(i);
+        if (!from) continue;                 // never needed
         if (!s.endS[i]) return false;      // cannot be estimated yet
-        if (*s.endS[i] > 0.0 && *s.endS[i] * kAheadMargin > *ab / rate) return false;
+        if (*s.endS[i] > 0.0 && *s.endS[i] * kAheadMargin > *from / rate) return false;
     }
     return true;
 }
@@ -147,7 +147,7 @@ void LoopPlayer::playAhead(const ToneJob::Estimate& s)
     for (std::size_t i = 0; i < s.endS.size(); ++i)
     {
         if (s.endS[i] && *s.endS[i] <= 0.0) continue;  // done
-        if (const std::optional<double> ab = abStart(i)) to = std::min(to, m_startFrame + static_cast<std::int64_t>(std::floor(*ab)));
+        if (const std::optional<double> from = fromStart(i)) to = std::min(to, m_startFrame + static_cast<std::int64_t>(std::floor(*from)));
     }
     auto sounds = std::make_shared<const Sounds>(m_job->soundsSoFar());
     m_generator.setProgram(buildProgram(m_loop, m_jobSet.rate, std::move(sounds), instrumentInfo(), m_jobSet.frozen, to));

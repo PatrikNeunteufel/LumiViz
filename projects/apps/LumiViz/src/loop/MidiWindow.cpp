@@ -158,7 +158,7 @@ MidiWindow::MidiWindow(MidiFile file, const QString& filePath, const Loop* targe
 
 QString MidiWindow::headerText() const
 {
-    const Loop loop = alsLoop(m_file, m_options).loop;
+    const Loop loop = asLoop(m_file, m_options).loop;
     const int bars = loop.passBars();
     const auto seconds = static_cast<int>(std::lround(loop.secondsOfBars(0, bars)));
     const double bpm = !m_file.tempo.empty() && m_file.tempo.front().tick == 0 ? m_file.tempo.front().bpm : 120.0;
@@ -186,13 +186,13 @@ bool MidiWindow::isDrums(int voice) const
 
 void MidiWindow::fillInstruments(QComboBox& list) const
 {
-    for (const InstrumentArt& art : instrumentKinds())
+    for (const InstrumentKind& kind : instrumentKinds())
     {
-        const QString key = QLatin1String(art.key);
+        const QString key = QLatin1String(kind.key);
         bool header = false;
         for (const Instrument& i : instruments())
         {
-            if (validKind(i.art) != key) continue;
+            if (validKind(i.kind) != key) continue;
             if (!std::exchange(header, true)) addHeading(list, kindTitle(key));
             list.addItem(i.title, i.name);
         }
@@ -231,10 +231,10 @@ QWidget* MidiWindow::buildTracks()
         const MidiVoice& voice = m_file.voices[static_cast<std::size_t>(i)];
         const QString nr = QString::number(i);
         Row z;
-        z.an = new QCheckBox(area);
-        z.an->setObjectName(QStringLiteral("midiTrackOn") + nr);
-        z.an->setChecked(true);
-        z.an->setToolTip(tr("Import this track"));
+        z.on = new QCheckBox(area);
+        z.on->setObjectName(QStringLiteral("midiTrackOn") + nr);
+        z.on->setChecked(true);
+        z.on->setToolTip(tr("Import this track"));
         z.performance = new QToolButton(area);
         z.performance->setObjectName(QStringLiteral("midiTrackPlay") + nr);
         z.performance->setText(QStringLiteral("▶"));
@@ -275,7 +275,7 @@ QWidget* MidiWindow::buildTracks()
             fillKits(*z.sound);
         else
             fillInstruments(*z.sound);
-        gridValue->addWidget(z.an, i + 1, 0);
+        gridValue->addWidget(z.on, i + 1, 0);
         gridValue->addWidget(z.performance, i + 1, 1);
         gridValue->addWidget(names, i + 1, 2);
         gridValue->addWidget(z.notes, i + 1, 3);
@@ -284,8 +284,8 @@ QWidget* MidiWindow::buildTracks()
         const MidiSelection& choice = m_options.voices[static_cast<std::size_t>(i)];
         z.sound->setCurrentIndex(z.sound->findData(isDrums(i) ? choice.kit : choice.instrument));
 
-        connect(z.an, &QCheckBox::toggled, this, [this, i](bool an) {
-            m_options.voices[static_cast<std::size_t>(i)].an = an;
+        connect(z.on, &QCheckBox::toggled, this, [this, i](bool on) {
+            m_options.voices[static_cast<std::size_t>(i)].on = on;
             compute();
         });
         connect(z.performance, &QToolButton::clicked, this, [this, i] { audition(i); });
@@ -391,8 +391,8 @@ void MidiWindow::build(const QString& header)
     buttons->addWidget(m_import);
     outer->addLayout(buttons);
 
-    connect(m_snap, &QRadioButton::toggled, this, [this](bool an) {
-        m_options.snap = an;
+    connect(m_snap, &QRadioButton::toggled, this, [this](bool on) {
+        m_options.snap = on;
         compute();
     });
     connect(m_steps, &QComboBox::currentIndexChanged, this, [this] {
@@ -422,7 +422,7 @@ bool MidiWindow::setSound(int voice, const QString& soundRef)
     else
     {
         Instrument instrument;
-        if (!holeInstrument(soundRef, instrument)) return false;
+        if (!fetchInstrument(soundRef, instrument)) return false;
         if (list->findData(soundRef) < 0) list->insertItem(0, instrument.title, soundRef);  // just saved, or a path
         choice.instrument = soundRef;
     }
@@ -499,7 +499,7 @@ void MidiWindow::setAudition(bool isPlaying, const QString& locked)
 
 void MidiWindow::compute()
 {
-    m_conversion = alsLoop(m_file, m_options, m_title);
+    m_conversion = asLoop(m_file, m_options, m_title);
     m_share = gridShare(m_file, m_options.stepsPerBeat, m_options.beatsPerBar);
 
     // rounded down: "100 %" only appears when it is all of them
@@ -511,15 +511,15 @@ void MidiWindow::compute()
                                  .arg(static_cast<int>(std::floor(100.0 * m_share)))
                                  .arg(m_options.snap || drumsOnly ? tr("The others move to the nearest step.")
                                                                             : tr("The others keep their exact time.")));
-    int an = 0;
+    int on = 0;
     for (std::size_t i = 0; i < m_rows.size(); ++i)
     {
-        const bool selected = m_options.voices[i].an;
-        if (selected) ++an;
+        const bool selected = m_options.voices[i].on;
+        if (selected) ++on;
         m_rows[i].name->setEnabled(selected);
         m_rows[i].notes->setEnabled(selected);
     }
-    m_count->setText(tr("%1 of %2").arg(an).arg(number(static_cast<int>(m_rows.size()), tr("track"), tr("tracks"))));
+    m_count->setText(tr("%1 of %2").arg(on).arg(number(static_cast<int>(m_rows.size()), tr("track"), tr("tracks"))));
     m_import->setEnabled(!m_conversion.loop.channels.empty());
     m_messages = messageTexts();
     QStringList points;
@@ -580,7 +580,7 @@ int MidiWindow::suggestedBar() const
 {
     // a bar would have this many beats as a new loop
     MidiOptions empty;
-    return alsLoop(m_file, empty).loop.beatsPerBar;
+    return asLoop(m_file, empty).loop.beatsPerBar;
 }
 
 bool MidiWindow::eventFilter(QObject* object, QEvent* event)

@@ -359,7 +359,7 @@ inline constexpr double kOuterFreeVersusWall = 0.72;
 [[nodiscard]] inline AirCavityQuantities airCavityQuantities(const BuildPlan& plan, double density, double speedOfSound)
 {
     AirCavityQuantities g;
-    if (!plan.cavity.an()) return g;
+    if (!plan.cavity.on()) return g;
     g.alpha = density * speedOfSound * speedOfSound / plan.cavity.volumeM3;
     g.density = density;
     g.speedOfSound = speedOfSound;

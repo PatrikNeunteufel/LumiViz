@@ -112,7 +112,7 @@ TEST_SUITE("LoopSwingOffset")
 
         SUBCASE("always written since version 15 and read again")
         {
-            const QJsonObject json = alsJson(loop);
+            const QJsonObject json = asJson(loop);
             CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
             const QJsonArray pattern = json.value(QStringLiteral("patterns")).toArray();
             REQUIRE(pattern.size() == 2);
@@ -126,7 +126,7 @@ TEST_SUITE("LoopSwingOffset")
         }
         SUBCASE("if the field is missing (up to version 14): as the loop")
         {
-            QJsonObject json = alsJson(loop);
+            QJsonObject json = asJson(loop);
             json[QStringLiteral("version")] = 14;
             QJsonArray pattern = json.value(QStringLiteral("patterns")).toArray();
             for (qsizetype i = 0; i < pattern.size(); ++i)
@@ -211,7 +211,7 @@ TEST_SUITE("LoopSwingOffset")
             loop.swing = 0.0;
             Pattern mel;
             mel.name = QStringLiteral("Mel");
-            mel.art = PatternKind::Instrument;
+            mel.kind = PatternKind::Instrument;
             mel.instrument = QStringLiteral("piano");
             mel.notes = {Note{0, 1, 60, 1.0}, Note{1, 1, 60, 1.0}};
             mel.swingOffset = 1.0;  // a straight loop, the pattern swings fully
@@ -283,7 +283,7 @@ TEST_SUITE("LoopSwingOffset")
             loop.swing = 0.2;
             Pattern mel;
             mel.name = QStringLiteral("Mel");
-            mel.art = PatternKind::Instrument;
+            mel.kind = PatternKind::Instrument;
             mel.instrument = QStringLiteral("piano");
             loop.pattern = {mel};
             loop.channels = {{QStringLiteral("K"), true, {{QStringLiteral("Mel"), 0, 1}}}};

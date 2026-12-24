@@ -75,21 +75,21 @@ Keyboard keyboardOf(const std::string& name)
     Keyboard t;
     if (name == "upright_piano" || name == "honky_tonk_piano")
     {
-        t.left = PedalArt::Soft;
-        t.center = PedalArt::Moderator;
-        t.right = PedalArt::Sustain;
+        t.left = PedalKind::Soft;
+        t.center = PedalKind::Moderator;
+        t.right = PedalKind::Sustain;
     }
     else if (name == "electric_grand_piano")
     {
-        t.left = PedalArt::None;
-        t.center = PedalArt::None;
-        t.right = PedalArt::Sustain;
+        t.left = PedalKind::None;
+        t.center = PedalKind::None;
+        t.right = PedalKind::Sustain;
     }
     else
     {
-        t.left = PedalArt::None;
-        t.center = PedalArt::None;
-        t.right = PedalArt::None;
+        t.left = PedalKind::None;
+        t.center = PedalKind::None;
+        t.right = PedalKind::None;
     }
     sanitizeKeyboard(t);
     return t;
@@ -119,9 +119,9 @@ std::map<std::string, std::string> icFingerprints()
     while (std::getline(f, row))
     {
         std::istringstream z(row);
-        std::string art, name;
-        z >> art >> name;
-        if (art == "abdruck") z >> r[name];
+        std::string kind, name;
+        z >> kind >> name;
+        if (kind == "abdruck") z >> r[name];
     }
     return r;
 }
@@ -161,7 +161,7 @@ TEST_CASE("Loop family 1 34i the bundled instruments of family 1 carry their pre
         const auto writeIndex = [](const std::string& name, const Instrument& i) {
             QFile out(fileOf(name));
             REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments not found — start from the project root");
-            REQUIRE(out.write(QJsonDocument(alsJson(i)).toJson(QJsonDocument::Indented)) > 0);
+            REQUIRE(out.write(QJsonDocument(asJson(i)).toJson(QJsonDocument::Indented)) > 0);
             MESSAGE(name << ".lvinst written — then InstrumentTuneTool (clavinet --reference), then instrument_catalog.py");
         };
         for (const hammer::Preset& v : hammer::templates())
@@ -413,24 +413,24 @@ TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for Ho
         std::vector<double> sum(with.size(), 0.0);
         for (const struckstring::StringClipNote& cn : clip)
         {
-            const auto ab = static_cast<std::size_t>(std::llround(cn.abS * kRate));
+            const auto from = static_cast<std::size_t>(std::llround(cn.fromS * kRate));
             std::vector<float> t;
-            struckstring::computeStringTone(performance, cn.stroke, t, static_cast<std::int64_t>(with.size() - ab));
-            for (std::size_t i = 0; i < t.size(); ++i) sum[ab + i] += t[i];
+            struckstring::computeStringTone(performance, cn.stroke, t, static_cast<std::int64_t>(with.size() - from));
+            for (std::size_t i = 0; i < t.size(); ++i) sum[from + i] += t[i];
         }
         const auto stereo = [](const auto& mono) {
             std::vector<float> s(2 * mono.size());
             for (std::size_t i = 0; i < mono.size(); ++i) s[2 * i] = s[2 * i + 1] = static_cast<float>(mono[i]);
             return s;
         };
-        const auto sequence = [&](const char* art, const auto& mono) {
-            const QString id = inst.name + QStringLiteral("_60_folge_clip_") + QString::fromLatin1(art);
+        const auto sequence = [&](const char* kind, const auto& mono) {
+            const QString id = inst.name + QStringLiteral("_60_folge_clip_") + QString::fromLatin1(kind);
             addEntry(id, stereo(mono),
                       QJsonObject{{QStringLiteral("instrument"), inst.title},
                                   {QStringLiteral("taste"), 60},
                                   {QStringLiteral("ton"), toneName(60)},
                                   {QStringLiteral("staerke"), QStringLiteral("a-12")},
-                                  {QStringLiteral("spielweise"), QStringLiteral("folge_clip_") + QString::fromLatin1(art)}},
+                                  {QStringLiteral("spielweise"), QStringLiteral("folge_clip_") + QString::fromLatin1(kind)}},
                       QStringLiteral("deluxe"));
             return id;
         };

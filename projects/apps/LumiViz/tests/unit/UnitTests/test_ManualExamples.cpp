@@ -43,7 +43,7 @@
 
 namespace
 {
-enum class Art
+enum class Kind
 {
     Verified,         ///< runs verbatim in the named test file
     CompiledOnly   ///< only the syntax is checked — the reason is given
@@ -52,55 +52,55 @@ enum class Art
 struct Entry
 {
     const char* code;  ///< the example, whitespace reduced to one space each
-    Art art;
-    const char* wo;    ///< Evidenced: test file · CompiledOnly: why not more
+    Kind kind;
+    const char* where;    ///< Evidenced: test file · CompiledOnly: why not more
 };
 
 // The list. Order as in the manual.
 const Entry kExamples[] = {
     // §11 Lyrics — fields Line and Word
-    {"yshift = -6 - rand(8);", Art::Verified, "test_FieldControlGl.cpp"},
-    {"halign = line % 3;", Art::Verified, "test_FieldControlGl.cpp"},
-    {"yshift = -6 - word;", Art::Verified, "test_FieldControlGl.cpp"},
+    {"yshift = -6 - rand(8);", Kind::Verified, "test_FieldControlGl.cpp"},
+    {"halign = line % 3;", Kind::Verified, "test_FieldControlGl.cpp"},
+    {"yshift = -6 - word;", Kind::Verified, "test_FieldControlGl.cpp"},
     // §11 Lyrics — advancing unsynchronized text by script
-    {"linetrigger = 1;", Art::Verified, "test_FieldControlGl.cpp"},
-    {"wordtrigger = 1;", Art::Verified, "test_FieldControlGl.cpp"},
-    {"linetrigger = b;", Art::Verified, "test_FieldControlGl.cpp"},
-    {"n = 0;", Art::Verified, "test_FieldControlGl.cpp"},
-    {"n = n + b; linetrigger = if(b, equal(n % 4, 0), 0);", Art::Verified,
+    {"linetrigger = 1;", Kind::Verified, "test_FieldControlGl.cpp"},
+    {"wordtrigger = 1;", Kind::Verified, "test_FieldControlGl.cpp"},
+    {"linetrigger = b;", Kind::Verified, "test_FieldControlGl.cpp"},
+    {"n = 0;", Kind::Verified, "test_FieldControlGl.cpp"},
+    {"n = n + b; linetrigger = if(b, equal(n % 4, 0), 0);", Kind::Verified,
      "test_FieldControlGl.cpp"},
-    {"wordtrigger = b;", Art::Verified, "test_FieldControlGl.cpp"},
-    {"wordtrigger = if(below(word, wordcount), b, 0);", Art::Verified, "test_FieldControlGl.cpp"},
+    {"wordtrigger = b;", Kind::Verified, "test_FieldControlGl.cpp"},
+    {"wordtrigger = if(below(word, wordcount), b, 0);", Kind::Verified, "test_FieldControlGl.cpp"},
     // §11 Lyrics — pulse on the beat
-    {"ref = fontheight; p = 0;", Art::Verified, "test_FieldControlGl.cpp"},
-    {"p = if(b, 1, p * 0.93); fontheight = ref * (1 + p);", Art::Verified,
+    {"ref = fontheight; p = 0;", Kind::Verified, "test_FieldControlGl.cpp"},
+    {"p = if(b, 1, p * 0.93); fontheight = ref * (1 + p);", Kind::Verified,
      "test_FieldControlGl.cpp"},
     // §11 Lyrics Trail — field Line
-    {"xshift = rand(21) - 10; yshift = -6 - rand(8);", Art::Verified, "test_FieldControlGl.cpp"},
-    {"blendstrength = if(line % 2, 100, 50);", Art::Verified, "test_FieldControlGl.cpp"},
+    {"xshift = rand(21) - 10; yshift = -6 - rand(8);", Kind::Verified, "test_FieldControlGl.cpp"},
+    {"blendstrength = if(line % 2, 100, 50);", Kind::Verified, "test_FieldControlGl.cpp"},
     // §11 Shape — the controls from Beat and Frame, the field Point
-    {"harmonics = 3;", Art::Verified, "test_ShapeNodes.cpp"},
-    {"harmonics = harmonics + (64 - harmonics) * 0.06;", Art::Verified, "test_ShapeNodes.cpp"},
-    {"r = 1 + v * 0.35; x = x * r; y = y * r;", Art::Verified, "test_ShapeNodes.cpp"},
-    {"skip = above(i, 0.5);", Art::Verified, "test_ShapeNodes.cpp"},
+    {"harmonics = 3;", Kind::Verified, "test_ShapeNodes.cpp"},
+    {"harmonics = harmonics + (64 - harmonics) * 0.06;", Kind::Verified, "test_ShapeNodes.cpp"},
+    {"r = 1 + v * 0.35; x = x * r; y = y * r;", Kind::Verified, "test_ShapeNodes.cpp"},
+    {"skip = above(i, 0.5);", Kind::Verified, "test_ShapeNodes.cpp"},
     // §11 XY Scope — gain in time with the music, the field Point
-    {"gain = 2.5;", Art::Verified, "test_XyScopeNode.cpp"},
-    {"gain = gain + (1 - gain) * 0.12;", Art::Verified, "test_XyScopeNode.cpp"},
-    {"y = x; x = i * 2 - 1;", Art::Verified, "test_XyScopeNode.cpp"},
+    {"gain = 2.5;", Kind::Verified, "test_XyScopeNode.cpp"},
+    {"gain = gain + (1 - gain) * 0.12;", Kind::Verified, "test_XyScopeNode.cpp"},
+    {"y = x; x = i * 2 - 1;", Kind::Verified, "test_XyScopeNode.cpp"},
     // Song field: a pattern with freely invented variables, no effect to check
-    {"farbe = rand(6); zaehler = 0;", Art::CompiledOnly,
+    {"farbe = rand(6); zaehler = 0;", Kind::CompiledOnly,
      "Muster fuer das Song-Feld mit eigenen Variablen — zeigt nur die Schreibweise"},
     // MilkDrop node, drift: four one-liners for the frame field
-    {"drift_dir = time * 0.5;", Art::CompiledOnly,
+    {"drift_dir = time * 0.5;", Kind::CompiledOnly,
      "Drift des Milkdrop-Nodes: Wirkung nur im Bild pruefbar, kein Test dafuer (offen)"},
-    {"drift_ang = 1.5708 + bass_att * 0.8;", Art::CompiledOnly,
+    {"drift_ang = 1.5708 + bass_att * 0.8;", Kind::CompiledOnly,
      "Drift des Milkdrop-Nodes: Wirkung nur im Bild pruefbar, kein Test dafuer (offen)"},
-    {"drift_rad = if(above(bass, 1.3), 3, 0.5);", Art::CompiledOnly,
+    {"drift_rad = if(above(bass, 1.3), 3, 0.5);", Kind::CompiledOnly,
      "Drift des Milkdrop-Nodes: Wirkung nur im Bild pruefbar, kein Test dafuer (offen)"},
-    {"drift_cx = 0.5 + 0.3 * sin(time);", Art::CompiledOnly,
+    {"drift_cx = 0.5 + 0.3 * sin(time);", Kind::CompiledOnly,
      "Drift des Milkdrop-Nodes: Wirkung nur im Bild pruefbar, kein Test dafuer (offen)"},
     // Host Switcher
-    {"nextgroup = above(beatcount, 31);", Art::CompiledOnly,
+    {"nextgroup = above(beatcount, 31);", Kind::CompiledOnly,
      "Host Switcher: nextgroup ist getestet, dieses Beispiel woertlich nicht (offen)"},
 };
 
@@ -250,24 +250,24 @@ TEST_CASE("Manual examples S92: every script example compiles and is classified"
     int occupied = 0;
     for (const Entry& e : kExamples)
     {
-        if (e.art != Art::Verified)
+        if (e.kind != Kind::Verified)
         {
             CAPTURE(e.code);
-            CHECK(std::string(e.wo).size() > 10);  // a reason, not a placeholder
+            CHECK(std::string(e.where).size() > 10);  // a reason, not a placeholder
             continue;
         }
         ++occupied;
-        if (files.count(e.wo) == 0)
+        if (files.count(e.where) == 0)
         {
-            std::filesystem::path file = app / "tests" / "unit" / "UnitTests" / e.wo;
-            if (!std::filesystem::exists(file)) file = app / "tests" / "integration" / "IntegrationTests" / e.wo;
+            std::filesystem::path file = app / "tests" / "unit" / "UnitTests" / e.where;
+            if (!std::filesystem::exists(file)) file = app / "tests" / "integration" / "IntegrationTests" / e.where;
             QString source = read(file);
             source.remove(concatenation);  // "a " ⏎ "b" is one string in the program
-            files[e.wo] = source;
+            files[e.where] = source;
         }
         CAPTURE(e.code);
-        CAPTURE(e.wo);
-        CHECK_MESSAGE(files[e.wo].contains(QString::fromUtf8(e.code)),
+        CAPTURE(e.where);
+        CHECK_MESSAGE(files[e.where].contains(QString::fromUtf8(e.code)),
                       "entered as verified but not found word for word in the test file");
     }
     MESSAGE("script examples in the manual: " << findings.size() << ", of these verified " << occupied

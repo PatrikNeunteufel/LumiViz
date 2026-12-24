@@ -40,7 +40,7 @@ struct ZipEntry
 };
 
 /// The entries as a zip, compressed. Empty = error, `errorText` says which.
-[[nodiscard]] QByteArray alsZip(const std::vector<ZipEntry>& entries, QString* errorText = nullptr);
+[[nodiscard]] QByteArray asZip(const std::vector<ZipEntry>& entries, QString* errorText = nullptr);
 
 /// Read a zip (also one written by another program).
 /// Folder entries are dropped. false = not a readable zip; `entries`

@@ -473,16 +473,16 @@ QWidget* SettingsPanel::createAudioTab()
                "that track at the same position. Closed while paused or stopped: it stays "
                "silent."));
         connect(resume, &QCheckBox::toggled, this,
-                [](bool an) { lumi::audio::setResume(an); });
+                [](bool on) { lumi::audio::setResume(on); });
         // the switch in the player panel may have changed the value
         auto* clock = new QTimer(resume);
         clock->setInterval(1000);
         connect(clock, &QTimer::timeout, resume, [resume]() {
-            const bool an = lumi::audio::resumeOn();
-            if (resume->isChecked() != an)
+            const bool on = lumi::audio::resumeOn();
+            if (resume->isChecked() != on)
             {
                 const QSignalBlocker rest(resume);
-                resume->setChecked(an);
+                resume->setChecked(on);
             }
         });
         clock->start();
@@ -501,8 +501,8 @@ QWidget* SettingsPanel::createAudioTab()
             tr("When no lyrics are found locally, ask lrclib.net. This sends artist, title, "
                "album and duration of the playing track to that service. Off: nothing "
                "leaves this computer."));
-        connect(online, &QCheckBox::toggled, this, [](bool an) {
-            QSettings().setValue(QStringLiteral("lyrics/onlineSearch"), an);
+        connect(online, &QCheckBox::toggled, this, [](bool on) {
+            QSettings().setValue(QStringLiteral("lyrics/onlineSearch"), on);
         });
         layout->addRow(tr("Search lyrics online:"), online);
 
@@ -745,7 +745,7 @@ QWidget* SettingsPanel::createPanelsTab()
                "itself when the Composer is switched off (or its last audio channel is disabled).\n\n"
                "Off: the player stays paused — press Play to continue."));
         connect(playerResumes, &QCheckBox::toggled, this,
-                [](bool an) { Session::setPlayerResumesPlaying(an); });
+                [](bool on) { Session::setPlayerResumesPlaying(on); });
         layout->addRow(tr("Composer off:"), playerResumes);
 
         auto* continueAfterOn = new QCheckBox(tr("Composition continues when the Composer is switched on again"), widget);
@@ -757,7 +757,7 @@ QWidget* SettingsPanel::createPanelsTab()
                "Off: Composer on waits at the remembered position — press Play to continue.\n\n"
                "A newly loaded composition follows \"Open Composition\" above."));
         connect(continueAfterOn, &QCheckBox::toggled, this,
-                [](bool an) { Session::setResumesWhenSwitchedOn(an); });
+                [](bool on) { Session::setResumesWhenSwitchedOn(on); });
         layout->addRow(tr("Composer on:"), continueAfterOn);
 
         // Length of an image clip dragged in (Patrik's request, S98)
@@ -803,7 +803,7 @@ QWidget* SettingsPanel::createPanelsTab()
                    "plays. Every test section starts from the same state.\n\n"
                    "On: after loading, the Composer is switched on and the composition plays at once."));
             connect(sichttestPlays, &QCheckBox::toggled, this,
-                    [](bool an) { Session::setSichttestPlaysAfterLoad(an); });
+                    [](bool on) { Session::setSichttestPlaysAfterLoad(on); });
             layout->addRow(tr("Sichttest:"), sichttestPlays);
         }
     }
@@ -1123,20 +1123,20 @@ QWidget* SettingsPanel::createPanelsTab()
         connect(threshold, QOverload<double>::of(&QDoubleSpinBox::valueChanged), row,
                 [](double s) { lumi::loop::rememberFreezeHintS(s); });
         auto* of = new QLabel(tr("of"), row);
-        auto* art = new QComboBox(row);
-        art->setObjectName(QStringLiteral("loopFreezeHintKind"));
-        art->addItem(tr("computing work"));
-        art->addItem(tr("waiting time"));
-        art->setCurrentIndex(lumi::loop::rememberedFreezeHintKind() == lumi::loop::FreezeHintKind::Waiting ? 1 : 0);
-        art->setToolTip(tip);
-        connect(art, QOverload<int>::of(&QComboBox::currentIndexChanged), row, [](int i) {
+        auto* kind = new QComboBox(row);
+        kind->setObjectName(QStringLiteral("loopFreezeHintKind"));
+        kind->addItem(tr("computing work"));
+        kind->addItem(tr("waiting time"));
+        kind->setCurrentIndex(lumi::loop::rememberedFreezeHintKind() == lumi::loop::FreezeHintKind::Waiting ? 1 : 0);
+        kind->setToolTip(tip);
+        connect(kind, QOverload<int>::of(&QComboBox::currentIndexChanged), row, [](int i) {
             lumi::loop::rememberFreezeHintKind(i == 1 ? lumi::loop::FreezeHintKind::Waiting
                                                      : lumi::loop::FreezeHintKind::Work);
         });
         rowLayout->addWidget(from);
         rowLayout->addWidget(threshold);
         rowLayout->addWidget(of);
-        rowLayout->addWidget(art);
+        rowLayout->addWidget(kind);
         rowLayout->addStretch(1);
         layout->addRow(tr("Freeze hint:"), row);
     }

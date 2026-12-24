@@ -79,10 +79,10 @@ bool isInOrder(const Loop& loop)
     return report.isEmpty() && sanitized == loop;
 }
 
-void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys,
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButton key, Qt::MouseButtons keys,
           Qt::KeyboardModifiers add = Qt::NoModifier)
 {
-    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, add);
+    QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)), key, keys, add);
     QCoreApplication::sendEvent(&target, &event);
 }
 
@@ -143,7 +143,7 @@ TEST_SUITE("LoopArrangement")
         const Pattern* fresh = loop.findPattern(QStringLiteral("Pattern 1"));
         REQUIRE(fresh != nullptr);
         CHECK(fresh->bars == kBarsNew);
-        CHECK(fresh->art == PatternKind::Drumkit);
+        CHECK(fresh->kind == PatternKind::Drumkit);
         CHECK(fresh->lanes.empty());
         CHECK(loop.clipBars(clipIn(loop, 1, 0)) == 4);
         CHECK(isInOrder(loop));
@@ -258,7 +258,7 @@ TEST_SUITE("LoopArrangement")
         Loop loop = probe();
         CHECK(addChannel(loop) == 2);
         CHECK(loop.channels[2].name == QStringLiteral("Channel 1"));
-        CHECK(loop.channels[2].an);
+        CHECK(loop.channels[2].on);
         CHECK(addChannel(loop) == 3);
         CHECK(loop.channels[3].name == QStringLiteral("Channel 2"));
         CHECK(renameChannel(loop, 3, QStringLiteral(" Bass ")));
@@ -266,7 +266,7 @@ TEST_SUITE("LoopArrangement")
         CHECK_FALSE(renameChannel(loop, 3, QString()));
         CHECK_FALSE(renameChannel(loop, 9, QStringLiteral("X")));
         CHECK(setChannelOn(loop, 0, false));
-        CHECK_FALSE(loop.channels[0].an);
+        CHECK_FALSE(loop.channels[0].on);
         CHECK(loop.passBars() == 16);  // a channel that is off counts for the length
 
         // Drums goes: B only played there, A lives on in Perc
@@ -283,7 +283,7 @@ TEST_SUITE("LoopArrangement")
     {
         // Stage 12c (S113). probe(): Drums A 0 to 8, B 8 to 16; Perc A 4 to 8
         Loop loop = probe();
-        loop.channels[1].clips[0].effects.hole<ClipEcho>().an = true;
+        loop.channels[1].clips[0].effects.fetch<ClipEcho>().on = true;
         const Loop previous = loop;
         CHECK(findClip(loop, {0, 8}) == 1);
         CHECK(findClip(loop, {0, 9}) == -1);
@@ -296,7 +296,7 @@ TEST_SUITE("LoopArrangement")
             CHECK(places == std::vector<ClipPlace>{{0, 16}, {1, 20}});
             CHECK(clipIn(loop, 0, 1) == LoopClip{QStringLiteral("A"), 16, 2});
             CHECK(clipIn(loop, 1, 0).startBar == 20);
-            CHECK(clipIn(loop, 1, 0).effects.value<ClipEcho>().an);  // the effects travel along
+            CHECK(clipIn(loop, 1, 0).effects.value<ClipEcho>().on);  // the effects travel along
             CHECK(isInOrder(loop));
         }
         SUBCASE("if another clip lies at one of the targets nothing happens")
@@ -336,7 +336,7 @@ TEST_SUITE("LoopArrangement")
             CHECK(loop.channels[0].clips.size() == 3u);
             CHECK(loop.channels[1].clips.size() == 2u);
             CHECK(clipIn(loop, 0, 0) == clipIn(previous, 0, 0));  // the originals stay
-            CHECK(clipIn(loop, 1, 1).effects.value<ClipEcho>().an);          // the copy takes the effects along
+            CHECK(clipIn(loop, 1, 1).effects.value<ClipEcho>().on);          // the copy takes the effects along
             CHECK(clipIn(loop, 1, 1).pattern == QStringLiteral("A"));  // and stays linked
             CHECK(isInOrder(loop));
         }
@@ -363,7 +363,7 @@ TEST_SUITE("LoopArrangement")
         BarRuler axis;
         axis.resize(900, 260);
         Loop loop = probe();
-        loop.channels[1].clips[0].effects.hole<ClipHall>().an = true;  // carries the marker fx
+        loop.channels[1].clips[0].effects.fetch<ClipHall>().on = true;  // carries the marker fx
         axis.setLoop(loop, true);
 
         int changes = 0;
@@ -440,7 +440,7 @@ TEST_SUITE("LoopArrangement")
             CHECK(mostRecent == QStringLiteral("Move clips"));
             CHECK(clipIn(axis.loop(), 0, 1).startBar == 12);
             CHECK(clipIn(axis.loop(), 1, 0).startBar == 8);
-            CHECK(clipIn(axis.loop(), 1, 0).effects.value<ClipHall>().an);
+            CHECK(clipIn(axis.loop(), 1, 0).effects.value<ClipHall>().on);
             CHECK(axis.marked() == std::vector<ClipPlace>{{0, 12}, {1, 8}});
             CHECK(isInOrder(axis.loop()));
             // back to the left across Drums A is not possible: the group stays at the
@@ -551,9 +551,9 @@ TEST_SUITE("LoopArrangement")
         {
             int selected = 0;
             QObject::connect(&axis, &BarRuler::selectionChanged, &axis, [&] { ++selected; });
-            const QPoint imClip = axis.clipRectangle(1, 0).center();
-            mouse(axis, QEvent::MouseButtonPress, imClip, Qt::LeftButton, Qt::LeftButton);
-            mouse(axis, QEvent::MouseButtonRelease, imClip, Qt::LeftButton, Qt::NoButton);
+            const QPoint inClip = axis.clipRectangle(1, 0).center();
+            mouse(axis, QEvent::MouseButtonPress, inClip, Qt::LeftButton, Qt::LeftButton);
+            mouse(axis, QEvent::MouseButtonRelease, inClip, Qt::LeftButton, Qt::NoButton);
             CHECK(axis.selectedChannel() == 1);
             CHECK(axis.selectedClip() == 0);
             REQUIRE(axis.selection() != nullptr);
@@ -663,7 +663,7 @@ TEST_SUITE("LoopArrangement")
             CHECK(changes == previous);
             axis.setChannelOn(0, false);
             CHECK(mostRecent == QStringLiteral("Channel off"));
-            CHECK_FALSE(axis.loop().channels[0].an);
+            CHECK_FALSE(axis.loop().channels[0].on);
             axis.removeChannel(0);
             CHECK(mostRecent == QStringLiteral("Delete channel"));
             REQUIRE(axis.loop().channels.size() == 2);
@@ -815,7 +815,7 @@ TEST_SUITE("LoopArrangement")
         }
 
         // --- the tags: the same scheme as for a song (S109), through undo and in the file
-        CHECK_FALSE(alsJson(panel.loop()).contains(QStringLiteral("tags")));  // without tags no block
+        CHECK_FALSE(asJson(panel.loop()).contains(QStringLiteral("tags")));  // without tags no block
         LoopTags tags;
         tags.title = QStringLiteral("Mein Beat");
         tags.artist = QStringLiteral("Ich");

@@ -65,7 +65,7 @@ Loop instrumentLoop()
     loop.loudness = 1.0;
     Pattern m;
     m.name = QStringLiteral("P");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = 1;
     m.instrument = QStringLiteral("probe");
     m.notes = {Note{0, 16, 69}};

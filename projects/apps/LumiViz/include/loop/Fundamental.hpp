@@ -41,7 +41,7 @@ inline constexpr double kFundamentalToHz = 2000.0;
 /// Measure the fundamental: `stereo` are samples, left and right
 /// alternating, at `rate`; measured from `abFrame` on. Too short (under about 50 ms),
 /// too soft or without a clear tone: `found` is false.
-[[nodiscard]] Fundamental measureFundamental(const std::vector<float>& stereo, int rate, std::int64_t abFrame = 0);
+[[nodiscard]] Fundamental measureFundamental(const std::vector<float>& stereo, int rate, std::int64_t fromFrame = 0);
 
 /// How the result is shown in the program: "A3 +12 ct", "C4" — empty if nothing was found.
 [[nodiscard]] QString fundamentalText(const Fundamental& fundamental);

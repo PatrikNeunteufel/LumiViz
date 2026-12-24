@@ -88,7 +88,7 @@ Session::Session(VisualizerWidget& widget) : QObject(&widget), m_widget(widget)
 
 Session& Session::forWidget(VisualizerWidget& widget)
 {
-    if (Session* da = find(widget)) return *da;
+    if (Session* present = find(widget)) return *present;
     return *new Session(widget);  // child of the window
 }
 
@@ -123,7 +123,7 @@ bool Session::load(const QString& filePath, QStringList* report)
     // the next time it is saved
     fresh.assignColors();
 
-    setAn(false);
+    setOn(false);
     m_composition = std::move(fresh);
     m_saved = m_composition;
     m_file = QFileInfo(filePath).absoluteFilePath();
@@ -140,7 +140,7 @@ bool Session::load(const QString& filePath, QStringList* report)
 bool Session::openFile(const QString& filePath, QStringList* report)
 {
     if (!load(filePath, report)) return false;
-    setAn(true);
+    setOn(true);
     BasicLogger::logInfo("Composer: composition started: " +
                          QDir::toNativeSeparators(filePath).toStdString());
     if (!openHolds()) play();
@@ -149,7 +149,7 @@ bool Session::openFile(const QString& filePath, QStringList* report)
 
 void Session::fresh()
 {
-    setAn(false);
+    setOn(false);
     m_composition = newComposition();
     m_saved = m_composition;
     m_file.clear();
@@ -165,7 +165,7 @@ void Session::fresh()
 void Session::unload()
 {
     if (!m_loaded) return;
-    setAn(false);
+    setOn(false);
     m_composition = Composition{};
     m_saved = Composition{};
     m_file.clear();
@@ -227,10 +227,10 @@ bool Session::saveTo(const QString& filePath)
 // Composer on
 // =============================================================================
 
-void Session::setAn(bool an)
+void Session::setOn(bool on)
 {
-    if (an == this->an()) return;
-    if (an)
+    if (on == this->on()) return;
+    if (on)
     {
         if (!m_loaded) return;
         // Set before the handover to the render thread — after that only under the
@@ -259,7 +259,7 @@ void Session::setAn(bool an)
             syncKaraoke(*fresh);
         }
         m_widget.setImageSource(std::move(fresh));
-        if (!this->an()) return;  // the window has no render thread
+        if (!this->on()) return;  // the window has no render thread
         m_tickTimer->start();
         m_pinRevision = -1;
         bindChain();  // Effect Chain: to the clicked clip or to rest
@@ -297,11 +297,11 @@ void Session::setBus(IEventBus* bus)
     g_bus = bus;
 }
 
-void Session::setSync(bool an)
+void Session::setSync(bool on)
 {
-    if (an == m_sync) return;
-    m_sync = an;
-    QSettings().setValue(kSync, an);
+    if (on == m_sync) return;
+    m_sync = on;
+    QSettings().setValue(kSync, on);
     bindChain();
     Q_EMIT changed();
 }
@@ -538,7 +538,7 @@ bool Session::saveClipChain(const QString& filePath, const std::vector<std::pair
 void Session::play()
 {
     if (!m_loaded) return;
-    setAn(true);
+    setOn(true);
     if (source() == nullptr) return;
     // H2 a (stage 29e): only when the tones of all loop clips are there — until then the clock stands still
     prepareTones();
@@ -601,10 +601,10 @@ void Session::prepareTones()
     QStringList loaded;
     for (const Channel& channel : m_composition.channels)
     {
-        if (channel.art != ChannelKind::Audio || !channel.an) continue;
+        if (channel.kind != ChannelKind::Audio || !channel.on) continue;
         for (const Clip& clip : channel.clips)
         {
-            if (!clip.an || !isLoop(clip.file) || loaded.contains(clip.file)) continue;
+            if (!clip.on || !isLoop(clip.file) || loaded.contains(clip.file)) continue;
             loaded << clip.file;
             lumi::loop::Loop loop;
             if (!lumi::loop::getOpenLoop(clip.file, loop) && !lumi::loop::loadLoop(clip.file, loop)) continue;
@@ -687,15 +687,15 @@ std::int64_t Session::secondPositionMs() const
     return q != nullptr ? q->stateSecondPositionMs() : -1;
 }
 
-void Session::setLoop(bool an)
+void Session::setLoop(bool on)
 {
-    if (an == m_loop) return;
-    m_loop = an;
-    QSettings().setValue(kLoop, an);
+    if (on == m_loop) return;
+    m_loop = on;
+    QSettings().setValue(kLoop, on);
     if (ImageSource* q = source())
     {
         QMutexLocker support(&m_widget.renderMutex());
-        q->clock().setLoop(an);
+        q->clock().setLoop(on);
         q->mirrorState();
     }
     Q_EMIT changed();
@@ -743,7 +743,7 @@ void Session::onTick()
                 stop();
                 break;
             case AtEnd::ComposerOff:
-                setAn(false);
+                setOn(false);
                 m_positionMs = 0;
                 Q_EMIT changed();
                 return;
@@ -1001,14 +1001,14 @@ bool Session::jumpToSong(bool before)
 // Settings
 // =============================================================================
 
-bool Session::resumeAn()
+bool Session::resumeOn()
 {
     return QSettings().value(kResume, false).toBool();
 }
 
-void Session::setResume(bool an)
+void Session::setResume(bool on)
 {
-    QSettings().setValue(kResume, an);
+    QSettings().setValue(kResume, on);
 }
 
 bool Session::openHolds()
@@ -1026,9 +1026,9 @@ bool Session::playerResumesPlaying()
     return QSettings().value(kPlayerResumes, true).toBool();
 }
 
-void Session::setPlayerResumesPlaying(bool an)
+void Session::setPlayerResumesPlaying(bool on)
 {
-    QSettings().setValue(kPlayerResumes, an);
+    QSettings().setValue(kPlayerResumes, on);
 }
 
 bool Session::resumesWhenSwitchedOn()
@@ -1036,9 +1036,9 @@ bool Session::resumesWhenSwitchedOn()
     return QSettings().value(kResumesWhenSwitchedOn, true).toBool();
 }
 
-void Session::setResumesWhenSwitchedOn(bool an)
+void Session::setResumesWhenSwitchedOn(bool on)
 {
-    QSettings().setValue(kResumesWhenSwitchedOn, an);
+    QSettings().setValue(kResumesWhenSwitchedOn, on);
 }
 
 std::int64_t Session::newClipMs()
@@ -1057,9 +1057,9 @@ bool Session::followPlayheadOn()
     return QSettings().value(kFollowPlayheadOn, true).toBool();
 }
 
-void Session::setFollowPlayheadOn(bool an)
+void Session::setFollowPlayheadOn(bool on)
 {
-    QSettings().setValue(kFollowPlayheadOn, an);
+    QSettings().setValue(kFollowPlayheadOn, on);
 }
 
 bool Session::followPlayheadPageWise()
@@ -1077,9 +1077,9 @@ bool Session::sichttestPlaysAfterLoad()
     return QSettings().value(kSichttestPlays, false).toBool();
 }
 
-void Session::setSichttestPlaysAfterLoad(bool an)
+void Session::setSichttestPlaysAfterLoad(bool on)
 {
-    QSettings().setValue(kSichttestPlays, an);
+    QSettings().setValue(kSichttestPlays, on);
 }
 
 AtEnd Session::atEnd()
@@ -1088,9 +1088,9 @@ AtEnd Session::atEnd()
     return value == 1 ? AtEnd::ToStart : value == 2 ? AtEnd::ComposerOff : AtEnd::Hold;
 }
 
-void Session::setAtEnd(AtEnd art)
+void Session::setAtEnd(AtEnd kind)
 {
-    QSettings().setValue(kAtEnd, static_cast<int>(art));
+    QSettings().setValue(kAtEnd, static_cast<int>(kind));
 }
 
 // =============================================================================
@@ -1109,7 +1109,7 @@ void Session::saveState() const
     }
     QSettings s;
     s.setValue(kStateFile, m_loaded ? m_file : QString());
-    s.setValue(kStateOn, an());
+    s.setValue(kStateOn, on());
     s.setValue(kStatePosition, static_cast<qlonglong>(position));
     s.setValue(kStateWasRunning, wasRunning);
 }
@@ -1122,12 +1122,12 @@ bool Session::redo(QStringList* report)
     if (!load(file, report)) return false;
     BasicLogger::logInfo("Composer: restored composition: " +
                          QDir::toNativeSeparators(file).toStdString());
-    if (!resumeAn()) return true;  // in the panel, Composer off — the effect chain is running
+    if (!resumeOn()) return true;  // in the panel, Composer off — the effect chain is running
 
     jumpTo(s.value(kStatePosition, 0).toLongLong());
     if (s.value(kStateOn, false).toBool())
     {
-        setAn(true);
+        setOn(true);
         if (s.value(kStateWasRunning, false).toBool()) play();
         BasicLogger::logInfo("Composer: resumed at " + std::to_string(positionMs() / 1000) + " s");
     }
@@ -1141,7 +1141,7 @@ void Session::logMeasurement()
         QMutexLocker support(&m_widget.renderMutex());
         const ImageSource* q = source();
         if (q == nullptr) return;
-        rows = q->measurement().alsText() + q->startUpText();
+        rows = q->measurement().asText() + q->startUpText();
     }
     for (const QString& row : rows) BasicLogger::logInfo(row.toStdString());
 }

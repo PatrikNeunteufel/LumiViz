@@ -80,7 +80,7 @@ void simplify(const std::vector<QPointF>& points, std::size_t from, std::size_t 
     const double dy = b.y() - a.y();
     const double length = std::hypot(dx, dy);
     double farthest = -1.0;
-    std::size_t wo = from;
+    std::size_t where = from;
     for (std::size_t i = from + 1; i < to; ++i)
     {
         const QPointF p = points[i];
@@ -90,13 +90,13 @@ void simplify(const std::vector<QPointF>& points, std::size_t from, std::size_t 
         if (distance > farthest)
         {
             farthest = distance;
-            wo = i;
+            where = i;
         }
     }
     if (farthest <= tolerance) return;
-    stays[wo] = true;
-    simplify(points, from, wo, tolerance, stays);
-    simplify(points, wo, to, tolerance, stays);
+    stays[where] = true;
+    simplify(points, from, where, tolerance, stays);
+    simplify(points, where, to, tolerance, stays);
 }
 
 }  // namespace
@@ -211,8 +211,8 @@ int nearestAnchor(const QPainterPath& path, QPointF point, double radius)
 bool moveAnchor(QPainterPath& path, int anchors, QPointF target)
 {
     const std::vector<Anchor> all = allAnchors(path);
-    const bool zu = closed(path, all);
-    const int number = static_cast<int>(all.size()) - (zu ? 1 : 0);
+    const bool isClosed = closed(path, all);
+    const int number = static_cast<int>(all.size()) - (isClosed ? 1 : 0);
     if (anchors < 0 || anchors >= number) return false;
 
     const auto slide = [&path](const Anchor& a, QPointF step) {
@@ -227,7 +227,7 @@ bool moveAnchor(QPainterPath& path, int anchors, QPointF target)
     const QPointF step = target - place(path, a.element);
     slide(a, step);
     // in the closed path the end lies on the start: it moves along
-    if (zu && anchors == 0) slide(all.back(), step);
+    if (isClosed && anchors == 0) slide(all.back(), step);
     return true;
 }
 

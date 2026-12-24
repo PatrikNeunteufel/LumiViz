@@ -54,7 +54,7 @@ int freeMemoryKb(QOpenGLContext& context, int* totalKb)
 
 }  // namespace
 
-QStringList Measurement::alsText() const
+QStringList Measurement::asText() const
 {
     QStringList z;
     if (images == 0)

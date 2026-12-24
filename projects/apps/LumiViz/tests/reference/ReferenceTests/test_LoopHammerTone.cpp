@@ -388,7 +388,7 @@ TEST_CASE("Loop hammer tone 31b-3 planning: the velocity level in the name and t
     loop.loudness = 1.0;
     Pattern m;
     m.name = QStringLiteral("P");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = QStringLiteral("fluegel");
     m.notes = {Note{0, 4, 60, 1.0}, Note{4, 4, 60, 0.5}, Note{8, 4, 62, 0.3}};
     loop.pattern = {m};
@@ -449,7 +449,7 @@ TEST_CASE("Loop hammer tone 31b-3 planning: the velocity level in the name and t
     {
         Instrument instrument = grandPiano();
         CHECK(infoOf(instrument).velocityLevelInName);
-        instrument.layers[0].an = false;
+        instrument.layers[0].on = false;
         CHECK_FALSE(infoOf(instrument).velocityLevelInName);
     }
 }
@@ -622,9 +622,9 @@ TEST_CASE("Loop hammer tone 31b listening samples (LUMIVIZ_31B_WAV)")
         for (const auto& [height, velocityLevel] : tones)
         {
             const Sound k = tone(instrument, height, durationMs, velocityLevel);
-            const std::size_t ab = 2 * nr * distance;
-            if (sequence.size() < ab + k.data.size()) sequence.resize(ab + k.data.size(), 0.0f);
-            for (std::size_t i = 0; i < k.data.size(); ++i) sequence[ab + i] += k.data[i] * 0.5f;
+            const std::size_t from = 2 * nr * distance;
+            if (sequence.size() < from + k.data.size()) sequence.resize(from + k.data.size(), 0.0f);
+            for (std::size_t i = 0; i < k.data.size(); ++i) sequence[from + i] += k.data[i] * 0.5f;
             ++nr;
         }
         REQUIRE(writeWav(QDir(folder).filePath(name + QStringLiteral(".wav")), sequence, kStringRate));
@@ -706,13 +706,13 @@ ReferenceValue referenceValue(const Sound& sound)
     }
     value.checksum = sum;
     const auto width = static_cast<std::int64_t>(kReferenceWindowS * kStringRate);
-    for (std::int64_t ab = 0; ab < value.frames; ab += width)
+    for (std::int64_t from = 0; from < value.frames; from += width)
     {
-        const std::int64_t to = std::min(value.frames, ab + width);
+        const std::int64_t to = std::min(value.frames, from + width);
         double squares = 0.0;
-        for (std::int64_t i = 2 * ab; i < 2 * to; ++i)
+        for (std::int64_t i = 2 * from; i < 2 * to; ++i)
             squares += static_cast<double>(sound.data[static_cast<std::size_t>(i)]) * sound.data[static_cast<std::size_t>(i)];
-        const double effective = std::sqrt(squares / static_cast<double>(2 * (to - ab)));
+        const double effective = std::sqrt(squares / static_cast<double>(2 * (to - from)));
         value.windowDb.push_back(effective > 0.0 ? 20.0 * std::log10(effective) : -300.0);
     }
     return value;
@@ -838,7 +838,7 @@ lumi::core_models::Curve everywhere(double value)
 
 /// The slope of the fundamental in dB/s from `fromS` to `toS` (least-squares line over windows of 0.2 s
 /// every 0.1 s) — positive = it falls.
-double fallJeS(const Sound& sound, double hz, double fromS, double toS)
+double fallPerS(const Sound& sound, double hz, double fromS, double toS)
 {
     double sx = 0.0;
     double sy = 0.0;
@@ -929,7 +929,7 @@ TEST_CASE("Loop hammer tone 31d-7 one string: two stages only with γ and δ")
         h.polarizationAngleDegrees = everywhere(gammaDegrees);
         h.polarizationCent = everywhere(deltaCent);
         const Sound sound = toneWith(h, key, 10000.0);
-        return std::pair{fallJeS(sound, hz, 0.2, 1.5), fallJeS(sound, hz, 5.0, 9.0)};
+        return std::pair{fallPerS(sound, hz, 0.2, 1.5), fallPerS(sound, hz, 5.0, 9.0)};
     };
     const auto [early0, late0] = steps(0.0, 0.0);
     const auto [early, late] = steps(30.0, 3.0);
@@ -1035,7 +1035,7 @@ TEST_CASE("Loop hammer tone 31d-7 the horizontal ratio: as computed and never sl
     };
     const auto measured = [&](double ratio) {
         h.horizontalRatio = everywhere(ratio);
-        return fallJeS(toneWith(h, key, 14000.0), hz, 7.0, 13.0);
+        return fallPerS(toneWith(h, key, 14000.0), hz, 7.0, 13.0);
     };
     const double without = measured(0.0);
     const double with = measured(0.5);

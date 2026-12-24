@@ -75,17 +75,17 @@ std::vector<KeySum> readReport(const std::filesystem::path& filePath)
     return keys;
 }
 
-bool uniqueByHw2(const HearingThresholds& thresholds, const std::vector<const Deviation*>& jeStart)
+bool uniqueByHw2(const HearingThresholds& thresholds, const std::vector<const Deviation*>& perStart)
 {
-    if (jeStart.empty()) return false;
+    if (perStart.empty()) return false;
     double tiny = 0.0, large = 0.0;
-    for (std::size_t i = 0; i < jeStart.size(); ++i)
+    for (std::size_t i = 0; i < perStart.size(); ++i)
     {
-        if (jeStart[i]->missing) return false;
-        tiny = i == 0 ? jeStart[i]->model : std::min(tiny, jeStart[i]->model);
-        large = i == 0 ? jeStart[i]->model : std::max(large, jeStart[i]->model);
+        if (perStart[i]->missing) return false;
+        tiny = i == 0 ? perStart[i]->model : std::min(tiny, perStart[i]->model);
+        large = i == 0 ? perStart[i]->model : std::max(large, perStart[i]->model);
     }
-    const Deviation& a = *jeStart.front();
+    const Deviation& a = *perStart.front();
     const double d = a.scale == Scale::Factor ? (tiny > 0.0 ? std::log(large / tiny) : std::numeric_limits<double>::infinity()) : large - tiny;
     if (d <= a.tolerance) return true;
     return audiblySame(thresholds, a.size, large, tiny) && audiblySame(thresholds, a.size, tiny, large);
@@ -122,12 +122,12 @@ std::vector<bool> holm(const std::vector<double>& p, double alpha)
 
 std::vector<QuantityFinding> findSystematic(const HearingThresholds& thresholds, const std::vector<KeySum>& keys, double alpha)
 {
-    std::map<std::string, QuantityFinding> je;
+    std::map<std::string, QuantityFinding> per;
     std::map<std::string, std::vector<double>> magnitudes;
     for (const KeySum& t : keys)
         for (const Deviation& a : t.quantities)
         {
-            QuantityFinding& b = je[a.size];
+            QuantityFinding& b = per[a.size];
             b.size = a.size;
             ++b.keys;
             magnitudes[a.size].push_back(a.ratio);
@@ -141,7 +141,7 @@ std::vector<QuantityFinding> findSystematic(const HearingThresholds& thresholds,
             b.tooLarge += a.residual > 0.0 ? 1 : 0;
         }
     std::vector<QuantityFinding> all;
-    for (auto& [name, b] : je)
+    for (auto& [name, b] : per)
     {
         b.p = signTestP(b.tooLarge, b.notHit);
         const double limit = 3.0 * detail::median(magnitudes[name]);

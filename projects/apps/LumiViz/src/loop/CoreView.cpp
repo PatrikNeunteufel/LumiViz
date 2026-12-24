@@ -250,10 +250,10 @@ void CoreCurveImage::set(const core_models::Curve& curve, core_models::Scale sca
     update();
 }
 
-void CoreCurveImage::setSelected(bool an)
+void CoreCurveImage::setSelected(bool on)
 {
-    if (an == m_selected) return;
-    m_selected = an;
+    if (on == m_selected) return;
+    m_selected = on;
     update();
 }
 
@@ -438,18 +438,18 @@ bool CoreView::unmeasuredMarker() const
     return !m_unmeasured->isHidden();
 }
 
-void CoreView::setMarkerHere(bool an)
+void CoreView::setMarkerHere(bool on)
 {
-    m_markerHere = an;
+    m_markerHere = on;
     build();
 }
 
-void CoreView::setGroupClosed(const QString& group, bool zu)
+void CoreView::setGroupClosed(const QString& group, bool closed)
 {
-    if (zu)
-        m_zu.insert(group);
+    if (closed)
+        m_closed.insert(group);
     else
-        m_zu.remove(group);
+        m_closed.remove(group);
     build();
 }
 
@@ -616,7 +616,7 @@ void CoreView::editList(const core_models::ParameterSpec& spec)
     {
         const core_models::ParameterSpec& field = spec.fields[static_cast<std::size_t>(s)];
         auto* header = new QTableWidgetItem(field.unit.empty() ? qs(field.title) : QStringLiteral("%1 (%2)").arg(qs(field.title), qs(field.unit)));
-        if (field.art == core_models::ValueKind::Number || field.art == core_models::ValueKind::Integer)
+        if (field.kind == core_models::ValueKind::Number || field.kind == core_models::ValueKind::Integer)
             header->setToolTip(tr("%1 to %2").arg(numberText(field.from), numberText(field.to)));
         table->setHorizontalHeaderItem(s, header);
     }
@@ -849,7 +849,7 @@ void CoreView::showState(const Layer& layer, Part part)
     {
         m_folded.insert(layer.coreName);
         for (const std::string& g : type->table.groups)
-            if (!hasAdjustable(type->table, g)) m_zu.insert(qs(g));
+            if (!hasAdjustable(type->table, g)) m_closed.insert(qs(g));
     }
     m_layer = layer;
     m_part = part;
@@ -973,11 +973,11 @@ void CoreView::build()
         return;
     }
     // there is always a curve in the editor: the selected one, otherwise the first that can be changed
-    if (const core_models::ParameterSpec* a = core_models::findSpec(table, m_curve.toStdString()); a == nullptr || a->art != core_models::ValueKind::Curve)
+    if (const core_models::ParameterSpec* a = core_models::findSpec(table, m_curve.toStdString()); a == nullptr || a->kind != core_models::ValueKind::Curve)
     {
         m_curve.clear();
         for (const core_models::ParameterSpec& w : table.values)
-            if (w.art == core_models::ValueKind::Curve && (m_curve.isEmpty() || (settableByHand(table, w) && !settableByHand(table, *core_models::findSpec(table, m_curve.toStdString())))))
+            if (w.kind == core_models::ValueKind::Curve && (m_curve.isEmpty() || (settableByHand(table, w) && !settableByHand(table, *core_models::findSpec(table, m_curve.toStdString())))))
                 m_curve = qs(w.name);
     }
 
@@ -986,12 +986,12 @@ void CoreView::build()
     {
         const QString group = qs(groupStd);
         m_groupNames << group;
-        const bool zu = m_zu.contains(group);
+        const bool closed = m_closed.contains(group);
         auto* header = new QToolButton(m_content);
         header->setObjectName(QStringLiteral("creatorCoreGroup_") + group);
         header->setText(group);
         header->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        header->setArrowType(zu ? Qt::RightArrow : Qt::DownArrow);
+        header->setArrowType(closed ? Qt::RightArrow : Qt::DownArrow);
         header->setAutoRaise(true);
         header->setCursor(Qt::PointingHandCursor);
         header->setToolTip(tr("Click to fold or unfold this group"));
@@ -1001,7 +1001,7 @@ void CoreView::build()
         // delayed: rebuilding deletes the button that is reporting right now
         connect(header, &QToolButton::clicked, this, [this, group] { setGroupClosed(group, !groupClosed(group)); }, Qt::QueuedConnection);
         m_grid->addWidget(header, row, 0, 1, 2, Qt::AlignLeft);
-        if (hasAdjustable(table, groupStd) && !zu)
+        if (hasAdjustable(table, groupStd) && !closed)
         {
             auto* defaults = new QPushButton(tr("Defaults"), m_content);
             defaults->setObjectName(QStringLiteral("creatorCoreDefaults"));
@@ -1020,7 +1020,7 @@ void CoreView::build()
             ControlValue controlValue;
             controlValue.row = m_rows.size();
             m_rows << QString();
-            if (zu)
+            if (closed)
             {
                 m_controlValues.insert(qs(a.name), controlValue);
                 continue;
@@ -1032,7 +1032,7 @@ void CoreView::build()
             controlValue.marker = new QLabel(m_content);
             controlValue.marker->setObjectName(QStringLiteral("creatorCoreEvidence_") + qs(name));
             QWidget* part = nullptr;  // what can be operated
-            if (a.art == core_models::ValueKind::Curve)
+            if (a.kind == core_models::ValueKind::Curve)
             {
                 controlValue.image = new CoreCurveImage(m_content);
                 controlValue.image->setObjectName(QStringLiteral("creatorCoreCurve_") + qs(name));
@@ -1049,14 +1049,14 @@ void CoreView::build()
             {
                 // text only: the reference of the output, tuned lists
             }
-            else if (a.art == core_models::ValueKind::List)
+            else if (a.kind == core_models::ValueKind::List)
             {
                 auto* button = new QPushButton(tr("Edit..."), m_content);
                 button->setObjectName(QStringLiteral("creatorCoreList_") + qs(name));
                 connect(button, &QPushButton::clicked, this, [this, spec = &a] { editList(*spec); });
                 part = button;
             }
-            else if (a.art == core_models::ValueKind::Number)
+            else if (a.kind == core_models::ValueKind::Number)
             {
                 controlValue.slider = new QSlider(Qt::Horizontal, m_content);
                 controlValue.slider->setObjectName(QStringLiteral("creatorCoreSlider_") + qs(name));
@@ -1074,7 +1074,7 @@ void CoreView::build()
                 controlValue.value->setMinimumWidth(controlValue.value->fontMetrics().horizontalAdvance(QStringLiteral("0000 m/s²")));
                 part = controlValue.slider;
             }
-            else if (a.art == core_models::ValueKind::Integer)
+            else if (a.kind == core_models::ValueKind::Integer)
             {
                 controlValue.number = a.unit == "MIDI" ? new KeyNumber(m_content) : new QSpinBox(m_content);
                 controlValue.number->setObjectName(QStringLiteral("creatorCoreNumber_") + qs(name));
@@ -1087,11 +1087,11 @@ void CoreView::build()
                 });
                 part = controlValue.number;
             }
-            else if (a.art == core_models::ValueKind::Switch)
+            else if (a.kind == core_models::ValueKind::Switch)
             {
                 controlValue.checkBox = new QCheckBox(m_content);
                 controlValue.checkBox->setObjectName(QStringLiteral("creatorCoreCheck_") + qs(name));
-                connect(controlValue.checkBox, &QCheckBox::toggled, this, [this, spec = &a](bool an) { Q_EMIT valueChanged(qs(spec->name), core_models::Value(an)); });
+                connect(controlValue.checkBox, &QCheckBox::toggled, this, [this, spec = &a](bool on) { Q_EMIT valueChanged(qs(spec->name), core_models::Value(on)); });
                 part = controlValue.checkBox;
             }
             else
@@ -1111,7 +1111,7 @@ void CoreView::build()
             {
                 auto* column = new QHBoxLayout;
                 // number field, check box and selection show their value themselves
-                const bool names = controlValue.slider != nullptr || controlValue.image != nullptr || a.art == core_models::ValueKind::List;
+                const bool names = controlValue.slider != nullptr || controlValue.image != nullptr || a.kind == core_models::ValueKind::List;
                 column->addWidget(part, controlValue.slider != nullptr || controlValue.image != nullptr ? 1 : 0);
                 column->addWidget(controlValue.value);
                 if (!names)

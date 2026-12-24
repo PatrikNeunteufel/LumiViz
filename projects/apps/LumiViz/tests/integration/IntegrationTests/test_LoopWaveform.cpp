@@ -74,8 +74,8 @@ std::vector<float> live(const Loop& loop, const InstrumentLookup& strings, std::
     generator.setProgram(buildProgram(loop, kRate, soundsFor(loop, strings), strings));
     generator.setPosition(position);
     std::vector<float> samples(2 * static_cast<std::size_t>(frames));
-    for (std::int64_t ab = 0; ab < frames; ab += kEffectFrames)
-        generator.render(samples.data() + 2 * ab, static_cast<int>(std::min<std::int64_t>(kEffectFrames, frames - ab)));
+    for (std::int64_t from = 0; from < frames; from += kEffectFrames)
+        generator.render(samples.data() + 2 * from, static_cast<int>(std::min<std::int64_t>(kEffectFrames, frames - from)));
     return samples;
 }
 
@@ -84,7 +84,7 @@ Loop onlyThisClip(const Loop& loop, ClipPlace place, bool withFaderAndLoudness)
 {
     Loop alone = loop;
     for (std::size_t k = 0; k < alone.channels.size(); ++k)
-        if (static_cast<int>(k) != place.channel) alone.channels[k].an = false;
+        if (static_cast<int>(k) != place.channel) alone.channels[k].on = false;
     Channel& channel = alone.channels[static_cast<std::size_t>(place.channel)];
     std::erase_if(channel.clips, [&](const LoopClip& c) { return c.startBar != place.startBar; });
     if (!withFaderAndLoudness)
@@ -223,17 +223,17 @@ TEST_SUITE("Loop waveform")
         // FZ8 a (S259, replaces the pass with room from 30a for the strings): every tone carries its end from the whole
         // loop (`:e<ms>`): the last tones are damped by the first note of the next round as in live playback; in the
         // clip alone, without these tones, they would sound across the seam (counter-check without the info when capturing)
-        const QStringList imLoop = loop.soundNames(strings);
+        const QStringList inLoop = loop.soundNames(strings);
         const QStringList alone = version->soundNames(strings);
         int foreign = 0;
         for (const QString& name : alone)
-            if (!imLoop.contains(name)) ++foreign;
+            if (!inLoop.contains(name)) ++foreign;
         CHECK(foreign == 0);
         const std::optional<Loop> without = clipVersion(loop, *withStrings, {});
         REQUIRE(without.has_value());
         int foreignWithout = 0;
         for (const QString& name : without->soundNames(strings))
-            if (!imLoop.contains(name)) ++foreignWithout;
+            if (!inLoop.contains(name)) ++foreignWithout;
         CHECK(foreignWithout > 0);
         MESSAGE("tabs_demo, channel " << withStrings->channel << " bar " << withStrings->startBar << ": Clip "
                                     << waveform->clipFrames << " frames, tail "

@@ -93,7 +93,7 @@ TEST_SUITE("ComposerLevelShape")
         CHECK(empty.value(0.5) == doctest::Approx(0.5));
 
         LevelShape piece;
-        piece.art = FormArt::Piece;
+        piece.kind = FormKind::Piece;
         piece.points = {ShapePoint{0.5, 0.2}};
         piece.sanitize();
         REQUIRE(piece.points.size() == 3);
@@ -108,8 +108,8 @@ TEST_SUITE("ComposerLevelShape")
         f.points[0].form = CurveShape::Bezier;
         f.points[0].bezier = {0.2, 0.1, 0.9, 0.6};
         LevelShape loaded;
-        REQUIRE(shapeFromJson(formAlsJson(f), loaded));
-        CHECK(loaded.art == FormArt::Piece);
+        REQUIRE(shapeFromJson(formAsJson(f), loaded));
+        CHECK(loaded.kind == FormKind::Piece);
         CHECK(same(f, loaded));
         CHECK(loaded.points[0].bezier[3] == doctest::Approx(0.6));
 

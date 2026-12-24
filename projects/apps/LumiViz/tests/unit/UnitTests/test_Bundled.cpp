@@ -141,7 +141,7 @@ TEST_CASE("Bundled: twelve folders upward counting the program folder")
     // the program folder itself counts too: if the search starts in the project root
     // (a test without an app in the working folder), `asset/loop` there is the find —
     // it then counts as the folder beside the exe
-    const auto imRoot = search(tree.root, QStringLiteral("loop"), kAnchor, true);
-    CHECK(QDir(imRoot.folder) == QDir(tree.inProject(QStringLiteral("loop"))));
-    CHECK(imRoot.origin == Origin::BesideExe);
+    const auto inRoot = search(tree.root, QStringLiteral("loop"), kAnchor, true);
+    CHECK(QDir(inRoot.folder) == QDir(tree.inProject(QStringLiteral("loop"))));
+    CHECK(inRoot.origin == Origin::BesideExe);
 }

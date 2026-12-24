@@ -158,18 +158,18 @@ TEST_SUITE("Loop Kits")
         CHECK(roles.at(2).toObject().value(QStringLiteral("note")).toInt() == 38);
 
         DrumKit loaded;
-        REQUIRE(holeKit(QStringLiteral("user:mein_kit"), loaded));
+        REQUIRE(fetchKit(QStringLiteral("user:mein_kit"), loaded));
         CHECK(loaded.name == QStringLiteral("user:mein_kit"));
         loaded.name = kit.name;
         CHECK(loaded == kit);
         REQUIRE(ownKits().size() == 1);
         CHECK(ownKits()[0].name == QStringLiteral("user:mein_kit"));
-        CHECK(holeKit(file, loaded));  // for the path too
-        CHECK_FALSE(holeKit(QStringLiteral("user:gibt_es_nicht"), loaded));
+        CHECK(fetchKit(file, loaded));  // for the path too
+        CHECK_FALSE(fetchKit(QStringLiteral("user:gibt_es_nicht"), loaded));
         CHECK(ownKitFile(QStringLiteral("Mein Kit")).isEmpty());  // not a valid name
 
         // --- unknown and duplicate roles are dropped, values within limits
-        QJsonObject wild = alsJson(kit);
+        QJsonObject wild = asJson(kit);
         QJsonArray r = wild.value(QStringLiteral("roles")).toArray();
         r.append(QJsonObject{{QStringLiteral("role"), QStringLiteral("cowbell")}, {QStringLiteral("sound"), QStringLiteral("kit:clap")}});
         r.append(QJsonObject{{QStringLiteral("role"), QStringLiteral("KICK")}, {QStringLiteral("sound"), QStringLiteral("kit:kick")}});
@@ -264,7 +264,7 @@ TEST_SUITE("Loop Kits")
         m.kit = QStringLiteral("808");
         loop.pattern.push_back(m);
         loop.sanitize();
-        const QJsonObject json = alsJson(loop);
+        const QJsonObject json = asJson(loop);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // role and kit need no new version; 7
                                                                                      // since E1 a, 8 since S132, 9 since S134,
                                                                                      // 10 since S136, 11 since S139, 12 since
@@ -281,7 +281,7 @@ TEST_SUITE("Loop Kits")
         // a kit as a file is stored relative to the loop
         const QTemporaryDir tmp;
         loop.pattern[0].kit = QDir(tmp.path()).filePath(QStringLiteral("kits/mein.lvkit"));
-        const QJsonObject relative = alsJson(loop, tmp.path());
+        const QJsonObject relative = asJson(loop, tmp.path());
         CHECK(relative.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("kit")).toString() ==
               QStringLiteral("kits/mein.lvkit"));
         REQUIRE(fromJson(relative, loaded, tmp.path()));
@@ -323,7 +323,7 @@ TEST_SUITE("Loop Kits")
             CHECK(kit.description.endsWith(QLatin1Char('.')));
             REQUIRE(kit.findFor({QStringLiteral("kick"), 1}) != nullptr);  // every kit has a kick
             DrumKit fetched;
-            REQUIRE(holeKit(kit.name, fetched));
+            REQUIRE(fetchKit(kit.name, fetched));
             CHECK(fetched == kit);
             for (const KitSound& sound : kit.sounds)
             {
@@ -528,20 +528,20 @@ TEST_SUITE("Loop Kits")
         }
         // every other role: as a strike against the kick of its kit, ±1 LU around the median per kind, except
         // a truncated one (volume 1 and still below, LL11 a: the report names it)
-        std::map<QString, std::vector<std::pair<const Row*, double>>> jeArt;
+        std::map<QString, std::vector<std::pair<const Row*, double>>> perKind;
         for (const Row& z : rows)
         {
             if (z.role == QLatin1String("kick")) continue;
             const Row* kick = kickOf[z.kit];
-            jeArt[readRole(z.role)->art].push_back({&z, z.strike + db(z.loudness) - (kick->strike + db(kick->loudness))});
+            perKind[readRole(z.role)->kind].push_back({&z, z.strike + db(z.loudness) - (kick->strike + db(kick->loudness))});
         }
         int truncatedRoles = 0;
-        for (const auto& [art, values] : jeArt)
+        for (const auto& [kind, values] : perKind)
         {
             std::vector<double> only;
             for (const auto& w : values) only.push_back(w.second);
             const double m = median(only);
-            MESSAGE(art.toStdString() << ": " << values.size() << " roles, distance to the kick in the median " << m << " LU");
+            MESSAGE(kind.toStdString() << ": " << values.size() << " roles, distance to the kick in the median " << m << " LU");
             for (const auto& [z, distance] : values)
             {
                 CAPTURE(z->kit.toStdString());

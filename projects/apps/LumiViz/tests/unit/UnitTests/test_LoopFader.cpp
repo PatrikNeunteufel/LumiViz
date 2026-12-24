@@ -50,7 +50,7 @@ Loop drumLoop(double gainDb, bool withDistortion = false)
     loop.loudness = 1.0;
     Pattern m;
     m.name = QStringLiteral("D");
-    m.art = PatternKind::Drumkit;
+    m.kind = PatternKind::Drumkit;
     m.bars = 1;
     m.lanes = {Track(QStringLiteral("Kick"), QStringLiteral("kit:kick"), 1.0, 0.0)};
     m.rows = {std::vector<double>(16, 0.0)};
@@ -115,19 +115,19 @@ TEST_SUITE("LoopFader")
     TEST_CASE("Loop fader 27e-1: gain in the file — always written; read; clamped; missing = 0 dB; version 11")
     {
         const Loop null = drumLoop(0.0);
-        const QJsonObject json = alsJson(null);
+        const QJsonObject json = asJson(null);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // the fader since 11; the latest is written
         const QJsonObject channel = json.value(QStringLiteral("channels")).toArray().at(0).toObject();
         REQUIRE(channel.contains(QStringLiteral("gain")));  // even at 0 dB (memory "Datei-Felder immer schreiben")
         CHECK(channel.value(QStringLiteral("gain")).toDouble() == 0.0);
 
         Loop loaded;
-        REQUIRE(fromJson(alsJson(drumLoop(4.5)), loaded));
+        REQUIRE(fromJson(asJson(drumLoop(4.5)), loaded));
         CHECK(loaded.channels.front().gainDb == doctest::Approx(4.5));
         CHECK(loaded == drumLoop(4.5));
 
         // outside the limits it is clamped, a missing field is 0 dB
-        QJsonObject tooMuch = alsJson(drumLoop(0.0));
+        QJsonObject tooMuch = asJson(drumLoop(0.0));
         QJsonArray channels = tooMuch.value(QStringLiteral("channels")).toArray();
         QJsonObject k = channels.at(0).toObject();
         k[QStringLiteral("gain")] = 99.0;
@@ -160,18 +160,18 @@ TEST_SUITE("LoopFader")
 
     TEST_CASE("Loop limiter 27e-3: limiter in the file — always written; missing = on; off stays off")
     {
-        Loop an = drumLoop(0.0);
-        CHECK(an.limiter);
-        const QJsonObject json = alsJson(an);
+        Loop on = drumLoop(0.0);
+        CHECK(on.limiter);
+        const QJsonObject json = asJson(on);
         REQUIRE(json.contains(QStringLiteral("limiter")));
         CHECK(json.value(QStringLiteral("limiter")).toBool());
-        Loop out = an;
+        Loop out = on;
         out.limiter = false;
         Loop loaded;
-        REQUIRE(fromJson(alsJson(out), loaded));
+        REQUIRE(fromJson(asJson(out), loaded));
         CHECK_FALSE(loaded.limiter);
         CHECK(loaded == out);
-        QJsonObject without = alsJson(out);
+        QJsonObject without = asJson(out);
         without.remove(QStringLiteral("limiter"));
         REQUIRE(fromJson(without, loaded));
         CHECK(loaded.limiter);

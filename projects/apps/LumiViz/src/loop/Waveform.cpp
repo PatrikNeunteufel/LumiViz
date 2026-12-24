@@ -43,7 +43,7 @@ void makeRoomForTail(Loop& version, const Loop& model, int fromBar)
     version.pattern.push_back(empty);
     Channel end;
     end.name = empty.name;
-    end.an = false;
+    end.on = false;
     end.clips = {LoopClip{empty.name, fromBar + slot, 1}};
     version.channels.push_back(std::move(end));
 }
@@ -84,11 +84,11 @@ bool computeWithTail(const std::shared_ptr<const Program>& program, std::int64_t
     std::int64_t silentSince = -1;  // since when everything after the end has been below the limit
     std::int64_t still = -1;      // where the tail ends
     bool cancelled = false;
-    computeBlocks(generator, maximum, waveform.sound.data, [&](std::size_t ab, int n) {
-        const float* values = waveform.sound.data.data() + 2 * ab;
+    computeBlocks(generator, maximum, waveform.sound.data, [&](std::size_t from, int n) {
+        const float* values = waveform.sound.data.data() + 2 * from;
         for (int i = 0; i < n; ++i)
         {
-            const auto frame = static_cast<std::int64_t>(ab) + i;
+            const auto frame = static_cast<std::int64_t>(from) + i;
             if (frame < waveform.clipFrames) continue;
             if (std::abs(values[2 * i]) < limit && std::abs(values[2 * i + 1]) < limit)
             {
@@ -102,7 +102,7 @@ bool computeWithTail(const std::shared_ptr<const Program>& program, std::int64_t
             else
                 silentSince = -1;
         }
-        if (progress && !progress(static_cast<double>(ab + n) / static_cast<double>(maximum)))
+        if (progress && !progress(static_cast<double>(from + n) / static_cast<double>(maximum)))
         {
             cancelled = true;
             return false;
@@ -162,7 +162,7 @@ std::optional<Loop> clipVersion(const Loop& loop, ClipPlace place, const Instrum
     version.loudness = 1.0;  // after the effects, stays live (WX5 a)
     version.pattern = {*pattern};
     Channel own = channel;
-    own.an = true;
+    own.on = true;
     own.gainDb = 0.0;  // the fader stays live (F3 a)
     own.clips = {clip};
     version.channels = {std::move(own)};
@@ -171,7 +171,7 @@ std::optional<Loop> clipVersion(const Loop& loop, ClipPlace place, const Instrum
     for (const int source : controlSources(loop, place.channel, clip))
     {
         Channel named = loop.channels[static_cast<std::size_t>(source)];
-        named.an = false;
+        named.on = false;
         named.gainDb = 0.0;  // tapped before the fader: it does not count
         for (const LoopClip& c : named.clips)
             if (version.findPattern(c.pattern) == nullptr)
@@ -268,8 +268,8 @@ std::optional<Waveform> computeLoop(const Loop& loop, LoopEnd end, int passes, i
     generator.setProgram(program);
     generator.setPosition(0);
     bool cancelled = false;
-    computeBlocks(generator, all, waveform.sound.data, [&](std::size_t ab, int n) {
-        if (progress && !progress(static_cast<double>(ab + n) / static_cast<double>(all)))
+    computeBlocks(generator, all, waveform.sound.data, [&](std::size_t from, int n) {
+        if (progress && !progress(static_cast<double>(from + n) / static_cast<double>(all)))
         {
             cancelled = true;
             return false;
@@ -306,8 +306,8 @@ std::optional<Waveform> computeExcerpt(const Loop& loop, double offsetMs, double
     generator.setProgram(program);
     generator.setPosition(std::llround(rest * rate / 1000.0));
     bool cancelled = false;
-    computeBlocks(generator, frames, waveform.sound.data, [&](std::size_t ab, int n) {
-        if (progress && !progress(static_cast<double>(ab + n) / static_cast<double>(frames)))
+    computeBlocks(generator, frames, waveform.sound.data, [&](std::size_t from, int n) {
+        if (progress && !progress(static_cast<double>(from + n) / static_cast<double>(frames)))
         {
             cancelled = true;
             return false;

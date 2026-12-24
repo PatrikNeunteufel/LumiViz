@@ -78,10 +78,10 @@ QString timeName(EchoTime time)
     return {};
 }
 
-QString artName(FilterArt art)
+QString kindName(FilterKind kind)
 {
-    return art == FilterArt::HighPass   ? ClipEffectWindow::tr("High-pass")
-           : art == FilterArt::Bandpass ? ClipEffectWindow::tr("Band-pass")
+    return kind == FilterKind::HighPass   ? ClipEffectWindow::tr("High-pass")
+           : kind == FilterKind::Bandpass ? ClipEffectWindow::tr("Band-pass")
                                         : ClipEffectWindow::tr("Low-pass");
 }
 
@@ -90,7 +90,7 @@ struct Brief
 {
     QString title;
     QString value;
-    bool an;
+    bool on;
     /// The controls in which the clips with the same sequence differ, as they are called in the window
     /// (also those not shown in the brief value); empty = the same everywhere.
     QStringList different = {};
@@ -98,11 +98,11 @@ struct Brief
 
 /// Is this field of the effect block at index `slot` the same in all chains? The chains have
 /// the same sequence as the one shown — at that index there is the same kind everywhere.
-template <class Art, class Field>
-bool everywhere(const std::vector<ClipEffects>& all, std::size_t slot, Field Art::* field, const Art& shown)
+template <class Kind, class Field>
+bool everywhere(const std::vector<ClipEffects>& all, std::size_t slot, Field Kind::* field, const Kind& shown)
 {
     return std::all_of(all.begin(), all.end(),
-                       [&](const ClipEffects& e) { return std::get<Art>(e.series[slot]).*field == shown.*field; });
+                       [&](const ClipEffects& e) { return std::get<Kind>(e.series[slot]).*field == shown.*field; });
 }
 
 /// The parts of a brief value: where the clips differ, "mixed" stands instead of the value — if it is
@@ -140,19 +140,19 @@ Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& 
     // every field in which a clip differs, by the name of its control — also those the brief value does not show (X5 a)
     QStringList different;
     const auto check = [&](const auto& values, std::initializer_list<std::pair<bool, const char*>> fields) {
-        if (!everywhere(all, slot, &std::remove_cvref_t<decltype(values)>::an, values)) different << ClipEffectWindow::tr("On/off");
+        if (!everywhere(all, slot, &std::remove_cvref_t<decltype(values)>::on, values)) different << ClipEffectWindow::tr("On/off");
         for (const auto& [same, name] : fields)
             if (!same) different << ClipEffectWindow::tr(name);
     };
     if (const auto* filter = std::get_if<ClipFilter>(&effectBlock))
     {
-        const bool art = everywhere(all, slot, &ClipFilter::art, *filter);
+        const bool kind = everywhere(all, slot, &ClipFilter::kind, *filter);
         const bool hz = everywhere(all, slot, &ClipFilter::hz, *filter);
-        check(*filter, {{art, QT_TR_NOOP("Type")},
+        check(*filter, {{kind, QT_TR_NOOP("Type")},
                          {hz, QT_TR_NOOP("Cutoff")},
                          {everywhere(all, slot, &ClipFilter::resonance, *filter), QT_TR_NOOP("Resonance")}});
-        return {ClipEffectWindow::tr("Filter"), join(QStringLiteral(" "), {{artName(filter->art), art}, {hertz(filter->hz), hz}}),
-                filter->an, different};
+        return {ClipEffectWindow::tr("Filter"), join(QStringLiteral(" "), {{kindName(filter->kind), kind}, {hertz(filter->hz), hz}}),
+                filter->on, different};
     }
     if (const auto* distortion = std::get_if<ClipDistortion>(&effectBlock))
     {
@@ -161,7 +161,7 @@ Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& 
                              {everywhere(all, slot, &ClipDistortion::tone, *distortion), QT_TR_NOOP("Tone")},
                              {everywhere(all, slot, &ClipDistortion::mix, *distortion), QT_TR_NOOP("Mix")}});
         return {ClipEffectWindow::tr("Distortion"),
-                join(point, {{ClipEffectWindow::tr("Drive %1").arg(percent(distortion->drive)), drive}}), distortion->an, different};
+                join(point, {{ClipEffectWindow::tr("Drive %1").arg(percent(distortion->drive)), drive}}), distortion->on, different};
     }
     if (const auto* echo = std::get_if<ClipEcho>(&effectBlock))
     {
@@ -171,7 +171,7 @@ Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& 
                        {everywhere(all, slot, &ClipEcho::feedback, *echo), QT_TR_NOOP("Feedback")},
                        {everywhere(all, slot, &ClipEcho::damping, *echo), QT_TR_NOOP("Damping")},
                        {mix, QT_TR_NOOP("Mix")}});
-        return {ClipEffectWindow::tr("Echo"), join(point, {{timeName(echo->time), time}, {percent(echo->mix), mix}}), echo->an,
+        return {ClipEffectWindow::tr("Echo"), join(point, {{timeName(echo->time), time}, {percent(echo->mix), mix}}), echo->on,
                 different};
     }
     if (const auto* sidechain = std::get_if<ClipSidechain>(&effectBlock))
@@ -183,7 +183,7 @@ Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& 
                             {everywhere(all, slot, &ClipSidechain::attackMs, *sidechain), QT_TR_NOOP("Attack")},
                             {everywhere(all, slot, &ClipSidechain::releaseMs, *sidechain), QT_TR_NOOP("Release")}});
         return {ClipEffectWindow::tr("Sidechain"),
-                join(point, {{channelText(loop, sidechain->channel), channel}, {decibels(-sidechain->depthDb), depth}}), sidechain->an,
+                join(point, {{channelText(loop, sidechain->channel), channel}, {decibels(-sidechain->depthDb), depth}}), sidechain->on,
                 different};
     }
     const auto& hall = std::get<ClipHall>(effectBlock);
@@ -194,7 +194,7 @@ Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& 
                   {everywhere(all, slot, &ClipHall::damping, hall), QT_TR_NOOP("Damping")},
                   {mix, QT_TR_NOOP("Mix")}});
     return {ClipEffectWindow::tr("Reverb"),
-            join(point, {{QStringLiteral("%1 s").arg(hall.seconds, 0, 'f', 1), seconds}, {percent(hall.mix), mix}}), hall.an,
+            join(point, {{QStringLiteral("%1 s").arg(hall.seconds, 0, 'f', 1), seconds}, {percent(hall.mix), mix}}), hall.on,
             different};
 }
 
@@ -202,17 +202,17 @@ Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& 
 Brief brief(const ClipEffectBlock& effectBlock)
 {
     if (const auto* filter = std::get_if<ClipFilter>(&effectBlock))
-        return {ClipEffectWindow::tr("Filter"), QStringLiteral("%1 %2").arg(artName(filter->art), hertz(filter->hz)), filter->an};
+        return {ClipEffectWindow::tr("Filter"), QStringLiteral("%1 %2").arg(kindName(filter->kind), hertz(filter->hz)), filter->on};
     if (const auto* distortion = std::get_if<ClipDistortion>(&effectBlock))
         return {ClipEffectWindow::tr("Distortion"), ClipEffectWindow::tr("Drive %1").arg(percent(distortion->drive)),
-                distortion->an};
+                distortion->on};
     if (const auto* echo = std::get_if<ClipEcho>(&effectBlock))
-        return {ClipEffectWindow::tr("Echo"), QString::fromUtf8("%1 · %2").arg(timeName(echo->time), percent(echo->mix)), echo->an};
+        return {ClipEffectWindow::tr("Echo"), QString::fromUtf8("%1 · %2").arg(timeName(echo->time), percent(echo->mix)), echo->on};
     if (const auto* sidechain = std::get_if<ClipSidechain>(&effectBlock))
-        return {ClipEffectWindow::tr("Sidechain"), decibels(-sidechain->depthDb), sidechain->an};
+        return {ClipEffectWindow::tr("Sidechain"), decibels(-sidechain->depthDb), sidechain->on};
     const auto& hall = std::get<ClipHall>(effectBlock);
     return {ClipEffectWindow::tr("Reverb"), QString::fromUtf8("%1 s · %2").arg(hall.seconds, 0, 'f', 1).arg(percent(hall.mix)),
-            hall.an};
+            hall.on};
 }
 
 /// Do two chains have the same sequence of effect blocks — equally many, the same kind at each index?
@@ -225,7 +225,7 @@ bool sameSequence(const ClipEffects& a, const ClipEffects& b)
 
 bool& onFlagOf(ClipEffectBlock& effectBlock)
 {
-    return std::visit([](auto& values) -> bool& { return values.an; }, effectBlock);
+    return std::visit([](auto& values) -> bool& { return values.on; }, effectBlock);
 }
 
 }  // namespace
@@ -277,18 +277,18 @@ void ClipEffectWindow::newControl(QVBoxLayout* group, const QString& name, const
     connect(slider, &QSlider::sliderReleased, this, notify);
 }
 
-template <class Art>
+template <class Kind>
 void ClipEffectWindow::controlFor(QVBoxLayout* group, const QString& name, const QString& id, int from, int to,
-                                   double factor, double Art::* field, std::function<QString(double)> text)
+                                   double factor, double Kind::* field, std::function<QString(double)> text)
 {
     newControl(
         group, name, id, from, to, factor,
         [this, field](const ClipEffects& e) {
-            const Art* values = effectBlock<Art>(e);
-            return values != nullptr ? values->*field : Art{}.*field;
+            const Kind* values = effectBlock<Kind>(e);
+            return values != nullptr ? values->*field : Kind{}.*field;
         },
         [this, field](ClipEffects& e, double value) {
-            if (Art* values = effectBlock<Art>(e)) values->*field = value;
+            if (Kind* values = effectBlock<Kind>(e)) values->*field = value;
         },
         std::move(text));
 }
@@ -333,7 +333,7 @@ void ClipEffectWindow::setupUI()
     m_allOn->setObjectName(QStringLiteral("fxClipOn"));
     m_allOn->setToolTip(tr("Off: the selected clips play dry; their effects stay as they are and \"fx\" turns pale. "
                             "The drum and instrument editors switch the same"));
-    connect(m_allOn, &QCheckBox::clicked, this, [this](bool an) { (void)setEffectsOn(an); });
+    connect(m_allOn, &QCheckBox::clicked, this, [this](bool on) { (void)setEffectsOn(on); });
     header->addWidget(m_header);
     header->addWidget(m_clips, 1);
     header->addWidget(m_allOn);
@@ -377,17 +377,17 @@ void ClipEffectWindow::setupUI()
     // --- the selected effect block: its check box, Move and Remove
     {
         auto* row = new QHBoxLayout;
-        m_an = new QCheckBox(this);
-        m_an->setObjectName(QStringLiteral("fxBlockOn"));
-        bold(m_an);
-        m_an->setToolTip(tr("On: the block works. Off: it stays in the path and is skipped"));
+        m_on = new QCheckBox(this);
+        m_on->setObjectName(QStringLiteral("fxBlockOn"));
+        bold(m_on);
+        m_on->setToolTip(tr("On: the block works. Off: it stays in the path and is skipped"));
         auto* hint = new QLabel(tr("click a block · drag to move it"), this);
         hint->setObjectName(QStringLiteral("fxPathHint"));
         hint->setEnabled(false);
         m_moveEffectBlockLeft = button(QString::fromUtf8("← Move"), "fxBlockLeft", tr("Move the selected block one place towards Clip"));
         m_moveEffectBlockRight = button(QString::fromUtf8("Move →"), "fxBlockRight", tr("Move the selected block one place towards Out"));
         m_removeEffectBlock = button(tr("Remove"), "fxBlockRemove", tr("Remove the selected block from the path"));
-        row->addWidget(m_an);
+        row->addWidget(m_on);
         row->addWidget(hint, 1);
         row->addWidget(m_moveEffectBlockLeft);
         row->addWidget(m_moveEffectBlockRight);
@@ -395,11 +395,11 @@ void ClipEffectWindow::setupUI()
         outer->addLayout(row);
         // `clicked`, not `toggled`: only the human reports. A check box that was
         // partly on goes on for all when clicked.
-        connect(m_an, &QCheckBox::clicked, this, [this] {
-            const bool an = m_an->checkState() != Qt::Unchecked;
+        connect(m_on, &QCheckBox::clicked, this, [this] {
+            const bool on = m_on->checkState() != Qt::Unchecked;
             const int slot = m_position;
-            (void)change([an, slot](ClipEffects& e) {
-                if (slot >= 0 && slot < static_cast<int>(e.series.size())) onFlagOf(e.series[static_cast<std::size_t>(slot)]) = an;
+            (void)change([on, slot](ClipEffects& e) {
+                if (slot >= 0 && slot < static_cast<int>(e.series.size())) onFlagOf(e.series[static_cast<std::size_t>(slot)]) = on;
             });
         });
         connect(m_moveEffectBlockLeft, &QPushButton::clicked, this, [this] { (void)shiftEffectBlock(-1); });
@@ -433,21 +433,21 @@ void ClipEffectWindow::setupUI()
         auto* row = new QHBoxLayout;
         auto* nameLabel = new QLabel(tr("Type"), this);
         nameLabel->setMinimumWidth(72);
-        m_filterArt = new QComboBox(this);
-        m_filterArt->setObjectName(QStringLiteral("fxFilterType"));
-        for (const FilterArt art : {FilterArt::LowPass, FilterArt::HighPass, FilterArt::Bandpass})
-            m_filterArt->addItem(artName(art), static_cast<int>(art));
-        m_filterArt->setPlaceholderText(tr("mixed"));
-        m_filterArt->setToolTip(
+        m_filterKind = new QComboBox(this);
+        m_filterKind->setObjectName(QStringLiteral("fxFilterType"));
+        for (const FilterKind kind : {FilterKind::LowPass, FilterKind::HighPass, FilterKind::Bandpass})
+            m_filterKind->addItem(kindName(kind), static_cast<int>(kind));
+        m_filterKind->setPlaceholderText(tr("mixed"));
+        m_filterKind->setToolTip(
             tr("Low-pass keeps what lies below Cutoff, High-pass what lies above it, Band-pass what lies around it"));
         row->addWidget(nameLabel);
-        row->addWidget(m_filterArt, 1);
+        row->addWidget(m_filterKind, 1);
         filter->addLayout(row);
-        connect(m_filterArt, &QComboBox::activated, this, [this](int slot) {
+        connect(m_filterKind, &QComboBox::activated, this, [this](int slot) {
             if (slot < 0) return;
-            const auto art = static_cast<FilterArt>(m_filterArt->itemData(slot).toInt());
-            (void)change([this, art](ClipEffects& e) {
-                if (ClipFilter* values = effectBlock<ClipFilter>(e)) values->art = art;
+            const auto kind = static_cast<FilterKind>(m_filterKind->itemData(slot).toInt());
+            (void)change([this, kind](ClipEffects& e) {
+                if (ClipFilter* values = effectBlock<ClipFilter>(e)) values->kind = kind;
             });
         });
         newControl(
@@ -732,9 +732,9 @@ void ClipEffectWindow::fill()
             // "≠" in front, amber, and the tooltip names the controls (finding Patrik S119, X5 a)
             const bool deviates = !k.different.isEmpty();
             QStringList help;
-            if (!k.an) help << tr("Switched off: it stays in the path and is skipped");
+            if (!k.on) help << tr("Switched off: it stays in the path and is skipped");
             if (deviates) help << tr("Differs between the clips: %1").arg(k.different.join(QStringLiteral(", ")));
-            boxes.push_back(PathBox{k.title, deviates ? QString::fromUtf8("≠ ") + k.value : k.value, false, !k.an,
+            boxes.push_back(PathBox{k.title, deviates ? QString::fromUtf8("≠ ") + k.value : k.value, false, !k.on,
                                         help.join(QLatin1Char('\n')), deviates});
         }
         boxes.push_back(
@@ -748,7 +748,7 @@ void ClipEffectWindow::fill()
 
     // --- the selected effect block
     const bool selected = !empty && m_position >= 0;
-    m_an->setVisible(selected);
+    m_on->setVisible(selected);
     m_moveEffectBlockLeft->setVisible(selected);
     m_moveEffectBlockRight->setVisible(selected);
     m_removeEffectBlock->setVisible(selected);
@@ -757,14 +757,14 @@ void ClipEffectWindow::fill()
     if (selected)
     {
         const auto slot = static_cast<std::size_t>(m_position);
-        m_an->setText(brief(shown.series[slot]).title);
-        int an = 0;
+        m_on->setText(brief(shown.series[slot]).title);
+        int on = 0;
         for (const ClipEffects& e : all)
-            if (brief(e.series[slot]).an) ++an;
-        const QSignalBlocker rest(m_an);
+            if (brief(e.series[slot]).on) ++on;
+        const QSignalBlocker rest(m_on);
         // partly on: the check box shows it; a click then enables all
-        m_an->setTristate(an > 0 && an < static_cast<int>(all.size()));
-        m_an->setCheckState(an == 0 ? Qt::Unchecked : an == static_cast<int>(all.size()) ? Qt::Checked : Qt::PartiallyChecked);
+        m_on->setTristate(on > 0 && on < static_cast<int>(all.size()));
+        m_on->setCheckState(on == 0 ? Qt::Unchecked : on == static_cast<int>(all.size()) ? Qt::Checked : Qt::PartiallyChecked);
         m_pages->setCurrentIndex(static_cast<int>(shown.series[slot].index()) + 1);
     }
     else
@@ -803,13 +803,13 @@ void ClipEffectWindow::fill()
     }
     {
         const ClipFilter* filter = effectBlock<ClipFilter>(shown);
-        const FilterArt first = filter != nullptr ? filter->art : FilterArt::LowPass;
+        const FilterKind first = filter != nullptr ? filter->kind : FilterKind::LowPass;
         const bool same = std::all_of(all.begin(), all.end(), [&](const ClipEffects& e) {
             const ClipFilter* other = effectBlock<ClipFilter>(e);
-            return other == nullptr || other->art == first;
+            return other == nullptr || other->kind == first;
         });
-        const QSignalBlocker rest(m_filterArt);
-        m_filterArt->setCurrentIndex(same ? m_filterArt->findData(static_cast<int>(first)) : -1);
+        const QSignalBlocker rest(m_filterKind);
+        m_filterKind->setCurrentIndex(same ? m_filterKind->findData(static_cast<int>(first)) : -1);
     }
     {
         // Sidechain (15l): None and every channel except that of the clip shown, by name
@@ -858,23 +858,23 @@ bool ClipEffectWindow::notify(const Loop& fresh)
 
 Qt::CheckState ClipEffectWindow::effectsOnState() const
 {
-    int an = 0;
+    int on = 0;
     int out = 0;
     for (const ClipPlace& place : m_places)
     {
         const int clip = findClip(m_loop, place);
         if (clip < 0) continue;
-        (m_loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)].effectsOn ? an : out) += 1;
+        (m_loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)].effectsOn ? on : out) += 1;
     }
-    return out == 0 ? Qt::Checked : an == 0 ? Qt::Unchecked : Qt::PartiallyChecked;
+    return out == 0 ? Qt::Checked : on == 0 ? Qt::Unchecked : Qt::PartiallyChecked;
 }
 
-bool ClipEffectWindow::setEffectsOn(bool an)
+bool ClipEffectWindow::setEffectsOn(bool on)
 {
     if (m_places.empty()) return false;
     Loop fresh = m_loop;
     bool changed = false;
-    for (const ClipPlace& place : m_places) changed = lumi::loop::setEffectsOn(fresh, place, an) || changed;
+    for (const ClipPlace& place : m_places) changed = lumi::loop::setEffectsOn(fresh, place, on) || changed;
     if (!changed)
     {
         fill();
@@ -882,7 +882,7 @@ bool ClipEffectWindow::setEffectsOn(bool an)
     }
     m_loop = fresh;
     fill();
-    Q_EMIT edited(fresh, an ? tr("Effects on") : tr("Effects off"));
+    Q_EMIT edited(fresh, on ? tr("Effects on") : tr("Effects off"));
     return true;
 }
 

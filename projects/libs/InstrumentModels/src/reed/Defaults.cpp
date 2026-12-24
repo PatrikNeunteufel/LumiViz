@@ -111,7 +111,7 @@ ReedPerformance buildDefaultAccordion()
     s.name = "Akkordeon";
     s.noteMin = 29;  // bass side F1 … E3, treble F3 … A6 (41 keys; open)
     s.noteMax = 93;
-    s.bassAb = 53;
+    s.bassFrom = 53;
     trebleD3(s, "accordion F1-A6 (treble D3; the bass side below F3 with the same law): ");
     // the bass side (§4): weighted reeds below F3 (Llanos-Vazquez et al. 2014: (f/f')² = 0.98 + 3.7·M/m, measured) —
     // mass per area ∝ f^−1.2, set-up of the tongue ∝ f^−0.8, side gap ∝ f^−0.4; length, width, channel, valve as in the

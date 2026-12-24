@@ -70,7 +70,7 @@ struct BeamMode
 [[nodiscard]] std::vector<BeamMode> bendingModes(const Beam& beam, int count);
 
 /// The shape of a mode at position x (linear between the nodes).
-[[nodiscard]] double formAn(const BeamMode& mode, const Beam& beam, double x);
+[[nodiscard]] double shapeAt(const BeamMode& mode, const Beam& beam, double x);
 
 /// The free–free ratios f_n/f_1 of a uniform Euler–Bernoulli beam from (β_n L)²: 4.7300;
 /// 7.8532; 10.9956; 14.1372; then (2n + 1)π/2 (textbook: cos βL · cosh βL = 1).

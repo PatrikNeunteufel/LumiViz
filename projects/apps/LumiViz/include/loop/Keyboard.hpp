@@ -25,7 +25,7 @@ inline constexpr int kKeyboardMin = 21;
 inline constexpr int kKeyboardMax = 108;
 
 /// The kind of a pedal; only certain ones are allowed per slot (`pedalAllowed`).
-enum class PedalArt : int
+enum class PedalKind : int
 {
     None = 0,
     UnaCorda = 1,     ///< left: the action shifts, the hammer hits fewer strings
@@ -45,11 +45,11 @@ enum class PedalSlot : int
 };
 
 /// May this kind be in this slot (HA4 a)? None may be anywhere.
-[[nodiscard]] bool pedalAllowed(PedalSlot slot, PedalArt art);
+[[nodiscard]] bool pedalAllowed(PedalSlot slot, PedalKind kind);
 /// How the kind is written in a file: `none`, `unaCorda`, `soft`, `sostenuto`, `practice`, `sustain`, `bassSustain`.
-[[nodiscard]] QLatin1String pedalName(PedalArt art);
+[[nodiscard]] QLatin1String pedalName(PedalKind kind);
 /// If the kind is missing or unknown: none.
-[[nodiscard]] PedalArt pedalFromName(const QString& name);
+[[nodiscard]] PedalKind pedalFromName(const QString& name);
 
 /// The noises of the mechanics (since version 25, GR2 a, `loop/Noises.hpp`): release of the keys and the sustain pedal.
 enum class KeyNoises : int
@@ -58,7 +58,7 @@ enum class KeyNoises : int
     GrandPiano = 1,  ///< `grand`: the set `asset/loop/samples/noises/grand_*.wav`
 };
 /// The name in the file: none, grand — also the start of the file names of the set.
-[[nodiscard]] QLatin1String noisesName(KeyNoises art);
+[[nodiscard]] QLatin1String noisesName(KeyNoises kind);
 /// If the name is missing or unknown: none.
 [[nodiscard]] KeyNoises noisesFromName(const QString& name);
 
@@ -66,9 +66,9 @@ enum class KeyNoises : int
 /// instrument switches them on.
 struct Keyboard
 {
-    PedalArt left = PedalArt::UnaCorda;
-    PedalArt center = PedalArt::Sostenuto;
-    PedalArt right = PedalArt::Sustain;
+    PedalKind left = PedalKind::UnaCorda;
+    PedalKind center = PedalKind::Sostenuto;
+    PedalKind right = PedalKind::Sustain;
     /// *Bass sustain*: the first key whose damper is not lifted (IC F-2 a; open, default C4).
     int bassSustainTo = 60;
     KeyNoises noises = KeyNoises::None;

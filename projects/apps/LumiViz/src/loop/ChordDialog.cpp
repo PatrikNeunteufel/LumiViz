@@ -116,16 +116,16 @@ void ChordDiagramInput::mouseReleaseEvent(QMouseEvent* event)
     if (event->button() != Qt::LeftButton || !m_press) return;
     const ChordDiagramPlacement::Match pressure = *m_press;
     m_press.reset();
-    const std::optional<ChordDiagramPlacement::Match> los = placement().hits(event->position());
-    if (!los) return;
+    const std::optional<ChordDiagramPlacement::Match> release = placement().hits(event->position());
+    if (!release) return;
     // dragged from a dot across other strings: a barre on its fret
     const bool fromPoint = pressure.fret > 0 && chord().frets[static_cast<std::size_t>(pressure.stringIndex)] == pressure.fret;
-    if (fromPoint && los->stringIndex != pressure.stringIndex)
+    if (fromPoint && release->stringIndex != pressure.stringIndex)
     {
-        Q_EMIT barreDragged(pressure.stringIndex, los->stringIndex, pressure.fret);
+        Q_EMIT barreDragged(pressure.stringIndex, release->stringIndex, pressure.fret);
         return;
     }
-    if (*los != pressure) return;  // released elsewhere: nothing
+    if (*release != pressure) return;  // released elsewhere: nothing
     if (pressure.fret == 0)
         Q_EMIT topClicked(pressure.stringIndex);
     else
@@ -222,11 +222,11 @@ ChordDialog::ChordDialog(const Chord& chordTemplate, const StringSet& strings, c
     m_rootNote = new QComboBox(this);
     m_rootNote->setObjectName(QStringLiteral("chordEditRoot"));
     for (int i = 0; i < 12; ++i) m_rootNote->addItem(rootNoteNames().at(i), i);
-    m_art = new QComboBox(this);
-    m_art->setObjectName(QStringLiteral("chordEditType"));
-    m_art->setEditable(true);
-    m_art->setToolTip(tr("The chord type, as the gallery sorts it; your own name is allowed"));
-    for (const ChordKind& art : chordKinds()) m_art->addItem(art.name);
+    m_kind = new QComboBox(this);
+    m_kind->setObjectName(QStringLiteral("chordEditType"));
+    m_kind->setEditable(true);
+    m_kind->setToolTip(tr("The chord type, as the gallery sorts it; your own name is allowed"));
+    for (const ChordKind& kind : chordKinds()) m_kind->addItem(kind.name);
     m_description = new QLineEdit(this);
     m_description->setObjectName(QStringLiteral("chordEditDescription"));
     m_description->setPlaceholderText(tr("Position 1, open"));
@@ -234,7 +234,7 @@ ChordDialog::ChordDialog(const Chord& chordTemplate, const StringSet& strings, c
         auto* rootNoteAndKind = new QHBoxLayout;
         rootNoteAndKind->addWidget(m_rootNote);
         rootNoteAndKind->addWidget(new QLabel(tr("Type"), this));
-        rootNoteAndKind->addWidget(m_art, 1);
+        rootNoteAndKind->addWidget(m_kind, 1);
         fields->addRow(tr("Title"), m_title);
         fields->addRow(tr("Root"), rootNoteAndKind);
         fields->addRow(tr("Description"), m_description);
@@ -305,7 +305,7 @@ ChordDialog::ChordDialog(const Chord& chordTemplate, const StringSet& strings, c
     // the fields from the preset
     m_title->setText(chordTemplate.title);
     m_rootNote->setCurrentIndex(m_chord.rootNote);
-    m_art->setCurrentText(m_chord.art);
+    m_kind->setCurrentText(m_chord.kind);
     m_description->setText(chordTemplate.description);
 
     connect(m_input, &ChordDiagramInput::fretClicked, this, &ChordDialog::clickFret);
@@ -431,9 +431,9 @@ void ChordDialog::setRootNote(int rootNote)
     m_rootNote->setCurrentIndex(((rootNote % 12) + 12) % 12);
 }
 
-void ChordDialog::setKind(const QString& art)
+void ChordDialog::setKind(const QString& kind)
 {
-    m_art->setCurrentText(art);
+    m_kind->setCurrentText(kind);
 }
 
 void ChordDialog::setDescription(const QString& text)
@@ -456,7 +456,7 @@ bool ChordDialog::applySuggestion()
     const std::optional<ChordName> name = suggestion();
     if (!name) return false;
     m_rootNote->setCurrentIndex(name->rootNote);
-    m_art->setCurrentText(chordKindText(*name));
+    m_kind->setCurrentText(chordKindText(*name));
     m_title->setText(chordSymbol(*name));
     return true;
 }
@@ -469,13 +469,13 @@ bool ChordDialog::audition()
     return true;
 }
 
-void ChordDialog::setPlayingStyle(ChordPlayingStyle art, bool withAudition)
+void ChordDialog::setPlayingStyle(ChordPlayingStyle kind, bool withAudition)
 {
-    const bool different = art != m_playingStyle;
-    m_playingStyle = art;
-    if (QAbstractButton* button = m_playingStyles->button(static_cast<int>(art)); button != nullptr && !button->isChecked())
+    const bool different = kind != m_playingStyle;
+    m_playingStyle = kind;
+    if (QAbstractButton* button = m_playingStyles->button(static_cast<int>(kind)); button != nullptr && !button->isChecked())
         button->setChecked(true);
-    if (different) Q_EMIT playingStyleSelected(art);
+    if (different) Q_EMIT playingStyleSelected(kind);
     if (withAudition) (void)audition();
 }
 
@@ -491,10 +491,10 @@ bool ChordDialog::save()
     }
     Chord done = m_chord;
     done.rootNote = m_rootNote->currentIndex();
-    done.art = m_art->currentText().trimmed().isEmpty() ? QStringLiteral("major") : m_art->currentText().trimmed();
+    done.kind = m_kind->currentText().trimmed().isEmpty() ? QStringLiteral("major") : m_kind->currentText().trimmed();
     done.title = m_title->text().trimmed();
     if (done.title.isEmpty())
-        done.title = chordSymbol(ChordName{done.rootNote, done.art, -1});  // without a title: the symbol
+        done.title = chordSymbol(ChordName{done.rootNote, done.kind, -1});  // without a title: the symbol
     done.description = m_description->text().trimmed();
     done.origin.clear();  // drawn by the user (S-T4 a: only presets carry `computed`)
     const QString name = m_ownName.isEmpty() ? freeChordName(done.title) : m_ownName;

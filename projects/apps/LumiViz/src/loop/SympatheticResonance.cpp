@@ -75,16 +75,16 @@ std::vector<km::OpenStretch> merge(const std::vector<km::OpenStretch>& s)
     std::array<int, core_models::kDamperSteps + 1> open{};  // this many stretches currently lie on each step
     for (std::size_t i = 0; i < edges.size();)
     {
-        const std::int64_t ab = edges[i].bar;
-        for (; i < edges.size() && edges[i].bar == ab; ++i) open[static_cast<std::size_t>(edges[i].velocityLevel)] += edges[i].add;
+        const std::int64_t from = edges[i].bar;
+        for (; i < edges.size() && edges[i].bar == from; ++i) open[static_cast<std::size_t>(edges[i].velocityLevel)] += edges[i].add;
         if (i == edges.size()) break;
         int velocityLevel = core_models::kDamperSteps;
         while (velocityLevel > 0 && open[static_cast<std::size_t>(velocityLevel)] == 0) --velocityLevel;
         if (velocityLevel == 0) continue;
-        if (!out.empty() && out.back().to == ab && out.back().velocityLevel == velocityLevel)
+        if (!out.empty() && out.back().to == from && out.back().velocityLevel == velocityLevel)
             out.back().to = edges[i].bar;
         else
-            out.push_back({ab, edges[i].bar, velocityLevel});
+            out.push_back({from, edges[i].bar, velocityLevel});
     }
     return out;
 }
@@ -105,7 +105,7 @@ QString sympatheticSound(const SympatheticWindow& window)
     if (window.fadeIn > 0 || window.fadeOut > 0)
         parts << QStringLiteral("B%1;%2;%3").arg(window.fadeIn).arg(window.fadeOutFrom).arg(window.fadeOut);
     for (const SympatheticTone& t : window.tones)
-        parts << QStringLiteral("T%1;%2;%3;%4").arg(t.ab).arg(t.to).arg(QString::number(t.factor, 'g', 9), t.tone);
+        parts << QStringLiteral("T%1;%2;%3;%4").arg(t.from).arg(t.to).arg(QString::number(t.factor, 'g', 9), t.tone);
     for (const auto& [key, stretches] : window.open)
     {
         QStringList s;
@@ -145,7 +145,7 @@ bool parseSympatheticSound(const QString& sound, SympatheticWindow& window)
             if (x.size() < 4) return false;
             SympatheticTone tone;
             bool a = false, b = false, c = false;
-            tone.ab = x[0].toLongLong(&a);
+            tone.from = x[0].toLongLong(&a);
             tone.to = x[1].toLongLong(&b);
             tone.factor = x[2].toDouble(&c);
             tone.tone = x.mid(3).join(QLatin1Char(';'));  // a name with ';' stays whole
@@ -185,7 +185,7 @@ int sympatheticLayer(const Instrument& instrument)
     for (std::size_t i = 0; i < instrument.layers.size(); ++i)
     {
         const Layer& s = instrument.layers[i];
-        if (!s.an || !isCoreLayer(s) || s.coreName != QLatin1String(km::kCoreName) || s.bodyRef.isEmpty()) continue;
+        if (!s.on || !isCoreLayer(s) || s.coreName != QLatin1String(km::kCoreName) || s.bodyRef.isEmpty()) continue;
         if (soundboardOf(s.bodyRef) == nullptr) continue;  // "Body not found": the tone sounds without a soundboard,
                                                            // hence also without sympathetic resonance
         return static_cast<int>(i);
@@ -220,7 +220,7 @@ km::SympatheticBody sympatheticBodyFrom(const SoundboardInSound& noiseFloor)
 
 std::shared_ptr<const km::SympatheticResonance> sympatheticModelFor(const Layer& layer)
 {
-    if (!layer.an || !isCoreLayer(layer) || layer.coreName != QLatin1String(km::kCoreName) || layer.bodyRef.isEmpty())
+    if (!layer.on || !isCoreLayer(layer) || layer.coreName != QLatin1String(km::kCoreName) || layer.bodyRef.isEmpty())
         return nullptr;
     const std::shared_ptr<const SoundboardInSound> noiseFloor = soundboardFor(layer);  // 31i-8: the strung one
     if (noiseFloor == nullptr) return nullptr;
@@ -231,7 +231,7 @@ std::shared_ptr<const km::SympatheticResonance> sympatheticModelFor(const Layer&
     sha.add("body " + noiseFloor->fingerprint.toStdString() + "\n");
     const std::string fingerprint = sha.finish();
     static OncePer<std::string, km::SympatheticResonance> remembered(64);
-    return remembered.hole(fingerprint, [&]() -> std::shared_ptr<const km::SympatheticResonance> {
+    return remembered.fetch(fingerprint, [&]() -> std::shared_ptr<const km::SympatheticResonance> {
         const std::shared_ptr<const core_models::ToneCore> toneCore = toneCoreFor(layer);
         const auto* hammer = dynamic_cast<const km::HammerCore*>(toneCore.get());
         if (hammer == nullptr) return nullptr;
@@ -302,7 +302,7 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
         // waveform, they are dropped below)
         const LoopClip& clip = channel.clips[clipNr];
         const Pattern* pattern = loop.findPattern(clip.pattern);
-        if (pattern == nullptr || pattern->art != PatternKind::Instrument || pattern->muted) continue;
+        if (pattern == nullptr || pattern->kind != PatternKind::Instrument || pattern->muted) continue;
         const InstrumentInfo info = strings(pattern->instrument);
         if (!info.sympatheticResonance || info.sympatheticResonance->model == nullptr || info.strings.isStringInstrument()) continue;
         auto group = std::find_if(groups.begin(), groups.end(), [&](const Group& g) { return g.instrument == pattern->instrument; });
@@ -435,7 +435,7 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
                 if (e.bar >= b || e.forceUntil <= a) continue;
                 SympatheticTone t;
                 t.tone = e.tone;
-                t.ab = e.bar - a;
+                t.from = e.bar - a;
                 t.to = std::min(e.forceUntil, b) - a;
                 t.factor = e.factor;
                 forceEnd = std::max(forceEnd, t.to);
@@ -448,7 +448,7 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
             }
             if (window.tones.empty()) continue;
             std::sort(window.tones.begin(), window.tones.end(), [](const SympatheticTone& x, const SympatheticTone& y) {
-                return std::tie(x.ab, x.tone, x.to) < std::tie(y.ab, y.tone, y.to);
+                return std::tie(x.from, x.tone, x.to) < std::tie(y.from, y.tone, y.to);
             });
             // the stretches from the start of the window as far as it can reach — beyond the end of the pass into the
             // next ones
@@ -513,15 +513,15 @@ ForceFingerprintOnThread::~ForceFingerprintOnThread()
 std::shared_ptr<const Sound> forceFor(const Instrument& instrument, const QByteArray& fingerprint, const QString& tone, int rate)
 {
     const QString key = forceKey(tone, rate, fingerprint);
-    if (std::shared_ptr<const Sound> k = toneCache().hole(key)) return k;
+    if (std::shared_ptr<const Sound> k = toneCache().fetch(key)) return k;
     ToneSpec spec;
     if (!parseTone(tone, spec)) return nullptr;
-    const ForceFingerprintOnThread amThread(fingerprint);
+    const ForceFingerprintOnThread onThread(fingerprint);
     // the tone itself: computed once (if another thread is computing it, this waits for it) — it stores the force
     const QString toneName = toneKey(tone, rate, fingerprint);
     t_lastForce.reset();
-    if (toneCache().hole(toneName) == nullptr) (void)computeOnce(toneName, [&] { return renderTone(instrument, spec, rate); });
-    if (std::shared_ptr<const Sound> k = toneCache().hole(key)) return k;
+    if (toneCache().fetch(toneName) == nullptr) (void)computeOnce(toneName, [&] { return renderTone(instrument, spec, rate); });
+    if (std::shared_ptr<const Sound> k = toneCache().fetch(key)) return k;
     if (t_lastForce) return t_lastForce;
     // the tone was in memory, the force was not (discarded): compute once more
     (void)renderTone(instrument, spec, rate);
@@ -546,12 +546,12 @@ Sound renderSympatheticResonance(const Instrument& instrument, const QByteArray&
         const std::shared_ptr<const Sound> force = forceFor(instrument, fingerprint, t.tone, rate);
         if (force == nullptr) continue;
         const auto& k = force->data;
-        const std::int64_t i0 = std::max<std::int64_t>(0, -t.ab);
-        const std::int64_t i1 = std::min<std::int64_t>(static_cast<std::int64_t>(k.size()), t.to - t.ab);
+        const std::int64_t i0 = std::max<std::int64_t>(0, -t.from);
+        const std::int64_t i1 = std::min<std::int64_t>(static_cast<std::int64_t>(k.size()), t.to - t.from);
         if (i1 <= i0) continue;
         km::SympatheticSource q;
         q.key = tone.height + offset;
-        q.start = t.ab + i0;
+        q.start = t.from + i0;
         q.force.resize(static_cast<std::size_t>(i1 - i0));
         const auto factor = static_cast<float>(t.factor * km::kHammerForceReference);
         for (std::int64_t i = i0; i < i1; ++i) q.force[static_cast<std::size_t>(i - i0)] = k[static_cast<std::size_t>(i)] * factor;

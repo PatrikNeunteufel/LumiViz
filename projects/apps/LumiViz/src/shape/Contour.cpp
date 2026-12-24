@@ -258,7 +258,7 @@ bool pathFromText(const QString& text, QPainterPath& path)
 
 // --- the file ----------------------------------------------------------------------
 
-QJsonObject alsJson(const Drawing& drawing)
+QJsonObject asJson(const Drawing& drawing)
 {
     QJsonObject o;
     o[QStringLiteral("format")] = kFormat;
@@ -291,7 +291,7 @@ QJsonObject alsJson(const Drawing& drawing)
     }
     o[QStringLiteral("bridges")] = bridgings;
     QJsonObject origin;
-    origin[QStringLiteral("kind")] = wordFor(kOrigins, static_cast<int>(drawing.origin.art));
+    origin[QStringLiteral("kind")] = wordFor(kOrigins, static_cast<int>(drawing.origin.kind));
     origin[QStringLiteral("file")] = drawing.origin.source;
     origin[QStringLiteral("settings")] = drawing.origin.settings;
     o[QStringLiteral("source")] = origin;
@@ -349,7 +349,7 @@ bool fromJson(const QJsonObject& root, Drawing& drawing, bool* tooNew)
         fresh.bridgings.push_back(bridging);
     }
     const QJsonObject origin = root.value(QStringLiteral("source")).toObject();
-    fresh.origin.art = static_cast<OriginKind>(valueFor(kOrigins, origin.value(QStringLiteral("kind")).toString()));
+    fresh.origin.kind = static_cast<OriginKind>(valueFor(kOrigins, origin.value(QStringLiteral("kind")).toString()));
     fresh.origin.source = origin.value(QStringLiteral("file")).toString();
     fresh.origin.settings = origin.value(QStringLiteral("settings")).toObject();
     drawing = std::move(fresh);
@@ -360,7 +360,7 @@ bool saveDrawing(const Drawing& drawing, const QString& path)
 {
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) return false;
-    if (file.write(QJsonDocument(alsJson(drawing)).toJson(QJsonDocument::Indented)) < 0 || !file.commit()) return false;
+    if (file.write(QJsonDocument(asJson(drawing)).toJson(QJsonDocument::Indented)) < 0 || !file.commit()) return false;
     drawingChanged();  // whoever has prepared this shape for the tone prepares it anew
     return true;
 }

@@ -82,7 +82,7 @@ inline constexpr double kSympatheticFadeS = 1.0;
 struct SympatheticTone
 {
     QString tone;               ///< its name (`toneSound`)
-    std::int64_t ab = 0;       ///< its stroke (negative before the window)
+    std::int64_t from = 0;       ///< its stroke (negative before the window)
     std::int64_t to = 0;      ///< its force acts in the window up to here (end of the window, cut of the voice)
     double factor = 1.0;       ///< remainder of the velocity level times volume of the pattern
 

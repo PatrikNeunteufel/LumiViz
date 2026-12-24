@@ -35,7 +35,7 @@ public:
     /// The remembered result or the one from `compute()`. An empty one (nullptr) and an exception go to everyone
     /// waiting and are not remembered: the next call computes again.
     template <class Compute>
-    [[nodiscard]] Pointer hole(const Key& key, Compute&& compute)
+    [[nodiscard]] Pointer fetch(const Key& key, Compute&& compute)
     {
         std::promise<Pointer> promised;
         {

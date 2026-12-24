@@ -171,17 +171,17 @@ TEST_SUITE("LoopKitWindow")
         CHECK(written == 1);
         CHECK(window.soundRef() == QStringLiteral("user:808_copy"));
         DrumKit loaded;
-        REQUIRE(holeKit(QStringLiteral("user:808_copy"), loaded));
+        REQUIRE(fetchKit(QStringLiteral("user:808_copy"), loaded));
         CHECK(loaded.title == QStringLiteral("Mein 808"));
         CHECK(window.list()->currentItem()->text(0) == QStringLiteral("Mein 808"));
         // a manual change stays open on Rename, unsaved
         REQUIRE(window.setLoudness(0, 0.5));
         REQUIRE(window.renameTo(QStringLiteral("Mein 808 neu")));
         CHECK(window.changed());
-        REQUIRE(holeKit(QStringLiteral("user:808_copy"), loaded));
+        REQUIRE(fetchKit(QStringLiteral("user:808_copy"), loaded));
         CHECK(loaded.title == QStringLiteral("Mein 808 neu"));
         DrumKit original;  // since stage 27d the volume comes from the measurement (make_kits.py), not as a number here
-        REQUIRE(holeKit(QStringLiteral("808"), original));
+        REQUIRE(fetchKit(QStringLiteral("808"), original));
         CHECK(loaded.sounds[0].loudness == doctest::Approx(original.sounds[0].loudness));  // what is written is what was saved
         REQUIRE(window.undo());  // Undo takes back the change, not the title
         CHECK(window.kit().title == QStringLiteral("Mein 808 neu"));
@@ -317,7 +317,7 @@ TEST_SUITE("LoopKitWindow")
         CHECK(written == 1);
         CHECK_FALSE(window.changed());
         DrumKit loaded;
-        REQUIRE(holeKit(QStringLiteral("user:classic_copy"), loaded));
+        REQUIRE(fetchKit(QStringLiteral("user:classic_copy"), loaded));
         CHECK(loaded == saved);
         CHECK(window.canUndo());
 

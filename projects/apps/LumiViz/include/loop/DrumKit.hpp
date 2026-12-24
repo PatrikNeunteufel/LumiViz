@@ -40,7 +40,7 @@ namespace lumi::loop
 /// A role: its kind and its number (from 1).
 struct Role
 {
-    QString art;
+    QString kind;
     int number = 1;
 
     [[nodiscard]] bool operator==(const Role&) const = default;
@@ -97,7 +97,7 @@ inline constexpr int kKitFormatVersion = 2;  // since stage 34h-5 (TM2 a): `core
 inline constexpr const char* kKitFileExtension = ".lvkit";
 
 /// As JSON; a path under `baseFolder` is relative (as in the `.lvloop`).
-[[nodiscard]] QJsonObject alsJson(const DrumKit& kit, const QString& baseFolder = {});
+[[nodiscard]] QJsonObject asJson(const DrumKit& kit, const QString& baseFolder = {});
 /// From JSON; unknown roles and duplicates are dropped. `tooNew` = a version
 /// from tomorrow (then false).
 bool fromJson(const QJsonObject& root, DrumKit& kit, const QString& baseFolder = {}, bool* tooNew = nullptr);
@@ -118,7 +118,7 @@ void setOwnKitFolderForTests(const QString& folder);
 /// The user kits as `user:<name>`, by title; read again every time.
 [[nodiscard]] std::vector<DrumKit> ownKits();
 /// Get a kit by its ref: bundled, `user:<name>` or path.
-bool holeKit(const QString& soundRef, DrumKit& kit);
+bool fetchKit(const QString& soundRef, DrumKit& kit);
 
 // --- Kit change --------------------------------------------------------------
 

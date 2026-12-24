@@ -309,7 +309,7 @@ TEST_CASE("Loop file: a file is read as it stands")
     SUBCASE("and comes back the same from its own JSON")
     {
         Loop again;
-        REQUIRE(fromJson(alsJson(loaded), again));
+        REQUIRE(fromJson(asJson(loaded), again));
         CHECK(again == loaded);
     }
     SUBCASE("without the field volume the default of a new loop applies: headroom")
@@ -368,7 +368,7 @@ TEST_CASE("Loop file: the effects on the clip are in version 3 and version 2 is 
 
     SUBCASE("a clip without effects does not carry the field; version 3 is written")
     {
-        const QJsonObject json = alsJson(loop);
+        const QJsonObject json = asJson(loop);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // since S157: voice and offset per note
                                                                                      // (14, test_LoopNoteVoice.cpp); since
                                                                                      // S144: frozen on the clip (13,
@@ -396,12 +396,12 @@ TEST_CASE("Loop file: the effects on the clip are in version 3 and version 2 is 
     SUBCASE("the effects of a clip come back and the neighbor of the same base stays without")
     {
         ClipEffects& e = loop.channels[0].clips[1].effects;
-        e.hole<ClipDistortion>() = {true, 0.7, 0.2, 0.5};
-        e.hole<ClipEcho>() = {true, EchoTime::Quarter, 0.6, 0.1, 0.8};
-        e.hole<ClipHall>().seconds = 3.5;  // off, but set: the value stays
+        e.fetch<ClipDistortion>() = {true, 0.7, 0.2, 0.5};
+        e.fetch<ClipEcho>() = {true, EchoTime::Quarter, 0.6, 0.1, 0.8};
+        e.fetch<ClipHall>().seconds = 3.5;  // off, but set: the value stays
         CHECK(loop.channels[0].clips[1].effects.anyOn());
 
-        const QJsonObject json = alsJson(loop);
+        const QJsonObject json = asJson(loop);
         const QJsonArray clips =
             json.value(QStringLiteral("channels")).toArray()[0].toObject().value(QStringLiteral("clips")).toArray();
         CHECK(!clips[0].toObject().contains(QStringLiteral("path")));
@@ -424,7 +424,7 @@ TEST_CASE("Loop file: the effects on the clip are in version 3 and version 2 is 
     }
     SUBCASE("a file of version 2 is read without a report and without effects")
     {
-        QJsonObject old = alsJson(loop);
+        QJsonObject old = asJson(loop);
         old[QStringLiteral("version")] = 2;
         Loop loaded;
         QStringList report;
@@ -434,7 +434,7 @@ TEST_CASE("Loop file: the effects on the clip are in version 3 and version 2 is 
     }
     SUBCASE("a newer version is read and reported")
     {
-        QJsonObject tomorrow = alsJson(loop);
+        QJsonObject tomorrow = asJson(loop);
         tomorrow[QStringLiteral("version")] = tomorrow.value(QStringLiteral("version")).toInt() + 1;  // a version of tomorrow
         Loop loaded;
         QStringList report;
@@ -444,16 +444,16 @@ TEST_CASE("Loop file: the effects on the clip are in version 3 and version 2 is 
     SUBCASE("values outside come into their limits and an unknown echo time is in the report")
     {
         ClipEffects& e = loop.channels[0].clips[0].effects;
-        e.hole<ClipEcho>().an = true;
-        e.hole<ClipEcho>().feedback = 5.0;
-        e.hole<ClipHall>().seconds = 100.0;
-        e.hole<ClipDistortion>().mix = -1.0;
+        e.fetch<ClipEcho>().on = true;
+        e.fetch<ClipEcho>().feedback = 5.0;
+        e.fetch<ClipHall>().seconds = 100.0;
+        e.fetch<ClipDistortion>().mix = -1.0;
         loop.sanitize();
         CHECK(loop.channels[0].clips[0].effects.value<ClipEcho>().feedback == kEchoFeedbackMax);
         CHECK(loop.channels[0].clips[0].effects.value<ClipHall>().seconds == kReverbSecMax);
         CHECK(loop.channels[0].clips[0].effects.value<ClipDistortion>().mix == 0.0);
 
-        QJsonObject json = alsJson(loop);
+        QJsonObject json = asJson(loop);
         QJsonArray channels = json.value(QStringLiteral("channels")).toArray();
         QJsonObject channel = channels[0].toObject();
         QJsonArray clips = channel.value(QStringLiteral("clips")).toArray();
@@ -626,7 +626,7 @@ TEST_CASE("Loop procedure: voices; positions and volumes of the strikes")
     }
     SUBCASE("a channel that is off has no voices — the pass stays equally long")
     {
-        loop.channels[0].an = false;
+        loop.channels[0].on = false;
         const Procedure still = plane(loop, kCoreRate);
         CHECK(still.voices.empty());
         CHECK(still.passFrames == 352800);

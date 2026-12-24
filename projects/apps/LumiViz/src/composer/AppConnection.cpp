@@ -40,7 +40,7 @@ QStringList measurementOfComposition(VisualizerWidget& widget)
 {
     QMutexLocker support(&widget.renderMutex());
     const auto* source = dynamic_cast<const ImageSource*>(widget.imageSource());
-    return source != nullptr ? source->measurement().alsText() : QStringList{};
+    return source != nullptr ? source->measurement().asText() : QStringList{};
 }
 
 bool isCompositionRunning(const VisualizerWidget& widget)

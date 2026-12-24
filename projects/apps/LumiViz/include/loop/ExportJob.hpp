@@ -35,7 +35,7 @@ namespace lumi::loop
 {
 
 /// What is exported.
-enum class ExportArt
+enum class ExportKind
 {
     Clip,        ///< a clip in the Loop panel (F3 a)
     Loop,        ///< the whole loop in the Loop panel (WX7 a)
@@ -44,7 +44,7 @@ enum class ExportArt
 
 struct ExportRequest
 {
-    ExportArt art = ExportArt::Clip;
+    ExportKind kind = ExportKind::Clip;
     Loop loop;                            ///< sanitized
     ClipPlace clip;                         ///< `Clip` only
     LoopEnd end = LoopEnd::Seamless;    ///< `Loop` only

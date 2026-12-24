@@ -96,7 +96,7 @@ void setChain(ToneSpec& tone, const Loop& loop, const Pattern& pattern, const Ch
 /// How a note is struck (stage 24b, S-W2 a to S-W4 a, S-W10 a).
 struct StrokePlan
 {
-    Direction direction = Direction::Ab;
+    Direction direction = Direction::Down;
     /// How much later than its step it is struck, in ms: with Down the
     /// first string of the chord in the order on the instrument comes first, with Up
     /// the last; later by *Spread* for each string in between (S-W12 a: the

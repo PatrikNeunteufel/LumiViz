@@ -122,12 +122,12 @@ public:
     void mark(const std::vector<ClipPlace>& places);
     void markAll();
     /// The clips the frame touches (in window points).
-    [[nodiscard]] std::vector<ClipPlace> clipsIm(const QRect& frame) const;
+    [[nodiscard]] std::vector<ClipPlace> clipsIn(const QRect& frame) const;
 
     // --- Editing: what right click and keys trigger (also for tests) ---
     /// Place an empty clip (4 bars) at the bar — a drum kit or, with
     /// `PatternKind::Instrument`, an instrument. false = no room.
-    bool newClip(int channel, int bar, PatternKind art = PatternKind::Drumkit);
+    bool newClip(int channel, int bar, PatternKind kind = PatternKind::Drumkit);
     /// *New wave clip...* (stage 15e, WV2 a): asks for an audio file (`FileChoice`), then,
     /// as for a sample layer, whether it goes to the user samples (S2 a), and creates the
     /// clip (`insertWaveClip`). false = cancelled or could not be copied.
@@ -189,7 +189,7 @@ public:
     /// new channel: asks for the file, inserts it (with undo) and reports what happened
     /// (converted, renamed, new channel, missing files). false = cancelled
     /// or no such file (then with a message).
-    bool importData(ExchangeKind art, int channel = -1, int bar = 0);
+    bool importData(ExchangeKind kind, int channel = -1, int bar = 0);
 
     /// The badges (FZ4 a A), per clip — channel, start bar —; a clip without an entry has none.
     void setFreezeMarkers(std::map<std::pair<int, int>, FreezeMarker> markers);
@@ -203,7 +203,7 @@ public:
     void addChannel();
     void removeChannel(int channel);
     void renameChannel(int channel, const QString& name);
-    void setChannelOn(int channel, bool an);
+    void setChannelOn(int channel, bool on);
     /// Set the fader of the channel (stage 27e-2): clamped to `kChannelGainMinDb` …
     /// `kChannelGainMaxDb`, one undo step. Also dragging, wheel, double click and Ctrl+click on the field.
     void setChannelGain(int channel, double db);
@@ -238,7 +238,7 @@ public:
     [[nodiscard]] static int displayBars(const Loop& loop);
     /// The color of the clips of a base: each base has its own hue so that
     /// linked copies can be recognized (S109). `an` false = channel off, gray.
-    [[nodiscard]] QColor baseColor(const QString& pattern, bool an) const;
+    [[nodiscard]] QColor baseColor(const QString& pattern, bool on) const;
 
     // --- Curves on the clip in overlays (stage 28e, 28g; Ü1 a, Ü2 a — replaces SK13 a) ---
     // Every clip with a curve draws it pale over its whole length; it is edited

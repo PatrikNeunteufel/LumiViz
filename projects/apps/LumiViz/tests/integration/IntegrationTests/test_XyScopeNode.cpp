@@ -215,9 +215,9 @@ TEST_CASE("XY Scope node: the file — defaults; there and back; limits; the fie
     for (const char* name : {"gain", "drawmode", "linewidth", "rotate45", "xshift", "yshift", "size", "colorsource", "lineblend"})
     {
         CAPTURE(name);
-        const bool da = std::any_of(type->fields.begin(), type->fields.end(),
+        const bool present = std::any_of(type->fields.begin(), type->fields.end(),
                                     [name](const fieldtable::Field& f) { return f.name == name; });
-        CHECK(da);
+        CHECK(present);
     }
     for (const fieldtable::Field& f : type->fields) CHECK(f.fieldClass == fieldtable::FieldClass::Live);
 }

@@ -89,7 +89,7 @@ double strikeOfKit(const KitSound& k)
     if (!k.instrument.isEmpty())
     {
         Instrument instrument;
-        if (!holeInstrument(k.instrument, instrument)) return lumi::audio::kLufsSilence;
+        if (!fetchInstrument(k.instrument, instrument)) return lumi::audio::kLufsSilence;
         looptest::rememberSamplesWithoutEngine(instrument);
         sound = renderTone(instrument, k.height, k.durationMs, kRate);
     }
@@ -140,7 +140,7 @@ TEST_SUITE("LoopLevel")
         {
             CAPTURE(name);
             Instrument instrument;
-            REQUIRE(holeInstrument(QString::fromLatin1(name), instrument));
+            REQUIRE(fetchInstrument(QString::fromLatin1(name), instrument));
             instrument.loudness = 1.0;
             const lumi::audio::Loudness full = measureInstrument(instrument, kRate);
             instrument.loudness = 0.5;
@@ -151,7 +151,7 @@ TEST_SUITE("LoopLevel")
         }
         // a probe is eight seconds, stereo
         Instrument organ;
-        REQUIRE(holeInstrument(QStringLiteral("organ"), organ));
+        REQUIRE(fetchInstrument(QStringLiteral("organ"), organ));
         CHECK(computeStandardProbe(organ, kRate).size() == static_cast<std::size_t>(8 * kRate * 2));
     }
 
@@ -172,7 +172,7 @@ TEST_SUITE("LoopLevel")
         int aboveOne = 0;
         for (const Instrument& instrument : instruments())
         {
-            if (instrument.art == QLatin1String("drums")) continue;
+            if (instrument.kind == QLatin1String("drums")) continue;
             CAPTURE(instrument.name.toStdString());
             looptest::rememberSamplesWithoutEngine(instrument);
             const double value = measureInstrument(instrument, kRate).shortTermMaxLufs;
@@ -218,7 +218,7 @@ TEST_SUITE("LoopLevel")
         // median; below that it falls off like the instrument. The span over the full key range is in the message.
         struct Limit
         {
-            int ab;
+            int begin;
             double lu;
         };
         // LR21 a (S252, family 7): the brass instruments at most 22 LU over the whole key range — measured slope of the
@@ -259,12 +259,12 @@ TEST_SUITE("LoopLevel")
             double lowest = 1e9, highest = -1e9;
             int lowAt = from, highAt = from;
             const auto own = ownLimit.find(instrument.name);
-            const int ab = own != ownLimit.end() ? std::max(from, own->second.ab) : from;
+            const int begin = own != ownLimit.end() ? std::max(from, own->second.begin) : from;
             // NT1 a (34m-9): keys that the core does not play (the gap of the trombone) are not measured by the guard
             const std::vector<lumi::core_models::PlayableKey> playable = corePlayableKeys(instrument);
             const double limit = own != ownLimit.end() ? own->second.lu : kLimitLu;
             double lowestFull = 1e9, highestFull = -1e9;
-            const int start = ab - 3 * ((ab - from) / 3);  // the grid hits the first checked key
+            const int start = begin - 3 * ((begin - from) / 3);  // the grid hits the first checked key
             for (int h = start; h <= to; h += 3)
             {
                 if (!keyIsSounding(playable, h)) continue;
@@ -279,7 +279,7 @@ TEST_SUITE("LoopLevel")
                 if (perKey) MESSAGE(instrument.name.toStdString() << " key " << h << ": " << l << " LUFS (velocity level " << t.velocityLevel << ", " << t.durationMs << " ms)");
                 lowestFull = std::min(lowestFull, l);
                 highestFull = std::max(highestFull, l);
-                if (h < ab) continue;
+                if (h < begin) continue;
                 if (l < lowest) lowest = l, lowAt = h;
                 if (l > highest) highest = l, highAt = h;
             }
@@ -287,7 +287,7 @@ TEST_SUITE("LoopLevel")
             MESSAGE(instrument.name.toStdString() << ": span " << span << " LU (" << lowest << " at " << lowAt << ", " << highest
                                                   << " at " << highAt << ")"
                                                   << (own != ownLimit.end()
-                                                          ? " from key " + std::to_string(ab) + ", limit " + std::to_string(limit) +
+                                                          ? " from key " + std::to_string(begin) + ", limit " + std::to_string(limit) +
                                                                 " LU (LP4 a); over the full key range " + std::to_string(highestFull - lowestFull) + " LU"
                                                           : std::string()));
             if (const auto a = exceptions.find(instrument.name); a != exceptions.end())
@@ -312,7 +312,7 @@ TEST_SUITE("LoopLevel")
         struct Row
         {
             QString name;
-            QString art;
+            QString kind;
             double value;  // Short-term maximum, for drums momentary maximum
             double loudness;
         };
@@ -320,17 +320,17 @@ TEST_SUITE("LoopLevel")
         for (const Instrument& instrument : instruments())
         {
             looptest::rememberSamplesWithoutEngine(instrument);
-            const bool drum = instrument.art == QLatin1String("drums");
+            const bool drum = instrument.kind == QLatin1String("drums");
             const lumi::audio::Loudness l = drum ? measureDrumInstrument(instrument, kRate) : measureInstrument(instrument, kRate);
-            rows.push_back({instrument.name, instrument.art, drum ? l.momentaryMaxLufs : l.shortTermMaxLufs, instrument.loudness});
+            rows.push_back({instrument.name, instrument.kind, drum ? l.momentaryMaxLufs : l.shortTermMaxLufs, instrument.loudness});
         }
         std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.value < b.value; });
         std::vector<double> withoutDrums;
         for (const Row& z : rows)
         {
-            MESSAGE(z.name.toStdString() << " (" << z.art.toStdString() << ", Volume " << z.loudness << "): " << z.value
-                                         << (z.art == QLatin1String("drums") ? " LUFS M max" : " LUFS S max"));
-            if (z.art != QLatin1String("drums")) withoutDrums.push_back(z.value);
+            MESSAGE(z.name.toStdString() << " (" << z.kind.toStdString() << ", Volume " << z.loudness << "): " << z.value
+                                         << (z.kind == QLatin1String("drums") ? " LUFS M max" : " LUFS S max"));
+            if (z.kind != QLatin1String("drums")) withoutDrums.push_back(z.value);
         }
         REQUIRE_FALSE(withoutDrums.empty());
         std::vector<double> sorted = withoutDrums;
@@ -362,15 +362,15 @@ TEST_SUITE("LoopLevel")
             {
                 const double value = strikeOfKit(k);
                 kitLines.push_back({kit.name, k.role, k.instrument.isEmpty() ? k.sound : k.instrument, value});
-                const QString art = QString(k.role).remove(QRegularExpression(QStringLiteral(" \\d+$")));
+                const QString kind = QString(k.role).remove(QRegularExpression(QStringLiteral(" \\d+$")));
                 MESSAGE("Kit " << kit.name.toStdString() << ", " << k.role.toStdString() << " ("
                                << (k.instrument.isEmpty() ? k.sound : k.instrument).toStdString() << ", Volume " << k.loudness
                                << "): " << value << " LUFS M max, distance to the kick " << (value - kick));
-                if (value > lumi::audio::kLufsSilence && kick > lumi::audio::kLufsSilence) distancePerKind[art].push_back(value - kick);
+                if (value > lumi::audio::kLufsSilence && kick > lumi::audio::kLufsSilence) distancePerKind[kind].push_back(value - kick);
             }
         }
-        for (const auto& [art, distances] : distancePerKind)
-            MESSAGE("Distance to the kick, " << art.toStdString() << ": Median " << median(distances) << " LU above "
+        for (const auto& [kind, distances] : distancePerKind)
+            MESSAGE("Distance to the kick, " << kind.toStdString() << ": Median " << median(distances) << " LU above "
                                          << distances.size() << " Kits");
         CHECK_FALSE(kitLines.empty());
 
@@ -381,7 +381,7 @@ TEST_SUITE("LoopLevel")
             QTextStream out(&f);
             out << "# Loop Pegel (test_LoopPegel.cpp, Stufe 27b): Art <Tab> Name <Tab> Wert LUFS <Tab> Volume bzw. Rolle\n";
             for (const Row& z : rows)
-                out << "instrument\t" << z.name << '\t' << QString::number(z.value, 'f', 3) << '\t' << z.loudness << '\t' << z.art << '\n';
+                out << "instrument\t" << z.name << '\t' << QString::number(z.value, 'f', 3) << '\t' << z.loudness << '\t' << z.kind << '\n';
             for (const KitRow& k : kitLines)
                 out << "kit\t" << k.kit << '\t' << QString::number(k.value, 'f', 3) << '\t' << k.role << '\t' << k.sound << '\n';
             MESSAGE("stored: " << file.toStdString());

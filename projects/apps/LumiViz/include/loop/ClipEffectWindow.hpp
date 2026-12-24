@@ -65,7 +65,7 @@ public:
     void showState(const Loop& loop, const std::vector<ClipPlace>& places);
     /// The check box **Effects on** (E1 a, S124): the switch of all marked clips;
     /// different = partly on. false = nothing changed.
-    bool setEffectsOn(bool an);
+    bool setEffectsOn(bool on);
     /// The check box: Qt::Checked, Qt::Unchecked or Qt::PartiallyChecked.
     [[nodiscard]] Qt::CheckState effectsOnState() const;
     [[nodiscard]] const std::vector<ClipPlace>& places() const { return m_places; }
@@ -133,21 +133,21 @@ private:
                      std::function<double(const ClipEffects&)> read, std::function<void(ClipEffects&, double)> set,
                      std::function<QString(double)> text);
     /// A control for a field of the selected effect block of this kind.
-    template <class Art>
+    template <class Kind>
     void controlFor(QVBoxLayout* group, const QString& name, const QString& id, int from, int to, double factor,
-                    double Art::* field, std::function<QString(double)> text);
+                    double Kind::* field, std::function<QString(double)> text);
     /// The selected effect block of this chain if it is of this kind; otherwise nullptr.
-    template <class Art>
-    [[nodiscard]] const Art* effectBlock(const ClipEffects& e) const
+    template <class Kind>
+    [[nodiscard]] const Kind* effectBlock(const ClipEffects& e) const
     {
         if (m_position < 0 || m_position >= static_cast<int>(e.series.size())) return nullptr;
-        return std::get_if<Art>(&e.series[static_cast<std::size_t>(m_position)]);
+        return std::get_if<Kind>(&e.series[static_cast<std::size_t>(m_position)]);
     }
-    template <class Art>
-    [[nodiscard]] Art* effectBlock(ClipEffects& e) const
+    template <class Kind>
+    [[nodiscard]] Kind* effectBlock(ClipEffects& e) const
     {
         if (m_position < 0 || m_position >= static_cast<int>(e.series.size())) return nullptr;
-        return std::get_if<Art>(&e.series[static_cast<std::size_t>(m_position)]);
+        return std::get_if<Kind>(&e.series[static_cast<std::size_t>(m_position)]);
     }
     /// The effects of a marked clip; nullptr = the clip does not exist.
     [[nodiscard]] const ClipEffects* effectsOf(const Loop& loop, int slot) const;
@@ -179,14 +179,14 @@ private:
     QLabel* m_hint = nullptr;     ///< „2 of 3 clips have this path. …"
     QPushButton* m_match = nullptr;
     SignalPath* m_path = nullptr;
-    QCheckBox* m_an = nullptr;       ///< the check box of the selected effect block, with its name
+    QCheckBox* m_on = nullptr;       ///< the check box of the selected effect block, with its name
     QCheckBox* m_allOn = nullptr;   ///< "Effects on": the switch of the clips (E1 a)
     QPushButton* m_moveEffectBlockLeft = nullptr;
     QPushButton* m_moveEffectBlockRight = nullptr;
     QPushButton* m_removeEffectBlock = nullptr;
     QStackedWidget* m_pages = nullptr;  ///< one page of controls per kind; the first one says what to do
     QLabel* m_emptyText = nullptr;
-    QComboBox* m_filterArt = nullptr;
+    QComboBox* m_filterKind = nullptr;
     QComboBox* m_time = nullptr;
     QLabel* m_timeMs = nullptr;
     /// Sidechain (stage 15l): the channel (data = id, 0 = None) and whether it gives a signal

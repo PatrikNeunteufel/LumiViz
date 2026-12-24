@@ -46,8 +46,8 @@ enum ColumnIndex { kTitle, kInterpret, kAlbum, kDuration, kSync, kLines, kRemark
 
 bool& searchOnOpen()
 {
-    static bool an = true;
-    return an;
+    static bool on = true;
+    return on;
 }
 
 QString durationText(int seconds)
@@ -113,9 +113,9 @@ protected:
 };
 }  // namespace
 
-void LyricsAlternativesDialog::setSearchOnOpen(bool an)
+void LyricsAlternativesDialog::setSearchOnOpen(bool on)
 {
-    searchOnOpen() = an;
+    searchOnOpen() = on;
 }
 
 LyricsAlternativesDialog::LyricsAlternativesDialog(const TrackInfo& track, qint64 currentId,

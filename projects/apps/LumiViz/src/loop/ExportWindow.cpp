@@ -100,14 +100,14 @@ void ExportWindow::setFolderRevealerForTests(std::function<void(const QString&)>
 
 QString ExportWindow::containedText(const ExportRequest& request)
 {
-    switch (request.art)
+    switch (request.kind)
     {
-    case ExportArt::Clip:
+    case ExportKind::Clip:
         return tr("the clip with its effects, expression and tail — without channel fader and loop volume");
-    case ExportArt::Loop:
+    case ExportKind::Loop:
         return request.loop.limiter ? tr("the whole loop as you hear it here — with faders, loop volume and limiter")
                                    : tr("the whole loop as you hear it here — with faders and loop volume (limiter off)");
-    case ExportArt::Excerpt:
+    case ExportKind::Excerpt:
         return tr("the loop from %1 for %2, with its faders — without the composition's gain, fades and limiter")
             .arg(timeText(request.offsetMs), timeText(request.lengthMs));
     }
@@ -171,7 +171,7 @@ void ExportWindow::build()
     form->addRow(tr("Format:"), formats);
 
     // for the whole loop: Ending and Passes (WX9 a)
-    if (m_template.art == ExportArt::Loop)
+    if (m_template.kind == ExportKind::Loop)
     {
         auto* ends = new QWidget(m_selection);
         auto* endLayout = new QVBoxLayout(ends);
@@ -281,7 +281,7 @@ ExportRequest ExportWindow::requestNow() const
     request.depth = m_pcm24->isChecked()   ? audio::WavDepth::Pcm24
                    : m_pcm16->isChecked() ? audio::WavDepth::Pcm16
                                           : audio::WavDepth::Float32;
-    if (m_template.art == ExportArt::Loop)
+    if (m_template.kind == ExportKind::Loop)
     {
         request.end = m_withTail->isChecked() ? LoopEnd::Tail : LoopEnd::Seamless;
         request.passes = m_passes->value();
@@ -295,7 +295,7 @@ void ExportWindow::remember() const
     QSettings settings;
     settings.setValue(QLatin1String(kFormat), formatKey(request.depth));
     settings.setValue(QLatin1String(kFolder), QFileInfo(request.file).absolutePath());
-    if (m_template.art == ExportArt::Loop)
+    if (m_template.kind == ExportKind::Loop)
     {
         settings.setValue(QLatin1String(kEnd), request.end == LoopEnd::Tail ? QStringLiteral("tail")
                                                                                        : QStringLiteral("seamless"));
@@ -386,7 +386,7 @@ void ExportWindow::showEnd()
     const ExportRequest request = requestNow();
     QString duration = tr("Exported %1 s").arg(secondsText(e.frames, e.rate));
     if (e.frames > e.clipFrames) duration += tr(" (tail %1 s)").arg(secondsText(e.frames - e.clipFrames, e.rate));
-    else if (request.art == ExportArt::Loop && request.passes > 1) duration += tr(" (%1 passes)").arg(request.passes);
+    else if (request.kind == ExportKind::Loop && request.passes > 1) duration += tr(" (%1 passes)").arg(request.passes);
     m_status->setText(QStringLiteral("%1 · %2 · %3").arg(duration, depthText(request.depth), sizeText(e.bytes)));
 
     QStringList warnings;

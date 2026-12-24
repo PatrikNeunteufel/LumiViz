@@ -70,24 +70,24 @@ Result loadCompositionAction(VisualizerWidget& host, const QString& root, const 
 
 Result composer(VisualizerWidget& host, const QJsonObject& arguments)
 {
-    const std::optional<bool> an = lumi::sichttest::onOrOff(arguments);
-    if (!an.has_value()) return invalid(QStringLiteral("Expected: composer an|aus"));
+    const std::optional<bool> on = lumi::sichttest::onOrOff(arguments);
+    if (!on.has_value()) return invalid(QStringLiteral("Expected: composer an|aus"));
     Session& session = Session::forWidget(host);
-    if (*an && !session.loaded()) return errorText(QStringLiteral("No composition is loaded."));
-    session.setAn(*an);
-    if (session.an() != *an)
+    if (*on && !session.loaded()) return errorText(QStringLiteral("No composition is loaded."));
+    session.setOn(*on);
+    if (session.on() != *on)
         return errorText(QStringLiteral("The Composer could not be switched %1.")
-                          .arg(*an ? QStringLiteral("on") : QStringLiteral("off")));
+                          .arg(*on ? QStringLiteral("on") : QStringLiteral("off")));
     return ok();
 }
 
 Result edit(VisualizerWidget& host, const QJsonObject& arguments)
 {
-    const std::optional<bool> an = lumi::sichttest::onOrOff(arguments);
-    if (!an.has_value()) return invalid(QStringLiteral("Expected: edit an|aus"));
+    const std::optional<bool> on = lumi::sichttest::onOrOff(arguments);
+    if (!on.has_value()) return invalid(QStringLiteral("Expected: edit an|aus"));
     ComposerPanel* panel = panelFor(host);
     if (panel == nullptr) return errorText(QStringLiteral("There is no Composer panel."));
-    panel->setEditing(*an);
+    panel->setEditing(*on);
     return ok();
 }
 
@@ -145,19 +145,19 @@ Result playback(VisualizerWidget& host, const QJsonObject& arguments)
 
 Result loop(VisualizerWidget& host, const QJsonObject& arguments)
 {
-    const std::optional<bool> an = lumi::sichttest::onOrOff(arguments);
-    if (!an.has_value()) return invalid(QStringLiteral("Expected: schleife an|aus"));
+    const std::optional<bool> on = lumi::sichttest::onOrOff(arguments);
+    if (!on.has_value()) return invalid(QStringLiteral("Expected: schleife an|aus"));
     (void)panelFor(host);
-    Session::forWidget(host).setLoop(*an);
+    Session::forWidget(host).setLoop(*on);
     return ok();
 }
 
 Result syncChain(VisualizerWidget& host, const QJsonObject& arguments)
 {
-    const std::optional<bool> an = lumi::sichttest::onOrOff(arguments);
-    if (!an.has_value()) return invalid(QStringLiteral("Expected: sync_kette an|aus"));
+    const std::optional<bool> on = lumi::sichttest::onOrOff(arguments);
+    if (!on.has_value()) return invalid(QStringLiteral("Expected: sync_kette an|aus"));
     (void)panelFor(host);
-    Session::forWidget(host).setSync(*an);
+    Session::forWidget(host).setSync(*on);
     return ok();
 }
 

@@ -209,7 +209,7 @@ TEST_CASE("Modelled loops S182 structure: one loop of the nuances per instrument
         for (const Pattern& m : loop.pattern)
         {
             const auto u = keyRange.find(m.instrument);
-            if (m.art != PatternKind::Instrument || u == keyRange.end()) continue;
+            if (m.kind != PatternKind::Instrument || u == keyRange.end()) continue;
             for (const Note& n : m.notes)
             {
                 CHECK_MESSAGE(n.height >= u->second.first, m.name.toStdString() << " " << n.height);
@@ -231,7 +231,7 @@ TEST_CASE("Modelled loops S182 articulations (IL2 a): every drum track with core
         REQUIRE_MESSAGE(loadLoop(filePath, loop), filePath.toStdString());
         for (const Pattern& m : loop.pattern)
         {
-            if (m.art != PatternKind::Drumkit) continue;
+            if (m.kind != PatternKind::Drumkit) continue;
             for (const Track& s : m.lanes)
             {
                 if (s.coreTracks.empty()) continue;
@@ -293,7 +293,7 @@ TEST_CASE("Modelled loops 34k-10 articulations of the string instruments (ZL1 a)
         REQUIRE(loadLoop(kFolder + name + QStringLiteral(".lvloop"), loop));
         const auto t = std::find_if(loop.pattern.begin(), loop.pattern.end(), [](const Pattern& m) { return m.name == QStringLiteral("Techniques"); });
         REQUIRE(t != loop.pattern.end());
-        REQUIRE(t->art == PatternKind::Instrument);
+        REQUIRE(t->kind == PatternKind::Instrument);
         const int articulationCount = t->bars * 16 / kHalf;
         CHECK(articulationCount == 10);
         const auto inWindow = [&](int i) {
@@ -426,12 +426,12 @@ TEST_CASE("Modelled loops 34m-10 articulations of the brass (AL1 a): each one ch
             for (const Note& n : m.notes) CHECK_MESSAGE(keyIsSounding(playable, n.height), m.name.toStdString() << " " << n.height);
         const auto t = std::find_if(loop.pattern.begin(), loop.pattern.end(), [](const Pattern& m) { return m.name == QStringLiteral("Techniques"); });
         REQUIRE(t != loop.pattern.end());
-        REQUIRE(t->art == PatternKind::Instrument);
+        REQUIRE(t->kind == PatternKind::Instrument);
         CHECK(t->bars * 16 / kHalf >= articulationCount);
         if (name == QStringLiteral("trombone"))
         {
             const auto mute = std::find_if(t->timeLanes.switchControl.begin(), t->timeLanes.switchControl.end(),
-                                           [](const SwitchLane& s) { return s.art == QStringLiteral("mute"); });
+                                           [](const SwitchLane& s) { return s.kind == QStringLiteral("mute"); });
             REQUIRE(mute != t->timeLanes.switchControl.end());
             CHECK(mute->points == std::vector<LanePoint>{{48.0, 1.0}, {56.0, 2.0}, {64.0, 3.0}});
         }

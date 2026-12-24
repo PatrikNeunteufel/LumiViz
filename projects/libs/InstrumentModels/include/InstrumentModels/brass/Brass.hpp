@@ -97,10 +97,10 @@ struct Mute
     double q = 5.0;
     double remainingArea = 1.0;   ///< share of the bell's area that still radiates
     /// Wah-wah (T3b a): the remaining area when the hand closes the mute (0 = no wah-wah with this mute)
-    double restZu = 0.0;
+    double restClosed = 0.0;
     /// 34m-8 (sketch S271): the kind (`straight`, `cup`, `harmon`, `plunger`, `bucket`, `practice`) — the name of the
     /// step in the lane `mute`
-    std::string art = "straight";
+    std::string kind = "straight";
 };
 
 /// A playable key (LR17 a, LR22 a, LR19 a).
@@ -125,10 +125,10 @@ struct BrassPrepared
 {
     InputTerm term;
     /// per mute (index 0 = open) two sets: slide closed or valves open, slide fully out or all valves
-    std::vector<LoopFilter> zu;
+    std::vector<LoopFilter> closed;
     std::vector<LoopFilter> whole;
     /// … the same with the hand closed (wah-wah; empty where there is none)
-    std::vector<LoopFilter> handZu;
+    std::vector<LoopFilter> handClosed;
     std::vector<LoopFilter> handWhole;
     double extraWholeM = 0.0;  ///< the extra length of the second set
     ModeSum impedance;       ///< modal: the input impedance
@@ -136,7 +136,7 @@ struct BrassPrepared
     int rate = 48000;          ///< S273 (rate, option b in the calculation): the rate for which the filters are designed
     /// S273: the sets for other rates, computed at the first tone at that rate (`preparedAt`)
     mutable std::mutex perRateLock;
-    mutable std::map<int, std::shared_ptr<const BrassPrepared>> jeRate;
+    mutable std::map<int, std::shared_ptr<const BrassPrepared>> perRate;
 };
 
 /// 34m-10f-1: a measured point of the air flow — the flow in l/s at a frequency of the tone, for each strength pp / mf
@@ -306,7 +306,7 @@ struct BrassPerformance
 /// A note of a chain (T2 a: a chain of connected notes is one tone).
 struct ChainLink
 {
-    double abS = 0.0;
+    double fromS = 0.0;
     int note = 60;
     double hz = 261.63;
     bool growl = false;  ///< 34m-8 (BW2 a): Growl an dieser Note

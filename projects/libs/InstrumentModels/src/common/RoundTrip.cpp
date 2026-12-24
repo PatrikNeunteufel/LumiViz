@@ -328,9 +328,9 @@ std::complex<double> RoundTripFilter::response(double w) const
         const double c = q.radius * std::cos(q.angle), r2 = q.radius * q.radius;
         h *= (r2 - 2.0 * c * e + e * e) / (1.0 - 2.0 * c * e + r2 * e * e);
     }
-    const std::vector<double> an = thiranDenominator(termDelay, termOrder);
-    const std::vector<double> bn(an.rbegin(), an.rend());
-    return h * roundtrip::response(bn, an, w);
+    const std::vector<double> on = thiranDenominator(termDelay, termOrder);
+    const std::vector<double> bn(on.rbegin(), on.rend());
+    return h * roundtrip::response(bn, on, w);
 }
 
 bool tuneTerm(RoundTripFilter& f, double w1, double target)
@@ -343,8 +343,8 @@ bool tuneTerm(RoundTripFilter& f, double w1, double target)
     for (int i = 0; i < 8; ++i)
     {
         const double g0 = delayThiran(D, f.termOrder, w1) - targetPhase;
-        const double ab = (delayThiran(D + 1e-6, f.termOrder, w1) - delayThiran(D - 1e-6, f.termOrder, w1)) / 2e-6;
-        D -= g0 / ab;
+        const double from = (delayThiran(D + 1e-6, f.termOrder, w1) - delayThiran(D - 1e-6, f.termOrder, w1)) / 2e-6;
+        D -= g0 / from;
     }
     f.delayWhole = N;
     f.termDelay = D;
@@ -491,7 +491,7 @@ Loss StringTable::lossAt(double placement) const
     return w;
 }
 
-std::optional<RoundTripFilter> filterAn(const StringTable& table, const StringValues& string, double placement)
+std::optional<RoundTripFilter> filterAt(const StringTable& table, const StringValues& string, double placement)
 {
     if (table.loss.empty() || table.frets <= 0) return std::nullopt;
     RoundTripFilter f;
@@ -606,9 +606,9 @@ void IirSignal::setSecondOrder(double b0, double b1, double b2, double a1, doubl
     m_a[0] = 1.0, m_a[1] = a1, m_a[2] = a2;
 }
 
-RoundTripRunner::RoundTripRunner(const RoundTripFilter& f, bool amRing) : m_gain(f.loss.gain), m_amRing(amRing)
+RoundTripRunner::RoundTripRunner(const RoundTripFilter& f, bool atRing) : m_gain(f.loss.gain), m_atRing(atRing)
 {
-    if (!amRing)
+    if (!atRing)
     {
         *this = RoundTripRunner(f);
         return;
@@ -649,7 +649,7 @@ RoundTripRunner::RoundTripRunner(const RoundTripFilter& f) : m_gain(f.loss.gain)
 void RoundTripRunner::set(const RoundTripFilter& f)
 {
     m_gain = f.loss.gain;
-    if (m_amRing)
+    if (m_atRing)
     {
         if (m_lossS.size() != f.loss.sections.size() || m_chainS.size() != f.chain.size())
         {

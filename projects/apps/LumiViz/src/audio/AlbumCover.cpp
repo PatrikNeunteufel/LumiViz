@@ -188,9 +188,9 @@ QByteArray flacCover(QFile& f, qint64 start)
         const QByteArray header = f.read(4);
         if (header.size() < 4) break;
         const bool last = (static_cast<unsigned char>(header[0]) & 0x80) != 0;
-        const int art = static_cast<unsigned char>(header[0]) & 0x7F;
+        const int kind = static_cast<unsigned char>(header[0]) & 0x7F;
         const qint64 length = be24(header.constData() + 1);
-        if (art == 6 && length <= kMaxBytes)
+        if (kind == 6 && length <= kMaxBytes)
         {
             const QByteArray b = f.read(length);
             if (b.size() < 32) break;

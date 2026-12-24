@@ -40,10 +40,10 @@ inline constexpr int kPackageVersion = 2;
 
 /// The folder of a kind in the user folder (`instruments`, `samples`, `kits`,
 /// `contours`); empty = the kind has none (loop).
-[[nodiscard]] QString areaFolder(Art art);
+[[nodiscard]] QString areaFolder(Kind kind);
 /// The id of the data backup area (`instruments`, `samples`,
 /// `kits`, `shapes`); empty = none.
-[[nodiscard]] QString areaId(Art art);
+[[nodiscard]] QString areaId(Kind kind);
 
 /// The suggested name of the package: `<name>.<art>.lvdata` — for example
 /// `titan.lvloop.lvdata`, `pump_bass.lvinst.lvdata`.

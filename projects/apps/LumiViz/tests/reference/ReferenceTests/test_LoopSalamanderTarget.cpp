@@ -254,7 +254,7 @@ TEST_CASE("Loop Salamander 7.5.9 target: curves of the search")
         }
     }
     CHECK(space.number() == 5 * 30 + 3 * 26 + 4);
-    CHECK(space.ab(3) == 90);
+    CHECK(space.from(3) == 90);
     const auto find = [&space](const std::string& name) -> const modeltest::SearchCurve& {
         for (const modeltest::SearchCurve& k : space.curves)
             if (k.name == name) return k;
@@ -311,11 +311,11 @@ TEST_CASE("Loop Salamander 7.5.9 target: curves of the search")
     REQUIRE(x2.size() == space.number());
     CHECK(x2 == modeltest::clamp(space, x2));
     {
-        const std::size_t j = space.ab(0) + index(decay, 60);
+        const std::size_t j = space.from(0) + index(decay, 60);
         CHECK(x2[j] == doctest::Approx(std::log(1.6 * d60)));
-        const std::size_t g = space.ab(6) + index(gamma, 60);
+        const std::size_t g = space.from(6) + index(gamma, 60);
         CHECK(x2[g] == doctest::Approx(30.0 + 0.25 * 45.0));
-        const std::size_t u = space.ab(4);
+        const std::size_t u = space.from(4);
         CHECK(x2[u] == doctest::Approx(0.5));
     }
 
@@ -341,7 +341,7 @@ TEST_CASE("Loop Salamander 7.5.9 target: curves of the search")
 
     // a support point acts at the measured keys only on its own key (the basis of the Jacobian per curve, 7.5.10)
     std::vector<double> x = x1;
-    x[space.ab(0) + index(decay, 60)] += 0.1;
+    x[space.from(0) + index(decay, 60)] += 0.1;
     const HammerString different = modeltest::stringFrom(space, x);
     for (const int t : keys)
     {
@@ -426,10 +426,10 @@ TEST_CASE("Loop Salamander 7.5.9 null probe (LUMIVIZ_75_NULLPROBE)")
     for (std::size_t s = 0; s < strings.size(); ++s)
     {
         b << "### " << title[s] << "\n";
-        std::map<std::string, std::vector<const Deviation*>> je;
+        std::map<std::string, std::vector<const Deviation*>> per;
         for (const KeySum& t : evaluations[s].keys)
-            for (const Deviation& a : t.quantities) je[a.size].push_back(&a);
-        for (const auto& [name, list] : je)
+            for (const Deviation& a : t.quantities) per[a.size].push_back(&a);
+        for (const auto& [name, list] : per)
         {
             int hit = 0, missing = 0;
             std::vector<double> r;

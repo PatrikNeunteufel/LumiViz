@@ -14,7 +14,7 @@ namespace lumi::loop
 
 namespace
 {
-QString alsQString(std::string_view s)
+QString asQString(std::string_view s)
 {
     return QString::fromUtf8(s.data(), static_cast<qsizetype>(s.size()));
 }
@@ -23,14 +23,14 @@ QString alsQString(std::string_view s)
 const std::vector<DeluxeMethod>& deluxeMethods()
 {
     static const std::vector<DeluxeMethod> method = {
-        {alsQString(core_models::hammer::kCoreName),
+        {asQString(core_models::hammer::kCoreName),
          QStringLiteral("Every note is computed from a physical model: a felt hammer strikes the strings of the key, and "
                         "their force goes through the soundboard"),
          QStringLiteral("The strings and the ringing of the soundboard are computed for each key, length and strength of "
                         "a note")},
         // DX1 a (S302): the plucked string with a body — harp, lute, oud, guitars and harpsichord need more time than the
         // grand piano (level case LP3 a: 34–140 s against 30 s)
-        {alsQString(core_models::pluck::kCoreName),
+        {asQString(core_models::pluck::kCoreName),
          QStringLiteral("Every note is computed from a physical model: the plucked string, the string course and the "
                         "other strings ringing along, and their force goes through the body"),
          QStringLiteral("The strings and the ringing of the body are computed for each note, string and strength")},
@@ -43,7 +43,7 @@ const DeluxeMethod* deluxeOf(const Instrument& instrument)
     const std::vector<DeluxeMethod>& method = deluxeMethods();
     for (const Layer& layer : instrument.layers)
     {
-        if (!layer.an || !isCoreLayer(layer) || layer.bodyRef.isEmpty()) continue;
+        if (!layer.on || !isCoreLayer(layer) || layer.bodyRef.isEmpty()) continue;
         const auto matches = std::find_if(method.begin(), method.end(),
                                           [&layer](const DeluxeMethod& v) { return v.core == layer.coreName; });
         if (matches != method.end()) return &*matches;

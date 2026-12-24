@@ -97,9 +97,9 @@ bool isInOrder(const Loop& loop)
     return report.isEmpty() && sanitized == loop;
 }
 
-void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton pianoKey, Qt::MouseButtons keys)
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButton pianoKey, Qt::MouseButtons keys)
 {
-    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), pianoKey, keys, Qt::NoModifier);
+    QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)), pianoKey, keys, Qt::NoModifier);
     QCoreApplication::sendEvent(&target, &event);
 }
 
@@ -112,10 +112,10 @@ void click(QWidget& target, QPoint place)
 /// A click with the Shift key held (in the row of the bars: the insertion marker, B4 b).
 void shiftClick(QWidget& target, QPoint place)
 {
-    for (const auto& [art, keys] : {std::pair{QEvent::MouseButtonPress, Qt::MouseButtons(Qt::LeftButton)},
+    for (const auto& [kind, keys] : {std::pair{QEvent::MouseButtonPress, Qt::MouseButtons(Qt::LeftButton)},
                                       std::pair{QEvent::MouseButtonRelease, Qt::MouseButtons(Qt::NoButton)}})
     {
-        QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), Qt::LeftButton, keys, Qt::ShiftModifier);
+        QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)), Qt::LeftButton, keys, Qt::ShiftModifier);
         QCoreApplication::sendEvent(&target, &event);
     }
 }
@@ -387,9 +387,9 @@ TEST_SUITE("LoopDrumEditor")
         const auto place = [&grid](int track, int step) {
             return QPoint(grid.xFromStep(step) + 3, grid.yFromTrack(track) + 10);
         };
-        const auto mouseWith = [&grid](QEvent::Type art, QPoint wo, Qt::MouseButtons keys, Qt::KeyboardModifiers add) {
-            QMouseEvent event(art, QPointF(wo), QPointF(grid.mapToGlobal(wo)),
-                                 art == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, keys, add);
+        const auto mouseWith = [&grid](QEvent::Type kind, QPoint where, Qt::MouseButtons keys, Qt::KeyboardModifiers add) {
+            QMouseEvent event(kind, QPointF(where), QPointF(grid.mapToGlobal(where)),
+                                 kind == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, keys, add);
             QCoreApplication::sendEvent(&grid, &event);
         };
         const auto pianoKey = [&grid](int key, Qt::KeyboardModifiers add = Qt::NoModifier) {
@@ -562,8 +562,8 @@ TEST_SUITE("LoopDrumEditor")
             REQUIRE(checkBox != nullptr);
             CHECK_FALSE(checkBox->isChecked());  // fresh settings: off
             CHECK_FALSE(grid.rightClickDeletes());
-            const auto right = [&](QPoint wo) {
-                QMouseEvent event(QEvent::MouseButtonPress, QPointF(wo), QPointF(grid.mapToGlobal(wo)),
+            const auto right = [&](QPoint where) {
+                QMouseEvent event(QEvent::MouseButtonPress, QPointF(where), QPointF(grid.mapToGlobal(where)),
                                      Qt::RightButton, Qt::RightButton, Qt::NoModifier);
                 QCoreApplication::sendEvent(&grid, &event);
             };
@@ -771,9 +771,9 @@ TEST_SUITE("LoopDrumEditor")
         // Play pattern and the peak
         int requested = 0;
         bool isPlayingNow = false;
-        QObject::connect(&editor, &DrumEditor::playRequested, &editor, [&](bool an) {
+        QObject::connect(&editor, &DrumEditor::playRequested, &editor, [&](bool on) {
             ++requested;
-            isPlayingNow = an;
+            isPlayingNow = on;
         });
         play->click();
         CHECK(requested == 1);
@@ -1163,7 +1163,7 @@ TEST_SUITE("LoopDrumEditor")
             const Instrument out = DrumEditor::instrumentFromSound(QStringLiteral("user:knock"));
             CHECK(out.name.isEmpty());  // no file yet
             CHECK(out.title == QStringLiteral("Knock"));
-            CHECK(out.art == QStringLiteral("drums"));  // K3 a
+            CHECK(out.kind == QStringLiteral("drums"));  // K3 a
             REQUIRE(out.layers.size() == 1);
             CHECK(out.layers[0].oscillation == Oscillation::Sample);
             CHECK(out.layers[0].sample == QStringLiteral("user:knock"));

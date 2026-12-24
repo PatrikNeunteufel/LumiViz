@@ -150,7 +150,7 @@ TEST_SUITE("LoopLevelWindow")
         ownLoudness.title = QStringLiteral("Loud Organ");
         REQUIRE(saveOwn(ownLoudness, QStringLiteral("loud_organ")));
         Instrument own;
-        REQUIRE(holeInstrument(QStringLiteral("user:loud_organ"), own));
+        REQUIRE(fetchInstrument(QStringLiteral("user:loud_organ"), own));
         creator.openInstrument(own);
         creator.change([](Instrument& i) { i.description = QStringLiteral("loud"); });
         // cancel: nothing written
@@ -164,7 +164,7 @@ TEST_SUITE("LoopLevelWindow")
         save->click();
         CHECK(prompts == 2);
         CHECK_FALSE(creator.changed());
-        REQUIRE(holeInstrument(QStringLiteral("user:loud_organ"), own));
+        REQUIRE(fetchInstrument(QStringLiteral("user:loud_organ"), own));
         CHECK(own.loudness == doctest::Approx(loudness.loudness));
         // in the window Instruments: the marker at this own one
         {
@@ -193,7 +193,7 @@ TEST_SUITE("LoopLevelWindow")
         save->click();
         CHECK(prompts == 3);
         CHECK_FALSE(creator.changed());
-        REQUIRE(holeInstrument(QStringLiteral("user:loud_organ"), own));
+        REQUIRE(fetchInstrument(QStringLiteral("user:loud_organ"), own));
         CHECK(own.loudness == doctest::Approx(organ.loudness).epsilon(0.001));
         creator.change([](Instrument& i) { i.description = QStringLiteral("again"); });
         save->click();

@@ -121,7 +121,7 @@ TEST_SUITE("Publish")
         CHECK(result.frozenPlaced == 2);
         CHECK(result.frozenReady == 2);
         CHECK(readBytes(lp::frozenFile(b.bass)) == readBytes(QDir(sender).filePath(QString::fromLatin1(b.bass) + ".wav")));
-        CHECK(lp::holeFrozen(b.drums, kRate).has_value());
+        CHECK(lp::fetchFrozen(b.drums, kRate).has_value());
 
         // the loop at the receiver names other files — and yields the same fingerprints
         lp::Loop loop;

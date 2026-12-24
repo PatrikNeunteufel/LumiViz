@@ -85,7 +85,7 @@ public:
 
     // --- Composition ----------------------------------------------------------
     /// `in` with the gains of the dialog (`imDialog`) or those from before.
-    [[nodiscard]] Composition withGains(const Composition& in, bool imDialog) const;
+    [[nodiscard]] Composition withGains(const Composition& in, bool inDialog) const;
     /// Does a row have a different gain than before?
     [[nodiscard]] bool changed() const;
     /// The composition has changed: reread the list. `fresh` carries no

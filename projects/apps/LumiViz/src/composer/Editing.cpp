@@ -188,8 +188,8 @@ int shiftClip(Composition& composition, int fromChannel, int clip, int toChannel
     if (source == nullptr) return -1;
     // a clip only changes into a channel of its kind: image to image, audio to audio
     if (toChannel < 0 || toChannel >= static_cast<int>(composition.channels.size()) ||
-        composition.channels[static_cast<std::size_t>(toChannel)].art !=
-            composition.channels[static_cast<std::size_t>(fromChannel)].art)
+        composition.channels[static_cast<std::size_t>(toChannel)].kind !=
+            composition.channels[static_cast<std::size_t>(fromChannel)].kind)
         return -1;
     VisualClip self = (*source)[static_cast<std::size_t>(clip)];
     source->erase(source->begin() + clip);
@@ -211,7 +211,7 @@ int dragEdge(Composition& composition, int channel, int clip, bool left, std::in
     clips->erase(clips->begin() + clip);
     // Audio: the clip never shows more than the song has — not before the start
     // of the song at the front, not beyond its end at the back
-    const bool tone = composition.channels[static_cast<std::size_t>(channel)].art == ChannelKind::Audio;
+    const bool tone = composition.channels[static_cast<std::size_t>(channel)].kind == ChannelKind::Audio;
     if (tone)
     {
         if (left)
@@ -273,7 +273,7 @@ namespace
 {
 /// Put a new clip into a channel of the kind `art` — the shared way
 /// for presets and songs.
-int insert(Composition& composition, int channel, ChannelKind art, const QString& file,
+int insert(Composition& composition, int channel, ChannelKind kind, const QString& file,
              std::int64_t startMs, std::int64_t durationMs, std::int64_t quellMs, Collision impulse);
 }  // namespace
 
@@ -295,12 +295,12 @@ int insertSong(Composition& composition, int channel, const QString& file, std::
 
 namespace
 {
-int insert(Composition& composition, int channel, ChannelKind art, const QString& file,
+int insert(Composition& composition, int channel, ChannelKind kind, const QString& file,
              std::int64_t startMs, std::int64_t durationMs, std::int64_t quellMs, Collision impulse)
 {
     if (channel < 0 || channel >= static_cast<int>(composition.channels.size())) return -1;
     Channel& k = composition.channels[static_cast<std::size_t>(channel)];
-    if (k.art != art) return -1;
+    if (k.kind != kind) return -1;
 
     std::int64_t start = std::max<std::int64_t>(0, startMs);
     std::int64_t duration = std::max(durationMs, kMinClipMs);
@@ -327,12 +327,12 @@ int insert(Composition& composition, int channel, ChannelKind art, const QString
 }
 }  // namespace
 
-int insertCopy(Composition& composition, int channel, ChannelKind art, const Clip& templateValue,
+int insertCopy(Composition& composition, int channel, ChannelKind kind, const Clip& templateValue,
                   std::int64_t startMs, Collision impulse)
 {
     if (channel < 0 || channel >= static_cast<int>(composition.channels.size())) return -1;
     Channel& k = composition.channels[static_cast<std::size_t>(channel)];
-    if (k.art != art) return -1;
+    if (k.kind != kind) return -1;
     // Fades are attached to the edges, segments to their share, the onset to the
     // song: everything moves with the clip if only start and end shift.
     Clip fresh = templateValue;
@@ -345,15 +345,15 @@ int insertCopy(Composition& composition, int channel, ChannelKind art, const Cli
     return slot;
 }
 
-int insertChannel(Composition& composition, const QString& name, ChannelKind art)
+int insertChannel(Composition& composition, const QString& name, ChannelKind kind)
 {
     Channel fresh;
-    fresh.art = art;
+    fresh.kind = kind;
     fresh.name = name;
     if (fresh.name.isEmpty())
     {
         // Image channels are named CH1, CH2 ...; audio channels A1, A2 ...
-        const QString pattern = art == ChannelKind::Audio ? QStringLiteral("A%1") : QStringLiteral("CH%1");
+        const QString pattern = kind == ChannelKind::Audio ? QStringLiteral("A%1") : QStringLiteral("CH%1");
         for (int n = 1; fresh.name.isEmpty(); ++n)
         {
             const QString candidate = pattern.arg(n);
@@ -364,7 +364,7 @@ int insertChannel(Composition& composition, const QString& name, ChannelKind art
         }
     }
     // S100 (Patrik's decision K1 b): the next free color of the series of its kind
-    fresh.color = composition.freeColor(art);
+    fresh.color = composition.freeColor(kind);
     composition.channels.push_back(std::move(fresh));
     return static_cast<int>(composition.channels.size()) - 1;
 }
@@ -394,7 +394,7 @@ bool isSortedByKind(const Composition& composition, bool visualFirst)
     bool secondSeen = false;
     for (const Channel& k : composition.channels)
     {
-        if (k.art != first)
+        if (k.kind != first)
             secondSeen = true;
         else if (secondSeen)
             return false;  // a channel of the first kind behind one of the second
@@ -411,7 +411,7 @@ std::vector<int> sortByKind(Composition& composition, bool visualFirst)
     std::vector<int> order(static_cast<std::size_t>(count));
     for (int i = 0; i < count; ++i) order[static_cast<std::size_t>(i)] = i;
     std::stable_partition(order.begin(), order.end(), [&](int old) {
-        return composition.channels[static_cast<std::size_t>(old)].art == first;
+        return composition.channels[static_cast<std::size_t>(old)].kind == first;
     });
     std::vector<Channel> fresh;
     fresh.reserve(composition.channels.size());
@@ -490,7 +490,7 @@ void bakeLength(VisualClip& clip)
 
 bool hasPart(const VisualClip& clip, Part part)
 {
-    switch (part.art)
+    switch (part.kind)
     {
         case PartKind::In: return clip.in.durationMs > 0;
         case PartKind::Off: return clip.out.durationMs > 0;
@@ -505,8 +505,8 @@ Area rangeOf(const VisualClip& clip, Part part)
 {
     if (!hasPart(clip, part)) return {};
     const Distribution v = clip.distribution();
-    if (part.art == PartKind::In) return v.in;
-    if (part.art == PartKind::Off) return v.out;
+    if (part.kind == PartKind::In) return v.in;
+    if (part.kind == PartKind::Off) return v.out;
     return v.pieces[static_cast<std::size_t>(part.piece)];
 }
 
@@ -618,7 +618,7 @@ const char* curveShapeName(CurveShape form)
 
 bool same(const Composition& a, const Composition& b)
 {
-    return alsJson(a) == alsJson(b);
+    return asJson(a) == asJson(b);
 }
 
 }  // namespace lumi::composer

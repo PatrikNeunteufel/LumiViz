@@ -101,7 +101,7 @@ public:
     /// it is set to "Drums"): its header is unfolded and is at the
     /// top of the tree; the other kinds stay where they are. false = there is
     /// nothing under this kind right now (the header is then missing).
-    bool showKind(const QString& art);
+    bool showKind(const QString& kind);
     /// The selected instrument as a pattern refers to it; empty = none.
     [[nodiscard]] QString selected() const;
     /// The pitch used for auditioning.
@@ -112,7 +112,7 @@ public:
     /// Set the selected one in the pattern and remember it under "Recently used".
     /// false = none selected or no pattern open.
     bool useSelected();
-    void setFavorite(bool an);
+    void setFavorite(bool on);
     [[nodiscard]] bool isFavorite(const QString& soundRef) const;
     /// Delete the selected own instrument (without confirmation — the menu asks
     /// for that). false = it is not an own one.
@@ -134,7 +134,7 @@ public:
 
     /// The pitch at which an instrument of this kind is first auditioned:
     /// a bass low (C2), everything else C4.
-    [[nodiscard]] static int pitchForKind(const QString& art);
+    [[nodiscard]] static int pitchForKind(const QString& kind);
     /// The maximum number listed under "Recently used".
     static constexpr int kMostRecentMax = 8;
 

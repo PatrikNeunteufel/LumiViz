@@ -219,16 +219,16 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
     {
         if (raw[i] == '<')
         {
-            const std::size_t zu = raw.find('>', i + 1);
-            if (zu != std::string_view::npos)
+            const std::size_t closeAt = raw.find('>', i + 1);
+            if (closeAt != std::string_view::npos)
             {
-                const std::int64_t t = time(raw.substr(i + 1, zu - i - 1));
+                const std::int64_t t = time(raw.substr(i + 1, closeAt - i - 1));
                 if (t >= 0)
                 {
                     storeLine();
                     running = t;
                     markers = true;
-                    i = zu + 1;
+                    i = closeAt + 1;
                     continue;
                 }
             }
@@ -266,9 +266,9 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
         bool header = false;
         while (!row.empty() && row.front() == '[')
         {
-            const std::size_t zu = row.find(']');
-            if (zu == std::string_view::npos) break;
-            const std::string_view inner = row.substr(1, zu - 1);
+            const std::size_t closeAt = row.find(']');
+            if (closeAt == std::string_view::npos) break;
+            const std::string_view inner = row.substr(1, closeAt - 1);
             const std::int64_t t = detail::time(inner);
             if (t >= 0)
             {
@@ -302,7 +302,7 @@ inline void words(std::string_view raw, std::int64_t lineTime, Row& z)
                         0, detail::time(detail::trim(inner.substr(dp + 1))));
                 }
             }
-            row = detail::trim(row.substr(zu + 1));
+            row = detail::trim(row.substr(closeAt + 1));
         }
         if (header && times.empty() && row.empty()) continue;  // header line only
 

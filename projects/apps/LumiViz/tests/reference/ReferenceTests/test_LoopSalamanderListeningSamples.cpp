@@ -543,13 +543,13 @@ TEST_CASE("Loop Salamander HU1 diagnosis (LUMIVIZ_HU1_WAV)")
     const std::optional<SalamanderValues> loaded = readValues("projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_c5.txt");
     REQUIRE(loaded.has_value());
     const std::vector<KeyValues> salamander = keyValuesFrom(*loaded);
-    const auto salamanderAn = [&](int midi) -> const KeyValues* {
+    const auto salamanderAt = [&](int midi) -> const KeyValues* {
         for (const KeyValues& w : salamander)
             if (w.midi == midi) return &w;
         return nullptr;
     };
     const auto lateFrom = [&](int midi, double fallback) {
-        const KeyValues* w = salamanderAn(midi);
+        const KeyValues* w = salamanderAt(midi);
         if (w == nullptr) return fallback;
         if (w->t60Late.count > 0) return w->t60Late.value;
         for (const Value& v : w->t60LateK)
@@ -557,7 +557,7 @@ TEST_CASE("Loop Salamander HU1 diagnosis (LUMIVIZ_HU1_WAV)")
         return fallback;
     };
     const auto highOf = [&](int midi, double fallback) {
-        const KeyValues* w = salamanderAn(midi);
+        const KeyValues* w = salamanderAt(midi);
         return w != nullptr && w->highDecay.count > 0 ? w->highDecay.value : fallback;
     };
     const auto write = [&](const std::string& name, std::span<const float> stereo) {
@@ -876,7 +876,7 @@ TEST_CASE("Loop Salamander 31i jumps from key to key (LUMIVIZ_31I_SPRUENGE)")
     const QString soundFolder = qEnvironmentVariable("LUMIVIZ_31I_KLAENGE");
     if (!soundFolder.isEmpty()) REQUIRE(QDir().mkpath(soundFolder));
     std::atomic<int> written{0};
-    modeltest::parallelJe(2 * n, [&](std::size_t i) {
+    modeltest::parallelPer(2 * n, [&](std::size_t i) {
         const int midi = kFrom + static_cast<int>(i % n);
         std::vector<float> tone = compute(versions[i / n], midi, kStep, 20.0);
         values[i] = measure(tone);
@@ -1007,7 +1007,7 @@ TEST_CASE("Loop Salamander 31i listening list (LUMIVIZ_31I_WAV) - default agains
             loop.bpm = 120.0;  // one step = 125 ms
             Pattern m;
             m.name = QStringLiteral("Scale");
-            m.art = PatternKind::Instrument;
+            m.kind = PatternKind::Instrument;
             m.instrument = versions[f].soundRef;
             m.bars = 4;
             for (int i = 0; i <= 12; ++i) m.notes.push_back(Note{4 * i, 4, from + i, std::pow(10.0, -10 / 20.0)});

@@ -2497,11 +2497,11 @@ private:
             if (lower == "lerp")
             {
                 const int abSize = std::max(args[0].type.size(), args[1].type.size());
-                const Type ab = Type::vec(abSize);
-                args[0] = convertTo(args[0], ab, e.line);
-                args[1] = convertTo(args[1], ab, e.line);
+                const Type from = Type::vec(abSize);
+                args[0] = convertTo(args[0], from, e.line);
+                args[1] = convertTo(args[1], from, e.line);
                 // HLSL scales a vector t per component — so does GLSL (vec mix)
-                if (args[2].type.isVec()) args[2] = convertTo(args[2], ab, e.line);
+                if (args[2].type.isVec()) args[2] = convertTo(args[2], from, e.line);
             }
             // min/max/fmod/step: (vec, float) is allowed in GLSL, (float, vec) is NOT
             if ((lower == "min" || lower == "max" || lower == "fmod" || lower == "step") &&

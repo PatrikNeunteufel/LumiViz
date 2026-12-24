@@ -64,7 +64,7 @@ namespace lumi::ui
 {
 
 /// "loop", "instrument", "kit", "shape", "sample" — how the kind appears in titles.
-[[nodiscard]] QString packageKindWord(lumi::package::Art art);
+[[nodiscard]] QString packageKindWord(lumi::package::Kind kind);
 
 /// What Publish and Import need for frozen clips (stage 30i): the output rate
 /// with which fingerprints are computed, and for Publish the path for decoding when a
@@ -176,7 +176,7 @@ public:
 
     void setTarget(const QString& filePath);
     [[nodiscard]] QString target() const;
-    void setOpenAfterImport(bool an);
+    void setOpenAfterImport(bool on);
     [[nodiscard]] bool openAfterImport() const;
 
     /// Import, without a message. The **Import** button calls this, reports and
@@ -186,9 +186,9 @@ public:
 signals:
     /// ▶ in Same names: audition the file — the user's own or a copy of the
     /// one from the package in a throwaway folder. `art` is `package::Art`.
-    void auditionRequested(int art, const QString& file);
+    void auditionRequested(int kind, const QString& file);
     /// After the import, if **Open … after import** is checked: open the main item.
-    void openRequested(int art, const QString& file);
+    void openRequested(int kind, const QString& file);
 
 private:
     void buildHeader(QVBoxLayout* outer, const QString& file);
@@ -222,7 +222,7 @@ void showPublishFile(QWidget* parent, const FreezeAudio& tone = {});
 /// without an own file (bundled, new) a message; with unsaved
 /// changes the question whether the saved version should go — if there is
 /// `save`, it offers saving. Then `showPublish`.
-void publishFromWindow(QWidget* parent, lumi::package::Art art, const QString& file, bool unsaved,
+void publishFromWindow(QWidget* parent, lumi::package::Kind kind, const QString& file, bool unsaved,
                                const std::function<QString()>& save = {}, const FreezeAudio& tone = {});
 /// Import a `.lvdata`: a package in the Import package dialog, a
 /// data backup in the Import data dialog (P2 a, P8 a). `file` empty = ask first.

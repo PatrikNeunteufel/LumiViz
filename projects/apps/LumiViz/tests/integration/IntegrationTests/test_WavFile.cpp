@@ -380,17 +380,17 @@ TEST_SUITE("WavFile")
                      {WavDepth::Float32, "f32.wav", 1e-7},
                      {WavDepth::Pcm24, "p24.wav", 1.5 / 8388607.0},
                      {WavDepth::Pcm16, "p16.wav", 1.5 / 32767.0}};
-        for (const auto& art : kinds)
+        for (const auto& kind : kinds)
         {
-            const std::string name = art.name;
+            const std::string name = kind.name;
             CAPTURE(name);
-            const QString filePath = QDir(tmp.path()).filePath(QString::fromLatin1(art.name));
-            REQUIRE(writeWav(filePath, values, kRate, art.depth).written);
+            const QString filePath = QDir(tmp.path()).filePath(QString::fromLatin1(kind.name));
+            REQUIRE(writeWav(filePath, values, kRate, kind.depth).written);
             const std::vector<float> loaded = engine.decodeStereo(filePath, kRate, 30.0);
             REQUIRE(loaded.size() == values.size());
             const double deviation = largestDeviation(loaded, values);
             MESSAGE(name << " through the BassEngine: largest deviation " << deviation);
-            CHECK(deviation <= art.limit);
+            CHECK(deviation <= kind.limit);
         }
     }
 }

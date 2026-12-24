@@ -83,13 +83,13 @@ int insertSong(Composition& composition, int channel, const QString& file, std::
 /// fits completely. `art` is the kind of the clip (image or audio); it only goes into
 /// a channel of this kind. Returns its slot, -1 = the channel does not exist
 /// or it is of the other kind.
-int insertCopy(Composition& composition, int channel, ChannelKind art, const Clip& templateValue,
+int insertCopy(Composition& composition, int channel, ChannelKind kind, const Clip& templateValue,
                   std::int64_t startMs, Collision impulse = Collision::Hold);
 
 /// Append an empty channel; without a name a visual channel is called "CH<n>",
 /// an audio channel "A<n>", each with the smallest free number. Returns its
 /// slot.
-int insertChannel(Composition& composition, const QString& name = {}, ChannelKind art = ChannelKind::Visual);
+int insertChannel(Composition& composition, const QString& name = {}, ChannelKind kind = ChannelKind::Visual);
 
 /// Remove the channel together with its clips. false = it does not exist.
 bool deleteChannel(Composition& composition, int channel);
@@ -163,10 +163,10 @@ enum class PartKind : int
 /// A part of the level curve of a clip — what the Curve Editor is attached to.
 struct Part
 {
-    PartKind art = PartKind::None;
+    PartKind kind = PartKind::None;
     int piece = -1;  ///< only for `Segment`: its slot in `VisualClip::pieces`
 
-    [[nodiscard]] bool operator==(const Part& o) const { return art == o.art && piece == o.piece; }
+    [[nodiscard]] bool operator==(const Part& o) const { return kind == o.kind && piece == o.piece; }
 };
 
 /// Does the part exist on the clip — a fade with a duration, or the segment?

@@ -39,11 +39,11 @@ void parallelCancellable(std::size_t count, const std::function<void(std::size_t
     const std::atomic<bool>* signal = t_signal;
     if (signal == nullptr)
     {
-        core_models::parallelJe(count, task, threads);
+        core_models::parallelPer(count, task, threads);
         return;
     }
     // the pool rethrows the first exception only after all threads have ended; the remaining tasks end at their first line
-    core_models::parallelJe(
+    core_models::parallelPer(
         count,
         [&](std::size_t i) {
             const CancelScope scope(signal);

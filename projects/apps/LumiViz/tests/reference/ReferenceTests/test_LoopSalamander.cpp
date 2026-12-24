@@ -599,7 +599,7 @@ TEST_CASE("Loop Salamander 31d-3 measurement (LUMIVIZ_SALAMANDER)")
             tb << midi;
             for (const PartialStructure& s : tone)
             {
-                if (!s.da)
+                if (!s.present)
                 {
                     tb << " | -";
                     continue;
@@ -615,8 +615,8 @@ TEST_CASE("Loop Salamander 31d-3 measurement (LUMIVIZ_SALAMANDER)")
             std::vector<double> target, tol, eb, ka;
             int channelsMore = 0;
             const char* scale = "";
-            for (const auto& [midi, je] : targetsAll)
-                if (const auto it = je.find(name); it != je.end())
+            for (const auto& [midi, per] : targetsAll)
+                if (const auto it = per.find(name); it != per.end())
                 {
                     scale = scaleName(it->second.scale);
                     target.push_back(it->second.target.value);
@@ -1721,7 +1721,7 @@ TEST_CASE("Loop Salamander HS4-1 brightness rechecked (LUMIVIZ_HS4_SAL_HELL)")
             txt << keys[i].midi << '\t' << static_cast<char>('A' + version);
             for (int n = 2; n <= 8; ++n)
             {
-                std::vector<double> je;
+                std::vector<double> per;
                 for (int k = 0; k < 2; ++k)
                 {
                     std::vector<double> x, y;
@@ -1736,11 +1736,11 @@ TEST_CASE("Loop Salamander HS4-1 brightness rechecked (LUMIVIZ_HS4_SAL_HELL)")
                     }
                     if (version == 2 && !everywhere[static_cast<std::size_t>(n - 1)]) x.clear();
                     const double s = hs4Slope(x, y);
-                    if (std::isfinite(s)) je.push_back(s);
+                    if (std::isfinite(s)) per.push_back(s);
                 }
                 double w = std::nan("");
-                if (je.size() == 2) w = 0.5 * (je[0] + je[1]);
-                if (je.size() == 1) w = je[0];
+                if (per.size() == 2) w = 0.5 * (per[0] + per[1]);
+                if (per.size() == 1) w = per[0];
                 o << ' ' << w;
                 txt << '\t' << w;
             }

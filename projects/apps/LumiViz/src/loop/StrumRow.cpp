@@ -101,7 +101,7 @@ QToolButton* StrumRow::field(int position) const
 
 bool StrumRow::deviates(int position) const
 {
-    const Direction setAlternating = position % 2 == 0 ? Direction::Ab : Direction::Up;
+    const Direction setAlternating = position % 2 == 0 ? Direction::Down : Direction::Up;
     return directionAtPosition(m_strum, position) != setAlternating;
 }
 
@@ -126,10 +126,10 @@ void StrumRow::flipPosition(int position)
     while (static_cast<int>(m_strum.hand.size()) <= position)
     {
         const auto slot = static_cast<int>(m_strum.hand.size());
-        m_strum.hand.push_back(slot % 2 == 0 ? Direction::Ab : Direction::Up);
+        m_strum.hand.push_back(slot % 2 == 0 ? Direction::Down : Direction::Up);
     }
     Direction& direction = m_strum.hand[static_cast<std::size_t>(position)];
-    direction = direction == Direction::Ab ? Direction::Up : Direction::Ab;
+    direction = direction == Direction::Down ? Direction::Up : Direction::Down;
     notify();
 }
 
@@ -173,13 +173,13 @@ void StrumRow::showFields()
         const int position = static_cast<int>(i);
         field->setVisible(position < count);
         if (position >= count) continue;
-        const bool ab = directionAtPosition(m_strum, position) == Direction::Ab;
-        field->setText(ab ? QStringLiteral("↓") : QStringLiteral("↑"));
+        const bool from = directionAtPosition(m_strum, position) == Direction::Down;
+        field->setText(from ? QStringLiteral("↓") : QStringLiteral("↑"));
         const QSignalBlocker rest(field);
         field->setChecked(deviates(position));
         field->setToolTip(tr("Place %1 of the bar: %2 — click to turn it%3")
                              .arg(position + 1)
-                             .arg(ab ? tr("down") : tr("up"))
+                             .arg(from ? tr("down") : tr("up"))
                              .arg(deviates(position) ? tr(" (set by you)") : QString()));
     }
     m_alternating->setEnabled(!m_strum.hand.empty());

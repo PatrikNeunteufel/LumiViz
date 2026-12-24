@@ -74,7 +74,7 @@ Loop probe()
     loop.loudness = 1.0;
     Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     mel.instrument = QStringLiteral("piano");
     mel.notes = {{0, 4, 60, 1.0}};
     Pattern bass = mel;
@@ -313,10 +313,10 @@ TEST_CASE("Loop Instruments window: search and genre — what does not fit disap
     window.setGenre(QString());
     window.setSearch(QStringLiteral("PLUCK"));
     const QStringList plucked = window.rows();
-    for (const char* da : {"pluck", "trance_pluck", "guitar", "nylon_guitar", "slap_bass", "upright_bass"})
+    for (const char* present : {"pluck", "trance_pluck", "guitar", "nylon_guitar", "slap_bass", "upright_bass"})
     {
-        CAPTURE(da);
-        CHECK(plucked.contains(QString::fromLatin1(da)));
+        CAPTURE(present);
+        CHECK(plucked.contains(QString::fromLatin1(present)));
     }
     CHECK_FALSE(plucked.contains(QStringLiteral("piano")));
     CHECK_FALSE(plucked.contains(QStringLiteral("[My files]")));  // filtered and empty: the header is gone
@@ -381,7 +381,7 @@ TEST_CASE("Loop Instruments window: My files — your own from the user folder; 
     CHECK(window.mostRecent().isEmpty());
     CHECK_FALSE(QFileInfo::exists(ownFile(QStringLiteral("mein_bass"))));
     Instrument fetched;
-    CHECK_FALSE(holeInstrument(QStringLiteral("user:mein_bass"), fetched));
+    CHECK_FALSE(fetchInstrument(QStringLiteral("user:mein_bass"), fetched));
 }
 
 TEST_CASE("Loop Instruments window in the editor: Browse opens it for the base — Use sets the instrument")

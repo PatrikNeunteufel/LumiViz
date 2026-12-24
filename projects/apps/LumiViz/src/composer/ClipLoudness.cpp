@@ -166,14 +166,14 @@ QString SongLoudnesses::key(const QString& song, std::int64_t onsetMs, std::int6
         .arg(rate);
 }
 
-std::optional<audio::Loudness> SongLoudnesses::hole(const QString& song, std::int64_t onsetMs, std::int64_t durationMs,
+std::optional<audio::Loudness> SongLoudnesses::fetch(const QString& song, std::int64_t onsetMs, std::int64_t durationMs,
                                              int rate) const
 {
     const QString s = key(song, onsetMs, durationMs, rate);
     if (s.isEmpty()) return std::nullopt;
-    const auto da = m_values.find(s);
-    if (da == m_values.end()) return std::nullopt;
-    return da->second;
+    const auto present = m_values.find(s);
+    if (present == m_values.end()) return std::nullopt;
+    return present->second;
 }
 
 void SongLoudnesses::remember(const QString& song, std::int64_t onsetMs, std::int64_t durationMs, int rate,

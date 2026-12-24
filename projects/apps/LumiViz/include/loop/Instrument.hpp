@@ -100,9 +100,9 @@ enum class PickupSelection : int
 inline constexpr double kHumbuckerDistanceMm = 18.0;
 
 /// How the type is written in a file: `none`, `singleCoil`, `humbucker`, `piezo`.
-[[nodiscard]] inline QLatin1String pickupKindName(PickupKind art)
+[[nodiscard]] inline QLatin1String pickupKindName(PickupKind kind)
 {
-    switch (art)
+    switch (kind)
     {
     case PickupKind::SingleCoil: return QLatin1String("singleCoil");
     case PickupKind::Humbucker: return QLatin1String("humbucker");
@@ -140,7 +140,7 @@ enum class BodyKind : int
 /// The impulse response of a body (for tests and images): what it radiates
 /// when a single force impulse acts at the bridge — `frames` samples,
 /// scaled to the largest magnitude 1. Empty = no body.
-[[nodiscard]] std::vector<double> bodyImpulseResponse(BodyKind art, int rate, int frames);
+[[nodiscard]] std::vector<double> bodyImpulseResponse(BodyKind kind, int rate, int frames);
 
 /// Cable: the capacitance of cable and load, in pF (stage 23d; Zollner,
 /// *Physics of the Electric Guitar* 9.4: usually 300 to 600 pF).
@@ -161,12 +161,12 @@ struct Resonance
     double hz = 0.0;     ///< 0 = none (not a magnetic pickup)
     double qFactor = 0.0;
 };
-[[nodiscard]] Resonance pickupResonance(PickupKind art, double cablePf);
+[[nodiscard]] Resonance pickupResonance(PickupKind kind, double cablePf);
 
 /// A pickup in its slot (Neck or Bridge).
 struct Pickup
 {
-    PickupKind art = PickupKind::None;
+    PickupKind kind = PickupKind::None;
     /// Position: this far from the bridge, in mm (does not count for Piezo).
     double mmFromBridge = 0.0;
 
@@ -201,7 +201,7 @@ inline constexpr double kPitchTimeMaxMs = 2000.0;
 /// H1 b, Patrik S116).
 struct LayerFilter
 {
-    FilterArt art = FilterArt::LowPass;
+    FilterKind kind = FilterKind::LowPass;
     double partial = 0.0;  ///< Cutoff: the limit as a multiple of the fundamental, 0…64; 0 = open
     double envelope = 0.0;   ///< Filter envelope: the envelope of the layer opens it by this many multiples more
     /// Resonance, 0…1: the emphasis at the cutoff; with the band-pass the width
@@ -258,7 +258,7 @@ inline constexpr double kLegatoLevelDefault = 0.38;
 struct Layer
 {
     QString name;                ///< as it appears in the list; empty = "Layer n"
-    bool an = true;              ///< off = muted, but stays in the instrument
+    bool on = true;              ///< off = muted, but stays in the instrument
     int offsetSemitones = 0;    ///< -24…24: how far the layer lies beside the note
     double onsetMs = 0.0;      ///< 0…1000: how long after the onset it sets in (not an echo)
     /// In a legato (stage 25c-4, S-L12 a, S-L13 a): false = *Own note* — the layer plays every note of a
@@ -445,9 +445,9 @@ struct Layer
     /// The first drive of the chain — or the default (off).
     [[nodiscard]] LayerDrive drive() const;
     /// The first filter for changing; if missing, it is added at the front.
-    LayerFilter& holeFilter();
+    LayerFilter& fetchFilter();
     /// The first drive for changing; if missing, it goes in front of the Envelope.
-    LayerDrive& holeDrive();
+    LayerDrive& fetchDrive();
 };
 
 /// Is the layer a core layer (stage 34d) — does a core of the library compute its tone?
@@ -484,7 +484,7 @@ void sanitizeLayer(Layer& layer, std::vector<std::string>* errorText = nullptr);
 [[nodiscard]] inline bool hasPickup(const Layer& layer)
 {
     return layer.oscillation == Oscillation::String && layer.stringModel == StringModel::Waveguide &&
-           (layer.pickupNeck.art != PickupKind::None || layer.pickupBridge.art != PickupKind::None);
+           (layer.pickupNeck.kind != PickupKind::None || layer.pickupBridge.kind != PickupKind::None);
 }
 
 /// *Tap level* applies at this frequency of the vibrating string, like *Ring time*
@@ -507,7 +507,7 @@ inline constexpr int kLayersMax = 8;
 
 /// A kind of instrument: this is how the "Instruments" window is organized
 /// (stage 14, decision P1 a; sketch approved, Patrik S114).
-struct InstrumentArt
+struct InstrumentKind
 {
     const char* key;  ///< is in the file (`category`)
     const char* title;       ///< as shown in the program
@@ -515,11 +515,11 @@ struct InstrumentArt
 
 /// The nine kinds in the order of the window (since S115 with "Drums",
 /// decision K3 a); the last one is "Unusual".
-[[nodiscard]] const std::vector<InstrumentArt>& instrumentKinds();
+[[nodiscard]] const std::vector<InstrumentKind>& instrumentKinds();
 /// The key of a kind — or `unusual` if `art` does not exist (also empty).
-[[nodiscard]] QString validKind(const QString& art);
+[[nodiscard]] QString validKind(const QString& kind);
 /// The title of a kind ("Pads and strings").
-[[nodiscard]] QString kindTitle(const QString& art);
+[[nodiscard]] QString kindTitle(const QString& kind);
 
 struct Instrument
 {
@@ -538,7 +538,7 @@ struct Instrument
     // --- since version 3 (decision F3 b): for the "Instruments" window
     /// The kind (`keys`, `bass`, …). Empty or unknown counts as `unusual` —
     /// the file keeps what it said.
-    QString art;
+    QString kind;
     /// Where it belongs ("Funk", "Disco"); empty = only under "All".
     QStringList genres;
     QString description;  ///< one sentence
@@ -727,7 +727,7 @@ inline constexpr int kInstrumentFormatVersion = 25;
 inline constexpr double kInstrumentLoudnessMax = 15.848931924611133;
 
 /// The instrument as JSON (without `name` — that is how the pattern names it).
-[[nodiscard]] QJsonObject alsJson(const Instrument& instrument);
+[[nodiscard]] QJsonObject asJson(const Instrument& instrument);
 /// Reads an instrument, values within their limits. false = not an instrument
 /// (wrong format) or a version this program does not know — then
 /// `tooNew` is set; `instrument` stays as it was. `name` stays.
@@ -761,7 +761,7 @@ bool loadInstrument(const QString& filePath, Instrument& instrument, bool* tooNe
 /// own one as `user:<name>` or a file by its path (`isInstrumentFile`).
 /// false = not found or not readable; `tooNew` = the file has a
 /// version this program does not know.
-bool holeInstrument(const QString& soundRef, Instrument& instrument, bool* tooNew = nullptr);
+bool fetchInstrument(const QString& soundRef, Instrument& instrument, bool* tooNew = nullptr);
 
 // --- own instruments in the user folder (decision P2 a, Patrik S114) -----
 // An own instrument lies as `<name>.lvinst` in the user folder of the app
@@ -869,7 +869,7 @@ inline constexpr double kLimitAfterEndS = 0.1;
 
 /// The info for planning (decisions S-A1 a, HT5 a): the strings of an
 /// instrument by name and whether its tones carry the velocity level in the name (`velocityLevelInName`), through
-/// `holeInstrument` — read once per name and remembered as long as the info
+/// `fetchInstrument` — read once per name and remembered as long as the info
 /// lives. An instrument that is not found has neither strings nor a hammer.
 [[nodiscard]] InstrumentLookup instrumentInfo();
 /// The same info for an instrument that is already there (also unsaved).

@@ -85,7 +85,7 @@ void ModalBank::damp(double sigma)
     }
 }
 
-void ModalBank::ringOut(std::vector<double>& sum, std::int64_t ab, std::int64_t frames, std::int64_t damperStart,
+void ModalBank::ringOut(std::vector<double>& sum, std::int64_t from, std::int64_t frames, std::int64_t damperStart,
                           double sigmaDamper) const
 {
     if (sum.size() < static_cast<std::size_t>(std::max<std::int64_t>(0, frames))) sum.resize(static_cast<std::size_t>(frames), 0.0);
@@ -97,7 +97,7 @@ void ModalBank::ringOut(std::vector<double>& sum, std::int64_t ab, std::int64_t 
         Complex z = m.state;
         const Complex pol = std::exp(m.lambda / m_rate);
         const Complex polD = sigmaDamper > 0.0 ? std::exp(Complex(std::min(m.lambda.real(), -sigmaDamper), m.lambda.imag()) / m_rate) : pol;
-        for (std::int64_t i = ab; i < frames; ++i)
+        for (std::int64_t i = from; i < frames; ++i)
         {
             const bool damper = damperStart >= 0 && i >= damperStart;
             sum[static_cast<std::size_t>(i)] += (m.out * z).imag();

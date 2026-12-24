@@ -94,7 +94,7 @@ inline constexpr double kSwitchMax = 16.0;
 /// is stated by the core (`CoreSwitch`).
 struct SwitchLane
 {
-    QString art;  ///< the name in the file, such as `unaCorda`
+    QString kind;  ///< the name in the file, such as `unaCorda`
     std::vector<LanePoint> points;
 
     [[nodiscard]] bool operator==(const SwitchLane&) const = default;
@@ -182,7 +182,7 @@ enum class LaneKind
 /// 0 … `end`, points from the end on are removed, like notes. On the clip (`end` = 0) points
 /// before the start and after the end stay (SK8 a) — they are just not
 /// audible.
-void sanitizePoints(std::vector<LanePoint>& points, double min, double max, double end = 0.0, LaneKind art = LaneKind::Line);
+void sanitizePoints(std::vector<LanePoint>& points, double min, double max, double end = 0.0, LaneKind kind = LaneKind::Line);
 /// Sanitize all lanes of a pattern of `steps` steps (control lanes and lines
 /// of the core as a line, switches as a step); switches and lines without a name are removed, the first
 /// one per name stays, sorted by name (as in the file).

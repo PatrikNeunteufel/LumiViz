@@ -63,8 +63,8 @@ const char* const kFolder = "loop/waveEditorFolder";  ///< where Browse... was l
 
 bool& geometryRemembered()
 {
-    static bool an = true;
-    return an;
+    static bool on = true;
+    return on;
 }
 
 /// The shortest the excerpt may become, in seconds of the file.
@@ -1171,9 +1171,9 @@ WaveEditor::~WaveEditor()
     if (m_measurement != nullptr && m_measurement->thread.joinable()) m_measurement->thread.join();
 }
 
-void WaveEditor::setGeometryRemembered(bool an)
+void WaveEditor::setGeometryRemembered(bool on)
 {
-    geometryRemembered() = an;
+    geometryRemembered() = on;
 }
 
 void WaveEditor::setupUI()
@@ -1414,13 +1414,13 @@ void WaveEditor::setupUI()
     connect(fit, &QPushButton::clicked, this, [this] { m_canvas->fitTo(); });
     connect(m_bars, &QSpinBox::valueChanged, this, [this](int bars) { setBars(bars); });
     connect(m_play, &QPushButton::clicked, this, [this] { Q_EMIT playRequested(!m_playing); });
-    connect(m_fx, &QPushButton::clicked, this, [this](bool an) { (void)setEffectsOn(an); });
+    connect(m_fx, &QPushButton::clicked, this, [this](bool on) { (void)setEffectsOn(on); });
     connect(m_gain, &QDoubleSpinBox::valueChanged, this, [this](double db) { setGain(db); });
     connect(m_fadeIn, &QSpinBox::valueChanged, this, [this](int ms) { setFadeIn(ms); });
     connect(m_fadeOut, &QSpinBox::valueChanged, this, [this](int ms) { setFadeOut(ms); });
     connect(m_reference, &QDoubleSpinBox::valueChanged, this, [this](double bpm) { setReferenceBpm(bpm); });
     connect(m_referenceToLoop, &QPushButton::clicked, this, [this] { setReferenceToLoop(); });
-    connect(m_follows, &QCheckBox::toggled, this, [this](bool an) { setFollowsTempo(an); });
+    connect(m_follows, &QCheckBox::toggled, this, [this](bool on) { setFollowsTempo(on); });
     connect(m_pitch, &QComboBox::activated, this,
             [this](int index) { setPitchKind(static_cast<PitchKind>(m_pitch->itemData(index).toInt())); });
     connect(m_sampleEdit, &QPushButton::clicked, this, [this] {
@@ -1546,7 +1546,7 @@ void WaveEditor::takeEdited(const QString& soundRef, double trimmedFrontMs)
 bool WaveEditor::showState(const Loop& loop, const QString& pattern)
 {
     const Pattern* target = loop.findPattern(pattern);
-    if (target == nullptr || target->art != PatternKind::Wave) return false;
+    if (target == nullptr || target->kind != PatternKind::Wave) return false;
     const bool other = pattern != m_pattern;
     m_loop = loop;
     m_pattern = pattern;
@@ -1769,9 +1769,9 @@ void WaveEditor::setSpeed(double ms)
     });
 }
 
-void WaveEditor::setSelectedOnly(bool an)
+void WaveEditor::setSelectedOnly(bool on)
 {
-    m_selectedOnly->setChecked(an);
+    m_selectedOnly->setChecked(on);
 }
 
 bool WaveEditor::detectNotes()
@@ -1880,16 +1880,16 @@ std::optional<ClipPlace> WaveEditor::referenceClip() const
     return lumi::loop::referenceClip(m_loop, m_pattern, m_marked);
 }
 
-bool WaveEditor::setEffectsOn(bool an)
+bool WaveEditor::setEffectsOn(bool on)
 {
     const std::optional<ClipPlace> place = referenceClip();
     Loop fresh = m_loop;
-    if (!place || !lumi::loop::setEffectsOn(fresh, *place, an))
+    if (!place || !lumi::loop::setEffectsOn(fresh, *place, on))
     {
         showFx();
         return false;
     }
-    Q_EMIT edited(fresh, an ? tr("Effects on") : tr("Effects off"));
+    Q_EMIT edited(fresh, on ? tr("Effects on") : tr("Effects off"));
     return true;
 }
 
@@ -1974,14 +1974,14 @@ void WaveEditor::setReferenceToLoop()
     (void)change(tr("Set reference to loop tempo"), [bpm](Pattern& m) { m.wave.referenceBpm = bpm; });
 }
 
-void WaveEditor::setFollowsTempo(bool an)
+void WaveEditor::setFollowsTempo(bool on)
 {
-    (void)change(an ? tr("Follow tempo") : tr("Play as recorded"), [an](Pattern& m) { m.wave.followsTempo = an; });
+    (void)change(on ? tr("Follow tempo") : tr("Play as recorded"), [on](Pattern& m) { m.wave.followsTempo = on; });
 }
 
-void WaveEditor::setPitchKind(PitchKind art)
+void WaveEditor::setPitchKind(PitchKind kind)
 {
-    (void)change(tr("Change pitch method"), [art](Pattern& m) { m.wave.pitchKind = art; });
+    (void)change(tr("Change pitch method"), [kind](Pattern& m) { m.wave.pitchKind = kind; });
 }
 
 void WaveEditor::showEvent(QShowEvent* event)

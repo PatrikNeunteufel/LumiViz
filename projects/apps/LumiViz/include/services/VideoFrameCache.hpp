@@ -80,7 +80,7 @@ public:
      * @brief Trigger loading (once per path) and return the clip
      * @return never nullptr; poll the state via Clip::status
      */
-    std::shared_ptr<Clip> hole(const QString& filePath);
+    std::shared_ptr<Clip> fetch(const QString& filePath);
 
     /// Cancel running load operations (the clip becomes FAILED).
     void cancel() { m_cancel.store(true, std::memory_order_release); }

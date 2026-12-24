@@ -337,14 +337,14 @@ PlacementRun::PlacementRun(roundtrip::StringTable table, roundtrip::StringValues
     }
     // 34k-8d-4 (ZG8 a, GW1 a): per slide a window over the glide duration, the peak searched to give the loss
     const long long ue = static_cast<long long>(kOversampling);
-    for (const HandPath::Section& ab : m_path.sections())
+    for (const HandPath::Section& from : m_path.sections())
     {
-        if (!ab.glides || ab.arrival <= ab.start) continue;
+        if (!from.glides || from.arrival <= from.start) continue;
         m_smooth = m_smooth || m_path.fretless();
         if (!(slideLossDb > 0.0)) continue;
         GlideWindow g;
-        g.from = (ab.start + m_preRoll) * ue;
-        g.to = (ab.arrival + m_preRoll) * ue;
+        g.from = (from.start + m_preRoll) * ue;
+        g.to = (from.arrival + m_preRoll) * ue;
         // GW2 a: at least one round trip before the arrival — if shorter, the resistance hits only the part of the wave
         // that is just passing at the end (E2, one fret in 5 ms: on average over the phase +0.06 instead of −2 dB);
         // S136 measures the 2 dB already at 5 ms
@@ -447,8 +447,8 @@ bool PlacementRun::glidesSmoothlyAt(long long tick) const
 {
     if (!m_smooth) return false;
     const long long frame = frameAt(tick);
-    for (const HandPath::Section& ab : m_path.sections())
-        if (ab.glides && ab.arrival > ab.start && frame > ab.start && frame <= ab.arrival) return true;
+    for (const HandPath::Section& from : m_path.sections())
+        if (from.glides && from.arrival > from.start && frame > from.start && frame <= from.arrival) return true;
     return false;
 }
 
@@ -457,11 +457,11 @@ double PlacementRun::glideMeasure(long long tick) const
     if (!m_smooth) return 0.0;
     const long long frame = frameAt(tick);
     double semitones = 0.0;
-    for (const HandPath::Section& ab : m_path.sections())
+    for (const HandPath::Section& from : m_path.sections())
     {
-        if (!ab.glides || ab.arrival <= ab.start || frame <= ab.start) continue;
-        const double w = frame >= ab.arrival ? 1.0 : HandPath::share(ab, frame);
-        semitones += m_path.glide(ab.from, ab.to, w) - static_cast<double>(ab.from);
+        if (!from.glides || from.arrival <= from.start || frame <= from.start) continue;
+        const double w = frame >= from.arrival ? 1.0 : HandPath::share(from, frame);
+        semitones += m_path.glide(from.from, from.to, w) - static_cast<double>(from.from);
     }
     return semitones * std::log(2.0) / 12.0;
 }
@@ -479,7 +479,7 @@ void restIntoCenter(std::vector<double>& ring, std::size_t position, std::size_t
 
 double PlacementRun::placementAt(long long tick) const { return m_start + m_path.semitonesAt(frameAt(tick)); }
 
-std::optional<roundtrip::RoundTripFilter> PlacementRun::filterAn(double placement) const
+std::optional<roundtrip::RoundTripFilter> PlacementRun::filterAt(double placement) const
 {
     if (!m_valid) return std::nullopt;
     const double to = m_from + kPlacementGrid * static_cast<double>(m_targets.size() - 1);
@@ -805,14 +805,14 @@ LoopForce Loop::State::advance(std::size_t frames)
                 lastGrip[i] = grip;
                 if (rounded == lastPlacement[i]) continue;
                 lastPlacement[i] = rounded;
-                auto da = remembered[i].find(rounded);
-                if (da == remembered[i].end())
+                auto present = remembered[i].find(rounded);
+                if (present == remembered[i].end())
                 {
-                    const std::optional<roundtrip::RoundTripFilter> fresh = strings[i].placement->filterAn(static_cast<double>(rounded) / kPlacementParts);
+                    const std::optional<roundtrip::RoundTripFilter> fresh = strings[i].placement->filterAt(static_cast<double>(rounded) / kPlacementParts);
                     if (!fresh) continue;  // the term does not fit: the previous one stays
-                    da = remembered[i].emplace(rounded, *fresh).first;
+                    present = remembered[i].emplace(rounded, *fresh).first;
                 }
-                const roundtrip::RoundTripFilter* f = &da->second;
+                const roundtrip::RoundTripFilter* f = &present->second;
                 for (std::size_t p = 2 * i; p < 2 * i + 2; ++p)
                 {
                     runners[p].set(*f);
@@ -847,7 +847,7 @@ LoopForce Loop::State::advance(std::size_t frames)
         for (std::size_t p = 0; p < P; ++p)
         {
             const LoopString& sa = strings[p / 2];
-            double back = runners[p].amRing() ? runners[p].stepAtRing(ring[p], readIndices[p]) : runners[p].step(ring[p][readIndices[p]]);
+            double back = runners[p].atRing() ? runners[p].stepAtRing(ring[p], readIndices[p]) : runners[p].step(ring[p][readIndices[p]]);
             if (sa.nutResistance > 0.0) back = nut[p].step(back);
             if (!withSlide.empty()) back *= smooth[p] * slideFactor[p / 2];
             if (sa.damperStart >= 0 && t >= sa.damperStart * ue)

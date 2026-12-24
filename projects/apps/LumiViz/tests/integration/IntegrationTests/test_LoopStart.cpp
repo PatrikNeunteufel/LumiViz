@@ -64,9 +64,9 @@ std::vector<double> distribute(const std::vector<SoundTime>& sounds, const std::
     std::vector<double> end(sounds.size(), 0.0);
     for (const std::size_t i : sequence)
     {
-        const double ab = free.top();
+        const double from = free.top();
         free.pop();
-        end[i] = ab + sounds[i].computeS;
+        end[i] = from + sounds[i].computeS;
         free.push(end[i]);
     }
     return end;
@@ -301,10 +301,10 @@ TEST_CASE("Loop start S253: waiting time until the first tone (measurement case)
             {
                 if (!std::isfinite(rank[i])) continue;
                 const double used = startS + rank[i] + support;
-                const double da = doneS[i] < 0.0 ? allS : doneS[i];
-                if (da > used)
+                const double present = doneS[i] < 0.0 ? allS : doneS[i];
+                if (present > used)
                 {
-                    support += da - used;
+                    support += present - used;
                     ++stops;
                 }
             }

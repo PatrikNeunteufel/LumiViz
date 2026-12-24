@@ -71,7 +71,7 @@ TEST_CASE("Loop string WG: the file — Waveguide; pickup; scale length")
         s.pickupBridge = Pickup{PickupKind::Humbucker, 41.0};
         s.pickupSelection = PickupSelection::Bridge;
     });
-    const QJsonObject json = alsJson(wg);
+    const QJsonObject json = asJson(wg);
     const QJsonObject layer = json.value(QStringLiteral("layers")).toArray().at(0).toObject();
     CHECK(layer.value(QStringLiteral("stringModel")).toString() == QStringLiteral("waveguide"));
     CHECK(layer.value(QStringLiteral("pickupNeck")).toObject().value(QStringLiteral("type")).toString() == QStringLiteral("singleCoil"));
@@ -86,7 +86,7 @@ TEST_CASE("Loop string WG: the file — Waveguide; pickup; scale length")
     Instrument ks = wg;
     ks.layers[0].stringModel = StringModel::ExtendedKs;
     ks.strings.scaleLengthMm = 0.0;
-    const QJsonObject ksJson = alsJson(ks);
+    const QJsonObject ksJson = asJson(ks);
     CHECK_FALSE(ksJson.value(QStringLiteral("layers")).toArray().at(0).toObject().contains(QStringLiteral("pickupNeck")));
     CHECK_FALSE(ksJson.value(QStringLiteral("strings")).toObject().contains(QStringLiteral("scale")));
     CHECK(scaleLengthOf(ks.strings) == kScaleLengthDefaultMm);
@@ -141,10 +141,10 @@ TEST_CASE("Loop string WG: a humbucker takes away the partials whose half wavele
 {
     // E2 on 648 mm: partial n has a half wavelength of 648/n mm; at n = 36 that is 18 mm
     const double f0 = toneHz(40);
-    const auto tone = [](PickupKind art) {
+    const auto tone = [](PickupKind kind) {
         return renderTone(wgString([&](Layer& s) {
                               s.pluckPosition = 0.11;
-                              s.pickupBridge = Pickup{art, 40.0};
+                              s.pickupBridge = Pickup{kind, 40.0};
                           }),
                           40, 1000.0, kRate);
     };
@@ -191,8 +191,8 @@ TEST_CASE("Loop string WG: the piezo takes the force at the bridge through its h
 {
     // E1 (41.2 Hz): the high-pass lets |H| = f / sqrt(f^2 + 106^2) through, about −8.7 dB
     const double f0 = toneHz(28);
-    const auto tone = [](PickupKind art) {
-        return renderTone(wgString([&](Layer& s) { s.pickupBridge = Pickup{art, 0.0}; }), 28, 2000.0, kRate);
+    const auto tone = [](PickupKind kind) {
+        return renderTone(wgString([&](Layer& s) { s.pickupBridge = Pickup{kind, 0.0}; }), 28, 2000.0, kRate);
     };
     const Sound acoustic = tone(PickupKind::None);
     const Sound piezo = tone(PickupKind::Piezo);
@@ -241,22 +241,22 @@ TEST_CASE("Loop string WG: Cable — the resonance of a magnetic pickup from mea
     // the file carries Cable
     Instrument withCable = wgString([](Layer& s) { s.cablePf = 820.0; });
     Instrument loaded;
-    REQUIRE(fromJson(alsJson(withCable), loaded));
+    REQUIRE(fromJson(asJson(withCable), loaded));
     CHECK(loaded.layers[0].cablePf == 820.0);
 }
 
 TEST_CASE("Loop string WG: every tone in the key range stays finite and within bounds")
 {
     for (const int height : {kPitchMin, 40, 64, 88, kPitchMax})
-        for (const PickupKind art : {PickupKind::None, PickupKind::SingleCoil, PickupKind::Humbucker, PickupKind::Piezo})
+        for (const PickupKind kind : {PickupKind::None, PickupKind::SingleCoil, PickupKind::Humbucker, PickupKind::Piezo})
         {
             CAPTURE(height);
-            CAPTURE(static_cast<int>(art));
+            CAPTURE(static_cast<int>(kind));
             const Instrument instrument = wgString([&](Layer& s) {
                 s.highDamping = 0.5;
                 s.stiffness = 1.0;
-                s.pickupNeck = Pickup{art, 160.0};
-                s.pickupBridge = Pickup{art, 5.0};
+                s.pickupNeck = Pickup{kind, 160.0};
+                s.pickupBridge = Pickup{kind, 5.0};
             });
             const Sound tone = renderTone(instrument, height, 500.0, 48000);
             bool isFinite = true;
@@ -306,10 +306,10 @@ TEST_CASE("Loop string WG: a magnetic pickup is as loud as acoustic and the peak
     {
         float peakAcoustic = 0.0f;
         const double acoustic = effectiveStart(renderTone(wgString(defaultValue), height, 600.0, kRate), peakAcoustic);
-        for (const auto& art : kinds)
+        for (const auto& kind : kinds)
         {
-            const char* const name = art.first;
-            const Pickup pickup = art.second;
+            const char* const name = kind.first;
+            const Pickup pickup = kind.second;
             CAPTURE(height);
             CAPTURE(name);
             float peak = 0.0f;
@@ -341,12 +341,12 @@ TEST_CASE("Loop string WG: measurement — the scaling of the pickups against th
         s.highDamping = empty.highDamping;
         s.stiffness = empty.stiffness;
     };
-    struct Art
+    struct Kind
     {
         const char* name;
         Instrument instrument;
     };
-    const std::vector<Art> kinds = {
+    const std::vector<Kind> kinds = {
         {"akustisch", wgString(defaultValue)},
         {"Single Neck", wgString([&](Layer& s) { defaultValue(s); s.pickupNeck = {PickupKind::SingleCoil, 152.0}; s.pickupSelection = PickupSelection::Neck; })},
         {"Single Bridge", wgString([&](Layer& s) { defaultValue(s); s.pickupBridge = {PickupKind::SingleCoil, 41.0}; s.pickupSelection = PickupSelection::Bridge; })},
@@ -431,8 +431,8 @@ TEST_CASE("Loop string WG: listening samples (LUMIVIZ_23D_WAV)")
         for (const int height : {40, 45, 52, 57, 64})
         {
             const Sound tone = renderTone(probe.instrument, height, 2000.0, kRate);
-            const auto ab = static_cast<std::size_t>(2 * nr * kRate / 2);
-            for (std::size_t i = 0; i < tone.data.size() && ab + i < sequence.size(); ++i) sequence[ab + i] += tone.data[i] * 0.5f;
+            const auto from = static_cast<std::size_t>(2 * nr * kRate / 2);
+            for (std::size_t i = 0; i < tone.data.size() && from + i < sequence.size(); ++i) sequence[from + i] += tone.data[i] * 0.5f;
             ++nr;
         }
         REQUIRE(writeWav(QDir(folder).filePath(QString::fromLatin1(probe.name) + QStringLiteral(".wav")), sequence, kRate));

@@ -190,7 +190,7 @@ TEST_CASE("Shape SVG in the window: Open SVG... replaces or adds — fitted; one
     // --- into an empty drawing: in its own dimensions, the origin becomes SVG — even if Add is requested
     REQUIRE(window.takeSvg(potrace, ShapeWindow::InsertMode::Add) == 2);
     const shape::Drawing& z = window.drawing();
-    CHECK(z.origin.art == shape::OriginKind::Svg);
+    CHECK(z.origin.kind == shape::OriginKind::Svg);
     CHECK(z.origin.source == QStringLiteral("potrace.svg"));
     CHECK(z.contours[0].path.boundingRect() == QRectF(10.0, 10.0, 80.0, 80.0));
     CHECK(z.contours[0].color == shape::contourColor(z.contours[0].id));  // black in the file: the series (O3 a)

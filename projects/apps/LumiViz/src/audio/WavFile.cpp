@@ -70,8 +70,8 @@ WavResult writeWav(const QString& filePath, std::span<const float> stereo, int r
     if (frames == 0 || rate <= 0) return result;
     const int bits = bitsOf(depth);
     const quint16 blockBytes = static_cast<quint16>(kChannels * bits / 8);
-    const bool alsFloat = depth == WavDepth::Float32;
-    const quint32 header = alsFloat ? 4 + (8 + 18) + (8 + 4) + 8 : 4 + (8 + 16) + 8;
+    const bool asFloat = depth == WavDepth::Float32;
+    const quint32 header = asFloat ? 4 + (8 + 18) + (8 + 4) + 8 : 4 + (8 + 16) + 8;
     const std::uint64_t dataBytes = static_cast<std::uint64_t>(frames) * blockBytes;
     if (dataBytes + header > std::numeric_limits<quint32>::max()) return result;
 
@@ -80,14 +80,14 @@ WavResult writeWav(const QString& filePath, std::span<const float> stereo, int r
     append<quint32>(data, header + static_cast<quint32>(dataBytes));
     data.append("WAVE", 4);
     data.append("fmt ", 4);
-    append<quint32>(data, alsFloat ? 18 : 16);  // Length of the section
-    append<quint16>(data, alsFloat ? kFormatFloat : kFormatPcm);
+    append<quint32>(data, asFloat ? 18 : 16);  // Length of the section
+    append<quint16>(data, asFloat ? kFormatFloat : kFormatPcm);
     append<quint16>(data, kChannels);
     append<quint32>(data, static_cast<quint32>(rate));
     append<quint32>(data, static_cast<quint32>(rate) * blockBytes);  // Bytes per second
     append<quint16>(data, blockBytes);                               // Bytes per sample of both sides
     append<quint16>(data, static_cast<quint16>(bits));
-    if (alsFloat)
+    if (asFloat)
     {
         append<quint16>(data, 0);  // no further details
         // a format other than PCM carries the number of frames
@@ -104,16 +104,16 @@ WavResult writeWav(const QString& filePath, std::span<const float> stereo, int r
     Dice dice;
     const bool withDither = dither && depth == WavDepth::Pcm16;
     const double full = depth == WavDepth::Pcm16 ? 32767.0 : 8388607.0;
-    for (std::size_t ab = 0; ab < frames; ab += kBlockFrames)
+    for (std::size_t from = 0; from < frames; from += kBlockFrames)
     {
-        const std::size_t n = std::min(kBlockFrames, frames - ab);
+        const std::size_t n = std::min(kBlockFrames, frames - from);
         data.clear();
         data.reserve(static_cast<qsizetype>(n * blockBytes));
-        for (std::size_t i = 2 * ab; i < 2 * (ab + n); ++i)
+        for (std::size_t i = 2 * from; i < 2 * (from + n); ++i)
         {
             const float raw = stereo[i];
             result.peak = std::max(result.peak, std::abs(raw));
-            if (alsFloat)
+            if (asFloat)
             {
                 append<float>(data, raw);
                 continue;

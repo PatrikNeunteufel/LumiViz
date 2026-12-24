@@ -47,7 +47,7 @@ struct ClipGuarantee
 struct ChannelGuarantee
 {
     const char* name;
-    ChannelKind art;
+    ChannelKind kind;
     std::vector<ClipGuarantee> clips;
 };
 
@@ -186,8 +186,8 @@ TEST_SUITE("ComposerTemplates")
                     const ChannelGuarantee& kz = z.channels[i];
                     CAPTURE(kz.name);
                     CHECK(channel.name == QString::fromLatin1(kz.name));
-                    CHECK(channel.art == kz.art);
-                    CHECK(channel.an);
+                    CHECK(channel.kind == kz.kind);
+                    CHECK(channel.on);
                     CHECK(channel.color == -1);  // no stored color
                     REQUIRE(channel.clips.size() == kz.clips.size());
                     for (std::size_t c = 0; c < kz.clips.size(); ++c)
@@ -232,7 +232,7 @@ TEST_SUITE("ComposerTemplates")
                 for (const Clip& clip : channel.clips)
                 {
                     CHECK(clip.gainDb == 0.0);
-                    CHECK(clip.an);
+                    CHECK(clip.on);
                     CHECK(clip.isFullLevel());
                 }
             CHECK(isLoop(k.channels[2].clips[0].file));
@@ -246,8 +246,8 @@ TEST_SUITE("ComposerTemplates")
             CHECK(ch2.in.durationMs == 5000);
             CHECK(ch2.out.durationMs == 5000);
             CHECK(ch2.mixMode == MixMode::Additive);
-            for (const MasterArt art : {MasterArt::Total, MasterArt::Image, MasterArt::Audio, MasterArt::Karaoke})
-                CHECK_FALSE(k.hasCurve(art));
+            for (const MasterKind kind : {MasterKind::Total, MasterKind::Image, MasterKind::Audio, MasterKind::Karaoke})
+                CHECK_FALSE(k.hasCurve(kind));
         }
 
         SUBCASE("A master: one shape in the row MASTER; center 0:30; extent 10 s")
@@ -261,8 +261,8 @@ TEST_SUITE("ComposerTemplates")
             CHECK(k.fadeAt(20000) == doctest::Approx(1.0));
             CHECK(k.fadeAt(30000) == doctest::Approx(0.0).epsilon(0.01));
             CHECK(k.fadeAt(40000) == doctest::Approx(1.0));
-            CHECK_FALSE(k.hasCurve(MasterArt::Image));
-            CHECK_FALSE(k.hasCurve(MasterArt::Audio));
+            CHECK_FALSE(k.hasCurve(MasterKind::Image));
+            CHECK_FALSE(k.hasCurve(MasterKind::Audio));
         }
 
         SUBCASE("B many: CH1 and CH2 overlap fully and the lower songs are softer")
@@ -366,7 +366,7 @@ TEST_SUITE("ComposerTemplates")
             REQUIRE(rows.size() == 11);
             CHECK(rows.first() == QStringLiteral("[00:05.00]Zeile 1 beginnt bei 0:05"));
             CHECK(rows.last() == QStringLiteral("[00:55.00]Zeile 11 beginnt bei 0:55"));
-            CHECK_FALSE(k.hasCurve(MasterArt::Karaoke));
+            CHECK_FALSE(k.hasCurve(MasterKind::Karaoke));
         }
     }
 }

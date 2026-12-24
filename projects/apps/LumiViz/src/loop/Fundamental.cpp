@@ -25,7 +25,7 @@ constexpr double kSilentLevel = 1e-3;             ///< a position below this lev
 constexpr double kAgreementSemitones = 0.5;     ///< the positions must lie this close together
 
 /// The period at a position, in samples (with fraction); 0 = none.
-double periodAt(const std::vector<double>& mono, std::int64_t ab, std::int64_t window, std::int64_t tauFrom,
+double periodAt(const std::vector<double>& mono, std::int64_t from, std::int64_t window, std::int64_t tauFrom,
                   std::int64_t tauTo)
 {
     // the deviation from itself per shift, relative to its running mean
@@ -36,7 +36,7 @@ double periodAt(const std::vector<double>& mono, std::int64_t ab, std::int64_t w
         double deviation = 0.0;
         for (std::int64_t j = 0; j < window; ++j)
         {
-            const double delta = mono[static_cast<std::size_t>(ab + j)] - mono[static_cast<std::size_t>(ab + j + tau)];
+            const double delta = mono[static_cast<std::size_t>(from + j)] - mono[static_cast<std::size_t>(from + j + tau)];
             deviation += delta * delta;
         }
         sum += deviation;
@@ -74,19 +74,19 @@ double periodAt(const std::vector<double>& mono, std::int64_t ab, std::int64_t w
 
 }  // namespace
 
-Fundamental measureFundamental(const std::vector<float>& stereo, int rate, std::int64_t abFrame)
+Fundamental measureFundamental(const std::vector<float>& stereo, int rate, std::int64_t fromFrame)
 {
     Fundamental result;
     const auto all = static_cast<std::int64_t>(stereo.size() / 2);
-    const std::int64_t ab = std::clamp<std::int64_t>(abFrame, 0, all);
-    const std::int64_t frames = all - ab;
+    const std::int64_t from = std::clamp<std::int64_t>(fromFrame, 0, all);
+    const std::int64_t frames = all - from;
     if (rate <= 0 || frames < kFramesMin) return result;
 
     std::vector<double> mono(static_cast<std::size_t>(frames));
     double peak = 0.0;
     for (std::int64_t t = 0; t < frames; ++t)
     {
-        const auto i = static_cast<std::size_t>(2 * (ab + t));
+        const auto i = static_cast<std::size_t>(2 * (from + t));
         mono[static_cast<std::size_t>(t)] = 0.5 * (static_cast<double>(stereo[i]) + stereo[i + 1]);
         peak = std::max(peak, std::abs(mono[static_cast<std::size_t>(t)]));
     }
@@ -104,12 +104,12 @@ Fundamental measureFundamental(const std::vector<float>& stereo, int rate, std::
     int measured = 0;
     for (int position = 0; position < kPositions; ++position)
     {
-        const std::int64_t from = performance <= 0 ? 0 : static_cast<std::int64_t>(static_cast<double>(performance) * (0.10 + 0.125 * position));
+        const std::int64_t begin = performance <= 0 ? 0 : static_cast<std::int64_t>(static_cast<double>(performance) * (0.10 + 0.125 * position));
         double energy = 0.0;
-        for (std::int64_t j = 0; j < window; ++j) energy += mono[static_cast<std::size_t>(from + j)] * mono[static_cast<std::size_t>(from + j)];
+        for (std::int64_t j = 0; j < window; ++j) energy += mono[static_cast<std::size_t>(begin + j)] * mono[static_cast<std::size_t>(begin + j)];
         if (std::sqrt(energy / static_cast<double>(window)) < kSilentLevel) continue;  // nothing can be heard here
         ++measured;
-        const double period = periodAt(mono, from, window, tauFrom, tauTo);
+        const double period = periodAt(mono, begin, window, tauFrom, tauTo);
         if (period > 0.0) semitones.push_back(69.0 + 12.0 * std::log2(rate / period / 440.0));
         if (performance <= 0) break;  // the recording is long enough for one position only
     }

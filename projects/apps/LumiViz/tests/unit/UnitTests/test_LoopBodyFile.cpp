@@ -95,7 +95,7 @@ kp::Body smallBody()
 TEST_CASE("Loop body 31c-5d File")
 {
     const kp::Body k = smallBody();
-    const QJsonObject json = alsJson(k);
+    const QJsonObject json = asJson(k);
     CHECK(json.value(QStringLiteral("format")).toString() == QLatin1String(kBodyFormat));
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBodyVersion);
     for (const char* field : {"title", "description", "units", "origin", "plan", "measurement", "computation", "bridgePoints",
@@ -108,7 +108,7 @@ TEST_CASE("Loop body 31c-5d File")
         two.bridgeKeys = {60, 61, 60};
         two.bridgeIndices = {0, 0, 1};
         kp::Body loaded;
-        REQUIRE(fromJson(alsJson(two), loaded));
+        REQUIRE(fromJson(asJson(two), loaded));
         CHECK(loaded == two);
         CHECK(loaded.bridgeOf(2) == 1);
         CHECK(bridgePointOf(loaded, 60) == 0);
@@ -124,7 +124,7 @@ TEST_CASE("Loop body 31c-5d File")
         measured.measurement = "pruef.lvinstbodyfit";
         measured.measurementFingerprint = std::string(64, 'b');
         measured.fitVersion = kp::kFitVersion;
-        const QJsonObject mj = alsJson(measured);
+        const QJsonObject mj = asJson(measured);
         CHECK(mj.value(QStringLiteral("origin")).toString() == QStringLiteral("measurement"));
         CHECK(mj.value(QStringLiteral("measurement")).toObject().value(QStringLiteral("fitVersion")).toInt() == kp::kFitVersion);
         CHECK(mj.value(QStringLiteral("units")).toString().contains(QStringLiteral("measured")));
@@ -226,7 +226,7 @@ TEST_CASE("Loop body 31c-5d File")
 
     // an empty body also makes the round trip
     kp::Body empty;
-    REQUIRE(fromJson(alsJson(kp::Body{}), empty));
+    REQUIRE(fromJson(asJson(kp::Body{}), empty));
     CHECK(empty == kp::Body{});
 
     bool tooNew = true;
@@ -462,14 +462,14 @@ TEST_CASE("Loop body 31c-5d Guard")
             // times the share of the plate plus share of the air / Q factor
             double etaFrom = (1.0 - m.springShare) * etaPlate + m.springShare * springLossFrom;
             double etaTo = (1.0 - m.springShare) * etaPlate + m.springShare * springLossTo;
-            wrong += m.airShare >= 0.0 && m.airShare <= 1.0 && (plan.cavity.an() || m.airShare == 0.0) ? 0 : 1;
+            wrong += m.airShare >= 0.0 && m.airShare <= 1.0 && (plan.cavity.on() || m.airShare == 0.0) ? 0 : 1;
             // KQ59 a, KQ63 a: in the tube a part of the air is longitudinal, with its own Q factor; otherwise 0
             wrong += m.tubeShare >= 0.0 && m.tubeShare <= m.airShare + 1e-12 && (plan.cavity.asTube() || m.tubeShare == 0.0) ? 0 : 1;
             // KQ71 a (version 8): the loss of the air is in the file per mode; with mouth correction and Q factors
             // (KQ63 a) it must match the shares, with the openings from their geometry it must carry at least the inner
             // loss (positive with air)
-            wrong += plan.cavity.an() || m.airLoss == 0.0 ? 0 : 1;
-            if (plan.cavity.an())
+            wrong += plan.cavity.on() || m.airLoss == 0.0 ? 0 : 1;
+            if (plan.cavity.on())
             {
                 if (!plan.cavity.fromGeometry())
                 {
@@ -490,7 +490,7 @@ TEST_CASE("Loop body 31c-5d Guard")
         if (!plan.pointSprings.empty()) CHECK(withSprings > static_cast<int>(k.modes.size()) / 2);
         // the air in the holes is one degree of freedom: over all modes at most 1, almost everything in the window; in
         // the tube (KQ59 a) it is one per hole and opening, without the modes of frequency 0 (flow without pressure)
-        if (plan.cavity.an())
+        if (plan.cavity.on())
         {
             const double limit =
                 plan.cavity.asTube() ? static_cast<double>(plan.plate.holes.size() + plan.cavity.openings.size()) : 1.0;

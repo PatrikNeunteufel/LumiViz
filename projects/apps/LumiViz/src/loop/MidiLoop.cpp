@@ -174,7 +174,7 @@ std::vector<Sound> soundsOf(const MidiVoice& voice, const Grid& grid, bool snap,
     return single;
 }
 
-Note alsNote(const Sound& k, double from, double to, int voice)
+Note asNote(const Sound& k, double from, double to, int voice)
 {
     const double start = k.start - from;
     Note n;
@@ -378,7 +378,7 @@ ChannelPerformance performanceOf(const MidiChannel& channel, const Grid& grid, s
 /// The role of a key according to General MIDI; percussion gets its number later, according to what the file plays.
 Role roleOfKey(int height)
 {
-    const auto r = [](const char* art, int number = 1) { return Role{QString::fromLatin1(art), number}; };
+    const auto r = [](const char* kind, int number = 1) { return Role{QString::fromLatin1(kind), number}; };
     switch (height)
     {
         case 36: return r("kick");
@@ -417,8 +417,8 @@ std::map<int, Role> rolesOf(const std::set<int>& keys)
     {
         Role role = roleOfKey(height);
         // toms and percussion in order: a kit with three toms should play three different ones, not three times the highest
-        if (role.art == QLatin1String("perc")) role.number = ++perc;
-        if (role.art == QLatin1String("tom")) role.number = ++toms;
+        if (role.kind == QLatin1String("perc")) role.number = ++perc;
+        if (role.kind == QLatin1String("tom")) role.number = ++toms;
         out.emplace(height, role);
     }
     return out;
@@ -431,7 +431,7 @@ const KitSound* soundFor(const DrumKit& kit, const Role& role)
     static const std::map<QString, std::vector<QString>> related = [] {
         const auto l = [](std::initializer_list<const char*> kinds) {
             std::vector<QString> out;
-            for (const char* art : kinds) out.push_back(QString::fromLatin1(art));
+            for (const char* kind : kinds) out.push_back(QString::fromLatin1(kind));
             return out;
         };
         return std::map<QString, std::vector<QString>>{
@@ -440,9 +440,9 @@ const KitSound* soundFor(const DrumKit& kit, const Role& role)
             {QStringLiteral("ride"), l({"hat"})},            {QStringLiteral("crash"), l({"open hat", "ride", "hat"})},
             {QStringLiteral("tom"), l({"perc", "kick"})},    {QStringLiteral("perc"), l({"rim", "tom", "clap"})}};
     }();
-    if (const auto matches = related.find(role.art); matches != related.end())
-        for (const QString& art : matches->second)
-            if (const KitSound* sound = kit.findFor({art, 1})) return sound;
+    if (const auto matches = related.find(role.kind); matches != related.end())
+        for (const QString& kind : matches->second)
+            if (const KitSound* sound = kit.findFor({kind, 1})) return sound;
     return nullptr;
 }
 
@@ -464,7 +464,7 @@ Drums drumsOf(const MidiVoice& voice, const QString& kitRef, const Grid& grid, M
 {
     Drums out;
     DrumKit kit;
-    holeKit(kitRef, kit);  // not found: an empty one — every beat is reported as having no sound
+    fetchKit(kitRef, kit);  // not found: an empty one — every beat is reported as having no sound
     out.kit = kitRef;
     std::set<int> keys;
     for (const MidiNote& note : voice.notes) keys.insert(note.height);
@@ -473,7 +473,7 @@ Drums drumsOf(const MidiVoice& voice, const QString& kitRef, const Grid& grid, M
     // the tracks in the order of the roles, as a kit offers them
     std::vector<std::pair<int, Role>> ordered(roles.begin(), roles.end());
     std::stable_sort(ordered.begin(), ordered.end(), [](const auto& a, const auto& b) {
-        const auto place = [](const Role& r) { return std::pair(roleKinds().indexOf(r.art), r.number); };
+        const auto place = [](const Role& r) { return std::pair(roleKinds().indexOf(r.kind), r.number); };
         return place(a.second) < place(b.second);
     });
     std::map<int, std::size_t> trackOf;
@@ -484,7 +484,7 @@ Drums drumsOf(const MidiVoice& voice, const QString& kitRef, const Grid& grid, M
         Track lane = trackFromKitSound(*sound);
         lane.name = drumName(height);
         lane.role = roleText(role);
-        if (const std::optional<Role> played = readRole(sound->role); played && played->art != role.art)
+        if (const std::optional<Role> played = readRole(sound->role); played && played->kind != role.kind)
             m.rolesReplaced << QStringLiteral("%1 → %2").arg(lane.name, sound->role);
         trackOf.emplace(height, out.lanes.size());
         out.lanes.push_back(std::move(lane));
@@ -522,9 +522,9 @@ std::vector<int> parts(int bars, const std::vector<int>& crossing)
     std::vector<int> limits{0};
     while (bars - limits.back() > kBarsMax)
     {
-        const int ab = limits.back();
-        int best = ab + kBarsMax;
-        for (int t = best - 1; t >= ab + kBarsMax / 2; --t)
+        const int from = limits.back();
+        int best = from + kBarsMax;
+        for (int t = best - 1; t >= from + kBarsMax / 2; --t)
             if (crossing[static_cast<std::size_t>(t)] < crossing[static_cast<std::size_t>(best)]) best = t;
         limits.push_back(best);
     }
@@ -676,7 +676,7 @@ Role roleForKey(int height)
 bool hasUnaCorda(const QString& instrument)
 {
     Instrument fetched;
-    if (instrument.isEmpty() || !holeInstrument(instrument, fetched)) return false;
+    if (instrument.isEmpty() || !fetchInstrument(instrument, fetched)) return false;
     const std::vector<CoreSwitch> switchControl = coreSwitches(fetched);
     return std::any_of(switchControl.begin(), switchControl.end(),
                        [](const CoreSwitch& s) { return s.name == QLatin1String(kLaneUnaCorda); });
@@ -768,12 +768,12 @@ MidiOptions suggestion(const MidiFile& file)
             // ME4 a: the instrument named by the text, if it exists — otherwise by the program
             const QString named = textAfter(voice, kTextInstrument);
             Instrument found;
-            choice.instrument = !named.isEmpty() && holeInstrument(named, found) ? named
+            choice.instrument = !named.isEmpty() && fetchInstrument(named, found) ? named
                                                                                      : instrumentForProgram(programOf(file, voice));
         }
         else if (const QString named = textAfter(voice, kTextKit); !named.isEmpty() && [&named] {
                      DrumKit kit;
-                     return holeKit(named, kit);
+                     return fetchKit(named, kit);
                  }())
             choice.kit = named;  // ME4 a
         else
@@ -789,7 +789,7 @@ MidiOptions suggestion(const MidiFile& file)
             // the kit `classic` as long as it plays almost everything; otherwise the one with the most matches
             choice.kit = QStringLiteral("classic");
             DrumKit classic;
-            std::ptrdiff_t best = holeKit(choice.kit, classic) ? hits(classic) : -1;
+            std::ptrdiff_t best = fetchKit(choice.kit, classic) ? hits(classic) : -1;
             if (static_cast<double>(best) < kAlmostAll * static_cast<double>(voice.notes.size()))
                 for (const DrumKit& kit : bundledKits())
                     if (const std::ptrdiff_t number = hits(kit); number > best)
@@ -805,7 +805,7 @@ MidiOptions suggestion(const MidiFile& file)
 
 // --- Conversion ----------------------------------------------------------------------
 
-MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const QString& title)
+MidiConversion asLoop(const MidiFile& file, const MidiOptions& options, const QString& title)
 {
     MidiConversion out;
     Loop& loop = out.loop;
@@ -840,7 +840,7 @@ MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const Q
     for (std::size_t i = 0; i < file.voices.size() && i < options.voices.size(); ++i)
     {
         const MidiVoice& voice = file.voices[i];
-        if (!options.voices[i].an) continue;
+        if (!options.voices[i].on) continue;
         Work a;
         a.name = names[static_cast<qsizetype>(i)];
         a.choice = &options.voices[i];
@@ -926,7 +926,7 @@ MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const Q
             bool empty = true;
             if (a.drums)
             {
-                pattern.art = PatternKind::Drumkit;
+                pattern.kind = PatternKind::Drumkit;
                 pattern.kit = a.drums->kit;
                 pattern.lanes = a.drums->lanes;
                 pattern.rows.assign(pattern.lanes.size(), std::vector<double>(static_cast<std::size_t>(pattern.bars) * static_cast<std::size_t>(perBar), 0.0));
@@ -940,7 +940,7 @@ MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const Q
             }
             else
             {
-                pattern.art = PatternKind::Instrument;
+                pattern.kind = PatternKind::Instrument;
                 pattern.instrument = a.choice->instrument;
                 pattern.pan = a.performance->pan;
                 pattern.strum.spreadMs = 0.0;  // the file itself says when each string sounds
@@ -949,7 +949,7 @@ MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const Q
                     // a remainder below the arithmetic precision before the bar line already belongs to the next pattern
                     if (k.start < from - kExact || k.start >= to - kExact) continue;
                     if (k.end > to + kBeforeEnd) ++m.shortened;
-                    pattern.notes.push_back(alsNote({std::max(k.start, from), k.end, k.height, k.loudness}, from, to, 0));
+                    pattern.notes.push_back(asNote({std::max(k.start, from), k.end, k.height, k.loudness}, from, to, 0));
                     empty = false;
                 }
                 pattern.timeLanes.from(ControlLane::Sustain) = a.performance->sustain.excerpt(from, to);
@@ -977,9 +977,9 @@ MidiPreview preview(const MidiFile& file, const MidiOptions& options, std::size_
     MidiPreview out;
     if (voice >= file.voices.size() || voice >= options.voices.size()) return out;
     MidiOptions only = options;
-    for (std::size_t i = 0; i < only.voices.size(); ++i) only.voices[i].an = i == voice;
+    for (std::size_t i = 0; i < only.voices.size(); ++i) only.voices[i].on = i == voice;
     // convert the whole voice and then shorten: that way every tone sounds as it would in the loop
-    Loop loop = alsLoop(file, only).loop;
+    Loop loop = asLoop(file, only).loop;
     if (loop.channels.empty()) return out;
     if (bpm)
     {
@@ -1026,7 +1026,7 @@ MidiPreview preview(const MidiFile& file, const MidiOptions& options, std::size_
     Pattern still;
     still.name = QStringLiteral("(silence)");
     still.bars = 2;
-    still.art = PatternKind::Instrument;
+    still.kind = PatternKind::Instrument;
     still.instrument = QStringLiteral("grand_piano");
     Channel channel;
     channel.name = still.name;

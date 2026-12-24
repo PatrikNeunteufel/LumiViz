@@ -527,9 +527,9 @@ amAnfang atStart
 amDeckel atCap
 amEnde atEnd
 amEndeZu atEndTo
-amPhaseGrad amPhaseDegrees
+amPhaseGrad atPhaseDegrees
 amSteg atBridge
-amTiefeDb amDepthDb
+amTiefeDb atDepthDb
 ampLaenge ampPerLength
 ampRuhe ampPerRest
 ampVor ampBefore

@@ -525,8 +525,8 @@ TEST_SUITE("Lang snapshot")
                 QCoreApplication::processEvents();
                 const QString part = key + QLatin1Char(' ') + pattern.name;
                 QWidget* editor = panel.editor();
-                if (pattern.art == lumi::loop::PatternKind::Instrument) editor = panel.instrumentEditor();
-                if (pattern.art == lumi::loop::PatternKind::Wave) editor = panel.waveEditor();
+                if (pattern.kind == lumi::loop::PatternKind::Instrument) editor = panel.instrumentEditor();
+                if (pattern.kind == lumi::loop::PatternKind::Wave) editor = panel.waveEditor();
                 REQUIRE(editor != nullptr);
                 snapshot(reader, *editor, (part + QLatin1Char(' ') + classOf(*editor)).toUtf8());
             }
@@ -604,7 +604,7 @@ TEST_SUITE("Lang snapshot")
             []
             {
                 return std::make_unique<lp::ChordDialog>(lp::Chord{}, lp::StringSet{}, lp::Strum{}, 4,
-                                                          lp::ChordPlayingStyle::Ab);
+                                                          lp::ChordPlayingStyle::Down);
             },
             "chord");
         QSettings settings(temp.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
@@ -643,9 +643,9 @@ TEST_SUITE("Lang snapshot")
         {
             lp::ExportRequest wish;
             REQUIRE(lp::loadLoop(asset("loop/effects_demo.lvloop"), wish.loop));
-            for (const lp::ExportArt kind : {lp::ExportArt::Clip, lp::ExportArt::Loop})
+            for (const lp::ExportKind kind : {lp::ExportKind::Clip, lp::ExportKind::Loop})
             {
-                wish.art = kind;
+                wish.kind = kind;
                 wish.clip = lp::ClipPlace{2, 4};
                 simple(
                     [&]
@@ -653,7 +653,7 @@ TEST_SUITE("Lang snapshot")
                         return std::make_unique<lp::ExportWindow>(wish, QStringLiteral("effects_demo"),
                                                                    QStringLiteral("Keys"), lp::Decoder{});
                     },
-                    kind == lp::ExportArt::Clip ? "export clip" : "export loop");
+                    kind == lp::ExportKind::Clip ? "export clip" : "export loop");
             }
         }
         {

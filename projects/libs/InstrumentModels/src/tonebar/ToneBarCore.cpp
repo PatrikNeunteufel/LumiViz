@@ -71,15 +71,15 @@ struct Field
     std::function<void(ToneBarPerformance&, const Value&)> set;
 };
 
-ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind art, std::string_view unit = {},
+ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind kind, std::string_view unit = {},
                        double from = 0.0, double to = 1.0)
 {
     ParameterSpec a;
     a.name = std::string(name);
     a.title = std::string(title);
     a.group = std::string(group);
-    a.art = art;
-    a.rendering = renderingFor(art);
+    a.kind = kind;
+    a.rendering = renderingFor(kind);
     a.unit = std::string(unit);
     a.from = from;
     a.to = to;
@@ -150,8 +150,8 @@ const std::vector<Field>& fields()
         v.push_back(integer(kNameNoteMax, "Highest key", "Keys", "MIDI", kKeyRangeMin, kKeyRangeMax, &ToneBarPerformance::noteMax));
         v.push_back(switchControl("cantilever", "Clamped at one end", "Bar", &ToneBarPerformance::cantilever));
         v.push_back(number("quadraticCoupling", "Quadratic coupling", "Bar", "", 0.0, 10.0, &ToneBarPerformance::quadraticCoupling));
-        v.push_back(choice<PartnerArt>("partner", "Partner", "Partner",
-                                     {{"none", PartnerArt::None}, {"closedTube", PartnerArt::TubeClosed}, {"singleMode", PartnerArt::SingleMode}},
+        v.push_back(choice<PartnerKind>("partner", "Partner", "Partner",
+                                     {{"none", PartnerKind::None}, {"closedTube", PartnerKind::TubeClosed}, {"singleMode", PartnerKind::SingleMode}},
                                      &ToneBarPerformance::partner));
         v.push_back(number(kPartnerTargetDb, "Partner gain target", "Partner", "dB", 0.0, 40.0, &ToneBarPerformance::partnerTargetDb));
         v.push_back(integer(kPartnerTargetNote, "Partner gain at key", "Partner", "MIDI", kKeyRangeMin, kKeyRangeMax, &ToneBarPerformance::partnerTargetNote));
@@ -414,7 +414,7 @@ Values valuesOf(const Preset& templateValue)
 {
     Values w = valuesFrom(templateValue.performance);
     for (const ParameterSpec& a : coreType().table.values)
-        if (a.art != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
+        if (a.kind != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
     return w;
 }
 

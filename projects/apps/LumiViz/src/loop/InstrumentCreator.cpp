@@ -91,8 +91,8 @@ bool withBody(const Layer& s)
 /// Is the state of the groups read and remembered? (Tests switch it off.)
 bool& groupsRemembered()
 {
-    static bool an = true;
-    return an;
+    static bool on = true;
+    return on;
 }
 
 const QColor kHandleRed(216, 90, 48);    ///< Sample start
@@ -293,10 +293,10 @@ void CurveImage::paintEvent(QPaintEvent*)
     drawHandle(HandleStart, kHandleRed);
 }
 
-void CurveImage::setOutsideGray(bool an)
+void CurveImage::setOutsideGray(bool on)
 {
-    if (m_outsideGray == an) return;
-    m_outsideGray = an;
+    if (m_outsideGray == on) return;
+    m_outsideGray = on;
     update();
 }
 
@@ -307,10 +307,10 @@ void CurveImage::setPositionCursor(double position)
     update();
 }
 
-void CurveImage::setMirrored(bool an)
+void CurveImage::setMirrored(bool on)
 {
-    if (m_mirrored == an) return;
-    m_mirrored = an;
+    if (m_mirrored == on) return;
+    m_mirrored = on;
     update();
 }
 
@@ -472,7 +472,7 @@ bool KeyStrip::event(QEvent* event)
 void KeyStrip::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
-    const QColor an = palette().color(QPalette::Highlight);
+    const QColor on = palette().color(QPalette::Highlight);
     QFont tiny = font();
     tiny.setPointSizeF(std::max(6.5, tiny.pointSizeF() - 1.0));
     p.setFont(tiny);
@@ -484,7 +484,7 @@ void KeyStrip::paintEvent(QPaintEvent*)
         const QRect r = keyRect(h);
         p.setPen(QColor(120, 120, 120));
         // pressed: the selection color; highlighted (Repeat note): the same, lighter
-        p.setBrush(h == m_pressed ? an : h == m_selected ? an.lighter(150) : isPlaying(h) ? QColor(232, 232, 228) : QColor(150, 150, 148));
+        p.setBrush(h == m_pressed ? on : h == m_selected ? on.lighter(150) : isPlaying(h) ? QColor(232, 232, 228) : QColor(150, 150, 148));
         p.drawRect(r);
         if (!isPlaying(h))
         {
@@ -501,7 +501,7 @@ void KeyStrip::paintEvent(QPaintEvent*)
         if (!black(h)) continue;
         const QRect r = keyRect(h);
         p.setPen(Qt::NoPen);
-        p.setBrush(h == m_pressed ? an : h == m_selected ? an.lighter(150) : isPlaying(h) ? QColor(40, 40, 44) : QColor(105, 105, 108));
+        p.setBrush(h == m_pressed ? on : h == m_selected ? on.lighter(150) : isPlaying(h) ? QColor(40, 40, 44) : QColor(105, 105, 108));
         p.drawRect(r);
         if (!isPlaying(h))
         {
@@ -680,11 +680,11 @@ void InstrumentCreator::setupUI()
     // --- the second row (stage 14b; sketch approved, Patrik S114): what the
     // "Instruments" window shows of an instrument and what it filters by
     auto* specs = new QHBoxLayout;
-    m_art = new QComboBox(this);
-    m_art->setObjectName(QStringLiteral("creatorType"));
-    m_art->setToolTip(tr("Where the instrument is listed in the Instruments window"));
-    for (const InstrumentArt& art : instrumentKinds())
-        m_art->addItem(QLatin1String(art.title), QLatin1String(art.key));
+    m_kind = new QComboBox(this);
+    m_kind->setObjectName(QStringLiteral("creatorType"));
+    m_kind->setToolTip(tr("Where the instrument is listed in the Instruments window"));
+    for (const InstrumentKind& kind : instrumentKinds())
+        m_kind->addItem(QLatin1String(kind.title), QLatin1String(kind.key));
     m_genres = new QLineEdit(this);
     m_genres->setObjectName(QStringLiteral("creatorGenres"));
     m_genres->setMinimumWidth(150);
@@ -696,7 +696,7 @@ void InstrumentCreator::setupUI()
     m_description->setPlaceholderText(tr("One sentence about the instrument"));
     m_description->setMaxLength(200);
     specs->addWidget(new QLabel(tr("Type"), this));
-    specs->addWidget(m_art);
+    specs->addWidget(m_kind);
     // Stage 34d (FU3 a, Z2 a): the marker Unmeasured as long as a core layer is unmeasured
     m_unmeasured = new QLabel(tr("Unmeasured"), this);
     m_unmeasured->setObjectName(QStringLiteral("creatorUnmeasured"));
@@ -733,9 +733,9 @@ void InstrumentCreator::setupUI()
     m_noises->setObjectName(QStringLiteral("creatorNoises"));
     m_noises->setToolTip(tr("Play the release of each key and the sustain pedal, recorded on a grand piano.\n"
                                 "They are very quiet and heard in the loop, not when you try a key here."));
-    connect(m_noises, &QCheckBox::toggled, this, [this](bool an) {
-        change([an](Instrument& i) {
-            if (i.keyboard) i.keyboard->noises = an ? KeyNoises::GrandPiano : KeyNoises::None;
+    connect(m_noises, &QCheckBox::toggled, this, [this](bool on) {
+        change([on](Instrument& i) {
+            if (i.keyboard) i.keyboard->noises = on ? KeyNoises::GrandPiano : KeyNoises::None;
         });
     });
     outer->addWidget(m_noises);
@@ -757,8 +757,8 @@ void InstrumentCreator::setupUI()
     // the color dot (stage 20d): a click on it or a right click on the layer opens the color choice
     m_list->viewport()->installEventFilter(this);
     m_list->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(m_list, &QListWidget::customContextMenuRequested, this, [this](QPoint wo) {
-        if (QListWidgetItem* entry = m_list->itemAt(wo)) showColorMenu(m_list->row(entry), m_list->viewport()->mapToGlobal(wo));
+    connect(m_list, &QListWidget::customContextMenuRequested, this, [this](QPoint where) {
+        if (QListWidgetItem* entry = m_list->itemAt(where)) showColorMenu(m_list->row(entry), m_list->viewport()->mapToGlobal(where));
     });
     left->addWidget(m_list, 1);
     const auto button = [this](const QString& text, const char* id, const QString& help) {
@@ -809,8 +809,8 @@ void InstrumentCreator::setupUI()
         const int row = gridLayout->rowCount();
         gridLayout->addWidget(header, row, 0, 1, 3, Qt::AlignLeft);
         const QString name = QLatin1String(key);
-        const bool zu = groupsRemembered() && QSettings().value(QLatin1String(kGroupCollapsed) + name, false).toBool();
-        m_groups.push_back(Group{name, header, row, zu});
+        const bool closed = groupsRemembered() && QSettings().value(QLatin1String(kGroupCollapsed) + name, false).toBool();
+        m_groups.push_back(Group{name, header, row, closed});
         connect(header, &QToolButton::clicked, this, [this, name] { setGroupClosed(name, !groupClosed(name)); });
         return header;
     };
@@ -1071,9 +1071,9 @@ void InstrumentCreator::setupUI()
         m_shapeRows.push_back(checkBox);
         m_shapeRows.push_back(m_formStereo);
         m_shapeRows.push_back(m_shapeBackward);
-        connect(m_formStereo, &QCheckBox::toggled, this, [this](bool an) { changeLayer([an](Layer& s) { s.stereoXY = an; }); });
+        connect(m_formStereo, &QCheckBox::toggled, this, [this](bool on) { changeLayer([on](Layer& s) { s.stereoXY = on; }); });
         connect(m_shapeBackward, &QCheckBox::toggled, this,
-                [this](bool an) { changeLayer([an](Layer& s) { s.backward = an; }); });
+                [this](bool on) { changeLayer([on](Layer& s) { s.backward = on; }); });
     }
 
     // --- Sample only (stage 11a; sketch approved, Patrik S115)
@@ -1346,20 +1346,20 @@ void InstrumentCreator::setupUI()
         auto* series = new QWidget(this);
         auto* placement = new QHBoxLayout(series);
         placement->setContentsMargins(0, 0, 0, 0);
-        auto* art = new QComboBox(series);
-        art->setObjectName(QStringLiteral("creator%1Type").arg(word));
-        art->addItem(tr("None (acoustic)"), static_cast<int>(PickupKind::None));
-        art->addItem(tr("Single coil"), static_cast<int>(PickupKind::SingleCoil));
-        art->addItem(tr("Humbucker"), static_cast<int>(PickupKind::Humbucker));
-        art->addItem(tr("Piezo"), static_cast<int>(PickupKind::Piezo));
-        art->setToolTip(tr("Single coil and humbucker sense the string where they sit; a piezo sits under the bridge"));
+        auto* kind = new QComboBox(series);
+        kind->setObjectName(QStringLiteral("creator%1Type").arg(word));
+        kind->addItem(tr("None (acoustic)"), static_cast<int>(PickupKind::None));
+        kind->addItem(tr("Single coil"), static_cast<int>(PickupKind::SingleCoil));
+        kind->addItem(tr("Humbucker"), static_cast<int>(PickupKind::Humbucker));
+        kind->addItem(tr("Piezo"), static_cast<int>(PickupKind::Piezo));
+        kind->setToolTip(tr("Single coil and humbucker sense the string where they sit; a piezo sits under the bridge"));
         auto* place = new QDoubleSpinBox(series);
         place->setObjectName(QStringLiteral("creator%1Position").arg(word));
         place->setDecimals(0);
         place->setSuffix(tr(" mm"));
         place->setRange(0.0, kScaleLengthMaxMm);
         place->setToolTip(tr("Position: how far from the bridge — or drag its mark in the string picture"));
-        placement->addWidget(art);
+        placement->addWidget(kind);
         placement->addWidget(new QLabel(tr("Position"), series));
         placement->addWidget(place);
         placement->addStretch(1);
@@ -1367,11 +1367,11 @@ void InstrumentCreator::setupUI()
         gridLayout->addWidget(series, row, 1, 1, 2);
         m_pickupRows.push_back(name);
         m_pickupRows.push_back(series);
-        m_pickupKind[static_cast<std::size_t>(slot)] = art;
+        m_pickupKind[static_cast<std::size_t>(slot)] = kind;
         m_pickupPlacement[static_cast<std::size_t>(slot)] = place;
-        connect(art, &QComboBox::activated, this, [this, art, slot](int index) {
-            const auto fresh = static_cast<PickupKind>(art->itemData(index).toInt());
-            changeLayer([slot, fresh](Layer& s) { (slot == 0 ? s.pickupNeck : s.pickupBridge).art = fresh; });
+        connect(kind, &QComboBox::activated, this, [this, kind, slot](int index) {
+            const auto fresh = static_cast<PickupKind>(kind->itemData(index).toInt());
+            changeLayer([slot, fresh](Layer& s) { (slot == 0 ? s.pickupNeck : s.pickupBridge).kind = fresh; });
         });
         connect(place, &QDoubleSpinBox::valueChanged, this, [this, slot](double mm) {
             changeLayer([slot, mm](Layer& s) { (slot == 0 ? s.pickupNeck : s.pickupBridge).mmFromBridge = mm; });
@@ -1505,21 +1505,21 @@ void InstrumentCreator::setupUI()
     };
     // --- Type (stage 11e; sketch approved, Patrik S116): Low-pass is the filter from before
     {
-        m_filterArtName = new QLabel(tr("Type"), this);
-        m_filterArt = new QComboBox(this);
-        m_filterArt->setObjectName(QStringLiteral("creatorFilterType"));
-        m_filterArt->addItem(tr("Low-pass"), static_cast<int>(FilterArt::LowPass));
-        m_filterArt->addItem(tr("High-pass"), static_cast<int>(FilterArt::HighPass));
-        m_filterArt->addItem(tr("Band-pass"), static_cast<int>(FilterArt::Bandpass));
-        m_filterArt->setToolTip(tr("Low-pass keeps what lies below Cutoff, High-pass what lies above it, Band-pass what "
+        m_filterKindName = new QLabel(tr("Type"), this);
+        m_filterKind = new QComboBox(this);
+        m_filterKind->setObjectName(QStringLiteral("creatorFilterType"));
+        m_filterKind->addItem(tr("Low-pass"), static_cast<int>(FilterKind::LowPass));
+        m_filterKind->addItem(tr("High-pass"), static_cast<int>(FilterKind::HighPass));
+        m_filterKind->addItem(tr("Band-pass"), static_cast<int>(FilterKind::Bandpass));
+        m_filterKind->setToolTip(tr("Low-pass keeps what lies below Cutoff, High-pass what lies above it, Band-pass what "
                                    "lies around it. With Cutoff at \"open\" there is no filter"));
         const int row = gridLayout->rowCount();
-        gridLayout->addWidget(m_filterArtName, row, 0);
-        gridLayout->addWidget(m_filterArt, row, 1, 1, 2);
-        connect(m_filterArt, &QComboBox::activated, this, [this](int index) {
-            const auto art = static_cast<FilterArt>(m_filterArt->itemData(index).toInt());
-            changeLayer([this, art](Layer& s) {
-                if (LayerFilter* filter = selectedFilter(s)) filter->art = art;
+        gridLayout->addWidget(m_filterKindName, row, 0);
+        gridLayout->addWidget(m_filterKind, row, 1, 1, 2);
+        connect(m_filterKind, &QComboBox::activated, this, [this](int index) {
+            const auto kind = static_cast<FilterKind>(m_filterKind->itemData(index).toInt());
+            changeLayer([this, kind](Layer& s) {
+                if (LayerFilter* filter = selectedFilter(s)) filter->kind = kind;
             });
         });
     }
@@ -1746,9 +1746,9 @@ void InstrumentCreator::setupUI()
         const QString title = m_title->text().trimmed();
         if (!title.isEmpty() && title != m_instrument.title) change([&title](Instrument& i) { i.title = title; });
     });
-    connect(m_art, &QComboBox::activated, this, [this](int index) {
-        const QString art = m_art->itemData(index).toString();
-        if (art != validKind(m_instrument.art)) change([&art](Instrument& i) { i.art = art; });
+    connect(m_kind, &QComboBox::activated, this, [this](int index) {
+        const QString kind = m_kind->itemData(index).toString();
+        if (kind != validKind(m_instrument.kind)) change([&kind](Instrument& i) { i.kind = kind; });
     });
     connect(m_genres, &QLineEdit::editingFinished, this, [this] {
         const QStringList genres = genresFrom(m_genres->text());
@@ -1777,7 +1777,7 @@ void InstrumentCreator::setupUI()
     });
     // Publish (Publish_Konzept.md P2 a): the saved file; a bundled one has none
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        lumi::ui::publishFromWindow(this, lumi::package::Art::Instrument, m_file, changed());
+        lumi::ui::publishFromWindow(this, lumi::package::Kind::Instrument, m_file, changed());
     });
     connect(m_keys, &KeyStrip::key, this, [this](int totalHeight) {
         m_repeatPitch = totalHeight;  // also without Repeat: with it, it starts later
@@ -1798,9 +1798,9 @@ void InstrumentCreator::setupUI()
     connect(m_list, &QListWidget::itemChanged, this, [this](QListWidgetItem* entry) {
         // the check box: the layer on or muted
         const int row = m_list->row(entry);
-        const bool an = entry->checkState() == Qt::Checked;
-        change([row, an](Instrument& i) {
-            if (row >= 0 && row < static_cast<int>(i.layers.size())) i.layers[static_cast<std::size_t>(row)].an = an;
+        const bool on = entry->checkState() == Qt::Checked;
+        change([row, on](Instrument& i) {
+            if (row >= 0 && row < static_cast<int>(i.layers.size())) i.layers[static_cast<std::size_t>(row)].on = on;
         });
     });
     connect(m_new, &QPushButton::clicked, this, [this] { (void)newLayer(); });
@@ -1809,8 +1809,8 @@ void InstrumentCreator::setupUI()
     connect(m_removeButton, &QPushButton::clicked, this, [this] { (void)remove(); });
     connect(m_up, &QPushButton::clicked, this, [this] { (void)slide(-1); });
     connect(m_down, &QPushButton::clicked, this, [this] { (void)slide(1); });
-    connect(m_selectionOnly, &QCheckBox::toggled, this, [this](bool an) { m_selectedOnly = an; });
-    connect(m_reference, &QCheckBox::toggled, this, [this](bool an) { m_referenceTone = an; });
+    connect(m_selectionOnly, &QCheckBox::toggled, this, [this](bool on) { m_selectedOnly = on; });
+    connect(m_reference, &QCheckBox::toggled, this, [this](bool on) { m_referenceTone = on; });
     resize(1000, 680);
 }
 
@@ -1895,10 +1895,10 @@ bool InstrumentCreator::slide(int direction)
     return true;
 }
 
-void InstrumentCreator::setSelectedOnly(bool an)
+void InstrumentCreator::setSelectedOnly(bool on)
 {
-    m_selectionOnly->setChecked(an);
-    m_selectedOnly = an;
+    m_selectionOnly->setChecked(on);
+    m_selectedOnly = on;
 }
 
 void InstrumentCreator::showSources()
@@ -2147,7 +2147,7 @@ bool InstrumentCreator::audition(int totalHeight)
     {
         // the selected layer alone — even if it is muted in the list
         toHear.layers = {layer()};
-        toHear.layers[0].an = true;
+        toHear.layers[0].on = true;
     }
     if (reference)
     {
@@ -2266,7 +2266,7 @@ Pattern InstrumentCreator::previewNotes(int totalHeight) const
     const bool withCore = std::any_of(m_instrument.layers.begin(), m_instrument.layers.end(), isCoreLayer);
     const double loudness = withCore ? core_models::velocityFactor(m_playVelocityLevel) : 1.0;
     Pattern notes;
-    notes.art = PatternKind::Instrument;
+    notes.kind = PatternKind::Instrument;
     const StringSet& strings = m_instrument.strings;
     applyDefaults(notes, strings);  // Strum and String choice, like a new pattern of this instrument
     Note note{0, 1, totalHeight, loudness};
@@ -2377,7 +2377,7 @@ void InstrumentCreator::showList()
                              .arg(s.offsetSemitones));
         // without a tooltip of its own the list shows its one
         entry->setToolTip(follows ? m_list->toolTip() + QLatin1Char('\n') + tr("~ follows the string in a legato and a bend") : QString());
-        entry->setCheckState(s.an ? Qt::Checked : Qt::Unchecked);
+        entry->setCheckState(s.on ? Qt::Checked : Qt::Unchecked);
         // the color of the layer (F1 a): its own or the derived one
         const QColor color = layerColor(m_instrument, slot);
         QPixmap point(12, 12);
@@ -2408,7 +2408,7 @@ Instrument InstrumentCreator::forImage(bool selectedOnly) const
     if (selectedOnly)
     {
         image.layers = {layer()};
-        image.layers[0].an = true;
+        image.layers[0].on = true;
     }
     for (Layer& s : image.layers)
     {
@@ -2485,7 +2485,7 @@ void InstrumentCreator::showDistance(const std::optional<double>& distance)
     m_match->setEnabled(m_distance.has_value() && std::abs(*m_distance) > 0.05);
     if (!m_distance)
     {
-        m_distanceRow->setText(m_instrument.art == QLatin1String("drums")
+        m_distanceRow->setText(m_instrument.kind == QLatin1String("drums")
                                     ? tr("Drums follow the kits")
                                     : tr("Loudness not measured — a sample is not loaded"));
         m_distanceRow->setStyleSheet(QString());
@@ -2559,8 +2559,8 @@ void InstrumentCreator::showAll()
                                 ? tr("Save your copy to My files under a name — the built-in instrument stays as it is")
                                 : QDir::toNativeSeparators(m_file));
     {
-        const QSignalBlocker rest(m_art);
-        m_art->setCurrentIndex(m_art->findData(validKind(m_instrument.art)));
+        const QSignalBlocker rest(m_kind);
+        m_kind->setCurrentIndex(m_kind->findData(validKind(m_instrument.kind)));
     }
     if (!m_genres->hasFocus()) m_genres->setText(m_instrument.genres.join(QStringLiteral(", ")));
     if (!m_description->hasFocus()) m_description->setText(m_instrument.description);
@@ -2582,7 +2582,7 @@ void InstrumentCreator::showAll()
     {
         const QSignalBlocker rest(m_noises);
         m_noises->setChecked(m_instrument.keyboard && m_instrument.keyboard->noises != KeyNoises::None);
-        m_noises->setVisible(m_instrument.keyboard && m_instrument.keyboard->right == PedalArt::Sustain);
+        m_noises->setVisible(m_instrument.keyboard && m_instrument.keyboard->right == PedalKind::Sustain);
     }
     m_playAsRow->setVisible(m_instrument.strings.isStringInstrument());
     m_selected = std::clamp(m_selected, 0, static_cast<int>(m_instrument.layers.size()) - 1);
@@ -2676,11 +2676,11 @@ void InstrumentCreator::showAll()
     // what the oscillation does not know stays hidden
     const bool stringIndex = selected.oscillation == Oscillation::String;
     const bool sinus = selected.oscillation == Oscillation::Sinus;
-    const auto showState = [this](std::size_t slot, bool an) {
+    const auto showState = [this](std::size_t slot, bool on) {
         Control& r = m_controls[slot];
-        r.name->setVisible(an);
-        r.slider->setVisible(an);
-        r.value->setVisible(an);
+        r.name->setVisible(on);
+        r.slider->setVisible(on);
+        r.value->setVisible(on);
     };
     // White noise (stage 11d) has no pitch: Voices, Detune, Vibrato and Pitch sweep are missing
     const bool whiteNoise = selected.oscillation == Oscillation::WhiteNoise;
@@ -2729,12 +2729,12 @@ void InstrumentCreator::showAll()
     // the selected filter (stage 11e, 16c): the string has none; if Cutoff is at "open", there is nothing to set
     const LayerFilter* const filter = selectedFilter(selected);
     {
-        const QSignalBlocker rest(m_filterArt);
-        m_filterArt->setCurrentIndex(m_filterArt->findData(static_cast<int>(filter != nullptr ? filter->art : FilterArt::LowPass)));
+        const QSignalBlocker rest(m_filterKind);
+        m_filterKind->setCurrentIndex(m_filterKind->findData(static_cast<int>(filter != nullptr ? filter->kind : FilterKind::LowPass)));
     }
-    m_filterArtName->setVisible(!stringIndex);
-    m_filterArt->setVisible(!stringIndex);
-    m_filterArt->setEnabled(filter != nullptr && filter->partial > 0.0);
+    m_filterKindName->setVisible(!stringIndex);
+    m_filterKind->setVisible(!stringIndex);
+    m_filterKind->setEnabled(filter != nullptr && filter->partial > 0.0);
     m_controls[m_controlResonance].slider->setEnabled(filter != nullptr && filter->partial > 0.0);
     for (QWidget* part : m_sampleRows) part->setVisible(sample);
     {
@@ -2794,14 +2794,14 @@ void InstrumentCreator::showAll()
     if (waveguide)
     {
         const std::array<const Pickup*, 2> pickup = {&selected.pickupNeck, &selected.pickupBridge};
-        const auto magnetic = [](PickupKind art) { return art == PickupKind::SingleCoil || art == PickupKind::Humbucker; };
+        const auto magnetic = [](PickupKind kind) { return kind == PickupKind::SingleCoil || kind == PickupKind::Humbucker; };
         QStringList resonances;
         for (std::size_t slot = 0; slot < 2; ++slot)
         {
             const Pickup& a = *pickup[slot];
             {
                 const QSignalBlocker rest(m_pickupKind[slot]);
-                m_pickupKind[slot]->setCurrentIndex(m_pickupKind[slot]->findData(static_cast<int>(a.art)));
+                m_pickupKind[slot]->setCurrentIndex(m_pickupKind[slot]->findData(static_cast<int>(a.kind)));
             }
             {
                 const QSignalBlocker rest(m_pickupPlacement[slot]);
@@ -2809,14 +2809,14 @@ void InstrumentCreator::showAll()
                 m_pickupPlacement[slot]->setValue(a.mmFromBridge);
             }
             // a piezo sits under the bridge, None has no placement: the position is gray
-            m_pickupPlacement[slot]->setEnabled(magnetic(a.art));
-            if (magnetic(a.art))
+            m_pickupPlacement[slot]->setEnabled(magnetic(a.kind));
+            if (magnetic(a.kind))
                 resonances << tr("%1 ≈ %2 kHz")
                                   .arg(slot == 0 ? tr("neck") : tr("bridge"))
-                                  .arg(pickupResonance(a.art, selected.cablePf).hz / 1000.0, 0, 'f', 1);
+                                  .arg(pickupResonance(a.kind, selected.cablePf).hz / 1000.0, 0, 'f', 1);
         }
         // if one slot is at None, the other one sounds — then there is nothing to select
-        const bool both = selected.pickupNeck.art != PickupKind::None && selected.pickupBridge.art != PickupKind::None;
+        const bool both = selected.pickupNeck.kind != PickupKind::None && selected.pickupBridge.kind != PickupKind::None;
         for (QAbstractButton* button : m_pickupSelection->buttons())
         {
             button->setEnabled(both);
@@ -2854,14 +2854,14 @@ void InstrumentCreator::showAll()
 
 // --- Repeat note (Wunsch Patrik S116) ---------------------------------------------
 
-void InstrumentCreator::setRepeat(bool an)
+void InstrumentCreator::setRepeat(bool on)
 {
     {
         const QSignalBlocker rest(m_repeat);
-        m_repeat->setChecked(an);
+        m_repeat->setChecked(on);
     }
-    if (an == m_repeatTimer->isActive()) return;
-    if (!an)
+    if (on == m_repeatTimer->isActive()) return;
+    if (!on)
     {
         m_repeatTimer->stop();
         m_keys->setSelected(-1);  // the key is highlighted only while it is running
@@ -2938,8 +2938,8 @@ void InstrumentCreator::foldGroups()
     for (std::size_t g = 0; g < m_groups.size(); ++g)
     {
         const Group& group = m_groups[g];
-        group.header->setArrowType(group.zu ? Qt::RightArrow : Qt::DownArrow);
-        if (!group.zu) continue;
+        group.header->setArrowType(group.closed ? Qt::RightArrow : Qt::DownArrow);
+        if (!group.closed) continue;
         // its rows: up to the next heading, for the last one up to the end of the grid
         const int to = group.end >= 0 ? group.end : g + 1 < m_groups.size() ? m_groups[g + 1].row : m_grid->rowCount();
         for (int i = 0; i < m_grid->count(); ++i)
@@ -2966,25 +2966,25 @@ void InstrumentCreator::foldGroups()
 bool InstrumentCreator::groupClosed(const QString& key) const
 {
     for (const Group& group : m_groups)
-        if (group.key == key) return group.zu;
+        if (group.key == key) return group.closed;
     return false;
 }
 
-void InstrumentCreator::setGroupClosed(const QString& key, bool zu)
+void InstrumentCreator::setGroupClosed(const QString& key, bool closed)
 {
     for (Group& group : m_groups)
     {
-        if (group.key != key || group.zu == zu) continue;
-        group.zu = zu;
-        if (groupsRemembered()) QSettings().setValue(QLatin1String(kGroupCollapsed) + key, zu);
+        if (group.key != key || group.closed == closed) continue;
+        group.closed = closed;
+        if (groupsRemembered()) QSettings().setValue(QLatin1String(kGroupCollapsed) + key, closed);
         showAll();
         return;
     }
 }
 
-void InstrumentCreator::setRememberGroups(bool an)
+void InstrumentCreator::setRememberGroups(bool on)
 {
-    groupsRemembered() = an;
+    groupsRemembered() = on;
 }
 
 // =============================================================================
@@ -3055,7 +3055,7 @@ bool InstrumentCreator::paste(const LayerEffectBlock& effectBlock)
 bool InstrumentCreator::insertFilter()
 {
     // a new filter should be audible: not open
-    return paste(LayerFilter{FilterArt::LowPass, 4.0, 0.0, 0.0});
+    return paste(LayerFilter{FilterKind::LowPass, 4.0, 0.0, 0.0});
 }
 
 bool InstrumentCreator::insertDrive()
@@ -3165,12 +3165,12 @@ void InstrumentCreator::showPath()
     {
         if (const auto* filter = std::get_if<LayerFilter>(&effectBlock))
         {
-            const QString art = m_filterArt->itemText(m_filterArt->findData(static_cast<int>(filter->art)));
+            const QString kind = m_filterKind->itemText(m_filterKind->findData(static_cast<int>(filter->kind)));
             const bool open = filter->partial <= 0.0;
             boxes.push_back(PathBox{tr("Filter"),
                                         stringIndex   ? tr("skipped")
                                         : open ? tr("open")
-                                                : QString::fromUtf8("%1 ×%2").arg(art).arg(filter->partial, 0, 'f', 1),
+                                                : QString::fromUtf8("%1 ×%2").arg(kind).arg(filter->partial, 0, 'f', 1),
                                         false, stringIndex || open,
                                         stringIndex ? tr("A plucked string has no filter — this block is skipped") : QString()});
         }
@@ -3232,7 +3232,7 @@ void InstrumentCreator::showPosition()
 // The recording of a sample layer (stage 11a)
 // =============================================================================
 
-std::shared_ptr<const SampleData> InstrumentCreator::holeSample(const QString& soundRef)
+std::shared_ptr<const SampleData> InstrumentCreator::fetchSample(const QString& soundRef)
 {
     if (soundRef.isEmpty()) return nullptr;
     std::shared_ptr<const SampleData> data = sampleData(soundRef);
@@ -3250,7 +3250,7 @@ std::shared_ptr<const SampleData> InstrumentCreator::holeSample(const QString& s
 double InstrumentCreator::sampleLengthMs()
 {
     if (layer().oscillation != Oscillation::Sample) return 0.0;
-    const std::shared_ptr<const SampleData> data = holeSample(layer().sample);
+    const std::shared_ptr<const SampleData> data = fetchSample(layer().sample);
     return data != nullptr && data->rate > 0 ? 1000.0 * static_cast<double>(data->sound.frames()) / data->rate : 0.0;
 }
 
@@ -3301,7 +3301,7 @@ bool InstrumentCreator::openEditing(bool showWindow)
 {
     if (layer().oscillation != Oscillation::Sample) return false;
     const QString soundRef = layer().sample;
-    const std::shared_ptr<const SampleData> data = holeSample(soundRef);
+    const std::shared_ptr<const SampleData> data = fetchSample(soundRef);
     if (data == nullptr || data->rate <= 0 || data->sound.frames() <= 0) return false;
     if (!editObstacle().isEmpty()) return false;
     setUpRecording();
@@ -3375,10 +3375,10 @@ QString InstrumentCreator::measurementKey() const
 bool InstrumentCreator::measure()
 {
     if (layer().oscillation != Oscillation::Sample) return false;
-    const std::shared_ptr<const SampleData> data = holeSample(layer().sample);
+    const std::shared_ptr<const SampleData> data = fetchSample(layer().sample);
     if (data == nullptr) return false;
-    const auto ab = static_cast<std::int64_t>(std::max(0.0, layer().sampleStartMs) * data->rate / 1000.0);
-    m_measured = measureFundamental(data->sound.data, data->rate, ab);
+    const auto from = static_cast<std::int64_t>(std::max(0.0, layer().sampleStartMs) * data->rate / 1000.0);
+    m_measured = measureFundamental(data->sound.data, data->rate, from);
     m_measuredFor = measurementKey();
     showAll();
     return m_measured.found;
@@ -3400,19 +3400,19 @@ bool InstrumentCreator::applyMeasured()
     return true;
 }
 
-void InstrumentCreator::setReferenceTone(bool an)
+void InstrumentCreator::setReferenceTone(bool on)
 {
-    m_reference->setChecked(an);
-    m_referenceTone = an;
+    m_reference->setChecked(on);
+    m_referenceTone = on;
 }
 
-void InstrumentCreator::setLoop(bool an)
+void InstrumentCreator::setLoop(bool on)
 {
     const double length = sampleLengthMs();
-    changeLayer([an, length](Layer& s) {
-        s.loop = an;
+    changeLayer([on, length](Layer& s) {
+        s.loop = on;
         // on for the first time: the middle part of the recording
-        if (an && s.loopToMs <= s.loopFromMs && length > 0.0)
+        if (on && s.loopToMs <= s.loopFromMs && length > 0.0)
         {
             s.loopFromMs = std::round(length * 0.25);
             s.loopToMs = std::round(length * 0.75);
@@ -3600,7 +3600,7 @@ void InstrumentCreator::setLayerColor(int slot, const QString& color)
     change([slot, &fresh](Instrument& i) { i.layers[static_cast<std::size_t>(slot)].color = fresh; });
 }
 
-void InstrumentCreator::showColorMenu(int slot, QPoint wo)
+void InstrumentCreator::showColorMenu(int slot, QPoint where)
 {
     if (slot < 0 || slot >= static_cast<int>(m_instrument.layers.size())) return;
     QMenu menu(this);
@@ -3613,7 +3613,7 @@ void InstrumentCreator::showColorMenu(int slot, QPoint wo)
     automatic->setChecked(m_instrument.layers[static_cast<std::size_t>(slot)].color.isEmpty());
     automatic->setToolTip(tr("The colour of its waveform family — a Shape layer takes the colour of its contour"));
     connect(automatic, &QAction::triggered, this, [this, slot] { setLayerColor(slot, QString()); });
-    lumi::ui::showMenu(menu, wo);
+    lumi::ui::showMenu(menu, where);
 }
 
 QRect InstrumentCreator::colorDotRect(int slot) const
@@ -3774,7 +3774,7 @@ void InstrumentCreator::showImages()
     }
     if (sample)
     {
-        const std::shared_ptr<const SampleData> data = holeSample(selected.sample);
+        const std::shared_ptr<const SampleData> data = fetchSample(selected.sample);
         std::vector<float> values;
         double start = -1.0;
         double from = -1.0;
@@ -3827,12 +3827,12 @@ void InstrumentCreator::showImages()
         // behind onset and rise of the latest layer, but still within the note
         double behindMs = 0.0;
         for (const Layer& s : m_instrument.layers)
-            if (s.an) behindMs = std::max(behindMs, s.onsetMs + std::min(s.attackMs, 250.0));
-        const std::int64_t ab = std::min<std::int64_t>(static_cast<std::int64_t>((behindMs + 20.0) * kImageRate / 1000.0),
+            if (s.on) behindMs = std::max(behindMs, s.onsetMs + std::min(s.attackMs, 250.0));
+        const std::int64_t from = std::min<std::int64_t>(static_cast<std::int64_t>((behindMs + 20.0) * kImageRate / 1000.0),
                                                        std::max<std::int64_t>(0, tone.frames() - period - 1));
-        const auto excerpt = [ab, period](const Sound& sound) {
+        const auto excerpt = [from, period](const Sound& sound) {
             std::vector<float> values;
-            for (std::int64_t f = ab; f < ab + period; ++f)
+            for (std::int64_t f = from; f < from + period; ++f)
                 values.push_back(f < sound.frames() ? sound.data[static_cast<std::size_t>(2 * f)] : 0.0f);
             return values;
         };

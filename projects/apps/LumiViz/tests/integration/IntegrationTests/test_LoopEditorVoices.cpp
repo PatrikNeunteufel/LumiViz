@@ -68,7 +68,7 @@ Loop probe(std::vector<Note> notes, const QStringList& voices)
     Loop loop;
     Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     mel.notes = std::move(notes);
     mel.voices = voices;
     loop.pattern = {mel};
@@ -77,10 +77,10 @@ Loop probe(std::vector<Note> notes, const QStringList& voices)
     return loop;
 }
 
-void mouse(QWidget* target, QEvent::Type art, QPoint place, Qt::MouseButtons pressed, Qt::KeyboardModifiers keys = Qt::NoModifier)
+void mouse(QWidget* target, QEvent::Type kind, QPoint place, Qt::MouseButtons pressed, Qt::KeyboardModifiers keys = Qt::NoModifier)
 {
-    const Qt::MouseButton button = art == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
-    QMouseEvent e(art, place, target->mapToGlobal(place), button, pressed, keys);
+    const Qt::MouseButton button = kind == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+    QMouseEvent e(kind, place, target->mapToGlobal(place), button, pressed, keys);
     QCoreApplication::sendEvent(target, &e);
 }
 
@@ -100,10 +100,10 @@ QPoint position(NoteGrid* grid, int step, int height)
 void selectInMenu(const QString& submenu, const QString& text, QStringList* all = nullptr)
 {
     lumi::ui::setMenuObserverForTests([=](QMenu& menu) -> QAction* {
-        QMenu* wo = submenu.isEmpty() ? &menu : menu.findChild<QMenu*>(submenu);
-        REQUIRE(wo != nullptr);
+        QMenu* where = submenu.isEmpty() ? &menu : menu.findChild<QMenu*>(submenu);
+        REQUIRE(where != nullptr);
         QAction* choice = nullptr;
-        for (QAction* a : wo->actions())
+        for (QAction* a : where->actions())
         {
             if (a->isSeparator()) continue;
             if (all != nullptr) *all << a->text() + (a->isChecked() ? QStringLiteral(" [x]") : QString());

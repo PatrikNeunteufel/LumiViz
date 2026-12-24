@@ -117,7 +117,7 @@ public:
 
     /// Draw the values as an area, mirrored about the zero line — this is what
     /// a recording looks like (the values are then magnitudes, 0 to 1).
-    void setMirrored(bool an);
+    void setMirrored(bool on);
     [[nodiscard]] bool mirrored() const { return m_mirrored; }
 
     // --- Handles for dragging (stage 11a: the image of a recording) ---------------
@@ -143,7 +143,7 @@ public:
     /// The range as a crop ("Record sample" window, stage 11b): instead of a
     /// background for the inside, what lies outside is gray, and
     /// the two handles are red.
-    void setOutsideGray(bool an);
+    void setOutsideGray(bool on);
     [[nodiscard]] bool outsideGray() const { return m_outsideGray; }
     /// A blue line at a position (0 to 1) — where playback currently is;
     /// below zero = none. It cannot be grabbed.
@@ -291,7 +291,7 @@ public:
     /// Move the selected layer one slot up (-1) or down (+1).
     bool slide(int direction);
     /// Audition with the selected layer only — even if it is muted.
-    void setSelectedOnly(bool an);
+    void setSelectedOnly(bool on);
     [[nodiscard]] bool selectedOnly() const { return m_selectedOnly; }
     /// What a layer is called in the list: "2 Shimmer" or "Layer 2".
     [[nodiscard]] static QString layerTitle(const Layer& layer, int slot);
@@ -391,7 +391,7 @@ public:
     [[nodiscard]] double sampleLengthMs();
     /// The Sustain loop of the selected layer on or off; when first switched on it lies on the
     /// middle part of the recording.
-    void setLoop(bool an);
+    void setLoop(bool on);
 
     // --- the shape of a Shape layer (stage 19e) --------------------------------
     /// Set the shape of the selected layer: a bundled one by name, an own one (`user:<name>`) or
@@ -430,7 +430,7 @@ public:
     bool applyMeasured();
     /// **Reference tone:** the keyboard plays the selected sample layer alone, together with a sine
     /// of the same note — for tuning by ear.
-    void setReferenceTone(bool an);
+    void setReferenceTone(bool on);
     [[nodiscard]] bool referenceTone() const { return m_referenceTone; }
 
     // --- Repeat note (Wunsch Patrik S116) ----------------------------------------
@@ -438,7 +438,7 @@ public:
     /// the settings as they are right now — so every change is heard at the next beat. A click on a
     /// key changes the pitch; it is highlighted on the keyboard as long as this runs. Ends when the
     /// window closes.
-    void setRepeat(bool an);
+    void setRepeat(bool on);
     [[nodiscard]] bool isRepeating() const;
     /// The pitch being repeated (without Repeat, too, the most recently clicked one).
     [[nodiscard]] int repeatPitch() const { return m_repeatPitch; }
@@ -510,10 +510,10 @@ public:
     /// every layer and every instrument. `key`: `oscillator`, `string`, `body`, `pickups` (stage 23e),
     /// `vibrato` — since stage 16c Envelope and Filter are effect blocks of the Signal path row, no
     /// longer groups.
-    void setGroupClosed(const QString& key, bool zu);
+    void setGroupClosed(const QString& key, bool closed);
     [[nodiscard]] bool groupClosed(const QString& key) const;
     /// For tests only: off = the state is neither read nor remembered.
-    static void setRememberGroups(bool an);
+    static void setRememberGroups(bool on);
 
     // --- Record... (stage 11b, step 3) --------------------------------------
     /// Names the audio engine through which the "Record sample" window records and plays — it is
@@ -590,7 +590,7 @@ private:
     /// "From file...": choose the file and ask according to S2 a.
     void askForSampleFile();
     /// The remembered data of a recording; if they are missing, request them once.
-    [[nodiscard]] std::shared_ptr<const SampleData> holeSample(const QString& soundRef);
+    [[nodiscard]] std::shared_ptr<const SampleData> fetchSample(const QString& soundRef);
 
     Instrument m_instrument;
     Instrument m_preset;   ///< as opened or last saved
@@ -633,7 +633,7 @@ private:
     /// When the measurement is done, show its result — if the instrument is still the same, otherwise measure again.
     void checkMeasurement();
     // the second row in the header (stage 14b): for the "Instruments" window
-    QComboBox* m_art = nullptr;
+    QComboBox* m_kind = nullptr;
     QLineEdit* m_genres = nullptr;
     QLineEdit* m_description = nullptr;
     QComboBox* m_waveform = nullptr;
@@ -647,8 +647,8 @@ private:
     std::vector<std::size_t> m_notSample;  ///< what a recording does not know: Voices, Detune, Vibrato
     std::vector<std::size_t> m_pitchSweepOnly;    ///< Pitch sweep, Sweep time: not for string and noise (stage 11d)
     std::size_t m_controlSweepTime = 0;         ///< Slot of Sweep time: gray as long as Pitch sweep is at 0
-    QLabel* m_filterArtName = nullptr;       ///< "Type" in the Filter group (stage 11e)
-    QComboBox* m_filterArt = nullptr;        ///< Low-pass, High-pass, Band-pass
+    QLabel* m_filterKindName = nullptr;       ///< "Type" in the Filter group (stage 11e)
+    QComboBox* m_filterKind = nullptr;        ///< Low-pass, High-pass, Band-pass
     std::size_t m_controlResonance = 0;        ///< Slot of Resonance: gray as long as Cutoff is at "open"
     std::size_t m_controlStart = 0;
     std::size_t m_controlFrom = 0;
@@ -671,7 +671,7 @@ private:
     void applyShape(const QString& soundRef);
     QString m_shapeMessage;
     /// The menu for the colour of a layer: Colour... and Automatic.
-    void showColorMenu(int slot, QPoint wo);
+    void showColorMenu(int slot, QPoint where);
     /// Where in the list the colour dot of a layer is (in points of the viewport).
     [[nodiscard]] QRect colorDotRect(int slot) const;
     QComboBox* m_shapeContour = nullptr;
@@ -697,7 +697,7 @@ private:
         QString key;         ///< `oscillator`, `vibrato`
         QToolButton* header = nullptr;
         int row = 0;              ///< the row of the heading in the grid layout
-        bool zu = false;
+        bool closed = false;
         int end = -1;              ///< the first row that no longer belongs to it; -1 = up to the next heading
     };
     std::vector<Group> m_groups;

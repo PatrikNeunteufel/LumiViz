@@ -36,15 +36,15 @@ constexpr std::string_view kBendValve = "palletBend";
 /// The groups of the table in their order (`valuesFrom` writes in the same one).
 constexpr std::string_view kGroups[] = {"Keys", "Reed", "Chamber", "Wind", "Ranks", "Bass ranks", "Case", "Tunable", "Output"};
 
-ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind art, std::string_view unit = {},
+ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind kind, std::string_view unit = {},
                        double from = 0.0, double to = 1.0)
 {
     ParameterSpec a;
     a.name = std::string(name);
     a.title = std::string(title);
     a.group = std::string(group);
-    a.art = art;
-    a.rendering = renderingFor(art);
+    a.kind = kind;
+    a.rendering = renderingFor(kind);
     a.unit = std::string(unit);
     a.from = from;
     a.to = to;
@@ -109,7 +109,7 @@ const std::vector<Field<ReedPerformance>>& fields()
     static const std::vector<Field<ReedPerformance>> f = {
         integer<ReedPerformance>(kNameNoteMin, "Lowest key", "Keys", "MIDI", kKeyRangeMin, kKeyRangeMax, &ReedPerformance::noteMin),
         integer<ReedPerformance>(kNameNoteMax, "Highest key", "Keys", "MIDI", kKeyRangeMin, kKeyRangeMax, &ReedPerformance::noteMax),
-        integer<ReedPerformance>(kNameBassBelow, "Bass side below key", "Keys", "MIDI", 0, kKeyRangeMax + 1, &ReedPerformance::bassAb),
+        integer<ReedPerformance>(kNameBassBelow, "Bass side below key", "Keys", "MIDI", 0, kKeyRangeMax + 1, &ReedPerformance::bassFrom),
         number<ReedPerformance>(kWindMin, "Wind at expression 0", "Wind", "Pa", 1.0, 20000.0, &ReedPerformance::windMinPa),
         number<ReedPerformance>(kWindMax, "Wind at expression 1", "Wind", "Pa", 1.0, 20000.0, &ReedPerformance::windMaxPa),
         switchControl<ReedPerformance>(kBendValve, "Bend by the pallet", "Wind", &ReedPerformance::bendByValve),
@@ -150,7 +150,7 @@ struct TunedField
     std::string name, title, unit, origin;
     Scale scale;
     double from, to;
-    std::function<Curve&(ReedPerformance&)> zu;
+    std::function<Curve&(ReedPerformance&)> closed;
 };
 
 const std::vector<TunedField>& tunedFields()
@@ -209,12 +209,12 @@ const std::vector<TunedField>& tunedFields()
 
 Curve& curveIn(ReedPerformance& s, const TunedField& g)
 {
-    return g.zu(s);
+    return g.closed(s);
 }
 
 const Curve& curveIn(const ReedPerformance& s, const TunedField& g)
 {
-    return g.zu(const_cast<ReedPerformance&>(s));  // read only
+    return g.closed(const_cast<ReedPerformance&>(s));  // read only
 }
 
 /// Evidence level and origin of the values without a curve (table-wide, the text names all four instruments); the
@@ -426,7 +426,7 @@ Values valuesOf(const Preset& templateValue)
 {
     Values w = valuesFrom(templateValue.performance);
     for (const ParameterSpec& a : coreType().table.values)
-        if (a.art != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
+        if (a.kind != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
     return w;
 }
 

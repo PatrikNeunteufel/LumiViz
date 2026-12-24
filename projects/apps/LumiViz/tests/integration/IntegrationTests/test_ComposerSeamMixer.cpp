@@ -385,8 +385,8 @@ TEST_CASE("Seam N12: the engine also reads tags and lyrics from a source of the 
     (void)engine.getMetadataExtra(stream, year, genre, number);
     REQUIRE(year == QStringLiteral("1999"));
     REQUIRE(engine.getLyrics(stream, lrc, text));
-    const QString textAmStream = text;
-    REQUIRE(textAmStream.contains(QStringLiteral("zweite Zeile")));
+    const QString textAtStream = text;
+    REQUIRE(textAtStream.contains(QStringLiteral("zweite Zeile")));
     const int duration = engine.getDurationMs(stream);
     engine.freeStream(stream);
 
@@ -405,7 +405,7 @@ TEST_CASE("Seam N12: the engine also reads tags and lyrics from a source of the 
     (void)engine.getMetadataExtra(source, year, genre, number);
     CHECK(year == QStringLiteral("1999"));
     CHECK(engine.getLyrics(source, lrc, text));
-    CHECK(text == textAmStream);
+    CHECK(text == textAtStream);
     CHECK(engine.getDurationMs(source) == doctest::Approx(duration).epsilon(0.02));
 
     engine.mixerRemoveSource(source);

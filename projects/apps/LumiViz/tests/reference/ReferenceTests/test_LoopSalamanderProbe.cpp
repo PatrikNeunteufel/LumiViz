@@ -74,7 +74,7 @@ constexpr int kSearchMax = 150;
 using modeltest::bensaBand;
 using modeltest::grandPianoWith;
 using modeltest::CurveField;
-using lumi::core_models::parallelJe;
+using lumi::core_models::parallelPer;
 
 /// A free quantity of a key with its limits (SQ2 a).
 struct Quantity
@@ -194,7 +194,7 @@ const unsigned kPoolThreads = std::max(1u, std::min(static_cast<unsigned>(kEvalu
 std::vector<ToneCurves> perLayer(const std::function<ToneCurves(int)>& single)
 {
     std::vector<ToneCurves> curves(static_cast<std::size_t>(kEvaluationLayers));
-    parallelJe(static_cast<std::size_t>(kEvaluationLayers),
+    parallelPer(static_cast<std::size_t>(kEvaluationLayers),
                [&](std::size_t i) { curves[i] = single(kCurvesFromLayer + static_cast<int>(i)); }, kPoolThreads);
     return curves;
 }
@@ -241,14 +241,14 @@ std::vector<Rating> rateTones(const std::vector<lumi::core_models::hammer::Hamme
     for (const lumi::core_models::hammer::HammerString& s : strings) instruments.push_back(grandPianoWith(s));
     const auto layers = static_cast<std::size_t>(kEvaluationLayers);
     std::vector<ToneCurves> curves(strings.size() * layers);
-    parallelJe(curves.size(), [&](std::size_t j) {
+    parallelPer(curves.size(), [&](std::size_t j) {
         curves[j] = curvesLayer(instruments[j / layers], midi, kCurvesFromLayer + static_cast<int>(j % layers), durationMs);
     }, kPoolThreads);
     std::vector<Rating> ratings;
     for (std::size_t q = 0; q < strings.size(); ++q)
     {
-        const auto ab = curves.begin() + static_cast<std::ptrdiff_t>(q * layers);
-        ratings.push_back(rate(midi, std::vector<ToneCurves>(ab, ab + static_cast<std::ptrdiff_t>(layers)), reference));
+        const auto from = curves.begin() + static_cast<std::ptrdiff_t>(q * layers);
+        ratings.push_back(rate(midi, std::vector<ToneCurves>(from, from + static_cast<std::ptrdiff_t>(layers)), reference));
     }
     return ratings;
 }
@@ -838,7 +838,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe time (LUMIVIZ_75_ZEIT)")
     {
         if (threads > std::thread::hardware_concurrency()) continue;
         const auto t0 = Clock::now();
-        parallelJe(static_cast<std::size_t>(kEvaluations * layers),
+        parallelPer(static_cast<std::size_t>(kEvaluations * layers),
                    [&](std::size_t i) { (void)curvesLayer(instrument, midi, kCurvesFromLayer + static_cast<int>(i) % layers, durationMs); },
                    threads);
         const double s = seconds(t0);

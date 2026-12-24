@@ -36,14 +36,14 @@ using namespace lumi::multieffect;
 
 namespace {
 
-ChainNode group(const std::string& name, uint32_t color = 0xFFFFFF, bool an = false)
+ChainNode group(const std::string& name, uint32_t color = 0xFFFFFF, bool on = false)
 {
     ChainNode g;
     HostGroupParams hp;
     hp.crossfadeSeconds = 0.0;  // immediately — the test checks the switching, not the blend
     g.params = hp;
     g.displayName = name;
-    g.enabled = an;
+    g.enabled = on;
     ChainNode clear;
     ClearParams cp;
     cp.color = color;

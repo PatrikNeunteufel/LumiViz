@@ -41,28 +41,28 @@ struct Entry
 };
 
 /// Extension of the presets of this kind, with the dot.
-[[nodiscard]] const char* extension(FormArt art);
+[[nodiscard]] const char* extension(FormKind kind);
 
 /// All presets of the kind: first the bundled ones, then the user's own, each
 /// sorted by name. One of the user's own with the name of a bundled one displaces it.
-[[nodiscard]] std::vector<Entry> list(FormArt art);
+[[nodiscard]] std::vector<Entry> list(FormKind kind);
 
 /// Entry with this name (case-insensitive); empty path = does not exist.
-[[nodiscard]] Entry find(FormArt art, const QString& name);
+[[nodiscard]] Entry find(FormKind kind, const QString& name);
 
 /// Read a preset. false = unreadable, not a curve preset or one of the other
 /// kind — `form` then stays as it was.
-[[nodiscard]] bool load(const QString& filePath, FormArt art, LevelShape& form);
+[[nodiscard]] bool load(const QString& filePath, FormKind kind, LevelShape& form);
 
 /// Save `form` as a user preset of its kind (the name is cleaned up, a user
 /// file of the same name is overwritten). false = invalid name or write error.
 [[nodiscard]] bool save(const QString& name, const LevelShape& form, QString* filePath = nullptr);
 
 /// Delete a user preset. Bundled ones are NOT deleted.
-[[nodiscard]] bool deleteEntry(FormArt art, const Entry& entry);
+[[nodiscard]] bool deleteEntry(FormKind kind, const Entry& entry);
 
-[[nodiscard]] QString userFolder(FormArt art);  ///< is not created
-[[nodiscard]] QString assetFolder(FormArt art);     ///< empty if not found
+[[nodiscard]] QString userFolder(FormKind kind);  ///< is not created
+[[nodiscard]] QString assetFolder(FormKind kind);     ///< empty if not found
 
 /// Test hook: subfolders `user/` and `asset/` under `root`; empty = normal
 /// behavior.

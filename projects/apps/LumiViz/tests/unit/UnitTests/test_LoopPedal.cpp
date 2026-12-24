@@ -58,7 +58,7 @@ Loop pedalLoop(std::vector<Note> notes, int times = 1)
     loop.loudness = 1.0;
     Pattern m;
     m.name = QStringLiteral("P");
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = 1;
     m.instrument = QStringLiteral("probe");
     m.notes = std::move(notes);
@@ -479,17 +479,17 @@ TEST_SUITE("LoopPedal")
         Loop out = pedalLoop(four, 2);
         CHECK(lungsInClip(out, pattern(out), out.channels[0].clips[0], a).empty());
         CHECK_FALSE(playsPerOccurrence(pattern(out), a));
-        Loop an = out;
-        pattern(an).lungs = Lungs{true, 0.9};
-        an.sanitize();
-        CHECK(lungsInClip(an, pattern(an), an.channels[0].clips[0], InstrumentInfo{}).empty());
-        CHECK(playsPerOccurrence(pattern(an), a));
+        Loop on = out;
+        pattern(on).lungs = Lungs{true, 0.9};
+        on.sanitize();
+        CHECK(lungsInClip(on, pattern(on), on.channels[0].clips[0], InstrumentInfo{}).empty());
+        CHECK(playsPerOccurrence(pattern(on), a));
 
         // 0.9 l: the fourth note still gets 0.15 l (300 ms); in the second repeat no breath after a 200 ms gap —
         // the first note silent, full before the second (700 ms gap), then it is enough
-        const LoopClip& clip = an.channels[0].clips[0];
-        CHECK(lungsInClip(an, pattern(an), clip, a) == std::vector<int>{-1, -1, -1, 300, 0, -1, -1, -1});
-        const std::vector<LungsState> st = lungsStatesInClip(an, pattern(an), clip, a);
+        const LoopClip& clip = on.channels[0].clips[0];
+        CHECK(lungsInClip(on, pattern(on), clip, a) == std::vector<int>{-1, -1, -1, 300, 0, -1, -1, -1});
+        const std::vector<LungsState> st = lungsStatesInClip(on, pattern(on), clip, a);
         REQUIRE(st.size() == 8);
         CHECK(st[0].previous == doctest::Approx(0.9));
         CHECK(st[0].after == doctest::Approx(0.65));
@@ -498,13 +498,13 @@ TEST_SUITE("LoopPedal")
         CHECK(st[4].endMs == 0.0);
         CHECK(st[5].previous == doctest::Approx(0.9));
         // the tone: shortened, silent
-        const std::vector<int> lungs = lungsInClip(an, pattern(an), clip, a);
-        CHECK(toneInClip(an, pattern(an), 2, 0, 3, a, {}, 0, 0, &lungs).durationMs == 300);
-        CHECK(toneInClip(an, pattern(an), 2, 1, 0, a, {}, 0, 0, &lungs).durationMs == 0);
-        CHECK(toneInClip(an, pattern(an), 2, 0, 0, a, {}, 0, 0, &lungs).durationMs == 500);
+        const std::vector<int> lungs = lungsInClip(on, pattern(on), clip, a);
+        CHECK(toneInClip(on, pattern(on), 2, 0, 3, a, {}, 0, 0, &lungs).durationMs == 300);
+        CHECK(toneInClip(on, pattern(on), 2, 1, 0, a, {}, 0, 0, &lungs).durationMs == 0);
+        CHECK(toneInClip(on, pattern(on), 2, 0, 0, a, {}, 0, 0, &lungs).durationMs == 500);
         // the planning leaves out the silent tone, names and planning agree
         const InstrumentLookup from = [&](const QString&) { return a; };
-        const Procedure procedure = plane(an, kRate, from);
+        const Procedure procedure = plane(on, kRate, from);
         std::size_t beats = 0;
         for (const Voice& s : procedure.voices)
         {
@@ -512,7 +512,7 @@ TEST_SUITE("LoopPedal")
             beats += s.strikes.size();
         }
         CHECK(beats == 7);
-        const QStringList names = an.soundNames(from);
+        const QStringList names = on.soundNames(from);
         for (const QString& n : procedure.soundNames) CHECK(names.contains(n));
 
         // a breath mark fills even without a long gap (0.6 l, mark at 8 with 0.1 s)
@@ -572,7 +572,7 @@ TEST_SUITE("LoopPedal")
         // after that the supply is enough: no tone ends empty
         Loop healed = phrase;
         pattern(healed).timeLanes.breath = p.breath;
-        pattern(healed).lungs.an = true;
+        pattern(healed).lungs.on = true;
         healed.sanitize();
         for (const int e : lungsInClip(healed, pattern(healed), healed.channels[0].clips[0], a)) CHECK(e < 0);
 
@@ -616,12 +616,12 @@ TEST_SUITE("LoopPedal")
         // the file: `breaths` in `lanes`, always written, round trip equal
         pattern(old).timeLanes.breath = {{4.0, 0.3}};
         old.sanitize();
-        const QJsonObject json = alsJson(old);
+        const QJsonObject json = asJson(old);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
         Loop fresh;
         REQUIRE(fromJson(json, fresh));
         CHECK(fresh.pattern.front().timeLanes.breath == pattern(old).timeLanes.breath);
-        const QJsonObject empty = alsJson(pedalLoop({Note{0, 4, 60}}));
+        const QJsonObject empty = asJson(pedalLoop({Note{0, 4, 60}}));
         const QJsonObject lanes = empty.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("lanes")).toObject();
         CHECK(lanes.contains(QStringLiteral("breaths")));
         CHECK(lanes.value(QStringLiteral("breaths")).toArray().isEmpty());
@@ -633,7 +633,7 @@ TEST_SUITE("LoopPedal")
         pattern(withLungs).lungs = Lungs{true, 3.2};
         withLungs.sanitize();
         Loop loaded;
-        REQUIRE(fromJson(alsJson(withLungs), loaded));
+        REQUIRE(fromJson(asJson(withLungs), loaded));
         CHECK(loaded.pattern.front().lungs == Lungs{true, 3.2});
         pattern(withLungs).lungs.airSupplyL = 99.0;
         withLungs.sanitize();

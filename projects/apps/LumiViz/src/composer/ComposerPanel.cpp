@@ -79,19 +79,19 @@ const QString kButtonOn = QStringLiteral("QPushButton { background-color: #4a6fa
 
 /// A channel color (0xRRGGBB) for drawing — when off (channel off or Composer
 /// off) the same hue, pale.
-QColor drawColor(std::int32_t color, bool an)
+QColor drawColor(std::int32_t color, bool on)
 {
     QColor f = QColor::fromRgb(static_cast<QRgb>(color) | 0xFF000000u);
-    if (!an) f = QColor::fromHsv(std::max(0, f.hue()), std::min(f.saturation(), 40), 110);
+    if (!on) f = QColor::fromHsv(std::max(0, f.hue()), std::min(f.saturation(), 40), 110);
     return f;
 }
 
 /// Color of the clips of a channel (S100, decision Patrik K1 b): the color the
 /// channel carries — image channels cool, audio channels warm, each channel a
 /// hue of its own, adjustable by right-click.
-QColor channelColor(const Composition& in, int channel, bool an)
+QColor channelColor(const Composition& in, int channel, bool on)
 {
-    return drawColor(in.colorOf(channel), an);
+    return drawColor(in.colorOf(channel), on);
 }
 
 /// The store for copy / paste (S98): a clip with everything it carries, and its
@@ -100,7 +100,7 @@ struct Store
 {
     bool full = false;
     Clip clip;
-    ChannelKind art = ChannelKind::Visual;
+    ChannelKind kind = ChannelKind::Visual;
 };
 Store g_store;
 
@@ -113,14 +113,14 @@ constexpr int kEnvelopeMs = 50;
 /// Distance of the ticks in the ruler, in milliseconds: the smallest at which the
 /// labels do not collide (64 pixels). Zoomed in down to tenths of a second
 /// (S102).
-std::int64_t tickMs(double msJePixel)
+std::int64_t tickMs(double msPerPixel)
 {
     static constexpr std::array<std::int64_t, 15> kSteps = {100,    200,    500,    1000,    2000,
                                                              5000,   10000,  15000,  30000,   60000,
                                                              120000, 300000, 600000, 1800000, 3600000};
-    if (msJePixel <= 0.0) return 1000;
+    if (msPerPixel <= 0.0) return 1000;
     for (const std::int64_t s : kSteps)
-        if (static_cast<double>(s) / msJePixel >= 64.0) return s;
+        if (static_cast<double>(s) / msPerPixel >= 64.0) return s;
     return kSteps.back();
 }
 
@@ -200,10 +200,10 @@ void Timeline::setLoop(bool loop, std::int64_t secondMs)
     update();
 }
 
-void Timeline::setAn(bool an)
+void Timeline::setOn(bool on)
 {
-    if (an == m_an) return;
-    m_an = an;
+    if (on == m_on) return;
+    m_on = on;
     update();
 }
 
@@ -219,7 +219,7 @@ const Clip* Timeline::clipIn(const Composition& in, int channel, int clip, Clip&
         // a curve of the whole composition (S100; S101: MASTER, VISUAL or
         // AUDIO): a clip across [0, length)
         if (clip != 0 || in.length() <= 0) return nullptr;
-        store = in.curveAsClip(nullptr, masterArt(channel));
+        store = in.curveAsClip(nullptr, masterKind(channel));
         return &store;
     }
     if (channel < 0 || channel >= static_cast<int>(in.channels.size())) return nullptr;
@@ -231,7 +231,7 @@ const Clip* Timeline::clipIn(const Composition& in, int channel, int clip, Clip&
 void Timeline::writeClip(Composition& in, int channel, int clip, const Clip& fresh)
 {
     if (isMaster(channel))
-        in.setCurveFromClip(fresh, masterArt(channel));
+        in.setCurveFromClip(fresh, masterKind(channel));
     else
         in.channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(clip)] = fresh;
 }
@@ -332,7 +332,7 @@ void Timeline::paintEvent(QPaintEvent*)
     const QRect& rulerTime = excerpts.rulerTime;
     const QRect& rowsTime = excerpts.rowsTime;
 
-    const std::int64_t stepMs = tickMs(msJePixel());
+    const std::int64_t stepMs = tickMs(msPerPixel());
     const std::int64_t endMs = m_composition.length();
     const int xEnd = xOf(endMs);
     const std::int64_t windowMs = m_loop ? m_composition.overlap() : 0;
@@ -403,14 +403,14 @@ void Timeline::paintEvent(QPaintEvent*)
         if (m_secondMs >= 0)
         {
             QPen second(QColor(255, 90, 70, 120), 2.0);
-            if (!m_an) second.setStyle(Qt::DashLine);
+            if (!m_on) second.setStyle(Qt::DashLine);
             p.setPen(second);
             const int xSecond = xOf(m_secondMs);
             p.drawLine(xSecond, 0, xSecond, bottom);
         }
         const int x = xOf(position());
         QPen marker(QColor(255, 90, 70), 2.0);
-        if (!m_an) marker.setStyle(Qt::DashLine);
+        if (!m_on) marker.setStyle(Qt::DashLine);
         p.setPen(marker);
         p.drawLine(x, 0, x, bottom);
     };
@@ -445,9 +445,9 @@ void Timeline::paintEvent(QPaintEvent*)
         p.drawLine(0, top + high, width(), top + high);
 
         QColor name = text;
-        if (!channel.an) name.setAlpha(110);
+        if (!channel.on) name.setAlpha(110);
         p.setPen(name);
-        const QString title = channel.an ? channel.name : tr("%1 (off)").arg(channel.name);
+        const QString title = channel.on ? channel.name : tr("%1 (off)").arg(channel.name);
         // if the name no longer fits into the row, it is left out (decision Patrik ZO3: a)
         if (nameFits(high))
             p.drawText(QRect(8, top, kHeaderWidth - 12, high), Qt::AlignLeft | Qt::AlignVCenter,
@@ -460,7 +460,7 @@ void Timeline::paintEvent(QPaintEvent*)
             const QRect r = clipRectangle(row, clip);
             if (r.right() < kHeaderWidth || r.left() > width()) continue;  // scrolled out of the window
             const bool selected = k == m_channel && c == m_clip;
-            const bool tone = channel.art == ChannelKind::Audio;
+            const bool tone = channel.kind == ChannelKind::Audio;
             // the master rows in gray — VISUAL with a cool, AUDIO with a warm
             // tinge, like the two color series of the channels (my own choice)
             // — KARAOKE with a greenish tinge
@@ -468,8 +468,8 @@ void Timeline::paintEvent(QPaintEvent*)
                                        : k == kMasterAudio     ? QColor(120, 100, 84)
                                        : k == kMasterKaraoke ? QColor(88, 112, 96)
                                                              : QColor(96, 100, 112);
-            const QColor color = isMaster(k) ? (m_an ? masterColor : masterColor.darker(130))
-                                              : channelColor(m_composition, k, m_an && channel.an && clip.an);
+            const QColor color = isMaster(k) ? (m_on ? masterColor : masterColor.darker(130))
+                                              : channelColor(m_composition, k, m_on && channel.on && clip.on);
             p.setPen(selected ? QPen(pal.color(QPalette::Highlight), 2.0) : QPen(color.darker(150), 1.0));
             p.setBrush(color);
             // zoomed in, a clip can be many thousands of pixels wide: only what lies
@@ -494,11 +494,11 @@ void Timeline::paintEvent(QPaintEvent*)
                 {
                     const double a0 = static_cast<double>(x - r.left()) / r.width();
                     const double a1 = static_cast<double>(x + 1 - r.left()) / r.width();
-                    const auto imClip = static_cast<std::int64_t>(a0 * duration);
+                    const auto inClip = static_cast<std::int64_t>(a0 * duration);
                     // recompute the level only every four pixels
-                    if (level < 0.0 || (x - r.left()) % 4 == 1) level = clip.levelAt(imClip);
+                    if (level < 0.0 || (x - r.left()) % 4 == 1) level = clip.levelAt(inClip);
                     // the largest displacement in the piece of song this pixel shows
-                    const std::int64_t from = clip.songPosition(imClip) / envelope->msPerValue;
+                    const std::int64_t from = clip.songPosition(inClip) / envelope->msPerValue;
                     const std::int64_t to = std::max(
                         from + 1, clip.songPosition(static_cast<std::int64_t>(a1 * duration)) / envelope->msPerValue);
                     float peak = 0.0f;
@@ -515,13 +515,13 @@ void Timeline::paintEvent(QPaintEvent*)
             if (tone && isLoop(clip.file) && r.width() > 8)
             {
                 const std::int64_t pass = songLength(clip.file);
-                if (pass > 0 && static_cast<double>(pass) / msJePixel() >= 6.0)
+                if (pass > 0 && static_cast<double>(pass) / msPerPixel() >= 6.0)
                 {
                     p.setPen(QPen(QColor(255, 255, 255, 150), 1.0, Qt::DashLine));
-                    for (std::int64_t imClip = pass - clip.onsetMs % pass; imClip < clip.durationMs();
-                         imClip += pass)
+                    for (std::int64_t inClip = pass - clip.onsetMs % pass; inClip < clip.durationMs();
+                         inClip += pass)
                     {
-                        const int x = xOf(clip.startMs + imClip);
+                        const int x = xOf(clip.startMs + inClip);
                         if (x >= kHeaderWidth && x <= width()) p.drawLine(x, r.top() + 2, x, r.bottom() - 1);
                     }
                 }
@@ -592,9 +592,9 @@ void Timeline::paintEvent(QPaintEvent*)
             {
                 // switched off (S126, D1 c): pale text and "(off)", as on the channel
                 const QString clipName = QFileInfo(clip.file).completeBaseName();
-                if (!clip.an) p.setPen(QColor(255, 255, 255, 140));
+                if (!clip.on) p.setPen(QColor(255, 255, 255, 140));
                 p.drawText(nameField, Qt::AlignLeft | Qt::AlignVCenter,
-                           fontMetrics().elidedText(clip.an ? clipName : tr("%1 (off)").arg(clipName),
+                           fontMetrics().elidedText(clip.on ? clipName : tr("%1 (off)").arg(clipName),
                                                     Qt::ElideRight, std::max(0, nameField.width())));
             }
 
@@ -756,13 +756,13 @@ void Timeline::paintEvent(QPaintEvent*)
     drawTopLayer();
 }
 
-void Timeline::setEditing(bool an)
+void Timeline::setEditing(bool on)
 {
-    if (an == m_edit) return;
+    if (on == m_edit) return;
     abortDrag();
-    m_edit = an;
-    if (!an) unsetCursor();
-    if (!an) m_markerChannel = -1;  // the insert marker exists only while editing
+    m_edit = on;
+    if (!on) unsetCursor();
+    if (!on) m_markerChannel = -1;  // the insert marker exists only while editing
     updateGeometry();
     adjustScrolling();
     update();
@@ -792,7 +792,7 @@ std::int64_t Timeline::snap(std::int64_t timeMs, const Composition& in, int exce
 {
     // eight pixels are this many milliseconds
     const std::int64_t isClose =
-        length() > 0 ? static_cast<std::int64_t>(8.0 * msJePixel())
+        length() > 0 ? static_cast<std::int64_t>(8.0 * msPerPixel())
                        : 0;
     std::int64_t best = -1;
     std::int64_t distance = isClose + 1;
@@ -994,7 +994,7 @@ void Timeline::setFadePreset(int channel, int clip, bool fadeIn, const QString& 
     const Clip* pointer = clipIn(fresh, channel, clip, store);
     if (pointer == nullptr) return;
     LevelShape form;
-    if (!formpresets::load(formpresets::find(FormArt::Fade, name).filePath, FormArt::Fade, form)) return;
+    if (!formpresets::load(formpresets::find(FormKind::Fade, name).filePath, FormKind::Fade, form)) return;
     VisualClip c = *pointer;
     ClipFade& fade = fadeIn ? c.in : c.out;
     fade.form = form;
@@ -1014,7 +1014,7 @@ void Timeline::setSegmentPreset(int channel, int clip, int piece, const QString&
     VisualClip c = *pointer;
     if (piece < 0 || piece >= static_cast<int>(c.pieces.size())) return;
     LevelShape form;
-    if (!formpresets::load(formpresets::find(FormArt::Piece, name).filePath, FormArt::Piece, form)) return;
+    if (!formpresets::load(formpresets::find(FormKind::Piece, name).filePath, FormKind::Piece, form)) return;
     c.pieces[static_cast<std::size_t>(piece)].form = form;
     writeClip(fresh, channel, clip, c);
     apply(fresh, channel, clip);
@@ -1036,10 +1036,10 @@ void Timeline::openCurve(int channel, int clip, Part part)
     if (!hasPart(*pointer, part))
     {
         // a fade that does not exist yet is created here — otherwise there would be nothing to draw
-        if (!m_edit || (part.art != PartKind::In && part.art != PartKind::Off)) return;
+        if (!m_edit || (part.kind != PartKind::In && part.kind != PartKind::Off)) return;
         Composition fresh = m_composition;
         VisualClip c = *pointer;
-        (part.art == PartKind::In ? c.in : c.out).durationMs = std::min<std::int64_t>(2000, c.durationMs() / 4);
+        (part.kind == PartKind::In ? c.in : c.out).durationMs = std::min<std::int64_t>(2000, c.durationMs() / 4);
         writeClip(fresh, channel, clip, c);
         apply(fresh, channel, clip);
         Q_EMIT edited(fresh, tr("Add fade"));
@@ -1089,7 +1089,7 @@ void Timeline::resetGain(int channel, int clip)
     if (channel < 0 || channel >= static_cast<int>(m_composition.channels.size())) return;
     Composition fresh = m_composition;
     Channel& k = fresh.channels[static_cast<std::size_t>(channel)];
-    if (k.art != ChannelKind::Audio || clip < 0 || clip >= static_cast<int>(k.clips.size())) return;
+    if (k.kind != ChannelKind::Audio || clip < 0 || clip >= static_cast<int>(k.clips.size())) return;
     Clip& c = k.clips[static_cast<std::size_t>(clip)];
     if (c.gainDb == 0.0) return;
     c.gainDb = 0.0;
@@ -1097,7 +1097,7 @@ void Timeline::resetGain(int channel, int clip)
     Q_EMIT edited(fresh, tr("Reset gain"));
 }
 
-void Timeline::toggleClip(int channel, int clip, bool an)
+void Timeline::toggleClip(int channel, int clip, bool on)
 {
     if (!m_edit || !m_loaded || isMaster(channel)) return;
     if (channel < 0 || channel >= static_cast<int>(m_composition.channels.size())) return;
@@ -1105,10 +1105,10 @@ void Timeline::toggleClip(int channel, int clip, bool an)
     Channel& k = fresh.channels[static_cast<std::size_t>(channel)];
     if (clip < 0 || clip >= static_cast<int>(k.clips.size())) return;
     Clip& c = k.clips[static_cast<std::size_t>(clip)];
-    if (c.an == an) return;
-    c.an = an;
+    if (c.on == on) return;
+    c.on = on;
     apply(fresh, m_channel, m_clip);
-    Q_EMIT edited(fresh, an ? tr("Enable clip") : tr("Disable clip"));
+    Q_EMIT edited(fresh, on ? tr("Enable clip") : tr("Disable clip"));
 }
 
 void Timeline::mouseDoubleClickEvent(QMouseEvent* event)
@@ -1124,7 +1124,7 @@ void Timeline::mouseDoubleClickEvent(QMouseEvent* event)
     Clip store;
     const VisualClip& c = *clipIn(m_composition, channel, clip, store);  // `gripAt` has found it
     const Part part = partAt(c, positionOf(place.x()) - c.startMs);
-    if (part.art != PartKind::None) openCurve(channel, clip, part);
+    if (part.kind != PartKind::None) openCurve(channel, clip, part);
 }
 
 void Timeline::mousePressEvent(QMouseEvent* event)
@@ -1225,8 +1225,8 @@ void Timeline::dragTo(QPoint place, Qt::KeyboardModifiers keys)
             const int underMouse = rowAt(place.y());
             const int row = std::clamp(underMouse, 0, rows - 1);
             if (underMouse >= 0 &&
-                m_beforeDrag.channels[static_cast<std::size_t>(channelOfRow(row))].art ==
-                    m_beforeDrag.channels[static_cast<std::size_t>(m_dragChannel)].art)
+                m_beforeDrag.channels[static_cast<std::size_t>(channelOfRow(row))].kind ==
+                    m_beforeDrag.channels[static_cast<std::size_t>(m_dragChannel)].kind)
                 target = channelOfRow(row);
             // either the start or the end may snap — whichever is less far away
             const std::int64_t request = mouse - m_dragOffsetMs;
@@ -1301,17 +1301,17 @@ void Timeline::dragTo(QPoint place, Qt::KeyboardModifiers keys)
             // Both first make the visible state permanent (decision Patrik S96) and
             // stop at the neighbors: a drag never leads into compression.
             VisualClip fixed = old;
-            const std::int64_t imClip = snapped(mouse) - old.startMs;
+            const std::int64_t inClip = snapped(mouse) - old.startMs;
             if (m_handle == Handle::SegmentPlacement)
             {
-                if (!moveSegment(fixed, m_dragSegment, imClip)) return;
+                if (!moveSegment(fixed, m_dragSegment, inClip)) return;
             }
             else
             {
                 // the center stays: the distance of the mouse to the center is half the extent
                 const Area now = rangeOf(old, {PartKind::Segment, m_dragSegment});
                 const std::int64_t center = (now.fromMs + now.toMs) / 2;
-                const std::int64_t half = imClip > center ? imClip - center : center - imClip;
+                const std::int64_t half = inClip > center ? inClip - center : center - inClip;
                 if (!setSegmentExtent(fixed, m_dragSegment, 2 * half)) return;
             }
             writeClip(m_composition, m_dragChannel, m_dragClip, fixed);
@@ -1469,7 +1469,7 @@ void Timeline::keyPressEvent(QKeyEvent* event)
     if (m_edit && m_handle == Handle::None && selection() != nullptr && !isTotalSelected() &&
         event->key() == Qt::Key_E && event->modifiers() == Qt::ControlModifier)
     {
-        toggleClip(m_channel, m_clip, !selection()->an);
+        toggleClip(m_channel, m_clip, !selection()->on);
         return;
     }
     if (m_loaded && m_handle == Handle::None)
@@ -1518,7 +1518,7 @@ void Timeline::setMarker(int channel, std::int64_t positionMs)
 
 bool Timeline::isStoreFull(bool* tone)
 {
-    if (tone != nullptr) *tone = g_store.art == ChannelKind::Audio;
+    if (tone != nullptr) *tone = g_store.kind == ChannelKind::Audio;
     return g_store.full;
 }
 
@@ -1533,7 +1533,7 @@ bool Timeline::copy()
     if (clip == nullptr || isMaster(m_channel)) return false;  // a curve of the composition is not a clip
     g_store.full = true;
     g_store.clip = *clip;
-    g_store.art = m_composition.channels[static_cast<std::size_t>(m_channel)].art;
+    g_store.kind = m_composition.channels[static_cast<std::size_t>(m_channel)].kind;
     return true;
 }
 
@@ -1562,7 +1562,7 @@ bool Timeline::paste()
         start = clip->endMs;
     }
     Composition fresh = m_composition;
-    const int slot = insertCopy(fresh, channel, g_store.art, g_store.clip, start);
+    const int slot = insertCopy(fresh, channel, g_store.kind, g_store.clip, start);
     if (slot < 0) return false;  // a channel of the other kind
     // the marker moves behind the pasted clip: pasting once more appends
     if (m_markerChannel >= 0)
@@ -1638,7 +1638,7 @@ bool Timeline::dropFiles(QPoint place, const QStringList& files, Qt::KeyboardMod
     int slot = -1;
     QStringList fitting;
     if (!placeFiles(fresh, place, files, keys, &channel, &slot, &fitting, nullptr)) return false;
-    const bool tone = fresh.channels[static_cast<std::size_t>(channel)].art == ChannelKind::Audio;
+    const bool tone = fresh.channels[static_cast<std::size_t>(channel)].kind == ChannelKind::Audio;
     apply(fresh, channel, slot);
     Q_EMIT edited(fresh, tone ? (fitting.size() == 1 ? tr("Add song") : tr("Add songs"))
                                : (fitting.size() == 1 ? tr("Add clip") : tr("Add clips")));
@@ -1671,7 +1671,7 @@ bool Timeline::placeFiles(Composition& fresh, QPoint place, const QStringList& f
     const auto isSong = [this](const QString& file) {
         return m_audioExtensions.contains(QFileInfo(file).suffix(), Qt::CaseInsensitive);
     };
-    const bool tone = channel >= 0 ? fresh.channels[static_cast<std::size_t>(channel)].art == ChannelKind::Audio
+    const bool tone = channel >= 0 ? fresh.channels[static_cast<std::size_t>(channel)].kind == ChannelKind::Audio
                                 : isSong(files.first());
     QStringList fitting;
     for (const QString& file : files)
@@ -1785,7 +1785,7 @@ void Timeline::colorChannel(int channel, std::int32_t color)
     Channel& k = fresh.channels[static_cast<std::size_t>(channel)];
     // below zero: back to the series — the first color of its kind that no other channel carries
     k.color = -1;
-    k.color = color >= 0 ? (color & 0xFFFFFF) : fresh.freeColor(k.art);
+    k.color = color >= 0 ? (color & 0xFFFFFF) : fresh.freeColor(k.kind);
     if (k.color == m_composition.colorOf(channel) &&
         m_composition.channels[static_cast<std::size_t>(channel)].color >= 0)
         return;  // the same color: no undo step
@@ -1793,14 +1793,14 @@ void Timeline::colorChannel(int channel, std::int32_t color)
     Q_EMIT edited(fresh, color >= 0 ? tr("Change channel color") : tr("Reset channel color"));
 }
 
-void Timeline::setChannelOn(int channel, bool an)
+void Timeline::setChannelOn(int channel, bool on)
 {
     if (!m_edit || !m_loaded) return;
     if (channel < 0 || channel >= static_cast<int>(m_composition.channels.size())) return;
     Composition fresh = m_composition;
-    fresh.channels[static_cast<std::size_t>(channel)].an = an;
+    fresh.channels[static_cast<std::size_t>(channel)].on = on;
     apply(fresh, m_channel, m_clip);
-    Q_EMIT edited(fresh, an ? tr("Enable channel") : tr("Disable channel"));
+    Q_EMIT edited(fresh, on ? tr("Enable channel") : tr("Disable channel"));
 }
 
 void Timeline::dragEnterEvent(QDragEnterEvent* event)
@@ -1855,7 +1855,7 @@ void Timeline::contextMenuEvent(QContextMenuEvent* event)
     const auto loopEntry = [&](QMenu& m) {
         if (clip < 0 || isMaster(channel)) return;
         const Channel& k = m_composition.channels[static_cast<std::size_t>(channel)];
-        if (k.art != ChannelKind::Audio) return;
+        if (k.kind != ChannelKind::Audio) return;
         const QString file = k.clips[static_cast<std::size_t>(clip)].file;
         if (!isLoop(file)) return;
         QAction* a = m.addAction(tr("Open in Loop panel"), this, [this, file] { Q_EMIT openLoopInPanel(file); });
@@ -1893,7 +1893,7 @@ void Timeline::contextMenuEvent(QContextMenuEvent* event)
             const VisualClip& selected = *clipIn(m_composition, channel, clip, store);
             // The list is the fade presets — bundled ones and the user's own; the check
             // mark is on the one whose shape the fade currently has.
-            const std::vector<formpresets::Entry> presets = formpresets::list(FormArt::Fade);
+            const std::vector<formpresets::Entry> presets = formpresets::list(FormKind::Fade);
             for (const bool fadeIn : {true, false})
             {
                 const ClipFade& fade = fadeIn ? selected.in : selected.out;
@@ -1905,7 +1905,7 @@ void Timeline::contextMenuEvent(QContextMenuEvent* event)
                     QAction* a = shapes->addAction(e.name);
                     a->setCheckable(true);
                     LevelShape f;
-                    if (!found && fade.durationMs > 0 && formpresets::load(e.filePath, FormArt::Fade, f) &&
+                    if (!found && fade.durationMs > 0 && formpresets::load(e.filePath, FormKind::Fade, f) &&
                         same(f, fade.form))
                     {
                         a->setChecked(true);
@@ -1939,18 +1939,18 @@ void Timeline::contextMenuEvent(QContextMenuEvent* event)
                            [this, channel, clip] { openCurve(channel, clip, {PartKind::In, -1}); });
             menu.addAction(tr("Edit fade out curve..."), this,
                            [this, channel, clip] { openCurve(channel, clip, {PartKind::Off, -1}); });
-            if (below.art == PartKind::Segment)
+            if (below.kind == PartKind::Segment)
             {
                 // the segment presets, as with the fades
                 const ClipSegment& piece = c.pieces[static_cast<std::size_t>(below.piece)];
                 QMenu* shapes = menu.addMenu(tr("Shape"));
                 bool found = false;
-                for (const formpresets::Entry& e : formpresets::list(FormArt::Piece))
+                for (const formpresets::Entry& e : formpresets::list(FormKind::Piece))
                 {
                     QAction* a = shapes->addAction(e.name);
                     a->setCheckable(true);
                     LevelShape f;
-                    if (!found && formpresets::load(e.filePath, FormArt::Piece, f) && same(f, piece.form))
+                    if (!found && formpresets::load(e.filePath, FormKind::Piece, f) && same(f, piece.form))
                     {
                         a->setChecked(true);
                         found = true;
@@ -1973,15 +1973,15 @@ void Timeline::contextMenuEvent(QContextMenuEvent* event)
         {
             const VisualClip& c = *clipIn(m_composition, channel, clip, store);
             // S126, D1 c: toggle the clip on and off, like the channel
-            QAction* clipAn = menu.addAction(tr("Clip enabled"));
-            clipAn->setObjectName(QStringLiteral("composerClipEnabled"));
-            clipAn->setCheckable(true);
-            clipAn->setChecked(c.an);
-            clipAn->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_E));
-            clipAn->setEnabled(m_edit);
-            connect(clipAn, &QAction::triggered, this,
+            QAction* clipOn = menu.addAction(tr("Clip enabled"));
+            clipOn->setObjectName(QStringLiteral("composerClipEnabled"));
+            clipOn->setCheckable(true);
+            clipOn->setChecked(c.on);
+            clipOn->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_E));
+            clipOn->setEnabled(m_edit);
+            connect(clipOn, &QAction::triggered, this,
                     [this, channel, clip](bool fadeIn) { toggleClip(channel, clip, fadeIn); });
-            if (m_composition.channels[static_cast<std::size_t>(channel)].art == ChannelKind::Audio)
+            if (m_composition.channels[static_cast<std::size_t>(channel)].kind == ChannelKind::Audio)
             {
                 // S126, G2 a: only on an audio clip with gain
                 if (c.gainDb != 0.0)
@@ -2018,7 +2018,7 @@ void Timeline::contextMenuEvent(QContextMenuEvent* event)
                 (void)paste();
             });
             here->setShortcut(QKeySequence::Paste);
-            here->setEnabled(full && tone == (k.art == ChannelKind::Audio));
+            here->setEnabled(full && tone == (k.kind == ChannelKind::Audio));
             menu.addSeparator();
         }
         menu.addAction(tr("Rename channel..."), this, [this, row, old = k.name] {
@@ -2027,10 +2027,10 @@ void Timeline::contextMenuEvent(QContextMenuEvent* event)
                                                        QLineEdit::Normal, old, &ok);
             if (ok) renameChannel(row, name);
         });
-        QAction* an = menu.addAction(tr("Channel enabled"));
-        an->setCheckable(true);
-        an->setChecked(k.an);
-        connect(an, &QAction::triggered, this, [this, row](bool fadeIn) { setChannelOn(row, fadeIn); });
+        QAction* on = menu.addAction(tr("Channel enabled"));
+        on->setCheckable(true);
+        on->setChecked(k.on);
+        connect(on, &QAction::triggered, this, [this, row](bool fadeIn) { setChannelOn(row, fadeIn); });
         // move the channel (S100, decision Patrik V1 a) — also by dragging its name
         const int last = static_cast<int>(m_composition.channels.size()) - 1;
         menu.addAction(tr("Move channel up"), this, [this, row] { shiftChannel(row, row - 1); })
@@ -2098,7 +2098,7 @@ void ComposerPanel::loadEnvelopes()
     if (m_session == nullptr || !m_session->loaded()) return;
     for (const Channel& channel : m_timeline->composition().channels)
     {
-        if (channel.art != ChannelKind::Audio) continue;
+        if (channel.kind != ChannelKind::Audio) continue;
         for (const Clip& clip : channel.clips)
             // a loop is not an audio file that could be decoded: it has no waveform
             if (!isLoop(clip.file) && !m_timeline->hasEnvelope(clip.file) && clip.file != m_envelopeRunning &&
@@ -2167,11 +2167,11 @@ void ComposerPanel::setupUI()
 
     // --- Kopf
     auto* header = new QHBoxLayout();
-    m_an = new QCheckBox(tr("Composer on"), this);
-    m_an->setObjectName(QStringLiteral("composerAn"));
-    m_an->setToolTip(tr("On: the composition delivers the picture. Off: the effect chain does — "
+    m_on = new QCheckBox(tr("Composer on"), this);
+    m_on->setObjectName(QStringLiteral("composerAn"));
+    m_on->setToolTip(tr("On: the composition delivers the picture. Off: the effect chain does — "
                         "the composition stays loaded here and can be prepared."));
-    header->addWidget(m_an);
+    header->addWidget(m_on);
     header->addSpacing(8);
 
     const auto button = [this, header](const char* name, QStyle::StandardPixmap image) {
@@ -2230,7 +2230,7 @@ void ComposerPanel::setupUI()
            "Off: no lyrics; the KARAOKE row has no effect."));
     m_karaoke->setChecked(MultiEffectVisualizer::karaokeLayer());
     connect(m_karaoke, &QCheckBox::clicked, this,
-            [this](bool an) { KaraokePanel::setKaraokeOn(eventBus(), an); });
+            [this](bool on) { KaraokePanel::setKaraokeOn(eventBus(), on); });
     if (IEventBus* bus = eventBus())
         m_eventSubscriptions.push_back(bus->subscribeScoped<KaraokeEnabledChangedEvent>(
             [this](const KaraokeEnabledChangedEvent& e) { m_karaoke->setChecked(e.enabled); }));
@@ -2250,7 +2250,7 @@ void ComposerPanel::setupUI()
            "Off: the view stays where you put it.\n\n"
            "While a mouse button is held down in the timeline, the view never moves by itself."));
     m_followPlayhead->setChecked(Session::followPlayheadOn());
-    connect(m_followPlayhead, &QCheckBox::toggled, this, [](bool an) { Session::setFollowPlayheadOn(an); });
+    connect(m_followPlayhead, &QCheckBox::toggled, this, [](bool on) { Session::setFollowPlayheadOn(on); });
     // Fit (S102, decision Patrik ZO8: a): resets the zoom, its tooltip names the gestures
     auto* fit = new QPushButton(tr("Fit"), this);
     fit->setObjectName(QStringLiteral("composerFit"));
@@ -2442,11 +2442,11 @@ void ComposerPanel::setupUI()
            "Saved with the composition. Can be changed while Edit is on."));
     loopRow->addSpacing(8);
     loopRow->addWidget(m_visualsOverlap);
-    connect(m_visualsOverlap, &QCheckBox::clicked, this, [this](bool an) {
+    connect(m_visualsOverlap, &QCheckBox::clicked, this, [this](bool on) {
         if (m_session == nullptr || !m_session->loaded()) return;
         Composition fresh = m_session->composition();
-        fresh.visualsOverlap = an;
-        applyEdit(fresh, an ? tr("Let visuals overlap themselves") : tr("Run visuals once in the loop"));
+        fresh.visualsOverlap = on;
+        applyEdit(fresh, on ? tr("Let visuals overlap themselves") : tr("Run visuals once in the loop"));
     });
     // the limiter on the mixer (decision Patrik G4b a, S127): belongs to the
     // composition, on by default
@@ -2461,11 +2461,11 @@ void ComposerPanel::setupUI()
            "Saved with the composition. Can be changed while Edit is on."));
     loopRow->addSpacing(8);
     loopRow->addWidget(m_limiter);
-    connect(m_limiter, &QCheckBox::clicked, this, [this](bool an) {
+    connect(m_limiter, &QCheckBox::clicked, this, [this](bool on) {
         if (m_session == nullptr || !m_session->loaded()) return;
         Composition fresh = m_session->composition();
-        fresh.limiter = an;
-        applyEdit(fresh, an ? tr("Turn on limiter") : tr("Turn off limiter"));
+        fresh.limiter = on;
+        applyEdit(fresh, on ? tr("Turn on limiter") : tr("Turn off limiter"));
     });
     // Fade-in and fade-out of the whole composition (decision Patrik S99: separate
     // from the overlap, always applies)
@@ -2528,20 +2528,20 @@ void ComposerPanel::setupUI()
         if (fresh.overlapMs == m_session->composition().overlapMs) return;
         applyEdit(fresh, tr("Change the loop overlap"));
     });
-    connect(m_songsOverlap, &QCheckBox::clicked, this, [this](bool an) {
+    connect(m_songsOverlap, &QCheckBox::clicked, this, [this](bool on) {
         if (m_session == nullptr || !m_session->loaded()) return;
         Composition fresh = m_session->composition();
-        fresh.songsOverlap = an;
-        applyEdit(fresh, an ? tr("Let songs overlap themselves") : tr("Play songs once in the loop"));
+        fresh.songsOverlap = on;
+        applyEdit(fresh, on ? tr("Let songs overlap themselves") : tr("Play songs once in the loop"));
     });
 
-    connect(m_edit, &QCheckBox::toggled, this, [this](bool an) {
-        m_timeline->setEditing(an);
+    connect(m_edit, &QCheckBox::toggled, this, [this](bool on) {
+        m_timeline->setEditing(on);
         showClip();
         showEnd();
     });
-    connect(m_sync, &QCheckBox::clicked, this, [this](bool an) {
-        if (m_session != nullptr) m_session->setSync(an);
+    connect(m_sync, &QCheckBox::clicked, this, [this](bool on) {
+        if (m_session != nullptr) m_session->setSync(on);
     });
     connect(m_timeline, &Timeline::edited, this,
             [this](const Composition& fresh, const QString& was) { applyEdit(fresh, was); });
@@ -2561,7 +2561,7 @@ void ComposerPanel::setupUI()
         if (m_timeline->isTotalSelected() || std::abs(clip->gainDb - db) < 1e-9) return;
         Composition fresh = m_session->composition();
         Channel& channel = fresh.channels[static_cast<std::size_t>(m_timeline->selectedChannel())];
-        if (channel.art != ChannelKind::Audio) return;
+        if (channel.kind != ChannelKind::Audio) return;
         channel.clips[static_cast<std::size_t>(m_timeline->selectedClip())].gainDb = db;
         applyEdit(fresh, tr("Change gain"));
     });
@@ -2594,8 +2594,8 @@ void ComposerPanel::setupUI()
                 .arg(with.join(QStringLiteral(", "))));
     });
 
-    connect(m_an, &QCheckBox::toggled, this, [this](bool an) {
-        if (m_session != nullptr) m_session->setAn(an);
+    connect(m_on, &QCheckBox::toggled, this, [this](bool on) {
+        if (m_session != nullptr) m_session->setOn(on);
         m_shown = -1;  // if it could not be toggled, the check mark jumps back
         showStatus();
     });
@@ -2609,12 +2609,12 @@ void ComposerPanel::setupUI()
     connect(m_stop, &QPushButton::clicked, this, [this] {
         if (m_session != nullptr) m_session->stop();
     });
-    connect(m_loop, &QPushButton::clicked, this, [this](bool an) {
-        if (m_session != nullptr) m_session->setLoop(an);
+    connect(m_loop, &QPushButton::clicked, this, [this](bool on) {
+        if (m_session != nullptr) m_session->setLoop(on);
         showStatus();
     });
-    connect(m_resume, &QPushButton::clicked, this, [this](bool an) {
-        Session::setResume(an);
+    connect(m_resume, &QPushButton::clicked, this, [this](bool on) {
+        Session::setResume(on);
         showStatus();
     });
     connect(m_timeline, &Timeline::jump, this, [this](qint64 position) {
@@ -2658,7 +2658,7 @@ bool ComposerPanel::openLoopExport(int channel, int clip)
     const Composition& k = m_timeline->composition();
     if (channel < 0 || channel >= static_cast<int>(k.channels.size())) return false;
     const Channel& target = k.channels[static_cast<std::size_t>(channel)];
-    if (target.art != ChannelKind::Audio || clip < 0 || clip >= static_cast<int>(target.clips.size())) return false;
+    if (target.kind != ChannelKind::Audio || clip < 0 || clip >= static_cast<int>(target.clips.size())) return false;
     const Clip& c = target.clips[static_cast<std::size_t>(clip)];
     if (!isLoop(c.file)) return false;
     // the version the Loop panel has open (even unsaved, L7 a) — otherwise the file
@@ -2668,7 +2668,7 @@ bool ComposerPanel::openLoopExport(int channel, int clip)
 
     IAudioEngine* engine = services().tryResolve<IAudioEngine>();
     lumi::loop::ExportRequest templateValue;
-    templateValue.art = lumi::loop::ExportArt::Excerpt;
+    templateValue.kind = lumi::loop::ExportKind::Excerpt;
     templateValue.loop = std::move(loop);
     templateValue.offsetMs = static_cast<double>(c.onsetMs);
     templateValue.lengthMs = static_cast<double>(c.durationMs());
@@ -2683,9 +2683,9 @@ bool ComposerPanel::openLoopExport(int channel, int clip)
     return true;
 }
 
-void ComposerPanel::setEditing(bool an)
+void ComposerPanel::setEditing(bool on)
 {
-    m_edit->setChecked(an);
+    m_edit->setChecked(on);
 }
 
 bool ComposerPanel::edit() const
@@ -2737,9 +2737,9 @@ void ComposerPanel::showCurve()
     m_curves->showState(clip, m_curvesPart,
                     clip == nullptr                 ? QString()
                     : !m_timeline->isTotalSelected() ? QFileInfo(clip->file).completeBaseName()
-                    : m_timeline->selectedMasterKind() == MasterArt::Image ? tr("Visual master")
-                    : m_timeline->selectedMasterKind() == MasterArt::Audio  ? tr("Audio master")
-                    : m_timeline->selectedMasterKind() == MasterArt::Karaoke ? tr("Karaoke master")
+                    : m_timeline->selectedMasterKind() == MasterKind::Image ? tr("Visual master")
+                    : m_timeline->selectedMasterKind() == MasterKind::Audio  ? tr("Audio master")
+                    : m_timeline->selectedMasterKind() == MasterKind::Karaoke ? tr("Karaoke master")
                                                                               : tr("Composition"),
                     m_timeline->edit());
     m_timeline->setPart(m_curves->isVisible() && m_curves->hasCurve() ? m_curvesPart : Part{});
@@ -2919,7 +2919,7 @@ void ComposerPanel::showMatchingButton()
     const bool loaded = m_session != nullptr && m_session->loaded();
     const bool hasAudio = loaded && std::any_of(m_session->composition().channels.begin(),
                                                m_session->composition().channels.end(), [](const Channel& k) {
-                                                   return k.art == ChannelKind::Audio && !k.clips.empty();
+                                                   return k.kind == ChannelKind::Audio && !k.clips.empty();
                                                });
     m_matchingButton->setVisible(loaded);
     m_matchingButton->setEnabled(hasAudio && m_timeline->edit());
@@ -2937,22 +2937,22 @@ void ComposerPanel::applyEdit(const Composition& fresh, const QString& was)
 void ComposerPanel::showStatus()
 {
     const bool loaded = m_session != nullptr && m_session->loaded();
-    const bool an = loaded && m_session->an();
+    const bool on = loaded && m_session->on();
     // while Play waits for the tones of the loop clips, the button already shows Pause (TV7 a A)
-    const bool running = an && (m_session->running() || m_session->isWaitingForTones());
+    const bool running = on && (m_session->running() || m_session->isWaitingForTones());
     const bool loop = m_session != nullptr ? m_session->loop() : false;
 
     // Touch switches and buttons only when something has changed — the timer tick
     // comes 30 times per second, and setting a stylesheet is expensive.
-    const int state = (loaded ? 1 : 0) | (an ? 2 : 0) | (running ? 4 : 0) | (loop ? 8 : 0);
+    const int state = (loaded ? 1 : 0) | (on ? 2 : 0) | (running ? 4 : 0) | (loop ? 8 : 0);
     if (state != m_shown)
     {
         m_shown = state;
         {
-            const QSignalBlocker rest(m_an);
-            m_an->setChecked(an);
+            const QSignalBlocker rest(m_on);
+            m_on->setChecked(on);
         }
-        m_an->setEnabled(loaded);
+        m_on->setEnabled(loaded);
         m_play->setEnabled(loaded);
         m_stop->setEnabled(loaded);
         m_play->setIcon(
@@ -2962,9 +2962,9 @@ void ComposerPanel::showStatus()
         m_loop->setStyleSheet(loop ? kButtonOn : QString());
         m_loop->setToolTip(loop ? tr("Loop the whole composition (ON)")
                                         : tr("Loop the whole composition"));
-        m_timeline->setAn(an);
+        m_timeline->setOn(on);
     }
-    const bool resume = Session::resumeAn();
+    const bool resume = Session::resumeOn();
     if ((resume ? 1 : 0) != m_resumeShown)
     {
         m_resumeShown = resume ? 1 : 0;
@@ -3017,7 +3017,7 @@ void ComposerPanel::showClip()
     const bool total = clip != nullptr && m_timeline->isTotalSelected();
     // the blend mode exists only for images
     const bool image = clip != nullptr && !total &&
-                      m_timeline->composition().channels[static_cast<std::size_t>(m_timeline->selectedChannel())].art ==
+                      m_timeline->composition().channels[static_cast<std::size_t>(m_timeline->selectedChannel())].kind ==
                           ChannelKind::Visual;
     m_mixMode->setEnabled(image && m_timeline->edit());
     // on an audio clip the gain instead of the blend mode (S126, G2 a)
@@ -3038,7 +3038,7 @@ void ComposerPanel::showClip()
         m_session->selectClip(clip != nullptr && !total ? m_timeline->selectedChannel() : -1,
                               clip != nullptr && !total ? m_timeline->selectedClip() : -1);
     // S101: VISUAL and AUDIO — one curve each, only for the image and only for the audio
-    if (total && m_session != nullptr && m_timeline->selectedMasterKind() == MasterArt::Karaoke)
+    if (total && m_session != nullptr && m_timeline->selectedMasterKind() == MasterKind::Karaoke)
     {
         // KARAOKE (decision Patrik KS1: a): how strongly the karaoke layer is applied
         m_clipRow->setText(tr("KARAOKE · level curve of the karaoke layer · 0:00.0 – %1")
@@ -3050,9 +3050,9 @@ void ComposerPanel::showClip()
                "KARAOKE row for fades, shapes and the Curve Editor."));
         return;
     }
-    if (total && m_session != nullptr && m_timeline->selectedMasterKind() != MasterArt::Total)
+    if (total && m_session != nullptr && m_timeline->selectedMasterKind() != MasterKind::Total)
     {
-        const bool visualRow = m_timeline->selectedMasterKind() == MasterArt::Image;
+        const bool visualRow = m_timeline->selectedMasterKind() == MasterKind::Image;
         m_clipRow->setText((visualRow ? tr("VISUAL · level curve of the picture only · 0:00.0 – %1")
                                         : tr("AUDIO · level curve of the sound only · 0:00.0 – %1"))
                                  .arg(timeText(clip->endMs)));

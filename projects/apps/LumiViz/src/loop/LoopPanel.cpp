@@ -389,7 +389,7 @@ void LoopPanel::setupUI()
            "pattern editors follow the playhead when they are zoomed in or longer than the window. "
            "Continuous or page by page as set for the Composer (Settings). While you drag a scroll "
            "bar, nothing moves."));
-    connect(m_followPlayhead, &QCheckBox::toggled, this, [](bool an) { QSettings().setValue(QLatin1String(kFollowPlayhead), an); });
+    connect(m_followPlayhead, &QCheckBox::toggled, this, [](bool on) { QSettings().setValue(QLatin1String(kFollowPlayhead), on); });
     // the limiter at the output (27e-3, decisions Patrik LL7 a, LL13 a): belongs to the loop, on by default
     m_limiter = new QCheckBox(tr("Limiter"), this);
     m_limiter->setObjectName(QStringLiteral("loopLimiter"));
@@ -400,11 +400,11 @@ void LoopPanel::setupUI()
            "smoothly instead of clipping. Everything below passes unchanged.\n\n"
            "Off: the sum goes out as it is; peaks above 0 dB clip at the output.\n\n"
            "In the Composer the limiter of the composition applies instead. Saved with the loop."));
-    connect(m_limiter, &QCheckBox::clicked, this, [this](bool an) {
+    connect(m_limiter, &QCheckBox::clicked, this, [this](bool on) {
         if (!m_loaded) return;
         Loop newLoop = m_loop;
-        newLoop.limiter = an;
-        edit(newLoop, an ? tr("Turn on limiter") : tr("Turn off limiter"));
+        newLoop.limiter = on;
+        edit(newLoop, on ? tr("Turn on limiter") : tr("Turn off limiter"));
     });
     playLayout->addWidget(m_limiter);
     playLayout->addWidget(m_followPlayhead);
@@ -446,7 +446,7 @@ void LoopPanel::setupUI()
     connect(m_saveAs, &QPushButton::clicked, this, [this] { (void)saveWithDialog(true); });
     // Publish (Publish_Konzept.md P2 a): the saved file; if unsaved, it offers to save
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        lumi::ui::publishFromWindow(this, lumi::package::Art::Loop, m_file, m_file.isEmpty() || unsaved(),
+        lumi::ui::publishFromWindow(this, lumi::package::Kind::Loop, m_file, m_file.isEmpty() || unsaved(),
                                             [this] { return saveWithDialog(m_file.isEmpty()) ? m_file : QString(); },
                                             lumi::ui::freezeAudioOf(services().tryResolve<IAudioEngine>()));
     });
@@ -638,7 +638,7 @@ bool LoopPanel::executeMidi(MidiWindow& window)
     connect(&window, &MidiWindow::toneRequested, this, [this, giveWay](const QString& soundRef, int height) {
         giveWay();
         Pattern tone;
-        tone.art = PatternKind::Instrument;
+        tone.kind = PatternKind::Instrument;
         tone.instrument = soundRef;
         (void)playPreview(tone, height);  // even if no loop is loaded yet
     });
@@ -967,7 +967,7 @@ bool LoopPanel::openExport(std::optional<ClipPlace> clip)
     if (!m_loaded) return false;
     IAudioEngine* engine = services().tryResolve<IAudioEngine>();
     ExportRequest templateValue;
-    templateValue.art = clip ? ExportArt::Clip : ExportArt::Loop;
+    templateValue.kind = clip ? ExportKind::Clip : ExportKind::Loop;
     templateValue.loop = m_loop;
     templateValue.loop.sanitize();
     if (clip) templateValue.clip = *clip;
@@ -1006,15 +1006,15 @@ bool LoopPanel::exportMidi(std::optional<int> channel)
     if (!m_loaded) return false;
     if (channel && (*channel < 0 || *channel >= static_cast<int>(m_loop.channels.size()))) return false;
     const QString title = channel ? tr("Export track as MIDI") : tr("Export MIDI");
-    const auto notify = [this, &title](QMessageBox::Icon art, const QString& text) {
-        QMessageBox box(art, title, text, QMessageBox::Ok, this);
+    const auto notify = [this, &title](QMessageBox::Icon kind, const QString& text) {
+        QMessageBox box(kind, title, text, QMessageBox::Ok, this);
         lumi::ui::executeDialog(box);
     };
     Loop loop = m_loop;
     loop.sanitize();
     // ME5 a: the name of the loop (for a channel with its name), as the title in track 0 if the tags carry none
     const QString name = suggestedName();
-    const midi::MidiExport result = midi::alsMidi(loop, name, channel);
+    const midi::MidiExport result = midi::asMidi(loop, name, channel);
     if (result.file.voices.empty())
     {
         notify(QMessageBox::Information, channel ? tr("This channel has no notes to write.") : tr("The loop has no notes to write."));
@@ -1067,7 +1067,7 @@ bool LoopPanel::openEffects(bool showWindow)
 bool LoopPanel::playTone(const QString& pattern, int height)
 {
     const Pattern* basis = m_loaded ? m_loop.findPattern(pattern) : nullptr;
-    if (basis == nullptr || basis->art != PatternKind::Instrument) return false;
+    if (basis == nullptr || basis->kind != PatternKind::Instrument) return false;
     // with volume and pan of the pattern
     return playPreview(*basis, height);
 }
@@ -1076,7 +1076,7 @@ bool LoopPanel::playInstrumentTone(const QString& soundRef, int height, int soun
 {
     if (!m_loaded || soundRef.isEmpty()) return false;
     Pattern tone;
-    tone.art = PatternKind::Instrument;
+    tone.kind = PatternKind::Instrument;
     tone.instrument = soundRef;
     return playPreview(tone, height, soundingMs);
 }
@@ -1085,7 +1085,7 @@ bool LoopPanel::playInstrumentNotes(const QString& soundRef, const Pattern& note
 {
     if (!m_loaded || soundRef.isEmpty() || notes.notes.empty()) return false;
     Pattern tone = notes;
-    tone.art = PatternKind::Instrument;
+    tone.kind = PatternKind::Instrument;
     tone.instrument = soundRef;
     return playPreviewNotes(tone, soundingMs);
 }
@@ -1094,7 +1094,7 @@ bool LoopPanel::previewChord(const QString& soundRef, const Pattern& notes)
 {
     if (!m_loaded || soundRef.isEmpty() || notes.notes.empty()) return false;
     Pattern tone = notes;
-    tone.art = PatternKind::Instrument;
+    tone.kind = PatternKind::Instrument;
     tone.instrument = soundRef;
     tone.muted = false;
     int end = 0;  // in steps: where the last note ends
@@ -1150,7 +1150,7 @@ bool LoopPanel::playPreviewNotes(const Pattern& templateValue, int soundingMs)
 bool LoopPanel::playTrack(const QString& pattern, int lane)
 {
     const Pattern* basis = m_loaded ? m_loop.findPattern(pattern) : nullptr;
-    if (basis == nullptr || basis->art != PatternKind::Drumkit || lane < 0 || lane >= static_cast<int>(basis->lanes.size()))
+    if (basis == nullptr || basis->kind != PatternKind::Drumkit || lane < 0 || lane >= static_cast<int>(basis->lanes.size()))
         return false;
     return playStrikes({basis->lanes[static_cast<std::size_t>(lane)]});
 }
@@ -1173,7 +1173,7 @@ bool LoopPanel::playStrikes(const std::vector<Track>& tracks)
     // last one has decayed
     const double barMs = beatMs * m_loop.beatsPerBar;
     Pattern strike;
-    strike.art = PatternKind::Drumkit;
+    strike.kind = PatternKind::Drumkit;
     strike.bars = std::clamp(static_cast<int>(std::ceil(durationMs / barMs)) + 1, kBarsMin, kBarsMax);
     const int steps = strike.bars * m_loop.stepsPerBar();
     // more beats than the longest pattern can hold are dropped
@@ -1249,7 +1249,7 @@ bool LoopPanel::openEditor(const QString& pattern, bool showWindow)
     const Pattern* basis = m_loaded ? m_loop.findPattern(pattern) : nullptr;
     if (basis == nullptr) return false;
     // Stage 15e: a wave pattern opens the wave editor (15d)
-    if (basis->art == PatternKind::Wave)
+    if (basis->kind == PatternKind::Wave)
     {
         if (m_waveEditor == nullptr)
         {
@@ -1293,7 +1293,7 @@ bool LoopPanel::openEditor(const QString& pattern, bool showWindow)
         return true;
     }
     // the kind of the basis determines the editor (stage 9b): one window per kind
-    if (basis->art == PatternKind::Instrument)
+    if (basis->kind == PatternKind::Instrument)
     {
         if (m_instrumentEditor == nullptr)
         {
@@ -1426,7 +1426,7 @@ void LoopPanel::reportSong()
     if (reports)
     {
         const IAudioEngine* engine = services().tryResolve<IAudioEngine>();
-        const TrackInfo song = loopAlsSong(m_loop, m_file, engine != nullptr ? engine->getSampleRate() : 0);
+        const TrackInfo song = loopAsSong(m_loop, m_file, engine != nullptr ? engine->getSampleRate() : 0);
         // a new song: for the first time, or tags, file or length have changed
         const bool fresh = !m_reportsSong || song.filePath != m_reported.filePath || song.title != m_reported.title ||
                          song.artist != m_reported.artist || song.album != m_reported.album ||
@@ -1712,11 +1712,11 @@ void LoopPanel::showStatus()
 
     // the playback marker; with Scroll with playhead the visible section follows it (W3 a), in the way set for the Composer
     using FollowPlayhead = lumi::ui::Axis::FollowPlayhead;
-    const FollowPlayhead art = !m_followPlayhead->isChecked()                  ? FollowPlayhead::Off
+    const FollowPlayhead kind = !m_followPlayhead->isChecked()                  ? FollowPlayhead::Off
                           : followPlayheadPageWise()                 ? FollowPlayhead::PageWise
                                                                    : FollowPlayhead::Continuous;
     // if a pattern plays on its own, the marker runs in the editor — the arrangement has no position for it
-    m_barRuler->setFollowPlayhead(arrangement >= 0.0 ? art : FollowPlayhead::Off);
+    m_barRuler->setFollowPlayhead(arrangement >= 0.0 ? kind : FollowPlayhead::Off);
     m_barRuler->setPlaying(arrangement >= 0.0);
     if (arrangement >= 0.0) m_barRuler->setPositionSteps(arrangement);
     m_barRuler->setSecondaryPositionSteps(beside);
@@ -1730,26 +1730,26 @@ void LoopPanel::showStatus()
     // ... and paler the others: the earlier started clips of this pattern at the same position (W8-2 a) and all clips
     // of this pattern at the positions of the softer Composer clips (W8 a)
     const auto besideInPattern = [&](const QString& pattern, bool alone) {
-        std::vector<double> imClip;
-        if (alone) return imClip;
+        std::vector<double> inClip;
+        if (alone) return inClip;
         if (arrangement >= 0.0)
         {
             const std::vector<double> here = m_loop.positionsInPattern(arrangement, pattern);
-            if (here.size() > 1) imClip.insert(imClip.end(), here.begin() + 1, here.end());
+            if (here.size() > 1) inClip.insert(inClip.end(), here.begin() + 1, here.end());
         }
         for (const double n : beside)
         {
             const std::vector<double> there = m_loop.positionsInPattern(n, pattern);
-            imClip.insert(imClip.end(), there.begin(), there.end());
+            inClip.insert(inClip.end(), there.begin(), there.end());
         }
-        return imClip;
+        return inClip;
     };
     if (m_effects != nullptr) m_effects->setPeak(isPlaying ? static_cast<double>(m_peak) : -1.0);
     if (m_editor != nullptr)
     {
         const bool alone = isPlaying && !m_solo.isEmpty() && m_solo == m_editor->pattern();
         m_editor->setPlaying(alone, m_loopPlayer.positionSteps());
-        m_editor->showMarker(inPattern(m_editor->pattern(), alone), art, besideInPattern(m_editor->pattern(), alone));
+        m_editor->showMarker(inPattern(m_editor->pattern(), alone), kind, besideInPattern(m_editor->pattern(), alone));
         m_editor->setPeak(isPlaying ? static_cast<double>(m_peak) : -1.0);
         // why Play pattern is silent — or still is (TV5 a, D; Patrik S142: as in the instrument editor)
         const bool toneIsWaiting = m_loopPlayer.isWaiting() && m_preview != 0;
@@ -1764,7 +1764,7 @@ void LoopPanel::showStatus()
     {
         const bool alone = isPlaying && !m_solo.isEmpty() && m_solo == m_instrumentEditor->pattern();
         m_instrumentEditor->setPlaying(alone, m_loopPlayer.positionSteps());
-        m_instrumentEditor->showMarker(inPattern(m_instrumentEditor->pattern(), alone), art,
+        m_instrumentEditor->showMarker(inPattern(m_instrumentEditor->pattern(), alone), kind,
                                        besideInPattern(m_instrumentEditor->pattern(), alone));
         m_instrumentEditor->setPeak(isPlaying ? static_cast<double>(m_peak) : -1.0);
         // why a click on a key is not audible right now — or not yet (TV5 a, D; TV6 a)

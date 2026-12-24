@@ -113,7 +113,7 @@ enum class OriginKind : int
 /// again only once it has been selected anew.
 struct Origin
 {
-    OriginKind art = OriginKind::Drawn;
+    OriginKind kind = OriginKind::Drawn;
     QString source;             ///< the name of the source file; empty for drawn ones
     QJsonObject settings;  ///< the controls of the detection (Split by, Levels, …)
 
@@ -164,7 +164,7 @@ bool pathFromText(const QString& text, QPainterPath& path);
 // --- the file `.lvcontour` -------------------------------------------------------
 
 /// The drawing as JSON (without `name` — that is how a layer refers to it).
-[[nodiscard]] QJsonObject alsJson(const Drawing& drawing);
+[[nodiscard]] QJsonObject asJson(const Drawing& drawing);
 /// Reads a drawing, everything within its limits: at most `kContoursMax`
 /// contours, every id once, bridgings only between contours that exist.
 /// false = not a drawing (wrong format) or a version that this

@@ -95,7 +95,7 @@ std::vector<double> backReaction(const HammerString& stringIndex, int key, const
 
     const double f1 = keyHz(key);
     const double b = valueAtNote(stringIndex.inharmonicity, std::clamp(key, kKeyMin, kKeyMax), Scale::Logarithmic);
-    const double je = 2.0 * f1 * stringImpedance(stringIndex, key);
+    const double per = 2.0 * f1 * stringImpedance(stringIndex, key);
     const double to = kUpToShare * bridge.modes.back().hz;
     std::vector<double> out, g, values;
     for (int k = 1;; ++k)
@@ -109,7 +109,7 @@ std::vector<double> backReaction(const HammerString& stringIndex, int key, const
             for (const std::vector<double>& q : neighborhood) values.push_back(sum(g, q));
         }
         contributions(bridge, f, g);
-        out.push_back(je * (sum(g, ownSquare) - median(values)));
+        out.push_back(per * (sum(g, ownSquare) - median(values)));
     }
     return out;
 }

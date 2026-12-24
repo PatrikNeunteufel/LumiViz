@@ -66,13 +66,13 @@ struct Row
 Row evaluate(const std::vector<float>& mono, double contactS, int rate = kRate)
 {
     Row z;
-    const auto ab = static_cast<std::size_t>(std::llround((contactS + 1e-3) * rate));
+    const auto from = static_cast<std::size_t>(std::llround((contactS + 1e-3) * rate));
     double total = 0.0, after = 0.0;
     for (std::size_t i = 0; i < mono.size(); ++i)
     {
         const double e = static_cast<double>(mono[i]) * mono[i];
         total += e;
-        if (i >= ab) after += e;
+        if (i >= from) after += e;
     }
     z.levelDb = 10.0 * std::log10(total + 1e-300);
     z.tailDb = 10.0 * std::log10(after / std::max(total, 1e-300) + 1e-300);

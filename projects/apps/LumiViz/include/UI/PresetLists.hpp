@@ -23,7 +23,7 @@
 namespace lumi::ui
 {
 
-enum class PresetArt
+enum class PresetKind
 {
     Chain,   ///< everything that is loaded as a visual
     Karaoke  ///< Karaoke-Presets (.lvkar)
@@ -52,53 +52,53 @@ public:
     static constexpr int kMostRecentMax = 10;
 
     /// Favorites in the order in which they were set.
-    [[nodiscard]] static QStringList favorites(PresetArt art)
+    [[nodiscard]] static QStringList favorites(PresetKind kind)
     {
-        return QSettings().value(key(art, "favorites")).toStringList();
+        return QSettings().value(key(kind, "favorites")).toStringList();
     }
 
     /// Recently used, latest first (at most kMostRecentMax).
-    [[nodiscard]] static QStringList mostRecent(PresetArt art)
+    [[nodiscard]] static QStringList mostRecent(PresetKind kind)
     {
-        return QSettings().value(key(art, "recent")).toStringList();
+        return QSettings().value(key(kind, "recent")).toStringList();
     }
 
-    [[nodiscard]] static bool isFavorite(PresetArt art, const QString& filePath)
+    [[nodiscard]] static bool isFavorite(PresetKind kind, const QString& filePath)
     {
-        return position(favorites(art), filePath) >= 0;
+        return position(favorites(kind), filePath) >= 0;
     }
 
     /// Set or unset a favorite. Empty path = nothing.
-    static void setFavorite(PresetArt art, const QString& filePath, bool an)
+    static void setFavorite(PresetKind kind, const QString& filePath, bool on)
     {
         if (filePath.isEmpty()) return;
-        QStringList list = favorites(art);
+        QStringList list = favorites(kind);
         const int i = position(list, filePath);
-        if (an && i < 0) list.append(normal(filePath));
-        if (!an && i >= 0) list.removeAt(i);
-        QSettings().setValue(key(art, "favorites"), list);
+        if (on && i < 0) list.append(normal(filePath));
+        if (!on && i >= 0) list.removeAt(i);
+        QSettings().setValue(key(kind, "favorites"), list);
     }
 
     /// Loaded or saved: to the top of "recent".
-    static void rememberUsed(PresetArt art, const QString& filePath)
+    static void rememberUsed(PresetKind kind, const QString& filePath)
     {
         if (filePath.isEmpty()) return;
-        QStringList list = mostRecent(art);
+        QStringList list = mostRecent(kind);
         if (const int i = position(list, filePath); i >= 0) list.removeAt(i);
         list.prepend(normal(filePath));
         while (list.size() > kMostRecentMax) list.removeLast();
-        QSettings().setValue(key(art, "recent"), list);
+        QSettings().setValue(key(kind, "recent"), list);
     }
 
     /// Remove from both lists (the file no longer exists).
-    static void forget(PresetArt art, const QString& filePath)
+    static void forget(PresetKind kind, const QString& filePath)
     {
-        setFavorite(art, filePath, false);
-        QStringList list = mostRecent(art);
+        setFavorite(kind, filePath, false);
+        QStringList list = mostRecent(kind);
         if (const int i = position(list, filePath); i >= 0)
         {
             list.removeAt(i);
-            QSettings().setValue(key(art, "recent"), list);
+            QSettings().setValue(key(kind, "recent"), list);
         }
     }
 
@@ -144,10 +144,10 @@ private:
         return filePath;
     }
 
-    [[nodiscard]] static QString key(PresetArt art, const char* list)
+    [[nodiscard]] static QString key(PresetKind kind, const char* list)
     {
         return QStringLiteral("presets/") +
-               (art == PresetArt::Chain ? QStringLiteral("chain/") : QStringLiteral("karaoke/")) +
+               (kind == PresetKind::Chain ? QStringLiteral("chain/") : QStringLiteral("karaoke/")) +
                QLatin1String(list);
     }
 };

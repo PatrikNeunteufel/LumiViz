@@ -99,9 +99,9 @@ Result loadPreset(VisualizerWidget& mainWindow, const QString& root, const QJson
 
 Result karaoke(VisualizerWidget& mainWindow, const QJsonObject& arguments)
 {
-    const std::optional<bool> an = onOrOff(arguments);
-    if (!an.has_value()) return invalid(QStringLiteral("Expected: karaoke an|aus"));
-    KaraokePanel::setKaraokeOn(mainWindow.serviceContainer().tryResolve<IEventBus>(), *an);
+    const std::optional<bool> on = onOrOff(arguments);
+    if (!on.has_value()) return invalid(QStringLiteral("Expected: karaoke an|aus"));
+    KaraokePanel::setKaraokeOn(mainWindow.serviceContainer().tryResolve<IEventBus>(), *on);
     return ok();
 }
 

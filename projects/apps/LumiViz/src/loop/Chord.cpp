@@ -265,14 +265,14 @@ void sanitizeChord(Chord& chord)
     if (a.size() > static_cast<std::size_t>(kVoicingTonesMax)) a.resize(static_cast<std::size_t>(kVoicingTonesMax));
 }
 
-QJsonObject alsJson(const Chord& chord)
+QJsonObject asJson(const Chord& chord)
 {
     QJsonObject o;
     o[QStringLiteral("format")] = kFormat;
     o[QStringLiteral("version")] = kChordVersion;
     o[QStringLiteral("title")] = chord.title;
     o[QStringLiteral("root")] = rootNoteNames().at(((chord.rootNote % 12) + 12) % 12);
-    o[QStringLiteral("type")] = chord.art;
+    o[QStringLiteral("type")] = chord.kind;
     if (!chord.origin.isEmpty()) o[QStringLiteral("origin")] = chord.origin;
     o[QStringLiteral("description")] = chord.description;
     if (chord.isChordDiagram())
@@ -304,7 +304,7 @@ bool fromJson(const QJsonObject& root, Chord& chord, bool* tooNew)
     const std::optional<int> rootNote = rootNoteFromName(root.value(QStringLiteral("root")).toString());
     if (!rootNote) return false;  // no chord without a root note
     fresh.rootNote = *rootNote;
-    fresh.art = root.value(QStringLiteral("type")).toString().trimmed();
+    fresh.kind = root.value(QStringLiteral("type")).toString().trimmed();
     fresh.origin = root.value(QStringLiteral("origin")).toString().trimmed();
     fresh.description = root.value(QStringLiteral("description")).toString().trimmed();
     if (root.contains(QStringLiteral("strings")))
@@ -348,7 +348,7 @@ bool saveChord(const QString& filePath, const Chord& chord)
     if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly)) return false;
-    const QJsonDocument doc(alsJson(chord));
+    const QJsonDocument doc(asJson(chord));
     return file.write(doc.toJson(QJsonDocument::Indented)) >= 0 && file.commit();
 }
 
@@ -614,17 +614,17 @@ bool loadChordKinds(const QString& filePath, std::vector<ChordKind>& kinds)
     for (const QJsonValue& value : root.value(QStringLiteral("types")).toArray())
     {
         const QJsonObject o = value.toObject();
-        ChordKind art;
-        art.name = o.value(QStringLiteral("name")).toString();
-        art.degrees = fromArray(o.value(QStringLiteral("steps")), -1);
+        ChordKind kind;
+        kind.name = o.value(QStringLiteral("name")).toString();
+        kind.degrees = fromArray(o.value(QStringLiteral("steps")), -1);
         // valid: one name, once; ascending from 0, within the extent of a voicing
-        if (art.name.isEmpty() || art.degrees.empty() || art.degrees.front() != 0 ||
-            !std::is_sorted(art.degrees.begin(), art.degrees.end()) ||
-            std::adjacent_find(art.degrees.begin(), art.degrees.end()) != art.degrees.end() ||
-            art.degrees.back() > kVoicingExtentMax)
+        if (kind.name.isEmpty() || kind.degrees.empty() || kind.degrees.front() != 0 ||
+            !std::is_sorted(kind.degrees.begin(), kind.degrees.end()) ||
+            std::adjacent_find(kind.degrees.begin(), kind.degrees.end()) != kind.degrees.end() ||
+            kind.degrees.back() > kVoicingExtentMax)
             return false;
-        if (std::any_of(loaded.begin(), loaded.end(), [&](const ChordKind& a) { return a.name == art.name; })) return false;
-        loaded.push_back(std::move(art));
+        if (std::any_of(loaded.begin(), loaded.end(), [&](const ChordKind& a) { return a.name == kind.name; })) return false;
+        loaded.push_back(std::move(kind));
     }
     if (loaded.empty()) return false;
     kinds = std::move(loaded);
@@ -645,10 +645,10 @@ namespace
 {
 
 /// The pitch classes of a type (0 … 11), as a bit field.
-int classesOfKind(const ChordKind& art)
+int classesOfKind(const ChordKind& kind)
 {
     int pitchClasses = 0;
-    for (const int velocityLevel : art.degrees) pitchClasses |= 1 << (velocityLevel % 12);
+    for (const int velocityLevel : kind.degrees) pitchClasses |= 1 << (velocityLevel % 12);
     return pitchClasses;
 }
 
@@ -681,24 +681,24 @@ std::optional<ChordName> detectChord(const std::vector<int>& pitches)
     const std::vector<ChordKind>& kinds = chordKinds();
     // Priority: complete with the root note in the bass, then major or minor over a different bass
     // (C-E-A is Am/C, not C6 without its fifth), then without the fifth; at each step the order of the types
-    for (const ChordKind& art : kinds)
-        if (rotated(pitchClasses, bass) == classesOfKind(art)) return ChordName{bass, art.name, -1};
+    for (const ChordKind& kind : kinds)
+        if (rotated(pitchClasses, bass) == classesOfKind(kind)) return ChordName{bass, kind.name, -1};
     // Slash: the bass may belong to the chord (C/E) or not (A/G#)
     std::vector<const ChordKind*> durMoll;
-    for (const ChordKind& art : kinds)
-        if (art.name == QLatin1String("major") || art.name == QLatin1String("minor")) durMoll.push_back(&art);
+    for (const ChordKind& kind : kinds)
+        if (kind.name == QLatin1String("major") || kind.name == QLatin1String("minor")) durMoll.push_back(&kind);
     for (int rootNote = 0; rootNote < 12; ++rootNote)
     {
         if (rootNote == bass || !(pitchClasses & (1 << rootNote))) continue;
-        for (const ChordKind* art : durMoll)
-            if (rotated(pitchClasses, rootNote) == (classesOfKind(*art) | (1 << ((bass - rootNote + 12) % 12))))
-                return ChordName{rootNote, art->name, bass};
+        for (const ChordKind* kind : durMoll)
+            if (rotated(pitchClasses, rootNote) == (classesOfKind(*kind) | (1 << ((bass - rootNote + 12) % 12))))
+                return ChordName{rootNote, kind->name, bass};
     }
-    for (const ChordKind& art : kinds)
+    for (const ChordKind& kind : kinds)
     {
-        const int expected = classesOfKind(art);
-        if (art.degrees.size() >= 4 && (expected & kFifth) && rotated(pitchClasses, bass) == (expected & ~kFifth))
-            return ChordName{bass, art.name, -1};
+        const int expected = classesOfKind(kind);
+        if (kind.degrees.size() >= 4 && (expected & kFifth) && rotated(pitchClasses, bass) == (expected & ~kFifth))
+            return ChordName{bass, kind.name, -1};
     }
     return std::nullopt;
 }
@@ -706,11 +706,11 @@ std::optional<ChordName> detectChord(const std::vector<int>& pitches)
 std::optional<int> lowestPitchClass(const Chord& voicing)
 {
     if (voicing.isChordDiagram()) return std::nullopt;
-    for (const ChordKind& art : chordKinds())
+    for (const ChordKind& kind : chordKinds())
     {
-        if (art.name != voicing.art) continue;
+        if (kind.name != voicing.kind) continue;
         int expected = 0;
-        for (const int s : art.degrees) expected |= 1 << (s % 12);
+        for (const int s : kind.degrees) expected |= 1 << (s % 12);
         for (int bottom = 0; bottom < 12; ++bottom)
         {
             int actual = 0;  // the classes above the root note, if `bottom` lies above it at the bottom
@@ -739,8 +739,8 @@ void toggleVoicingTone(Chord& voicing, int& lowest, int pitch)
     if (voicing.isChordDiagram() || pitch < kPitchMin || pitch > kPitchMax) return;
     std::vector<int> tones;
     for (const int a : voicing.intervals) tones.push_back(lowest + a);
-    if (const auto da = std::find(tones.begin(), tones.end(), pitch); da != tones.end())
-        tones.erase(da);
+    if (const auto present = std::find(tones.begin(), tones.end(), pitch); present != tones.end())
+        tones.erase(present);
     else
         tones.push_back(pitch);
     std::sort(tones.begin(), tones.end());
@@ -754,18 +754,18 @@ void toggleVoicingTone(Chord& voicing, int& lowest, int pitch)
 
 QString chordKindText(const ChordName& name)
 {
-    if (name.bass < 0) return name.art;
+    if (name.bass < 0) return name.kind;
     const QString bass = rootNoteNames().at(name.bass);
-    return (name.art == QLatin1String("minor") ? QStringLiteral("m/") : QStringLiteral("/")) + bass;
+    return (name.kind == QLatin1String("minor") ? QStringLiteral("m/") : QStringLiteral("/")) + bass;
 }
 
 QString chordSymbol(const ChordName& name)
 {
     QString symbol = rootNoteNames().at(((name.rootNote % 12) + 12) % 12);
-    if (name.art == QLatin1String("minor"))
+    if (name.kind == QLatin1String("minor"))
         symbol += QLatin1Char('m');
-    else if (name.art != QLatin1String("major"))
-        symbol += name.art;
+    else if (name.kind != QLatin1String("major"))
+        symbol += name.kind;
     if (name.bass >= 0) symbol += QLatin1Char('/') + rootNoteNames().at(name.bass);
     return symbol;
 }
@@ -774,17 +774,17 @@ std::optional<std::vector<int>> foreignPitchClasses(const Chord& chord)
 {
     if (!chord.isChordDiagram()) return std::nullopt;
     // the type without the bass: `m/E` is minor, `/E` major — the bass is part of it
-    const QString front = chord.art.section(QLatin1Char('/'), 0, 0);
-    const QString art = chord.art.contains(QLatin1Char('/'))
+    const QString front = chord.kind.section(QLatin1Char('/'), 0, 0);
+    const QString kind = chord.kind.contains(QLatin1Char('/'))
                             ? (front == QLatin1String("m") ? QStringLiteral("minor") : front.isEmpty() ? QStringLiteral("major") : front)
-                            : chord.art;
+                            : chord.kind;
     const auto known = std::find_if(chordKinds().begin(), chordKinds().end(),
-                                      [&art](const ChordKind& a) { return a.name == art; });
+                                      [&kind](const ChordKind& a) { return a.name == kind; });
     if (known == chordKinds().end()) return std::nullopt;
     int allowed = 0;
     for (const int velocityLevel : known->degrees) allowed |= 1 << ((chord.rootNote + velocityLevel) % 12);
-    if (chord.art.contains(QLatin1Char('/')))
-        if (const std::optional<int> bass = rootNoteFromName(chord.art.section(QLatin1Char('/'), 1))) allowed |= 1 << *bass;
+    if (chord.kind.contains(QLatin1Char('/')))
+        if (const std::optional<int> bass = rootNoteFromName(chord.kind.section(QLatin1Char('/'), 1))) allowed |= 1 << *bass;
     StringSet strings;
     strings.openNote = chord.emptyStrings;
     std::vector<int> foreign;
@@ -814,9 +814,9 @@ QString placementText(const Chord& chord)
         if (bottom == chord.rootNote) return chord.intervals.back() > 12 ? QStringLiteral("open") : QStringLiteral("root");
         // which degree of the type is at the bottom: 1st, 2nd, 3rd
         std::vector<int> steps;
-        for (const ChordKind& art : chordKinds())
-            if (art.name == chord.art)
-                for (const int s : art.degrees) steps.push_back(s % 12);
+        for (const ChordKind& kind : chordKinds())
+            if (kind.name == chord.kind)
+                for (const int s : kind.degrees) steps.push_back(s % 12);
         const auto slot = std::find(steps.begin(), steps.end(), (bottom - chord.rootNote + 12) % 12);
         static const char* const kInversion[] = {"root", "1st inv.", "2nd inv.", "3rd inv."};
         const auto number = slot - steps.begin();
@@ -831,11 +831,11 @@ QString placementText(const Chord& chord)
     return low > kFretsMax ? QString() : QStringLiteral("fr %1").arg(low);
 }
 
-Pattern chordForListening(const Chord& placement, const StringSet& strings, const Strum& strum, ChordPlayingStyle art,
+Pattern chordForListening(const Chord& placement, const StringSet& strings, const Strum& strum, ChordPlayingStyle kind,
                          int stepsPerBeat, int lowest)
 {
     Pattern notes;
-    notes.art = PatternKind::Instrument;
+    notes.kind = PatternKind::Instrument;
     if (!placement.isChordDiagram())
     {
         // a voicing: all tones at once, two beats — without strings there is no stroke
@@ -853,13 +853,13 @@ Pattern chordForListening(const Chord& placement, const StringSet& strings, cons
         for (const ChordTone& tone : *tones) notes.notes.push_back(Note{step, length, tone.pitch, 1.0, tone.stringIndex});
         notes.strokes.push_back(Stroke{step, direction});
     };
-    switch (art)
+    switch (kind)
     {
-    case ChordPlayingStyle::Ab: strike(0, 2 * beat, StrokeKind::Ab); break;
+    case ChordPlayingStyle::Down: strike(0, 2 * beat, StrokeKind::Down); break;
     case ChordPlayingStyle::Up: strike(0, 2 * beat, StrokeKind::Up); break;
     case ChordPlayingStyle::Together: strike(0, 2 * beat, StrokeKind::Together); break;
     case ChordPlayingStyle::DownUp:
-        strike(0, half, StrokeKind::Ab);
+        strike(0, half, StrokeKind::Down);
         strike(half, 2 * beat, StrokeKind::Up);
         break;
     }

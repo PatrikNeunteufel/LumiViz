@@ -76,15 +76,15 @@ public:
 
     /// Loop (C2b, Loop button): at the end the clock starts over instead of
     /// holding. Without a length there is no end, and so no loop either.
-    void setLoop(bool an)
+    void setLoop(bool on)
     {
-        if (an == m_loop) return;
+        if (on == m_loop) return;
         // record the position: without the loop the raw time counts in full again
         // — and whether it is running: a clock standing at the end does not start running
         // — in the window the rear one: without the loop the composition plays out its end
         const std::int64_t position = returnMs();
         const bool wasRunning = running();
-        m_loop = an;
+        m_loop = on;
         m_running = wasRunning;
         setPosition(position);
     }

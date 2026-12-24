@@ -239,7 +239,7 @@ TEST_CASE("Loop MIDI 35d: the excerpt for auditioning begins where the voice beg
     REQUIRE(file->voices.size() == 3);
     midi::MidiOptions o = midi::suggestion(*file);
     CHECK(o.stepsPerBeat == 4);
-    o.voices[0].an = false;  // one that is deselected can be listened to as well
+    o.voices[0].on = false;  // one that is deselected can be listened to as well
 
     const midi::MidiPreview lead = midi::preview(*file, o, 0, 4);
     CHECK(lead.startStep == 2 * 16);
@@ -294,7 +294,7 @@ TEST_CASE("Loop MIDI 35e: the bundled example band_demo.mid")
     CHECK(o.voices[3].instrument == QStringLiteral("strings"));
 
     // what the import does not take over as it is: the last bar in 2/4 and two beats of the triplet, nothing else
-    const auto [loop, m] = midi::alsLoop(*file, o);
+    const auto [loop, m] = midi::asLoop(*file, o);
     midi::MidiMessages expected;
     expected.timeSignatureChanges = 1;
     expected.strikesShifted = 2;

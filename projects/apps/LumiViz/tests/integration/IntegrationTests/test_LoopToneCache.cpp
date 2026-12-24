@@ -125,37 +125,37 @@ TEST_SUITE("Loop tone cache")
         CHECK_FALSE(cache.computeTimeMs(QStringLiteral("x")).has_value());
 
         // a is used, which makes b the least recently used one
-        REQUIRE(cache.hole(QStringLiteral("a")) != nullptr);
-        CHECK(cache.hole(QStringLiteral("x")) == nullptr);
-        const std::shared_ptr<const Sound> held = cache.hole(QStringLiteral("b"));
+        REQUIRE(cache.fetch(QStringLiteral("a")) != nullptr);
+        CHECK(cache.fetch(QStringLiteral("x")) == nullptr);
+        const std::shared_ptr<const Sound> held = cache.fetch(QStringLiteral("b"));
         REQUIRE(held != nullptr);
-        (void)cache.hole(QStringLiteral("a"));
-        (void)cache.hole(QStringLiteral("c"));
+        (void)cache.fetch(QStringLiteral("a"));
+        (void)cache.fetch(QStringLiteral("c"));
         cache.store(QStringLiteral("d"), soundFrom(1000, 0.4f), 0.0);
         CHECK(cache.status().tones == 3);
         CHECK(cache.status().discarded == 1);
-        // whoever holds a discarded tone keeps it, and `hole` finds it there (FZ9 a) without putting it
+        // whoever holds a discarded tone keeps it, and `fetch` finds it there (FZ9 a) without putting it
         // back; its time stays
-        CHECK(cache.hole(QStringLiteral("b")) == held);
+        CHECK(cache.fetch(QStringLiteral("b")) == held);
         CHECK(cache.status().tones == 3);
         CHECK(cache.computeTimeMs(QStringLiteral("b")) == doctest::Approx(2.5));
-        CHECK(cache.hole(QStringLiteral("a")) != nullptr);
+        CHECK(cache.fetch(QStringLiteral("a")) != nullptr);
         CHECK(held->data.front() == 0.2f);
 
         // the same key replaces, does not count the bytes twice
         cache.store(QStringLiteral("d"), soundFrom(500, 0.5f), 0.0);
         CHECK(cache.status().tones == 3);
         CHECK(cache.status().bytes == (2 * 1000 + 500) * 8);
-        CHECK(cache.hole(QStringLiteral("d"))->data.front() == 0.5f);
+        CHECK(cache.fetch(QStringLiteral("d"))->data.front() == 0.5f);
 
-        // a single tone above the limit does not stay; whoever stored it holds it (and `hole`
+        // a single tone above the limit does not stay; whoever stored it holds it (and `fetch`
         // finds it as long as it is held, FZ9 a); once released it is gone
         std::shared_ptr<const Sound> large = soundFrom(4000, 0.6f);
         cache.store(QStringLiteral("gross"), large, 0.0);
-        CHECK(cache.hole(QStringLiteral("gross")) == large);
+        CHECK(cache.fetch(QStringLiteral("gross")) == large);
         CHECK(large->frames() == 4000);
         large.reset();
-        CHECK(cache.hole(QStringLiteral("gross")) == nullptr);
+        CHECK(cache.fetch(QStringLiteral("gross")) == nullptr);
 
         // the large one took all others with it before it went itself
         const ToneCacheStatus status = cache.status();
@@ -198,7 +198,7 @@ TEST_SUITE("Loop tone cache")
         CHECK(toneCache().status().matches == 0);
         CHECK(engine.asked.size() == 1);
         Instrument a;
-        REQUIRE(holeInstrument(pathA, a));
+        REQUIRE(fetchInstrument(pathA, a));
         CHECK(first[1]->data == renderTone(a, 62, 250.0, kRate).data);
         CHECK(first[3]->frames() == 300);
         const QString key = toneKey(names[0], kRate, instrumentFingerprint(a));
@@ -220,7 +220,7 @@ TEST_SUITE("Loop tone cache")
         CHECK(third[2].get() == first[2].get());
         CHECK(third[3].get() == first[3].get());
         Instrument newA;
-        REQUIRE(holeInstrument(pathA, newA));
+        REQUIRE(fetchInstrument(pathA, newA));
         CHECK(third[0]->data == renderTone(newA, 60, 250.0, kRate).data);
 
         // --- the file changed: decoded anew
@@ -285,7 +285,7 @@ TEST_SUITE("Loop tone cache")
             CHECK(occupied->text() == QStringLiteral("in use: 2 MB · 2 sounds"));
 
             // --- Clear forgets everything; whoever holds a tone keeps it
-            const std::shared_ptr<const Sound> held = toneCache().hole(QStringLiteral("a"));
+            const std::shared_ptr<const Sound> held = toneCache().fetch(QStringLiteral("a"));
             clearAction->click();
             CHECK(toneCache().status().tones == 0);
             CHECK(occupied->text() == QStringLiteral("in use: 0 MB · 0 sounds"));
@@ -297,7 +297,7 @@ TEST_SUITE("Loop tone cache")
                 toneCache().store(QStringLiteral("t%1").arg(i), soundFrom(100 << 17, 0.3f), 0.0);  // je 100 MB
             limit->setValue(0.25);
             CHECK(toneCache().status().tones == 2);
-            CHECK(toneCache().hole(QStringLiteral("t0")) == nullptr);
+            CHECK(toneCache().fetch(QStringLiteral("t0")) == nullptr);
         }
         {
             // a newly opened Settings panel shows the remembered limit

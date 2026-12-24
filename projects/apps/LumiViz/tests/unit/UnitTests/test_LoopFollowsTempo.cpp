@@ -53,19 +53,19 @@ std::vector<float> file()
 
 /// A loop: `bpm`, 4/4, four steps per beat; a wave pattern of one bar with reference tempo
 /// `reference`, *Follow tempo* `follows`, placement `offset` steps.
-Loop waveLoop(double bpm, double reference, bool follows, double offset = 0.0, PitchKind art = PitchKind::General)
+Loop waveLoop(double bpm, double reference, bool follows, double offset = 0.0, PitchKind kind = PitchKind::General)
 {
     Loop loop;
     loop.bpm = bpm;
     Pattern m;
     m.name = QStringLiteral("Voc");
-    m.art = PatternKind::Wave;
+    m.kind = PatternKind::Wave;
     m.bars = 1;
     m.wave.file = QStringLiteral("C:/x/voc.wav");
     m.wave.referenceBpm = reference;
     m.wave.followsTempo = follows;
     m.wave.offset = offset;
-    m.wave.pitchKind = art;
+    m.wave.pitchKind = kind;
     loop.pattern = {m};
     loop.channels = {{QStringLiteral("Vocals"), true, {{QStringLiteral("Voc"), 0, 1}}}};
     loop.sanitize();
@@ -115,13 +115,13 @@ TEST_SUITE("LoopFollowsTempo")
         CHECK(waveTempoFactor(w, 0.0) == 1.0);
 
         const QString out = waveLoop(120.0, 60.0, false).soundNames().front();
-        const QString an = waveLoop(120.0, 60.0, true).soundNames().front();
+        const QString on = waveLoop(120.0, 60.0, true).soundNames().front();
         CHECK_FALSE(out.contains(QStringLiteral(";tempo:")));
-        CHECK(an.contains(QStringLiteral(";tempo:2|")));
+        CHECK(on.contains(QStringLiteral(";tempo:2|")));
         WaveSound k;
-        REQUIRE(parseWaveSound(an, k));
+        REQUIRE(parseWaveSound(on, k));
         CHECK(k.tempo == 2.0);
-        CHECK(waveSoundName(k) == an);
+        CHECK(waveSoundName(k) == on);
         // with Voice
         const QString voice = waveLoop(120.0, 60.0, true, 0.0, PitchKind::Voice).soundNames().front();
         CHECK(voice.contains(QStringLiteral(";tempo:2;voice|")));
@@ -139,24 +139,24 @@ TEST_SUITE("LoopFollowsTempo")
     TEST_CASE("Loop Follow tempo 15j: a factor of exactly 1 sounds bit for bit like off")
     {
         const Loop out = waveLoop(120.0, 120.0, false);
-        const Loop an = waveLoop(120.0, 120.0, true);
-        CHECK(an.soundNames() == out.soundNames());
-        CHECK(computed(an).data == computed(out).data);
+        const Loop on = waveLoop(120.0, 120.0, true);
+        CHECK(on.soundNames() == out.soundNames());
+        CHECK(computed(on).data == computed(out).data);
     }
 
     TEST_CASE("Loop Follow tempo 15j: twice and half as fast and the pitch stays")
     {
-        for (const PitchKind art : {PitchKind::General, PitchKind::Voice})
+        for (const PitchKind kind : {PitchKind::General, PitchKind::Voice})
         {
-            CAPTURE(static_cast<int>(art));
+            CAPTURE(static_cast<int>(kind));
             // 120 BPM, reference 60: factor 2 — the tone (1 s of the file) lies in 0 … 0.5 s of the pattern
-            const Sound fast = computed(waveLoop(120.0, 60.0, true, 0.0, art));
+            const Sound fast = computed(waveLoop(120.0, 60.0, true, 0.0, kind));
             CHECK(fast.frames() == kRate);  // the 2 s of the file in 1 s, the pattern is 2 s long
             CHECK(effective(fast.data, 0.1, 0.4) > 0.1);
             CHECK(effective(fast.data, 0.6, 0.9) < 0.01);
             CHECK(std::abs(1200.0 * std::log2(rootNote(fast.data, 0.1, 0.4) / 220.0)) < 5.0);
             // 60 BPM, reference 120: factor 0.5 — the tone in 0 … 2 s of the pattern (4 s long)
-            const Sound slow = computed(waveLoop(60.0, 120.0, true, 0.0, art));
+            const Sound slow = computed(waveLoop(60.0, 120.0, true, 0.0, kind));
             CHECK(slow.frames() == 4 * kRate);
             CHECK(effective(slow.data, 0.2, 1.8) > 0.1);
             CHECK(effective(slow.data, 2.2, 3.8) < 0.01);

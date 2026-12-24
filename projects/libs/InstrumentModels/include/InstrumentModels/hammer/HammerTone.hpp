@@ -58,7 +58,7 @@ inline constexpr double kTouchS = 0.16;
 /// From `abFrame` on the damper is at `velocityLevel` (0 … `kDamperSteps`).
 struct DamperPoint
 {
-    std::int64_t abFrame = 0;
+    std::int64_t fromFrame = 0;
     int velocityLevel = 0;
 
     [[nodiscard]] bool operator==(const DamperPoint&) const = default;
@@ -172,7 +172,7 @@ inline constexpr double kUnaCordaCentMin = 1e-3;
 /// A piece of the free ringing with a fixed share g of the damper (`damperShare`), from `abFrame`.
 struct DamperPiece
 {
-    std::int64_t abFrame = 0;
+    std::int64_t fromFrame = 0;
     double share = 0.0;
 
     [[nodiscard]] bool operator==(const DamperPiece&) const = default;

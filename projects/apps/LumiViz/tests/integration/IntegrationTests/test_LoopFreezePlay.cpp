@@ -77,7 +77,7 @@ Loop probeLoop()
     reason.rows[0][0] = 1.0;
     Pattern keys;
     keys.name = QStringLiteral("Keys");
-    keys.art = PatternKind::Instrument;
+    keys.kind = PatternKind::Instrument;
     keys.instrument = QStringLiteral("piano");
     keys.bars = 1;
     keys.notes = {Note{0, 4, 60}, Note{8, 4, 64}};
@@ -158,7 +158,7 @@ TEST_SUITE("Loop Freeze play")
         loop.pattern = {m};
         LoopClip clip(QStringLiteral("M"), 0, 1);
         ClipHall hall;
-        hall.an = true;
+        hall.on = true;
         clip.effects.series = {hall};               // is inside the waveform: no bus
         clip.expression = {LanePoint{0.0, 0.5}};   // likewise: no expression
         loop.channels = {{QStringLiteral("A"), true, {clip}}};
@@ -233,7 +233,7 @@ TEST_SUITE("Loop Freeze play")
 
         // a channel that is off is silent — frozen too
         Loop out = loop;
-        out.channels[0].an = false;
+        out.channels[0].on = false;
         CHECK(plane(out, kRate, {}, frozen).voices.empty());
     }
 
@@ -272,8 +272,8 @@ TEST_SUITE("Loop Freeze play")
             generator.setProgram(std::move(program));
             generator.setPosition(start);
             std::vector<float> samples(2 * static_cast<std::size_t>(frames));
-            for (std::int64_t ab = 0; ab < frames; ab += kEffectFrames)
-                generator.render(samples.data() + 2 * ab, static_cast<int>(std::min<std::int64_t>(kEffectFrames, frames - ab)));
+            for (std::int64_t from = 0; from < frames; from += kEffectFrames)
+                generator.render(samples.data() + 2 * from, static_cast<int>(std::min<std::int64_t>(kEffectFrames, frames - from)));
             return samples;
         };
         const std::vector<float> live = play(buildProgram(
@@ -315,7 +315,7 @@ TEST_SUITE("Loop Freeze play")
         // two clips of the same pattern (identical clips share one file, F1 a)
         Pattern keys;
         keys.name = QStringLiteral("Keys");
-        keys.art = PatternKind::Instrument;
+        keys.kind = PatternKind::Instrument;
         keys.instrument = QStringLiteral("piano");
         keys.bars = 1;
         keys.notes = {Note{0, 4, 60}, Note{8, 4, 64}};

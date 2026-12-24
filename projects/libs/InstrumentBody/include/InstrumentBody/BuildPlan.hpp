@@ -70,7 +70,7 @@ struct Point2
     [[nodiscard]] bool operator==(const Point2&) const = default;
 };
 
-enum class MaterialArt : int
+enum class MaterialKind : int
 {
     Orthotropic = 0,  ///< wood: along the grain (x) and across it (y) differ
     Isotropic,        ///< the same in every direction: glass, acrylic, metal
@@ -81,7 +81,7 @@ enum class MaterialArt : int
 struct Material
 {
     std::string name;  ///< as the parts name it; unique in the build plan
-    MaterialArt art = MaterialArt::Orthotropic;
+    MaterialKind kind = MaterialKind::Orthotropic;
     double density = 0.0;  ///< kg/m³
     double ex = 0.0;      ///< Pa, along the grain
     double ey = 0.0;      ///< Pa, across the grain in the plane
@@ -100,7 +100,7 @@ struct Material
 /// An isotropic material with all quantities: G = E / (2 (1 + ν)).
 [[nodiscard]] inline Material completed(Material m)
 {
-    if (m.art != MaterialArt::Isotropic) return m;
+    if (m.kind != MaterialKind::Isotropic) return m;
     m.ey = m.ex;
     m.gxy = m.ex / (2.0 * (1.0 + m.nuxy));
     m.gxz = m.gxy;
@@ -119,7 +119,7 @@ struct Grid
     std::vector<double> values;  ///< nx·ny values
 
     [[nodiscard]] bool isEmpty() const { return nx <= 0 || ny <= 0 || values.empty(); }
-    [[nodiscard]] double an(int i, int j) const { return values[static_cast<std::size_t>(j) * nx + i]; }
+    [[nodiscard]] double on(int i, int j) const { return values[static_cast<std::size_t>(j) * nx + i]; }
 
     /// The value at `p`, bilinear between the four neighbors; if one is missing (NaN),
     /// only the present ones count. NaN = no neighbor has a value or `p`
@@ -143,7 +143,7 @@ struct Grid
                 const int i = std::clamp(i0 + di, 0, nx - 1);
                 const int j = std::clamp(j0 + dj, 0, ny - 1);
                 const double w = (di ? tx : 1.0 - tx) * (dj ? ty : 1.0 - ty);
-                const double v = an(i, j);
+                const double v = on(i, j);
                 if (std::isnan(v) || w <= 0.0) continue;
                 sum += w * v;
                 weights += w;
@@ -241,7 +241,7 @@ struct BackSide
     double shadowHz = 0.0;  ///< Hz, from here on the back side falls off first-order; 0 = no shadow
     std::string source;       ///< how the values were determined
 
-    [[nodiscard]] bool an() const { return rimDepth > 0.0; }
+    [[nodiscard]] bool on() const { return rimDepth > 0.0; }
     [[nodiscard]] bool operator==(const BackSide&) const = default;
 };
 
@@ -380,7 +380,7 @@ struct Cavity
     /// Openings outside the plate (since version 5, KQ17 a); the same end correction as the holes.
     std::vector<Opening> openings;
     /// since version 10 (KQ59 a); default one pressure as up to version 9
-    CavityKind art = CavityKind::SinglePressure;
+    CavityKind kind = CavityKind::SinglePressure;
     Tube tube;  ///< since version 10; applies only with `art` tube
     /// since version 11 (KQ71 a); default the end correction as up to version 10. With `Geometry`,
     /// `mouthOpening`, `qFactor` and `tube.qFactor` do not apply.
@@ -388,8 +388,8 @@ struct Cavity
     OpeningEnvironment environment = OpeningEnvironment::Wall;  ///< since version 11; applies only with `Geometry`
     InnerLoss inner;                                  ///< since version 11; applies only with `Geometry`
 
-    [[nodiscard]] bool an() const { return volumeM3 > 0.0; }
-    [[nodiscard]] bool asTube() const { return an() && art == CavityKind::Tube; }
+    [[nodiscard]] bool on() const { return volumeM3 > 0.0; }
+    [[nodiscard]] bool asTube() const { return on() && kind == CavityKind::Tube; }
     [[nodiscard]] bool fromGeometry() const { return asTube() && model == OpeningModel::Geometry; }
     [[nodiscard]] bool operator==(const Cavity&) const = default;
 };
@@ -746,7 +746,7 @@ struct RimPoint
         if (m.density <= 0.0 || m.ex <= 0.0 || m.ey <= 0.0 || m.gxy <= 0.0 || m.gxz <= 0.0 || m.gyz <= 0.0)
             findings.push_back("material '" + m.name + "': density and moduli must be positive");
         // isotropic: 0 ≤ ν < 0.5; orthotropic in the plane: 1 − ν_xy·ν_yx > 0 with ν_yx = ν_xy·Ey/Ex
-        const bool nuGood = m.art == MaterialArt::Isotropic
+        const bool nuGood = m.kind == MaterialKind::Isotropic
                                ? m.nuxy >= 0.0 && m.nuxy < 0.5
                                : m.nuxy >= 0.0 && m.ex > 0.0 && m.nuxy * m.nuxy * m.ey / m.ex < 1.0;
         if (!nuGood) findings.push_back("material '" + m.name + "': poisson ratio out of range");
@@ -794,10 +794,10 @@ struct RimPoint
             break;
         }
     }
-    const auto checkRibs = [&](const std::vector<Rib>& ribList, const std::string& art) {
+    const auto checkRibs = [&](const std::vector<Rib>& ribList, const std::string& kind) {
         for (const Rib& l : ribList)
         {
-            const std::string who = art + " '" + l.name + "'";
+            const std::string who = kind + " '" + l.name + "'";
             if (!findMaterial(plan, l.material)) findings.push_back(who + ": material '" + l.material + "' unknown");
             if (l.line.size() < 2) findings.push_back(who + ": line needs two points");
             if (l.height.size() != l.line.size() || l.width.size() != l.line.size())
@@ -819,8 +819,8 @@ struct RimPoint
     checkRibs(plan.bridges, "bridge");
     for (std::size_t k = 1; k < plan.bridgePoints.size(); ++k)
     {
-        const BridgePoint &before = plan.bridgePoints[k - 1], &da = plan.bridgePoints[k];
-        if (da.bridge < before.bridge || (da.bridge == before.bridge && da.key <= before.key))
+        const BridgePoint &before = plan.bridgePoints[k - 1], &present = plan.bridgePoints[k];
+        if (present.bridge < before.bridge || (present.bridge == before.bridge && present.key <= before.key))
         {
             findings.push_back("bridge points: bridge by bridge, keys must ascend, each once");
             break;
@@ -855,12 +855,12 @@ struct RimPoint
         if (!(o.area > 0.0)) findings.push_back("cavity: the area of an opening must be positive");
         if (o.lip < 0.0) findings.push_back("cavity: the lip length of an opening must not be negative");
     }
-    if (!plan.cavity.an() && !plan.cavity.openings.empty()) findings.push_back("cavity: openings need a volume");
-    if (plan.cavity.art == CavityKind::Tube)
+    if (!plan.cavity.on() && !plan.cavity.openings.empty()) findings.push_back("cavity: openings need a volume");
+    if (plan.cavity.kind == CavityKind::Tube)
     {
         // KQ59 a, KQ61 a: the tube along y
         const Tube& r = plan.cavity.tube;
-        if (!plan.cavity.an()) findings.push_back("cavity: a tube needs a volume");
+        if (!plan.cavity.on()) findings.push_back("cavity: a tube needs a volume");
         if (!(r.qFactor > 0.0)) findings.push_back("cavity tube: quality factor must be positive");
         if (r.crossSections.size() < 2) findings.push_back("cavity tube: needs two sections");
         bool good = true;
@@ -870,7 +870,7 @@ struct RimPoint
             if (k > 0 && !(r.crossSections[k].y > r.crossSections[k - 1].y)) good = false;
         }
         if (!good) findings.push_back("cavity tube: sections need ascending y and a positive area");
-        else if (r.crossSections.size() >= 2 && plan.cavity.an() && std::abs(r.volumeM3() / plan.cavity.volumeM3 - 1.0) > 0.01)
+        else if (r.crossSections.size() >= 2 && plan.cavity.on() && std::abs(r.volumeM3() / plan.cavity.volumeM3 - 1.0) > 0.01)
             findings.push_back("cavity tube: the sections must hold the volume of the cavity (within 1 %)");
         if (good && r.crossSections.size() >= 2)
         {
@@ -885,7 +885,7 @@ struct RimPoint
     {
         // KQ71 a: pistons from the geometry — only in the tube, only openings outside the plate, each with a length
         const Cavity& h = plan.cavity;
-        if (h.art != CavityKind::Tube) findings.push_back("cavity: the opening model 'geometry' needs a tube");
+        if (h.kind != CavityKind::Tube) findings.push_back("cavity: the opening model 'geometry' needs a tube");
         if (!plan.plate.holes.empty()) findings.push_back("cavity: the opening model 'geometry' takes no holes in the plate");
         if (h.openings.empty()) findings.push_back("cavity: the opening model 'geometry' needs openings");
         for (const Opening& o : h.openings)

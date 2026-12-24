@@ -21,7 +21,7 @@
  * - **Texts** (ME4 a): per track `lumiviz:instrument=<Ref>` or `lumiviz:kit=<Ref>`.
  *
  * What MIDI does not carry is dropped and counted (`MidiExportMessages`). Without Qt widgets, without audio engine; it
- * reads the instruments via `holeInstrument` (for *Pitch range*, kind and program).
+ * reads the instruments via `fetchInstrument` (for *Pitch range*, kind and program).
  */
 #pragma once
 
@@ -60,7 +60,7 @@ struct MidiExport
 
 /// The loop as a MIDI file; with `onlyChannel` only this channel (it is not left out even if it is switched off). `title`
 /// applies if the tags carry none.
-[[nodiscard]] MidiExport alsMidi(const Loop& loop, const QString& title = {}, std::optional<int> onlyChannel = std::nullopt);
+[[nodiscard]] MidiExport asMidi(const Loop& loop, const QString& title = {}, std::optional<int> onlyChannel = std::nullopt);
 
 /// The program according to General MIDI for an instrument (ME4 a): the first in the table `instrumentForProgram` that
 /// leads to it; otherwise by its kind (`Instrument::art`); otherwise 0.

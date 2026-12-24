@@ -38,7 +38,7 @@ class PresetRow : public QWidget
     Q_OBJECT
 
 public:
-    explicit PresetRow(PresetArt art, QWidget* parent = nullptr);
+    explicit PresetRow(PresetKind kind, QWidget* parent = nullptr);
 
     /// The running preset (empty = none / new). Rebuilds the dropdown.
     void setRunning(const QString& filePath);
@@ -48,7 +48,7 @@ public:
     /// Reread the lists (after PresetListsChangedEvent).
     void refresh();
     /// Operable? (not without a multi-effect visualizer)
-    void setOperable(bool an);
+    void setOperable(bool on);
     /// Further buttons behind "Save As…" (e.g. "Default" in the karaoke panel).
     void appendButton(QWidget* button);
 
@@ -73,7 +73,7 @@ protected:
 private:
     void buildList();
 
-    PresetArt m_art;
+    PresetKind m_kind;
     QString m_running;
     QString m_noName;
     QString m_newEntry;  ///< empty = no entry "start afresh"

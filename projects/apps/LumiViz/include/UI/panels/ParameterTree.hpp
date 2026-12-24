@@ -83,7 +83,7 @@ struct Path
 }
 
 /// 0..1 channels as QColor (the store works in 0..1, Qt in 0..255).
-[[nodiscard]] inline QColor alsQColor(const std::array<double, 4>& v)
+[[nodiscard]] inline QColor asQColor(const std::array<double, 4>& v)
 {
     const auto k = [](double x) {
         return static_cast<int>(std::clamp(x, 0.0, 1.0) * 255.0 + 0.5);
@@ -147,9 +147,9 @@ struct Path
                         auto* box = new QCheckBox(tree);
                         box->setChecked(w.ja);
                         QObject::connect(box, &QCheckBox::toggled, tree,
-                                         [status, p, notify](bool an) {
+                                         [status, p, notify](bool on) {
                                              if (auto* z = detail::find(*status, p))
-                                                 z->ja = an;
+                                                 z->ja = on;
                                              notify();
                                          });
                         tree->setItemWidget(row, 1, box);
@@ -225,13 +225,13 @@ struct Path
                                              ? QStringLiteral("#000")
                                              : QStringLiteral("#fff")));
                         };
-                        male(detail::alsQColor(w.vector));
+                        male(detail::asQColor(w.vector));
                         QObject::connect(
                             button, &QPushButton::clicked, tree,
                             [status, p, notify, male, tree]() {
                                 auto* z = detail::find(*status, p);
                                 if (z == nullptr) return;
-                                const QColor old = detail::alsQColor(z->vector);
+                                const QColor old = detail::asQColor(z->vector);
                                 const QColor fresh = QColorDialog::getColor(
                                     old, tree, QObject::tr("Choose Colour"),
                                     QColorDialog::ShowAlphaChannel);

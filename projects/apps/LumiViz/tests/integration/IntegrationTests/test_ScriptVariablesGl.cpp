@@ -428,8 +428,8 @@ TEST_CASE("Script active (S83): off = no slot runs and neither does the song slo
                                                           << " slot runs despite the switch being off");
         CHECK_MESSAGE(songRuns == 0,
                       std::string(effectTypeName(params)) << ": song slot ran despite the switch being off");
-        const auto [slotsAn, songsAn] = run(params, true);
-        if (slotsAn > 0 && songsAn == 1) ++crossCheck;
+        const auto [slotsOn, songsOn] = run(params, true);
+        if (slotsOn > 0 && songsOn == 1) ++crossCheck;
         ++checked;
     }
     CHECK(checked > 70);  // protection against a test that silently checks nothing

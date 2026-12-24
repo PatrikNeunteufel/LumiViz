@@ -195,7 +195,7 @@ TEST_SUITE("ComposerEditing")
         channel.clips = {clip("A", 10000, 30000)};
         channel.clips[0].setFades(3000, 5000);
         k.channels = {channel};
-        const auto level = [&k](std::int64_t imClip) { return clips(k)[0].levelAt(imClip); };
+        const auto level = [&k](std::int64_t inClip) { return clips(k)[0].levelAt(inClip); };
         REQUIRE(level(0) == doctest::Approx(0.0));
         REQUIRE(level(3000) == doctest::Approx(1.0));
         REQUIRE(level(15000) == doctest::Approx(1.0));
@@ -318,7 +318,7 @@ TEST_SUITE("ComposerEditing")
         CHECK(shiftClip(k, 0, 0, -1, 0) == -1);
         CHECK(same(k, previous));
         Channel tone;
-        tone.art = ChannelKind::Audio;
+        tone.kind = ChannelKind::Audio;
         k.channels.push_back(tone);
         CHECK(shiftClip(k, 0, 0, 2, 0) == -1);
         CHECK(k.channels[0].clips.size() == 3);
@@ -331,7 +331,7 @@ TEST_SUITE("ComposerEditing")
         Composition k = probe();
         k.lengthMs = 45000;
         Composition loaded;
-        REQUIRE(fromJson(alsJson(k), loaded));
+        REQUIRE(fromJson(asJson(k), loaded));
         CHECK(loaded.lengthMs == 0);
         CHECK(loaded.length() == 45000);
         REQUIRE(dragEdge(loaded, 0, 2, false, 38000) == 2);  // the last clip gets shorter
@@ -341,7 +341,7 @@ TEST_SUITE("ComposerEditing")
 
         // A length BEYOND the end of the last clip is intended: it stays fixed.
         k.lengthMs = 60000;
-        REQUIRE(fromJson(alsJson(k), loaded));
+        REQUIRE(fromJson(asJson(k), loaded));
         CHECK(loaded.lengthMs == 60000);
         REQUIRE(dragEdge(loaded, 0, 2, false, 38000) == 2);
         CHECK(loaded.length() == 60000);
@@ -351,7 +351,7 @@ TEST_SUITE("ComposerEditing")
 
         // A length BEFORE the end of the last clip cuts off — also intended.
         k.lengthMs = 40000;
-        REQUIRE(fromJson(alsJson(k), loaded));
+        REQUIRE(fromJson(asJson(k), loaded));
         CHECK(loaded.lengthMs == 40000);
     }
 
@@ -392,8 +392,8 @@ TEST_SUITE("ComposerEditing")
         Composition fresh = newComposition();
         REQUIRE(fresh.channels.size() == 1);
         CHECK(fresh.channels[0].name == QStringLiteral("CH1"));
-        CHECK(fresh.channels[0].art == ChannelKind::Visual);
-        CHECK(fresh.channels[0].an);
+        CHECK(fresh.channels[0].kind == ChannelKind::Visual);
+        CHECK(fresh.channels[0].on);
         CHECK(fresh.lengthMs == 0);
         CHECK(fresh.length() == 0);
         CHECK(insertClip(fresh, 0, QStringLiteral("N"), 3000) == 0);
@@ -410,7 +410,7 @@ TEST_SUITE("ComposerEditing")
         CHECK_FALSE(deleteChannel(fresh, 3));
         CHECK_FALSE(deleteChannel(fresh, -1));
         Channel tone;
-        tone.art = ChannelKind::Audio;
+        tone.kind = ChannelKind::Audio;
         fresh.channels.push_back(tone);
         CHECK(insertClip(fresh, 3, QStringLiteral("N"), 0) == -1);
     }
@@ -572,7 +572,7 @@ TEST_SUITE("ComposerEditing")
         c.pieces = {ClipSegment{0.6, 2500, true, dip()}};
         channel.clips = {c};
         k.channels = {channel};
-        const QJsonObject json = alsJson(k);
+        const QJsonObject json = asJson(k);
         const QJsonObject clipJson = json.value(QStringLiteral("channels")).toArray().at(0).toObject()
                                          .value(QStringLiteral("clips")).toArray().at(0).toObject();
         CHECK_FALSE(clipJson.contains(QStringLiteral("levels")));   // the old point list no longer exists
@@ -680,7 +680,7 @@ TEST_SUITE("ComposerEditing")
         Composition k = newComposition();  // CH1
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 1);
         CHECK(k.channels[1].name == QStringLiteral("A1"));
-        CHECK(k.channels[1].art == ChannelKind::Audio);
+        CHECK(k.channels[1].kind == ChannelKind::Audio);
         CHECK(insertChannel(k, {}, ChannelKind::Audio) == 2);
         CHECK(k.channels[2].name == QStringLiteral("A2"));
         CHECK(insertSong(k, 0, QStringLiteral("s.mp3"), 0, 180000) == -1);
@@ -708,12 +708,12 @@ TEST_SUITE("ComposerEditing")
         CHECK(k.audioClipsAt(5000, 6000).size() == 1);  // with pre-roll: it is about to start
         CHECK(k.audioClipsAt(70000)[0]->songPosition(70000 - 10000) == 60000);
         CHECK(k.audioClipsAt(190000).empty());  // the end is no longer part of it
-        k.channels[1].an = false;
+        k.channels[1].on = false;
         CHECK(k.audioChannel() == 2);  // the next enabled one
         CHECK(k.audioClipsAt(70000).empty());
-        k.channels[2].an = false;
+        k.channels[2].on = false;
         CHECK(k.audioChannel() == -1);
-        k.channels[1].an = true;
+        k.channels[1].on = true;
 
         // the right edge: cutting off works, longer than the song does not
         REQUIRE(dragEdge(k, 1, 0, false, 100000) == 0);
@@ -769,11 +769,11 @@ TEST_SUITE("ComposerEditing")
 
         // file: read as written
         Composition loaded;
-        REQUIRE(fromJson(alsJson(k), loaded));
+        REQUIRE(fromJson(asJson(k), loaded));
         CHECK(same(loaded, k));
 
         // an old file (up to S95): an audio clip without an end reaches to the end of its song
-        QJsonObject old = alsJson(newComposition());
+        QJsonObject old = asJson(newComposition());
         QJsonObject channel;
         channel.insert(QStringLiteral("kind"), QStringLiteral("audio"));
         channel.insert(QStringLiteral("name"), QStringLiteral("Audio"));

@@ -37,6 +37,6 @@ void setPoolMax(unsigned threads);
 /// Computes `task(i)` for i = 0 … count − 1 on up to `threads` threads (0 = `poolThreads()`; with a limit set,
 /// an explicit number is capped to it too), at most as many as tasks; with one thread one after another on the calling
 /// one. Every task must compute on its own.
-void parallelJe(std::size_t count, const std::function<void(std::size_t)>& task, unsigned threads = 0);
+void parallelPer(std::size_t count, const std::function<void(std::size_t)>& task, unsigned threads = 0);
 
 }  // namespace lumi::core_models

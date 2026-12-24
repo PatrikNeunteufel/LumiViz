@@ -144,12 +144,12 @@ LoudnessDialog::LoudnessDialog(Session& session, IAudioEngine* engine, Edit edit
     m_suggestions->setObjectName(QStringLiteral("matchUseSuggestions"));
     m_suggestions->setToolTip(tr("Set every measured clip to its suggested gain. Nothing is kept before OK."));
     bottom->addWidget(m_suggestions);
-    m_ab = new QPushButton(this);
-    m_ab->setObjectName(QStringLiteral("matchListenAB"));
-    m_ab->setCheckable(true);
-    m_ab->setToolTip(tr("Switch what you hear while the Composer plays: A = the gains from before this "
+    m_from = new QPushButton(this);
+    m_from->setObjectName(QStringLiteral("matchListenAB"));
+    m_from->setCheckable(true);
+    m_from->setToolTip(tr("Switch what you hear while the Composer plays: A = the gains from before this "
                         "dialog, B = the gains in the dialog."));
-    bottom->addWidget(m_ab);
+    bottom->addWidget(m_from);
     bottom->addStretch(1);
     auto* cancel = new QPushButton(tr("Cancel"), this);
     cancel->setObjectName(QStringLiteral("matchCancel"));
@@ -163,7 +163,7 @@ LoudnessDialog::LoudnessDialog(Session& session, IAudioEngine* engine, Edit edit
     connect(m_ok, &QPushButton::clicked, this, &LoudnessDialog::accept);
     connect(cancel, &QPushButton::clicked, this, &LoudnessDialog::reject);
     connect(m_suggestions, &QPushButton::clicked, this, &LoudnessDialog::takeSuggestions);
-    connect(m_ab, &QPushButton::toggled, this, [this](bool a) { listenBefore(a); });
+    connect(m_from, &QPushButton::toggled, this, [this](bool a) { listenBefore(a); });
     connect(m_remeasure, &QPushButton::clicked, this, &LoudnessDialog::remeasure);
     connect(m_target, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
         m_targetByHand = true;
@@ -354,7 +354,7 @@ void LoudnessDialog::showAll()
     const QString warn = warnText();
     m_warning->setText(warn);
     m_warning->setVisible(!warn.isEmpty());
-    m_ab->setText(m_before ? tr("Hearing: A (before)") : tr("Hearing: B (dialog)"));
+    m_from->setText(m_before ? tr("Hearing: A (before)") : tr("Hearing: B (dialog)"));
     bool suggestionPresent = false;
     for (int i = 0; i < m_table->rowCount(); ++i) suggestionPresent = suggestionPresent || m_matching.suggestion(i).has_value();
     m_suggestions->setEnabled(suggestionPresent);
@@ -421,10 +421,10 @@ void LoudnessDialog::takeSuggestions()
 
 void LoudnessDialog::listenBefore(bool previous)
 {
-    if (m_ab->isChecked() != previous)
+    if (m_from->isChecked() != previous)
     {
-        const QSignalBlocker still(m_ab);
-        m_ab->setChecked(previous);
+        const QSignalBlocker still(m_from);
+        m_from->setChecked(previous);
     }
     if (m_before == previous) return;
     m_before = previous;
@@ -569,9 +569,9 @@ void LoudnessDialog::measureNext()
         m_waiting.erase(m_waiting.begin());
         // a song LumiViz already knows
         if (!was.loop)
-            if (const std::optional<audio::Loudness> da = m_remembered.hole(was.file, was.onsetMs, was.durationMs, m_rate))
+            if (const std::optional<audio::Loudness> present = m_remembered.fetch(was.file, was.onsetMs, was.durationMs, m_rate))
             {
-                takeResult(was, da);
+                takeResult(was, present);
                 continue;
             }
         if (m_engine == nullptr)

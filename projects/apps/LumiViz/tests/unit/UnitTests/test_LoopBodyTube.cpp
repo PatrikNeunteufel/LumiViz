@@ -160,7 +160,7 @@ TEST_CASE("Loop body KQ59 Tube in the build plan and in the file")
     plan.plate.outline = {{-0.1, 0.0}, {0.1, 0.0}, {0.1, 1.0}, {-0.1, 1.0}};
     plan.cavity.volumeM3 = 0.01;
     plan.cavity.openings = {{{0.0, 0.5}, -0.05, 0.004, 0.01, "Test"}};
-    plan.cavity.art = kp::CavityKind::Tube;
+    plan.cavity.kind = kp::CavityKind::Tube;
     plan.cavity.tube = even();
     plan.cavity.tube.source = "Test";
     CHECK(plan.cavity.asTube());
@@ -190,7 +190,7 @@ TEST_CASE("Loop body KQ59 Tube in the build plan and in the file")
     CHECK(findingWith(wrongButton, "cavity tube: an opening lies outside"));
 
     // the file: `kind` and `tube` always written, round trip
-    const QJsonObject json = alsJson(plan);
+    const QJsonObject json = asJson(plan);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     const QJsonObject c = json.value(QStringLiteral("cavity")).toObject();
     CHECK(c.value(QStringLiteral("kind")).toString() == QStringLiteral("tube"));
@@ -198,7 +198,7 @@ TEST_CASE("Loop body KQ59 Tube in the build plan and in the file")
     kp::BuildPlan back;
     REQUIRE(fromJson(json, back));
     CHECK(back == plan);
-    const QJsonObject without = alsJson(kp::BuildPlan{}).value(QStringLiteral("cavity")).toObject();
+    const QJsonObject without = asJson(kp::BuildPlan{}).value(QStringLiteral("cavity")).toObject();
     CHECK(without.value(QStringLiteral("kind")).toString() == QStringLiteral("singlePressure"));
     CHECK(without.contains(QStringLiteral("tube")));
     // Version 9 without the fields: a single pressure
@@ -210,7 +210,7 @@ TEST_CASE("Loop body KQ59 Tube in the build plan and in the file")
     nine[QStringLiteral("version")] = 9;
     kp::BuildPlan old;
     REQUIRE(fromJson(nine, old));
-    CHECK(old.cavity.art == kp::CavityKind::SinglePressure);
+    CHECK(old.cavity.kind == kp::CavityKind::SinglePressure);
     CHECK(old.cavity.tube == kp::Tube{});
     // an unknown kind: do not guess
     QJsonObject foreign = json;
@@ -274,7 +274,7 @@ TEST_CASE("Loop body KQ71 The openings from their geometry: integrals; masses; r
         kp::BuildPlan plan;
         plan.plate.outline = {{-0.1, 0.0}, {0.1, 0.0}, {0.1, 1.0}, {-0.1, 1.0}};
         plan.cavity.volumeM3 = 0.01;
-        plan.cavity.art = kp::CavityKind::Tube;
+        plan.cavity.kind = kp::CavityKind::Tube;
         plan.cavity.tube = even();
         plan.cavity.openings = {opening(0.5, 0.08, 0.05, 0.01)};
         plan.cavity.model = kp::OpeningModel::Geometry;
@@ -326,7 +326,7 @@ TEST_CASE("Loop body KQ71 The openings from their geometry in the build plan and
     plan.plate.outline = {{-0.1, 0.0}, {0.1, 0.0}, {0.1, 1.0}, {-0.1, 1.0}};
     plan.cavity.volumeM3 = 0.01;
     plan.cavity.openings = {{{0.0, 0.3}, -0.05, 0.004, 0.01, "Test", 0.08}, {{0.0, 0.7}, -0.05, 0.003, 0.01, "Test", 0.06}};
-    plan.cavity.art = kp::CavityKind::Tube;
+    plan.cavity.kind = kp::CavityKind::Tube;
     plan.cavity.tube = even();
     plan.cavity.model = kp::OpeningModel::Geometry;
     plan.cavity.environment = kp::OpeningEnvironment::Free;
@@ -340,7 +340,7 @@ TEST_CASE("Loop body KQ71 The openings from their geometry in the build plan and
     };
     CHECK_FALSE(findingWith(plan, "cavity"));
     kp::BuildPlan wrongButton = plan;
-    wrongButton.cavity.art = kp::CavityKind::SinglePressure;
+    wrongButton.cavity.kind = kp::CavityKind::SinglePressure;
     CHECK(findingWith(wrongButton, "the opening model 'geometry' needs a tube"));
     wrongButton = plan;
     wrongButton.plate.holes = {{{-0.02, 0.4}, {0.02, 0.4}, {0.02, 0.44}, {-0.02, 0.44}}};
@@ -362,7 +362,7 @@ TEST_CASE("Loop body KQ71 The openings from their geometry in the build plan and
     CHECK(findingWith(wrongButton, "points need ascending frequency"));
 
     // the file: everything always written, round trip
-    const QJsonObject json = alsJson(plan);
+    const QJsonObject json = asJson(plan);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     const QJsonObject c = json.value(QStringLiteral("cavity")).toObject();
     CHECK(c.value(QStringLiteral("openingModel")).toString() == QStringLiteral("geometry"));
@@ -372,7 +372,7 @@ TEST_CASE("Loop body KQ71 The openings from their geometry in the build plan and
     kp::BuildPlan back;
     REQUIRE(fromJson(json, back));
     CHECK(back == plan);
-    const QJsonObject without = alsJson(kp::BuildPlan{}).value(QStringLiteral("cavity")).toObject();
+    const QJsonObject without = asJson(kp::BuildPlan{}).value(QStringLiteral("cavity")).toObject();
     CHECK(without.value(QStringLiteral("openingModel")).toString() == QStringLiteral("endCorrection"));
     CHECK(without.value(QStringLiteral("surroundings")).toString() == QStringLiteral("wall"));
     CHECK(without.contains(QStringLiteral("innerLoss")));

@@ -129,13 +129,13 @@ struct Envelope
 
 Envelope envelopeFor(const Layer& layer, double durationMs, int rate)
 {
-    const double jeMs = rate / 1000.0;
+    const double perMs = rate / 1000.0;
     Envelope h;
-    h.rise = std::max(1.0, layer.attackMs * jeMs);
-    h.falloff = std::max(1.0, layer.decayMs * jeMs / 3.0);
+    h.rise = std::max(1.0, layer.attackMs * perMs);
+    h.falloff = std::max(1.0, layer.decayMs * perMs / 3.0);
     h.hold = std::clamp(layer.hold, 0.0, 1.0);
-    h.end = std::max<std::int64_t>(1, std::llround(durationMs * jeMs));
-    h.out = std::max<std::int64_t>(1, std::llround(std::max(5.0, layer.releaseMs) * jeMs));
+    h.end = std::max<std::int64_t>(1, std::llround(durationMs * perMs));
+    h.out = std::max<std::int64_t>(1, std::llround(std::max(5.0, layer.releaseMs) * perMs));
     h.releaseTail = std::max(1.0, static_cast<double>(h.out) / 4.0);
     return h;
 }
@@ -166,14 +166,14 @@ struct Distortion
 /// turned down along with it, so that the peak at the cutoff does not run away.
 struct Filter
 {
-    Filter(const LayerFilter& values, int rate) : m_art(values.art), m_rate(rate), m_an(values.partial > 0.0)
+    Filter(const LayerFilter& values, int rate) : m_kind(values.kind), m_rate(rate), m_on(values.partial > 0.0)
     {
         const double resonance = std::isfinite(values.resonance) ? std::clamp(values.resonance, 0.0, 1.0) : 0.0;
-        m_old = m_art == FilterArt::LowPass && resonance <= 0.0;
+        m_old = m_kind == FilterKind::LowPass && resonance <= 0.0;
         m_qFactor = kNeutralQFactor * std::exp2(4.0 * resonance);
-        if (m_art != FilterArt::Bandpass) m_loudness = 1.0 / std::sqrt(m_qFactor / kNeutralQFactor);
+        if (m_kind != FilterKind::Bandpass) m_loudness = 1.0 / std::sqrt(m_qFactor / kNeutralQFactor);
     }
-    [[nodiscard]] bool an() const { return m_an; }
+    [[nodiscard]] bool on() const { return m_on; }
     /// One sample through the filter; `limitHz` may change from value to value.
     [[nodiscard]] double at(double value, double limitHz)
     {
@@ -192,19 +192,19 @@ struct Filter
             const double alpha = std::sin(w) / (2.0 * m_qFactor);
             const double c = std::cos(w);
             const double a0 = 1.0 + alpha;
-            switch (m_art)
+            switch (m_kind)
             {
-            case FilterArt::LowPass:
+            case FilterKind::LowPass:
                 m_b0 = (1.0 - c) / 2.0 / a0;
                 m_b1 = (1.0 - c) / a0;
                 m_b2 = m_b0;
                 break;
-            case FilterArt::HighPass:
+            case FilterKind::HighPass:
                 m_b0 = (1.0 + c) / 2.0 / a0;
                 m_b1 = -(1.0 + c) / a0;
                 m_b2 = m_b0;
                 break;
-            case FilterArt::Bandpass:
+            case FilterKind::Bandpass:
                 m_b0 = alpha / a0;
                 m_b1 = 0.0;
                 m_b2 = -alpha / a0;
@@ -223,9 +223,9 @@ struct Filter
 
 private:
     static constexpr double kNeutralQFactor = 0.70710678118654752;
-    FilterArt m_art;
+    FilterKind m_kind;
     int m_rate;
-    bool m_an;
+    bool m_on;
     bool m_old = true;
     double m_qFactor = kNeutralQFactor;
     double m_loudness = 1.0;
@@ -338,20 +338,20 @@ public:
         {
             if (const auto* filter = std::get_if<LayerFilter>(&effectBlock))
             {
-                if (withFilter && filter->partial > 0.0) m_steps.push_back(VelocityLevel{Art::Filter, Filter(*filter, rate), Distortion(0.0), filter->partial, filter->envelope});
+                if (withFilter && filter->partial > 0.0) m_steps.push_back(VelocityLevel{Kind::Filter, Filter(*filter, rate), Distortion(0.0), filter->partial, filter->envelope});
             }
             else if (const auto* drive = std::get_if<LayerDrive>(&effectBlock))
             {
-                if (drive->value > 0.0) m_steps.push_back(VelocityLevel{Art::Drive, Filter(LayerFilter{}, rate), Distortion(drive->value), 0.0, 0.0});
+                if (drive->value > 0.0) m_steps.push_back(VelocityLevel{Kind::Drive, Filter(LayerFilter{}, rate), Distortion(drive->value), 0.0, 0.0});
             }
             else if (!envelope)
             {
                 envelope = true;
-                m_steps.push_back(VelocityLevel{Art::Envelope, Filter(LayerFilter{}, rate), Distortion(0.0), 0.0, 0.0});
+                m_steps.push_back(VelocityLevel{Kind::Envelope, Filter(LayerFilter{}, rate), Distortion(0.0), 0.0, 0.0});
             }
         }
         // after `sanitizeChain` there is no chain without Envelope — otherwise it shapes at the end
-        if (!envelope) m_steps.push_back(VelocityLevel{Art::Envelope, Filter(LayerFilter{}, rate), Distortion(0.0), 0.0, 0.0});
+        if (!envelope) m_steps.push_back(VelocityLevel{Kind::Envelope, Filter(LayerFilter{}, rate), Distortion(0.0), 0.0, 0.0});
     }
     /// One sample through the chain. `h` is the envelope at this position (it also opens
     /// every filter, no matter where it stands), `hz` the pitch the filters follow.
@@ -359,15 +359,15 @@ public:
     {
         for (VelocityLevel& velocityLevel : m_steps)
         {
-            switch (velocityLevel.art)
+            switch (velocityLevel.kind)
             {
-            case Art::Filter:
+            case Kind::Filter:
                 value = velocityLevel.filter.at(value, std::clamp(hz * (velocityLevel.partial + velocityLevel.envelope * h), 40.0, m_limitMax));
                 break;
-            case Art::Drive:
+            case Kind::Drive:
                 value = velocityLevel.distortion.at(value);
                 break;
-            case Art::Envelope:
+            case Kind::Envelope:
                 value *= h;
                 break;
             }
@@ -376,7 +376,7 @@ public:
     }
 
 private:
-    enum class Art
+    enum class Kind
     {
         Filter,
         Drive,
@@ -384,7 +384,7 @@ private:
     };
     struct VelocityLevel
     {
-        Art art;
+        Kind kind;
         Filter filter;
         Distortion distortion;
         double partial;  ///< filter only: Cutoff
@@ -784,12 +784,12 @@ public:
             m_size = std::max(m_size, u.size + 8);
         };
         newTone(headTone);
-        for (const HandPath::Section& ab : m_path.sections())
+        for (const HandPath::Section& segment : m_path.sections())
         {
-            newTone(ab.to);
-            if (!ab.glides && ab.to != ab.from)
-                m_excitations.push_back({ab.arrival, ab.to > ab.from, ab.to > ab.from ? kPluckPositionMin
-                                                                                       : std::clamp(1.0 - std::exp2(-std::abs(ab.to - ab.from) / 12.0),
+            newTone(segment.to);
+            if (!segment.glides && segment.to != segment.from)
+                m_excitations.push_back({segment.arrival, segment.to > segment.from, segment.to > segment.from ? kPluckPositionMin
+                                                                                       : std::clamp(1.0 - std::exp2(-std::abs(segment.to - segment.from) / 12.0),
                                                                                                     kPluckPositionMin, kPluckPositionMax)});
         }
     }
@@ -855,27 +855,27 @@ private:
         if (k == 0) l.filterFrom = l.filterTo = 0;
         else
         {
-            const HandPath::Section& ab = m_path.sections()[k - 1];
+            const HandPath::Section& segment = m_path.sections()[k - 1];
             const std::size_t from = k - 1;  // the round trips: 0 the head, k the k-th change
             const std::size_t to = k;
-            if (t < ab.arrival)
+            if (t < segment.arrival)
             {
                 // mitten im Slide
-                const double w = HandPath::share(ab, t);
-                tone = m_path.glide(ab.from, ab.to, w);
+                const double w = HandPath::share(segment, t);
+                tone = m_path.glide(segment.from, segment.to, w);
                 l.filterFrom = from;
                 l.filterTo = to;
                 l.filterMix = w;
-                l.glideFrames = static_cast<double>(ab.arrival - ab.start);
+                l.glideFrames = static_cast<double>(segment.arrival - segment.start);
             }
             else
             {
-                tone = ab.to;
+                tone = segment.to;
                 const double changes = kChangeMs * m_rate / 1000.0;
-                const double since = static_cast<double>(t - ab.arrival);
-                l.filterFrom = ab.glides || since >= changes ? to : from;
+                const double since = static_cast<double>(t - segment.arrival);
+                l.filterFrom = segment.glides || since >= changes ? to : from;
                 l.filterTo = to;
-                l.filterMix = ab.glides || since >= changes ? 0.0 : since / changes;
+                l.filterMix = segment.glides || since >= changes ? 0.0 : since / changes;
             }
             filterDelay = m_filterDelay[l.filterFrom] + (m_filterDelay[l.filterTo] - m_filterDelay[l.filterFrom]) * l.filterMix;
         }
@@ -964,11 +964,11 @@ inline constexpr double kHandFromBridgeMm = 40.0;
 /// nearly flat and stays passive. `ring[(now − q) mod size]` lies q back;
 /// `abQ` is the most recent tap that is already valid (1 before writing the current sample,
 /// otherwise 0). For very small `d` the window moves up to `abQ`.
-double readLagrange(const std::vector<double>& ring, std::size_t now, double d, int abQ)
+double readLagrange(const std::vector<double>& ring, std::size_t now, double d, int fromQ)
 {
     const std::size_t size = ring.size();
     const auto m = static_cast<int>(std::floor(d));
-    const int first = std::max(abQ, m - 2);
+    const int first = std::max(fromQ, m - 2);
     const double placement = d - first;  // the delay in the window, otherwise 2 … 3
     double sum = 0.0;
     for (int k = 0; k < 6; ++k)
@@ -1073,9 +1073,9 @@ void runRoundTrips(const Layer& layer, double hz, const Envelope& envelope, int 
             if (k.her >= size || k.forwardOffset >= k.her) continue;
             double& forwardOffset = ring[(writeIndex + size - k.forwardOffset) % size];
             double& her = ring[(writeIndex + size - k.her) % size];
-            const double ab = k.share * (forwardOffset - her);
-            forwardOffset -= ab;
-            her += ab;
+            const double segment = k.share * (forwardOffset - her);
+            forwardOffset -= segment;
+            her += segment;
         }
         const double tone = pickupPoint(y, read);
         writeIndex = (writeIndex + 1) % size;
@@ -1133,16 +1133,16 @@ BodyPiston pistonFromMode(double hz, double mass, double area, double qFactor, b
 class Body
 {
 public:
-    Body(BodyKind art, int rate)
+    Body(BodyKind kind, int rate)
     {
         if (rate <= 0) return;
-        if (art == BodyKind::Parlor)
+        if (kind == BodyKind::Parlor)
             setParlor();
-        else if (art == BodyKind::Classical)
+        else if (kind == BodyKind::Classical)
             setClassical();
         else
             return;
-        m_an = true;
+        m_on = true;
         const double h = 1.0 / rate;
         const double denominatorSum = [&] {
             double sum = 0.0;
@@ -1160,11 +1160,11 @@ public:
         m_denominator = 1.0 + m_alpha * denominatorSum;
         m_h = h;
     }
-    [[nodiscard]] bool an() const { return m_an; }
+    [[nodiscard]] bool on() const { return m_on; }
     /// One sample: the force at the bridge in, the radiated sound out.
     [[nodiscard]] double step(double force)
     {
-        if (!m_an) return 0.0;
+        if (!m_on) return 0.0;
         // the pressure in the body now, and the sound now: the change of the volume flow
         double volumeM3 = 0.0;
         for (const State& z : m_pistons) volumeM3 += z.piston.area * z.x;
@@ -1253,7 +1253,7 @@ private:
         m_pistons.push_back({BodyPiston{mh, 0.0, mh * wh / 30.0, soundHole, false}});
     }
 
-    bool m_an = false;
+    bool m_on = false;
     std::vector<State> m_pistons;
     double m_alpha = 0.0;
     double m_denominator = 1.0;
@@ -1467,7 +1467,7 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
     };
     struct Slot
     {
-        PickupKind art = PickupKind::None;
+        PickupKind kind = PickupKind::None;
         std::array<Position, 2> positions{};
         double piezoInputBefore = 0.0;
         double piezoOutputBefore = 0.0;
@@ -1487,11 +1487,11 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
     };
     const auto slot = [&](const Pickup& a) {
         Slot p;
-        p.art = a.art;
+        p.kind = a.kind;
         const double x = std::clamp(a.mmFromBridge / scaleLength, 0.002, 0.998);
         p.positions[0].x = x;
         p.positions[1].x = std::clamp(x + kHumbuckerDistanceMm / scaleLength, 0.002, 0.998);
-        if (const Resonance r = pickupResonance(a.art, layer.cablePf); r.hz > 0.0)
+        if (const Resonance r = pickupResonance(a.kind, layer.cablePf); r.hz > 0.0)
         {
             const double w = 2.0 * kPi * std::min(r.hz, 0.45 * rate) / rate;
             const double alpha = std::sin(w) / (2.0 * r.qFactor);
@@ -1504,15 +1504,15 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
         }
         return p;
     };
-    const bool neck = layer.pickupNeck.art != PickupKind::None;
-    const bool bridge = layer.pickupBridge.art != PickupKind::None;
+    const bool neck = layer.pickupNeck.kind != PickupKind::None;
+    const bool bridge = layer.pickupBridge.kind != PickupKind::None;
     const bool takeNeck = neck && (layer.pickupSelection != PickupSelection::Bridge || !bridge);
     const bool takeBridge = bridge && (layer.pickupSelection != PickupSelection::Neck || !neck);
     const double piezo = 1.0 / (1.0 + 2.0 * kPi * kPiezoHighPassHz / rate);
 
     // a pickup in its place: what it outputs at every sample (`y` the wave at the bridge)
     const auto signal = [&](Slot& p, double y, const auto& read) {
-        if (p.art == PickupKind::Piezo)
+        if (p.kind == PickupKind::Piezo)
         {
             // the force at the bridge, through the high-pass
             const double out = piezo * (p.piezoOutputBefore + y - p.piezoInputBefore);
@@ -1521,7 +1521,7 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
             return out;
         }
         // magnetic: the velocity of the string at the position (with two coils one half each)
-        const int coils = p.art == PickupKind::Humbucker ? 2 : 1;
+        const int coils = p.kind == PickupKind::Humbucker ? 2 : 1;
         double sum = 0.0;
         for (int s = 0; s < coils; ++s)
         {
@@ -1542,7 +1542,7 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
     };
 
     std::array<Slot, 2> slotList = {slot(layer.pickupNeck), slot(layer.pickupBridge)};
-    if ((takeNeck && slotList[0].art != PickupKind::Piezo) || (takeBridge && slotList[1].art != PickupKind::Piezo))
+    if ((takeNeck && slotList[0].kind != PickupKind::Piezo) || (takeBridge && slotList[1].kind != PickupKind::Piezo))
     {
         // the dimensioning: in the first tenth of a second a magnetic pickup is as loud
         // as the string at the bridge (in RMS value) — for this the start is computed once ahead
@@ -1554,7 +1554,7 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
         runRoundTrips(layer, hz, envelope, rate, u, ring, start, performance, [&](double y, const auto& read) {
             bridgeSquares += y * y;
             for (std::size_t k = 0; k < 2; ++k)
-                if (probe[k].art != PickupKind::None)
+                if (probe[k].kind != PickupKind::None)
                 {
                     const double s = signal(probe[k], y, read);
                     squares[k] += s * s;
@@ -1566,7 +1566,7 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
         // velocity raises every partial, a low tone close to the bridge has hundreds), but the
         // finished tone at kStringPeakMax at most
         for (std::size_t k = 0; k < 2; ++k)
-            if (slotList[k].art != PickupKind::None && slotList[k].art != PickupKind::Piezo && squares[k] > 0.0)
+            if (slotList[k].kind != PickupKind::None && slotList[k].kind != PickupKind::Piezo && squares[k] > 0.0)
                 slotList[k].factor = std::min(std::sqrt(bridgeSquares / squares[k]), kStringPeakMax / kLevel / peaks[k]);
     }
 
@@ -1632,17 +1632,17 @@ void computeSample(const Layer& layer, int height, double hz, const Envelope& en
     const std::vector<float>& raw = source->sound.data;
     const auto length = static_cast<double>(source->sound.frames());
     const auto frames = static_cast<std::int64_t>(data.size() / 2);
-    const double jeMs = source->rate / 1000.0;
+    const double perMs = source->rate / 1000.0;
 
     const double distance = (height - std::clamp(layer.rootNote, 0, 127)) / 12.0 -
                            std::clamp(layer.fineCent, -100.0, 100.0) / 1200.0;
     const double step = std::exp2(distance) * source->rate / rate;
-    double place = std::clamp(layer.sampleStartMs * jeMs, 0.0, length - 1.0);
+    double place = std::clamp(layer.sampleStartMs * perMs, 0.0, length - 1.0);
 
-    const double from = std::clamp(layer.loopFromMs * jeMs, 0.0, length - 1.0);
-    const double to = std::clamp(layer.loopToMs * jeMs, 0.0, length - 1.0);
+    const double from = std::clamp(layer.loopFromMs * perMs, 0.0, length - 1.0);
+    const double to = std::clamp(layer.loopToMs * perMs, 0.0, length - 1.0);
     const bool loop = layer.loop && to - from >= 2.0;
-    const double seam = loop ? std::min({kSeamMs * jeMs, (to - from) / 4.0, from}) : 0.0;
+    const double seam = loop ? std::min({kSeamMs * perMs, (to - from) / 4.0, from}) : 0.0;
 
     const auto read = [&raw, length](double p, std::size_t side) {
         if (p < 0.0 || p >= length - 1.0) return 0.0;
@@ -1802,7 +1802,7 @@ struct EffectBlockToJson
     {
         QJsonObject b;
         b[QStringLiteral("type")] = kEffectBlockFilter;
-        b[QStringLiteral("filterType")] = filterArtName(filter.art);
+        b[QStringLiteral("filterType")] = filterKindName(filter.kind);
         b[QStringLiteral("cutoff")] = filter.partial;
         b[QStringLiteral("envelope")] = filter.envelope;
         b[QStringLiteral("resonance")] = filter.resonance;
@@ -1828,7 +1828,7 @@ struct SanitizeEffectBlock
 {
     void operator()(LayerFilter& filter) const
     {
-        if (filter.art < FilterArt::LowPass || filter.art > FilterArt::Bandpass) filter.art = FilterArt::LowPass;
+        if (filter.kind < FilterKind::LowPass || filter.kind > FilterKind::Bandpass) filter.kind = FilterKind::LowPass;
         filter.partial = inLimits(filter.partial, 0.0, 64.0, 0.0);
         filter.envelope = inLimits(filter.envelope, 0.0, 64.0, 0.0);
         filter.resonance = inLimits(filter.resonance, 0.0, 1.0, 0.0);
@@ -1841,7 +1841,7 @@ QJsonObject layerToJson(const Layer& layer)
 {
     QJsonObject o;
     o[QStringLiteral("name")] = layer.name;
-    o[QStringLiteral("on")] = layer.an;
+    o[QStringLiteral("on")] = layer.on;
     o[QStringLiteral("transpose")] = layer.offsetSemitones;
     o[QStringLiteral("startOffset")] = layer.onsetMs;
     // stage 25c-4 (S-L12 a): always, except on the string, which follows anyway
@@ -1905,7 +1905,7 @@ QJsonObject layerToJson(const Layer& layer)
         {
             // stage 23d: the pickups, only on the Waveguide
             const auto pickup = [](const Pickup& a) {
-                return QJsonObject{{QStringLiteral("type"), pickupKindName(a.art)},
+                return QJsonObject{{QStringLiteral("type"), pickupKindName(a.kind)},
                                    {QStringLiteral("position"), a.mmFromBridge}};
             };
             o[QStringLiteral("pickupNeck")] = pickup(layer.pickupNeck);
@@ -1959,7 +1959,7 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
     const Layer defaultValue;
     Layer fresh;
     fresh.name = root.value(QStringLiteral("name")).toString();
-    fresh.an = root.value(QStringLiteral("on")).toBool(true);
+    fresh.on = root.value(QStringLiteral("on")).toBool(true);
     fresh.offsetSemitones = std::clamp(root.value(QStringLiteral("transpose")).toInt(0), -24, 24);
     const QString waveName = root.value(QStringLiteral("waveform")).toString();
     for (const WaveName& waveform : kWaves)
@@ -2032,7 +2032,7 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
     const auto pickup = [&](const char* key, const Pickup& defaultPickup) {
         const QJsonObject o = root.value(QLatin1String(key)).toObject();
         Pickup a;
-        a.art = pickupKindFromName(o.value(QStringLiteral("type")).toString());
+        a.kind = pickupKindFromName(o.value(QStringLiteral("type")).toString());
         a.mmFromBridge = inLimits(o.value(QStringLiteral("position")).toDouble(defaultPickup.mmFromBridge), 0.0,
                                 kScaleLengthMaxMm, defaultPickup.mmFromBridge);
         return a;
@@ -2080,19 +2080,19 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
         for (const QJsonValue& entry : series.toArray())
         {
             const QJsonObject b = entry.toObject();
-            const QString art = b.value(QStringLiteral("type")).toString();
-            if (art == kEffectBlockFilter)
+            const QString kind = b.value(QStringLiteral("type")).toString();
+            if (kind == kEffectBlockFilter)
             {
                 LayerFilter filter;
-                filter.art = filterKindFrom(b.value(QStringLiteral("filterType")).toString());
+                filter.kind = filterKindFrom(b.value(QStringLiteral("filterType")).toString());
                 filter.partial = b.value(QStringLiteral("cutoff")).toDouble(filter.partial);
                 filter.envelope = b.value(QStringLiteral("envelope")).toDouble(filter.envelope);
                 filter.resonance = b.value(QStringLiteral("resonance")).toDouble(filter.resonance);
                 fresh.series.emplace_back(filter);
             }
-            else if (art == kEffectBlockDrive)
+            else if (kind == kEffectBlockDrive)
                 fresh.series.emplace_back(LayerDrive{b.value(QStringLiteral("amount")).toDouble(0.0)});
-            else if (art == kEffectBlockEnvelope)
+            else if (kind == kEffectBlockEnvelope)
                 fresh.series.emplace_back(LayerEnvelope{});
         }
     }
@@ -2105,7 +2105,7 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
         LayerFilter filter;
         filter.partial = root.value(QStringLiteral("filterCutoff")).toDouble(0.0);
         filter.envelope = root.value(QStringLiteral("filterEnvelope")).toDouble(0.0);
-        filter.art = filterKindFrom(root.value(QStringLiteral("filterType")).toString());
+        filter.kind = filterKindFrom(root.value(QStringLiteral("filterType")).toString());
         filter.resonance = root.value(QStringLiteral("filterResonance")).toDouble(0.0);
         if (std::isfinite(filter.partial) && filter.partial > 0.0) fresh.series.emplace_back(filter);
         const double drive = root.value(QStringLiteral("drive")).toDouble(0.0);
@@ -2139,7 +2139,7 @@ void sanitizeLayer(Layer& layer, std::vector<std::string>* errorText)
 bool velocityLevelInName(const Instrument& instrument)
 {
     return std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) {
-        if (!s.an || !isCoreLayer(s)) return false;
+        if (!s.on || !isCoreLayer(s)) return false;
         const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
         return type != nullptr && type->info.velocityLevelInName;
     });
@@ -2164,7 +2164,7 @@ std::vector<core_models::PlayableKey> corePlayableKeys(const Instrument& instrum
     bool anyNames = false;
     for (const Layer& s : instrument.layers)
     {
-        if (!s.an) continue;
+        if (!s.on) continue;
         if (!isCoreLayer(s)) return {};  // any other layer sounds on every key
         const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
         if (type == nullptr) continue;
@@ -2172,8 +2172,8 @@ std::vector<core_models::PlayableKey> corePlayableKeys(const Instrument& instrum
         for (core_models::PlayableKey t : core_models::playableKeys(*type, s.coreValues))
         {
             t.note -= s.offsetSemitones;  // the layer plays note + offset: this note sounds
-            const auto da = std::find_if(keys.begin(), keys.end(), [&](const core_models::PlayableKey& x) { return x.note == t.note; });
-            if (da == keys.end()) keys.push_back(t);
+            const auto present = std::find_if(keys.begin(), keys.end(), [&](const core_models::PlayableKey& x) { return x.note == t.note; });
+            if (present == keys.end()) keys.push_back(t);
         }
     }
     if (!anyNames) return {};
@@ -2332,7 +2332,7 @@ std::shared_ptr<const core_models::ToneCore> toneCoreFor(const Layer& layer)
     const std::string fingerprint = sha.finish();
     static OncePer<std::string, core_models::ToneCore> remembered(256);  // a search (31d) computes thousands of strings
                                                                          // one after another
-    return remembered.hole(fingerprint, [&]() -> std::shared_ptr<const core_models::ToneCore> {
+    return remembered.fetch(fingerprint, [&]() -> std::shared_ptr<const core_models::ToneCore> {
         return core_models::cores().create(layer.coreName.toStdString(), layer.coreValues);
     });
 }
@@ -2368,14 +2368,14 @@ LayerDrive Layer::drive() const
     return {};
 }
 
-LayerFilter& Layer::holeFilter()
+LayerFilter& Layer::fetchFilter()
 {
     for (LayerEffectBlock& effectBlock : series)
         if (auto* values = std::get_if<LayerFilter>(&effectBlock)) return *values;
     return std::get<LayerFilter>(*series.insert(series.begin(), LayerFilter{}));
 }
 
-LayerDrive& Layer::holeDrive()
+LayerDrive& Layer::fetchDrive()
 {
     for (LayerEffectBlock& effectBlock : series)
         if (auto* values = std::get_if<LayerDrive>(&effectBlock)) return *values;
@@ -2385,13 +2385,13 @@ LayerDrive& Layer::holeDrive()
     return std::get<LayerDrive>(*series.insert(envelope, LayerDrive{}));
 }
 
-QJsonObject alsJson(const Instrument& instrument)
+QJsonObject asJson(const Instrument& instrument)
 {
     QJsonObject o;
     o[QStringLiteral("format")] = kFormat;
     o[QStringLiteral("version")] = kInstrumentFormatVersion;
     o[QStringLiteral("title")] = instrument.title;
-    o[QStringLiteral("category")] = instrument.art;
+    o[QStringLiteral("category")] = instrument.kind;
     o[QStringLiteral("genres")] = QJsonArray::fromStringList(instrument.genres);
     o[QStringLiteral("description")] = instrument.description;
     o[QStringLiteral("level")] = instrument.loudness;
@@ -2413,7 +2413,7 @@ QJsonObject alsJson(const Instrument& instrument)
         strings[QStringLiteral("stringChoice")] = stringChoiceName(instrument.strings.choice);
         if (!fromCore && instrument.strings.scaleLengthMm > 0.0) strings[QStringLiteral("scale")] = instrument.strings.scaleLengthMm;  // stage 23d
         // since version 11 (stage 24a): the default for new patterns — always (S-W11 a)
-        strings[QStringLiteral("strum")] = strumAlsJson(instrument.strings.strum);
+        strings[QStringLiteral("strum")] = strumAsJson(instrument.strings.strum);
         if (!fromCore)
         {
             strings[QStringLiteral("fretless")] = instrument.strings.fretless;  // since version 12 (S-L9 a), always
@@ -2443,7 +2443,7 @@ bool fromJson(const QJsonObject& root, Instrument& instrument, bool* tooNew)
     fresh.name = instrument.name;
     fresh.title = root.value(QStringLiteral("title")).toString();
     // since version 3; in an older file they are simply missing
-    fresh.art = root.value(QStringLiteral("category")).toString().trimmed();
+    fresh.kind = root.value(QStringLiteral("category")).toString().trimmed();
     for (const QJsonValue& genre : root.value(QStringLiteral("genres")).toArray())
     {
         const QString text = genre.toString().trimmed();
@@ -2494,7 +2494,7 @@ bool saveInstrument(const Instrument& instrument, const QString& filePath)
 {
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly)) return false;
-    if (file.write(QJsonDocument(alsJson(instrument)).toJson(QJsonDocument::Indented)) < 0 || !file.commit())
+    if (file.write(QJsonDocument(asJson(instrument)).toJson(QJsonDocument::Indented)) < 0 || !file.commit())
         return false;
     ++version();  // whoever computed tones of this instrument computes again
     return true;
@@ -2563,9 +2563,9 @@ const std::vector<Instrument>& instruments()
 
 // --- the kinds ---------------------------------------------------------------
 
-const std::vector<InstrumentArt>& instrumentKinds()
+const std::vector<InstrumentKind>& instrumentKinds()
 {
-    static const std::vector<InstrumentArt> kKinds = {
+    static const std::vector<InstrumentKind> kKinds = {
         {"keys", "Keys"},
         {"bass", "Bass"},
         {"lead", "Lead"},
@@ -2579,18 +2579,18 @@ const std::vector<InstrumentArt>& instrumentKinds()
     return kKinds;
 }
 
-QString validKind(const QString& art)
+QString validKind(const QString& kind)
 {
-    for (const InstrumentArt& one : instrumentKinds())
-        if (art.compare(QLatin1String(one.key), Qt::CaseInsensitive) == 0)
+    for (const InstrumentKind& one : instrumentKinds())
+        if (kind.compare(QLatin1String(one.key), Qt::CaseInsensitive) == 0)
             return QLatin1String(one.key);
     return QLatin1String(instrumentKinds().back().key);
 }
 
-QString kindTitle(const QString& art)
+QString kindTitle(const QString& kind)
 {
-    const QString key = validKind(art);
-    for (const InstrumentArt& one : instrumentKinds())
+    const QString key = validKind(kind);
+    for (const InstrumentKind& one : instrumentKinds())
         if (key == QLatin1String(one.key)) return QLatin1String(one.title);
     return {};
 }
@@ -2835,7 +2835,7 @@ QStringList knownGenres()
     return all;
 }
 
-bool holeInstrument(const QString& soundRef, Instrument& instrument, bool* tooNew)
+bool fetchInstrument(const QString& soundRef, Instrument& instrument, bool* tooNew)
 {
     if (tooNew != nullptr) *tooNew = false;
     if (isOwnInstrument(soundRef))
@@ -2900,7 +2900,7 @@ double stringThickness(const StringSet& strings, int stringIndex)
 struct StringPerformance
 {
     int tone = 60;          ///< the pitch of the vibrating string (for a flageolet lower than the sounding one)
-    PlayingStyle art;
+    PlayingStyle kind;
     double factor = 1.0;   ///< Up: −Up level (the sign is inverted); Tapping: Tap level
 };
 
@@ -2922,14 +2922,14 @@ StringPerformance stringPerformanceFor(const Instrument& instrument, const Layer
     if ((spec->articulations & kPalmMute) != 0 && layer.handDamping > 0.0)
     {
         const double m = std::clamp(layer.handDamping, 0.0, 1.0);
-        performance.art.damper.push_back({std::min(0.5, kHandFromBridgeMm / vibratingMm), m * m});
+        performance.kind.damper.push_back({std::min(0.5, kHandFromBridgeMm / vibratingMm), m * m});
     }
     // Harmonic: the finger on the node 1/n from the nut (above the fretboard), rho = Touch; it
     // stays there for the whole note (it does not touch the modes with a node there)
     if (partial > 1 && layer.nodePressure > 0.0)
-        performance.art.damper.push_back({1.0 - 1.0 / partial, std::clamp(layer.nodePressure, 0.0, 1.0)});
-    performance.art.tapping = (spec->articulations & kTapping) != 0;
-    if (performance.art.tapping)  // a tapped tone has no direction
+        performance.kind.damper.push_back({1.0 - 1.0 / partial, std::clamp(layer.nodePressure, 0.0, 1.0)});
+    performance.kind.tapping = (spec->articulations & kTapping) != 0;
+    if (performance.kind.tapping)  // a tapped tone has no direction
         performance.factor = tappingFactor(layer.tappingLevel, toneHz(performance.tone));
     else if (spec->direction == Direction::Up)
         performance.factor = -std::clamp(layer.upstrokeLevel, 0.0, 1.0);
@@ -2979,13 +2979,13 @@ core_models::ToneJob jobAtBridge(const Instrument& instrument, const Layer& laye
     if (!corePlaysStrings(layer)) return job;  // the harp, the harpsichord: string, fret and partial, nothing else
 
     // 34k-8e (ZG1 a, GZ1-1 a): the articulation of the note — the core computes it itself (34k-8d)
-    header.direction = spec->direction == Direction::Up ? core_models::StrokeDirection::Up : core_models::StrokeDirection::Ab;
+    header.direction = spec->direction == Direction::Up ? core_models::StrokeDirection::Up : core_models::StrokeDirection::Down;
     header.damped = (spec->articulations & kPalmMute) != 0;
     header.tapped = (spec->articulations & kTapping) != 0;
     header.partial = partial;
     // the chain (ZG3 b): per change a slurred note on the same string; the previous one ends where the next starts
-    const std::int64_t ab = inCore(onset);
-    const auto frameOf = [&](int ms) { return std::llround(ms * static_cast<double>(coreRate) / 1000.0) - ab; };
+    const std::int64_t segment = inCore(onset);
+    const auto frameOf = [&](int ms) { return std::llround(ms * static_cast<double>(coreRate) / 1000.0) - segment; };
     const int offset = tone - spec->height;
     for (const ToneChange& w : spec->contour)
     {
@@ -3007,11 +3007,11 @@ core_models::ToneJob jobAtBridge(const Instrument& instrument, const Layer& laye
     // bend and vibrato as lanes if the core reads them (not Pitch: the core has no lever, ZG2 a)
     if (!spec->bend.empty() && coreReadsLane(layer, core_models::lane::kBend))
         job.lanes.push_back({std::string(core_models::lane::kBend),
-                                  lanePoints(spec->bend, [](const ToneBend& b) { return 50.0 * b.quarter; }, coreRate, ab)});
+                                  lanePoints(spec->bend, [](const ToneBend& b) { return 50.0 * b.quarter; }, coreRate, segment)});
     if (!spec->vibrato.empty() && coreReadsLane(layer, core_models::lane::kVibrato))
         job.lanes.push_back({std::string(core_models::lane::kVibrato),
                                   lanePoints(vibratoWithLayer(spec->vibrato, layer.vibratoCent),
-                                             [](const TonePoint& p) { return static_cast<double>(p.cent); }, coreRate, ab)});
+                                             [](const TonePoint& p) { return static_cast<double>(p.cent); }, coreRate, segment)});
     return job;
 }
 
@@ -3073,7 +3073,7 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
     double stringVibratoHz = kVibratoHzDefault;
     double stringVibratoOnsetMs = 0.0;
     for (const Layer& layer : instrument.layers)
-        if (layer.an && isStringLayer(layer))
+        if (layer.on && isStringLayer(layer))
         {
             glideMs = layer.glideMsPerSemitone;
             if (layer.vibratoHz > 0.0)
@@ -3083,7 +3083,7 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
             }
             break;
         }
-        else if (layer.an && corePlaysStrings(layer))
+        else if (layer.on && corePlaysStrings(layer))
         {
             // 34k-8e: if a core is the string, what follows it glides and oscillates with its values (ZG3 b: values of
             // the core)
@@ -3108,7 +3108,7 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
     const int sympatheticSlot = spec != nullptr ? sympatheticLayer(instrument) : -1;
     for (const Layer& layer : instrument.layers)
     {
-        if (!layer.an) continue;
+        if (!layer.on) continue;
         // Stage 25c (S-L12 a): in a chain the tone of the string computes the string and what
         // follows it, the tones of the notes the layers with Own note
         if (spec != nullptr && spec->part != TonePart::All &&
@@ -3228,18 +3228,18 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
                     trajectory->setLanes(rate, stringPitch, instrument.strings.tremoloArmDownHt, instrument.strings.tremoloArmUpHt,
                                       vibratoWithLayer(spec->vibrato, layer.vibratoCent), stringVibratoHz,
                                       stringVibratoOnsetMs);
-                performance.art.trajectory = &*trajectory;
-                performance.art.legatoLevel = std::clamp(layer.legatoLevel, 0.0, 1.0);
+                performance.kind.trajectory = &*trajectory;
+                performance.kind.legatoLevel = std::clamp(layer.legatoLevel, 0.0, 1.0);
             }
             if (expression)
             {
-                performance.art.expression = &*expression;
-                performance.art.expressionFrom = onset;
+                performance.kind.expression = &*expression;
+                performance.kind.expressionFrom = onset;
             }
             if (layer.stringModel == StringModel::ExtendedKs)
-                computeStringKs(layer, performance.tone, stringHz, envelope, rate, layerThickness, performance.art, one);
+                computeStringKs(layer, performance.tone, stringHz, envelope, rate, layerThickness, performance.kind, one);
             else
-                computeStringWg(layer, stringHz, envelope, rate, layerThickness, instrument.strings.scaleLengthMm, performance.art, one);
+                computeStringWg(layer, stringHz, envelope, rate, layerThickness, instrument.strings.scaleLengthMm, performance.kind, one);
             if (performance.factor != 1.0)
                 for (float& value : one) value = static_cast<float>(value * performance.factor);
         }
@@ -3343,9 +3343,9 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
             continue;
         }
         first = false;
-        const auto ab = static_cast<std::size_t>(2 * onset);
-        if (sound.data.size() < ab + one.size()) sound.data.resize(ab + one.size(), 0.0f);
-        for (std::size_t i = 0; i < one.size(); ++i) sound.data[ab + i] += one[i];
+        const auto segment = static_cast<std::size_t>(2 * onset);
+        if (sound.data.size() < segment + one.size()) sound.data.resize(segment + one.size(), 0.0f);
+        for (std::size_t i = 0; i < one.size(); ++i) sound.data[segment + i] += one[i];
     }
     if (sound.data.empty())
     {
@@ -3373,7 +3373,7 @@ bool carriesLane(const Instrument& instrument, ControlLane lane)
     const bool withStrings = instrument.strings.isStringInstrument();
     const auto anyLayer = [&](const auto& carries) {
         return std::any_of(instrument.layers.begin(), instrument.layers.end(),
-                           [&](const Layer& s) { return s.an && carries(s); });
+                           [&](const Layer& s) { return s.on && carries(s); });
     };
     switch (lane)
     {
@@ -3406,7 +3406,7 @@ double instrumentPitchRangeHt(const Instrument& instrument)
     double range = 0.0;
     for (const Layer& s : instrument.layers)
     {
-        if (!s.an) continue;
+        if (!s.on) continue;
         if (!isStringLayer(s))
             range = std::max(range, std::clamp(s.pitchRangeHt, 0.0, kPitchRangeMax));
         else if (instrument.strings.hasTremoloArm())
@@ -3415,10 +3415,10 @@ double instrumentPitchRangeHt(const Instrument& instrument)
     return std::min(range, kPitchSemitonesMax);
 }
 
-std::vector<double> bodyImpulseResponse(BodyKind art, int rate, int frames)
+std::vector<double> bodyImpulseResponse(BodyKind kind, int rate, int frames)
 {
-    Body body(art, rate);
-    if (!body.an() || frames <= 0) return {};
+    Body body(kind, rate);
+    if (!body.on() || frames <= 0) return {};
     std::vector<double> response(static_cast<std::size_t>(frames), 0.0);
     double largest = 0.0;
     for (std::size_t n = 0; n < response.size(); ++n)
@@ -3431,19 +3431,19 @@ std::vector<double> bodyImpulseResponse(BodyKind art, int rate, int frames)
     return response;
 }
 
-Resonance pickupResonance(PickupKind art, double cablePf)
+Resonance pickupResonance(PickupKind kind, double cablePf)
 {
     // per type: reference frequency, reference capacitance, Q factor (evidence in Instrument.hpp)
     double referenceHz = 0.0;
     double referencePf = 0.0;
     double qFactor = 0.0;
-    if (art == PickupKind::SingleCoil)
+    if (kind == PickupKind::SingleCoil)
     {
         referenceHz = 3500.0;
         referencePf = 600.0;
         qFactor = std::pow(10.0, 4.0 / 20.0);  // +4 dB resonance peak, 20 lg Q
     }
-    else if (art == PickupKind::Humbucker)
+    else if (kind == PickupKind::Humbucker)
     {
         referenceHz = 3000.0;
         referencePf = 450.0;
@@ -3463,8 +3463,8 @@ Sound renderTone(const Instrument& instrument, const ToneSpec& tone, int rate)
     const std::int64_t end = std::max<std::int64_t>(1, std::llround(tone.endMs * static_cast<double>(rate) / 1000.0));
     if (sound.frames() <= end) return sound;  // it ends by itself before that
     const std::int64_t fade = std::min<std::int64_t>(end, std::max<std::int64_t>(1, std::llround(kDampOutMs * rate / 1000.0)));
-    const std::int64_t ab = end - fade;
-    for (std::int64_t f = ab; f < end; ++f)
+    const std::int64_t segment = end - fade;
+    for (std::int64_t f = segment; f < end; ++f)
     {
         const auto factor = static_cast<float>(static_cast<double>(end - f) / static_cast<double>(fade + 1));
         sound.data[static_cast<std::size_t>(2 * f)] *= factor;
@@ -3483,16 +3483,16 @@ std::vector<CoreSwitch> coreSwitches(const Instrument& instrument)
     // 31f/31g (UF12 a, SF6 a): a pedal of the keyboard only where the equipment carries it — the grand piano Una corda,
     // the upright Soft and Practice
     const auto missingPedal = [&](const std::string& name) {
-        const PedalArt art = pedalFromName(QString::fromStdString(name));
-        if (art != PedalArt::UnaCorda && art != PedalArt::Soft && art != PedalArt::Moderator) return false;
+        const PedalKind kind = pedalFromName(QString::fromStdString(name));
+        if (kind != PedalKind::UnaCorda && kind != PedalKind::Soft && kind != PedalKind::Moderator) return false;
         if (!instrument.keyboard) return false;  // without a keyboard spec as before
         const Keyboard& t = *instrument.keyboard;
-        return t.left != art && t.center != art && t.right != art;
+        return t.left != kind && t.center != kind && t.right != kind;
     };
     std::vector<CoreSwitch> switchControl;
     for (const Layer& s : instrument.layers)
     {
-        if (!s.an || !isCoreLayer(s)) continue;
+        if (!s.on || !isCoreLayer(s)) continue;
         const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
         if (type == nullptr) continue;
         for (const std::string& name : type->info.lanes)
@@ -3506,11 +3506,11 @@ std::vector<CoreSwitch> coreSwitches(const Instrument& instrument)
                 continue;
             CoreSwitch k{QString::fromStdString(name)};
             if (const core_models::ParameterSpec* a = core_models::findSpec(type->table, name);
-                a != nullptr && (a->art == core_models::ValueKind::Integer || a->art == core_models::ValueKind::Number))
+                a != nullptr && (a->kind == core_models::ValueKind::Integer || a->kind == core_models::ValueKind::Number))
             {
                 k.from = a->from;
                 k.to = a->to;
-                k.integer = a->art == core_models::ValueKind::Integer;
+                k.integer = a->kind == core_models::ValueKind::Integer;
                 // 34m-8 (BW5 a): the value without a lane — that of the instrument, otherwise the default of the table
                 const auto numberOf = [](const core_models::Value& w, double fallback) {
                     if (const auto* d = std::get_if<double>(&w)) return *d;
@@ -3521,7 +3521,7 @@ std::vector<CoreSwitch> coreSwitches(const Instrument& instrument)
                 if (const core_models::Value* w = s.coreValues.find(name)) k.defaultValue = numberOf(*w, k.defaultValue);
             }
             // S304 (RG1 a): the buff stop is in the table as the choice off / on
-            else if (a != nullptr && a->art == core_models::ValueKind::Choice && a->choices == std::vector<std::string>{"off", "on"})
+            else if (a != nullptr && a->kind == core_models::ValueKind::Choice && a->choices == std::vector<std::string>{"off", "on"})
             {
                 const core_models::Value* w = s.coreValues.find(name);
                 const auto* text = std::get_if<std::string>(w != nullptr ? w : &a->defaultValue);
@@ -3547,7 +3547,7 @@ std::vector<CoreLineSpec> coreLines(const Instrument& instrument)
     std::vector<CoreLineSpec> lines;
     for (const Layer& s : instrument.layers)
     {
-        if (!s.an || !isCoreLayer(s)) continue;
+        if (!s.on || !isCoreLayer(s)) continue;
         const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
         if (type == nullptr) continue;
         for (const core_models::CoreLine& l : type->info.lines)
@@ -3566,7 +3566,7 @@ std::optional<HarpInfo> harpOf(const Instrument& instrument)
     static constexpr std::array<std::string_view, 7> kNames = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
     for (const Layer& s : instrument.layers)
     {
-        if (!s.an || !isCoreLayer(s)) continue;
+        if (!s.on || !isCoreLayer(s)) continue;
         const core_models::Value* mechanism = s.coreValues.find("pedalMechanism");
         const auto* choice = mechanism != nullptr ? std::get_if<std::string>(mechanism) : nullptr;
         if (choice == nullptr || *choice != "harp" || !coreReadsLane(s, kNames.front())) continue;
@@ -3598,33 +3598,33 @@ InstrumentInfo infoOf(const Instrument& instrument)
     info.switches = coreSwitches(instrument);
     info.lines = coreLines(instrument);  // 34m-10e (AT3-1 a)
     info.switchesOverTime = std::any_of(instrument.layers.begin(), instrument.layers.end(),
-                                                [](const Layer& s) { return s.an && continuousExcitation(s); });  // 34m-8 (BW5 a)
+                                                [](const Layer& s) { return s.on && continuousExcitation(s); });  // 34m-8 (BW5 a)
     info.blown = std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) {
-        if (!s.an || !isCoreLayer(s)) return false;
+        if (!s.on || !isCoreLayer(s)) return false;
         const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
         return type != nullptr && type->info.blownArticulation;
     });  // 34m-8 (BW1 a, BW2 a)
     // 34m-10h-3 (BH1 a): does a layer slur blown notes, which ones sound beside it, and which keys sound
     info.slurs = !instrument.strings.isStringInstrument() &&
-                      std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) { return s.an && slursBlown(s); });
+                      std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) { return s.on && slursBlown(s); });
     if (info.slurs)
     {
         info.ownLayers = std::any_of(instrument.layers.begin(), instrument.layers.end(),
-                                               [](const Layer& s) { return s.an && !slursBlown(s) && !layerFollowsString(s); });
+                                               [](const Layer& s) { return s.on && !slursBlown(s) && !layerFollowsString(s); });
         for (const core_models::PlayableKey& t : corePlayableKeys(instrument)) info.soundingKeys.push_back(t.note);
     }
     info.harp = harpOf(instrument);  // GS-5-4, GS-5-5 (GS13 a, GS14 a)
     info.sympatheticResonance = sympatheticInfo(instrument);  // 31e-2 (UF8 a, MS1 a)
     info.noises = noiseInfo(instrument);  // S303 (GR2 a)
     info.randomPerOccurrence = std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) {
-        if (!s.an || !isCoreLayer(s)) return false;
+        if (!s.on || !isCoreLayer(s)) return false;
         const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
         return type != nullptr && type->randomPerOccurrenceFrom && type->randomPerOccurrenceFrom(s.coreValues);
     });  // 34m-10d-1 (SA1 a)
     // 34m-10f-3: the flow law of the first enabled core layer that has one
     for (const Layer& s : instrument.layers)
     {
-        if (!s.an || !isCoreLayer(s)) continue;
+        if (!s.on || !isCoreLayer(s)) continue;
         const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
         if (type == nullptr || !type->flowLawFrom) continue;
         core_models::FlowLaw law = type->flowLawFrom(s.coreValues);
@@ -3636,7 +3636,7 @@ InstrumentInfo infoOf(const Instrument& instrument)
     // 34m-10f-5 (ST1 a): the spread of the intonation of the first enabled core layer that has one — only with a line
     for (const Layer& s : instrument.layers)
     {
-        if (!s.an || !isCoreLayer(s)) continue;
+        if (!s.on || !isCoreLayer(s)) continue;
         const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
         if (type == nullptr || !type->spreadLawFrom || type->info.spreadLine.empty()) continue;
         core_models::SpreadLaw law = type->spreadLawFrom(s.coreValues);
@@ -3651,7 +3651,7 @@ InstrumentInfo infoOf(const Instrument& instrument)
     QString damperLane;
     for (const Layer& s : instrument.layers)
     {
-        if (!s.an) continue;
+        if (!s.on) continue;
         const core_models::CoreType* type = isCoreLayer(s) ? core_models::cores().type(s.coreName.toStdString()) : nullptr;
         core_models::DamperLaw law = type != nullptr && type->damperLawFrom && !type->info.damperLane.empty() ? type->damperLawFrom(s.coreValues) : nullptr;
         if (!law)
@@ -3681,7 +3681,7 @@ InstrumentLookup instrumentInfo()
         {
             Instrument instrument;
             InstrumentInfo info;
-            if (holeInstrument(soundRef, instrument)) info = infoOf(instrument);
+            if (fetchInstrument(soundRef, instrument)) info = infoOf(instrument);
             place = remembered->emplace(soundRef, std::move(info)).first;
         }
         return place->second;

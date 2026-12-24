@@ -45,7 +45,7 @@ namespace lumi::measure
 /// number of layers that contributed to the condensing.
 struct PartialStructure
 {
-    bool da = false;
+    bool present = false;
     std::size_t from = 0;
     std::size_t to = 0;
     bool kink = false;

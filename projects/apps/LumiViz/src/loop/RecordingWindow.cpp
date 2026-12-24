@@ -358,8 +358,8 @@ void RecordingWindow::setupUI()
 
     connect(m_record, &QPushButton::clicked, this, [this] { (void)startRecording(); });
     connect(m_stop, &QPushButton::clicked, this, [this] { (void)stopRecording(); });
-    connect(m_play, &QPushButton::clicked, this, [this](bool an) {
-        if (an)
+    connect(m_play, &QPushButton::clicked, this, [this](bool on) {
+        if (on)
             (void)play();
         else
             stop();
@@ -376,8 +376,8 @@ void RecordingWindow::setupUI()
     connect(m_saveAs, &QPushButton::clicked, this, &RecordingWindow::askAndSaveAs);
     // Publish (Publish_Konzept.md P2 a): the saved sample — Save closes the window
     connect(m_publish, &QPushButton::clicked, this, [this] {
-        lumi::ui::publishFromWindow(this, lumi::package::Art::Sample,
-                                            lumi::package::fileOfRef(lumi::package::Art::Sample, m_soundRef, {}),
+        lumi::ui::publishFromWindow(this, lumi::package::Kind::Sample,
+                                            lumi::package::fileOfRef(lumi::package::Kind::Sample, m_soundRef, {}),
                                             changed());
     });
     connect(m_image, &CurveImage::handleDragged, this, [this](int which, double position) {
@@ -596,24 +596,24 @@ void RecordingWindow::setExcerpt(Excerpt excerpt)
     showAll();
 }
 
-void RecordingWindow::setWithoutSilence(bool an)
+void RecordingWindow::setWithoutSilence(bool on)
 {
     {
         const QSignalBlocker rest(m_withoutSilence);
-        m_withoutSilence->setChecked(an);
+        m_withoutSilence->setChecked(on);
     }
-    if (m_data != nullptr) setExcerpt(an ? withoutSilenceHere() : Excerpt{0, frames()});
+    if (m_data != nullptr) setExcerpt(on ? withoutSilenceHere() : Excerpt{0, frames()});
 }
 
-void RecordingWindow::setNormalize(bool an)
+void RecordingWindow::setNormalize(bool on)
 {
     {
         const QSignalBlocker rest(m_normal);
-        m_normal->setChecked(an);
+        m_normal->setChecked(on);
     }
     // in the audition too: as loud as it would be saved
     float factor = 1.0f;
-    if (an && m_data != nullptr)
+    if (on && m_data != nullptr)
     {
         const float peak = peakIn(*m_data, m_excerpt);
         if (peak > 0.0f) factor = static_cast<float>(kNormalPeak / peak);
@@ -621,13 +621,13 @@ void RecordingWindow::setNormalize(bool an)
     m_source.setGain(factor);
 }
 
-void RecordingWindow::setRepeat(bool an)
+void RecordingWindow::setRepeat(bool on)
 {
     {
         const QSignalBlocker rest(m_repeat);
-        m_repeat->setChecked(an);
+        m_repeat->setChecked(on);
     }
-    m_source.setRepeat(an);
+    m_source.setRepeat(on);
 }
 
 bool RecordingWindow::play()
@@ -882,8 +882,8 @@ void RecordingWindow::showImage()
 
 void RecordingWindow::showAll()
 {
-    const bool engineDa = m_engine != nullptr;
-    const bool inputPresent = engineDa && m_input->count() > 0;
+    const bool enginePresent = m_engine != nullptr;
+    const bool inputPresent = enginePresent && m_input->count() > 0;
     const std::int64_t all = frames();
     const bool recordingPresent = all > 0;
 
@@ -909,7 +909,7 @@ void RecordingWindow::showAll()
         if (origin() == Origin::File) cameFrom = tr("File, read-only");
         status = tr("%1 s · %2").arg(seconds(static_cast<double>(all) / m_rate, 2), cameFrom);
     }
-    else if (!engineDa)
+    else if (!enginePresent)
         status = tr("No audio engine — recording is not available");
     else if (!inputPresent)
         status = tr("No input found");
@@ -934,7 +934,7 @@ void RecordingWindow::showAll()
         m_trimmed->clear();
     }
     m_hint->setVisible(recordingPresent && !m_isRecording);
-    m_play->setEnabled(engineDa && recordingPresent && !m_isRecording);
+    m_play->setEnabled(enginePresent && recordingPresent && !m_isRecording);
     {
         const QSignalBlocker rest(m_play);
         m_play->setChecked(isPlaying());
@@ -1244,8 +1244,8 @@ void RecordingWindow::stopFree()
     m_tickTimer->stop();
     m_level->setValue(0);
     const double bar = barFrames(m_wave->loop, m_wave->rate);
-    const auto da = static_cast<std::int64_t>(data.size() / 2);
-    if (da <= m_freeFrom + 1 || bar <= 0.0)
+    const auto present = static_cast<std::int64_t>(data.size() / 2);
+    if (present <= m_freeFrom + 1 || bar <= 0.0)
     {
         m_message = tr("Nothing arrived from this input.");
         showAll();
@@ -1253,7 +1253,7 @@ void RecordingWindow::stopFree()
     }
     // became full without Stop: to the end of the bar, the rest is silent
     const std::int64_t to = m_freeTo >= 0 ? m_freeTo
-                                            : m_freeFrom + std::llround(std::ceil((da - m_freeFrom) / bar) * bar);
+                                            : m_freeFrom + std::llround(std::ceil((present - m_freeFrom) / bar) * bar);
     m_takeBars = std::max(1, static_cast<int>(std::lround((to - m_freeFrom) / bar)));
     m_takeFree = true;
     // the take from beat one after the count-in; Trim silence as for a sample, but only at the end

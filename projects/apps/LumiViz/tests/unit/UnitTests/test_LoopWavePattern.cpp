@@ -43,7 +43,7 @@ Pattern fullWave(const QString& file)
 {
     Pattern m;
     m.name = QStringLiteral("Voc");
-    m.art = PatternKind::Wave;
+    m.kind = PatternKind::Wave;
     m.bars = 8;
     WaveSpec& w = m.wave;
     w.file = file;
@@ -113,7 +113,7 @@ TEST_SUITE("LoopWavePattern")
         }
         const Loop loop = loopWith(fullWave(file));
 
-        const QJsonObject json = alsJson(loop, folder.path());
+        const QJsonObject json = asJson(loop, folder.path());
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
         const QJsonArray pattern = json.value(QStringLiteral("patterns")).toArray();
         REQUIRE(pattern.size() == 1);
@@ -131,15 +131,15 @@ TEST_SUITE("LoopWavePattern")
         REQUIRE(fromJson(json, back, folder.path(), &report));
         CHECK(report.isEmpty());
         CHECK(back == loop);
-        CHECK(back.pattern[0].art == PatternKind::Wave);
+        CHECK(back.pattern[0].kind == PatternKind::Wave);
         CHECK(back.pattern[0].wave.file == QDir::cleanPath(file));
 
         SUBCASE("all fields always written — even with the defaults")
         {
             Pattern empty;
             empty.name = QStringLiteral("Leer");
-            empty.art = PatternKind::Wave;
-            const QJsonObject l = alsJson(loopWith(empty)).value(QStringLiteral("patterns")).toArray()[0].toObject();
+            empty.kind = PatternKind::Wave;
+            const QJsonObject l = asJson(loopWith(empty)).value(QStringLiteral("patterns")).toArray()[0].toObject();
             for (const char* field : {"name", "bars", "kind", "file", "start", "end", "offset", "gain", "fadeIn",
                                      "fadeOut", "referenceBpm", "followTempo", "pitchMethod", "lanes", "autotune",
                                      "origin"})
@@ -172,7 +172,7 @@ TEST_SUITE("LoopWavePattern")
             Loop three;
             three.pattern = {own, missing, filePath};
             three.sanitize();
-            const QJsonObject j = alsJson(three, folder.path());
+            const QJsonObject j = asJson(three, folder.path());
             CHECK(j.value(QStringLiteral("patterns")).toArray()[0].toObject().value(QStringLiteral("file")).toString() ==
                   QStringLiteral("user:take_1"));
             Loop loaded;
@@ -193,7 +193,7 @@ TEST_SUITE("LoopWavePattern")
             d.lanes = {{QStringLiteral("Kick"), QStringLiteral("kit:kick"), 1.0, 0.0, false}};
             old.pattern = {d};
             old.sanitize();
-            QJsonObject j = alsJson(old);
+            QJsonObject j = asJson(old);
             j[QStringLiteral("version")] = 15;
             Loop loaded;
             QStringList rows;
@@ -276,7 +276,7 @@ TEST_SUITE("LoopWavePattern")
             d.wave = fullWave(QStringLiteral("/x.wav")).wave;
             Pattern i = d;
             i.name = QStringLiteral("I");
-            i.art = PatternKind::Instrument;
+            i.kind = PatternKind::Instrument;
             Loop two;
             two.pattern = {d, i};
             two.sanitize();
@@ -294,7 +294,7 @@ TEST_SUITE("LoopWavePattern")
         m.wave.origin = Origin(drumClip());
         const Loop loop = loopWith(m);
 
-        const QJsonObject o = alsJson(loop).value(QStringLiteral("patterns")).toArray()[0].toObject();
+        const QJsonObject o = asJson(loop).value(QStringLiteral("patterns")).toArray()[0].toObject();
         const QJsonObject envelope = o.value(QStringLiteral("origin")).toObject();
         CHECK(envelope.value(QStringLiteral("format")).toString() == QStringLiteral("lumiviz-clip"));
         CHECK(envelope.value(QStringLiteral("version")).toInt() == kExchangeFormatVersion);
@@ -304,7 +304,7 @@ TEST_SUITE("LoopWavePattern")
         const QString missing = QStringLiteral("File not found: %1").arg(QDir::toNativeSeparators(QStringLiteral("/x.wav")));
         Loop back;
         QStringList report;
-        REQUIRE(fromJson(alsJson(loop), back, {}, &report));
+        REQUIRE(fromJson(asJson(loop), back, {}, &report));
         CHECK(report == QStringList{missing});
         CHECK(back == loop);
         const Origin& h = back.pattern[0].wave.origin;
@@ -324,7 +324,7 @@ TEST_SUITE("LoopWavePattern")
         }
         SUBCASE("an origin that is no .lvclip: empty with a line in the report")
         {
-            QJsonObject j = alsJson(loop);
+            QJsonObject j = asJson(loop);
             QJsonArray pattern = j.value(QStringLiteral("patterns")).toArray();
             QJsonObject w = pattern[0].toObject();
             QJsonObject broken = w.value(QStringLiteral("origin")).toObject();
@@ -352,15 +352,15 @@ TEST_SUITE("LoopWavePattern")
             REQUIRE(pattern.has_value());
             REQUIRE(clip.has_value());
             REQUIRE(lane.has_value());
-            for (const auto& [art, part] : {std::pair{ExchangeKind::Pattern, *pattern}, std::pair{ExchangeKind::Clip, *clip},
+            for (const auto& [kind, part] : {std::pair{ExchangeKind::Pattern, *pattern}, std::pair{ExchangeKind::Clip, *clip},
                                             std::pair{ExchangeKind::Lane, *lane}})
             {
-                CAPTURE(static_cast<int>(art));
-                const QByteArray text = exchangeText(art, part);
+                CAPTURE(static_cast<int>(kind));
+                const QByteArray text = exchangeText(kind, part);
                 Loop loaded;
-                REQUIRE(exchangeFromText(text, art, loaded));
+                REQUIRE(exchangeFromText(text, kind, loaded));
                 CHECK(loaded == part);
-                CHECK(loaded.pattern[0].art == PatternKind::Wave);
+                CHECK(loaded.pattern[0].kind == PatternKind::Wave);
             }
         }
         SUBCASE("same grid: bit for bit; the pattern is reused")

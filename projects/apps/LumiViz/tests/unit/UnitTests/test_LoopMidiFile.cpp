@@ -56,9 +56,9 @@ std::string track(const std::string& content)
     return "MTrk" + large(static_cast<std::uint32_t>(whole.size()), 4) + whole;
 }
 
-std::string text(int art, const std::string& word)
+std::string text(int kind, const std::string& word)
 {
-    return bytes({0x00, 0xFF, art, static_cast<int>(word.size())}) + word;
+    return bytes({0x00, 0xFF, kind, static_cast<int>(word.size())}) + word;
 }
 
 /// Two quarters C4 and E4 on channel 1, before them tempo 100 and 3/4.

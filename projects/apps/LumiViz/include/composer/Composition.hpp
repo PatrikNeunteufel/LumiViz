@@ -75,7 +75,7 @@ struct Clip
     /// Off (decision Patrik S126, D1 c): the clip stays in the timeline and can be
     /// edited, but does not play — no audio, no image, no running song, no target
     /// for Next / Previous; like a disabled channel.
-    bool an = true;
+    bool on = true;
 
     // --- audio only ------------------------------------------------------------
     /// The clip starts from this position in the song. When the left edge is
@@ -142,15 +142,15 @@ enum class ChannelKind : int
 /// get cool hues, audio channels warm ones — the kind stays recognizable by the
 /// color. `nr` counts within the series and wraps around. The value is 0xRRGGBB.
 /// Since S128 the colors themselves are in `UI/widgets/Farbreihen` (N1 b).
-[[nodiscard]] std::int32_t seriesColor(ChannelKind art, int nr);
+[[nodiscard]] std::int32_t seriesColor(ChannelKind kind, int nr);
 /// A series has this many colors.
 inline constexpr int kSeriesColors = ui::kSeriesColors;
 
 struct Channel
 {
-    ChannelKind art = ChannelKind::Visual;
+    ChannelKind kind = ChannelKind::Visual;
     QString name;
-    bool an = true;
+    bool on = true;
     /// The color of the clips, 0xRRGGBB — it belongs to the channel and is in the
     /// file (S100): the channel keeps it when it is moved or another one is
     /// deleted. -1 = none assigned yet (`Composition::assignColors`).
@@ -175,7 +175,7 @@ struct TotalSegment
 /// of the composition itself acts on image AND audio (row MASTER), plus one only
 /// for the image (VISUAL) and one only for the audio (AUDIO).
 /// Plus one for the karaoke layer (KARAOKE, decision Patrik KS1: a).
-enum class MasterArt
+enum class MasterKind
 {
     Total,
     Image,
@@ -250,14 +250,14 @@ struct Composition
     /// `origin` (if given): per segment of the clip its index in `totalSegments`.
     /// `art`: which of the three curves (default: that of the composition, MASTER).
     [[nodiscard]] Clip curveAsClip(std::vector<int>* origin = nullptr,
-                                    MasterArt art = MasterArt::Total) const;
+                                    MasterKind kind = MasterKind::Total) const;
     /// Take the curve back from such a clip (after editing): base level, fades and
     /// segments — the placement becomes a fixed time. Segments beyond the end that
     /// the clip did not carry stay.
-    void setCurveFromClip(const Clip& clip, MasterArt art = MasterArt::Total);
+    void setCurveFromClip(const Clip& clip, MasterKind kind = MasterKind::Total);
     /// Does the composition have a curve at all — a fade, a segment or a base
     /// level below full?
-    [[nodiscard]] bool hasCurve(MasterArt art = MasterArt::Total) const;
+    [[nodiscard]] bool hasCurve(MasterKind kind = MasterKind::Total) const;
 
     // --- Visual master and audio master (S101, decision Patrik AM1: a) --------
     /// One further curve each only for the image and only for the audio, with
@@ -270,13 +270,13 @@ struct Composition
     MasterCurve karaokeCurve;
     [[nodiscard]] double karaokeLevelAt(std::int64_t positionMs) const
     {
-        return masterAt(MasterArt::Karaoke, positionMs);
+        return masterAt(MasterKind::Karaoke, positionMs);
     }
     /// The curve of a kind as a value; for `Total` from the fields above.
-    [[nodiscard]] MasterCurve masterCurve(MasterArt art) const;
-    void setMasterCurve(MasterArt art, MasterCurve curve);
+    [[nodiscard]] MasterCurve masterCurve(MasterKind kind) const;
+    void setMasterCurve(MasterKind kind, MasterCurve curve);
     /// Level of one of the three curves alone at the position, 0…1.
-    [[nodiscard]] double masterAt(MasterArt art, std::int64_t positionMs) const;
+    [[nodiscard]] double masterAt(MasterKind kind, std::int64_t positionMs) const;
     /// What acts on the image or the audio: the curve of the composition TIMES that
     /// of the image or the audio — just as a clip multiplies its level by the curve
     /// of the composition.
@@ -299,7 +299,7 @@ struct Composition
     // --- Channel colors (S100, decision Patrik K1 b) --------------------------
     /// The first color in the series of this kind that no channel of the kind
     /// carries yet; if all are taken, the series keeps counting from the start.
-    [[nodiscard]] std::int32_t freeColor(ChannelKind art) const;
+    [[nodiscard]] std::int32_t freeColor(ChannelKind kind) const;
     /// Give every channel without a color one, in the order of the channels.
     /// Channels with a color stay as they are.
     void assignColors();
@@ -347,7 +347,7 @@ struct LoopPlacement
 
 /// The composition as JSON. `baseFolder` not empty: files below it are written
 /// as relative.
-[[nodiscard]] QJsonObject alsJson(const Composition& composition, const QString& baseFolder = {});
+[[nodiscard]] QJsonObject asJson(const Composition& composition, const QString& baseFolder = {});
 /// Read JSON; relative files are resolved against `baseFolder`. false = not a
 /// Composer document. The report names what was fixed and which files are missing
 /// (the clips are kept nevertheless).

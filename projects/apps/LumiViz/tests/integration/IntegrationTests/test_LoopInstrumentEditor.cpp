@@ -77,9 +77,9 @@ namespace
 // that editors in other files create.
 const bool kDoNotRememberGroups = (InstrumentCreator::setRememberGroups(false), true);
 
-void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton pianoKey, Qt::MouseButtons keys)
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButton pianoKey, Qt::MouseButtons keys)
 {
-    QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), pianoKey, keys, Qt::NoModifier);
+    QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)), pianoKey, keys, Qt::NoModifier);
     QCoreApplication::sendEvent(&target, &event);
 }
 
@@ -92,10 +92,10 @@ void click(QWidget& target, QPoint place)
 /// A click with the Shift key held (in the row of the bars: the insertion marker, B4 b).
 void shiftClick(QWidget& target, QPoint place)
 {
-    for (const auto& [art, keys] : {std::pair{QEvent::MouseButtonPress, Qt::MouseButtons(Qt::LeftButton)},
+    for (const auto& [kind, keys] : {std::pair{QEvent::MouseButtonPress, Qt::MouseButtons(Qt::LeftButton)},
                                       std::pair{QEvent::MouseButtonRelease, Qt::MouseButtons(Qt::NoButton)}})
     {
-        QMouseEvent event(art, QPointF(place), QPointF(target.mapToGlobal(place)), Qt::LeftButton, keys, Qt::ShiftModifier);
+        QMouseEvent event(kind, QPointF(place), QPointF(target.mapToGlobal(place)), Qt::LeftButton, keys, Qt::ShiftModifier);
         QCoreApplication::sendEvent(&target, &event);
     }
 }
@@ -113,7 +113,7 @@ Loop probe()
     Loop loop;
     Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = PatternKind::Instrument;
+    mel.kind = PatternKind::Instrument;
     mel.instrument = QStringLiteral("piano");
     Pattern drums;
     drums.name = QStringLiteral("D");
@@ -128,27 +128,27 @@ Loop probe()
 constexpr int kWidth = NoteGrid::kKeyboardWidth + 64 * NoteGrid::kStepWidth;
 constexpr int kHeight = NoteGrid::kHeaderHeight + 20 * NoteGrid::kRowHeight + NoteGrid::kLoudnessHeight;
 
-template <class Art>
+template <class Kind>
 bool actual(const LayerEffectBlock& effectBlock)
 {
-    return std::holds_alternative<Art>(effectBlock);
+    return std::holds_alternative<Kind>(effectBlock);
 }
 
 /// Select the first effect block of this kind in the row Signal path — its controls are then
 /// below the row (stage 16c). If a Filter or a Drive is missing, it is added.
-template <class Art>
+template <class Kind>
 void selectEffectBlock(InstrumentCreator& creator)
 {
     const std::vector<LayerEffectBlock>& series = creator.layer().series;
     for (std::size_t i = 0; i < series.size(); ++i)
-        if (std::holds_alternative<Art>(series[i]))
+        if (std::holds_alternative<Kind>(series[i]))
         {
             creator.selectPosition(static_cast<int>(i));
             return;
         }
-    if constexpr (std::is_same_v<Art, LayerFilter>)
+    if constexpr (std::is_same_v<Kind, LayerFilter>)
         REQUIRE(creator.insertFilter());
-    else if constexpr (std::is_same_v<Art, LayerDrive>)
+    else if constexpr (std::is_same_v<Kind, LayerDrive>)
         REQUIRE(creator.insertDrive());
 }
 
@@ -443,10 +443,10 @@ TEST_SUITE("LoopInstrumentEditor")
             }
             // Envelope, Filter and Drive are effect blocks of the row: each shows its controls when it is selected
             selectEffectBlock<LayerEnvelope>(creator);
-            for (const char* da : {"creatorAttack", "creatorDecay", "creatorSustain", "creatorRelease"})
+            for (const char* present : {"creatorAttack", "creatorDecay", "creatorSustain", "creatorRelease"})
             {
-                CAPTURE(da);
-                CHECK_FALSE(slider(da)->isHidden());
+                CAPTURE(present);
+                CHECK_FALSE(slider(present)->isHidden());
             }
             CHECK(slider("creatorCutoff")->isHidden());
             CHECK(slider("creatorDrive")->isHidden());
@@ -459,30 +459,30 @@ TEST_SUITE("LoopInstrumentEditor")
             CHECK(creator.findChild<QLabel*>(QStringLiteral("creatorCycleTitle"))->text() == QStringLiteral("Noise"));
 
             // --- stage 11e: Type and Resonance at the Filter (it is selected)
-            auto* art = creator.findChild<QComboBox*>(QStringLiteral("creatorFilterType"));
-            REQUIRE(art != nullptr);
+            auto* kind = creator.findChild<QComboBox*>(QStringLiteral("creatorFilterType"));
+            REQUIRE(kind != nullptr);
             QSlider* resonance = slider("creatorResonance");
-            CHECK(art->count() == 3);
-            CHECK(art->currentText() == QStringLiteral("Low-pass"));  // every layer from earlier
-            CHECK_FALSE(art->isHidden());
+            CHECK(kind->count() == 3);
+            CHECK(kind->currentText() == QStringLiteral("Low-pass"));  // every layer from earlier
+            CHECK_FALSE(kind->isHidden());
             CHECK_FALSE(resonance->isHidden());
             slider("creatorCutoff")->setValue(0);  // "open": no filter, nothing to set
-            CHECK_FALSE(art->isEnabled());
+            CHECK_FALSE(kind->isEnabled());
             CHECK_FALSE(resonance->isEnabled());
             slider("creatorCutoff")->setValue(46);
-            CHECK(art->isEnabled());
+            CHECK(kind->isEnabled());
             CHECK(resonance->isEnabled());
-            art->setCurrentIndex(art->findText(QStringLiteral("Band-pass")));
-            Q_EMIT art->activated(art->currentIndex());
-            CHECK(creator.layer().filter().art == FilterArt::Bandpass);
+            kind->setCurrentIndex(kind->findText(QStringLiteral("Band-pass")));
+            Q_EMIT kind->activated(kind->currentIndex());
+            CHECK(creator.layer().filter().kind == FilterKind::Bandpass);
             resonance->setValue(15);
             CHECK(creator.layer().filter().resonance == doctest::Approx(0.15));
             CHECK(isSteady(QStringLiteral("15 %")));
-            creator.changeLayer([](Layer& s) { s.holeFilter().art = FilterArt::HighPass; });
-            CHECK(art->currentText() == QStringLiteral("High-pass"));  // the selection follows
+            creator.changeLayer([](Layer& s) { s.fetchFilter().kind = FilterKind::HighPass; });
+            CHECK(kind->currentText() == QStringLiteral("High-pass"));  // the selection follows
             // the string has no filter
             creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::String; });
-            CHECK(art->isHidden());
+            CHECK(kind->isHidden());
             CHECK(resonance->isHidden());
 
             // --- collapsing and expanding groups (Patrik's request S116): a click on the heading.
@@ -653,7 +653,7 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(creator.audition(60));
         CHECK(tones == QStringList{QStringLiteral("60 ") + InstrumentCreator::previewFile()});
         Instrument previewed;
-        REQUIRE(holeInstrument(InstrumentCreator::previewFile(), previewed));
+        REQUIRE(fetchInstrument(InstrumentCreator::previewFile(), previewed));
         CHECK(previewed.layers[0].releaseMs == doctest::Approx(70.0));
         REQUIRE(loadInstrument(filePath, fromFile));
         CHECK(fromFile.layers[0].releaseMs != doctest::Approx(70.0));  // the own file stays until Save
@@ -712,7 +712,7 @@ TEST_SUITE("LoopInstrumentEditor")
             const int before = static_cast<int>(longLength.size());
             clock.restart();
             while (longLength.size() == before && clock.elapsed() < 3000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-            REQUIRE(holeInstrument(InstrumentCreator::previewFile(), previewed));
+            REQUIRE(fetchInstrument(InstrumentCreator::previewFile(), previewed));
             CHECK(previewed.layers[0].releaseMs == doctest::Approx(90.0));
             // a different interval applies right away
             distance->setCurrentIndex(distance->findData(1));
@@ -858,11 +858,11 @@ TEST_SUITE("LoopInstrumentEditor")
         // --- the check box mutes; Peak falls to the other layer
         const QString peakBoth = peak->text();
         list->item(0)->setCheckState(Qt::Unchecked);
-        CHECK_FALSE(creator.instrument().layers[0].an);
-        CHECK(creator.instrument().layers[1].an);
+        CHECK_FALSE(creator.instrument().layers[0].on);
+        CHECK(creator.instrument().layers[1].on);
         CHECK(peak->text() != peakBoth);
         list->item(0)->setCheckState(Qt::Checked);
-        CHECK(creator.instrument().layers[0].an);
+        CHECK(creator.instrument().layers[0].on);
 
         // --- Add layer from instrument: copied, has the same name as the instrument
         const Instrument* strings = findInstrument(QStringLiteral("strings"));
@@ -917,19 +917,19 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(button("creatorAddLayer")->isEnabled());
 
         // --- auditioning: all that are switched on — or the selected one alone, even if it is muted
-        creator.changeLayer([](Layer& s) { s.an = false; });
+        creator.changeLayer([](Layer& s) { s.on = false; });
         REQUIRE(creator.audition(60));
         Instrument previewed;
-        REQUIRE(holeInstrument(InstrumentCreator::previewFile(), previewed));
+        REQUIRE(fetchInstrument(InstrumentCreator::previewFile(), previewed));
         REQUIRE(previewed.layers.size() == 3);
-        CHECK_FALSE(previewed.layers[2].an);
+        CHECK_FALSE(previewed.layers[2].on);
         selectedOnlyCheckBox->setChecked(true);
         CHECK(creator.selectedOnly());
         REQUIRE(creator.audition(60));
-        REQUIRE(holeInstrument(InstrumentCreator::previewFile(), previewed));
+        REQUIRE(fetchInstrument(InstrumentCreator::previewFile(), previewed));
         REQUIRE(previewed.layers.size() == 1);
         CHECK(previewed.layers[0].name == QStringLiteral("Shimmer"));
-        CHECK(previewed.layers[0].an);
+        CHECK(previewed.layers[0].on);
         CHECK(previewed.loudness == doctest::Approx(std::pow(10.0, -0.095)));
         creator.setSelectedOnly(false);
         CHECK_FALSE(selectedOnlyCheckBox->isChecked());
@@ -979,28 +979,28 @@ TEST_SUITE("LoopInstrumentEditor")
         const Instrument bundled = *findInstrument(QStringLiteral("house_piano"));
         creator.openInstrument(bundled);
 
-        auto* art = creator.findChild<QComboBox*>(QStringLiteral("creatorType"));
+        auto* kind = creator.findChild<QComboBox*>(QStringLiteral("creatorType"));
         auto* genres = creator.findChild<QLineEdit*>(QStringLiteral("creatorGenres"));
         auto* set = creator.findChild<QLineEdit*>(QStringLiteral("creatorDescription"));
         auto* save = creator.findChild<QPushButton*>(QStringLiteral("creatorSave"));
-        REQUIRE(art != nullptr);
+        REQUIRE(kind != nullptr);
         REQUIRE(genres != nullptr);
         REQUIRE(set != nullptr);
         REQUIRE(save != nullptr);
 
         // --- the second row shows what the instrument carries
-        CHECK(art->count() == 9);
-        CHECK(art->itemText(3) == QStringLiteral("Pads and strings"));
-        CHECK(art->currentData().toString() == QStringLiteral("keys"));
+        CHECK(kind->count() == 9);
+        CHECK(kind->itemText(3) == QStringLiteral("Pads and strings"));
+        CHECK(kind->currentData().toString() == QStringLiteral("keys"));
         CHECK(genres->text() == QStringLiteral("House"));
         CHECK(set->text() == bundled.description);
         CHECK_FALSE(save->isEnabled());  // nothing changed
 
         // --- changing: like every other change — asterisk, Reset, and Save can also
         //     be selected for a bundled one (it then asks for the name)
-        art->setCurrentIndex(art->findData(QStringLiteral("bass")));
-        Q_EMIT art->activated(art->currentIndex());
-        CHECK(creator.instrument().art == QStringLiteral("bass"));
+        kind->setCurrentIndex(kind->findData(QStringLiteral("bass")));
+        Q_EMIT kind->activated(kind->currentIndex());
+        CHECK(creator.instrument().kind == QStringLiteral("bass"));
         CHECK(creator.changed());
         CHECK(creator.windowTitle().endsWith(QStringLiteral(" *")));
         CHECK(save->isEnabled());
@@ -1019,13 +1019,13 @@ TEST_SUITE("LoopInstrumentEditor")
 
         creator.reset();
         CHECK(creator.instrument() == bundled);
-        CHECK(art->currentData().toString() == QStringLiteral("keys"));
+        CHECK(kind->currentData().toString() == QStringLiteral("keys"));
         CHECK(genres->text() == QStringLiteral("House"));
 
         // --- the suggested name: the title with a number as long as it is that of the preset
         CHECK(creator.suggestedTitle() == QStringLiteral("House Piano 2"));
         creator.change([](Instrument& i) {
-            i.art = QStringLiteral("bass");
+            i.kind = QStringLiteral("bass");
             i.genres = {QStringLiteral("Funk")};
         });
 
@@ -1044,8 +1044,8 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.findChild<QLabel*>(QStringLiteral("creatorBasedOn"))->text() ==
               QStringLiteral("My files: house_piano_2.lvinst"));
         Instrument fetched;
-        REQUIRE(holeInstrument(QStringLiteral("user:house_piano_2"), fetched));
-        CHECK(fetched.art == QStringLiteral("bass"));
+        REQUIRE(fetchInstrument(QStringLiteral("user:house_piano_2"), fetched));
+        CHECK(fetched.kind == QStringLiteral("bass"));
         CHECK(fetched.genres == QStringList{QStringLiteral("Funk")});
         CHECK(fetched.layers == bundled.layers);
         // the bundled one stays as it is
@@ -1058,7 +1058,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(saved.size() == 2);
         CHECK(saved.back() == QStringLiteral("user:house_piano_2"));
         CHECK(creator.instrument().name == QStringLiteral("user:house_piano_2"));
-        REQUIRE(holeInstrument(QStringLiteral("user:house_piano_2"), fetched));
+        REQUIRE(fetchInstrument(QStringLiteral("user:house_piano_2"), fetched));
         CHECK(fetched.loudness == doctest::Approx(0.5));
 
         // --- open an own one: Save knows its place
@@ -1067,7 +1067,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK_FALSE(creator.file().isEmpty());
         creator.change([](Instrument& i) { i.description = QStringLiteral("Changed."); });
         REQUIRE(creator.save());
-        REQUIRE(holeInstrument(QStringLiteral("user:house_piano_2"), fetched));
+        REQUIRE(fetchInstrument(QStringLiteral("user:house_piano_2"), fetched));
         CHECK(fetched.description == QStringLiteral("Changed."));
 
         // --- Save as... on an own one (decision E1 a, S117): no file dialog but the dialog with the
@@ -1083,7 +1083,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(saved.back() == QStringLiteral("user:zweites_klavier"));
         CHECK(QFileInfo(creator.file()).absolutePath() == QFileInfo(ownInstrumentFolder()).absoluteFilePath());
         CHECK(QFileInfo::exists(ownFile(QStringLiteral("house_piano_2"))));
-        REQUIRE(holeInstrument(QStringLiteral("user:house_piano_2"), fetched));
+        REQUIRE(fetchInstrument(QStringLiteral("user:house_piano_2"), fetched));
         CHECK(fetched.title == QStringLiteral("House Piano 2"));
 
         // --- the suggestion avoids a name already taken; an own, free title is used as it is
@@ -1202,11 +1202,11 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(image->grip(CurveImage::HandleStart) < 0.0);
 
         // --- Waveform: Sample: the rows appear, Voices, Detune and Vibrato go
-        const int alsSample = waveform->findData(static_cast<int>(Oscillation::Sample));
-        REQUIRE(alsSample >= 0);
-        CHECK(waveform->itemText(alsSample) == QStringLiteral("Sample"));
-        waveform->setCurrentIndex(alsSample);
-        Q_EMIT waveform->activated(alsSample);
+        const int asSample = waveform->findData(static_cast<int>(Oscillation::Sample));
+        REQUIRE(asSample >= 0);
+        CHECK(waveform->itemText(asSample) == QStringLiteral("Sample"));
+        waveform->setCurrentIndex(asSample);
+        Q_EMIT waveform->activated(asSample);
         CHECK(creator.layer().oscillation == Oscillation::Sample);
         CHECK(creator.layer().hold == 1.0);  // a recording sounds as it is at first
         CHECK_FALSE(fileLine->isHidden());
@@ -1363,7 +1363,7 @@ TEST_SUITE("LoopInstrumentEditor")
         });
         REQUIRE(creator.audition(57));
         Instrument previewed;
-        REQUIRE(holeInstrument(InstrumentCreator::previewFile(), previewed));
+        REQUIRE(fetchInstrument(InstrumentCreator::previewFile(), previewed));
         CHECK(previewed.layers[0] == creator.layer());
 
         // --- Reference tone: the sample layer alone, plus a sine of the same note
@@ -1374,7 +1374,7 @@ TEST_SUITE("LoopInstrumentEditor")
         reference->setChecked(true);
         CHECK(creator.referenceTone());
         REQUIRE(creator.audition(57));
-        REQUIRE(holeInstrument(InstrumentCreator::previewFile(), previewed));
+        REQUIRE(fetchInstrument(InstrumentCreator::previewFile(), previewed));
         REQUIRE(previewed.layers.size() == 2);
         CHECK(previewed.layers[0] == creator.layer());
         CHECK(previewed.layers[1].name == QStringLiteral("Reference tone"));
@@ -1387,7 +1387,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(detect->isHidden());
         CHECK(measuredText->isHidden());
         REQUIRE(creator.audition(57));
-        REQUIRE(holeInstrument(InstrumentCreator::previewFile(), previewed));
+        REQUIRE(fetchInstrument(InstrumentCreator::previewFile(), previewed));
         CHECK(previewed.layers.size() == 2);
         CHECK(previewed.layers[1].name.isEmpty());  // the instrument as it is
         creator.select(0);
@@ -1598,9 +1598,9 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(sampleCopyChoice() == SampleCopy::Ask);
 
         // --- back to a computed layer: the rows go again
-        const int alsSinus = waveform->findData(static_cast<int>(Oscillation::Sinus));
-        waveform->setCurrentIndex(alsSinus);
-        Q_EMIT waveform->activated(alsSinus);
+        const int asSinus = waveform->findData(static_cast<int>(Oscillation::Sinus));
+        waveform->setCurrentIndex(asSinus);
+        Q_EMIT waveform->activated(asSinus);
         CHECK(fileLine->isHidden());
         CHECK_FALSE(slider("creatorVoices")->isHidden());
         CHECK(imageTitle->text() == QStringLiteral("One cycle"));
@@ -1624,7 +1624,7 @@ TEST_SUITE("LoopInstrumentEditor")
             });
             Instrument cello;
             cello.title = QStringLiteral("My Cello");
-            cello.art = QStringLiteral("strings");
+            cello.kind = QStringLiteral("strings");
             cello.genres = {QStringLiteral("Ambient")};
             cello.description = QStringLiteral("One recorded cello note");
             Layer& s = cello.layers[0];
@@ -1678,11 +1678,11 @@ TEST_SUITE("LoopInstrumentEditor")
         auto* title = creator.findChild<QLabel*>(QStringLiteral("creatorPathTitle"));
         auto* box = creator.findChild<QLabel*>(QStringLiteral("creatorBlockTitle"));
         auto* waveform = creator.findChild<QComboBox*>(QStringLiteral("creatorWaveform"));
-        auto* art = creator.findChild<QComboBox*>(QStringLiteral("creatorFilterType"));
+        auto* kind = creator.findChild<QComboBox*>(QStringLiteral("creatorFilterType"));
         REQUIRE(title != nullptr);
         REQUIRE(box != nullptr);
         REQUIRE(waveform != nullptr);
-        REQUIRE(art != nullptr);
+        REQUIRE(kind != nullptr);
         CHECK(creator.findChild<QLabel*>(QStringLiteral("creatorPathHint")) != nullptr);  // says that you can click and drag
         const auto names = [&] {
             QStringList all;
@@ -1748,15 +1748,15 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(path->selected() == 2);
         CHECK(box->text() == QStringLiteral("Filter"));
         CHECK(actual<LayerEnvelope>(series()[0]));
-        CHECK(std::get<LayerFilter>(series()[1]) == LayerFilter{FilterArt::LowPass, 4.0, 0.0, 0.0});  // audible, not open
+        CHECK(std::get<LayerFilter>(series()[1]) == LayerFilter{FilterKind::LowPass, 4.0, 0.0, 0.0});  // audible, not open
         CHECK(path->boxes()[2].value == QString::fromUtf8("Low-pass ×4.0"));
         CHECK_FALSE(slider("creatorCutoff")->isHidden());
         CHECK(slider("creatorCutoff")->value() == 40);
         CHECK(slider("creatorAttack")->isHidden());
         slider("creatorCutoff")->setValue(23);
-        art->setCurrentIndex(art->findText(QStringLiteral("High-pass")));
-        Q_EMIT art->activated(art->currentIndex());
-        CHECK(std::get<LayerFilter>(series()[1]) == LayerFilter{FilterArt::HighPass, 2.3, 0.0, 0.0});
+        kind->setCurrentIndex(kind->findText(QStringLiteral("High-pass")));
+        Q_EMIT kind->activated(kind->currentIndex());
+        CHECK(std::get<LayerFilter>(series()[1]) == LayerFilter{FilterKind::HighPass, 2.3, 0.0, 0.0});
         CHECK(path->boxes()[2].value == QString::fromUtf8("High-pass ×2.3"));
 
         // --- ← Move: the filter moves in front of the envelope
@@ -1811,13 +1811,13 @@ TEST_SUITE("LoopInstrumentEditor")
         slider("creatorCutoff")->setValue(80);
         CHECK(std::get<LayerFilter>(series()[2]).partial == doctest::Approx(8.0));
         CHECK(std::get<LayerFilter>(series()[1]).partial == doctest::Approx(2.3));
-        CHECK(std::get<LayerFilter>(series()[1]).art == FilterArt::HighPass);
+        CHECK(std::get<LayerFilter>(series()[1]).kind == FilterKind::HighPass);
         click(*path, path->boxRect(2).center());  // the first filter
         CHECK(slider("creatorCutoff")->value() == 23);
-        CHECK(art->currentText() == QStringLiteral("High-pass"));
+        CHECK(kind->currentText() == QStringLiteral("High-pass"));
         click(*path, path->boxRect(3).center());  // the second one
         CHECK(slider("creatorCutoff")->value() == 80);
-        CHECK(art->currentText() == QStringLiteral("Low-pass"));
+        CHECK(kind->currentText() == QStringLiteral("Low-pass"));
         // "open": the box is dimmed; the filter stays in the chain
         slider("creatorCutoff")->setValue(0);
         CHECK(path->boxes()[3].value == QStringLiteral("open"));
@@ -1862,7 +1862,7 @@ TEST_SUITE("LoopInstrumentEditor")
         width(1400);
         // what the row shows is what gets saved
         Instrument loaded;
-        REQUIRE(fromJson(alsJson(creator.instrument()), loaded));
+        REQUIRE(fromJson(asJson(creator.instrument()), loaded));
         CHECK(loaded.layers[0].series == series());
 
         // --- another layer starts at Source
@@ -1896,7 +1896,7 @@ TEST_SUITE("LoopInstrumentEditor")
             s.name = QStringLiteral("Body");
             s.pitchStartHt = 22.0;
             s.decayMs = 210.0;
-            s.series = {LayerFilter{FilterArt::HighPass, 2.3, 0.0, 0.15}, LayerDrive{0.4}, LayerEnvelope{}};
+            s.series = {LayerFilter{FilterKind::HighPass, 2.3, 0.0, 0.15}, LayerDrive{0.4}, LayerEnvelope{}};
             InstrumentCreator shown;
             shown.openInstrument(sketch);
             shown.selectPosition(0);
@@ -2597,7 +2597,7 @@ TEST_SUITE("LoopInstrumentEditor")
                 s.onsetMs = 60.0;
             });
             (void)shown.layersFrom(*findInstrument(QStringLiteral("guitar")));
-            shown.changeLayer([](Layer& s) { s.an = false; });
+            shown.changeLayer([](Layer& s) { s.on = false; });
             shown.select(1);
             shown.setAttribute(Qt::WA_DontShowOnScreen);
             shown.show();  // the layout is only settled after showing; nothing reaches the screen
@@ -2705,9 +2705,9 @@ TEST_SUITE("LoopInstrumentEditor")
         };
         auto* waveform = creator.findChild<QComboBox*>(QStringLiteral("creatorWaveform"));
         REQUIRE(waveform != nullptr);
-        const int alsForm = waveform->findData(static_cast<int>(Oscillation::Form));
-        REQUIRE(alsForm >= 0);
-        CHECK(waveform->itemText(alsForm) == QStringLiteral("Shape"));
+        const int asForm = waveform->findData(static_cast<int>(Oscillation::Form));
+        REQUIRE(asForm >= 0);
+        CHECK(waveform->itemText(asForm) == QStringLiteral("Shape"));
 
         // --- a sine: nothing to be seen of the shape
         for (const char* id : {"creatorShapeName", "creatorShapeBrowse", "creatorShapeContour", "creatorShapeHarmonics",
@@ -2719,8 +2719,8 @@ TEST_SUITE("LoopInstrumentEditor")
         }
 
         // --- Waveform Shape: a shape for the first time; a bundled one, so that something sounds right away
-        waveform->setCurrentIndex(alsForm);
-        emit waveform->activated(alsForm);
+        waveform->setCurrentIndex(asForm);
+        emit waveform->activated(asForm);
         CHECK(creator.layer().oscillation == Oscillation::Form);
         CHECK(creator.layer().form == QStringLiteral("heart"));
         for (const char* id : {"creatorShapeName", "creatorShapeBrowse", "creatorShapeContour", "creatorShapeHarmonics",
@@ -2892,18 +2892,18 @@ TEST_SUITE("LoopInstrumentEditor")
         const auto pointAt = [&grid](int step, int height) {
             return QPoint(grid.xFromStep(step) + 4, grid.yOfPitch(height) + 7);
         };
-        const auto mouseWith = [&grid](QEvent::Type art, QPoint wo, Qt::MouseButtons keys, Qt::KeyboardModifiers add) {
-            QMouseEvent event(art, QPointF(wo), QPointF(grid.mapToGlobal(wo)),
-                                 art == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, keys, add);
+        const auto mouseWith = [&grid](QEvent::Type kind, QPoint where, Qt::MouseButtons keys, Qt::KeyboardModifiers add) {
+            QMouseEvent event(kind, QPointF(where), QPointF(grid.mapToGlobal(where)),
+                                 kind == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, keys, add);
             QCoreApplication::sendEvent(&grid, &event);
         };
         const auto pianoKey = [&grid](int key, Qt::KeyboardModifiers add = Qt::NoModifier) {
             QKeyEvent event(QEvent::KeyPress, key, add);
             QCoreApplication::sendEvent(&grid, &event);
         };
-        const auto ctrlClick = [&](QPoint wo) {
-            mouseWith(QEvent::MouseButtonPress, wo, Qt::LeftButton, Qt::ControlModifier);
-            mouseWith(QEvent::MouseButtonRelease, wo, Qt::NoButton, Qt::ControlModifier);
+        const auto ctrlClick = [&](QPoint where) {
+            mouseWith(QEvent::MouseButtonPress, where, Qt::LeftButton, Qt::ControlModifier);
+            mouseWith(QEvent::MouseButtonRelease, where, Qt::NoButton, Qt::ControlModifier);
         };
 
         CHECK(row->text().startsWith(QStringLiteral("Shift+drag selects notes")));
@@ -3130,7 +3130,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(QFileInfo::exists(foreign));  // the original stays
         CHECK(selection->text().startsWith(QStringLiteral("Fremder Klang")));
         Instrument fetched;
-        REQUIRE(holeInstrument(QStringLiteral("user:fremd_klang"), fetched));
+        REQUIRE(fetchInstrument(QStringLiteral("user:fremd_klang"), fetched));
         CHECK(fetched.layers == one.layers);
 
         // --- the same file once more: no second copy, nothing changes
@@ -3143,9 +3143,9 @@ TEST_SUITE("LoopInstrumentEditor")
         // --- another file with the same name: it gets a number, the first one stays
         REQUIRE(editor.takeInstrumentFile(different, true));
         CHECK(loop.pattern[0].instrument == QStringLiteral("user:fremd_klang_2"));
-        REQUIRE(holeInstrument(QStringLiteral("user:fremd_klang"), fetched));
+        REQUIRE(fetchInstrument(QStringLiteral("user:fremd_klang"), fetched));
         CHECK(fetched.title == QStringLiteral("Fremder Klang"));
-        REQUIRE(holeInstrument(QStringLiteral("user:fremd_klang_2"), fetched));
+        REQUIRE(fetchInstrument(QStringLiteral("user:fremd_klang_2"), fetched));
         CHECK(fetched.title == QStringLiteral("Anderer Klang"));
         CHECK(ownInstruments().size() == 2);
 
@@ -3248,7 +3248,7 @@ TEST_SUITE("LoopInstrumentEditor")
         // --- Play pattern and a key of the keyboard go to the panel
         QStringList requested;
         QObject::connect(&editor, &InstrumentEditor::playRequested, &editor,
-                         [&](bool an) { requested << (an ? QStringLiteral("an") : QStringLiteral("aus")); });
+                         [&](bool on) { requested << (on ? QStringLiteral("an") : QStringLiteral("aus")); });
         QObject::connect(&editor, &InstrumentEditor::toneRequested, &editor,
                          [&](int height) { requested << QString::number(height); });
         auto* play = editor.findChild<QPushButton*>(QStringLiteral("instrumentPlay"));

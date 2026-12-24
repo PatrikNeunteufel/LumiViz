@@ -24,7 +24,7 @@ std::vector<MatchingRow> Matching::read(const Composition& composition)
     for (std::size_t k = 0; k < composition.channels.size(); ++k)
     {
         const Channel& channel = composition.channels[k];
-        if (channel.art != ChannelKind::Audio) continue;
+        if (channel.kind != ChannelKind::Audio) continue;
         for (std::size_t c = 0; c < channel.clips.size(); ++c)
         {
             const Clip& clip = channel.clips[c];
@@ -38,7 +38,7 @@ std::vector<MatchingRow> Matching::read(const Composition& composition)
             z.durationMs = z.loop ? 0 : clip.durationMs();
             z.channelName = channel.name;
             z.color = channel.color;
-            z.isPlaying = channel.an && clip.an;
+            z.isPlaying = channel.on && clip.on;
             z.gainBeforeDb = clip.gainDb;
             z.gainDb = clip.gainDb;
             rows.push_back(std::move(z));
@@ -111,7 +111,7 @@ int Matching::applySuggestions()
     return different;
 }
 
-Composition Matching::withGains(const Composition& in, bool imDialog) const
+Composition Matching::withGains(const Composition& in, bool inDialog) const
 {
     Composition out = in;
     for (const MatchingRow& z : m_rows)
@@ -119,7 +119,7 @@ Composition Matching::withGains(const Composition& in, bool imDialog) const
         if (z.channel < 0 || z.channel >= static_cast<int>(out.channels.size())) continue;
         auto& clips = out.channels[static_cast<std::size_t>(z.channel)].clips;
         if (z.clip < 0 || z.clip >= static_cast<int>(clips.size())) continue;
-        clips[static_cast<std::size_t>(z.clip)].gainDb = imDialog ? z.gainDb : z.gainBeforeDb;
+        clips[static_cast<std::size_t>(z.clip)].gainDb = inDialog ? z.gainDb : z.gainBeforeDb;
     }
     return out;
 }

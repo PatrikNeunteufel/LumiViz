@@ -40,7 +40,7 @@ inline lumi::loop::Instrument asFromFile(lumi::loop::Instrument raw, const QStri
         for (const std::string& e : b.errorText) FAIL_CHECK(name.toStdString() << ": " << e);
     }
     lumi::loop::Instrument i;
-    REQUIRE_MESSAGE(lumi::loop::fromJson(lumi::loop::alsJson(raw), i), name.toStdString() << " not readable after tuning");
+    REQUIRE_MESSAGE(lumi::loop::fromJson(lumi::loop::asJson(raw), i), name.toStdString() << " not readable after tuning");
     i.name = name;
     return i;
 }

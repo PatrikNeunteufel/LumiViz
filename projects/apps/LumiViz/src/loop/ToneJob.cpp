@@ -116,9 +116,9 @@ ToneJob::ToneJob(QStringList names, int rate, Decoder decoder)
         ToneSpec tone;
         SympatheticWindow window;
         if (isTone(m_uniqueNames[single]) && parseTone(m_uniqueNames[single], tone))
-            m_runs[single].art = tone.instrument;
+            m_runs[single].kind = tone.instrument;
         else if (parseSympatheticSound(m_uniqueNames[single], window))
-            m_runs[single].art = QStringLiteral("mit:") + window.instrument;  // 31e-2: a window takes a different time
+            m_runs[single].kind = QStringLiteral("mit:") + window.instrument;  // 31e-2: a window takes a different time
                                                                               // to compute than a tone
     }
 }
@@ -209,7 +209,7 @@ void ToneJob::work()
         run.phase.store(1, std::memory_order_release);
         bool computed = false;
         {
-            const ToneStateOnThread am(&run.status);
+            const ToneStateOnThread at(&run.status);
             computed = load(single);
         }
         run.durationS.store(sinceStartS() - start);
@@ -243,13 +243,13 @@ bool ToneJob::fromCache(std::size_t single, QString& key, Fetched*& fetched)
                 // fetch once per instrument — a user file is read in the process
                 Instrument fresh;
                 bool tooNew = false;
-                if (holeInstrument(tone.instrument, fresh, &tooNew))
+                if (fetchInstrument(tone.instrument, fresh, &tooNew))
                 {
                     // a recording whose file is missing is noticed here already — even if
                     // the tone comes from the cache (where it is then silent)
                     for (const Layer& layer : fresh.layers)
                     {
-                        if (!layer.an) continue;
+                        if (!layer.on) continue;
                         // Stage 31c-7 (SB1 a): a body that does not exist — the tone sounds without a soundboard
                         const QString& body = layer.bodyRef;
                         if (isCoreLayer(layer) && !body.isEmpty() && !soundboardOf(body))
@@ -276,7 +276,7 @@ bool ToneJob::fromCache(std::size_t single, QString& key, Fetched*& fetched)
         }
         if (!fetched->instrument.has_value()) return true;  // cannot be loaded: silent
         key = toneKey(sound, m_rate, fetched->fingerprint);
-        m_result[single] = toneCache().hole(key);
+        m_result[single] = toneCache().fetch(key);
         return m_result[single] != nullptr;
     }
     // a wave pattern (stage 15c, WV8 a): the name describes the sound, the status of the file
@@ -293,7 +293,7 @@ bool ToneJob::fromCache(std::size_t single, QString& key, Fetched*& fetched)
         }
         if (!QFileInfo(file).isFile()) return false;  // decode: the engine reports what is missing
         key = soundKey(sound, file, m_rate);
-        m_result[single] = toneCache().hole(key);
+        m_result[single] = toneCache().fetch(key);
         return m_result[single] != nullptr;
     }
     // a frozen waveform (stage 30f): its name is the fingerprint — a file with
@@ -301,7 +301,7 @@ bool ToneJob::fromCache(std::size_t single, QString& key, Fetched*& fetched)
     if (!fingerprintOfSound(sound).isEmpty())
     {
         key = sound + QLatin1Char('|') + QString::number(m_rate);
-        m_result[single] = toneCache().hole(key);
+        m_result[single] = toneCache().fetch(key);
         return m_result[single] != nullptr;
     }
     // a sound file: only one that exists is kept in the cache — with any other,
@@ -314,7 +314,7 @@ bool ToneJob::fromCache(std::size_t single, QString& key, Fetched*& fetched)
     }
     if (!QFileInfo(file).isFile()) return false;  // decode: the engine knows what becomes of it
     key = soundKey(sound, file, m_rate);
-    m_result[single] = toneCache().hole(key);
+    m_result[single] = toneCache().fetch(key);
     return m_result[single] != nullptr;
 }
 
@@ -333,7 +333,7 @@ bool ToneJob::load(std::size_t single)
             {
                 for (const Layer& layer : fetched->instrument->layers)
                 {
-                    if (layer.oscillation != Oscillation::Sample || !layer.an) continue;
+                    if (layer.oscillation != Oscillation::Sample || !layer.on) continue;
                     if (sampleData(layer.sample) != nullptr) continue;
                     const QString file = sampleFile(layer.sample);
                     if (!file.isEmpty()) rememberSampleData(layer.sample, kSampleRate, m_decoder(file, kSampleRate, kSoundMaxSeconds));
@@ -356,7 +356,7 @@ bool ToneJob::load(std::size_t single)
             fresh = computeOnce(
                 key,
                 [&] {
-                    const ForceFingerprintOnThread amThread(fetched->fingerprint);  // 31e-2: store the force under this
+                    const ForceFingerprintOnThread onThread(fetched->fingerprint);  // 31e-2: store the force under this
                                                                                     // fingerprint
                     return renderTone(*fetched->instrument, tone, m_rate);
                 },
@@ -395,7 +395,7 @@ bool ToneJob::load(std::size_t single)
     if (const QString fingerprint = fingerprintOfSound(sound); !fingerprint.isEmpty())
     {
         const auto start = Clock::now();
-        std::optional<std::vector<float>> waveform = holeFrozen(fingerprint.toLatin1(), m_rate);
+        std::optional<std::vector<float>> waveform = fetchFrozen(fingerprint.toLatin1(), m_rate);
         if (waveform && !waveform->empty())
         {
             Sound fresh;
@@ -531,7 +531,7 @@ ToneJob::Estimate ToneJob::estimate() const
             duration[i] = l.durationS.load();
             if (l.computed.load())
             {
-                auto& [sum, number] = donePerKind[l.art];
+                auto& [sum, number] = donePerKind[l.kind];
                 sum += duration[i];
                 ++number;
             }
@@ -543,25 +543,25 @@ ToneJob::Estimate ToneJob::estimate() const
             if (share > kReportsFrom)
             {
                 duration[i] = elapsed[i] / share;
-                runningPerKind[l.art] = std::max(runningPerKind[l.art], duration[i]);
+                runningPerKind[l.kind] = std::max(runningPerKind[l.kind], duration[i]);
             }
         }
     }
-    const auto mean = [&](const QString& art) {
-        if (const auto f = donePerKind.find(art); f != donePerKind.end() && f->second.second > 0)
+    const auto mean = [&](const QString& kind) {
+        if (const auto f = donePerKind.find(kind); f != donePerKind.end() && f->second.second > 0)
             return f->second.first / f->second.second;
-        if (const auto l = runningPerKind.find(art); l != runningPerKind.end()) return l->second;
+        if (const auto l = runningPerKind.find(kind); l != runningPerKind.end()) return l->second;
         return kUnknown;
     };
     for (std::size_t i = 0; i < n; ++i)
         if (phase[i] == 0)
-            duration[i] = mean(m_runs[i].art);
+            duration[i] = mean(m_runs[i].kind);
         else if (phase[i] == 1 && !std::isfinite(duration[i]))
         {
             // beyond the mean it no longer says anything: as long again as so far (S304) — a remainder of 0 would mean
             // "done", the loop player would start without the sound (the first window of the sympathetic resonance of
             // the etude, 28 s)
-            const double m = mean(m_runs[i].art);
+            const double m = mean(m_runs[i].kind);
             duration[i] = !std::isfinite(m) ? kUnknown : m > elapsed[i] ? m : 2.0 * elapsed[i];
         }
 
@@ -601,9 +601,9 @@ ToneJob::Estimate ToneJob::estimate() const
     {
         if (phase[i] != 0) continue;
         std::pop_heap(free.begin(), free.end(), std::greater<>());  // `free` as the smallest first
-        double& ab = free.back();
-        end[i] = ab + duration[i];  // ∞ stays ∞
-        ab = end[i];
+        double& from = free.back();
+        end[i] = from + duration[i];  // ∞ stays ∞
+        from = end[i];
         std::push_heap(free.begin(), free.end(), std::greater<>());
     }
     double rest = 0.0;

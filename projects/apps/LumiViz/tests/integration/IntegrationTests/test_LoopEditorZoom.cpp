@@ -51,7 +51,7 @@ void rad(QWidget& target, QPoint place, Qt::KeyboardModifiers keys, int notches 
 Pattern pattern()
 {
     Pattern m;
-    m.art = PatternKind::Instrument;
+    m.kind = PatternKind::Instrument;
     m.bars = 4;
     m.notes = {Note{0, 4, 40, 1.0, -1}, Note{8, 4, 52, 1.0, -1}, Note{40, 4, 64, 1.0, -1}};
     return m;

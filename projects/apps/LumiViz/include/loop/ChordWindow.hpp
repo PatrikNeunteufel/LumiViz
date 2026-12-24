@@ -135,7 +135,7 @@ public:
     // --- What the controls trigger (also for tests) ---------------------------
     void setSearch(const QString& text);
     /// Empty = *All types*.
-    void setKind(const QString& art);
+    void setKind(const QString& kind);
     /// Select a folder of the tree: `favorites`, `recent`, `own`, `root:<0…11>`,
     /// `root:<0…11>:<art>`. false = it does not exist at the moment.
     bool selectFolder(const QString& folder);
@@ -156,11 +156,11 @@ public:
     /// The selected position with its shift; nothing = none selected.
     [[nodiscard]] std::optional<Chord> placement() const;
     /// G: the playing style; `withAudition` plays right away (like a click on the symbol).
-    void setPlayingStyle(ChordPlayingStyle art, bool withAudition = false);
+    void setPlayingStyle(ChordPlayingStyle kind, bool withAudition = false);
     [[nodiscard]] ChordPlayingStyle playingStyle() const { return m_playingStyle; }
     bool audition();
     bool useSelected();
-    void setFavorite(bool an);
+    void setFavorite(bool on);
     [[nodiscard]] bool isFavorite(const QString& ref) const;
     [[nodiscard]] QStringList favorites() const { return m_favorites; }
     [[nodiscard]] QStringList mostRecent() const { return m_mostRecent; }
@@ -194,7 +194,7 @@ public:
     [[nodiscard]] ChordDiagramField* field() const { return m_field; }
 
     /// Remember the playing style across a restart (S-T10 a); the test exe turns this off.
-    static void setRememberPlayingStyle(bool an);
+    static void setRememberPlayingStyle(bool on);
     static constexpr int kMostRecentMax = 12;
     /// What a dragged image carries: `<ref>\n<reference>` (chord diagram: the shift;
     /// voicing: the lowest tone, in case it does not land on a row).
@@ -236,11 +236,11 @@ private:
     int m_shift = 0;
     int m_lowest = 48;     ///< Voicing: the lowest tone
     int m_octaveStart = 48;  ///< Voicing: where it is placed at first
-    ChordPlayingStyle m_playingStyle = ChordPlayingStyle::Ab;
+    ChordPlayingStyle m_playingStyle = ChordPlayingStyle::Down;
 
     QLabel* m_targetRow = nullptr;
     QLineEdit* m_search = nullptr;
-    QComboBox* m_art = nullptr;
+    QComboBox* m_kind = nullptr;
     QTreeWidget* m_tree = nullptr;
     QScrollArea* m_scrollArea = nullptr;
     ChordGallery* m_gallery = nullptr;

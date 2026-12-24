@@ -19,7 +19,7 @@ namespace
 
 /// The sustained tones: from 0.3 s to 0.02 s before a position (level); for the pitch up to 0.03 s before it.
 constexpr double kSustainedToneS = 0.3, kMarginLevelS = 0.02, kMarginToneS = 0.03;
-constexpr double kAnCent = 25.0;
+constexpr double kOnCent = 25.0;
 
 double cent(double a, double b) { return a > 0.0 && b > 0.0 ? 1200.0 * std::log2(a / b) : 1e9; }
 
@@ -64,7 +64,7 @@ Series envelope(const std::vector<double>& x, int rate, double windowS)
 }
 
 /// The pitch from `abS` on (see header), 0 = no tone.
-Series pitchShort(const std::vector<double>& x, int rate, double fmin, double fmax, double abS)
+Series pitchShort(const std::vector<double>& x, int rate, double fmin, double fmax, double fromS)
 {
     const auto w = static_cast<std::size_t>(4.0 * rate / fmin);
     const auto lagMin = std::max<std::size_t>(1, static_cast<std::size_t>(rate / fmax));
@@ -78,7 +78,7 @@ Series pitchShort(const std::vector<double>& x, int rate, double fmin, double fm
     for (std::size_t a = 0; a + w < x.size(); a += step)
     {
         const double t = (static_cast<double>(a) + center) / rate;
-        if (t < abS) continue;
+        if (t < fromS) continue;
         double mean = 0.0;
         for (std::size_t i = 0; i < w; ++i) mean += x[a + i];
         mean /= static_cast<double>(w);
@@ -115,9 +115,9 @@ Series pitchShort(const std::vector<double>& x, int rate, double fmin, double fm
     return r;
 }
 
-Series pitchTo(const std::vector<double>& cup, int rate, double f1, double f2, double abS)
+Series pitchTo(const std::vector<double>& cup, int rate, double f1, double f2, double fromS)
 {
-    return pitchShort(cup, rate, 0.45 * std::min(f1, f2), 2.6 * std::max(f1, f2), abS);
+    return pitchShort(cup, rate, 0.45 * std::min(f1, f2), 2.6 * std::max(f1, f2), fromS);
 }
 
 /// The median of the pitch in [fromS, toS]; 0 if less than half of the frames have a tone.
@@ -154,9 +154,9 @@ SlurMeasure measureSlur(const std::vector<double>& soundPressure, const std::vec
 {
     SlurMeasure r;
     if (rate <= 0 || f1 <= 0.0 || f2 <= 0.0 || cup.size() != soundPressure.size()) return r;
-    const double duration = static_cast<double>(soundPressure.size()) / rate, ab = changeS;
-    if (ab < 0.35 || duration - ab < 0.35) return r;
-    r.level1Db = levelDb(soundPressure, rate, ab - kSustainedToneS, ab - kMarginLevelS);
+    const double duration = static_cast<double>(soundPressure.size()) / rate, from = changeS;
+    if (from < 0.35 || duration - from < 0.35) return r;
+    r.level1Db = levelDb(soundPressure, rate, from - kSustainedToneS, from - kMarginLevelS);
     r.level2Db = levelDb(soundPressure, rate, duration - kSustainedToneS, duration - kMarginLevelS);
     const double reference = std::min(r.level1Db, r.level2Db);
     const Series h = envelope(soundPressure, rate, std::max(0.010, 2.0 / std::min(f1, f2)));
@@ -164,31 +164,31 @@ SlurMeasure measureSlur(const std::vector<double>& soundPressure, const std::vec
     for (std::size_t i = 0; i < h.t.size(); ++i)
     {
         if (h.t[i] > duration - 0.05) break;
-        if (h.t[i] >= ab - 0.05 && h.t[i] <= ab + 1.2)
+        if (h.t[i] >= from - 0.05 && h.t[i] <= from + 1.2)
         {
             const double rel = h.value[i] - reference;
             r.dipDb = std::min(r.dipDb, rel);
             if (rel < -10.0) r.below10Ms += 1.0;
             if (rel < -20.0) r.below20Ms += 1.0;
         }
-        if (h.t[i] >= ab && std::abs(h.value[i] - r.level2Db) > 3.0) r.settledMs = (h.t[i] - ab) * 1e3;
+        if (h.t[i] >= from && std::abs(h.value[i] - r.level2Db) > 3.0) r.settledMs = (h.t[i] - from) * 1e3;
     }
     const double quiet = kSustainedToneS - 0.06;  // the sustained tones without the 60 ms before the change
-    r.peakDb = 20.0 * std::log10(largestMagnitude(soundPressure, rate, ab, ab + 0.06) /
-                                   std::max(largestMagnitude(soundPressure, rate, ab - kSustainedToneS, ab - kMarginLevelS),
+    r.peakDb = 20.0 * std::log10(largestMagnitude(soundPressure, rate, from, from + 0.06) /
+                                   std::max(largestMagnitude(soundPressure, rate, from - kSustainedToneS, from - kMarginLevelS),
                                             largestMagnitude(soundPressure, rate, duration - kSustainedToneS, duration - kMarginLevelS)));
-    r.jumpDb = 20.0 * std::log10(largestStep(soundPressure, rate, ab - 0.05, ab + 0.1) /
-                                   std::max(largestStep(soundPressure, rate, ab - kSustainedToneS, ab - kSustainedToneS + quiet),
+    r.jumpDb = 20.0 * std::log10(largestStep(soundPressure, rate, from - 0.05, from + 0.1) /
+                                   std::max(largestStep(soundPressure, rate, from - kSustainedToneS, from - kSustainedToneS + quiet),
                                             largestStep(soundPressure, rate, duration - kSustainedToneS, duration - kMarginLevelS)));
-    const Series tone = pitchTo(cup, rate, f1, f2, ab - kSustainedToneS);
-    r.hz1 = toneIn(tone, ab - kSustainedToneS, ab - kMarginToneS);
+    const Series tone = pitchTo(cup, rate, f1, f2, from - kSustainedToneS);
+    r.hz1 = toneIn(tone, from - kSustainedToneS, from - kMarginToneS);
     r.hz2 = toneIn(tone, duration - kSustainedToneS, duration - kMarginToneS);
     if (r.hz2 <= 0.0) return r;
-    r.anMs = 0.0;
-    if (std::abs(cent(r.hz2, r.hz1)) <= kAnCent) return r;
+    r.onMs = 0.0;
+    if (std::abs(cent(r.hz2, r.hz1)) <= kOnCent) return r;
     for (std::size_t i = 0; i < tone.t.size() && tone.t[i] <= duration - kMarginToneS; ++i)
-        if (tone.t[i] >= ab - 0.15 && std::abs(cent(tone.value[i], r.hz2)) > kAnCent)
-            r.anMs = std::max(0.0, (tone.t[std::min(i + 1, tone.t.size() - 1)] - ab) * 1e3);
+        if (tone.t[i] >= from - 0.15 && std::abs(cent(tone.value[i], r.hz2)) > kOnCent)
+            r.onMs = std::max(0.0, (tone.t[std::min(i + 1, tone.t.size() - 1)] - from) * 1e3);
     return r;
 }
 

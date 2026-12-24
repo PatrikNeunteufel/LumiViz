@@ -104,8 +104,8 @@ public:
     /// On: the composition supplies the image, at the remembered position, stopped.
     /// Off: the effect chain supplies it again. Without a loaded composition the
     /// Composer stays off.
-    void setAn(bool an);
-    [[nodiscard]] bool an() const { return source() != nullptr; }
+    void setOn(bool on);
+    [[nodiscard]] bool on() const { return source() != nullptr; }
 
     // --- Transport ------------------------------------------------------------
 
@@ -139,7 +139,7 @@ public:
 
     /// Loop over the whole composition; persists across a restart
     /// (`composer/loop`).
-    void setLoop(bool an);
+    void setLoop(bool on);
     [[nodiscard]] bool loop() const { return m_loop; }
 
     // --- Sync on Effect Chain (C3c) -------------------------------------------
@@ -155,7 +155,7 @@ public:
     static void setBus(IEventBus* bus);
     /// Switch "Sync on Effect Chain"; persists across a restart
     /// (`composer/syncEffectChain`).
-    void setSync(bool an);
+    void setSync(bool on);
     [[nodiscard]] bool sync() const { return m_sync; }
     /// The clip clicked in the Composer, (-1, -1) = none.
     void selectClip(int channel, int clip);
@@ -195,22 +195,22 @@ public:
     // --- Settings (QSettings under `composer/…`) ------------------------------
 
     /// Resume after restart (off by default).
-    [[nodiscard]] static bool resumeAn();
-    static void setResume(bool an);
+    [[nodiscard]] static bool resumeOn();
+    static void setResume(bool on);
     /// Open Composition holds at the start instead of playing immediately (off by default).
     [[nodiscard]] static bool openHolds();
     static void setOpenHolds(bool holds);
     [[nodiscard]] static AtEnd atEnd();
-    static void setAtEnd(AtEnd art);
+    static void setAtEnd(AtEnd kind);
     /// Switching between player and Composer (request Patrik S98, both on by
     /// default): if the player was playing when the Composer took over the audio, it
     /// continues after the release (`composer/playerResumes`); if the composition
     /// was running when the Composer was switched off, it continues when switched
     /// on (`composer/resumesWhenSwitchedOn`).
     [[nodiscard]] static bool playerResumesPlaying();
-    static void setPlayerResumesPlaying(bool an);
+    static void setPlayerResumesPlaying(bool on);
     [[nodiscard]] static bool resumesWhenSwitchedOn();
-    static void setResumesWhenSwitchedOn(bool an);
+    static void setResumesWhenSwitchedOn(bool on);
     /// Length of an image clip dragged in (request Patrik S98), configurable in
     /// seconds (`composer/newClipSeconds`, default 20, 1 to 600).
     [[nodiscard]] static std::int64_t newClipMs();
@@ -220,7 +220,7 @@ public:
     /// default) and the kind (`composer/scrollWithPlayhead`: 0 = continuous, the
     /// default — the marker stays in the middle; 1 = page by page).
     [[nodiscard]] static bool followPlayheadOn();
-    static void setFollowPlayheadOn(bool an);
+    static void setFollowPlayheadOn(bool on);
     [[nodiscard]] static bool followPlayheadPageWise();
     static void setFollowPlayheadPageWise(bool pageWise);
     /// Sichttest control (S105, decision Patrik L1: a with a setting): the action
@@ -228,7 +228,7 @@ public:
     /// switches the Composer on and plays
     /// (`composer/sichttestPlaysAfterLoad`).
     [[nodiscard]] static bool sichttestPlaysAfterLoad();
-    static void setSichttestPlaysAfterLoad(bool an);
+    static void setSichttestPlaysAfterLoad(bool on);
 
     // --- Across a restart (concept §8 "Der Start") ----------------------------
 

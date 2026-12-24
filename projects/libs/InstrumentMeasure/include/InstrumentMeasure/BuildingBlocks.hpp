@@ -48,7 +48,7 @@ struct ModalfitMode
 
 /// The modes of a decaying signal in the excerpt [from, from + length): `order` real modes (2·order complex
 /// poles, at most 16), Hankel rows `rows`. Sorted by frequency; modes with σ < 0 (growing) are dropped.
-[[nodiscard]] std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std::size_t ab, std::size_t length,
+[[nodiscard]] std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std::size_t from, std::size_t length,
                                                  int order, int rows = 96);
 
 // --- B1 partial tracking -----------------------------------------------------------------------------------
@@ -93,8 +93,8 @@ struct Vibrato
     bool detected = false;
     double rateHz = 0.0;
     double depthCent = 0.0;       ///< half the peak-to-peak deviation
-    double amDepthDb = 0.0;       ///< half the peak-to-peak fluctuation of the envelope
-    double amPhaseDegrees = 0.0;     ///< phase of the AM relative to the FM (0 = in phase)
+    double atDepthDb = 0.0;       ///< half the peak-to-peak fluctuation of the envelope
+    double atPhaseDegrees = 0.0;     ///< phase of the AM relative to the FM (0 = in phase)
 };
 
 /// From f0(t) (B2) and the envelope in dB per frame (same step): the strongest periodicity in [fromHz, toHz].

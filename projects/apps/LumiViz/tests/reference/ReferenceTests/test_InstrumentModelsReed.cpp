@@ -113,15 +113,15 @@ Evidence readEvidence()
     while (std::getline(f, row))
     {
         std::istringstream z(row);
-        std::string art, name;
-        z >> art >> name;
-        if (art == "abdruck" || art == "bezugLv")
+        std::string kind, name;
+        z >> kind >> name;
+        if (kind == "abdruck" || kind == "bezugLv")
         {
             std::string value;
             z >> value;
-            (art == "abdruck" ? r.fingerprint : r.referenceLv)[name] = value;
+            (kind == "abdruck" ? r.fingerprint : r.referenceLv)[name] = value;
         }
-        else if (art == "kurve")
+        else if (kind == "kurve")
         {
             std::string which, hex;
             int note = 0;
@@ -201,7 +201,7 @@ std::vector<std::pair<std::string, ReedStroke>> fingerprintCases(const ReedPerfo
 {
     std::vector<std::pair<std::string, ReedStroke>> f;
     const std::string basis = "zunge_" + s.name + "_m";
-    const int low = std::max(s.noteMin, s.bassAb);
+    const int low = std::max(s.noteMin, s.bassFrom);
     const int center = (low + s.noteMax) / 2;
     const struct
     {
@@ -219,7 +219,7 @@ std::vector<std::pair<std::string, ReedStroke>> fingerprintCases(const ReedPerfo
     f.emplace_back(basis + std::to_string(center) + "_bend", bend);
     // ZV10 a (S192): level −10 dB without a lane — the strength from the tuned curve of the key
     f.emplace_back(basis + std::to_string(center) + "_stufe10", tone(center, strengthAt(s, center, -10.0), 0.4));
-    if (s.bassAb > 0)
+    if (s.bassFrom > 0)
     {
         for (const int n : {29, 40, 52}) f.emplace_back("zunge_" + s.name + "_bass_m" + std::to_string(n) + "_e05", tone(n, 0.5, 0.4));
         ReedStroke w = tone(69, 0.5, 0.4);
@@ -252,11 +252,11 @@ double rms(const std::vector<float>& t)
     return t.empty() ? 0.0 : std::sqrt(s / static_cast<double>(t.size()));
 }
 
-double band(const std::vector<float>& t, std::size_t ab, std::size_t n, double f)
+double band(const std::vector<float>& t, std::size_t from, std::size_t n, double f)
 {
     std::complex<double> s(0.0, 0.0);
-    for (std::size_t i = 0; i < n && ab + i < t.size(); ++i)
-        s += (0.5 - 0.5 * std::cos(2.0 * kPi * i / n)) * double(t[ab + i]) * std::exp(std::complex<double>(0.0, -2.0 * kPi * f * (ab + i) / 48000.0));
+    for (std::size_t i = 0; i < n && from + i < t.size(); ++i)
+        s += (0.5 - 0.5 * std::cos(2.0 * kPi * i / n)) * double(t[from + i]) * std::exp(std::complex<double>(0.0, -2.0 * kPi * f * (from + i) / 48000.0));
     return std::abs(s);
 }
 
@@ -355,7 +355,7 @@ TEST_CASE("InstrumentModels 34j-2 core freeReed: table; factory; presets; values
         CHECK_FALSE(a.sources.empty());
         CHECK_FALSE(a.origin.empty());
         if (a.tuned) tuned.push_back(a.name);
-        else if (a.art == ValueKind::Curve) curves.push_back(a.name);
+        else if (a.kind == ValueKind::Curve) curves.push_back(a.name);
     }
     CHECK(tuned == tunedNames());
     CHECK(tuned == std::vector<std::string>{"reedFrequency", "bendStep1", "bendStep2", "bendStep3", "bendStep4", "bendStep5", "bendStep6",
@@ -377,7 +377,7 @@ TEST_CASE("InstrumentModels 34j-2 core freeReed: table; factory; presets; values
         CHECK(sanitizeValues(t.table, raw).size() == tunedNames().size());
         // every curve per key carries support points within the key range, origin and sources
         for (const ParameterSpec& a : t.table.values)
-            if (a.art == ValueKind::Curve && !a.tuned)
+            if (a.kind == ValueKind::Curve && !a.tuned)
             {
                 CAPTURE(a.name);
                 const Curve& k = raw.curve(a.name);
@@ -407,7 +407,7 @@ TEST_CASE("InstrumentModels 34j-2 core freeReed: table; factory; presets; values
     CHECK(a.bassCourses[0].semitones == 0);
     CHECK(a.bassCourses[1].semitones == 12);
     CHECK(a.bassCourses[1].level == 0.7);
-    CHECK(a.bassAb == 53);
+    CHECK(a.bassFrom == 53);
     CHECK(a.windMinPa == 200.0);
     CHECK(a.windMaxPa == 1600.0);
 }
@@ -464,9 +464,9 @@ TEST_CASE("InstrumentModels 34j-6 core freeReed: the fingerprints from werte/zun
     // acts on the level in dB — strength and rest from `atLevelWithFactor`, here the same tone computed directly
     const auto direct = [&](const Preset& v, int n, double velocityLevel, double e, double holdS, double pitchCent = 0.0) {
         const ReedPerformance s = performanceTuned(v.name);
-        const dynamics::AtLevel an = dynamics::atLevelWithFactor(s.strengthPerLevel, s.dynamicsDb, n, velocityLevel, e);
-        ReedStroke a = tone(n, an.strength, holdS);
-        a.level = an.level;
+        const dynamics::AtLevel on = dynamics::atLevelWithFactor(s.strengthPerLevel, s.dynamicsDb, n, velocityLevel, e);
+        ReedStroke a = tone(n, on.strength, holdS);
+        a.level = on.level;
         a.pitchCent = pitchCent;
         return fingerprintOf(s, a);
     };
@@ -479,7 +479,7 @@ TEST_CASE("InstrumentModels 34j-6 core freeReed: the fingerprints from werte/zun
     for (const Preset& v : templates())
     {
         CAPTURE(v.name);
-        const int low = std::max(v.performance.noteMin, v.performance.bassAb);
+        const int low = std::max(v.performance.noteMin, v.performance.bassFrom);
         const int center = (low + v.performance.noteMax) / 2;
         const std::string basis = "zunge_" + v.performance.name + "_m";
         for (const int n : {low, center, v.performance.noteMax})
@@ -544,7 +544,7 @@ TEST_CASE("InstrumentModels 34j-6 IC test_zunge: accordion every third treble no
     const ReedPerformance& s = accordion();
     int hit = 0, total = 0;
     double ppHigh = -1e9, ffLow = 1e9;
-    for (int note = s.bassAb; note <= s.noteMax; note += 3)
+    for (int note = s.bassFrom; note <= s.noteMax; note += 3)
     {
         CAPTURE(note);
         const lumi::measure::ReedTone pp = lumi::measure::measureFirstReed(s, tone(note, 0.0), 38400);
@@ -635,7 +635,7 @@ TEST_CASE("InstrumentModels 34j-2 IC test_zunge: determinism across threads; inn
     std::vector<float> a;
     computeReedTone(s, tone(69, 0.5), a, 28800);
     std::vector<std::vector<float>> q(2);
-    parallelJe(2, [&](std::size_t i) { computeReedTone(s, tone(69, 0.5), q[i], 28800); }, 2);
+    parallelPer(2, [&](std::size_t i) { computeReedTone(s, tone(69, 0.5), q[i], 28800); }, 2);
     CHECK(a == q[0]);
     CHECK(a == q[1]);
     CHECK(fingerprint(a) == evidence().fingerprint.at("zunge_Akkordeon_m69_mf"));
@@ -671,7 +671,7 @@ TEST_CASE("InstrumentModels 34j-7 core freeReed: running wind — constant lane 
     for (const Preset& v : templates())
     {
         CAPTURE(v.name);
-        const int low = std::max(v.performance.noteMin, v.performance.bassAb), center = (low + v.performance.noteMax) / 2;
+        const int low = std::max(v.performance.noteMin, v.performance.bassFrom), center = (low + v.performance.noteMax) / 2;
         const std::string basis = "zunge_" + v.performance.name + "_m" + std::to_string(center);
         CHECK(coreFingerprint(v.name, center, 19200, {two(lane::kExpression, 1.0)}) == b.fingerprint.at(basis + "_e1"));
         // since XB1 a (S296) Expression 0.5 is no longer the strength 0.5 of the evidence: against the fixed value
@@ -748,20 +748,20 @@ TEST_CASE("InstrumentModels 34j-7 core freeReed: the velocity level sets the str
         std::vector<int> notes;
         for (int n = s.noteMin; n <= s.noteMax; n += 4) notes.push_back(n);
         const std::vector<double> steps = {-1.0, -3.0, -6.0, -10.0, -15.0, -20.0};
-        const std::size_t je = steps.size() + 2;
-        std::vector<double> l(notes.size() * je);
-        parallelJe(l.size(), [&](std::size_t k) {
-            const int n = notes[k / je];
-            const std::size_t j = k % je;
+        const std::size_t per = steps.size() + 2;
+        std::vector<double> l(notes.size() * per);
+        parallelPer(l.size(), [&](std::size_t k) {
+            const int n = notes[k / per];
+            const std::size_t j = k % per;
             const double e = j == 0 ? 1.0 : j == 1 ? 0.0 : strengthAt(s, n, steps[j - 2]);
             l[k] = lumi::measure::toneLoudness(s, n, e);
         });
         double errorText = 0.0;
         for (std::size_t i = 0; i < notes.size(); ++i)
         {
-            const double full = l[i * je], noiseFloor = l[i * je + 1] - full;
+            const double full = l[i * per], noiseFloor = l[i * per + 1] - full;
             for (std::size_t j = 0; j < steps.size(); ++j)
-                errorText = std::max(errorText, std::abs(l[i * je + 2 + j] - full - std::max(steps[j], noiseFloor)));
+                errorText = std::max(errorText, std::abs(l[i * per + 2 + j] - full - std::max(steps[j], noiseFloor)));
         }
         MESSAGE(v.name << ": velocity level → strength at the tone up to " << errorText << " LU beside the target");
         CHECK(errorText < 2.0);
@@ -772,7 +772,7 @@ TEST_CASE("InstrumentModels 34j-7 core freeReed: the velocity level sets the str
         const std::vector<int> three = {notes.front(), notes[notes.size() / 2], notes.back()};
         const double hold[] = {0.25, 1.0, 4.0}, strength[] = {0.0, 0.5, 1.0};
         std::vector<double> measured(three.size()), rest(three.size() * 9), peak(three.size() * 9);
-        parallelJe(three.size() * 10, [&](std::size_t k) {
+        parallelPer(three.size() * 10, [&](std::size_t k) {
             const std::size_t i = k / 10, j = k % 10;
             const int n = three[i];
             if (j == 0)
@@ -1004,7 +1004,7 @@ struct Timbre
 
 const Course& firstRank(const ReedPerformance& s, int note)
 {
-    const bool bass = s.bassAb > 0 && note < s.bassAb;
+    const bool bass = s.bassFrom > 0 && note < s.bassFrom;
     return (bass ? s.bassCourses : s.courses).front();
 }
 
@@ -1084,7 +1084,7 @@ TEST_CASE("InstrumentModels ZV12 measurement case freeReed: timbre over the pres
         for (int n = s.noteMin; n <= s.noteMax; n += 4) notes.push_back(n);
         const double steps[] = {0.0, 0.5, 1.0};
         std::vector<Timbre> reed(notes.size() * 3), whole(notes.size() * 3);
-        parallelJe(2 * reed.size(), [&](std::size_t k) {
+        parallelPer(2 * reed.size(), [&](std::size_t k) {
             const std::size_t i = k / 6, j = (k / 2) % 3;
             (k % 2 == 0 ? reed : whole)[i * 3 + j] = timbre(s, notes[i], steps[j], k % 2 == 1);
         });
@@ -1141,7 +1141,7 @@ TEST_CASE("InstrumentModels ZV12 measurement case freeReed: timbre over the pres
         constexpr std::size_t kV = std::size(variants), kN = std::size(notes);
         std::vector<Timbre> r(kV * kN * 3);
         std::vector<double> placement(kV * kN * 3);
-        parallelJe(r.size(), [&](std::size_t k) {
+        parallelPer(r.size(), [&](std::size_t k) {
             const std::size_t vi = k / (kN * 3), ni = (k / 3) % kN, ei = k % 3;
             ReedPerformance s = basis;
             if (variants[vi].field != nullptr)
@@ -1249,7 +1249,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         // the loudness of the whole tone over the key range (finding S188), every key
         const int count = s.noteMax - s.noteMin + 1;
         std::vector<double> l(static_cast<std::size_t>(3 * count));
-        parallelJe(l.size(), [&](std::size_t k) { l[k] = toneLufs(s, s.noteMin + static_cast<int>(k / 3), 0.5 * static_cast<double>(k % 3)); });
+        parallelPer(l.size(), [&](std::size_t k) { l[k] = toneLufs(s, s.noteMin + static_cast<int>(k / 3), 0.5 * static_cast<double>(k % 3)); });
         double tlo[3] = {1e9, 1e9, 1e9}, thi[3] = {-1e9, -1e9, -1e9};
         int still = 0;
         for (std::size_t k = 0; k < l.size(); ++k)
@@ -1279,11 +1279,11 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         o << "\n|---|";
         for (std::size_t i = 0; i < factor.size(); ++i) o << "---|";
         o << "\n";
-        const int from = std::max(s.noteMin, s.bassAb > 0 ? s.bassAb : s.noteMin);
+        const int from = std::max(s.noteMin, s.bassFrom > 0 ? s.bassFrom : s.noteMin);
         std::vector<int> notes;
         for (int n = from; n <= s.noteMax; ++n) notes.push_back(n);
         std::vector<lumi::measure::ReedKey> m(notes.size() * factor.size());
-        parallelJe(m.size(), [&](std::size_t k) {
+        parallelPer(m.size(), [&](std::size_t k) {
             const int n = notes[k / factor.size()];
             m[k] = lumi::measure::measureReedKey(s, valueAtNote(s.naturalFrequencyPerNote, n, Scale::Logarithmic), n, windCenter(s), factor[k % factor.size()]);
         });
@@ -1323,7 +1323,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         for (int k = 1; k <= 12; ++k) stores[1].grid.push_back(std::exp2(-k / 4.0));
         std::vector<double> largest(stores.size(), 0.0), limitCent(notes.size(), 0.0), limitOpening(notes.size(), 1.0);
         std::vector<std::vector<double>> errorText(notes.size(), std::vector<double>(stores.size(), 0.0));
-        parallelJe(notes.size(), [&](std::size_t i) {
+        parallelPer(notes.size(), [&](std::size_t i) {
             const int n = notes[i];
             const double f0 = valueAtNote(s.naturalFrequencyPerNote, n, Scale::Logarithmic);
             const auto miss = [&](double f) { return lumi::measure::measureReedKey(s, f0, n, windCenter(s), f); };
@@ -1401,7 +1401,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         for (int n = s.noteMin; n <= s.noteMax; n += 4) notes.push_back(n);
         constexpr int kSteps = 11;
         std::vector<double> l(notes.size() * kSteps);
-        parallelJe(l.size(), [&](std::size_t k) { l[k] = toneLufs(s, notes[k / kSteps], static_cast<double>(k % kSteps) / 10.0); });
+        parallelPer(l.size(), [&](std::size_t k) { l[k] = toneLufs(s, notes[k / kSteps], static_cast<double>(k % kSteps) / 10.0); });
         std::vector<double> mean(kSteps, 0.0), lo(kSteps, 1e9), hi(kSteps, -1e9);
         for (std::size_t i = 0; i < notes.size(); ++i)
             for (int j = 0; j < kSteps; ++j)
@@ -1451,7 +1451,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         for (int n = s.noteMin; n <= s.noteMax; n += 2) notes.push_back(n);
         constexpr int kGrid = 21;  // strength 0, 0.05 … 1
         std::vector<double> curve(notes.size() * kGrid);
-        parallelJe(curve.size(), [&](std::size_t k) { curve[k] = toneLufs(s, notes[k / kGrid], static_cast<double>(k % kGrid) / 20.0); });
+        parallelPer(curve.size(), [&](std::size_t k) { curve[k] = toneLufs(s, notes[k / kGrid], static_cast<double>(k % kGrid) / 20.0); });
         // relative to strength 1; the strength for a level: from the top the first position at which the curve reaches it
         const auto strengthFor = [](const std::vector<double>& l, double target) {
             if (target >= 0.0) return 1.0;
@@ -1487,7 +1487,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
                 sk[2][k] = std::max(0.0, 1.0 + st / dyn);
             }
         std::vector<double> actual(3 * expected.size());
-        parallelJe(actual.size(), [&](std::size_t k) {
+        parallelPer(actual.size(), [&](std::size_t k) {
             const std::size_t a = k / expected.size(), m = k % expected.size();
             const std::size_t i = m / steps.size();
             actual[k] = toneLufs(s, notes[i], sk[a][m]) - curve[i * kGrid + kGrid - 1];
@@ -1509,7 +1509,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         std::vector<int> notes;
         for (int n = s.noteMin; n <= s.noteMax; n += 4) notes.push_back(n);
         std::vector<double> sp(2 * notes.size());
-        parallelJe(sp.size(), [&](std::size_t k) { sp[k] = timbre(s, notes[k / 2], k % 2 == 0 ? 0.0 : 1.0, true).centroidActual; });
+        parallelPer(sp.size(), [&](std::size_t k) { sp[k] = timbre(s, notes[k / 2], k % 2 == 0 ? 0.0 : 1.0, true).centroidActual; });
         double lo = 1e9, hi = 0.0;
         int brighter = 0;
         for (std::size_t i = 0; i < notes.size(); ++i)
@@ -1548,7 +1548,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
             }
             return 1e3 * static_cast<double>(last - 24000) / 48000.0;
         };
-        parallelJe(measured.size(), [&](std::size_t i) {
+        parallelPer(measured.size(), [&](std::size_t i) {
             const int n = s.noteMin + static_cast<int>(i);
             atPp[i] = releaseTail(n, 0.0);
             atFf[i] = releaseTail(n, 1.0);
@@ -1644,12 +1644,12 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
             for (std::size_t i = from; i < end; ++i) x += double(t[i]) * double(t[i]);
             return x / static_cast<double>(end - from);
         };
-        parallelJe(referencePer.size(), [&](std::size_t k) {
+        parallelPer(referencePer.size(), [&](std::size_t k) {
             std::vector<float> t;
             computeReedTone(s, tone(notes[k / kS], strength[k % kS], 1.0), t, 57600);
             referencePer[k] = energyAtEnd(t, 48000);
         });
-        parallelJe(r.size(), [&](std::size_t k) {
+        parallelPer(r.size(), [&](std::size_t k) {
             const std::size_t i = k / (kH * kS), h = (k / kS) % kH, e = k % kS;
             peak[k] = lumi::measure::measureTail(s, notes[i], hold[h], strength[e]);  // ZV13 a
             std::vector<float> t;
@@ -1672,7 +1672,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
             fixed[k] = static_cast<double>(last - end) / 48000.0;
             r[k] = static_cast<double>(lastOwn - end) / 48000.0;
         });
-        double maxJe[3] = {0.0, 0.0, 0.0};
+        double maxPer[3] = {0.0, 0.0, 0.0};
         for (std::size_t h = 0; h < kH; ++h)
             for (std::size_t e = 0; e < kS; ++e)
             {
@@ -1690,7 +1690,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
                         above[a] = std::max(above[a], 1e3 * (x[a] - g));
                     }
                 }
-                for (int a = 0; a < 3; ++a) maxJe[a] = std::max(maxJe[a], ratio[a]);
+                for (int a = 0; a < 3; ++a) maxPer[a] = std::max(maxPer[a], ratio[a]);
                 char z[320];
                 std::snprintf(z, sizeof z, "| %s | %.2f | %.1f | %d / %.2f / %+.0f | %d / %.2f / %+.0f | %d / %.2f / %+.0f |\n", s.name.c_str(), hold[h],
                               strength[e], longer[0], ratio[0], above[0], longer[1], ratio[1], above[1], longer[2], ratio[2], above[2]);
@@ -1716,7 +1716,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
                       "die Formel 6,9/(zeta w0) Summe %.1f s, an %d von %zu Tasten kuerzer als die Huelle\n\n",
                       s.name.c_str(), extraCalculation / tunedSum, extraCalculation, tunedSum, formulaSum, formulaTooShort, notes.size());
         o << zs;
-        MESSAGE(s.name << ": release tail over hold duration and strength up to " << maxJe[0] << " / " << maxJe[1] << " / " << maxJe[2]
+        MESSAGE(s.name << ": release tail over hold duration and strength up to " << maxPer[0] << " / " << maxPer[1] << " / " << maxPer[2]
                        << " times releaseTime (own reference / fixed reference / peak); " << std::string(zs));
     }
     std::ofstream f(target, std::ios::binary);

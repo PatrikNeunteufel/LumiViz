@@ -46,9 +46,9 @@ namespace
 
 constexpr double kPi = 3.14159265358979323846;
 
-void mouse(QWidget& target, QEvent::Type art, QPointF place, Qt::MouseButton key, Qt::MouseButtons keys)
+void mouse(QWidget& target, QEvent::Type kind, QPointF place, Qt::MouseButton key, Qt::MouseButtons keys)
 {
-    QMouseEvent event(art, place, target.mapToGlobal(place), key, keys, Qt::NoModifier);
+    QMouseEvent event(kind, place, target.mapToGlobal(place), key, keys, Qt::NoModifier);
     QCoreApplication::sendEvent(&target, &event);
 }
 
