@@ -29,9 +29,9 @@
 
 #include "audio/IAudioEngine.hpp"
 #include "loop/AufnahmeFenster.hpp"  // AusschnittQuelle
-#include "shape/BildKonturen.hpp"
-#include "shape/Kontur.hpp"
-#include "shape/Tonform.hpp"
+#include "shape/ImageContours.hpp"
+#include "shape/Contour.hpp"
+#include "shape/ToneShape.hpp"
 
 #include <QImage>
 #include <QPainterPath>

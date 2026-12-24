@@ -8,8 +8,8 @@
 
 #include <doctest.h>
 
-#include "core/Datensicherung.hpp"
-#include "core/ZipArchiv.hpp"
+#include "core/DataBackup.hpp"
+#include "core/ZipArchive.hpp"
 #include "loop/Instrument.hpp"
 
 #include <QDir>

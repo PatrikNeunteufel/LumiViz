@@ -3,7 +3,7 @@
  * @brief Klang aus einer Form: Pen und Move point am Pfad (Stufe 20a)
  */
 
-#include "shape/Zeichnen.hpp"
+#include "shape/Drawing.hpp"
 
 #include <QLineF>
 

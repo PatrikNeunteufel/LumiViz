@@ -21,7 +21,7 @@
 #include <doctest.h>
 
 #include "UI/widgets/Bedienhilfe.hpp"
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 #include "loop/Austausch.hpp"  // clipDatei
 #include "loop/Bounce.hpp"
 #include "loop/Loop.hpp"

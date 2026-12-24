@@ -17,8 +17,8 @@
 #include "loop/FormFenster.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
-#include "shape/Kontur.hpp"
-#include "shape/Tonform.hpp"
+#include "shape/Contour.hpp"
+#include "shape/ToneShape.hpp"
 #include "visualizers/multieffect/ChainSerializer.hpp"
 
 #include <QApplication>

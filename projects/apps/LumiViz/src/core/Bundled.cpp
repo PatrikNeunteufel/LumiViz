@@ -3,7 +3,7 @@
  * @brief Wo ein mitgelieferter Bereich liegt (Datenablage_Konzept.md, Stufe A1)
  */
 
-#include "core/Mitgeliefert.hpp"
+#include "core/Bundled.hpp"
 
 #include <BasicLogger.h>
 

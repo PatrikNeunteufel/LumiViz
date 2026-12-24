@@ -28,7 +28,7 @@
 
 #pragma once
 
-#include "scripting/NseelZufall.hpp"
+#include "scripting/NseelRandom.hpp"
 
 #include <array>
 #include <cstdint>

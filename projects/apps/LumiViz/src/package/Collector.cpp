@@ -2,7 +2,7 @@
  * @file Sammler.cpp
  * @brief Publish, Stufe P-A: was ein Ding nennt (Publish_Konzept.md §2a, §3)
  */
-#include "paket/Sammler.hpp"
+#include "package/Collector.hpp"
 
 #include "loop/Akkord.hpp"
 #include "loop/DrumKit.hpp"
@@ -10,7 +10,7 @@
 #include "loop/Kit.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Sample.hpp"
-#include "shape/Kontur.hpp"
+#include "shape/Contour.hpp"
 
 #include <QDir>
 #include <QFileInfo>

@@ -22,7 +22,7 @@
 #include "UI/widgets/GradientPresetDelegate.hpp"          // gradient combo previews
 #include "UI/widgets/VisualizerWidget.hpp"
 #include "composer/AppAnbindung.hpp"                      // Composer-Naht N16
-#include "core/Suchordner.hpp"                            // Suchordner fuer Bilder (S116)
+#include "core/SearchFolders.hpp"                            // Suchordner fuer Bilder (S116)
 #include "visualizers/MultiEffectVisualizer.hpp"
 #include "visualizers/modules/SuperscopeModule.hpp"      // figure preset library (SSOT)
 #include "visualizers/modules/ColorGradientModule.hpp"   // fractal palette presets
@@ -41,7 +41,7 @@
 #include "visualizers/multieffect/TextTags.hpp"            // Tag-Platzhalter (S86)
 #include "visualizers/multieffect/FieldBindings.hpp"        // modulierbar (F4, S85)
 #include "scripting/ScriptFormatter.hpp"                // Beautify-Kerne (S69)
-#include "shape/Kontur.hpp"                             // Knoten Shape: Formen und Konturen (S121)
+#include "shape/Contour.hpp"                             // Knoten Shape: Formen und Konturen (S121)
 #include <EelTranspiler.hpp>                            // Apply-Syntaxprobe EEL (S69)
 #include <HlslTranspiler.hpp>                           // Apply-Syntaxprobe HLSL (S69)
 #include "services/IEventBus.hpp"
@@ -50,7 +50,7 @@
 #include "UI/widgets/PresetTypeIcons.hpp"
 #include "UI/widgets/PresetZeile.hpp"                   // Preset-Zeile der Kette (S89)
 #include "UI/dialogs/LyricsAlternativesDialog.hpp"      // Lyrics: andere Fassung suchen (S87)
-#include "audio/SongtextOnline.hpp"                     // laufender Titel, Sperrliste (S87)
+#include "audio/LyricsOnline.hpp"                     // laufender Titel, Sperrliste (S87)
 
 #include <QCameraDevice>                                // videoSource: Geraeteliste (S70)
 #include <QMediaDevices>

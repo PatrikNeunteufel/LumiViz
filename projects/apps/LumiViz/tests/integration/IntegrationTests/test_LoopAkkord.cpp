@@ -18,10 +18,10 @@
 
 #include <doctest.h>
 
-#include "core/Datensicherung.hpp"
+#include "core/DataBackup.hpp"
 #include "loop/Akkord.hpp"
 #include "loop/Instrument.hpp"  // istEigenerName
-#include "paket/Sammler.hpp"
+#include "package/Collector.hpp"
 
 #include "LoopOhneEngine.hpp"  // repoWurzel
 

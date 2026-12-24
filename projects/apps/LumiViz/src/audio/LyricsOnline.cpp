@@ -5,9 +5,9 @@
  ****************************************************************************************
  */
 
-#include "audio/SongtextOnline.hpp"
+#include "audio/LyricsOnline.hpp"
 
-#include "audio/SongtextQuelle.hpp"
+#include "audio/LyricsSource.hpp"
 
 #include <BasicLogger.h>
 

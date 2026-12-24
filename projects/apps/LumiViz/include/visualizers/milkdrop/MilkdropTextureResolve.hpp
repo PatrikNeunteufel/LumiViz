@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include "core/Suchordner.hpp"
+#include "core/SearchFolders.hpp"
 
 #include <QDir>
 #include <QFileInfo>

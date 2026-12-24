@@ -25,9 +25,9 @@
 #include "loop/Taktachse.hpp"
 #include "loop/WaveEditor.hpp"
 #include "TonhoehenOrdner.hpp"
-#include "paket/Import.hpp"
-#include "paket/Packen.hpp"
-#include "paket/Sammler.hpp"
+#include "package/Import.hpp"
+#include "package/Packing.hpp"
+#include "package/Collector.hpp"
 #include "services/ServiceContainer.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 

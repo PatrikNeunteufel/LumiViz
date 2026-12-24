@@ -7,10 +7,10 @@
 
 #include "UI/dialogs/PaketDialoge.hpp"
 #include "loop/Instrument.hpp"  // eigeneInstrumenteMitForm, zaehleInstrumentFassung
-#include "shape/BildKonturen.hpp"
-#include "shape/Tonform.hpp"  // sprungLinien, brueckeErlaubt
-#include "shape/SvgKonturen.hpp"
-#include "shape/Zeichnen.hpp"
+#include "shape/ImageContours.hpp"
+#include "shape/ToneShape.hpp"  // sprungLinien, brueckeErlaubt
+#include "shape/SvgContours.hpp"
+#include "shape/Drawing.hpp"
 
 #include <QCheckBox>
 #include <QCloseEvent>

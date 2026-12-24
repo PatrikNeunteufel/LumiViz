@@ -7,7 +7,7 @@
 
 #include "visualizers/multieffect/TrailPresetStore.hpp"
 
-#include "core/Mitgeliefert.hpp"
+#include "core/Bundled.hpp"
 #include "visualizers/multieffect/ChainSerializer.hpp"
 
 #include <QCoreApplication>

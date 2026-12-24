@@ -21,8 +21,8 @@
 
 #include "LoopOhneEngine.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
-#include "audio/Begrenzer.hpp"
-#include "audio/WavDatei.hpp"
+#include "audio/Limiter.hpp"
+#include "audio/WavFile.hpp"
 #include "composer/ComposerPanel.hpp"
 #include "composer/Komposition.hpp"
 #include "loop/ExportAuftrag.hpp"

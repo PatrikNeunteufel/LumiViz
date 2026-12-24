@@ -22,8 +22,8 @@
 #include "loop/Sample.hpp"
 #include "loop/Stueckweise.hpp"  // die Expression im Ton (Stufe 28c-2b)
 #include "loop/Tonstand.hpp"     // LS1 a: Abbruch mitten im Ton
-#include "shape/Kontur.hpp"   // die Farbe einer Shape-Schicht (Stufe 20d)
-#include "shape/Tonform.hpp"  // die Schwingung Form (Stufe 19c)
+#include "shape/Contour.hpp"   // die Farbe einer Shape-Schicht (Stufe 20d)
+#include "shape/ToneShape.hpp"  // die Schwingung Form (Stufe 19c)
 
 #include <QDir>
 #include <QFile>

@@ -5,7 +5,7 @@
 
 #include "loop/Akkord.hpp"
 
-#include "core/Mitgeliefert.hpp"
+#include "core/Bundled.hpp"
 #include "loop/Instrument.hpp"  // istEigenerName, kEigenVorsatz
 
 #include <QDir>

@@ -24,7 +24,7 @@
 #include "LoopOhneEngine.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "shape/Tonform.hpp"
+#include "shape/ToneShape.hpp"
 
 #include <QCoreApplication>
 

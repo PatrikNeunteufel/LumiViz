@@ -11,7 +11,7 @@
 #include "AppInfo.hpp"
 #include "UI/dialogs/PaketDialoge.hpp"
 #include "UI/widgets/PresetTypeIcons.hpp"
-#include "paket/Import.hpp"
+#include "package/Import.hpp"
 #include "services/IEventBus.hpp"
 #include "services/events/UIEvents.hpp"
 

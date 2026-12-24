@@ -24,7 +24,7 @@
 #include "Suchkurven.hpp"
 #include "InstrumentMeasure/TargetSum.hpp"
 
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "FluegelSchicht.hpp"
 

@@ -45,7 +45,7 @@
 #include "scripting/ScriptContext.hpp"
 #include "scripting/ScriptSlotHost.hpp"
 #include "services/VideoFrameCache.hpp"
-#include "shape/Zeichenform.hpp"  // Knoten Shape (S121)
+#include "shape/DrawShape.hpp"  // Knoten Shape (S121)
 
 #include <QImage>
 #include <QMatrix4x4>

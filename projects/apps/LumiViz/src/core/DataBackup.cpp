@@ -3,9 +3,9 @@
  * @brief Die eigenen Daten exportieren und importieren (Datenablage_Konzept.md, A4)
  */
 
-#include "core/Datensicherung.hpp"
+#include "core/DataBackup.hpp"
 
-#include "core/ZipArchiv.hpp"
+#include "core/ZipArchive.hpp"
 
 #include <QDir>
 #include <QDirIterator>

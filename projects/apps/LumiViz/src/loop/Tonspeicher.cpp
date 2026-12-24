@@ -7,7 +7,7 @@
 
 #include "loop/Boden.hpp"
 #include "loop/Sample.hpp"
-#include "shape/Kontur.hpp"
+#include "shape/Contour.hpp"
 
 #include <QCryptographicHash>
 #include <QDateTime>

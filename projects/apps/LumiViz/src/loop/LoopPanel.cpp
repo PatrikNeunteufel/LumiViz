@@ -32,7 +32,7 @@
 #include "loop/Bounce.hpp"
 #include "loop/Tonspeicher.hpp"
 #include "loop/WaveEditor.hpp"
-#include "shape/Kontur.hpp"  // zaehleZeichnungFassung
+#include "shape/Contour.hpp"  // zaehleZeichnungFassung
 #include "services/ICommandBus.hpp"
 #include "services/ServiceContainer.hpp"
 #include "services/events/UIEvents.hpp"

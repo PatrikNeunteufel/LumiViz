@@ -10,7 +10,7 @@
 
 #include <doctest.h>
 
-#include "core/ZipArchiv.hpp"
+#include "core/ZipArchive.hpp"
 
 #include <QDir>
 #include <QFile>

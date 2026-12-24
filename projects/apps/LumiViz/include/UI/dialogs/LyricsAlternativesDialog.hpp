@@ -33,7 +33,7 @@
 
 #pragma once
 
-#include "audio/SongtextOnline.hpp"
+#include "audio/LyricsOnline.hpp"
 
 #include <QDialog>
 #include <QTimer>

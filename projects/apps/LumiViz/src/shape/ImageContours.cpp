@@ -3,9 +3,9 @@
  * @brief Klang aus einer Form: Konturen aus einem Bild (Stufe 20c)
  */
 
-#include "shape/BildKonturen.hpp"
+#include "shape/ImageContours.hpp"
 
-#include "shape/Kontur.hpp"  // kKonturenMax
+#include "shape/Contour.hpp"  // kKonturenMax
 
 #include <QJsonValue>
 

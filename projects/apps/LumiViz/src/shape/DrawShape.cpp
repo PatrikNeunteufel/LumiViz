@@ -3,7 +3,7 @@
  * @brief Klang aus einer Form: eine Zeichnung zum Zeichnen aufbereitet (s. Header)
  */
 
-#include "shape/Zeichenform.hpp"
+#include "shape/DrawShape.hpp"
 
 #include <QColor>
 

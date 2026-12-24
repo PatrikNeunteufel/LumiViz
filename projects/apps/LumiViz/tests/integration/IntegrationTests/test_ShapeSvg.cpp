@@ -13,8 +13,8 @@
 #include <doctest.h>
 
 #include "loop/FormFenster.hpp"
-#include "shape/Kontur.hpp"
-#include "shape/SvgKonturen.hpp"
+#include "shape/Contour.hpp"
+#include "shape/SvgContours.hpp"
 
 #include <QApplication>
 #include <QDir>

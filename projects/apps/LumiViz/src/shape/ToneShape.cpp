@@ -3,7 +3,7 @@
  * @brief Klang aus einer Form: eine Zeichnung fuer den Ton aufbereitet (s. Header)
  */
 
-#include "shape/Tonform.hpp"
+#include "shape/ToneShape.hpp"
 
 #include <algorithm>
 #include <cmath>

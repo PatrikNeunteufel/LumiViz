@@ -12,8 +12,8 @@
 
 #include <doctest.h>
 
-#include "audio/SongtextOnline.hpp"
-#include "audio/SongtextQuelle.hpp"
+#include "audio/LyricsOnline.hpp"
+#include "audio/LyricsSource.hpp"
 
 #include <QCoreApplication>
 #include <QDate>

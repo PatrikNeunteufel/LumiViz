@@ -3,9 +3,9 @@
  * @brief Klang aus einer Form: die Konturen eines SVG (Stufe 20b)
  */
 
-#include "shape/SvgKonturen.hpp"
+#include "shape/SvgContours.hpp"
 
-#include "shape/Kontur.hpp"  // kKonturenMax
+#include "shape/Contour.hpp"  // kKonturenMax
 
 #include <QBrush>
 #include <QColor>

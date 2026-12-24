@@ -24,7 +24,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/main.cpp"
     "${_lumiviz_src}/loop/KoerperBauplan.cpp"
     "${_lumiviz_src}/loop/Koerper.cpp"
-    "${_lumiviz_src}/core/Mitgeliefert.cpp"
+    "${_lumiviz_src}/core/Bundled.cpp"
 )
 
 set(_local_headers

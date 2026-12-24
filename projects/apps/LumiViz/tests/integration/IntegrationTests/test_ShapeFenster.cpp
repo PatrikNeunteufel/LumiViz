@@ -18,8 +18,8 @@
 #include "loop/FormFenster.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
-#include "shape/Kontur.hpp"
-#include "shape/Zeichnen.hpp"
+#include "shape/Contour.hpp"
+#include "shape/Drawing.hpp"
 
 #include <QApplication>
 #include <QCheckBox>

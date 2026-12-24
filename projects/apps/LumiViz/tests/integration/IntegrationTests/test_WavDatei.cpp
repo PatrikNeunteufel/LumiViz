@@ -23,7 +23,7 @@
 #include <doctest.h>
 
 #include "audio/BassEngine.hpp"
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 
 #include <QCoreApplication>
 #include <QDir>

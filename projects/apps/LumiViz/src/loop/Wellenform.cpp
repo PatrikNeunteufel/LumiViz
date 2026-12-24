@@ -5,7 +5,7 @@
 
 #include "loop/Wellenform.hpp"
 
-#include "audio/Begrenzer.hpp"
+#include "audio/Limiter.hpp"
 #include "loop/Mitschwingen.hpp"  // die Fenster des Clips im ganzen Loop (31e-2)
 #include "loop/Pedalplan.hpp"  // saatGrund (34m-10d-1)
 #include "loop/Saitenplan.hpp"

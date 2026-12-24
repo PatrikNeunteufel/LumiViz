@@ -24,7 +24,7 @@
 #include "loop/Bearbeiten.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Auskunft.hpp"  // InstrumentVon (HT5 a); bringt Saiten.hpp mit
-#include "paket/Sammler.hpp"
+#include "package/Collector.hpp"
 
 #include <QByteArray>
 #include <QString>

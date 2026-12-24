@@ -22,7 +22,7 @@
 #include "visualizers/multieffect/IsfImport.hpp"            // passGroesse (PASSES, S72)
 #include "visualizers/multieffect/ScriptVariables.hpp"      // Schalter Script active (S83)
 #include "visualizers/multieffect/FieldBindings.hpp"        // Feldtabelle (Block F, S84)
-#include "core/Suchordner.hpp"  // Suchordner fuer Bilder und Videos importierter Presets (S116)
+#include "core/SearchFolders.hpp"  // Suchordner fuer Bilder und Videos importierter Presets (S116)
 #include "visualizers/milkdrop/MilkdropSerializer.hpp"
 #include "visualizers/modules/ColorGradientModule.hpp"
 #include "services/LiveVideoFeed.hpp"  // videoSource: Kamera/Streaming (S70)

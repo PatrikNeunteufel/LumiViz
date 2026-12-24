@@ -3,7 +3,7 @@
  * @brief Ein Zip schreiben und lesen ueber miniz (Datenablage_Konzept.md, A4)
  */
 
-#include "core/ZipArchiv.hpp"
+#include "core/ZipArchive.hpp"
 
 #include <miniz.h>
 

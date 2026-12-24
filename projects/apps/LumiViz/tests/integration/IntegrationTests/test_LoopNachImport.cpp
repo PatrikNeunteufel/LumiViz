@@ -17,7 +17,7 @@
 #include "services/IEventBus.hpp"
 #include "services/ServiceContainer.hpp"
 #include "services/events/UIEvents.hpp"
-#include "shape/Kontur.hpp"
+#include "shape/Contour.hpp"
 
 #include <QApplication>
 #include <QDir>

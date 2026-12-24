@@ -15,9 +15,9 @@
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Sample.hpp"
-#include "paket/Packen.hpp"
-#include "paket/Sammler.hpp"
-#include "shape/Kontur.hpp"
+#include "package/Packing.hpp"
+#include "package/Collector.hpp"
+#include "shape/Contour.hpp"
 
 #include <QCoreApplication>
 #include <QDir>

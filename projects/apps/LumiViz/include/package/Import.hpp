@@ -22,8 +22,8 @@
  */
 #pragma once
 
-#include "core/Datensicherung.hpp"
-#include "paket/Sammler.hpp"
+#include "core/DataBackup.hpp"
+#include "package/Collector.hpp"
 
 #include <QDateTime>
 #include <QString>

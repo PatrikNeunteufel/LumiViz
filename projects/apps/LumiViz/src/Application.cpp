@@ -29,8 +29,8 @@
 #include "AppInfo.hpp"  // Name/Version aus Solution.json (S73)
 #include "UI/MainWindow.hpp"
 #include "UI/StartDatei.hpp"       // `LumiViz.exe <datei>` (S101)
-#include "core/EinzelInstanz.hpp"  // eine laufende App je Exe (S101)
-#include "sichttest/Anbindung.hpp"  // Composer-Naht N20: `--testing` bei laufender App
+#include "core/SingleInstance.hpp"  // eine laufende App je Exe (S101)
+#include "sichttest/Connection.hpp"  // Composer-Naht N20: `--testing` bei laufender App
 #include "core/GpuInfo.hpp"
 #include "core/GpuPreference.hpp"
 #include "services/LiveVideoFeed.hpp"    // Feed-Stopp nach GL-Abbau (S70)

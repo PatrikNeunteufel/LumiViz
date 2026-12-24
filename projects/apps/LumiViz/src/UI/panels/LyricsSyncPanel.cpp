@@ -10,8 +10,8 @@
 
 #include "audio/IAudioEngine.hpp"
 #include "audio/IAudioPlayer.hpp"
-#include "audio/SongtextOnline.hpp"
-#include "audio/SongtextQuelle.hpp"
+#include "audio/LyricsOnline.hpp"
+#include "audio/LyricsSource.hpp"
 #include "services/IEventBus.hpp"
 #include "services/ServiceContainer.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"

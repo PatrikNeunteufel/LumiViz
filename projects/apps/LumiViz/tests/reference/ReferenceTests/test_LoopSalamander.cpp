@@ -48,7 +48,7 @@
 #include "InstrumentMeasure/StructureMeasurement.hpp"
 
 #include "InstrumentBody/Mobility.hpp"
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 #include "AudioCore/WavFormat.hpp"
 #include "loop/Boden.hpp"
 #include "InstrumentCore/Fft.hpp"

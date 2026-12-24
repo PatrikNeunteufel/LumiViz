@@ -44,7 +44,7 @@
 #pragma once
 
 #include "audio/AudioEvents.hpp"
-#include "audio/SongtextQuelle.hpp"
+#include "audio/LyricsSource.hpp"
 #include "visualizers/multieffect/LyricsModel.hpp"
 
 #include <vector>

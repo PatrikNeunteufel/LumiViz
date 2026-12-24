@@ -32,7 +32,7 @@
 #include "InstrumentMeasure/NelderMead.hpp"
 #include "Suchkurven.hpp"
 
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 #include "loop/Boden.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "FluegelSchicht.hpp"

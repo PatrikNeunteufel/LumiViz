@@ -51,8 +51,8 @@
 #include "services/IEventBus.hpp"
 #include "services/ServiceContainer.hpp"
 #include "services/events/UIEvents.hpp"
-#include "sichttest/Anbindung.hpp"
-#include "sichttest/AppAktionen.hpp"
+#include "sichttest/Connection.hpp"
+#include "sichttest/AppActions.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"
 
 #include <DockManager.h>

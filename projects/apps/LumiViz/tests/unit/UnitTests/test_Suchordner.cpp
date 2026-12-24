@@ -10,7 +10,7 @@
 
 #include <doctest.h>
 
-#include "core/Suchordner.hpp"
+#include "core/SearchFolders.hpp"
 #include "visualizers/milkdrop/MilkdropTextureResolve.hpp"
 
 #include <QCoreApplication>

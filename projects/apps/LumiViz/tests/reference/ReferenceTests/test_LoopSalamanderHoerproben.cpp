@@ -49,7 +49,7 @@
 #include "InstrumentMeasure/TargetSum.hpp"
 
 #include "AudioCore/Loudness.hpp"
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 #include "AudioCore/WavFormat.hpp"
 #include "FluegelSchicht.hpp"
 #include "HoerlisteAblage.hpp"

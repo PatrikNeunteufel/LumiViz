@@ -5,7 +5,7 @@
  ****************************************************************************************
  */
 
-#include "audio/SongtextQuelle.hpp"
+#include "audio/LyricsSource.hpp"
 
 #include <QDir>
 #include <QFile>

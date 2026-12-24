@@ -38,7 +38,7 @@
 #include "UI/PresetListen.hpp"
 #include "UI/StartDatei.hpp"
 #include "UI/StartPreset.hpp"
-#include "core/EinzelInstanz.hpp"
+#include "core/SingleInstance.hpp"
 
 #include <QElapsedTimer>
 #include <QLockFile>
@@ -52,14 +52,14 @@
 #include "UI/managers/ShortcutManager.hpp"
 #include "services/ShortcutRegistry.hpp"
 #include "visualizers/multieffect/TrailPresetStore.hpp"
-#include "audio/SongtextQuelle.hpp"
+#include "audio/LyricsSource.hpp"
 #include "UI/panels/MultiEffectPanel.hpp"
 #include "UI/panels/PlayerPanel.hpp"
 #include "UI/panels/PlaylistPanel.hpp"
 #include "UI/panels/TagViewPanel.hpp"
 #include "UI/widgets/PresetTypeIcons.hpp"
 #include "UI/widgets/PresetZeile.hpp"
-#include "audio/Wiederaufnahme.hpp"
+#include "audio/Resume.hpp"
 #include "UI/widgets/AudioDateien.hpp"
 #include "UI/widgets/DateiDrag.hpp"
 #include "audio/IAudioPlayer.hpp"

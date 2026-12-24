@@ -8,7 +8,7 @@
  * liefert dann leer und sagt, warum.
  */
 
-#include "sichttest/Anbindung.hpp"
+#include "sichttest/Connection.hpp"
 
 #include <BasicLogger.h>
 

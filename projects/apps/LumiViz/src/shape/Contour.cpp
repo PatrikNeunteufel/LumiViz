@@ -3,11 +3,11 @@
  * @brief Klang aus einer Form: Zeichnung, Datei `.lvcontour`, Reihe (Stufe 19a)
  */
 
-#include "shape/Kontur.hpp"
+#include "shape/Contour.hpp"
 
-#include "shape/Tonform.hpp"  // vergissTonformen
+#include "shape/ToneShape.hpp"  // vergissTonformen
 
-#include "core/Mitgeliefert.hpp"
+#include "core/Bundled.hpp"
 
 #include <QDir>
 #include <QFile>

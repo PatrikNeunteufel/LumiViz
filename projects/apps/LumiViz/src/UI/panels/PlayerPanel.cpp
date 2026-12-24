@@ -14,7 +14,7 @@
 #include "services/IEventBus.hpp"
 #include "audio/IAudioPlayer.hpp"
 #include "audio/AudioEvents.hpp"
-#include "audio/Wiederaufnahme.hpp"  // Resume playback (S88)
+#include "audio/Resume.hpp"  // Resume playback (S88)
 #include "UI/widgets/AudioDateien.hpp"
 #include "composer/AppAnbindung.hpp"  // Composer-Naht N5: Transport bei fuehrendem Audiokanal
 #include "loop/Offen.hpp"             // laufenderLoop (S127, 7a)

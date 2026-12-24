@@ -18,7 +18,7 @@
 
 #include <doctest.h>
 
-#include "audio/Begrenzer.hpp"
+#include "audio/Limiter.hpp"
 
 #include <algorithm>
 #include <cmath>

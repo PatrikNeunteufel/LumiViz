@@ -13,7 +13,7 @@
  */
 #pragma once
 
-#include "sichttest/Anbindung.hpp"
+#include "sichttest/Connection.hpp"
 
 #include <QJsonObject>
 #include <QString>

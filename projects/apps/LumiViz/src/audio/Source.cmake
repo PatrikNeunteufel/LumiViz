@@ -11,13 +11,13 @@ dbg(DBG_OFTEN
 set(_local_sources
     # (sources - *.c; *.cpp)
     "${CMAKE_CURRENT_LIST_DIR}/AlbumCover.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/SongtextQuelle.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/SongtextOnline.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/LyricsSource.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/LyricsOnline.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/AudioPlayer.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/BassEngine.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Begrenzer.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Limiter.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Playlist.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/WavDatei.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/WavFile.cpp"
 )
 set(_local_headers
     # (headers - *.h; *.hpp)

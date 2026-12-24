@@ -10,9 +10,9 @@
 
 #include "PaketBestand.hpp"
 
-#include "core/Datensicherung.hpp"
-#include "core/ZipArchiv.hpp"
-#include "paket/Packen.hpp"
+#include "core/DataBackup.hpp"
+#include "core/ZipArchive.hpp"
+#include "package/Packing.hpp"
 
 #include <QJsonArray>
 #include <QJsonDocument>

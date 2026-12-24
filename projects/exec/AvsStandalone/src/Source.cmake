@@ -41,10 +41,10 @@ set(_local_sources
     "${_myviz_src}/services/VideoFrameCache.cpp"
     "${_myviz_src}/services/LiveVideoFeed.cpp"
     # Shape node (S121): the shape and its place in the bundled data
-    "${_myviz_src}/shape/Kontur.cpp"
-    "${_myviz_src}/shape/Zeichenform.cpp"
-    "${_myviz_src}/shape/Tonform.cpp"  # Contour.cpp discards remembered entries there
-    "${_myviz_src}/core/Mitgeliefert.cpp"
+    "${_myviz_src}/shape/Contour.cpp"
+    "${_myviz_src}/shape/DrawShape.cpp"
+    "${_myviz_src}/shape/ToneShape.cpp"  # Contour.cpp discards remembered entries there
+    "${_myviz_src}/core/Bundled.cpp"
     # Shared with MilkdropStandalone (S74): real music as audio source
     "${CMAKE_SOURCE_DIR}/projects/exec/common/AudioFileSource.cpp"
 )

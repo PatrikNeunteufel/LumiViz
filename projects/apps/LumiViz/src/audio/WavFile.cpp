@@ -3,7 +3,7 @@
  * @brief Eine WAV-Datei schreiben und lesen (Stufe 30b)
  */
 
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 
 #include <QByteArray>
 #include <QFile>

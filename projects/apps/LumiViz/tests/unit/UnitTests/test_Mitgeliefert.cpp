@@ -8,7 +8,7 @@
 
 #include <doctest.h>
 
-#include "core/Mitgeliefert.hpp"
+#include "core/Bundled.hpp"
 
 #include <QDir>
 #include <QFile>

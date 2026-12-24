@@ -5,7 +5,7 @@
 
 #include "loop/Kit.hpp"
 
-#include "core/Mitgeliefert.hpp"
+#include "core/Bundled.hpp"
 #include "loop/Geraeusche.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Mitschwingen.hpp"

@@ -39,7 +39,7 @@
 #include "LoopOhneEngine.hpp"
 #include "UI/panels/SettingsPanel.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 #include "loop/Aufnahme.hpp"  // schreibeWav
 #include "loop/Freeze.hpp"
 #include "loop/Instrument.hpp"
@@ -47,7 +47,7 @@
 #include "loop/Loop.hpp"
 #include "loop/Sample.hpp"
 #include "services/ServiceContainer.hpp"
-#include "shape/Kontur.hpp"
+#include "shape/Contour.hpp"
 
 #include <QApplication>
 #include <QComboBox>

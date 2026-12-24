@@ -10,8 +10,8 @@
 
 #include <doctest.h>
 
-#include "shape/Kontur.hpp"
-#include "shape/Zeichnen.hpp"
+#include "shape/Contour.hpp"
+#include "shape/Drawing.hpp"
 
 #include <QLineF>
 #include <QPainterPath>

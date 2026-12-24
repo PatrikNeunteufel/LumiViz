@@ -3,7 +3,7 @@
  * @brief Limiter fuer den Mixer des Composers (Composer_Konzept §9g, L4 a, L2-1 b)
  */
 
-#include "audio/Begrenzer.hpp"
+#include "audio/Limiter.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -15,8 +15,8 @@
 #include <doctest.h>
 
 #include "loop/FormFenster.hpp"
-#include "shape/BildKonturen.hpp"
-#include "shape/Kontur.hpp"
+#include "shape/ImageContours.hpp"
+#include "shape/Contour.hpp"
 
 #include <QApplication>
 #include <QCheckBox>

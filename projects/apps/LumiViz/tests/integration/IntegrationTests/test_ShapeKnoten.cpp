@@ -15,8 +15,8 @@
 #include <doctest.h>
 
 #include "scripting/ScriptSlotHost.hpp"
-#include "shape/Kontur.hpp"
-#include "shape/Zeichenform.hpp"
+#include "shape/Contour.hpp"
+#include "shape/DrawShape.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"
 #include "visualizers/multieffect/ChainSerializer.hpp"
 #include "visualizers/multieffect/EffectChain.hpp"

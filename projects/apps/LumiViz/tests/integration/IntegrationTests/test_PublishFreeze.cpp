@@ -11,10 +11,10 @@
 
 #include "PaketBestand.hpp"
 
-#include "core/ZipArchiv.hpp"
+#include "core/ZipArchive.hpp"
 #include "loop/Freeze.hpp"
-#include "paket/Import.hpp"
-#include "paket/Packen.hpp"
+#include "package/Import.hpp"
+#include "package/Packing.hpp"
 
 #include <QDateTime>
 #include <QJsonArray>

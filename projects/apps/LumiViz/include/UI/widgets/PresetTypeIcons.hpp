@@ -18,7 +18,7 @@
 
 #pragma once
 
-#include "core/Mitgeliefert.hpp"
+#include "core/Bundled.hpp"
 
 #include <QCoreApplication>
 #include <QDir>

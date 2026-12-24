@@ -15,7 +15,7 @@
  */
 #pragma once
 
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 #include "loop/Bearbeiten.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Tonauftrag.hpp"

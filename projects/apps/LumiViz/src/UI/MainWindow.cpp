@@ -36,8 +36,8 @@
 #include "loop/Spieler.hpp"                             // Loop: Ton fuer die Visuals
 #include "loop/Tonspeicher.hpp"                         // Loop: Grenze aus den Settings (29f)
 #include "composer/SichttestAktionen.hpp"               // Composer-Naht N21
-#include "sichttest/Anbindung.hpp"                      // Composer-Naht N20
-#include "sichttest/AppAktionen.hpp"                    // Composer-Naht N20
+#include "sichttest/Connection.hpp"                      // Composer-Naht N20
+#include "sichttest/AppActions.hpp"                    // Composer-Naht N20
 #include "services/ServiceContainer.hpp"
 #include "services/IEventBus.hpp"
 #include "services/EventBus.hpp"
@@ -75,9 +75,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include "audio/SongtextOnline.hpp"  // Lyrics online (S86)
-#include "audio/Wiederaufnahme.hpp"  // Resume playback (S88)
-#include "audio/SongtextQuelle.hpp"  // Lyrics (S86)
+#include "audio/LyricsOnline.hpp"  // Lyrics online (S86)
+#include "audio/Resume.hpp"  // Resume playback (S88)
+#include "audio/LyricsSource.hpp"  // Lyrics (S86)
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QMutexLocker>

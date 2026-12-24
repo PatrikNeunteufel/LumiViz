@@ -3,17 +3,17 @@
  * @brief Publish, Stufe P-A: ein Paket ansehen und einlesen
  *        (Publish_Konzept.md §3, P3 a, P5 a, P6 a)
  */
-#include "paket/Import.hpp"
+#include "package/Import.hpp"
 
-#include "core/ZipArchiv.hpp"
+#include "core/ZipArchive.hpp"
 #include "loop/Akkord.hpp"
 #include "loop/DrumKit.hpp"
 #include "loop/Freeze.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Sample.hpp"
-#include "paket/Packen.hpp"
-#include "shape/Kontur.hpp"
+#include "package/Packing.hpp"
+#include "shape/Contour.hpp"
 
 #include <QDir>
 #include <QFile>

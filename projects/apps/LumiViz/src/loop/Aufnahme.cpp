@@ -5,7 +5,7 @@
 
 #include "loop/Aufnahme.hpp"
 
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Sample.hpp"
 

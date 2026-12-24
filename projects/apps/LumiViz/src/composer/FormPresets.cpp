@@ -5,7 +5,7 @@
 
 #include "composer/FormPresets.hpp"
 
-#include "core/Mitgeliefert.hpp"
+#include "core/Bundled.hpp"
 #include "visualizers/multieffect/NodePresetStore.hpp"
 
 #include <QCoreApplication>

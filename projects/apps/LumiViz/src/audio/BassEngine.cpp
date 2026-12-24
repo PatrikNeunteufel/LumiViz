@@ -11,7 +11,7 @@
 
 #include "pch.h"
 #include "audio/BassEngine.hpp"
-#include "audio/Begrenzer.hpp"
+#include "audio/Limiter.hpp"
 
 #include <BasicLogger.h>
 

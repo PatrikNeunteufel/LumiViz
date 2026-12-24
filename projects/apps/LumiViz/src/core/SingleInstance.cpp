@@ -3,7 +3,7 @@
  * @brief Eine laufende App je Exe-Datei (S101)
  */
 
-#include "core/EinzelInstanz.hpp"
+#include "core/SingleInstance.hpp"
 
 #include <QCryptographicHash>
 #include <QDir>

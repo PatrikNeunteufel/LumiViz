@@ -27,7 +27,7 @@
 
 #include <doctest.h>
 
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 #include "loop/PYin.hpp"
 #include "loop/Tonhoehenspeicher.hpp"
 

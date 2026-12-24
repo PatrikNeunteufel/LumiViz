@@ -38,7 +38,7 @@
 
 #include <doctest.h>
 
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 #include "loop/Aufnahme.hpp"  // schreibeWav
 #include "loop/Dehner.hpp"
 #include "InstrumentCore/Fft.hpp"

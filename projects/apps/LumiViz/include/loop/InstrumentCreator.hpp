@@ -56,8 +56,8 @@
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"  // Muster: was die Tasten spielen (Stufe 24d)
 #include "loop/Sample.hpp"
-#include "shape/Kontur.hpp"
-#include "shape/Tonform.hpp"
+#include "shape/Contour.hpp"
+#include "shape/ToneShape.hpp"
 
 #include <QPoint>
 #include <QPolygonF>

@@ -33,7 +33,7 @@
  */
 #pragma once
 
-#include "shape/Kontur.hpp"
+#include "shape/Contour.hpp"
 
 #include <QPointF>
 #include <QString>

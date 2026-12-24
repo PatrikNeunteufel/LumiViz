@@ -15,7 +15,7 @@
 
 #include <doctest.h>
 
-#include "scripting/NseelZufall.hpp"
+#include "scripting/NseelRandom.hpp"
 #include "scripting/ScriptContext.hpp"
 #include "visualizers/milkdrop/MilkdropPresetState.hpp"
 #include "visualizers/milkdrop/MilkdropSerializer.hpp"

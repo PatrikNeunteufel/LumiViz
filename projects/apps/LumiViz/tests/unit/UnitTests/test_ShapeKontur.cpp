@@ -12,8 +12,8 @@
 
 #include <doctest.h>
 
-#include "core/Datensicherung.hpp"
-#include "shape/Kontur.hpp"
+#include "core/DataBackup.hpp"
+#include "shape/Contour.hpp"
 
 #include <QCoreApplication>
 #include <QDir>

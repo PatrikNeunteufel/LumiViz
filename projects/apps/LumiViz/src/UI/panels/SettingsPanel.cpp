@@ -16,8 +16,8 @@
 #include "scripting/ScriptFormatter.hpp"  // FormatOptions-Defaults (Editor-Tab, S69)
 #include "core/GpuInfo.hpp"
 #include "core/GpuPreference.hpp"
-#include "core/Mitgeliefert.hpp"
-#include "core/Suchordner.hpp"
+#include "core/Bundled.hpp"
+#include "core/SearchFolders.hpp"
 #include "loop/Sample.hpp"  // „Chosen Sample Files": kopieren oder am Ort lassen (S115)
 #include "loop/Tonspeicher.hpp"  // „Loop Sound Memory": Grenze, Stand, Clear (29f)
 #include "loop/Freeze.hpp"      // „Frozen Clips": Grenze, Stand, Clear frozen clips (30e)
@@ -28,12 +28,12 @@
 #include "services/ShortcutRegistry.hpp"
 #include "services/events/UIEvents.hpp"
 #include "audio/IAudioEngine.hpp"
-#include "audio/SongtextQuelle.hpp"  // Benutzerordner der Songtexte (S86)
-#include "audio/Wiederaufnahme.hpp"  // Resume playback (S88)
+#include "audio/LyricsSource.hpp"  // Benutzerordner der Songtexte (S86)
+#include "audio/Resume.hpp"  // Resume playback (S88)
 #include "UI/dialogs/LyricsAlternativesDialog.hpp"  // Sperrliste der Songtexte (S87)
 #include "visualizers/MultiEffectVisualizer.hpp"    // Schalter der Karaoke-Ebene (S88)
 #include "composer/Sitzung.hpp"                     // Composer-Naht N9
-#include "sichttest/Anbindung.hpp"                  // der Haken zum Sichttest nur mit Steuerung
+#include "sichttest/Connection.hpp"                  // der Haken zum Sichttest nur mit Steuerung
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>

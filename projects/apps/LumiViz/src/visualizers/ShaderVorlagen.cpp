@@ -7,7 +7,7 @@
 
 #include "visualizers/multieffect/ShaderVorlagen.hpp"
 
-#include "core/Mitgeliefert.hpp"
+#include "core/Bundled.hpp"
 #include "visualizers/multieffect/NodePresetStore.hpp"  // sanitize: dieselbe Namensregel
 
 #include <QCoreApplication>

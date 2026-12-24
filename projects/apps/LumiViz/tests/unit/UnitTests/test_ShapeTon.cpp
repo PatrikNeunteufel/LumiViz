@@ -16,8 +16,8 @@
 
 #include "loop/Aufnahme.hpp"
 #include "loop/Instrument.hpp"
-#include "shape/Kontur.hpp"
-#include "shape/Tonform.hpp"
+#include "shape/Contour.hpp"
+#include "shape/ToneShape.hpp"
 
 #include <QDir>
 #include <QJsonArray>

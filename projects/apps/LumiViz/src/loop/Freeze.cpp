@@ -13,9 +13,9 @@
 #include "loop/Tonauftrag.hpp"
 #include "loop/WaveKlang.hpp"
 #include "loop/Wellenform.hpp"
-#include "shape/Kontur.hpp"
+#include "shape/Contour.hpp"
 
-#include "audio/WavDatei.hpp"
+#include "audio/WavFile.hpp"
 
 #include <QCryptographicHash>
 #include <QDateTime>

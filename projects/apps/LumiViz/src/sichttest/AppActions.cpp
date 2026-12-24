@@ -4,7 +4,7 @@
  *        (Konzept §12.2 Naht N20)
  */
 
-#include "sichttest/AppAktionen.hpp"
+#include "sichttest/AppActions.hpp"
 
 #include "UI/panels/KaraokePanel.hpp"
 #include "UI/panels/PanelBase.hpp"

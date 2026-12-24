@@ -20,7 +20,7 @@
  */
 #pragma once
 
-#include "shape/Kontur.hpp"
+#include "shape/Contour.hpp"
 
 #include <cstddef>
 #include <string>
