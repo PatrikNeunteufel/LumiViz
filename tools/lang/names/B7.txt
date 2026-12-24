@@ -196,7 +196,7 @@ fuerKette forChain
 g_karaokeAblage g_karaokeStore
 g_karaokeAblageMutex g_karaokeStoreMutex
 g_karaokeEbene g_karaokeLayer
-g_karaokeMischart g_karaokeBlendMode
+g_karaokeMischart g_karaokeMixMode
 g_karaokeStaerke g_karaokeStrength
 g_movementScheibeMs g_movementSliceMs
 g_movementSpeicher g_movementCache
@@ -322,7 +322,7 @@ karaokeFassung karaokeVersion
 karaokeGeaendert karaokeChanged
 karaokeKette karaokeChain
 karaokeLyricsKnoten karaokeLyricsNode
-karaokeMischart karaokeBlendMode
+karaokeMischart karaokeMixMode
 karaokeStaerke karaokeStrength
 karaokeTrailKnoten karaokeTrailNode
 kernBeginn coreStart

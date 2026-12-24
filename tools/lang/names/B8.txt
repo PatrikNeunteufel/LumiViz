@@ -70,7 +70,7 @@ projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopNachImport.cpp
 projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopPegelFenster.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopLevelWindow.cpp
 projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSaiteSpuren.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopStringLanes.cpp
 projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSaiten.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopStringSets.cpp
-projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSpieler.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopLoopPlayer.cpp
+projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSpieler.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopPlayer.cpp
 projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSpielweise.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopArticulation.cpp
 projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSpielweiseKlang.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopArticulationSound.cpp
 projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSpurenBeispiel.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopLanesExample.cpp

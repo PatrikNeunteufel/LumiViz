@@ -3,14 +3,17 @@
 asset/AssetAbgleich.cmake asset/AssetSync.cmake
 asset/calibration/avs/make_listenprobe_avs.py asset/calibration/avs/make_listprobe_avs.py
 asset/calibration/avs/make_raster_avs.py asset/calibration/avs/make_grid_avs.py
+asset/calibration/avs/sonden/make_div_sonde.py asset/calibration/avs/sonden/make_div_probe.py
 asset/calibration/fields/make_testvideo.py asset/calibration/fields/make_test_video.py
 asset/calibration/messlauf.py asset/calibration/measurement_run.py
 asset/calibration/milkdrop/comp_quellen.py asset/calibration/milkdrop/comp_sources.py
+asset/calibration/milkdrop/drift/drift_sonde.py asset/calibration/milkdrop/drift/drift_probe.py
 asset/calibration/milkdrop/gitter/gitter_sonde.py asset/calibration/milkdrop/gitter/lattice_probe.py
 asset/calibration/milkdrop/spektrum_wave.py asset/calibration/milkdrop/spectrum_wave.py
 asset/calibration/milkdrop/ysonde/ysonde_auswerten.py asset/calibration/milkdrop/ysonde/yprobe_evaluate.py
 asset/loop/ganzes_stueck.py asset/loop/whole_piece.py
 asset/loop/instrument_bodies/maesstro_ablesen.py asset/loop/instrument_bodies/maesstro_read_off.py
+asset/loop/instrument_bodies/make_cembalo.py asset/loop/instrument_bodies/make_harpsichord.py
 asset/loop/instrument_bodies/make_gitarre.py asset/loop/instrument_bodies/make_guitar.py
 asset/loop/instrument_bodies/make_harfe.py asset/loop/instrument_bodies/make_harp.py
 asset/loop/instrument_bodies/make_laute.py asset/loop/instrument_bodies/make_lute.py
@@ -33,6 +36,7 @@ asset/loop/midi_takte.py asset/loop/midi_bars.py
 asset/loop/musicxml_takte.py asset/loop/musicxml_bars.py
 asset/loop/proben/make_gitarren_proben.py asset/loop/proben/make_guitar_probes.py
 asset/loop/pruefbild_takte.py asset/loop/check_image_bars.py
+tools/archiv_index.py tools/archive_index.py
 tools/bau_clang.bat tools/build_clang.bat
 tools/hoerproben_umzug_s182.py tools/listening_samples_move_s182.py
 tools/hoertest/ic_nachregeln.py tools/hoertest/ic_readjust.py

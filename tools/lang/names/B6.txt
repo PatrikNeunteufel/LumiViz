@@ -20,6 +20,7 @@ projects/apps/LumiViz/include/composer/Bildquelle.hpp projects/apps/LumiViz/incl
 projects/apps/LumiViz/include/composer/ClipLautheit.hpp projects/apps/LumiViz/include/composer/ClipLoudness.hpp
 projects/apps/LumiViz/include/composer/Komposition.hpp projects/apps/LumiViz/include/composer/Composition.hpp
 projects/apps/LumiViz/include/composer/KurvenEditor.hpp projects/apps/LumiViz/include/composer/CurveEditor.hpp
+projects/apps/LumiViz/include/composer/LautheitsDialog.hpp projects/apps/LumiViz/include/composer/LoudnessDialog.hpp
 projects/apps/LumiViz/include/composer/Mischer.hpp projects/apps/LumiViz/include/composer/Mixer.hpp
 projects/apps/LumiViz/include/composer/MuteKnopf.hpp projects/apps/LumiViz/include/composer/MuteButton.hpp
 projects/apps/LumiViz/include/composer/Pegelform.hpp projects/apps/LumiViz/include/composer/LevelShape.hpp
@@ -41,6 +42,7 @@ projects/apps/LumiViz/src/composer/Bildquelle.cpp projects/apps/LumiViz/src/comp
 projects/apps/LumiViz/src/composer/ClipLautheit.cpp projects/apps/LumiViz/src/composer/ClipLoudness.cpp
 projects/apps/LumiViz/src/composer/Komposition.cpp projects/apps/LumiViz/src/composer/Composition.cpp
 projects/apps/LumiViz/src/composer/KurvenEditor.cpp projects/apps/LumiViz/src/composer/CurveEditor.cpp
+projects/apps/LumiViz/src/composer/LautheitsDialog.cpp projects/apps/LumiViz/src/composer/LoudnessDialog.cpp
 projects/apps/LumiViz/src/composer/Mischer.cpp projects/apps/LumiViz/src/composer/Mixer.cpp
 projects/apps/LumiViz/src/composer/MuteKnopf.cpp projects/apps/LumiViz/src/composer/MuteButton.cpp
 projects/apps/LumiViz/src/composer/Pegelform.cpp projects/apps/LumiViz/src/composer/LevelShape.cpp
@@ -113,7 +115,7 @@ MasterKurve MasterCurve
 MeldetBindung ReportingBinding
 MenueBeobachter MenuObserver
 MessFortschritt MeasurementProgress
-Mischart BlendMode
+Mischart MixMode
 Mischer Mixer
 Mit WithSession
 MuteKnopf MuteButton
@@ -839,7 +841,7 @@ m_loopStellen m_loopPositions
 m_markeKanal m_markerChannel
 m_markeMs m_markerMs
 m_mischTitel m_mixTitle
-m_mischart m_blendMode
+m_mischart m_mixMode
 m_mischer m_mixer
 m_modul m_module
 m_nachgesetzt m_repositionCount
@@ -984,8 +986,8 @@ messungFertig measurementDone
 milkAnker milkAnchor
 milkDialekt milkDialect
 milkSektionLesen readMilkSection
-mischart blendMode
-mischartName blendModeName
+mischart mixMode
+mischartName mixModeName
 mischer mixer
 missNeu remeasure
 misseNaechste measureNext
@@ -1528,7 +1530,7 @@ schrift textBrush
 reihen rows
 teiler splitter
 [*LyricsAlternativesDialog*]
-fertig finished
+fertig showReply
 [*LyricsSyncPanel*]
 leeren clearButton
 reihe firstRow

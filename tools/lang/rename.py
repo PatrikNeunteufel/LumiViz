@@ -248,6 +248,7 @@ def rename_script(file: str, text: str, table: dict[str, tuple[str, ...]]) -> st
 def became(base: str | None, names: NameMap, now: dict[str, str] | None = None) -> dict[str, dict[str, set[str]]]:
     """file of the base -> old name -> what stands in its places now (the name itself, where it stayed)."""
     result: dict[str, dict[str, set[str]]] = {}
+    listed = {old for old, new in names.entries() if old[0] == '"' and new != (old,)}
     for file in lexer.tracked_files(base):
         here = names.paths.get(file, file)
         if now is None and not (lexer.REPO / here).is_file():
@@ -258,7 +259,7 @@ def became(base: str | None, names: NameMap, now: dict[str, str] | None = None) 
             raise SystemExit(f"{here}: {len(old)} tokens before, {len(new)} now: more than names has changed")
         found: dict[str, set[str]] = defaultdict(set)
         for a, b in zip(old, new):
-            if a.kind == "ident" and b.kind == "ident":
+            if a.kind == b.kind == "ident" or a.kind == b.kind == "string" and a.text in listed:
                 found[a.text].add(b.text)
         result[file] = found
     return result
@@ -301,17 +302,14 @@ def write_map(names: NameMap, found: dict[str, dict[str, set[str]]], existing: s
                        for old, new in pairs.items() for n in new if n != old and n not in said[old]})
     olds = {old for part in compact(found).values() for old in part}
     out = [f"{o} {n}" for o, n in sorted(names.paths.items())]
-    out += [f"{o} {n[0]}" for o, n in sorted(names.names.items()) if o[0] == '"' and o in texts]
+    # Texts that stay although a name of the same wording changes.
+    out += [f"{o} {o}" for o, n in sorted(names.names.items()) if o[0] == '"' and n == (o,) and o in texts]
 
     def entry(old: str, new: str) -> str:
         parts = [n + "!" if n != old and n in existing and n not in olds else n for n in new.split("|")]
         return f"{old} {'|'.join(parts)}"
     tables = compact(found)
     out += [entry(o, n) for o, n in sorted(tables.pop("", {}).items())]
-    for patterns, part in names.sections:
-        rows = [f"{o} {n[0]}" for o, n in sorted(part.items()) if o[0] == '"' and o in texts]
-        if rows:
-            out += [f"[{' '.join(patterns)}]", *rows]
     for pattern, part in sorted(tables.items()):
         out += [f"[{pattern}]", *(entry(o, n) for o, n in sorted(part.items()))]
     return "\n".join(out) + "\n", problems
