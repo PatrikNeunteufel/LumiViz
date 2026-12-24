@@ -32,7 +32,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Steg.hpp"
+#include "InstrumentCore/Bridge.hpp"
 #include "InstrumentModels/gemeinsam/Umlauf.hpp"
 #include "InstrumentModels/zupf/Schleife.hpp"
 

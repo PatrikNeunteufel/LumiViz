@@ -27,7 +27,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentCore/ToneCore.hpp"
 #include "InstrumentModels/zunge/Zunge.hpp"
 
 #include <string>

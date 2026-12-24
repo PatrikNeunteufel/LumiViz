@@ -35,7 +35,7 @@
 
 #include <doctest.h>
 
-#include "InstrumentBody/Antwort.hpp"
+#include "InstrumentBody/Response.hpp"
 #include "loop/Boden.hpp"
 #include "InstrumentModels/hammer/HammerTon.hpp"
 #include "InstrumentModels/hammer/Rueckwirkung.hpp"

@@ -20,7 +20,7 @@
 #include <doctest.h>
 
 #include "InstrumentCore/Modal.hpp"
-#include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentCore/ToneCore.hpp"
 #include "InstrumentMeasure/Abbruch.hpp"
 #include "InstrumentMeasure/Stimmen.hpp"
 #include "InstrumentModels/Kerne.hpp"

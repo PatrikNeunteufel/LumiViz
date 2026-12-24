@@ -3,7 +3,7 @@
  * @brief Die Rechnung zu `InstrumentCore/Ausgleich.hpp` — wortgleich aus `InstrumentMeasure` (`LevenbergMarquardt.cpp`:
  *        `loese`; `UmlaufEntwurf.cpp`: `Qr`, `kleinsteQuadrate`, `nnls`) umgezogen (34k-7d-4)
  */
-#include "InstrumentCore/Ausgleich.hpp"
+#include "InstrumentCore/LeastSquares.hpp"
 
 #include <algorithm>
 #include <cmath>

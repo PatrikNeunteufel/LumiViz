@@ -23,7 +23,7 @@
 
 #include <doctest.h>
 
-#include "InstrumentBody/Statistik.hpp"
+#include "InstrumentBody/Statistics.hpp"
 
 #include <cmath>
 #include <complex>

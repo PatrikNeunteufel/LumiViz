@@ -28,10 +28,10 @@
  */
 #pragma once
 
-#include "InstrumentBody/Bauplan.hpp"
-#include "InstrumentBody/Eigenloeser.hpp"
-#include "InstrumentBody/Platte.hpp"
-#include "InstrumentBody/Verformungsenergie.hpp"
+#include "InstrumentBody/BuildPlan.hpp"
+#include "InstrumentBody/EigenSolver.hpp"
+#include "InstrumentBody/Plate.hpp"
+#include "InstrumentBody/StrainEnergy.hpp"
 
 #include <algorithm>
 #include <array>

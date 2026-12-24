@@ -20,9 +20,9 @@
  */
 #pragma once
 
-#include "InstrumentCore/Kurve.hpp"
-#include "InstrumentCore/Parametertafel.hpp"
-#include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentCore/Curve.hpp"
+#include "InstrumentCore/ParameterTable.hpp"
+#include "InstrumentCore/ToneCore.hpp"
 
 #include <atomic>
 #include <functional>

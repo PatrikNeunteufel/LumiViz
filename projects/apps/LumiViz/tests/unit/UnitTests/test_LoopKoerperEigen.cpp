@@ -33,8 +33,8 @@
 #include <doctest.h>
 
 #include "TestPfade.hpp"
-#include "InstrumentBody/Platte.hpp"
-#include "InstrumentBody/Umsetzungen.hpp"
+#include "InstrumentBody/Plate.hpp"
+#include "InstrumentBody/Conversions.hpp"
 #include "loop/KoerperBauplan.hpp"
 
 #include <Eigen/Dense>

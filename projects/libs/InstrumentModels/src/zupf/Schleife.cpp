@@ -4,7 +4,7 @@
  */
 #include "InstrumentModels/zupf/Schleife.hpp"
 
-#include "InstrumentCore/Ausgleich.hpp"
+#include "InstrumentCore/LeastSquares.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentModels/zupf/ModenSchritt.hpp"
 

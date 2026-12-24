@@ -22,8 +22,8 @@
 
 #include "TestPfade.hpp"
 #include "InstrumentCore/Fft.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
-#include "InstrumentCore/Tonauftrag.hpp"
+#include "InstrumentCore/Checksum.hpp"
+#include "InstrumentCore/ToneJob.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "InstrumentModels/hammer/HammerKern.hpp"
 #include "InstrumentModels/hammer/HammerSaite.hpp"

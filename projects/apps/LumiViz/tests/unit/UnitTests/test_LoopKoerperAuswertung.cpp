@@ -29,10 +29,10 @@
 
 #include <doctest.h>
 
-#include "InstrumentBody/Auswertung.hpp"
-#include "InstrumentBody/Statistik.hpp"
-#include "InstrumentBody/Umsetzungen.hpp"
-#include "InstrumentBody/Verformungsenergie.hpp"
+#include "InstrumentBody/Evaluation.hpp"
+#include "InstrumentBody/Statistics.hpp"
+#include "InstrumentBody/Conversions.hpp"
+#include "InstrumentBody/StrainEnergy.hpp"
 #include "loop/KoerperBauplan.hpp"
 
 #include <QtGlobal>

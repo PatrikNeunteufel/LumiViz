@@ -9,8 +9,8 @@
  */
 #pragma once
 
-#include "InstrumentBody/EigenloeserSpectra.hpp"
-#include "InstrumentBody/NetzCdt.hpp"
+#include "InstrumentBody/EigenSolverSpectra.hpp"
+#include "InstrumentBody/MeshCdt.hpp"
 
 #include <memory>
 #include <string>

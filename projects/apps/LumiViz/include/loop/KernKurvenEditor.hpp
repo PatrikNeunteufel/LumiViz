@@ -14,7 +14,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Kurve.hpp"
+#include "InstrumentCore/Curve.hpp"
 
 #include <QPointF>
 #include <QRectF>

@@ -20,7 +20,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentCore/ToneCore.hpp"
 #include "InstrumentModels/stab/Stab.hpp"
 
 #include <string>

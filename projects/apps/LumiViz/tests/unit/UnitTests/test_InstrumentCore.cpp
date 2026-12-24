@@ -23,18 +23,18 @@
 
 #include <doctest.h>
 
-#include "InstrumentCore/Anschlag.hpp"
-#include "InstrumentCore/Eigenzerlegung.hpp"
+#include "InstrumentCore/Strike.hpp"
+#include "InstrumentCore/EigenDecomposition.hpp"
 #include "InstrumentCore/Fft.hpp"
-#include "InstrumentCore/Handweg.hpp"
-#include "InstrumentCore/Kurve.hpp"
+#include "InstrumentCore/HandPath.hpp"
+#include "InstrumentCore/Curve.hpp"
 #include "InstrumentCore/Modal.hpp"
-#include "InstrumentCore/Parametertafel.hpp"
+#include "InstrumentCore/ParameterTable.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
-#include "InstrumentCore/Tonauftrag.hpp"
-#include "InstrumentCore/Tonkern.hpp"
-#include "InstrumentCore/Umsetzer.hpp"
+#include "InstrumentCore/Checksum.hpp"
+#include "InstrumentCore/ToneJob.hpp"
+#include "InstrumentCore/ToneCore.hpp"
+#include "InstrumentCore/Resampler.hpp"
 
 
 #include <algorithm>

@@ -2,7 +2,7 @@
  * @file Steg.cpp
  * @brief InstrumentCore: der Koerper am Steg (GZ5 a, GZ7 a; 34k-7b)
  */
-#include "InstrumentCore/Steg.hpp"
+#include "InstrumentCore/Bridge.hpp"
 
 #include <cmath>
 

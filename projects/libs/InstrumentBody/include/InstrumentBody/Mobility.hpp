@@ -19,7 +19,7 @@
  */
 #pragma once
 
-#include "InstrumentBody/Auswertung.hpp"
+#include "InstrumentBody/Evaluation.hpp"
 
 #include <cmath>
 #include <complex>

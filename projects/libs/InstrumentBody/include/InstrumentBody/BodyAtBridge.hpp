@@ -23,9 +23,9 @@
  */
 #pragma once
 
-#include "InstrumentBody/Koerper.hpp"
-#include "InstrumentBody/Statistik.hpp"
-#include "InstrumentCore/Steg.hpp"
+#include "InstrumentBody/Body.hpp"
+#include "InstrumentBody/Statistics.hpp"
+#include "InstrumentCore/Bridge.hpp"
 
 #include <algorithm>
 #include <cmath>

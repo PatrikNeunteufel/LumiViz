@@ -8,7 +8,7 @@
  * Uebernahme-Journal). Die Rechnung ist wortgleich zur LumiViz-Fassung; neu sind nur `kleinsterAbstand` und
  * `entartet` (gemeldet, nicht behandelt: der Aufrufer vermeidet Entartung durch Grenzen, L11).
  */
-#include "InstrumentCore/Eigenzerlegung.hpp"
+#include "InstrumentCore/EigenDecomposition.hpp"
 
 #include <algorithm>
 #include <cmath>

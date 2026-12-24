@@ -21,7 +21,7 @@
 
 #include <doctest.h>
 
-#include "InstrumentCore/Eigenzerlegung.hpp"
+#include "InstrumentCore/EigenDecomposition.hpp"
 #include "InstrumentModels/hammer/HammerTon.hpp"
 
 #include <Eigen/Dense>

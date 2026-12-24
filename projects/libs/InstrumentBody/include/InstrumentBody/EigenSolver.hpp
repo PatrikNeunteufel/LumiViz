@@ -15,7 +15,7 @@
  */
 #pragma once
 
-#include "InstrumentBody/DuenneMatrix.hpp"
+#include "InstrumentBody/SparseMatrix.hpp"
 
 #include <cmath>
 #include <functional>

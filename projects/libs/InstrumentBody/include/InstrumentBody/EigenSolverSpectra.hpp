@@ -31,7 +31,7 @@
  */
 #pragma once
 
-#include "InstrumentBody/Eigenloeser.hpp"
+#include "InstrumentBody/EigenSolver.hpp"
 
 #include <Eigen/SparseCholesky>
 #include <Eigen/SparseCore>

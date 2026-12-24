@@ -19,7 +19,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Tonauftrag.hpp"
+#include "InstrumentCore/ToneJob.hpp"
 
 #include <cstddef>
 #include <cstdint>

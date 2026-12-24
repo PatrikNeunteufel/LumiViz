@@ -17,7 +17,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Kurve.hpp"
+#include "InstrumentCore/Curve.hpp"
 
 #include <string_view>
 #include <vector>

@@ -63,10 +63,10 @@
  */
 #pragma once
 
-#include "InstrumentBody/Auswertung.hpp"
-#include "InstrumentBody/Bauplan.hpp"
-#include "InstrumentBody/Eigenloeser.hpp"
-#include "InstrumentCore/Eigenzerlegung.hpp"
+#include "InstrumentBody/Evaluation.hpp"
+#include "InstrumentBody/BuildPlan.hpp"
+#include "InstrumentBody/EigenSolver.hpp"
+#include "InstrumentCore/EigenDecomposition.hpp"
 
 #include <algorithm>
 #include <cmath>

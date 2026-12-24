@@ -5,7 +5,7 @@
 
 #include "loop/Rechenkern.hpp"
 
-#include "InstrumentCore/Anschlag.hpp"  // anschlagRest (Stufe 31b, seit S175 in der Bibliothek)
+#include "InstrumentCore/Strike.hpp"  // anschlagRest (Stufe 31b, seit S175 in der Bibliothek)
 #include "loop/Geraeusche.hpp"  // Loslassen und Pedal (S303)
 #include "loop/Mitschwingen.hpp"  // die Fenster des Mitschwingens (31e-2)
 #include "loop/Pedalplan.hpp"

@@ -12,7 +12,7 @@
  */
 #pragma once
 
-#include "AudioCore/Lautheit.hpp"
+#include "AudioCore/Loudness.hpp"
 
 #include <QString>
 

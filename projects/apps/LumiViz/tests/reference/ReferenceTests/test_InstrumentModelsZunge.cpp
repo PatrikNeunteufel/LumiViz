@@ -33,12 +33,12 @@
 
 #include "TestPfade.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "InstrumentCore/Checksum.hpp"
 #include "InstrumentMeasure/ZungeStimmen.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "InstrumentModels/zunge/ZungeKern.hpp"
 
-#include "AudioCore/Lautheit.hpp"
+#include "AudioCore/Loudness.hpp"
 
 #include <algorithm>
 #include <chrono>

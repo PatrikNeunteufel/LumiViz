@@ -49,10 +49,10 @@
 
 #include <doctest.h>
 
-#include "InstrumentBody/Luftraum.hpp"
-#include "InstrumentBody/NetzCdt.hpp"
-#include "InstrumentBody/Platte.hpp"
-#include "InstrumentBody/Umsetzungen.hpp"
+#include "InstrumentBody/AirCavity.hpp"
+#include "InstrumentBody/MeshCdt.hpp"
+#include "InstrumentBody/Plate.hpp"
+#include "InstrumentBody/Conversions.hpp"
 #include "loop/Koerper.hpp"
 #include "loop/KoerperBauplan.hpp"
 

@@ -23,7 +23,7 @@
 
 #include "TestPfade.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "InstrumentCore/Checksum.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "InstrumentModels/gemeinsam/Membran.hpp"
 #include "InstrumentModels/trommel/TrommelKern.hpp"

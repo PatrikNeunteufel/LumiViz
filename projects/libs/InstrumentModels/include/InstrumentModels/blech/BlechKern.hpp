@@ -32,7 +32,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentCore/ToneCore.hpp"
 #include "InstrumentModels/blech/Blech.hpp"
 
 #include <array>

@@ -11,9 +11,9 @@
 #include "loop/Pedalplan.hpp"
 #include "loop/Tonspeicher.hpp"
 
-#include "InstrumentCore/Anschlag.hpp"     // anschlagRest
-#include "InstrumentCore/Pruefsumme.hpp"   // der Abdruck des Modells
-#include "InstrumentCore/Umsetzer.hpp"     // 6 kHz hin und zurueck
+#include "InstrumentCore/Strike.hpp"     // anschlagRest
+#include "InstrumentCore/Checksum.hpp"   // der Abdruck des Modells
+#include "InstrumentCore/Resampler.hpp"     // 6 kHz hin und zurueck
 #include "InstrumentModels/hammer/HammerKern.hpp"
 
 #include <QStringList>

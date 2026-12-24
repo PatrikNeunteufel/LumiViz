@@ -19,7 +19,7 @@
 
 #include "loop/Tastatur.hpp"  // TastenGeraeusche (S303)
 
-#include "InstrumentCore/Tonkern.hpp"  // kern::Flussgesetz (34m-10f-3)
+#include "InstrumentCore/ToneCore.hpp"  // kern::Flussgesetz (34m-10f-3)
 
 #include <array>
 #include <functional>

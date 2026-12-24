@@ -13,11 +13,11 @@ dbg(DBG_OFTEN
           =============================================\n" ID INCLUDE_MSG)
 
 set(_local_sources
-    "${CMAKE_CURRENT_LIST_DIR}/Lautheit.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Loudness.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/WavFormat.cpp"
 )
 set(_local_headers
-    "${CMAKE_CURRENT_LIST_DIR}/../include/AudioCore/Lautheit.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/AudioCore/Loudness.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/AudioCore/WavFormat.hpp"
 )
 set(_local_templates

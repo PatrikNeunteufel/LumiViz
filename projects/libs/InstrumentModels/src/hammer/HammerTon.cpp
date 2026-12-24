@@ -9,7 +9,7 @@
  */
 #include "InstrumentModels/hammer/HammerTon.hpp"
 
-#include "InstrumentCore/Eigenzerlegung.hpp"
+#include "InstrumentCore/EigenDecomposition.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -30,10 +30,10 @@
 #include <doctest.h>
 
 #include "TestPfade.hpp"
-#include "AudioCore/Lautheit.hpp"
+#include "AudioCore/Loudness.hpp"
 #include "HoerlisteAblage.hpp"
 #include "HoerlistePegel.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "InstrumentCore/Checksum.hpp"
 #include "InstrumentMeasure/Bausteine.hpp"
 #include "InstrumentMeasure/ZungeStimmen.hpp"
 #include "InstrumentModels/Kerne.hpp"

@@ -15,8 +15,8 @@
 #pragma once
 
 #include "InstrumentModels/hammer/HammerSaite.hpp"
-#include "InstrumentCore/Steg.hpp"
-#include "InstrumentCore/Tonkern.hpp"  // Saitenlast
+#include "InstrumentCore/Bridge.hpp"
+#include "InstrumentCore/ToneCore.hpp"  // Saitenlast
 
 #include <vector>
 

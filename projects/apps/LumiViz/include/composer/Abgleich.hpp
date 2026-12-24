@@ -13,7 +13,7 @@
 #pragma once
 
 #include "composer/Komposition.hpp"
-#include "AudioCore/Lautheit.hpp"
+#include "AudioCore/Loudness.hpp"
 
 #include <QString>
 

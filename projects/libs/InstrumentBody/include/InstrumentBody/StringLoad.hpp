@@ -17,8 +17,8 @@
  */
 #pragma once
 
-#include "InstrumentBody/Koerper.hpp"
-#include "InstrumentCore/Tonkern.hpp"  // kern::Saitenlast
+#include "InstrumentBody/Body.hpp"
+#include "InstrumentCore/ToneCore.hpp"  // kern::Saitenlast
 
 #include <algorithm>
 #include <cstddef>

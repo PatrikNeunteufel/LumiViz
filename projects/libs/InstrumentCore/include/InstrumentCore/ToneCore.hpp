@@ -18,8 +18,8 @@
  */
 #pragma once
 
-#include "InstrumentCore/Parametertafel.hpp"
-#include "InstrumentCore/Tonauftrag.hpp"
+#include "InstrumentCore/ParameterTable.hpp"
+#include "InstrumentCore/ToneJob.hpp"
 
 #include <functional>
 #include <memory>

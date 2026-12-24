@@ -2,9 +2,9 @@
  * @file Parametertafel.cpp
  * @brief InstrumentCore: Tafel und Werte eines Kerns (IK2-4 a, IK2-9, IK2-11 a)
  */
-#include "InstrumentCore/Parametertafel.hpp"
+#include "InstrumentCore/ParameterTable.hpp"
 
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "InstrumentCore/Checksum.hpp"
 
 #include <algorithm>
 #include <bit>

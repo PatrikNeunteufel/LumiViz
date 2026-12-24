@@ -2,7 +2,7 @@
  * @file Handweg.cpp
  * @brief InstrumentCore: der Weg der greifenden Hand (ZG3 b; die Rechnung wortgleich aus `loop/Instrument.cpp`, Stufen 25c, 28c-1b)
  */
-#include "InstrumentCore/Handweg.hpp"
+#include "InstrumentCore/HandPath.hpp"
 
 #include <algorithm>
 #include <cmath>

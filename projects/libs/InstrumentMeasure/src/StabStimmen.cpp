@@ -6,7 +6,7 @@
 
 #include "InstrumentMeasure/Abbruch.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentCore/ToneCore.hpp"
 #include "InstrumentMeasure/Bausteine.hpp"
 #include "InstrumentModels/stab/StabKern.hpp"
 

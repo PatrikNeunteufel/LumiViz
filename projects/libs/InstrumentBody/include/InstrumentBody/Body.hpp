@@ -14,8 +14,8 @@
  */
 #pragma once
 
-#include "InstrumentBody/Auswertung.hpp"
-#include "InstrumentBody/Statistik.hpp"
+#include "InstrumentBody/Evaluation.hpp"
+#include "InstrumentBody/Statistics.hpp"
 
 #include <string>
 #include <vector>

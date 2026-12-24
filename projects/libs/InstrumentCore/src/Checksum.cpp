@@ -3,7 +3,7 @@
  * @brief InstrumentCore: SHA-256 nach FIPS 180-4 (aus IC `rechnung/gemeinsam/Werkzeug.cpp` `bb7e6d6`, wortgleich;
  *        dazu die Eingabe als Text)
  */
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "InstrumentCore/Checksum.hpp"
 
 #include <algorithm>
 #include <array>

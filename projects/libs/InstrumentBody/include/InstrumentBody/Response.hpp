@@ -17,7 +17,7 @@
  */
 #pragma once
 
-#include "InstrumentBody/Auswertung.hpp"
+#include "InstrumentBody/Evaluation.hpp"
 
 #include <algorithm>
 #include <array>

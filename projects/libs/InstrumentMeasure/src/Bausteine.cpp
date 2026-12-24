@@ -4,7 +4,7 @@
  */
 #include "InstrumentMeasure/Bausteine.hpp"
 
-#include "InstrumentCore/Eigenzerlegung.hpp"
+#include "InstrumentCore/EigenDecomposition.hpp"
 #include "InstrumentMeasure/Teiltonmessung.hpp"
 
 #include <algorithm>

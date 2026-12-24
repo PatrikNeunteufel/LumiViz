@@ -17,8 +17,8 @@
  */
 #pragma once
 
-#include "InstrumentCore/Kurve.hpp"
-#include "InstrumentCore/Tonkern.hpp"  // Spur, spurWert (XB1 a)
+#include "InstrumentCore/Curve.hpp"
+#include "InstrumentCore/ToneCore.hpp"  // Spur, spurWert (XB1 a)
 
 #include <functional>
 #include <string>

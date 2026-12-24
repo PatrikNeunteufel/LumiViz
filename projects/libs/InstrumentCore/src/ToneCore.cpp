@@ -2,7 +2,7 @@
  * @file Tonkern.cpp
  * @brief InstrumentCore: Fabrik der Kerne und `normiere` (IK2-3 a, IK2-10 a)
  */
-#include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentCore/ToneCore.hpp"
 
 #include <algorithm>
 #include <cmath>

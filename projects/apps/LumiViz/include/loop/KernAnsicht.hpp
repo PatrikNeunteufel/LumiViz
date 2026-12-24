@@ -26,7 +26,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Kurve.hpp"
+#include "InstrumentCore/Curve.hpp"
 #include "loop/Instrument.hpp"
 
 #include <QHash>

@@ -26,10 +26,10 @@
 
 #include <doctest.h>
 
-#include "InstrumentBody/Auswertung.hpp"
-#include "InstrumentBody/NetzCdt.hpp"
-#include "InstrumentBody/Platte.hpp"
-#include "InstrumentBody/Verformungsenergie.hpp"
+#include "InstrumentBody/Evaluation.hpp"
+#include "InstrumentBody/MeshCdt.hpp"
+#include "InstrumentBody/Plate.hpp"
+#include "InstrumentBody/StrainEnergy.hpp"
 #include "loop/Koerper.hpp"
 #include "loop/KoerperBauplan.hpp"
 

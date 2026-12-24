@@ -10,7 +10,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentCore/ToneCore.hpp"
 
 namespace lumi::kern
 {

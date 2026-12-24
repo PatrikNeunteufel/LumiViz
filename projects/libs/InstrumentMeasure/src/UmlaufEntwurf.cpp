@@ -5,7 +5,7 @@
 #include "InstrumentMeasure/UmlaufEntwurf.hpp"
 
 #include "InstrumentMeasure/Abbruch.hpp"
-#include "InstrumentCore/Eigenzerlegung.hpp"
+#include "InstrumentCore/EigenDecomposition.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentMeasure/LevenbergMarquardt.hpp"

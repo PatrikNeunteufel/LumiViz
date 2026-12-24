@@ -31,7 +31,7 @@
 
 #include <doctest.h>
 
-#include "InstrumentCore/Anschlag.hpp"
+#include "InstrumentCore/Strike.hpp"
 #include "FluegelSchicht.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"

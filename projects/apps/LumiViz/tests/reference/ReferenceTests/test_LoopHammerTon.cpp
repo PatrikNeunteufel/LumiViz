@@ -34,7 +34,7 @@
 #include <doctest.h>
 
 #include "TestPfade.hpp"
-#include "InstrumentCore/Anschlag.hpp"
+#include "InstrumentCore/Strike.hpp"
 #include "loop/Aufnahme.hpp"  // schreibeWav
 #include "InstrumentModels/hammer/HammerTon.hpp"
 #include "loop/Instrument.hpp"

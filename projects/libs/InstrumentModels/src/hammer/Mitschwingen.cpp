@@ -11,7 +11,7 @@
 
 #include "InstrumentModels/hammer/HammerTon.hpp"
 #include "InstrumentModels/hammer/Rueckwirkung.hpp"
-#include "InstrumentCore/Kurve.hpp"
+#include "InstrumentCore/Curve.hpp"
 
 #include <algorithm>
 #include <cmath>

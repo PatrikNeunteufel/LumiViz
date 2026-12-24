@@ -2,7 +2,7 @@
  * @file Umsetzer.cpp
  * @brief InstrumentCore: die Umsetzung der Abtastrate (siehe Kopf)
  */
-#include "InstrumentCore/Umsetzer.hpp"
+#include "InstrumentCore/Resampler.hpp"
 
 #include <algorithm>
 #include <cmath>

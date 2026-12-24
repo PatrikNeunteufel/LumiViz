@@ -31,7 +31,7 @@
 #include "loop/Pedalplan.hpp"  // LungenStand (34m-10f-6c)
 #include "loop/Saitenplan.hpp"  // Griff (Stufe 23f)
 #include "UI/widgets/Achse.hpp"  // Mitlaufen
-#include "InstrumentCore/Tonkern.hpp"  // SpielbareTaste (34m-9, NT1 a)
+#include "InstrumentCore/ToneCore.hpp"  // SpielbareTaste (34m-9, NT1 a)
 
 #include <QFont>
 #include <QPoint>

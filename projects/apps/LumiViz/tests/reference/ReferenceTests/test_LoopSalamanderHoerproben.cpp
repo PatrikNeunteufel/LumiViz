@@ -48,7 +48,7 @@
 #include "Suchkurven.hpp"
 #include "InstrumentMeasure/Zielsumme.hpp"
 
-#include "AudioCore/Lautheit.hpp"
+#include "AudioCore/Loudness.hpp"
 #include "audio/WavDatei.hpp"
 #include "AudioCore/WavFormat.hpp"
 #include "FluegelSchicht.hpp"

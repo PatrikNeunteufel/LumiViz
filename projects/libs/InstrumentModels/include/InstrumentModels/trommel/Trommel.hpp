@@ -29,7 +29,7 @@
 #pragma once
 
 #include "InstrumentCore/Modal.hpp"
-#include "InstrumentCore/Tonauftrag.hpp"
+#include "InstrumentCore/ToneJob.hpp"
 #include "InstrumentModels/gemeinsam/Membran.hpp"
 
 #include <cstdint>

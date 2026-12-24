@@ -20,7 +20,7 @@
 
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Modal.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "InstrumentCore/Checksum.hpp"
 #include "InstrumentMeasure/Bausteine.hpp"
 #include "InstrumentMeasure/Fluegelmessung.hpp"
 #include "InstrumentMeasure/Samples.hpp"

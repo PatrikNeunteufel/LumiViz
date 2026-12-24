@@ -39,8 +39,8 @@
 #include <doctest.h>
 
 #include "TestPfade.hpp"
-#include "InstrumentBody/Koerper.hpp"
-#include "InstrumentBody/Mobilitaet.hpp"
+#include "InstrumentBody/Body.hpp"
+#include "InstrumentBody/Mobility.hpp"
 #include "loop/Koerper.hpp"
 
 #include <QDir>

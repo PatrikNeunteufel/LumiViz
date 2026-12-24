@@ -5,7 +5,7 @@
  */
 #include "InstrumentModels/gemeinsam/Membran.hpp"
 
-#include "InstrumentCore/Eigenzerlegung.hpp"
+#include "InstrumentCore/EigenDecomposition.hpp"
 
 #include <algorithm>
 #include <cmath>

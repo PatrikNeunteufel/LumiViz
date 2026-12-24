@@ -4,7 +4,7 @@
  */
 #include "InstrumentMeasure/Samples.hpp"
 
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "InstrumentCore/Checksum.hpp"
 
 #include <cstdint>
 #include <cstdlib>

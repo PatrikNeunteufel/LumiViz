@@ -29,7 +29,7 @@
 
 #pragma once
 
-#include "InstrumentCore/Ausgleich.hpp"
+#include "InstrumentCore/LeastSquares.hpp"
 
 #include <algorithm>
 #include <cmath>

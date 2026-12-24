@@ -26,11 +26,11 @@
 
 #include <doctest.h>
 
-#include "AudioCore/Lautheit.hpp"
+#include "AudioCore/Loudness.hpp"
 #include "HoerlisteAblage.hpp"
 #include "HoerlistePegel.hpp"
-#include "InstrumentCore/Parametertafel.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "InstrumentCore/ParameterTable.hpp"
+#include "InstrumentCore/Checksum.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "InstrumentModels/zupf/ZupfKern.hpp"
 #include "LoopOhneEngine.hpp"

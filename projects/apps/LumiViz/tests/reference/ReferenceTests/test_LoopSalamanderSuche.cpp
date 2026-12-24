@@ -55,7 +55,7 @@
 #include "Suchkurven.hpp"
 #include "InstrumentMeasure/Zielsumme.hpp"
 
-#include "InstrumentBody/Statistik.hpp"
+#include "InstrumentBody/Statistics.hpp"
 #include "FluegelSchicht.hpp"
 #include "InstrumentModels/hammer/HammerTon.hpp"
 

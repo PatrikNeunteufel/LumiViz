@@ -26,7 +26,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Parametertafel.hpp"
+#include "InstrumentCore/ParameterTable.hpp"
 #include "InstrumentModels/gemeinsam/Umlauf.hpp"
 
 #include <string_view>

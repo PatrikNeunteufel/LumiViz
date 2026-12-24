@@ -3,7 +3,7 @@
  * @brief InstrumentCore: Kurven ueber den Tonumfang (Interpolation wie `Tastenkurve`, HK1 a; aus IC
  *        `rechnung/gemeinsam/Kurve.cpp` `bb7e6d6`, nur der Namensraum geaendert)
  */
-#include "InstrumentCore/Kurve.hpp"
+#include "InstrumentCore/Curve.hpp"
 
 #include <algorithm>
 #include <cmath>

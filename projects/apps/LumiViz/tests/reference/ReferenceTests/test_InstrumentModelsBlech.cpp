@@ -41,10 +41,10 @@
 #include <doctest.h>
 
 #include "TestPfade.hpp"
-#include "AudioCore/Lautheit.hpp"
+#include "AudioCore/Loudness.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "InstrumentCore/Checksum.hpp"
 #include "InstrumentMeasure/Anblasschwelle.hpp"
 #include "InstrumentMeasure/Bausteine.hpp"
 #include "InstrumentMeasure/BlechMessung.hpp"

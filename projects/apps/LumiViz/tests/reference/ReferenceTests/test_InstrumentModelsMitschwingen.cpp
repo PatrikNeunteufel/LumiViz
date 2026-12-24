@@ -23,8 +23,8 @@
 
 #include <doctest.h>
 
-#include "InstrumentCore/Anschlag.hpp"
-#include "InstrumentCore/Umsetzer.hpp"
+#include "InstrumentCore/Strike.hpp"
+#include "InstrumentCore/Resampler.hpp"
 #include "InstrumentModels/hammer/HammerKern.hpp"
 #include "InstrumentModels/hammer/Mitschwingen.hpp"
 #include "loop/Boden.hpp"

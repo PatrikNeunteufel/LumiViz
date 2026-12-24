@@ -28,7 +28,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentCore/ToneCore.hpp"
 #include "InstrumentModels/zupf/Zupf.hpp"
 
 #include <string>

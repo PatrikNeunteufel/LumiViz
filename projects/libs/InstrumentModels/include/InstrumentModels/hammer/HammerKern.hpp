@@ -19,7 +19,7 @@
 
 #include "InstrumentModels/hammer/HammerSaite.hpp"
 #include "InstrumentModels/hammer/HammerTon.hpp"
-#include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentCore/ToneCore.hpp"
 
 #include <cstdint>
 #include <map>

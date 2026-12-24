@@ -15,7 +15,7 @@
  * den Prueftoenen aus EBU Tech 3341 (test_ComposerLautheit.cpp).
  */
 
-#include "AudioCore/Lautheit.hpp"
+#include "AudioCore/Loudness.hpp"
 
 #include <algorithm>
 #include <cmath>

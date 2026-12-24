@@ -19,7 +19,7 @@
  */
 #pragma once
 
-#include "InstrumentBody/Bauplan.hpp"
+#include "InstrumentBody/BuildPlan.hpp"
 
 #include <QJsonObject>
 #include <QString>

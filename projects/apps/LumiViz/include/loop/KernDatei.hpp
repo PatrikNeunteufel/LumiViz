@@ -24,7 +24,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Parametertafel.hpp"
+#include "InstrumentCore/ParameterTable.hpp"
 
 #include <QJsonObject>
 #include <QJsonValue>

@@ -15,8 +15,8 @@
 #include <doctest.h>
 
 #include "TestPfade.hpp"
-#include "InstrumentCore/Parametertafel.hpp"
-#include "InstrumentCore/Tonkern.hpp"
+#include "InstrumentCore/ParameterTable.hpp"
+#include "InstrumentCore/ToneCore.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "InstrumentModels/zupf/UmlaufTafel.hpp"
 #include "InstrumentModels/zupf/ZupfKern.hpp"

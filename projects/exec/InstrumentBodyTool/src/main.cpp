@@ -17,13 +17,13 @@
  ****************************************************************************************
  */
 
-#include "InstrumentBody/Auswertung.hpp"
-#include "InstrumentBody/Koerper.hpp"
-#include "InstrumentBody/Luftraum.hpp"
-#include "InstrumentBody/Mobilitaet.hpp"
-#include "InstrumentBody/Platte.hpp"
-#include "InstrumentBody/Statistik.hpp"
-#include "InstrumentBody/Umsetzungen.hpp"
+#include "InstrumentBody/Evaluation.hpp"
+#include "InstrumentBody/Body.hpp"
+#include "InstrumentBody/AirCavity.hpp"
+#include "InstrumentBody/Mobility.hpp"
+#include "InstrumentBody/Plate.hpp"
+#include "InstrumentBody/Statistics.hpp"
+#include "InstrumentBody/Conversions.hpp"
 #include "loop/Koerper.hpp"
 #include "loop/KoerperBauplan.hpp"
 

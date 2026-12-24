@@ -28,7 +28,7 @@
 
 #include "TestPfade.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "InstrumentCore/Checksum.hpp"
 #include "InstrumentMeasure/Bausteine.hpp"
 #include "InstrumentMeasure/Grundton.hpp"
 #include "InstrumentMeasure/Stimmen.hpp"

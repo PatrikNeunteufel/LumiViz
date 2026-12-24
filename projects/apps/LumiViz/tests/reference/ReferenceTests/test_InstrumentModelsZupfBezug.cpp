@@ -48,13 +48,13 @@
 #include <doctest.h>
 
 #include "TestPfade.hpp"
-#include "InstrumentBody/Antwort.hpp"
-#include "InstrumentBody/KoerperAmSteg.hpp"
-#include "InstrumentCore/Anschlag.hpp"
+#include "InstrumentBody/Response.hpp"
+#include "InstrumentBody/BodyAtBridge.hpp"
+#include "InstrumentCore/Strike.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentCore/Umsetzer.hpp"
-#include "AudioCore/Lautheit.hpp"
+#include "InstrumentCore/Resampler.hpp"
+#include "AudioCore/Loudness.hpp"
 #include "InstrumentMeasure/Grundton.hpp"
 #include "InstrumentMeasure/UmlaufEntwurf.hpp"
 #include "InstrumentMeasure/ZupfStimmen.hpp"

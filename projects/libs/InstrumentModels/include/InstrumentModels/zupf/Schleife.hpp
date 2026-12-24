@@ -68,8 +68,8 @@
  */
 #pragma once
 
-#include "InstrumentCore/Handweg.hpp"
-#include "InstrumentCore/Steg.hpp"
+#include "InstrumentCore/HandPath.hpp"
+#include "InstrumentCore/Bridge.hpp"
 #include "InstrumentModels/gemeinsam/Umlauf.hpp"
 
 #include <array>

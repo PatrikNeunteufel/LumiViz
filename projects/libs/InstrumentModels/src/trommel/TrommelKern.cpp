@@ -5,7 +5,7 @@
  */
 #include "InstrumentModels/trommel/TrommelKern.hpp"
 
-#include "InstrumentCore/Anschlag.hpp"
+#include "InstrumentCore/Strike.hpp"
 
 #include <algorithm>
 #include <cmath>

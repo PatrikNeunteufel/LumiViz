@@ -15,8 +15,8 @@
  */
 #pragma once
 
-#include "InstrumentBody/Bauplan.hpp"
-#include "InstrumentBody/Koerper.hpp"
+#include "InstrumentBody/BuildPlan.hpp"
+#include "InstrumentBody/Body.hpp"
 
 #include <QByteArray>
 #include <QJsonObject>

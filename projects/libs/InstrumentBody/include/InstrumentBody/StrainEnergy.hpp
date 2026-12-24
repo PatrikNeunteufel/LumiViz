@@ -20,7 +20,7 @@
  */
 #pragma once
 
-#include "InstrumentBody/Platte.hpp"
+#include "InstrumentBody/Plate.hpp"
 
 #include <array>
 #include <cmath>

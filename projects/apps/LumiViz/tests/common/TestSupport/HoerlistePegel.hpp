@@ -29,8 +29,8 @@
 
 #include <doctest.h>
 
-#include "AudioCore/Lautheit.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "AudioCore/Loudness.hpp"
+#include "InstrumentCore/Checksum.hpp"
 #include "loop/Aufnahme.hpp"
 
 #include <QDir>

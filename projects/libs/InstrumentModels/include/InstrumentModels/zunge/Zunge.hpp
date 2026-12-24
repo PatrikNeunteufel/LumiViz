@@ -36,8 +36,8 @@
  */
 #pragma once
 
-#include "InstrumentCore/Kurve.hpp"
-#include "InstrumentCore/Tonauftrag.hpp"
+#include "InstrumentCore/Curve.hpp"
+#include "InstrumentCore/ToneJob.hpp"
 #include "InstrumentModels/gemeinsam/Dynamik.hpp"
 
 #include <cstdint>

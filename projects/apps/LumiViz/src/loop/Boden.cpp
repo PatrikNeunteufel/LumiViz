@@ -2,10 +2,10 @@
 
 #include "loop/Einmal.hpp"
 
-#include "InstrumentBody/Antwort.hpp"
-#include "InstrumentBody/KoerperAmSteg.hpp"
-#include "InstrumentBody/Saitenlast.hpp"
-#include "InstrumentBody/Statistik.hpp"
+#include "InstrumentBody/Response.hpp"
+#include "InstrumentBody/BodyAtBridge.hpp"
+#include "InstrumentBody/StringLoad.hpp"
+#include "InstrumentBody/Statistics.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "InstrumentModels/hammer/HammerTon.hpp"  // kHammerKraftBezug, kSchalldruckBezug
 #include "loop/Instrument.hpp"

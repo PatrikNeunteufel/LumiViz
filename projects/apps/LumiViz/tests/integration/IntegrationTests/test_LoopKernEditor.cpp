@@ -17,7 +17,7 @@
 
 #include <doctest.h>
 
-#include "InstrumentCore/Anschlag.hpp"
+#include "InstrumentCore/Strike.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "loop/Instrument.hpp"

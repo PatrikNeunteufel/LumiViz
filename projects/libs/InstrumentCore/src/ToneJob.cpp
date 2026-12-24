@@ -2,9 +2,9 @@
  * @file Tonauftrag.cpp
  * @brief InstrumentCore: der Tonauftrag (IK2-3 a)
  */
-#include "InstrumentCore/Tonauftrag.hpp"
+#include "InstrumentCore/ToneJob.hpp"
 
-#include "InstrumentCore/Anschlag.hpp"
+#include "InstrumentCore/Strike.hpp"
 
 #include <algorithm>
 #include <cmath>

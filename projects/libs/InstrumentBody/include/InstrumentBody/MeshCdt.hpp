@@ -15,7 +15,7 @@
  */
 #pragma once
 
-#include "InstrumentBody/Netz.hpp"
+#include "InstrumentBody/Mesh.hpp"
 
 #include <CDT.h>
 

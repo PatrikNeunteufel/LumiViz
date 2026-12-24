@@ -43,9 +43,9 @@
  */
 #pragma once
 
-#include "InstrumentCore/Kurve.hpp"
-#include "InstrumentCore/Steg.hpp"
-#include "InstrumentCore/Tonauftrag.hpp"
+#include "InstrumentCore/Curve.hpp"
+#include "InstrumentCore/Bridge.hpp"
+#include "InstrumentCore/ToneJob.hpp"
 #include "InstrumentModels/zupf/Pedale.hpp"
 #include "InstrumentModels/zupf/Saiten.hpp"
 #include "InstrumentModels/zupf/Schleife.hpp"

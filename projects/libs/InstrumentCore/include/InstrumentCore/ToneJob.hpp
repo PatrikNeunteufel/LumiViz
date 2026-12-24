@@ -16,7 +16,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Steg.hpp"
+#include "InstrumentCore/Bridge.hpp"
 
 #include <cstdint>
 #include <memory>

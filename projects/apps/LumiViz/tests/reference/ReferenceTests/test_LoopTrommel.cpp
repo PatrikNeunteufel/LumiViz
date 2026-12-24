@@ -24,8 +24,8 @@
 #include <doctest.h>
 
 #include "TestPfade.hpp"
-#include "AudioCore/Lautheit.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "AudioCore/Loudness.hpp"
+#include "InstrumentCore/Checksum.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "InstrumentModels/trommel/TrommelKern.hpp"
 #include "loop/Aufnahme.hpp"

@@ -12,8 +12,8 @@
 
 #include "InstrumentModels/Kerne.hpp"  // die eingebauten Kerne (BK1 a)
 
-#include "InstrumentCore/Pruefsumme.hpp"  // der Abdruck der Werte eines Kerns (tonkernFuer)
-#include "InstrumentCore/Umsetzer.hpp"    // die feste Rate eines Kerns (RU1 a)
+#include "InstrumentCore/Checksum.hpp"  // der Abdruck der Werte eines Kerns (tonkernFuer)
+#include "InstrumentCore/Resampler.hpp"    // die feste Rate eines Kerns (RU1 a)
 #include "loop/Kit.hpp"
 #include "loop/Geraeusche.hpp"
 #include "loop/Mitschwingen.hpp"  // die Kraft fuer das Mitschwingen (31e-2)

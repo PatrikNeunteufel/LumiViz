@@ -28,7 +28,7 @@
 #pragma once
 
 #include "InstrumentModels/hammer/HammerSaite.hpp"
-#include "InstrumentCore/Tonkern.hpp"  // kDaempferStufen
+#include "InstrumentCore/ToneCore.hpp"  // kDaempferStufen
 
 #include <complex>
 #include <cstdint>

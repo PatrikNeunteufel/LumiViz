@@ -10,7 +10,7 @@
  */
 #include <doctest.h>
 
-#include "AudioCore/Lautheit.hpp"
+#include "AudioCore/Loudness.hpp"
 #include "HoerlisteAblage.hpp"
 #include "HoerlistePegel.hpp"
 #include "LoopOhneEngine.hpp"

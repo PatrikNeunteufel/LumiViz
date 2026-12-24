@@ -22,7 +22,7 @@
 #include "TestPfade.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
+#include "InstrumentCore/Checksum.hpp"
 #include "InstrumentMeasure/StabStimmen.hpp"
 #include "InstrumentMeasure/Stimmen.hpp"
 #include "InstrumentModels/Kerne.hpp"

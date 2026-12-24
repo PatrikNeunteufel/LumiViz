@@ -41,8 +41,8 @@
 #include <doctest.h>
 
 #include "ZupfInstrument.hpp"
-#include "InstrumentCore/Anschlag.hpp"
-#include "InstrumentCore/Umsetzer.hpp"
+#include "InstrumentCore/Strike.hpp"
+#include "InstrumentCore/Resampler.hpp"
 #include "loop/Boden.hpp"
 #include "LoopOhneEngine.hpp"  // klaengeOhneEngine
 #include "loop/Akkord.hpp"
@@ -82,7 +82,7 @@
 #include <QString>
 #include <QTemporaryDir>
 
-#include "AudioCore/Lautheit.hpp"
+#include "AudioCore/Loudness.hpp"
 #include "loop/Spielweise.hpp"
 #include "loop/Zeitspur.hpp"
 

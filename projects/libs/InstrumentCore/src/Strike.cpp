@@ -2,7 +2,7 @@
  * @file Anschlag.cpp
  * @brief InstrumentCore: die Anschlagstufe (bis S174 `src/loop/HammerSaite.cpp` der App, wortgleich)
  */
-#include "InstrumentCore/Anschlag.hpp"
+#include "InstrumentCore/Strike.hpp"
 
 #include <algorithm>
 #include <cmath>

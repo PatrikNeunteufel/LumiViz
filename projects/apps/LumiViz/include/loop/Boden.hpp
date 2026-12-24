@@ -11,9 +11,9 @@
  */
 #pragma once
 
-#include "InstrumentBody/Koerper.hpp"
+#include "InstrumentBody/Body.hpp"
 #include "InstrumentCore/Fft.hpp"
-#include "InstrumentCore/Steg.hpp"
+#include "InstrumentCore/Bridge.hpp"
 #include "loop/Rechenkern.hpp"
 
 #include <QString>

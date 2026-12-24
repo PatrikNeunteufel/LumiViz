@@ -58,7 +58,7 @@
  */
 #pragma once
 
-#include "InstrumentCore/Kurve.hpp"
+#include "InstrumentCore/Curve.hpp"
 #include "InstrumentCore/Modal.hpp"
 
 #include <array>

@@ -5,7 +5,7 @@
  */
 #include <doctest.h>
 
-#include "InstrumentBody/Saitenlast.hpp"
+#include "InstrumentBody/StringLoad.hpp"
 #include "InstrumentModels/Kerne.hpp"
 #include "InstrumentModels/hammer/HammerKern.hpp"
 #include "InstrumentModels/hammer/Rueckwirkung.hpp"

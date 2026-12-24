@@ -27,8 +27,8 @@
 #include <doctest.h>
 
 #include "TestPfade.hpp"
-#include "InstrumentBody/Netz.hpp"
-#include "InstrumentBody/Umsetzungen.hpp"
+#include "InstrumentBody/Mesh.hpp"
+#include "InstrumentBody/Conversions.hpp"
 #include "loop/KoerperBauplan.hpp"
 
 #include <QDir>

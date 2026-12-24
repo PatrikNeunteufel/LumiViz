@@ -35,8 +35,8 @@
 
 #include <doctest.h>
 
-#include "InstrumentBody/Bauplan.hpp"
-#include "InstrumentBody/Platte.hpp"
+#include "InstrumentBody/BuildPlan.hpp"
+#include "InstrumentBody/Plate.hpp"
 #include "loop/KoerperBauplan.hpp"
 
 #include <QFileInfo>

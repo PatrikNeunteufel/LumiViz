@@ -23,10 +23,10 @@
 
 #include <doctest.h>
 
-#include "InstrumentBody/Auswertung.hpp"
-#include "InstrumentBody/Mobilitaet.hpp"
-#include "InstrumentBody/Umsetzungen.hpp"
-#include "InstrumentBody/Verformungsenergie.hpp"
+#include "InstrumentBody/Evaluation.hpp"
+#include "InstrumentBody/Mobility.hpp"
+#include "InstrumentBody/Conversions.hpp"
+#include "InstrumentBody/StrainEnergy.hpp"
 
 #include <cmath>
 #include <complex>

@@ -28,7 +28,7 @@
 
 #include <doctest.h>
 
-#include "InstrumentBody/Luftraum.hpp"
+#include "InstrumentBody/AirCavity.hpp"
 #include "loop/KoerperBauplan.hpp"
 
 #include <QJsonArray>
