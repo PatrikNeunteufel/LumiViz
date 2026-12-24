@@ -6,8 +6,8 @@
 #include "InstrumentBody/BodyAtBridge.hpp"
 #include "InstrumentBody/StringLoad.hpp"
 #include "InstrumentBody/Statistics.hpp"
-#include "InstrumentModels/Kerne.hpp"
-#include "InstrumentModels/hammer/HammerTon.hpp"  // kHammerKraftBezug, kSchalldruckBezug
+#include "InstrumentModels/Cores.hpp"
+#include "InstrumentModels/hammer/HammerTone.hpp"  // kHammerKraftBezug, kSchalldruckBezug
 #include "loop/Instrument.hpp"
 #include "loop/Koerper.hpp"
 #include "loop/KoerperBauplan.hpp"

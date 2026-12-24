@@ -31,12 +31,12 @@
 
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentMeasure/Anblasschwelle.hpp"
-#include "InstrumentModels/blech/Blech.hpp"
-#include "InstrumentModels/blech/Bohrungen.hpp"
-#include "InstrumentModels/gemeinsam/Modalresonator.hpp"
-#include "InstrumentModels/gemeinsam/Rohr.hpp"
-#include "InstrumentModels/gemeinsam/Wellenschleife.hpp"
+#include "InstrumentMeasure/BlowingThreshold.hpp"
+#include "InstrumentModels/brass/Brass.hpp"
+#include "InstrumentModels/brass/Bores.hpp"
+#include "InstrumentModels/common/ModalResonator.hpp"
+#include "InstrumentModels/common/Tube.hpp"
+#include "InstrumentModels/common/WaveLoop.hpp"
 
 #include <algorithm>
 #include <chrono>

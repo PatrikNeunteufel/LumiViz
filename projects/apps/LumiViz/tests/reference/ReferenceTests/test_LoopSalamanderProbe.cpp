@@ -25,8 +25,8 @@
 
 #include <doctest.h>
 
-#include "InstrumentMeasure/Fluegelmessung.hpp"
-#include "InstrumentMeasure/Kurvenabstand.hpp"
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"
+#include "InstrumentMeasure/CurveDistance.hpp"
 #include "ModellMessung.hpp"
 #include "Modellton.hpp"
 #include "InstrumentMeasure/NelderMead.hpp"
@@ -36,7 +36,7 @@
 #include "loop/Boden.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "FluegelSchicht.hpp"
-#include "InstrumentModels/hammer/HammerTon.hpp"
+#include "InstrumentModels/hammer/HammerTone.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Tonspeicher.hpp"

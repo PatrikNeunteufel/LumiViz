@@ -42,22 +42,22 @@
 
 #include <doctest.h>
 
-#include "InstrumentMeasure/Fluegelmessung.hpp"
-#include "InstrumentMeasure/Hoerschwellen.hpp"
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"
+#include "InstrumentMeasure/HearingThresholds.hpp"
 #include "InstrumentMeasure/LevenbergMarquardt.hpp"
 #include "Modellton.hpp"
 #include "InstrumentMeasure/NelderMead.hpp"
 #include "InstrumentMeasure/Probe.hpp"
-#include "InstrumentMeasure/Setzen.hpp"
+#include "InstrumentMeasure/Fitting.hpp"
 #include "Schwebungsstufe.hpp"
-#include "InstrumentMeasure/Strukturmessung.hpp"
+#include "InstrumentMeasure/StructureMeasurement.hpp"
 #include "Suche.hpp"
 #include "Suchkurven.hpp"
-#include "InstrumentMeasure/Zielsumme.hpp"
+#include "InstrumentMeasure/TargetSum.hpp"
 
 #include "InstrumentBody/Statistics.hpp"
 #include "FluegelSchicht.hpp"
-#include "InstrumentModels/hammer/HammerTon.hpp"
+#include "InstrumentModels/hammer/HammerTone.hpp"
 
 #include <QDateTime>
 #include <QString>

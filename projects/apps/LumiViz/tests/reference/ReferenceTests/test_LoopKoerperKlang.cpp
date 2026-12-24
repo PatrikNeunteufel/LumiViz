@@ -37,8 +37,8 @@
 
 #include "InstrumentBody/Response.hpp"
 #include "loop/Boden.hpp"
-#include "InstrumentModels/hammer/HammerTon.hpp"
-#include "InstrumentModels/hammer/Rueckwirkung.hpp"
+#include "InstrumentModels/hammer/HammerTone.hpp"
+#include "InstrumentModels/hammer/BackReaction.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Aufnahme.hpp"  // schreibeWav
 #include "loop/Kit.hpp"

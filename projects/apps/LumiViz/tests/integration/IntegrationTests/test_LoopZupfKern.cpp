@@ -68,7 +68,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include "UI/widgets/Bedienhilfe.hpp"
-#include "InstrumentModels/zupf/Pedale.hpp"
+#include "InstrumentModels/pluck/Pedals.hpp"
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QSpinBox>

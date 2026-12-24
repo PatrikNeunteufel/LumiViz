@@ -21,7 +21,7 @@
 
 #include <doctest.h>
 
-#include "InstrumentMeasure/Kurvenabstand.hpp"
+#include "InstrumentMeasure/CurveDistance.hpp"
 
 #include <cmath>
 #include <complex>

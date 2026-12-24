@@ -15,7 +15,7 @@
 
 #include <doctest.h>
 
-#include "InstrumentModels/Kerne.hpp"
+#include "InstrumentModels/Cores.hpp"
 #include "LangSnapshot.hpp"
 #include "PaketBestand.hpp"
 #include "audio/Playlist.hpp"

@@ -19,8 +19,8 @@
 
 #include <doctest.h>
 
-#include "InstrumentModels/Kerne.hpp"
-#include "InstrumentModels/hammer/HammerKern.hpp"
+#include "InstrumentModels/Cores.hpp"
+#include "InstrumentModels/hammer/HammerCore.hpp"
 
 #include <algorithm>
 #include <cmath>

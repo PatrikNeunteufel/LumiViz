@@ -18,15 +18,15 @@
 
 #pragma once
 
-#include "InstrumentMeasure/Fluegelmessung.hpp"
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"
 #include "ModellMessung.hpp"
-#include "InstrumentMeasure/Strukturmessung.hpp"
-#include "InstrumentMeasure/Zielsumme.hpp"
+#include "InstrumentMeasure/StructureMeasurement.hpp"
+#include "InstrumentMeasure/TargetSum.hpp"
 
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "FluegelSchicht.hpp"
-#include "InstrumentModels/hammer/HammerTon.hpp"
+#include "InstrumentModels/hammer/HammerTone.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 

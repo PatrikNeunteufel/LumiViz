@@ -24,8 +24,8 @@
 
 #include <doctest.h>
 
-#include "InstrumentModels/Kerne.hpp"
-#include "InstrumentModels/hammer/HammerKern.hpp"
+#include "InstrumentModels/Cores.hpp"
+#include "InstrumentModels/hammer/HammerCore.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 #include "loop/Pedalplan.hpp"

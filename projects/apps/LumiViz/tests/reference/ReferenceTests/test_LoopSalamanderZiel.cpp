@@ -17,12 +17,12 @@
 
 #include <doctest.h>
 
-#include "InstrumentMeasure/Fluegelmessung.hpp"
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"
 #include "ModellMessung.hpp"
 #include "Modellton.hpp"
-#include "InstrumentMeasure/Strukturmessung.hpp"
+#include "InstrumentMeasure/StructureMeasurement.hpp"
 #include "Suchkurven.hpp"
-#include "InstrumentMeasure/Zielsumme.hpp"
+#include "InstrumentMeasure/TargetSum.hpp"
 
 #include "audio/WavDatei.hpp"
 #include "InstrumentCore/Fft.hpp"

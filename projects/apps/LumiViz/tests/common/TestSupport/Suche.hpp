@@ -20,9 +20,9 @@
 
 #include "InstrumentMeasure/LevenbergMarquardt.hpp"
 #include "Modellton.hpp"
-#include "InstrumentMeasure/Strukturmessung.hpp"
+#include "InstrumentMeasure/StructureMeasurement.hpp"
 #include "Suchkurven.hpp"
-#include "InstrumentMeasure/Zielsumme.hpp"
+#include "InstrumentMeasure/TargetSum.hpp"
 
 #include "FluegelSchicht.hpp"
 

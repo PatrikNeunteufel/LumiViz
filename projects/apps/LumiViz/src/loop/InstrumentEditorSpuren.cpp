@@ -7,7 +7,7 @@
 
 #include "loop/InstrumentEditor.hpp"
 
-#include "InstrumentModels/zupf/Pedale.hpp"  // GS-5-3: spielbar, pedaleVorschlag
+#include "InstrumentModels/pluck/Pedals.hpp"  // GS-5-3: spielbar, pedaleVorschlag
 #include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue, fuehreDialogAus: in Tests abfragbar
 #include "loop/Pedalplan.hpp"  // hatManuale, registerKlingt (S304)
 

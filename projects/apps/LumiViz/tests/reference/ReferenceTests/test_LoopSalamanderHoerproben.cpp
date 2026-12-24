@@ -39,14 +39,14 @@
 
 #include <doctest.h>
 
-#include "InstrumentMeasure/Fluegelmessung.hpp"
-#include "InstrumentMeasure/Hoerschwellen.hpp"
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"
+#include "InstrumentMeasure/HearingThresholds.hpp"
 #include "ModellMessung.hpp"
 #include "Modellton.hpp"
-#include "InstrumentMeasure/Strukturmessung.hpp"
+#include "InstrumentMeasure/StructureMeasurement.hpp"
 #include "Suche.hpp"
 #include "Suchkurven.hpp"
-#include "InstrumentMeasure/Zielsumme.hpp"
+#include "InstrumentMeasure/TargetSum.hpp"
 
 #include "AudioCore/Loudness.hpp"
 #include "audio/WavDatei.hpp"

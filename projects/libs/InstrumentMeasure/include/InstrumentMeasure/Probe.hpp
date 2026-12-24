@@ -20,8 +20,8 @@
 
 #pragma once
 
-#include "InstrumentMeasure/Hoerschwellen.hpp"
-#include "InstrumentMeasure/Zielsumme.hpp"
+#include "InstrumentMeasure/HearingThresholds.hpp"
+#include "InstrumentMeasure/TargetSum.hpp"
 
 #include <algorithm>
 #include <cctype>

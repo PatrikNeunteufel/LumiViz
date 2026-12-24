@@ -26,8 +26,8 @@
 #include "TestPfade.hpp"
 #include "InstrumentCore/Strike.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentMeasure/Bindung.hpp"
-#include "InstrumentModels/blech/BlechKern.hpp"
+#include "InstrumentMeasure/Slur.hpp"
+#include "InstrumentModels/brass/BrassCore.hpp"
 
 #include <algorithm>
 #include <chrono>

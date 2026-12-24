@@ -17,12 +17,12 @@
 #include <doctest.h>
 
 #include "TestPfade.hpp"
-#include "InstrumentModels/hammer/HammerKern.hpp"
-#include "InstrumentModels/hammer/HammerTon.hpp"
-#include "InstrumentModels/stab/StabKern.hpp"
+#include "InstrumentModels/hammer/HammerCore.hpp"
+#include "InstrumentModels/hammer/HammerTone.hpp"
+#include "InstrumentModels/tonebar/ToneBarCore.hpp"
 #include "loop/Instrument.hpp"
 #include "FluegelSchicht.hpp"
-#include "InstrumentMeasure/Fluegelmessung.hpp"  // messeKanal (Helligkeit je Staerke wie an Salamander)
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"  // messeKanal (Helligkeit je Staerke wie an Salamander)
 
 #include <QDir>
 #include <QFile>

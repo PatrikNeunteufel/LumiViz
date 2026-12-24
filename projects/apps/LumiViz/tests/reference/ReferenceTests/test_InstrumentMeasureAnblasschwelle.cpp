@@ -27,9 +27,9 @@
 
 #include <doctest.h>
 
-#include "InstrumentMeasure/Anblasschwelle.hpp"
-#include "InstrumentModels/blech/Blech.hpp"
-#include "InstrumentModels/gemeinsam/Rohr.hpp"
+#include "InstrumentMeasure/BlowingThreshold.hpp"
+#include "InstrumentModels/brass/Brass.hpp"
+#include "InstrumentModels/common/Tube.hpp"
 
 #include <algorithm>
 #include <cmath>

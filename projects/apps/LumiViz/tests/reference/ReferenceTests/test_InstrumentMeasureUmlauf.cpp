@@ -30,9 +30,9 @@
 
 #include <doctest.h>
 
-#include "InstrumentMeasure/UmlaufEntwurf.hpp"
-#include "InstrumentModels/gemeinsam/Umlauf.hpp"
-#include "InstrumentModels/zupf/Saiten.hpp"
+#include "InstrumentMeasure/RoundTripDesign.hpp"
+#include "InstrumentModels/common/RoundTrip.hpp"
+#include "InstrumentModels/pluck/Strings.hpp"
 
 #include <algorithm>
 #include <chrono>

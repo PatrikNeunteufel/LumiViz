@@ -29,12 +29,12 @@
 #include "TestPfade.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentCore/Checksum.hpp"
-#include "InstrumentMeasure/Bausteine.hpp"
-#include "InstrumentMeasure/Grundton.hpp"
-#include "InstrumentMeasure/Stimmen.hpp"
-#include "InstrumentModels/Kerne.hpp"
-#include "InstrumentModels/zupf/Pedale.hpp"
-#include "InstrumentModels/zupf/ZupfKern.hpp"
+#include "InstrumentMeasure/BuildingBlocks.hpp"
+#include "InstrumentMeasure/Fundamental.hpp"
+#include "InstrumentMeasure/Tuning.hpp"
+#include "InstrumentModels/Cores.hpp"
+#include "InstrumentModels/pluck/Pedals.hpp"
+#include "InstrumentModels/pluck/PluckCore.hpp"
 #include "loop/KernDatei.hpp"
 
 #include <QFile>

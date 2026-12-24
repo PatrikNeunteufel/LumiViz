@@ -26,7 +26,7 @@
 #include "loop/InstrumentEditor.hpp"
 #include "loop/KernAnsicht.hpp"
 #include "loop/Loop.hpp"
-#include "InstrumentModels/Kerne.hpp"
+#include "InstrumentModels/Cores.hpp"
 #include "loop/Sample.hpp"
 #include "loop/SignalWeg.hpp"
 

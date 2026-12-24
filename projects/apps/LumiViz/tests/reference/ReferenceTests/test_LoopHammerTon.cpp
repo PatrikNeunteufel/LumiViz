@@ -36,7 +36,7 @@
 #include "TestPfade.hpp"
 #include "InstrumentCore/Strike.hpp"
 #include "loop/Aufnahme.hpp"  // schreibeWav
-#include "InstrumentModels/hammer/HammerTon.hpp"
+#include "InstrumentModels/hammer/HammerTone.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/KernDatei.hpp"  // kurveAusJson: die Saite des Bezugs im Format bis Fassung 20
 #include "loop/Loop.hpp"
@@ -44,7 +44,7 @@
 #include "loop/Rechenkern.hpp"
 
 #include "FluegelSchicht.hpp"
-#include "InstrumentMeasure/Fluegelmessung.hpp"  // messeKanal (HU3-1: Helligkeit je Staerke wie an Salamander)
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"  // messeKanal (HU3-1: Helligkeit je Staerke wie an Salamander)
 #include "SaitenMessung.hpp"  // betrag, spitze, cent, db, teilton
 
 #include <QDir>

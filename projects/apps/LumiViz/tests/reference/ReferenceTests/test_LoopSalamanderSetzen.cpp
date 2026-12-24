@@ -34,11 +34,11 @@
 
 #include <doctest.h>
 
-#include "InstrumentMeasure/Fluegelmessung.hpp"
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"
 #include "ModellMessung.hpp"
 #include "InstrumentMeasure/NelderMead.hpp"
 #include "InstrumentMeasure/Probe.hpp"
-#include "InstrumentMeasure/Strukturmessung.hpp"
+#include "InstrumentMeasure/StructureMeasurement.hpp"
 #include "Suche.hpp"
 
 #include "FluegelSchicht.hpp"

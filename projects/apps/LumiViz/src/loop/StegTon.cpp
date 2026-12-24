@@ -1,7 +1,7 @@
 #include "loop/StegTon.hpp"
 
 #include "InstrumentCore/Fft.hpp"
-#include "InstrumentModels/hammer/HammerTon.hpp"  // kHammerKraftBezug, kSchalldruckBezug
+#include "InstrumentModels/hammer/HammerTone.hpp"  // kHammerKraftBezug, kSchalldruckBezug
 #include "loop/Tonstand.hpp"
 
 #include <algorithm>

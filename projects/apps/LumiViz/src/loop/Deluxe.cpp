@@ -4,8 +4,8 @@
  */
 #include "loop/Deluxe.hpp"
 
-#include "InstrumentModels/hammer/HammerKern.hpp"
-#include "InstrumentModels/zupf/ZupfKern.hpp"
+#include "InstrumentModels/hammer/HammerCore.hpp"
+#include "InstrumentModels/pluck/PluckCore.hpp"
 
 #include <algorithm>
 

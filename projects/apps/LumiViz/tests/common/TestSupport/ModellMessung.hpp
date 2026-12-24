@@ -13,12 +13,12 @@
 
 #pragma once
 
-#include "InstrumentMeasure/Fluegelmessung.hpp"
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"
 #include "FluegelSchicht.hpp"
 
 #include "loop/Boden.hpp"
 #include "InstrumentCore/Fft.hpp"
-#include "InstrumentModels/hammer/HammerTon.hpp"
+#include "InstrumentModels/hammer/HammerTone.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 

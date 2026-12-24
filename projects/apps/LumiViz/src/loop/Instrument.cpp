@@ -10,7 +10,7 @@
 #include "loop/Boden.hpp"      // der Resonanzboden im Klang (Stufe 31c-7)
 #include "loop/KernDatei.hpp"  // coreParams einer Kern-Schicht (Stufe 34d)
 
-#include "InstrumentModels/Kerne.hpp"  // die eingebauten Kerne (BK1 a)
+#include "InstrumentModels/Cores.hpp"  // die eingebauten Kerne (BK1 a)
 
 #include "InstrumentCore/Checksum.hpp"  // der Abdruck der Werte eines Kerns (tonkernFuer)
 #include "InstrumentCore/Resampler.hpp"    // die feste Rate eines Kerns (RU1 a)

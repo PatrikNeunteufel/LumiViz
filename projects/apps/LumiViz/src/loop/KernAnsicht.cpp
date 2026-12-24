@@ -5,7 +5,7 @@
 
 #include "loop/KernAnsicht.hpp"
 
-#include "InstrumentModels/Kerne.hpp"
+#include "InstrumentModels/Cores.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "loop/Boden.hpp"
 #include "loop/KernKurvenEditor.hpp"

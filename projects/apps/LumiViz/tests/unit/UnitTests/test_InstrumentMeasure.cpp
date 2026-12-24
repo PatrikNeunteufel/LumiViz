@@ -21,12 +21,12 @@
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Modal.hpp"
 #include "InstrumentCore/Checksum.hpp"
-#include "InstrumentMeasure/Bausteine.hpp"
-#include "InstrumentMeasure/Fluegelmessung.hpp"
+#include "InstrumentMeasure/BuildingBlocks.hpp"
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"
 #include "InstrumentMeasure/Samples.hpp"
-#include "InstrumentMeasure/Strukturmessung.hpp"
-#include "InstrumentMeasure/Teiltonmessung.hpp"
-#include "InstrumentModels/stab/Stab.hpp"
+#include "InstrumentMeasure/StructureMeasurement.hpp"
+#include "InstrumentMeasure/PartialMeasurement.hpp"
+#include "InstrumentModels/tonebar/ToneBar.hpp"
 
 #include <algorithm>
 #include <cmath>

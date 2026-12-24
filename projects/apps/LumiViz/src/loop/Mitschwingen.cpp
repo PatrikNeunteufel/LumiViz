@@ -14,7 +14,7 @@
 #include "InstrumentCore/Strike.hpp"     // anschlagRest
 #include "InstrumentCore/Checksum.hpp"   // der Abdruck des Modells
 #include "InstrumentCore/Resampler.hpp"     // 6 kHz hin und zurueck
-#include "InstrumentModels/hammer/HammerKern.hpp"
+#include "InstrumentModels/hammer/HammerCore.hpp"
 
 #include <QStringList>
 

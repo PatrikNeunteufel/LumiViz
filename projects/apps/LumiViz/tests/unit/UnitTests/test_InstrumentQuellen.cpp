@@ -25,14 +25,14 @@
 
 #include <doctest.h>
 
-#include "InstrumentModels/Kerne.hpp"
-#include "InstrumentModels/blech/BlechKern.hpp"
-#include "InstrumentModels/hammer/HammerKern.hpp"
-#include "InstrumentModels/saite/SaiteKern.hpp"
-#include "InstrumentModels/stab/StabKern.hpp"
-#include "InstrumentModels/trommel/TrommelKern.hpp"
-#include "InstrumentModels/zunge/ZungeKern.hpp"
-#include "InstrumentModels/zupf/ZupfKern.hpp"
+#include "InstrumentModels/Cores.hpp"
+#include "InstrumentModels/brass/BrassCore.hpp"
+#include "InstrumentModels/hammer/HammerCore.hpp"
+#include "InstrumentModels/struckstring/StruckStringCore.hpp"
+#include "InstrumentModels/tonebar/ToneBarCore.hpp"
+#include "InstrumentModels/drum/DrumCore.hpp"
+#include "InstrumentModels/reed/ReedCore.hpp"
+#include "InstrumentModels/pluck/PluckCore.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/KernDatei.hpp"
 

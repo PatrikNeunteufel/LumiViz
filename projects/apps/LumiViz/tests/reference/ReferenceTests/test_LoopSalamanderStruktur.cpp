@@ -24,7 +24,7 @@
 
 #include <doctest.h>
 
-#include "InstrumentMeasure/Strukturmessung.hpp"
+#include "InstrumentMeasure/StructureMeasurement.hpp"
 
 #include <algorithm>
 #include <chrono>

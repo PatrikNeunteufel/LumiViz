@@ -21,9 +21,9 @@
 
 #include "InstrumentCore/Modal.hpp"
 #include "InstrumentCore/ToneCore.hpp"
-#include "InstrumentMeasure/Abbruch.hpp"
-#include "InstrumentMeasure/Stimmen.hpp"
-#include "InstrumentModels/Kerne.hpp"
+#include "InstrumentMeasure/Cancellation.hpp"
+#include "InstrumentMeasure/Tuning.hpp"
+#include "InstrumentModels/Cores.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/KernDatei.hpp"
 

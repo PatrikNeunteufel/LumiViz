@@ -10,8 +10,8 @@
 #include "loop/AufnahmeFenster.hpp"
 #include "loop/FormFenster.hpp"
 #include "InstrumentCore/Strike.hpp"  // Play at: die Anschlagstufe (31g)
-#include "InstrumentMeasure/Stimmen.hpp"  // Retune (31g, IK2-13 a)
-#include "InstrumentModels/Kerne.hpp"  // die Auskunft des Kerns: Koerper an der Schicht (34g)
+#include "InstrumentMeasure/Tuning.hpp"  // Retune (31g, IK2-13 a)
+#include "InstrumentModels/Cores.hpp"  // die Auskunft des Kerns: Koerper an der Schicht (34g)
 #include "loop/KernAnsicht.hpp"  // eine Kern-Schicht ansehen (34d, FU3 a)
 #include "loop/Kit.hpp"  // bibliotheksKlaenge
 #include "loop/Pegel.hpp"  // Match level (27f)

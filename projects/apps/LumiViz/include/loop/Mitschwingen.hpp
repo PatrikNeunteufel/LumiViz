@@ -38,7 +38,7 @@
 #include "loop/Loop.hpp"
 #include "loop/Rechenkern.hpp"
 
-#include "InstrumentModels/hammer/Mitschwingen.hpp"
+#include "InstrumentModels/hammer/SympatheticResonance.hpp"
 
 #include <QByteArray>
 #include <QString>

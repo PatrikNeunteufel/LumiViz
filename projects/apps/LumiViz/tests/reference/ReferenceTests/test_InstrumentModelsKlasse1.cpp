@@ -24,11 +24,11 @@
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Checksum.hpp"
 #include "InstrumentCore/ToneJob.hpp"
-#include "InstrumentModels/Kerne.hpp"
-#include "InstrumentModels/hammer/HammerKern.hpp"
-#include "InstrumentModels/hammer/HammerSaite.hpp"
-#include "InstrumentModels/hammer/HammerTon.hpp"
-#include "InstrumentModels/saite/SaiteKern.hpp"
+#include "InstrumentModels/Cores.hpp"
+#include "InstrumentModels/hammer/HammerCore.hpp"
+#include "InstrumentModels/hammer/HammerString.hpp"
+#include "InstrumentModels/hammer/HammerTone.hpp"
+#include "InstrumentModels/struckstring/StruckStringCore.hpp"
 
 #include <algorithm>
 #include <array>

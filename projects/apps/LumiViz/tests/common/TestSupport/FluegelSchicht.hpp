@@ -12,7 +12,7 @@
  */
 #pragma once
 
-#include "InstrumentModels/hammer/HammerKern.hpp"
+#include "InstrumentModels/hammer/HammerCore.hpp"
 #include "loop/Instrument.hpp"
 
 #include <QString>

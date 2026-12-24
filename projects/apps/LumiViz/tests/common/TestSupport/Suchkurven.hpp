@@ -26,8 +26,8 @@
 
 #pragma once
 
-#include "InstrumentMeasure/Fluegelmessung.hpp"
-#include "InstrumentMeasure/Strukturmessung.hpp"
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"
+#include "InstrumentMeasure/StructureMeasurement.hpp"
 
 #include "FluegelSchicht.hpp"
 

@@ -18,7 +18,7 @@
 #include <doctest.h>
 
 #include "InstrumentCore/Strike.hpp"
-#include "InstrumentModels/Kerne.hpp"
+#include "InstrumentModels/Cores.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"

@@ -21,8 +21,8 @@
  */
 
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentMeasure/Stimmen.hpp"
-#include "InstrumentModels/Kerne.hpp"
+#include "InstrumentMeasure/Tuning.hpp"
+#include "InstrumentModels/Cores.hpp"
 #include "loop/KernDatei.hpp"
 
 #include <QCommandLineParser>

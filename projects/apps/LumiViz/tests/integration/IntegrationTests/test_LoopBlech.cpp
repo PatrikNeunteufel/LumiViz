@@ -19,11 +19,11 @@
 #include "HoerlisteAblage.hpp"
 #include "HoerlistePegel.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentModels/Kerne.hpp"
+#include "InstrumentModels/Cores.hpp"
 #include "LoopOhneEngine.hpp"
 #include "UI/widgets/Bedienhilfe.hpp"  // setzeDialogBeobachterFuerTests (34m-10f-6b)
-#include "InstrumentModels/blech/BlechKern.hpp"
-#include "InstrumentMeasure/BlechMessung.hpp"  // tonhoeheNahe (34m-10f-5 Messfall)
+#include "InstrumentModels/brass/BrassCore.hpp"
+#include "InstrumentMeasure/BrassMeasurement.hpp"  // tonhoeheNahe (34m-10f-5 Messfall)
 #include "loop/Auskunft.hpp"
 #include "loop/Bearbeiten.hpp"
 #include "loop/Instrument.hpp"

@@ -11,19 +11,19 @@ dbg(DBG_OFTEN
           =============================================\n" ID INCLUDE_MSG)
 
 set(_local_sources
-    "${CMAKE_CURRENT_LIST_DIR}/HammerKern.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/HammerSaite.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/HammerTon.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Mitschwingen.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Rueckwirkung.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Vorgaben.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/HammerCore.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/HammerString.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/HammerTone.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/SympatheticResonance.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/BackReaction.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Defaults.cpp"
 )
 set(_local_headers
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/HammerKern.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/HammerSaite.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/HammerTon.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/Mitschwingen.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/Rueckwirkung.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/HammerCore.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/HammerString.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/HammerTone.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/SympatheticResonance.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/hammer/BackReaction.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)

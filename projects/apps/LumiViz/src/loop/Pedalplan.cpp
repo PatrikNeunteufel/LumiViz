@@ -7,7 +7,7 @@
 #include "loop/Spielweise.hpp"  // kHarmonic (GS-5-4), kLetRing (GS-5-5)
 
 #include "InstrumentCore/Strike.hpp"  // anschlagStufe (Stufe 31b, seit S175 in der Bibliothek)
-#include "InstrumentModels/zupf/Pedale.hpp"  // gespielterStamm, pedalVon (GS-5-5: dieselbe Regel wie der Kern)
+#include "InstrumentModels/pluck/Pedals.hpp"  // gespielterStamm, pedalVon (GS-5-5: dieselbe Regel wie der Kern)
 
 #include <algorithm>
 #include <array>

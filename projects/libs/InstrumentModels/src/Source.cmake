@@ -13,10 +13,10 @@ dbg(DBG_OFTEN
           =============================================\n" ID INCLUDE_MSG)
 
 set(_local_sources
-    "${CMAKE_CURRENT_LIST_DIR}/Kerne.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Cores.cpp"
 )
 set(_local_headers
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentModels/Kerne.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentModels/Cores.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)
@@ -59,11 +59,11 @@ unset(_local_modules)
 unset(_local_includes)
 
 # geteilte Bausteine, dann je Klasse ein Unterordner
-include("${CMAKE_CURRENT_LIST_DIR}/gemeinsam/Source.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/blech/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/common/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/brass/Source.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/hammer/Source.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/saite/Source.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/stab/Source.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/trommel/Source.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/zunge/Source.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/zupf/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/struckstring/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/tonebar/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/drum/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/reed/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/pluck/Source.cmake")

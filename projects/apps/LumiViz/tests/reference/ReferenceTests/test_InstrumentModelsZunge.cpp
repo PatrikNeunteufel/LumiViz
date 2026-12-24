@@ -34,9 +34,9 @@
 #include "TestPfade.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentCore/Checksum.hpp"
-#include "InstrumentMeasure/ZungeStimmen.hpp"
-#include "InstrumentModels/Kerne.hpp"
-#include "InstrumentModels/zunge/ZungeKern.hpp"
+#include "InstrumentMeasure/ReedTuning.hpp"
+#include "InstrumentModels/Cores.hpp"
+#include "InstrumentModels/reed/ReedCore.hpp"
 
 #include "AudioCore/Loudness.hpp"
 

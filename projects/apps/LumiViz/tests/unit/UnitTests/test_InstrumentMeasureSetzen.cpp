@@ -12,7 +12,7 @@
  */
 #include <doctest.h>
 
-#include "InstrumentMeasure/Setzen.hpp"
+#include "InstrumentMeasure/Fitting.hpp"
 
 #include <algorithm>
 #include <cmath>

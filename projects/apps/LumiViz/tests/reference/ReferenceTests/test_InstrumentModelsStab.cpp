@@ -23,12 +23,12 @@
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentCore/Checksum.hpp"
-#include "InstrumentMeasure/StabStimmen.hpp"
-#include "InstrumentMeasure/Stimmen.hpp"
-#include "InstrumentModels/Kerne.hpp"
-#include "InstrumentModels/gemeinsam/Balken.hpp"
-#include "InstrumentModels/gemeinsam/Reibung.hpp"
-#include "InstrumentModels/stab/StabKern.hpp"
+#include "InstrumentMeasure/ToneBarTuning.hpp"
+#include "InstrumentMeasure/Tuning.hpp"
+#include "InstrumentModels/Cores.hpp"
+#include "InstrumentModels/common/Beam.hpp"
+#include "InstrumentModels/common/Friction.hpp"
+#include "InstrumentModels/tonebar/ToneBarCore.hpp"
 
 #include <chrono>
 #include <cmath>

@@ -17,9 +17,9 @@
 #include "TestPfade.hpp"
 #include "InstrumentCore/ParameterTable.hpp"
 #include "InstrumentCore/ToneCore.hpp"
-#include "InstrumentModels/Kerne.hpp"
-#include "InstrumentModels/zupf/UmlaufTafel.hpp"
-#include "InstrumentModels/zupf/ZupfKern.hpp"
+#include "InstrumentModels/Cores.hpp"
+#include "InstrumentModels/pluck/RoundTripTable.hpp"
+#include "InstrumentModels/pluck/PluckCore.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/KernDatei.hpp"
 

@@ -6,9 +6,9 @@
 #include <doctest.h>
 
 #include "InstrumentBody/StringLoad.hpp"
-#include "InstrumentModels/Kerne.hpp"
-#include "InstrumentModels/hammer/HammerKern.hpp"
-#include "InstrumentModels/hammer/Rueckwirkung.hpp"
+#include "InstrumentModels/Cores.hpp"
+#include "InstrumentModels/hammer/HammerCore.hpp"
+#include "InstrumentModels/hammer/BackReaction.hpp"
 
 #include <algorithm>
 #include <cmath>

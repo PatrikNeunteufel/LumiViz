@@ -22,7 +22,7 @@
 #pragma once
 
 #include "Modellton.hpp"
-#include "InstrumentMeasure/Strukturmessung.hpp"
+#include "InstrumentMeasure/StructureMeasurement.hpp"
 #include "Suche.hpp"
 #include "Suchkurven.hpp"
 

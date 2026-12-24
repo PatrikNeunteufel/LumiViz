@@ -30,8 +30,8 @@
 
 #include <doctest.h>
 
-#include "InstrumentMeasure/Fluegelmessung.hpp"  // HU2 a: `huellkurveZeiten`, `messeKanal` (schliesst Teiltonmessung.hpp ein)
-#include "InstrumentMeasure/Teiltonmessung.hpp"
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"  // HU2 a: `huellkurveZeiten`, `messeKanal` (schliesst Teiltonmessung.hpp ein)
+#include "InstrumentMeasure/PartialMeasurement.hpp"
 
 #include <algorithm>
 #include <array>

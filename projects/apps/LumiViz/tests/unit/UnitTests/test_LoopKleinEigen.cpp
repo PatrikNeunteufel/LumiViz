@@ -22,7 +22,7 @@
 #include <doctest.h>
 
 #include "InstrumentCore/EigenDecomposition.hpp"
-#include "InstrumentModels/hammer/HammerTon.hpp"
+#include "InstrumentModels/hammer/HammerTone.hpp"
 
 #include <Eigen/Dense>
 

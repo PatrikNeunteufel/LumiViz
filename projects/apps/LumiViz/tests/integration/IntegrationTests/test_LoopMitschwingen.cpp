@@ -24,7 +24,7 @@
 
 #include <doctest.h>
 
-#include "InstrumentModels/hammer/HammerKern.hpp"
+#include "InstrumentModels/hammer/HammerCore.hpp"
 #include "loop/Auskunft.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"

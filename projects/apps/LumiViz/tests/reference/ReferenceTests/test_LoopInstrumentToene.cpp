@@ -14,7 +14,7 @@
 
 #include <doctest.h>
 
-#include "InstrumentModels/stab/StabKern.hpp"
+#include "InstrumentModels/tonebar/ToneBarCore.hpp"
 #include "LoopOhneEngine.hpp"
 #include "PappTon.hpp"
 #include "loop/Bearbeiten.hpp"
