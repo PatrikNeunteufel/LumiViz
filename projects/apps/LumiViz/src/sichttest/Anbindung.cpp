@@ -166,18 +166,18 @@ bool Anbindung::aktion(const QString& name, const QString& beschreibung, const Q
     const bool angemeldet = m->steuerung->aktion(
         name, beschreibung, parameter,
         [name, aktion = std::move(aktion)](const QJsonObject& argumente) -> ::sichttest::Ergebnis {
-            const Result e = aktion(argumente);
+            const Ergebnis e = aktion(argumente);
             const std::string text = e.text.toStdString();
             BasicLogger::logInfo("Sichttest: action " + name.toStdString() +
-                                 (e.status == Result::Status::Ok ? " done" : " FAILED") +
+                                 (e.status == Ergebnis::Status::Ok ? " done" : " FAILED") +
                                  (text.empty() ? std::string() : ": " + text));
             switch (e.status)
             {
-                case Result::Status::Ok:
+                case Ergebnis::Status::Ok:
                     return ::sichttest::ok(text);
-                case Result::Status::Fehler:
+                case Ergebnis::Status::Fehler:
                     return ::sichttest::fehler(text);
-                case Result::Status::Ungueltig:
+                case Ergebnis::Status::Ungueltig:
                     break;
             }
             return ::sichttest::ungueltig(text);

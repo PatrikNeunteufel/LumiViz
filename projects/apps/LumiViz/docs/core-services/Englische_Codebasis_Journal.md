@@ -34,13 +34,16 @@ Nichts.
 4. **Glossar §11** ergänzt die Wortteile, die in mindestens drei Bezeichnern vorkommen und fehlten.
 5. **Deutsche Wörter, die der Wörter-Prüfer nicht kannte** (`kern`, `ton`, `takt`, `bild` …), sind mit umbenannt.
 6. **`rand()` bleibt**, wo es die Zufallsfunktion meint (`NseelZufall.hpp`, EEL); der deutsche „Rand“ wird `rim` oder `border`.
-7. **Schnittstelle der Sichttest-DLL** (`::sichttest::…` in `Anbindung.cpp`) bleibt deutsch, andere Programme teilen sie (Plan §2). Dieser Zweig wird
-   weder unter Linux noch auf dem Runner übersetzt; er ist von Hand gelesen und in `names/places.txt` festgehalten.
+7. **Schnittstelle der Sichttest-DLL** (`::sichttest::…` in `Anbindung.cpp`) bleibt deutsch, andere Programme teilen sie (Plan §2);
+   `names/places.txt` hält die Stellen fest. Der Runner übersetzt diesen Zweig, Linux und K2 sehen ihn nicht.
 8. **`tools/`:** C++ in B3, Skripte in B9 zusammen mit `asset/`.
 9. **Stellen, die der Compiler nicht auflöst** (abhängige Namen in Schablonen, `using`), folgen dem Namen in derselben Datei. In einer Zwischenstufe
    kann eine solche Stelle zu spät folgen; K2 meldet sie als Fehler, sie wird dann im Commit der Welle nachgezogen (B1: zwei Stellen).
 10. **`FieldBindings.cpp` ist erzeugt.** Namen darin wechseln erst mit der Welle, in der auch `harvest_field_docs.py` sie so schreibt (B7). Der
     erste Lauf zu B1 wurde deshalb durch `a5407343` ersetzt; seither läuft `writers.py` vor jedem Push auch hier.
+11. **Abschnitte nur für Windows** (`_WIN32`, Sichttest): Der erste Lauf zu B2 (`b8938ba5`) brach beim Bau ab. In `Anbindung.cpp` hieß `Ergebnis`
+    schon `Result`, der eigene Typ wechselt aber erst in B4. Berichtigt; seither sucht ein Skript vor jedem Push in den 18 Dateien mit solchen
+    Abschnitten nach Namen, die zu früh oder zu spät wechseln. B3 war genauso betroffen, B1 und der Endstand nicht.
 
 ## 5. Befunde am Bestand
 
