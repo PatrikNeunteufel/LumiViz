@@ -20,7 +20,7 @@ AvsStandalone [preset.avs|ordner] [--auto] [--frames N] [--out DIR] [--size WxH]
 ```
 
 Ohne Preset nimmt er den Referenz-Korpus (`../ref/vis_avs/avs/vis_avs/presets`,
-vom Exe-Pfad aufwärts gesucht). Ein Ordner liefert alle `.avs`, `.lvfx`,
+vom Exe-Pfad aufwärts gesucht), fehlt der, die Beispiele in `asset/examples`. Ein Ordner liefert alle `.avs`, `.lvfx`,
 `.lvfx2` und `.milk` darin (nach Namen sortiert); die Endung entscheidet den
 Ladeweg (`.lvfx*` = eingefrorene Chain, `.milk` = MilkDrop-Knoten im Host wie
 in der App). `--help` listet alle Optionen mit Kurztext.
@@ -32,13 +32,32 @@ S Screenshot · Esc beenden.
 (Merkregel S44) — die Harnesse lassen es kurz aufblitzen. Mit
 `LUMIVIZ_REF_SCREEN` (unten) blitzt es immer auf demselben Monitor.
 
+## Startmenü
+
+`Start_AvsStandalone.bat` neben der Exe fragt nach Presets, Laufart, Audio und Fenstergröße, zeigt den fertigen Aufruf und startet ihn. Enter nimmt
+jeweils die erste Wahl. Bilder eines Stapellaufs landen im Ordner `screenshots` neben der Exe. Der Build legt die `.bat` und diese Anleitung
+(als `AvsStandalone.md`) dort ab; geändert wird beides nur unter `projects/exec/AvsStandalone/`.
+
+## Varianten
+
+| Ziel | Aufruf |
+|---|---|
+| Beispiele ansehen, wenn `ref` fehlt | `AvsStandalone` |
+| Einen Ordner ansehen | `AvsStandalone asset/effectchain/shadertoys` |
+| Klassisches Preset im großen Fenster | `AvsStandalone datei.avs --size 1920x1080 --render-scale 2` |
+| Mit eigener Musik | `AvsStandalone datei.avs --audio-file lied.mp3 --audio-start 30 --audio-gain 3` |
+| Alle Presets eines Ordners als Bild | `AvsStandalone ordner --auto --frames 120 --out bilder` |
+| Jedes 30. Bild speichern | `AvsStandalone datei.avs --auto --frames 300 --save-every 30 --out bilder` |
+| Vergleich mit AvsRef | `AvsStandalone datei.avs --auto --beat-period 30 --audio-pattern music` |
+| Übersetzte Kette als JSON | `AvsStandalone datei.avs --auto --frames 1 --dump` |
+
 ## Argumente
 
 ### Lauf und Ausgabe
 
 | Argument | Vorgabe | Wirkung |
 |---|---|---|
-| `preset` | Referenz-Korpus | eine Datei oder ein Ordner (s. oben) |
+| `preset` | Referenz-Korpus, sonst `asset/examples` | eine Datei oder ein Ordner (s. oben) |
 | `--auto` | aus | Stapel: jedes Preset N Frames, Screenshot `<datei_mit_unterstrich>_auto.png` + Pixel-Statistik + Import-Report, dann Ende. Exit 1, wenn ein Preset nicht lädt |
 | `--frames N` | 120 | Frames je Preset (`--auto`) |
 | `--out DIR` | `%TEMP%/lumiviz_avs_standalone` | Screenshot-Verzeichnis |
@@ -53,7 +72,7 @@ S Screenshot · Esc beenden.
 | Argument | Vorgabe | Wirkung |
 |---|---|---|
 | `--beat-period N` | 0 = Detektor | deterministischer Beat alle N Frames — Gegenstück zu AvsRef `--beat-period` |
-| `--audio-pattern classic\|musik` | klassisch | synthetisches Signal; **beide** Muster erzeugt AvsRef identisch. Im Muster `musik` kommt der Beat aus der Beat-Spur der Vorlage (sofern kein `--beat-period`) |
+| `--audio-pattern classic\|music` | `classic` | synthetisches Signal; **beide** Muster erzeugt AvsRef identisch. Im Muster `music` kommt der Beat aus der Beat-Spur der Vorlage (sofern kein `--beat-period`) |
 | `--stereo-spectrum` | aus | linken/rechten Spektrumkanal verschieden füllen (für Kanalfelder, S55). **Kein Gegenstück in AvsRef** |
 | `--audio-file PFAD` | — | echte Musik. **Nur für Augenschein — jeder Referenzvergleich damit ist wertlos** (AvsRef erzeugt sein Audio selbst; `compare_avsref.py` sperrt den Schalter) |
 | `--audio-start SEK` | 0 | Startversatz in der Datei |

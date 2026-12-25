@@ -28,7 +28,8 @@
  *   the same divisor as there.
  *
  * - Without an argument the reference corpus is searched for
- *   (`../ref/vis_avs/avs/vis_avs/presets`, upward from the exe path).
+ *   (`../ref/vis_avs/avs/vis_avs/presets`, upward from the exe path); if it
+ *   is missing, the bundled examples (`asset/examples`) are taken.
  * - Interactive: ←/→ change preset · R reload · S screenshot · Esc quit.
  * - `--auto`: render N frames of each preset (default 120), screenshot +
  *   pixel statistics, import report on the console (lines WITHOUT the ℹ prefix are
@@ -139,16 +140,23 @@ void applyRefScreen(QWindow& window)
 #endif
 }
 
-/// Search for the reference corpus upward from the exe directory (../ref next to the repo)
-QString locateCorpusDir()
+/// Default presets, searched upward from the exe directory
+QString locateDefaultPresetDir()
 {
-    QDir dir(QCoreApplication::applicationDirPath());
-    for (int i = 0; i < 10; ++i)
+    // The reference corpus first (the measurement runs rely on it); without the
+    // ref/ tree next to the repo the bundled examples, so that a plain start
+    // always shows something.
+    const QStringList candidates = {QStringLiteral("../ref/vis_avs/avs/vis_avs/presets"),
+                                    QStringLiteral("asset/examples")};
+    for (const QString& relative : candidates)
     {
-        const QString candidate = dir.absoluteFilePath(
-            QStringLiteral("../ref/vis_avs/avs/vis_avs/presets"));
-        if (QFileInfo::exists(candidate)) return QDir(candidate).absolutePath();
-        if (!dir.cdUp()) break;
+        QDir dir(QCoreApplication::applicationDirPath());
+        for (int i = 0; i < 10; ++i)
+        {
+            const QString candidate = dir.absoluteFilePath(relative);
+            if (QFileInfo::exists(candidate)) return QDir(candidate).absolutePath();
+            if (!dir.cdUp()) break;
+        }
     }
     return {};
 }
@@ -634,7 +642,8 @@ int main(int argc, char* argv[])
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("preset"),
                                  QStringLiteral(".avs file or preset folder "
-                                                "(default: ref/vis_avs corpus)"));
+                                                "(default: ref/vis_avs corpus, "
+                                                "else asset/examples)"));
     const QCommandLineOption optAuto(QStringLiteral("auto"),
                                      QStringLiteral("Batch: render all presets, "
                                                     "screenshots + statistics, quit"));
@@ -795,12 +804,13 @@ int main(int argc, char* argv[])
 
     // --- Build preset list ----------------------------------------------------------------
     QString target = parser.positionalArguments().isEmpty()
-                         ? locateCorpusDir()
+                         ? locateDefaultPresetDir()
                          : parser.positionalArguments().first();
     if (target.isEmpty())
     {
         std::fprintf(stderr,
-                     "ERROR: no preset given and ref/vis_avs corpus not found\n");
+                     "ERROR: no preset given, neither ref/vis_avs corpus nor "
+                     "asset/examples found\n");
         return 2;
     }
     QStringList presets;

@@ -167,6 +167,28 @@ else()
 endif()
 
 # ------------------------------------------------------------------------------
+# Start menu and guide next to the standalones
+# ------------------------------------------------------------------------------
+# Start_<name>.bat asks for presets, mode and audio, <name>.md lists all options.
+# Sources: projects/exec/<name>/. A target of its own instead of a post-build
+# step: a changed guide has to arrive without relinking the exe.
+# ------------------------------------------------------------------------------
+
+foreach(_s IN ITEMS AvsStandalone MilkdropStandalone)
+    if(TARGET ${_s})
+        add_custom_target(${_s}_StartFiles
+            COMMAND ${CMAKE_COMMAND}
+                    "-DNAME=${_s}"
+                    "-DSOURCE=${CMAKE_CURRENT_LIST_DIR}/projects/exec/${_s}"
+                    "-DTARGET=$<TARGET_FILE_DIR:${_s}>"
+                    -P "${CMAKE_CURRENT_LIST_DIR}/projects/exec/common/StandaloneFiles.cmake"
+            COMMENT "[StartFiles] ${_s}"
+            VERBATIM)
+        add_dependencies(${_s} ${_s}_StartFiles)
+    endif()
+endforeach()
+
+# ------------------------------------------------------------------------------
 # Shortcut "LumiViz.exe - Testing" next to the exe
 # ------------------------------------------------------------------------------
 # Composer seam N25 (projects/apps/LumiViz/docs/ui/Composer_Konzept.md §12.2;
