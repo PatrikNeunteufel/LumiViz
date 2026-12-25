@@ -3,7 +3,7 @@
 > **Version:** 0.9.0  
 > **Datum:** 2026-12-24 (Session 308)  
 > **Typ:** Plan  
-> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B11 2026-12-25 (Teil B fertig, Lauf `13a29392a`), Teil C im Lauf auf Prüfzweigen; Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
+> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B11 2026-12-25 (Teil B fertig, Lauf `13a29392a`), C1 bis C7 2026-12-25, C8 im Lauf; Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
 > **Sprache:** Deutsch
 
 **Ziel:** (1) Bezeichner, Dateinamen, Kommentare und Testnamen im Code sind englisch. (2) Die Oberfläche ist umschaltbar, Deutsch als
@@ -246,14 +246,14 @@ laut Doku nicht pushen; Patrik setzt sie bei Bedarf auf diese Commits. Der Stand
 
 | Welle | Inhalt |
 |---|---|
-| **C1** | Logik von Anzeigetexten trennen; Texte außerhalb von `tr()` erfassen und anschließen; V1 mit `en` bleibt gleich |
-| **C2** | Laden der Sprache, Einstellung, `lumiviz_de.ts` im Bau, eigene Tests |
-| **C3** | Übersetzen: Menüs, Einstellungen, Player, Playlist |
-| **C4** | Übersetzen: Loop, Instrumente, Composer |
-| **C5** | Übersetzen: Effektkette, Feld-Tooltips, Referenzseiten |
-| **C6** | Übersetzen: Titel und Beschreibungen mitgelieferter Dateien |
-| **C7** | Vorgabe auf Deutsch; R2 bis R4; Handbuch mit deutschen Menünamen; Sichttest-Liste |
-| **C8** | voller Vergleich, Bericht |
+| **C1** — erledigt | Logik von Anzeigetexten trennen; Texte außerhalb von `tr()` erfassen und anschließen; V1 mit `en` bleibt gleich |
+| **C2** — erledigt | Laden der Sprache, Einstellung, `lumiviz_de.ts` im Bau, eigene Tests |
+| **C3** — erledigt | Übersetzen: Menüs, Einstellungen, Player, Playlist |
+| **C4** — erledigt | Übersetzen: Loop, Instrumente, Composer |
+| **C5** — erledigt | Übersetzen: Effektkette, Feld-Tooltips, Referenzseiten |
+| **C6** — erledigt | Übersetzen: Titel und Beschreibungen mitgelieferter Dateien |
+| **C7** — erledigt | Vorgabe auf Deutsch; R2 bis R4; Handbuch mit deutschen Menünamen; Sichttest-Liste |
+| **C8** — im Lauf | voller Vergleich, Bericht |
 
 Die Vorgabe wechselt erst in C7, damit bis dahin jeder Stand mit der Referenz vergleichbar bleibt.
 

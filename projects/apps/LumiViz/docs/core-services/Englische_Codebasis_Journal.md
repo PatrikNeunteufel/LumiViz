@@ -7,7 +7,7 @@
 
 ## 1. Stand
 
-Fertig: Teil B (B0 bis B11). Teil C läuft auf Prüfzweigen (Entscheid 12).
+Fertig: Teil B (B0 bis B11) und C1 bis C7. C8, der volle Lauf über alles, läuft.
 Letzter voller Lauf auf diesem Branch: `13a29392a` (Teil B), Exit 0.
 
 ## 2. Offen für Patrik
@@ -32,6 +32,13 @@ Nichts.
 | B10 Variablen, Optionen, Schlüssel der Einstellungen | erledigt | `b0de5930c` | `1ba7c463` Unit- und Integrationstests, Bilder; `2826331a` nach Entscheid 18 und 19 Referenztests, Schnappschuss, Skripte: ohne Unterschied |
 | B11 Dokumentation, Reste, Prüfer ohne Befund | erledigt | `f5542fa27`, `8d4e7cb93`, `36be0001b` | `55da5385` grün, alles ohne Unterschied |
 | **Teil B** `[part-B-complete]` | erledigt | alle oben | `13a29392a` grün: 2255 Fälle, 9 rot wie in der Referenz; Schnappschuss, 1240 Bilder und 71 Schreiber ohne Unterschied |
+| C1 Logik von Anzeigetexten getrennt, alle Texte durch die Übersetzung | erledigt | `e5eb39dd3` | `0bba9dae` alles ohne Unterschied (nach Entscheid 27 neu verglichen) |
+| C2 Sprachwahl in den Einstellungen | erledigt | `834ee741f` | `26dcbb92` voller Lauf ohne `test_SettingsLanguage`; `c3d1780b` nach Entscheid 26 Integrationstests: ohne Unterschied |
+| C3 Übersetzung: Menüs, Einstellungen, Player, Playlist | erledigt | `55a480154` | mit C6 (Entscheid 25) |
+| C4 Übersetzung: Loop, Instrumente, Composer | erledigt | `2fdab6c6f` | mit C6 |
+| C5 Übersetzung: Effektkette, Karaoke, Referenzseiten | erledigt | `159eee3ca` | mit C6 |
+| C6 Übersetzung: Tabellen, mitgelieferte Dateien, Prüfer | erledigt | `9365622c5` | `b4029983` voller Lauf ohne `test_SettingsLanguage`; `d160a63a` Integrationstests: ohne Unterschied |
+| C7 Vorgabe Deutsch, Handbuch, Sichttest-Liste | erledigt | `18f73212f` | `3f50f752` voller Lauf ohne `test_SettingsLanguage`; `e10d8b30` Integrationstests: ohne Unterschied |
 
 ## 4. Entscheide der Sitzung
 
@@ -83,6 +90,18 @@ Nichts.
     gleicht damit der Referenz bis auf: die Übernahme alter Einstellungen (`SettingNames`), die Prüfwerkzeuge selbst, `LangSnapshot.hpp`
     (Entscheid 16), drei Suchmuster, die alte und neue Schreibweise lesen, und einzelne Python-Zeichenketten, die die Zuordnung nicht
     aufnimmt (`'takte'` → `'bars'` in zwei Dateien, `'unsicher'`, vier Teile zusammengesetzter Meldungen).
+22. **Texte aus Tabellen** (Instrumente, Kerne, Kits, Effekte, Feldhilfen) übersetzt `trTable` beim Anzeigen, statt jede Stelle mit
+    `QT_TRANSLATE_NOOP` zu markieren. `test_LanguageGerman.cpp` geht alle Tabellen durch und meldet jeden Text ohne deutschen Eintrag.
+23. **Englisch bleiben auch auf Deutsch:** Namen von Effekten, Presets, Farbverläufen, Akkorden und Rollen eines Kits. In Feldern zum Bearbeiten
+    steht der gespeicherte Name. Gleich in beiden Sprachen ist ein Text nur mit Grund in `same_ok.txt`.
+24. **Wortwahl:** *Publish* heißt „Weitergeben“, *Tap* „Klopfen“; alles Weitere im Glossar §12.
+25. **C3 bis C6 in einem Lauf:** C3 bis C5 bringen nur deutsche Texte und ändern mit `en` nichts. Die Tests laufen mit `en`.
+26. **`test_SettingsLanguage.cpp` hing auf dem Runner:** Der Test verlangte die Qt-Plattform `offscreen`, die dort nicht mitliegt; Qt wartet dann
+    mit einem Fenster auf eine Antwort. Die Zeile ist entfallen. C2, C6 und C7 haben deshalb einen vollen Lauf ohne diesen Test und danach
+    einen eigenen Lauf der Integrationstests.
+27. **Erwartungslisten zu C:** Der Fall „Interface texts are English“ prüft jeden Text einmal und zählt deshalb 15 Prüfungen mehr. Vier Zeilen der
+    Aufklappliste, die nur Linux hat, standen zu Unrecht in `expected_changes.txt`. Beides ist berichtigt und an den Ergebnissen der Läufe
+    nachgerechnet.
 
 ## 5. Befunde am Bestand
 
