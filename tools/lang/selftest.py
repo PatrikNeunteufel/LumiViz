@@ -195,6 +195,12 @@ def check_snapshot() -> None:
     renamed = snapshot_diff.rename_keys(old, NameMap.parse("Fenster Window\n"))
     now = [line.replace("Fenster[", "Window[") for line in old]
     expect("snapshot: class renamed", snapshot_diff.differences("ui_x.txt", renamed, now), False)
+    path = ["asset/Fenster Back.lvtrail\t12", "asset/Fenster/a.avs\t34"]
+    names = NameMap.parse("Fenster Window\n")
+    expect("snapshot: a file named like a class", snapshot_diff.differences(
+        "files_x.txt", snapshot_diff.rename_keys(path, names, "files_x.txt"), path), False)
+    expect("snapshot: such a file renamed", snapshot_diff.differences(
+        "files_x.txt", snapshot_diff.rename_keys(path, names, "files_x.txt"), [path[0].replace("Fenster", "Window"), path[1]]), True)
     changed = snapshot_diff.differences("ui_x.txt", old, [old[0], old[1].replace("Close", "Quit")])
     expect("snapshot: a text differs", changed, True)
     expect("snapshot: order differs", snapshot_diff.differences("ui_x.txt", old, old[::-1]), True)
@@ -224,6 +230,8 @@ def check_tests() -> None:
     run("red with another value", "1 == 2", "1 == 3", True)
     run("renamed as listed", "Fall eins", "Case one", False, '"Fall eins" "Case one"\n')
     run("renamed, not listed", "Fall eins", "Case one", True)
+    run("renamed, written as two strings", "Fall eins", "Case one", False, '"Fall " "Case "\n"eins" "one"\n')
+    run("renamed, one of two strings not listed", "Fall eins", "Case one", True, '"Fall " "Case "\n')
     more = before | {"P |  | Case new": next(iter(before.values()))}
     problems = tests_diff.compare(before, more, NameMap(), set())
     listing = ["# part C", *problems, "new: Q |  | of a program that did not run"]

@@ -37,8 +37,10 @@ def read(path: Path) -> list[str]:
     return path.read_text("utf-8").splitlines()
 
 
-def rename_keys(lines: list[str], names: NameMap) -> list[str]:
-    """Only class names: a key also holds object names and field names, and those stay."""
+def rename_keys(lines: list[str], names: NameMap, file: str = "ui_") -> list[str]:
+    """Only class names: a key also holds object names and field names, and those stay. The keys of files_*.txt are paths."""
+    if file.startswith("files_"):
+        return lines
     classes = {old: new[0] for old, new in reversed(names.entries()) if old[:1].isupper()}
     if not classes:
         return lines
@@ -99,7 +101,7 @@ def main() -> int:
     lines = 0
     for name in before:
         if name in now:
-            old = rename_keys(read(a.reference / name), names)
+            old = rename_keys(read(a.reference / name), names, name)
             lines += len(old)
             problems += differences(name, old, read(a.folder / name))
     if a.expected.is_file():

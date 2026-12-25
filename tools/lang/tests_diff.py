@@ -8,7 +8,8 @@
     python tools/lang/tests_diff.py --compare before.json after.json [--map <file>]
         Per case the same number of checks and the same result; a case that was red stays
         red with the same values. No case missing, none new. The map of code_diff.py holds
-        renamed cases ("old name" "new name") and renamed files.
+        renamed cases ("old name" "new name") and renamed files; of a name that the code writes
+        as two strings in a row, both parts.
 
     A case whose number of checks depends on the clock or on the machine is listed in
     tests_varying.txt ("<case name> # reason"). For it only the result counts.
@@ -94,6 +95,14 @@ def varying(listing: str) -> set[str]:
     return result
 
 
+def joined(case: str, texts: dict[str, str]) -> str:
+    """The new name of a case whose name is written as several strings in a row: the map holds each of them."""
+    for end in range(len(case), 0, -1):
+        if case[:end] in texts:
+            return texts[case[:end]] + joined(case[end:], texts)
+    return case
+
+
 def compare(before: dict[str, dict], after: dict[str, dict], names: NameMap, free: set[str]) -> list[str]:
     texts = {lexer.literal_value(o, "cpp"): lexer.literal_value(n[0], "cpp") for o, n in names.entries() if o[0] == '"'}
 
@@ -106,6 +115,10 @@ def compare(before: dict[str, dict], after: dict[str, dict], names: NameMap, fre
     problems, rest, found = [], dict(after), set()
     for key, old in before.items():
         now_key = renamed(key)
+        if now_key not in rest:
+            program, suite, case = key.split(" | ", 2)
+            whole = f"{program} | {texts.get(suite, suite)} | {joined(case, texts)}"
+            now_key = whole if whole in rest else now_key
         now = rest.pop(now_key, None)
         if now is None:
             problems.append(f"missing: {now_key}")
