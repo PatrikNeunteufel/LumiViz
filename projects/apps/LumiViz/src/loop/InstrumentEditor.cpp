@@ -19,6 +19,7 @@
 #include "loop/VoiceRow.hpp"
 #include "loop/StrumRow.hpp"
 #include "loop/GridRow.hpp"
+#include "core/Language.hpp"
 
 #include <QActionGroup>
 #include <QCheckBox>
@@ -69,6 +70,8 @@
 #include <numeric>
 #include <thread>
 #include <tuple>
+
+using lumi::core::language::trTable;
 
 namespace lumi::loop
 {
@@ -3755,7 +3758,7 @@ QString InstrumentEditor::instrumentDisplay(const QString& soundRef)
     const QString brief = file ? QFileInfo(soundRef).fileName() : soundRef;
     if (!fetchInstrument(soundRef, instrument)) return tr("%1 (not found)").arg(brief);
     if (isOwnInstrument(soundRef)) return tr("%1 (My files)").arg(instrument.title);
-    return file ? tr("%1 (%2)").arg(instrument.title, brief) : instrument.title;
+    return file ? tr("%1 (%2)").arg(instrument.title, brief) : trTable(instrument.title);
 }
 
 void InstrumentEditor::setEngineProvider(std::function<IAudioEngine*()> provider)
@@ -4142,6 +4145,7 @@ void InstrumentEditor::showBreathRow(const Pattern& pattern, const InstrumentInf
         NoteGrid::LungsDisplay out;
         out.full = pattern.lungs.airSupplyL;
         m_grid->setLungsDisplay(std::move(out));  // 34m-10f-6c: the Lungs lane grayed out
+        m_breathSum->setProperty("sum", false);
         m_breathSum->setText(tr("off – sounds as before"));
         m_breathSum->setToolTip(tr("Lungs off: every note sounds as long as it is written; breath marks still shorten "
                                    "the note before them"));
@@ -4149,8 +4153,11 @@ void InstrumentEditor::showBreathRow(const Pattern& pattern, const InstrumentInf
         return;
     }
     // the summary is computed by a thread of its own (~120 ms per change in the Kühreihen); until then the last one stays
-    if (!m_breathSum->text().startsWith(QStringLiteral("Lungs ")))
+    if (!m_breathSum->property("sum").toBool())
+    {
         m_breathSum->setText(tr("Lungs %1 l · …").arg(QString::number(pattern.lungs.airSupplyL, 'f', 1)));
+        m_breathSum->setProperty("sum", true);
+    }
     m_breathSum->setToolTip(tr("used: the air of the largest phrase, from one breath to the next\n"
                                "empty: places where the lungs run out — the note ends early or stays silent.\n"
                                "Add breath marks (Breathe from notes...) or more air to fill them"));

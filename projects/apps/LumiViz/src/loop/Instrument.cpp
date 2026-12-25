@@ -24,6 +24,7 @@
 #include "loop/ToneState.hpp"     // LS1 a: cancel in the middle of the tone
 #include "shape/Contour.hpp"   // the color of a shape layer (stage 20d)
 #include "shape/ToneShape.hpp"  // the oscillation Shape (stage 19c)
+#include "core/Language.hpp"
 
 #include <QDir>
 #include <QFile>
@@ -43,6 +44,8 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+
+using lumi::core::language::trTable;
 
 namespace lumi::loop
 {
@@ -2609,6 +2612,17 @@ QString& ownFolderInTest()
 bool isOwnInstrument(const QString& soundRef)
 {
     return soundRef.startsWith(QLatin1String(kOwnPrefix));
+}
+
+QString shownTitle(const Instrument& instrument)
+{
+    return isOwnInstrument(instrument.name) || isInstrumentFile(instrument.name) ? instrument.title : trTable(instrument.title);
+}
+
+QString shownDescription(const Instrument& instrument)
+{
+    return isOwnInstrument(instrument.name) || isInstrumentFile(instrument.name) ? instrument.description
+                                                                                  : trTable(instrument.description);
 }
 
 QString ownInstrumentFolder()

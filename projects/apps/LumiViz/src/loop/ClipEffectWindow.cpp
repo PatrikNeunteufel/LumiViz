@@ -7,6 +7,7 @@
 #include "UI/widgets/OperationHelp.hpp"
 
 #include "loop/SignalPath.hpp"
+#include "core/Language.hpp"
 
 #include <QAction>
 #include <QCheckBox>
@@ -24,6 +25,8 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
+
+using lumi::core::language::trTable;
 
 namespace lumi::loop
 {
@@ -148,18 +151,18 @@ Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& 
     {
         const bool kind = everywhere(all, slot, &ClipFilter::kind, *filter);
         const bool hz = everywhere(all, slot, &ClipFilter::hz, *filter);
-        check(*filter, {{kind, QT_TR_NOOP("Type")},
-                         {hz, QT_TR_NOOP("Cutoff")},
-                         {everywhere(all, slot, &ClipFilter::resonance, *filter), QT_TR_NOOP("Resonance")}});
+        check(*filter, {{kind, QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Type")},
+                         {hz, QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Cutoff")},
+                         {everywhere(all, slot, &ClipFilter::resonance, *filter), QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Resonance")}});
         return {ClipEffectWindow::tr("Filter"), join(QStringLiteral(" "), {{kindName(filter->kind), kind}, {hertz(filter->hz), hz}}),
                 filter->on, different};
     }
     if (const auto* distortion = std::get_if<ClipDistortion>(&effectBlock))
     {
         const bool drive = everywhere(all, slot, &ClipDistortion::drive, *distortion);
-        check(*distortion, {{drive, QT_TR_NOOP("Drive")},
-                             {everywhere(all, slot, &ClipDistortion::tone, *distortion), QT_TR_NOOP("Tone")},
-                             {everywhere(all, slot, &ClipDistortion::mix, *distortion), QT_TR_NOOP("Mix")}});
+        check(*distortion, {{drive, QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Drive")},
+                             {everywhere(all, slot, &ClipDistortion::tone, *distortion), QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Tone")},
+                             {everywhere(all, slot, &ClipDistortion::mix, *distortion), QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Mix")}});
         return {ClipEffectWindow::tr("Distortion"),
                 join(point, {{ClipEffectWindow::tr("Drive %1").arg(percent(distortion->drive)), drive}}), distortion->on, different};
     }
@@ -167,10 +170,10 @@ Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& 
     {
         const bool time = everywhere(all, slot, &ClipEcho::time, *echo);
         const bool mix = everywhere(all, slot, &ClipEcho::mix, *echo);
-        check(*echo, {{time, QT_TR_NOOP("Time")},
-                       {everywhere(all, slot, &ClipEcho::feedback, *echo), QT_TR_NOOP("Feedback")},
-                       {everywhere(all, slot, &ClipEcho::damping, *echo), QT_TR_NOOP("Damping")},
-                       {mix, QT_TR_NOOP("Mix")}});
+        check(*echo, {{time, QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Time")},
+                       {everywhere(all, slot, &ClipEcho::feedback, *echo), QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Feedback")},
+                       {everywhere(all, slot, &ClipEcho::damping, *echo), QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Damping")},
+                       {mix, QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Mix")}});
         return {ClipEffectWindow::tr("Echo"), join(point, {{timeName(echo->time), time}, {percent(echo->mix), mix}}), echo->on,
                 different};
     }
@@ -178,10 +181,10 @@ Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& 
     {
         const bool channel = everywhere(all, slot, &ClipSidechain::channel, *sidechain);
         const bool depth = everywhere(all, slot, &ClipSidechain::depthDb, *sidechain);
-        check(*sidechain, {{channel, QT_TR_NOOP("Channel")},
-                            {depth, QT_TR_NOOP("Depth")},
-                            {everywhere(all, slot, &ClipSidechain::attackMs, *sidechain), QT_TR_NOOP("Attack")},
-                            {everywhere(all, slot, &ClipSidechain::releaseMs, *sidechain), QT_TR_NOOP("Release")}});
+        check(*sidechain, {{channel, QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Channel")},
+                            {depth, QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Depth")},
+                            {everywhere(all, slot, &ClipSidechain::attackMs, *sidechain), QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Attack")},
+                            {everywhere(all, slot, &ClipSidechain::releaseMs, *sidechain), QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Release")}});
         return {ClipEffectWindow::tr("Sidechain"),
                 join(point, {{channelText(loop, sidechain->channel), channel}, {decibels(-sidechain->depthDb), depth}}), sidechain->on,
                 different};
@@ -189,10 +192,10 @@ Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& 
     const auto& hall = std::get<ClipHall>(effectBlock);
     const bool seconds = everywhere(all, slot, &ClipHall::seconds, hall);
     const bool mix = everywhere(all, slot, &ClipHall::mix, hall);
-    check(hall, {{everywhere(all, slot, &ClipHall::size, hall), QT_TR_NOOP("Size")},
-                  {seconds, QT_TR_NOOP("Decay")},
-                  {everywhere(all, slot, &ClipHall::damping, hall), QT_TR_NOOP("Damping")},
-                  {mix, QT_TR_NOOP("Mix")}});
+    check(hall, {{everywhere(all, slot, &ClipHall::size, hall), QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Size")},
+                  {seconds, QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Decay")},
+                  {everywhere(all, slot, &ClipHall::damping, hall), QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Damping")},
+                  {mix, QT_TRANSLATE_NOOP("lumi::loop::ClipEffectWindow", "Mix")}});
     return {ClipEffectWindow::tr("Reverb"),
             join(point, {{QStringLiteral("%1 s").arg(hall.seconds, 0, 'f', 1), seconds}, {percent(hall.mix), mix}}), hall.on,
             different};
@@ -384,8 +387,8 @@ void ClipEffectWindow::setupUI()
         auto* hint = new QLabel(tr("click a block · drag to move it"), this);
         hint->setObjectName(QStringLiteral("fxPathHint"));
         hint->setEnabled(false);
-        m_moveEffectBlockLeft = button(QString::fromUtf8("← Move"), "fxBlockLeft", tr("Move the selected block one place towards Clip"));
-        m_moveEffectBlockRight = button(QString::fromUtf8("Move →"), "fxBlockRight", tr("Move the selected block one place towards Out"));
+        m_moveEffectBlockLeft = button(tr("← Move"), "fxBlockLeft", tr("Move the selected block one place towards Clip"));
+        m_moveEffectBlockRight = button(tr("Move →"), "fxBlockRight", tr("Move the selected block one place towards Out"));
         m_removeEffectBlock = button(tr("Remove"), "fxBlockRemove", tr("Remove the selected block from the path"));
         row->addWidget(m_on);
         row->addWidget(hint, 1);
@@ -484,7 +487,7 @@ void ClipEffectWindow::setupUI()
         m_time = new QComboBox(this);
         m_time->setObjectName(QStringLiteral("fxEchoTime"));
         for (const TimeEntry& entry : kTimes)
-            m_time->addItem(QLatin1String(entry.name), static_cast<int>(entry.time));
+            m_time->addItem(trTable(entry.name), static_cast<int>(entry.time));
         m_time->setPlaceholderText(tr("mixed"));
         m_time->setToolTip(tr("Time between the repeats, as a note value at the tempo of the loop"));
         m_timeMs = new QLabel(this);

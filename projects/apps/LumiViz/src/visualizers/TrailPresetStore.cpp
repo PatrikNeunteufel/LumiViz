@@ -172,7 +172,7 @@ bool load(const QString& path, ChainNode& outList, QStringList* report)
     if (!std::holds_alternative<ListParams>(loaded.params))
     {
         if (report != nullptr)
-            report->append(QStringLiteral("not a trail preset (expected an Effect List)"));
+            report->append(QCoreApplication::translate("lumi::multieffect::trailpresets", "not a trail preset (expected an Effect List)"));
         return false;
     }
     outList = forLayer(std::move(loaded));

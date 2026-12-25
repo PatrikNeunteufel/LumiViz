@@ -9,6 +9,7 @@
 #include "loop/ChordDialog.hpp"
 #include "loop/ChordDiagramImage.hpp"
 #include "loop/Instrument.hpp"  // kOwnPrefix, toneName
+#include "core/Language.hpp"
 
 #include <QApplication>
 #include <QButtonGroup>
@@ -34,6 +35,8 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+
+using lumi::core::language::trTable;
 
 namespace lumi::loop
 {
@@ -221,7 +224,7 @@ void ChordGallery::paintEvent(QPaintEvent*)
                    p.fontMetrics().elidedText(gallerySymbol(a), Qt::ElideRight, r.width()));
         p.setPen(pale);
         p.drawText(QRect(r.left(), static_cast<int>(image.bottom()) + 1 + row, r.width(), row),
-                   Qt::AlignHCenter | Qt::AlignTop, placementText(a));
+                   Qt::AlignHCenter | Qt::AlignTop, trTable(placementText(a)));
     }
 }
 
@@ -282,10 +285,10 @@ QButtonGroup* buildPlayingStyleButtons(QWidget* parent, QHBoxLayout* series)
         const char* name;
         const char* help;
     } kSymbols[] = {
-        {ChordPlayingStyle::Down, "↓", "chordPlayDown", "Down — a click in the gallery plays this"},
-        {ChordPlayingStyle::Up, "↑", "chordPlayUp", "Up"},
-        {ChordPlayingStyle::DownUp, "↓↑", "chordPlayDownUp", "Down-up: down, then up half a beat later"},
-        {ChordPlayingStyle::Together, "=", "chordPlayTogether", "Together: all strings at once"},
+        {ChordPlayingStyle::Down, "↓", "chordPlayDown", QT_TRANSLATE_NOOP("lumi::loop::ChordWindow", "Down — a click in the gallery plays this")},
+        {ChordPlayingStyle::Up, "↑", "chordPlayUp", QT_TRANSLATE_NOOP("lumi::loop::ChordWindow", "Up")},
+        {ChordPlayingStyle::DownUp, "↓↑", "chordPlayDownUp", QT_TRANSLATE_NOOP("lumi::loop::ChordWindow", "Down-up: down, then up half a beat later")},
+        {ChordPlayingStyle::Together, "=", "chordPlayTogether", QT_TRANSLATE_NOOP("lumi::loop::ChordWindow", "Together: all strings at once")},
     };
     for (const auto& s : kSymbols)
     {
@@ -576,7 +579,7 @@ bool ChordWindow::fits(const Chord& chord) const
 {
     const QString kind = m_kind->currentData().toString();
     if (!kind.isEmpty() && chord.kind != kind) return false;
-    const QString haystack = QStringList{chord.title, chord.kind, chord.description, chord.name, placementText(chord)}.join(QLatin1Char(' '));
+    const QString haystack = QStringList{chord.title, chord.kind, chord.description, chord.name, placementText(chord), trTable(placementText(chord))}.join(QLatin1Char(' '));
     const QStringList words = m_search->text().split(QLatin1Char(' '), Qt::SkipEmptyParts);
     return std::all_of(words.begin(), words.end(), [&haystack](const QString& word) { return haystack.contains(word, Qt::CaseInsensitive); });
 }
@@ -885,7 +888,7 @@ void ChordWindow::showDetail()
                                                        .arg(a->description)
                                                        .arg(m_shift > 0 ? QStringLiteral("+%1").arg(m_shift)
                                                                                : QString::number(m_shift))
-                                                       .arg(placementText(*l));
+                                                       .arg(trTable(placementText(*l)));
         m_title->setText(QStringLiteral("<b>%1</b> · %2").arg(gallerySymbol(*a).toHtmlEscaped(), placement.toHtmlEscaped()));
         m_tones->setText(detailText());
     }

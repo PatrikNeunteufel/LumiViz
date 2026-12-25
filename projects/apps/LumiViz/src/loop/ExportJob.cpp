@@ -20,11 +20,6 @@ namespace lumi::loop
 namespace
 {
 
-QString text(const char* source)
-{
-    return QCoreApplication::translate("lumi::loop::ExportJob", source);
-}
-
 /// Whatever is not allowed in file names becomes `_`.
 QString toFileName(QString name)
 {
@@ -107,7 +102,7 @@ void ExportJob::work()
         if (const std::optional<Loop> version = clipVersion(m_request.loop, m_request.clip, strings)) names = version->soundNames(strings);
         else
         {
-            result.errorText = text("The clip is not in the loop any more.");
+            result.errorText = QCoreApplication::translate("lumi::loop::ExportJob", "The clip is not in the loop any more.");
             endWith(ExportPhase::Error, std::move(result));
             return;
         }
@@ -175,7 +170,7 @@ void ExportJob::work()
     }
     if (!waveform || waveform->sound.frames() == 0)
     {
-        result.errorText = text("There is nothing to export.");
+        result.errorText = QCoreApplication::translate("lumi::loop::ExportJob", "There is nothing to export.");
         endWith(ExportPhase::Error, std::move(result));
         return;
     }
@@ -189,7 +184,7 @@ void ExportJob::work()
                                       m_request.depth == audio::WavDepth::Pcm16);
     if (!result.wav.written)
     {
-        result.errorText = text("The file could not be written.");
+        result.errorText = QCoreApplication::translate("lumi::loop::ExportJob", "The file could not be written.");
         endWith(ExportPhase::Error, std::move(result));
         return;
     }
@@ -226,9 +221,9 @@ QString depthText(audio::WavDepth depth)
 {
     switch (depth)
     {
-    case audio::WavDepth::Float32: return text("32-bit float");
-    case audio::WavDepth::Pcm24: return text("24-bit");
-    case audio::WavDepth::Pcm16: return text("16-bit");
+    case audio::WavDepth::Float32: return QCoreApplication::translate("lumi::loop::ExportJob", "32-bit float");
+    case audio::WavDepth::Pcm24: return QCoreApplication::translate("lumi::loop::ExportJob", "24-bit");
+    case audio::WavDepth::Pcm16: return QCoreApplication::translate("lumi::loop::ExportJob", "16-bit");
     }
     return {};
 }

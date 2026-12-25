@@ -292,9 +292,9 @@ void KitWindow::buildList()
         header->setFont(0, bold);
         for (const DrumKit& kit : kits)
         {
-            auto* entry = new QTreeWidgetItem(m_list, {kit.title});
+            auto* entry = new QTreeWidgetItem(m_list, {shownTitle(kit)});
             entry->setData(0, Qt::UserRole, kit.name);
-            entry->setToolTip(0, kit.description);
+            entry->setToolTip(0, shownDescription(kit));
             if (bundled) entry->setIcon(0, lockIcon);
             if (kit.name == m_kit.name) open = entry;
         }
@@ -510,13 +510,13 @@ void KitWindow::selectRow(int row)
 
 void KitWindow::showAll()
 {
-    m_title->setText(m_kit.title);
-    m_title->setToolTip(m_kit.description);
+    m_title->setText(shownTitle(m_kit));
+    m_title->setToolTip(shownDescription(m_kit));
     const QString hint = hintLine();
     m_hint->setText(hint);
     m_hint->setVisible(!hint.isEmpty());
     m_users->setText(m_userText);
-    setWindowTitle(changed() ? tr("Kits — %1 *").arg(m_kit.title) : tr("Kits — %1").arg(m_kit.title));
+    setWindowTitle(changed() ? tr("Kits — %1 *").arg(shownTitle(m_kit)) : tr("Kits — %1").arg(shownTitle(m_kit)));
     showTable();
     showButtons();
 }
@@ -531,7 +531,7 @@ void KitWindow::showTable()
     bool same = m_table->rowCount() == count && static_cast<int>(m_rows.size()) == count;
     for (int z = 0; same && z < count; ++z)
         same = m_table->item(z, kColumnRole) != nullptr &&
-                 m_table->item(z, kColumnRole)->text() == m_kit.sounds[static_cast<std::size_t>(z)].role;
+                 m_table->item(z, kColumnRole)->data(Qt::UserRole).toString() == m_kit.sounds[static_cast<std::size_t>(z)].role;
     if (!same)
     {
         const QSignalBlocker rest(m_table);
@@ -542,6 +542,7 @@ void KitWindow::showTable()
         {
             Row parts;
             auto* role = new QTableWidgetItem(m_kit.sounds[static_cast<std::size_t>(z)].role);
+            role->setData(Qt::UserRole, m_kit.sounds[static_cast<std::size_t>(z)].role);  // recognized again by this, not by the text
             m_table->setItem(z, kColumnRole, role);
             for (const int column : {kColumnSound, kColumnVolume, kColumnPan, kColumnPlay})
                 m_table->setItem(z, column, new QTableWidgetItem);  // so that a click beside it selects the row
@@ -879,7 +880,7 @@ bool KitWindow::openPalette(int row, bool showWindow)
     }
     m_paletteRow = row;
     const KitSound& sound = m_kit.sounds[static_cast<std::size_t>(row)];
-    m_palette->setTarget(tr("kit %1").arg(m_kit.title), sound.role);
+    m_palette->setTarget(tr("kit %1").arg(shownTitle(m_kit)), sound.role);
     if (showWindow)
         m_palette->showInFront();
     else

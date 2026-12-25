@@ -6,8 +6,12 @@
 
 #include "InstrumentModels/hammer/HammerCore.hpp"
 #include "InstrumentModels/pluck/PluckCore.hpp"
+#include "core/Language.hpp"
 
 #include <algorithm>
+#include <QCoreApplication>
+
+using lumi::core::language::trTable;
 
 namespace lumi::loop
 {
@@ -58,8 +62,8 @@ QString deluxeTitle()
 
 QString deluxeHint(const DeluxeMethod& method)
 {
-    return QStringLiteral("%1. %2, so a loop takes longer to start; tones already computed play at once.")
-        .arg(method.what, method.time);
+    return QCoreApplication::translate("lumi::loop", "%1. %2, so a loop takes longer to start; tones already computed play at once.")
+        .arg(trTable(method.what), trTable(method.time));
 }
 
 }  // namespace lumi::loop

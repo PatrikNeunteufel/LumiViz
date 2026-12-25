@@ -335,8 +335,8 @@ void registerLegacyKeyAliases()
 OscilloscopeVisualizer::OscilloscopeVisualizer()
     : VisualizerBase(
           QStringLiteral("oscilloscope"),
-          QObject::tr("Oscilloscope"),
-          QObject::tr("Classic oscilloscope display with trigger"))
+          QStringLiteral("Oscilloscope"),
+          QStringLiteral("Classic oscilloscope display with trigger"))
 {
     BasicLogger::logDebug("OscilloscopeVisualizer: Constructor called");
 

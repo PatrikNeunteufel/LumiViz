@@ -17,6 +17,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/GpuPreference.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/SingleInstance.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Bundled.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Language.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/SearchFolders.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/ZipArchive.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/DataBackup.hpp"

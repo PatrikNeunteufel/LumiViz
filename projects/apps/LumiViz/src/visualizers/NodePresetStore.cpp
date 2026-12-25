@@ -160,7 +160,7 @@ bool loadJson(const QString& path, const QString& expectKey, QJsonObject& inOut,
     if (key != expectKey)
     {
         if (report != nullptr)
-            report->append(QStringLiteral("preset is for '%1', node is '%2'")
+            report->append(QCoreApplication::translate("lumi::multieffect::nodepresets", "preset is for '%1', node is '%2'")
                                .arg(key, expectKey));
         return false;
     }

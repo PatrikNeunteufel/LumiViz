@@ -774,6 +774,10 @@ inline constexpr const char* kOwnPrefix = "user:";
 
 /// Does `soundRef` name an own instrument (`user:<name>`)?
 [[nodiscard]] bool isOwnInstrument(const QString& soundRef);
+/// Title and description as shown: a bundled instrument in the language of the interface,
+/// the user's own one as it was written.
+[[nodiscard]] QString shownTitle(const Instrument& instrument);
+[[nodiscard]] QString shownDescription(const Instrument& instrument);
 /// The folder of the own instruments (is not created); empty = Qt names
 /// no user folder.
 [[nodiscard]] QString ownInstrumentFolder();

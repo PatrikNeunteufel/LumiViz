@@ -13,12 +13,15 @@
 #include "UI/panels/PanelBase.hpp"
 #include "services/PanelRegistry.hpp"
 #include "services/ServiceContainer.hpp"
+#include "core/Language.hpp"
 
 #include <DockManager.h>
 #include <DockWidget.h>
 #include <DockAreaWidget.h>
 
 #include <QSettings>
+
+using lumi::core::language::trTable;
 
 // =============================================================================
 // Construction
@@ -121,7 +124,7 @@ ads::CDockWidget* PanelManager::createPanel(const QString& panelId)
     }
 
     // Create dock widget
-    QString title = QString::fromStdString(desc->title);
+    QString title = trTable(desc->title);
     auto* dockWidget = createDockWidget(panelId, panelWidget.release(), title);
 
     if (dockWidget != nullptr)

@@ -21,10 +21,13 @@
 #include "visualizers/multieffect/MeshWarpWrapper.hpp"
 #include "visualizers/multieffect/PixelFilterWrapper.hpp"
 #include "visualizers/multieffect/ShadertoyWrapper.hpp"
+#include "core/Language.hpp"
 
 #include <QObject>
 
 #include <variant>
+
+using lumi::core::language::trTable;
 
 namespace lumi::ui {
 
@@ -370,7 +373,7 @@ QString paletteCategoryTitle(const EffectType& header)
 {
     QString t = QString::fromUtf8(header.name);
     t.remove(QChar(0x2014));  // em dash
-    return t.trimmed();
+    return trTable(t.trimmed());
 }
 
 Origin originForParams(const EffectParams& params)

@@ -15,6 +15,7 @@
 #include "services/IEventBus.hpp"
 #include "services/ServiceContainer.hpp"
 #include "services/events/UIEvents.hpp"
+#include "core/Language.hpp"
 
 #include <BasicLogger.h>
 
@@ -28,6 +29,8 @@
 #include <QPlainTextEdit>
 #include <QSettings>
 #include <QTextEdit>
+
+using lumi::core::language::trTable;
 
 namespace {
 
@@ -136,8 +139,8 @@ QString ShortcutManager::setSequence(const QString& actionId,
             const auto* other = lumi::services::shortcutAction(holder.toStdString());
             return QObject::tr("Already assigned to \"%1\"")
                 .arg(other != nullptr
-                         ? QString::fromUtf8(other->label.data(),
-                                             static_cast<int>(other->label.size()))
+                         ? trTable(QString::fromUtf8(other->label.data(),
+                                                     static_cast<int>(other->label.size())))
                          : holder);
         }
         // Reservation: transport keys belong to the player (§2).

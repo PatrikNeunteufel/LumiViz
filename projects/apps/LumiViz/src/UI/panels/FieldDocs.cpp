@@ -6,6 +6,7 @@
 // Knoten-Parameter-Konzept §10 — tooltip at every field.
 
 #include "UI/panels/FieldDocs.hpp"
+#include "core/Language.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1815,8 +1816,8 @@ QString tooltip(const QString& typeKey, const QString& field)
         kDocs.begin(), kDocs.end(), needle,
         [](const auto& e, std::string_view n) { return e.first < n; });
     if (it == kDocs.end() || it->first != needle) return {};
-    return QString::fromUtf8(it->second.data(),
-                             static_cast<int>(it->second.size()));
+    return lumi::core::language::trTable(
+        QString::fromUtf8(it->second.data(), static_cast<int>(it->second.size())));
 }
 
 QStringList documentedKeys()

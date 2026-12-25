@@ -15,6 +15,7 @@
 #include "package/Packing.hpp"
 #include "shape/Contour.hpp"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -116,7 +117,7 @@ ReadResult read(const QString& file)
     QString zipError;
     if (!lumi::core::readZip(file, entries, &zipError))
     {
-        p.errorText = QStringLiteral("Can't read the package: %1").arg(zipError);
+        p.errorText = QCoreApplication::translate("lumi::package", "Can't read the package: %1").arg(zipError);
         return g;
     }
     std::map<QString, QByteArray> all;
@@ -124,7 +125,7 @@ ReadResult read(const QString& file)
     const auto manifestIt = all.find(kManifest);
     if (manifestIt == all.end())
     {
-        p.errorText = QStringLiteral("This is not a LumiViz package (no manifest).");
+        p.errorText = QCoreApplication::translate("lumi::package", "This is not a LumiViz package (no manifest).");
         return g;
     }
     const QJsonObject manifest = QJsonDocument::fromJson(manifestIt->second).object();
@@ -133,25 +134,25 @@ ReadResult read(const QString& file)
     const int version = manifest.value(QStringLiteral("version")).toInt();
     if (manifest.value(QStringLiteral("format")).toString() != QLatin1String(ds::kFormat))
     {
-        p.errorText = QStringLiteral("This is not a LumiViz package.");
+        p.errorText = QCoreApplication::translate("lumi::package", "This is not a LumiViz package.");
         return g;
     }
     if (version > kPackageVersion)
     {
-        p.errorText = QStringLiteral("This package was made with a newer LumiViz (%1). Update LumiViz to import it.")
+        p.errorText = QCoreApplication::translate("lumi::package", "This package was made with a newer LumiViz (%1). Update LumiViz to import it.")
                        .arg(p.appVersion.isEmpty() ? QStringLiteral("?") : p.appVersion);
         return g;
     }
     const QJsonObject package = manifest.value(QStringLiteral("package")).toObject();
     if (version < kPackageVersion || package.isEmpty())
     {
-        p.errorText = QStringLiteral("This is a backup of user data, not a package. Use Settings → User data → Import....");
+        p.errorText = QCoreApplication::translate("lumi::package", "This is a backup of user data, not a package. Use Settings → User data → Import....");
         return g;
     }
     const std::optional<Kind> kind = kindFromText(package.value(QStringLiteral("type")).toString());
     if (!kind)
     {
-        p.errorText = QStringLiteral("This package holds something this LumiViz doesn't know.");
+        p.errorText = QCoreApplication::translate("lumi::package", "This package holds something this LumiViz doesn't know.");
         return g;
     }
     p.kind = *kind;
@@ -176,7 +177,7 @@ ReadResult read(const QString& file)
             fileName.contains(QLatin1Char('/')) || fileName.contains(QLatin1Char('\\')) ||
             extensionOf(fileName) != kindText(Kind::Loop) || !all.count(p.mainPath))
         {
-            p.errorText = QStringLiteral("The package is damaged (main file).");
+            p.errorText = QCoreApplication::translate("lumi::package", "The package is damaged (main file).");
             return g;
         }
         g.data[p.mainPath] = all[p.mainPath];
@@ -190,7 +191,7 @@ ReadResult read(const QString& file)
         mainEntry.mainItem = true;
         if (!take(mainEntry))
         {
-            p.errorText = QStringLiteral("The package is damaged (main file).");
+            p.errorText = QCoreApplication::translate("lumi::package", "The package is damaged (main file).");
             return g;
         }
     }
@@ -206,7 +207,7 @@ ReadResult read(const QString& file)
         for (const QJsonValue& v : o.value(QStringLiteral("namedBy")).toArray()) d.namedBy << v.toString();
         if (!a || *a == Kind::Loop || !take(d))
         {
-            p.errorText = QStringLiteral("The package is damaged (%1).").arg(d.filePath);
+            p.errorText = QCoreApplication::translate("lumi::package", "The package is damaged (%1).").arg(d.filePath);
             return g;
         }
     }
@@ -239,7 +240,7 @@ ReadResult read(const QString& file)
             if (!isFingerprint(fingerprint) || filePath != frozenPath(fingerprint.toLatin1()) || it == all.end() ||
                 g.frozen.count(fingerprint.toLatin1()))
             {
-                p.errorText = QStringLiteral("The package is damaged (%1).").arg(filePath);
+                p.errorText = QCoreApplication::translate("lumi::package", "The package is damaged (%1).").arg(filePath);
                 return g;
             }
             p.frozenSize += it->second.size();
@@ -464,7 +465,7 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
     }
     if (p.needsTarget() && choice.target.isEmpty())
     {
-        result.errorText = QStringLiteral("Choose where the %1 goes.").arg(QStringLiteral("loop"));
+        result.errorText = QCoreApplication::translate("lumi::package", "Choose where the %1 goes.").arg(QStringLiteral("loop"));
         return result;
     }
 
@@ -525,7 +526,7 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
         if (!a.write) continue;
         if (filePath.isEmpty())
         {
-            result.errorText = QStringLiteral("There is no folder for your %1.").arg(areaFolder(d.kind));
+            result.errorText = QCoreApplication::translate("lumi::package", "There is no folder for your %1.").arg(areaFolder(d.kind));
             return result;
         }
         // Replace mine for a sample under a different extension: the own one goes

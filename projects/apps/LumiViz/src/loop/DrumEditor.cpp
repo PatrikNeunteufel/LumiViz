@@ -1158,7 +1158,7 @@ void DrumEditor::showAll()
         const bool hasKit = currentKit(kit);
         const bool foreign = std::any_of(m_tracks.begin(), m_tracks.end(),
                                        [](const TrackRow& z) { return z.role->property("fehltImKit").toBool(); });
-        m_foreignLine->setText(foreign && hasKit ? tr("* not in the kit %1 — the track keeps its own sound").arg(kit.title) : QString());
+        m_foreignLine->setText(foreign && hasKit ? tr("* not in the kit %1 — the track keeps its own sound").arg(shownTitle(kit)) : QString());
         m_foreignLine->setVisible(!m_foreignLine->text().isEmpty());
     }
     selectTrack(m_grid->track());
@@ -1342,7 +1342,7 @@ void DrumEditor::buildTracks(const Pattern& pattern)
             }
             row.role->setProperty("fehltImKit", missing);
             if (missing)
-                row.role->setToolTip(tr("%1 — not in the kit %2: the track keeps its sound").arg(roleText(*role), kit.title));
+                row.role->setToolTip(tr("%1 — not in the kit %2: the track keeps its sound").arg(roleText(*role), shownTitle(kit)));
             else if (role)
                 row.role->setToolTip(tr("Role in the kit: a new kit gives this track the sound of %1").arg(roleText(*role)));
             else
@@ -2096,7 +2096,7 @@ QString DrumEditor::kitText() const
     if (target == nullptr || target->kit.isEmpty()) return tr("Kit");
     DrumKit kit;
     if (!fetchKit(target->kit, kit)) return tr("Kit: %1 (not found)").arg(target->kit);
-    return deviates(*target, kit) ? tr("Kit: %1 (changed)").arg(kit.title) : tr("Kit: %1").arg(kit.title);
+    return deviates(*target, kit) ? tr("Kit: %1 (changed)").arg(shownTitle(kit)) : tr("Kit: %1").arg(shownTitle(kit));
 }
 
 void DrumEditor::showKit()
@@ -2139,10 +2139,10 @@ void DrumEditor::fillKitMenu(QMenu* menu)
         menu->addSection(title);
         for (const DrumKit& kit : kits)
         {
-            QAction* entry = menu->addAction(kit.title, this, [this, soundRef = kit.name] { (void)applyKit(soundRef); });
+            QAction* entry = menu->addAction(shownTitle(kit), this, [this, soundRef = kit.name] { (void)applyKit(soundRef); });
             entry->setCheckable(true);
             entry->setChecked(kit.name == selected);
-            entry->setToolTip(kit.description);
+            entry->setToolTip(shownDescription(kit));
         }
     };
     list(tr("Built-in kits"), bundledKits());
@@ -2228,7 +2228,7 @@ bool DrumEditor::applyKit(const QString& soundRef)
     const KitChange changes = lumi::loop::applyKit(fresh, m_pattern, kit, kitOptions());
     // what happened, in one line (K2 a: a track without a counterpart keeps its sound; K10 a)
     QStringList parts{tr("%1: %2 of %3 tracks took a sound from the kit")
-                          .arg(kit.title)
+                          .arg(shownTitle(kit))
                           .arg(changes.hit)
                           .arg(tracksBefore)};
     if (!changes.created.isEmpty())
@@ -2245,7 +2245,7 @@ bool DrumEditor::applyKit(const QString& soundRef)
         showKit();  // nothing changed (the same kit once more): only the line
         return true;
     }
-    Q_EMIT edited(fresh, tr("Kit: %1").arg(kit.title));
+    Q_EMIT edited(fresh, tr("Kit: %1").arg(shownTitle(kit)));
     return true;
 }
 
@@ -2332,7 +2332,7 @@ void DrumEditor::newTrackClicked()
     (void)currentKit(kit);
     QMenu menu(this);
     for (const QString& role : missing)
-        menu.addAction(tr("%1 — from %2").arg(trackNameFrom(role), kit.title), this, [this, role] { (void)trackFromKit(role); });
+        menu.addAction(tr("%1 — from %2").arg(trackNameFrom(role), shownTitle(kit)), this, [this, role] { (void)trackFromKit(role); });
     menu.addSeparator();
     menu.addAction(tr("Empty track"), this, [this] { addTrack(); });
     lumi::ui::showMenu(menu, m_newTrack->mapToGlobal(QPoint(0, m_newTrack->height())));

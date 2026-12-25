@@ -14,6 +14,7 @@
 #include "package/Import.hpp"
 #include "services/IEventBus.hpp"
 #include "services/events/UIEvents.hpp"
+#include "core/Language.hpp"
 
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -34,6 +35,8 @@
 #include <QStandardPaths>
 #include <QTreeWidget>
 #include <QVBoxLayout>
+
+using lumi::core::language::trTable;
 
 namespace lumi::ui
 {
@@ -68,7 +71,7 @@ QString groupTitle(const ds::Area& range, const QString& rel)
         if (folder.compare(root, Qt::CaseInsensitive) == 0 ||
             folder.startsWith(root + QLatin1Char('/'), Qt::CaseInsensitive))
             below = folder.mid(root.size() + 1);
-    return below.isEmpty() ? range.title : QStringLiteral("%1 · %2").arg(range.title, below);
+    return below.isEmpty() ? trTable(range.title) : QStringLiteral("%1 · %2").arg(trTable(range.title), below);
 }
 
 QString startFolder(QSettings& settings)
@@ -128,7 +131,7 @@ DataExportDialog::DataExportDialog(const QString& userFolder, QWidget* parent, Q
     {
         const int number = static_cast<int>(ds::collect(m_folder, range).size());
         m_count[range.id] = number;
-        auto* checkBox = new QCheckBox(range.title, this);
+        auto* checkBox = new QCheckBox(trTable(range.title), this);
         checkBox->setObjectName(QStringLiteral("dataExport_") + range.id);
         checkBox->setChecked(range.initiallyOn);
         auto* count = new QLabel(QString::number(number), this);
@@ -539,7 +542,7 @@ DataImportDialog::DataImportDialog(const QString& file, const QString& userFolde
         {
             const ds::Area* range = ds::findArea(importArea.id);
             if (range == nullptr) continue;
-            auto* checkBox = new QCheckBox(range->title, this);
+            auto* checkBox = new QCheckBox(trTable(range->title), this);
             checkBox->setObjectName(QStringLiteral("dataImport_") + range->id);
             checkBox->setChecked(true);
             const int takenCount = importArea.takenCount();

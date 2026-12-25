@@ -5995,7 +5995,11 @@ TEST_CASE("PaletteUi S85: every script slot names its rate on the info page")
         const QString type = milk                              ? QStringLiteral("milkdrop")
                             : field == QLatin1String("code") ? QStringLiteral("movement")
                                                               : QStringLiteral("clear");
-        CHECK_MESSAGE(slotScopeHtml(type, field, label).contains(QLatin1String("Runs")),
+        // Waves and shapes of Milkdrop share one field: the panel names the slot ("Wave 1 · Frame" -> waveFrame)
+        const bool part = label.startsWith(QLatin1String("Wave ")) || label.startsWith(QLatin1String("Shape "));
+        const QString slot = !part ? QString()
+                                   : label.section(QLatin1Char(' '), 0, 0).toLower() + label.section(QLatin1Char(' '), 3, 3);
+        CHECK_MESSAGE(slotScopeHtml(type, field, label, slot).contains(QLatin1String("Runs")),
                       "without a rate: " << field.toStdString() << " / " << label.toStdString());
         ++found;
     }

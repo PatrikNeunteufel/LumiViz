@@ -8,6 +8,7 @@
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentPalette.hpp"
+#include "core/Language.hpp"
 
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -35,6 +36,8 @@
 #include <cmath>
 #include <string_view>
 #include <utility>
+
+using lumi::core::language::trTable;
 
 namespace lumi::loop
 {
@@ -193,8 +196,8 @@ void MidiWindow::fillInstruments(QComboBox& list) const
         for (const Instrument& i : instruments())
         {
             if (validKind(i.kind) != key) continue;
-            if (!std::exchange(header, true)) addHeading(list, kindTitle(key));
-            list.addItem(i.title, i.name);
+            if (!std::exchange(header, true)) addHeading(list, trTable(kindTitle(key)));
+            list.addItem(shownTitle(i), i.name);
         }
     }
     const std::vector<Instrument> own = ownInstruments();
@@ -206,7 +209,7 @@ void MidiWindow::fillInstruments(QComboBox& list) const
 
 void MidiWindow::fillKits(QComboBox& list) const
 {
-    for (const DrumKit& kit : bundledKits()) list.addItem(tr("Kit: %1").arg(kit.title), kit.name);
+    for (const DrumKit& kit : bundledKits()) list.addItem(tr("Kit: %1").arg(shownTitle(kit)), kit.name);
     for (const DrumKit& kit : ownKits()) list.addItem(tr("Kit: %1 (mine)").arg(kit.title), kit.name);
 }
 

@@ -57,6 +57,12 @@ foreach(_t IN ITEMS "${_lumi_app_name}" "${_lumi_app_name}.Core")
 endforeach()
 
 # ==============================================================================
+# The German interface
+# ==============================================================================
+
+include("${CMAKE_CURRENT_LIST_DIR}/projects/apps/LumiViz/language/Language.cmake")
+
+# ==============================================================================
 # Bundled files next to the exe (S73 presets; all areas since S114)
 # ==============================================================================
 #

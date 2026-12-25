@@ -94,7 +94,7 @@ public:
     {
         setMinimumHeight(64);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setToolTip(tr("Waveform around the playback position (marker in the middle). The "
+        setToolTip(LyricsSyncPanel::tr("Waveform around the playback position (marker in the middle). The "
                       "lines are the times of the lyrics lines. Click to jump there."));
     }
 
@@ -161,7 +161,7 @@ protected:
         else
         {
             p.setPen(waveform);
-            p.drawText(rect(), Qt::AlignCenter, tr("No waveform"));
+            p.drawText(rect(), Qt::AlignCenter, LyricsSyncPanel::tr("No waveform"));
         }
 
         // times of the lines

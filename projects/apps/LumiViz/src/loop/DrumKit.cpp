@@ -8,6 +8,7 @@
 #include "core/Bundled.hpp"
 #include "loop/Editing.hpp"  // patternIn
 #include "loop/Instrument.hpp"  // isOwnName, kOwnPrefix
+#include "core/Language.hpp"
 
 #include <QDir>
 #include <QFile>
@@ -24,6 +25,8 @@
 #include <cmath>
 #include <map>
 #include <set>
+
+using lumi::core::language::trTable;
 
 namespace lumi::loop
 {
@@ -349,6 +352,19 @@ std::vector<DrumKit> ownKits()
 {
     return readFolder(ownKitFolder(), QLatin1String(kOwnPrefix));
 }
+
+namespace
+{
+bool isBundledKit(const DrumKit& kit)
+{
+    const std::vector<DrumKit>& all = bundledKits();
+    return std::any_of(all.begin(), all.end(), [&kit](const DrumKit& k) { return k.name == kit.name; });
+}
+}  // namespace
+
+QString shownTitle(const DrumKit& kit) { return isBundledKit(kit) ? trTable(kit.title) : kit.title; }
+
+QString shownDescription(const DrumKit& kit) { return isBundledKit(kit) ? trTable(kit.description) : kit.description; }
 
 bool fetchKit(const QString& soundRef, DrumKit& kit)
 {

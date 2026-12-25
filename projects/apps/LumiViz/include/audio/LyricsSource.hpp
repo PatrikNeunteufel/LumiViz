@@ -38,6 +38,9 @@ namespace lumi::audio
 /// `%APPDATA%\LumiViz Project\LumiViz\lyrics` (not created here).
 [[nodiscard]] QString lyricsFolder();
 
+/// `Lyrics::source` for the interface: what LumiViz wrote ("LRCLIB, saved: …") in its language, file names as they are.
+[[nodiscard]] QString shownLyricsSource(const std::string& source);
+
 /// File name WITHOUT extension in the user folder: `<artist> - <title>`, only the title
 /// if the artist is missing; characters not allowed in file names become `_`.
 /// Empty if the title is missing.

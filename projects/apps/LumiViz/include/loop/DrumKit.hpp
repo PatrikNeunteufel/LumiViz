@@ -117,6 +117,9 @@ void setOwnKitFolderForTests(const QString& folder);
 [[nodiscard]] QString ownKitFile(const QString& name);
 /// The user kits as `user:<name>`, by title; read again every time.
 [[nodiscard]] std::vector<DrumKit> ownKits();
+/// Title and description as shown: a bundled kit in the language of the interface.
+[[nodiscard]] QString shownTitle(const DrumKit& kit);
+[[nodiscard]] QString shownDescription(const DrumKit& kit);
 /// Get a kit by its ref: bundled, `user:<name>` or path.
 bool fetchKit(const QString& soundRef, DrumKit& kit);
 

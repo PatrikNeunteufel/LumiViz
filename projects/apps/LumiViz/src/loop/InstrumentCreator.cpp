@@ -22,6 +22,7 @@
 #include "loop/StrumRow.hpp"
 #include "loop/SignalPath.hpp"
 #include "loop/ToneCache.hpp"  // instrumentFingerprint: does the measurement still measure the instrument (CR1 a)?
+#include "core/Language.hpp"
 
 #include <QAction>
 #include <QButtonGroup>
@@ -67,6 +68,8 @@
 #include <string>
 #include <thread>
 #include <utility>
+
+using lumi::core::language::trTable;
 
 namespace lumi::loop
 {
@@ -684,7 +687,7 @@ void InstrumentCreator::setupUI()
     m_kind->setObjectName(QStringLiteral("creatorType"));
     m_kind->setToolTip(tr("Where the instrument is listed in the Instruments window"));
     for (const InstrumentKind& kind : instrumentKinds())
-        m_kind->addItem(QLatin1String(kind.title), QLatin1String(kind.key));
+        m_kind->addItem(trTable(kind.title), QLatin1String(kind.key));
     m_genres = new QLineEdit(this);
     m_genres->setObjectName(QStringLiteral("creatorGenres"));
     m_genres->setMinimumWidth(150);
@@ -864,8 +867,8 @@ void InstrumentCreator::setupUI()
         QFont bold = m_positionTitle->font();
         bold.setBold(true);
         m_positionTitle->setFont(bold);
-        m_moveEffectBlockLeft = button(QString::fromUtf8("← Move"), "creatorBlockLeft", tr("Move the selected block one place towards Source"));
-        m_moveEffectBlockRight = button(QString::fromUtf8("Move →"), "creatorBlockRight", tr("Move the selected block one place towards Level"));
+        m_moveEffectBlockLeft = button(tr("← Move"), "creatorBlockLeft", tr("Move the selected block one place towards Source"));
+        m_moveEffectBlockRight = button(tr("Move →"), "creatorBlockRight", tr("Move the selected block one place towards Level"));
         m_removeEffectBlock = button(tr("Remove"), "creatorBlockRemove", QString());
         row->addWidget(m_positionTitle, 1);
         row->addWidget(m_moveEffectBlockLeft);
@@ -1319,7 +1322,9 @@ void InstrumentCreator::setupUI()
         m_pickupSelection = new QButtonGroup(this);
         m_pickupSelection->setExclusive(true);
         const std::array<std::pair<PickupSelection, const char*>, 3> choices = {
-            {{PickupSelection::Neck, "Neck"}, {PickupSelection::Both, "Both"}, {PickupSelection::Bridge, "Bridge"}}};
+            {{PickupSelection::Neck, QT_TRANSLATE_NOOP("lumi::loop::InstrumentCreator", "Neck")},
+              {PickupSelection::Both, QT_TRANSLATE_NOOP("lumi::loop::InstrumentCreator", "Both")},
+              {PickupSelection::Bridge, QT_TRANSLATE_NOOP("lumi::loop::InstrumentCreator", "Bridge")}}};
         for (const auto& [choice, text] : choices)
         {
             auto* k = new QPushButton(tr(text), series);
@@ -1905,7 +1910,7 @@ void InstrumentCreator::showSources()
 {
     QMenu menu(this);
     for (const Instrument& source : instruments())
-        connect(menu.addAction(source.title), &QAction::triggered, this, [this, name = source.name] {
+        connect(menu.addAction(shownTitle(source)), &QAction::triggered, this, [this, name = source.name] {
             if (const Instrument* found = findInstrument(name)) (void)layersFrom(*found);
         });
     menu.addSeparator();
@@ -1957,7 +1962,7 @@ void InstrumentCreator::openInstrument(const Instrument& instrument)
     {
         // a bundled one: it stays as it is — an own copy is saved
         m_file.clear();
-        m_origin = tr("based on %1").arg(instrument.title);
+        m_origin = tr("based on %1").arg(shownTitle(instrument));
     }
     showAll();
 }
@@ -3159,7 +3164,7 @@ void InstrumentCreator::showPath()
     if (stringIndex) source += QString::fromUtf8(" · %1").arg(m_stringModel->itemText(m_stringModel->findData(static_cast<int>(s.stringModel))));
     // a shape layer names its shape: "Shape · Heart"
     if (s.oscillation == Oscillation::Shape && !s.shape.isEmpty())
-        source += QString::fromUtf8(" · %1").arg(m_shapeRead == s.shape && m_shapeFound ? m_shapeDrawing.title : s.shape);
+        source += QString::fromUtf8(" · %1").arg(m_shapeRead == s.shape && m_shapeFound ? (lumi::shape::isOwnDrawing(s.shape) ? m_shapeDrawing.title : trTable(m_shapeDrawing.title)) : s.shape);
     boxes.push_back(PathBox{tr("Source"), source, false, false, tr("What makes the tone: waveform, transpose, pitch sweep, vibrato")});
     for (const LayerEffectBlock& effectBlock : s.series)
     {
@@ -3450,7 +3455,7 @@ void InstrumentCreator::showShapeSelection()
     QMenu menu(this);
     menu.addSection(tr("Built-in shapes"));
     for (const shape::Drawing& z : shape::drawings())
-        connect(menu.addAction(z.title), &QAction::triggered, this, [this, soundRef = z.name] { setShape(soundRef); });
+        connect(menu.addAction(trTable(z.title)), &QAction::triggered, this, [this, soundRef = z.name] { setShape(soundRef); });
     const std::vector<shape::Drawing> own = shape::ownDrawings();
     if (!own.empty())
     {

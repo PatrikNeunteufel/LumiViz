@@ -14,6 +14,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/GpuPreference.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/SingleInstance.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Bundled.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Language.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/ZipArchive.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/DataBackup.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/SettingNames.cpp"

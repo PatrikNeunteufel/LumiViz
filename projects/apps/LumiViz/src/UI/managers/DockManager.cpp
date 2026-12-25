@@ -20,6 +20,7 @@
 #include "services/IEventBus.hpp"
 #include "services/WidgetRegistry.hpp"
 #include "services/events/UIEvents.hpp"
+#include "core/Language.hpp"
 
 // Qt-ADS
 #include <DockManager.h>
@@ -43,6 +44,8 @@
 
 // BasicLogger
 #include <BasicLogger.h>
+
+using lumi::core::language::trTable;
 
 // =============================================================================
 // Private Implementation
@@ -294,7 +297,7 @@ VisualizerWidget* DockManager::createVisualizer(
             auto* viz = qobject_cast<VisualizerWidget*>(pDock->widget());
             if (viz)
             {
-                QString vizName = viz->currentVisualizerName();
+                QString vizName = trTable(viz->currentVisualizerName());
                 QString newTitle;
                 if (vizName.isEmpty())
                 {

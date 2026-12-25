@@ -7,6 +7,7 @@
 
 #include "visualizers/MultiEffectVisualizer.hpp"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
@@ -190,7 +191,7 @@ Playback::Run& Playback::ensureRun(const Key& s, const VisualClip& clip, QSize s
     if (!adopted &&
         (clip.file.isEmpty() || !QFileInfo::exists(clip.file) || !loadPreset(*renderer, clip.file)))
     {
-        m_report.append(QStringLiteral("Clip could not be loaded: %1")
+        m_report.append(QCoreApplication::translate("lumi::composer", "Clip could not be loaded: %1")
                              .arg(QDir::toNativeSeparators(clip.file)));
         run.defective = true;
         return run;

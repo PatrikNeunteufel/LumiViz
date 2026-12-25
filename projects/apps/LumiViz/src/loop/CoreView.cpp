@@ -10,6 +10,7 @@
 #include "loop/Soundboard.hpp"
 #include "loop/CoreCurveEditor.hpp"
 #include "loop/BodyBuildPlan.hpp"
+#include "core/Language.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -36,6 +37,8 @@
 #include <algorithm>
 #include <cmath>
 #include <variant>
+
+using lumi::core::language::trTable;
 
 namespace lumi::loop
 {
@@ -185,8 +188,8 @@ void setCell(QTableWidget& table, int row, int column, const core_models::Value&
     else if (const auto* t = std::get_if<std::string>(&value))
     {
         auto* choice = new QComboBox(&table);
-        for (const std::string& w : field.choices) choice->addItem(qs(w));
-        choice->setCurrentIndex(choice->findText(qs(*t)));
+        for (const std::string& w : field.choices) choice->addItem(trTable(w), qs(w));
+        choice->setCurrentIndex(choice->findData(qs(*t)));
         table.setCellWidget(row, column, choice);
     }
     else
@@ -219,7 +222,7 @@ void readCell(const QTableWidget& table, int row, int column, core_models::Value
     else if (auto* t = std::get_if<std::string>(&value))
     {
         if (const auto* choice = qobject_cast<const QComboBox*>(table.cellWidget(row, column)); choice != nullptr && choice->currentIndex() >= 0)
-            *t = choice->currentText().toStdString();
+            *t = choice->currentData().toString().toStdString();
     }
 }
 
@@ -401,7 +404,7 @@ CoreView::CoreView(QWidget* parent) : QWidget(parent)
 
 QString CoreView::coreTitle(const Layer& layer)
 {
-    if (const core_models::CoreType* type = typeOf(layer)) return qs(type->table.title);
+    if (const core_models::CoreType* type = typeOf(layer)) return trTable(type->table.title);
     return layer.coreName;
 }
 
@@ -568,7 +571,7 @@ void CoreView::showTuning()
     }
     QStringList stale;
     for (const std::string& n : core_models::staleTunedValues(type->table, m_layer.coreValues))
-        if (const core_models::ParameterSpec* a = core_models::findSpec(type->table, n)) stale << qs(a->title);
+        if (const core_models::ParameterSpec* a = core_models::findSpec(type->table, n)) stale << trTable(a->title);
     QString text = m_tuningMessage;
     if (m_isTuning)
     {
@@ -582,7 +585,7 @@ void CoreView::showTuning()
             if (a.tuned || !a.inFingerprint || a.name == type->table.referenceValue) continue;
             const core_models::Value* w = m_layer.coreValues.find(a.name);
             const core_models::Value* v = valueInTemplate(a);
-            if (w != nullptr && v != nullptr && *w != *v) changed << qs(a.title);
+            if (w != nullptr && v != nullptr && *w != *v) changed << trTable(a.title);
         }
         text = changed.isEmpty() ? tr("The tuned values no longer fit: %1").arg(stale.join(QStringLiteral(", ")))
                                    : tr("%1 changed — the tuned values no longer fit: %2").arg(changed.join(QStringLiteral(", ")), stale.join(QStringLiteral(", ")));
@@ -604,7 +607,7 @@ void CoreView::editList(const core_models::ParameterSpec& spec)
 
     QDialog dialog(this);
     dialog.setObjectName(QStringLiteral("creatorCoreListDialog"));
-    dialog.setWindowTitle(tr("Edit %1").arg(qs(spec.title)));
+    dialog.setWindowTitle(tr("Edit %1").arg(trTable(spec.title)));
     auto* boxLayout = new QVBoxLayout(&dialog);
     auto* table = new QTableWidget(&dialog);
     table->setObjectName(QStringLiteral("creatorCoreListTable"));
@@ -615,7 +618,7 @@ void CoreView::editList(const core_models::ParameterSpec& spec)
     for (int s = 0; s < columns; ++s)
     {
         const core_models::ParameterSpec& field = spec.fields[static_cast<std::size_t>(s)];
-        auto* header = new QTableWidgetItem(field.unit.empty() ? qs(field.title) : QStringLiteral("%1 (%2)").arg(qs(field.title), qs(field.unit)));
+        auto* header = new QTableWidgetItem(field.unit.empty() ? trTable(field.title) : QStringLiteral("%1 (%2)").arg(trTable(field.title), qs(field.unit)));
         if (field.kind == core_models::ValueKind::Number || field.kind == core_models::ValueKind::Integer)
             header->setToolTip(tr("%1 to %2").arg(numberText(field.from), numberText(field.to)));
         table->setHorizontalHeaderItem(s, header);
@@ -704,19 +707,19 @@ void CoreView::showCurve()
     }
     const bool free = settableByHand(type->table, *a);
     const auto [from, to] = core_models::keyRangeOf(type->table, m_layer.coreValues);
-    m_curveTitle->setText(a->unit.empty() ? qs(a->title) : QStringLiteral("%1 (%2)").arg(qs(a->title), qs(a->unit)));
+    m_curveTitle->setText(a->unit.empty() ? trTable(a->title) : QStringLiteral("%1 (%2)").arg(trTable(a->title), qs(a->unit)));
     m_editor->set(*k, CoreCurveEditor::Spec{qs(a->unit), a->from, a->to, a->scale, from, to, free});
     const core_models::ParameterSpec* second = m_comparison.isEmpty() ? nullptr : core_models::findSpec(type->table, m_comparison.toStdString());
     const core_models::Value* z = second != nullptr ? m_layer.coreValues.find(second->name) : nullptr;
     const auto* zk = z != nullptr ? std::get_if<core_models::Curve>(z) : nullptr;
     m_editor->setComparison(zk != nullptr ? *zk : core_models::Curve{}, second != nullptr ? second->scale : core_models::Scale::Linear,
-                             second != nullptr ? qs(second->title) : QString());
+                             second != nullptr ? trTable(second->title) : QString());
     m_curveHelp->setText(free ? tr("Drag a point · double-click adds one · right-click a key to give it its own value · Ctrl+click another curve to compare")
                                 : tr("Tuned by the program — Retune calculates it from the other values · Ctrl+click another curve to compare"));
     const core_models::Value* v = valueInTemplate(*a);
     m_curveReset->setEnabled(free && v != nullptr && *v != *w && !std::get<core_models::Curve>(*v).points.empty());
     const QString evidence = evidenceLevelTitle(k->evidenceLevel);
-    m_curveOrigin->setText(k->origin.empty() ? evidence : evidence + QStringLiteral(": ") + qs(k->origin));
+    m_curveOrigin->setText(k->origin.empty() ? evidence : evidence + QStringLiteral(": ") + trTable(k->origin));
 }
 
 void CoreView::showValues()
@@ -734,11 +737,11 @@ void CoreView::showValues()
         const bool own = isByHand(m_layer.coreValues, a);
         QString text = tr("missing");
         core_models::EvidenceLevel evidence = a.evidenceLevel;
-        QString origin = qs(a.origin);
+        QString origin = trTable(a.origin);
         if (a.adjustable)
         {
             const double value = numberOf(w, numberOf(&a.defaultValue, a.from));
-            text = reason.empty() ? controlText(value, a) : qs(reason);
+            text = reason.empty() ? controlText(value, a) : trTable(reason);
             if (controlValue.slider != nullptr)
             {
                 const QSignalBlocker rest(controlValue.slider);
@@ -752,7 +755,7 @@ void CoreView::showValues()
             if (const auto* k = std::get_if<core_models::Curve>(w))
             {
                 evidence = k->evidenceLevel;
-                origin = qs(k->origin);
+                origin = trTable(k->origin);
                 double tiny = 0.0;
                 double large = 0.0;
                 for (int note = noteMin; note <= noteMax; ++note)
@@ -795,11 +798,11 @@ void CoreView::showValues()
             }
             else if (const auto* t = std::get_if<std::string>(w))
             {
-                text = qs(*t);
+                text = trTable(*t);
                 if (controlValue.choice != nullptr)
                 {
                     const QSignalBlocker rest(controlValue.choice);
-                    controlValue.choice->setCurrentIndex(controlValue.choice->findText(text));
+                    controlValue.choice->setCurrentIndex(controlValue.choice->findData(qs(*t)));
                 }
             }
             else if (const auto* l = std::get_if<core_models::List>(w))
@@ -819,7 +822,7 @@ void CoreView::showValues()
                 if (part != nullptr) part->setToolTip(help);
         }
         if (controlValue.row < m_rows.size())
-            m_rows[controlValue.row] = QStringLiteral("%1 / %2: %3 [%4]").arg(qs(a.group), qs(a.title), text, evidenceText);
+            m_rows[controlValue.row] = QStringLiteral("%1 / %2: %3 [%4]").arg(trTable(a.group), trTable(a.title), text, evidenceText);
     }
 }
 
@@ -878,7 +881,7 @@ void CoreView::showBody()
         return;
     }
     const std::vector<std::string>& places = noiseFloor->body.listeningPoints;
-    const auto place = [&places](int i) { return i >= 0 && i < static_cast<int>(places.size()) ? qs(places[static_cast<std::size_t>(i)]) : QString(); };
+    const auto place = [&places](int i) { return i >= 0 && i < static_cast<int>(places.size()) ? trTable(places[static_cast<std::size_t>(i)]) : QString(); };
     m_bodyPlaces->setText(noiseFloor->left == noiseFloor->right ? place(noiseFloor->left) : tr("%1 · %2").arg(place(noiseFloor->left), place(noiseFloor->right)));
 }
 
@@ -896,7 +899,7 @@ void CoreView::showHeader()
         m_subtitle->setText(tr("The resonance body the force of the core sounds through, heard at two places above it"));
         return;
     }
-    m_headPitch->setText(tr("Core · %1").arg(qs(table.title)));
+    m_headPitch->setText(tr("Core · %1").arg(trTable(table.title)));
     // KS1 a: the key range of the instrument where the core serves many (otherwise that of the parameter table)
     const auto [noteMin, noteMax] = core_models::keyRangeOf(table, m_layer.coreValues);
     // NT1 a (sketch S273): if the core names its keys, the number of playable ones, for the alphorn with the natural tones
@@ -989,7 +992,7 @@ void CoreView::build()
         const bool closed = m_closed.contains(group);
         auto* header = new QToolButton(m_content);
         header->setObjectName(QStringLiteral("creatorCoreGroup_") + group);
-        header->setText(group);
+        header->setText(trTable(group));
         header->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         header->setArrowType(closed ? Qt::RightArrow : Qt::DownArrow);
         header->setAutoRaise(true);
@@ -1026,7 +1029,7 @@ void CoreView::build()
                 continue;
             }
             const std::string& name = a.name;
-            controlValue.name = new QLabel(qs(a.title), m_content);
+            controlValue.name = new QLabel(trTable(a.title), m_content);
             controlValue.value = new QLabel(m_content);
             controlValue.value->setObjectName(QStringLiteral("creatorCoreValue_") + qs(name));
             controlValue.marker = new QLabel(m_content);
@@ -1063,7 +1066,7 @@ void CoreView::build()
                 controlValue.slider->setRange(0, kSliderSteps);
                 controlValue.slider->setPageStep(kSliderSteps / 20);
                 controlValue.slider->setMinimumWidth(120);
-                controlValue.slider->setToolTip(a.origin.empty() ? evidenceLevelTitle(a.evidenceLevel) : evidenceLevelTitle(a.evidenceLevel) + QStringLiteral(": ") + qs(a.origin));
+                controlValue.slider->setToolTip(a.origin.empty() ? evidenceLevelTitle(a.evidenceLevel) : evidenceLevelTitle(a.evidenceLevel) + QStringLiteral(": ") + trTable(a.origin));
                 // values that determine the sound recompute images and level: reported on release, the text runs along
                 controlValue.slider->setTracking(a.adjustable);
                 connect(controlValue.slider, &QSlider::sliderMoved, this, [this, spec = &a](int position) {
@@ -1098,7 +1101,7 @@ void CoreView::build()
             {
                 controlValue.choice = new QComboBox(m_content);
                 controlValue.choice->setObjectName(QStringLiteral("creatorCoreChoice_") + qs(name));
-                for (const std::string& w : a.choices) controlValue.choice->addItem(qs(w));
+                for (const std::string& w : a.choices) controlValue.choice->addItem(trTable(w), qs(w));
                 connect(controlValue.choice, &QComboBox::currentIndexChanged, this, [this, spec = &a](int slot) {
                     if (slot >= 0 && slot < static_cast<int>(spec->choices.size()))
                         Q_EMIT valueChanged(qs(spec->name), core_models::Value(spec->choices[static_cast<std::size_t>(slot)]));

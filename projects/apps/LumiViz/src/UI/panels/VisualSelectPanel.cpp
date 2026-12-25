@@ -14,6 +14,7 @@
 #include "services/IEventBus.hpp"
 #include "services/VisualizerRegistry.hpp"
 #include "services/events/UIEvents.hpp"
+#include "core/Language.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -25,6 +26,8 @@
 #include <QSplitter>
 
 #include <BasicLogger.h>
+
+using lumi::core::language::trTable;
 
 // =============================================================================
 // Construction
@@ -81,8 +84,8 @@ void VisualSelectPanel::onSelectionChanged()
     
     if (desc != nullptr)
     {
-        m_pDescriptionLabel->setText(QString::fromStdString(desc->description));
-        m_pCategoryLabel->setText(tr("Category: %1").arg(QString::fromStdString(desc->category)));
+        m_pDescriptionLabel->setText(trTable(desc->description));
+        m_pCategoryLabel->setText(tr("Category: %1").arg(trTable(desc->category)));
     }
     else
     {
@@ -230,7 +233,7 @@ void VisualSelectPanel::populateVisualizers()
         if (!category.isEmpty() && category != currentCategory)
         {
             currentCategory = category;
-            auto* separator = new QListWidgetItem(category, m_pVisualizerList);
+            auto* separator = new QListWidgetItem(trTable(category), m_pVisualizerList);
             separator->setFlags(Qt::NoItemFlags);
             separator->setBackground(QColor(40, 40, 50));
             separator->setForeground(QColor(150, 150, 150));
@@ -240,9 +243,9 @@ void VisualSelectPanel::populateVisualizers()
             separator->setFont(font);
         }
         
-        auto* item = new QListWidgetItem(name, m_pVisualizerList);
+        auto* item = new QListWidgetItem(trTable(name), m_pVisualizerList);
         item->setData(Qt::UserRole, id);
-        item->setToolTip(description);
+        item->setToolTip(trTable(description));
     }
     
     // If no visualizers registered, show placeholder

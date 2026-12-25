@@ -11,6 +11,7 @@
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
@@ -259,7 +260,7 @@ PackResult pack(const FoundItem& foundItem, const QString& target, const QString
     PackResult result;
     if (!foundItem.ok)
     {
-        result.errorText = foundItem.errorText.isEmpty() ? QStringLiteral("Nothing to publish") : foundItem.errorText;
+        result.errorText = foundItem.errorText.isEmpty() ? QCoreApplication::translate("lumi::package", "Nothing to publish") : foundItem.errorText;
         return result;
     }
     const Rewriter rewriter(foundItem);

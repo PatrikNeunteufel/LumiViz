@@ -11,6 +11,7 @@
 #include <cmath>
 
 #include "loop/Loop.hpp"
+#include "core/Language.hpp"
 
 #include <QComboBox>
 #include <QDesktopServices>
@@ -35,6 +36,8 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+
+using lumi::core::language::trTable;
 
 namespace lumi::loop
 {
@@ -216,9 +219,9 @@ const Instrument* InstrumentPalette::findInstrument(const QString& soundRef) con
 QTreeWidgetItem* InstrumentPalette::leaf(QTreeWidgetItem* header, const Instrument& instrument)
 {
     auto* entry = new QTreeWidgetItem(header);
-    entry->setText(0, instrument.title);
+    entry->setText(0, shownTitle(instrument));
     entry->setData(0, kRoleSoundRef, instrument.name);
-    entry->setToolTip(0, instrument.description);
+    entry->setToolTip(0, shownDescription(instrument));
     showDistance(entry, instrument.name);
     return entry;
 }
@@ -355,7 +358,7 @@ void InstrumentPalette::read(bool measure)
         const QSignalBlocker rest(m_genre);
         m_genre->clear();
         m_genre->addItem(tr("All"), QString());
-        for (const QString& genre : knownGenres()) m_genre->addItem(genre, genre);
+        for (const QString& genre : knownGenres()) m_genre->addItem(trTable(genre), genre);
         m_genre->setCurrentIndex(std::max(0, m_genre->findData(selectedGenre)));
     }
     buildTree();
@@ -416,8 +419,9 @@ bool InstrumentPalette::fits(const Instrument& instrument) const
 {
     const QString genre = m_genre->currentData().toString();
     if (!genre.isEmpty() && !instrument.genres.contains(genre, Qt::CaseInsensitive)) return false;
-    const QString haystack = QStringList{instrument.title, kindTitle(instrument.kind),
-                                    instrument.genres.join(QLatin1Char(' ')), instrument.description,
+    const QString haystack = QStringList{shownTitle(instrument), instrument.title, trTable(kindTitle(instrument.kind)),
+                                    instrument.genres.join(QLatin1Char(' ')), trTable(instrument.genres).join(QLatin1Char(' ')),
+                                    shownDescription(instrument),
                                     deluxeOf(instrument) != nullptr ? deluxeTitle() : QString()}
                             .join(QLatin1Char(' '));
     const QStringList words = m_search->text().split(QLatin1Char(' '), Qt::SkipEmptyParts);
@@ -449,7 +453,7 @@ void InstrumentPalette::applyFilter()
         }
         // the favourites carry the star of the button, as in the Effect Palette
         const QString headerName = header->data(0, kRoleHeader).toString();
-        const QString name = headerName == kHeaderFavorites ? QString::fromUtf8("★ ") + headerName : headerName;
+        const QString name = headerName == kHeaderFavorites ? QString::fromUtf8("★ ") + trTable(headerName) : trTable(headerName);
         header->setText(0, visible > 0 ? QStringLiteral("%1  (%2)").arg(name).arg(visible) : name);
         // a header without a match disappears — only "My files" stays without a filter and says how to fill it
         header->setHidden(visible == 0 && !(placeholder && !filtered));
@@ -648,19 +652,19 @@ void InstrumentPalette::showDetail()
     }
     else
     {
-        QStringList parts{kindTitle(instrument->kind)};
-        if (!instrument->genres.isEmpty()) parts << instrument->genres.join(QStringLiteral(", "));
+        QStringList parts{trTable(kindTitle(instrument->kind))};
+        if (!instrument->genres.isEmpty()) parts << trTable(instrument->genres).join(QStringLiteral(", "));
         if (isOwnInstrument(instrument->name))
             parts << tr("My files (%1.lvinst)").arg(instrument->name.mid(static_cast<int>(qstrlen(kOwnPrefix))));
         const DeluxeMethod* method = deluxeOf(*instrument);
         if (method != nullptr) parts << deluxeTitle();
         m_title->setToolTip(method != nullptr ? deluxeHint(*method) : QString());
         m_title->setText(QStringLiteral("<b>%1</b> · %2")
-                             .arg(instrument->title.toHtmlEscaped(), parts.join(QStringLiteral(" · ")).toHtmlEscaped()));
+                             .arg(shownTitle(*instrument).toHtmlEscaped(), parts.join(QStringLiteral(" · ")).toHtmlEscaped()));
         const int layers = static_cast<int>(instrument->layers.size());
         const QString number = layers == 1 ? tr("1 layer.") : tr("%1 layers.").arg(layers);
         m_sentence->setText(instrument->description.isEmpty() ? number
-                                                          : QStringLiteral("%1 %2").arg(instrument->description, number));
+                                                          : QStringLiteral("%1 %2").arg(shownDescription(*instrument), number));
     }
     const bool present = instrument != nullptr;
     m_play->setEnabled(present);

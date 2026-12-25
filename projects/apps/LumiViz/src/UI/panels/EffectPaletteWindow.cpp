@@ -12,6 +12,7 @@
 
 #include "UI/panels/EffectPalette.hpp"
 #include "visualizers/multieffect/ScriptVariables.hpp"
+#include "core/Language.hpp"
 
 #include <QFont>
 #include <QHBoxLayout>
@@ -28,6 +29,8 @@
 #include <QVBoxLayout>
 
 #include <iterator>
+
+using lumi::core::language::trTable;
 
 namespace lumi::ui {
 
@@ -226,7 +229,7 @@ QTreeWidgetItem* EffectPaletteWindow::makeLeaf(QTreeWidgetItem* parent, int pale
     auto* item = new QTreeWidgetItem(parent);
     item->setText(0, QString::fromUtf8(t.name));
     item->setIcon(0, originIcon(t.origin));
-    item->setToolTip(0, QString::fromUtf8(t.summary));
+    item->setToolTip(0, trTable(t.summary));
     item->setData(0, kIndexRole, paletteIndex);
     item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsDragEnabled);
     return item;
@@ -316,7 +319,7 @@ bool EffectPaletteWindow::matches(int paletteIndex) const
     const QString query = m_search->text().trimmed();
     if (query.isEmpty()) return true;
     const QString hay = QString::fromUtf8(t.name) + ' ' + QString::fromUtf8(t.originalName) +
-                        ' ' + QString::fromUtf8(t.summary) + ' ' + categoryOf(paletteIndex) +
+                        ' ' + trTable(t.summary) + ' ' + categoryOf(paletteIndex) +
                         ' ' + originText(t.origin) + ' ' + roleText(t.role);
     // Every word must occur (in any order).
     for (const QString& word : query.split(' ', Qt::SkipEmptyParts))
@@ -398,7 +401,7 @@ void EffectPaletteWindow::updateDetail()
     if (*t.originalName != '\0')
         text += QStringLiteral(" · „%1“").arg(QString::fromUtf8(t.originalName).toHtmlEscaped());
     text += QStringLiteral("</small><br>%1<br><small>%2 %3</small>")
-                .arg(QString::fromUtf8(t.summary).toHtmlEscaped(), tr("Formula fields:"), formulaText);
+                .arg(trTable(t.summary).toHtmlEscaped(), tr("Formula fields:"), formulaText);
     if (!m_insertEnabled)
         text += QStringLiteral("<br><small><i>%1</i></small>")
                     .arg(tr("Select the \"Multi Effect\" visualizer to insert."));

@@ -7,6 +7,7 @@
 
 #include <miniz.h>
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QSaveFile>
 
@@ -35,7 +36,7 @@ QByteArray asZip(const std::vector<ZipEntry>& entries, QString* errorText)
     mz_zip_zero_struct(&zip);
     if (mz_zip_writer_init_heap(&zip, 0, 64 * 1024) == MZ_FALSE)
     {
-        set(errorText, QStringLiteral("Could not start the archive: %1").arg(reason(zip)));
+        set(errorText, QCoreApplication::translate("lumi::core", "Could not start the archive: %1").arg(reason(zip)));
         return {};
     }
     for (const ZipEntry& entry : entries)
@@ -49,7 +50,7 @@ QByteArray asZip(const std::vector<ZipEntry>& entries, QString* errorText)
                                         nullptr, 0, static_cast<mz_uint>(MZ_DEFAULT_LEVEL), 0, 0, &time, nullptr, 0,
                                         nullptr, 0) == MZ_FALSE)
         {
-            set(errorText, QStringLiteral("Could not add '%1': %2").arg(entry.name, reason(zip)));
+            set(errorText, QCoreApplication::translate("lumi::core", "Could not add '%1': %2").arg(entry.name, reason(zip)));
             mz_zip_writer_end(&zip);
             return {};
         }
@@ -58,7 +59,7 @@ QByteArray asZip(const std::vector<ZipEntry>& entries, QString* errorText)
     size_t size = 0;
     if (mz_zip_writer_finalize_heap_archive(&zip, &buffer, &size) == MZ_FALSE)
     {
-        set(errorText, QStringLiteral("Could not finish the archive: %1").arg(reason(zip)));
+        set(errorText, QCoreApplication::translate("lumi::core", "Could not finish the archive: %1").arg(reason(zip)));
         mz_zip_writer_end(&zip);
         return {};
     }
@@ -66,7 +67,7 @@ QByteArray asZip(const std::vector<ZipEntry>& entries, QString* errorText)
     if (static_cast<qint64>(size) <= kZipMaxBytes)
         out = QByteArray(static_cast<const char*>(buffer), static_cast<qsizetype>(size));
     else
-        set(errorText, QStringLiteral("The archive would be larger than %1 MB").arg(kZipMaxBytes / (1024 * 1024)));
+        set(errorText, QCoreApplication::translate("lumi::core", "The archive would be larger than %1 MB").arg(kZipMaxBytes / (1024 * 1024)));
     mz_free(buffer);
     mz_zip_writer_end(&zip);
     return out;
@@ -79,7 +80,7 @@ bool fromZip(const QByteArray& zip, std::vector<ZipEntry>& entries, QString* err
     mz_zip_zero_struct(&archive);
     if (mz_zip_reader_init_mem(&archive, zip.constData(), static_cast<size_t>(zip.size()), 0) == MZ_FALSE)
     {
-        set(errorText, QStringLiteral("Not a readable zip archive: %1").arg(reason(archive)));
+        set(errorText, QCoreApplication::translate("lumi::core", "Not a readable zip archive: %1").arg(reason(archive)));
         return false;
     }
     std::vector<ZipEntry> loaded;
@@ -91,7 +92,7 @@ bool fromZip(const QByteArray& zip, std::vector<ZipEntry>& entries, QString* err
         mz_zip_archive_file_stat fileStat;
         if (mz_zip_reader_file_stat(&archive, i, &fileStat) == MZ_FALSE)
         {
-            set(errorText, QStringLiteral("Could not read entry %1: %2").arg(i).arg(reason(archive)));
+            set(errorText, QCoreApplication::translate("lumi::core", "Could not read entry %1: %2").arg(i).arg(reason(archive)));
             mz_zip_reader_end(&archive);
             return false;
         }
@@ -101,7 +102,7 @@ bool fromZip(const QByteArray& zip, std::vector<ZipEntry>& entries, QString* err
         if (fileStat.m_uncomp_size > static_cast<mz_uint64>(kZipMaxBytes) || sum > kZipMaxBytes)
         {
             set(errorText,
-                  QStringLiteral("The archive unpacks to more than %1 MB").arg(kZipMaxBytes / (1024 * 1024)));
+                  QCoreApplication::translate("lumi::core", "The archive unpacks to more than %1 MB").arg(kZipMaxBytes / (1024 * 1024)));
             mz_zip_reader_end(&archive);
             return false;
         }
@@ -113,7 +114,7 @@ bool fromZip(const QByteArray& zip, std::vector<ZipEntry>& entries, QString* err
             mz_zip_reader_extract_to_mem(&archive, i, entry.data.data(), static_cast<size_t>(entry.data.size()),
                                          0) == MZ_FALSE)
         {
-            set(errorText, QStringLiteral("Could not unpack '%1': %2").arg(entry.name, reason(archive)));
+            set(errorText, QCoreApplication::translate("lumi::core", "Could not unpack '%1': %2").arg(entry.name, reason(archive)));
             mz_zip_reader_end(&archive);
             return false;
         }
@@ -131,7 +132,7 @@ bool writeZip(const QString& filePath, const std::vector<ZipEntry>& entries, QSt
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly) || file.write(zip) != zip.size() || !file.commit())
     {
-        set(errorText, QStringLiteral("Could not write '%1': %2").arg(filePath, file.errorString()));
+        set(errorText, QCoreApplication::translate("lumi::core", "Could not write '%1': %2").arg(filePath, file.errorString()));
         return false;
     }
     return true;
@@ -142,12 +143,12 @@ bool readZip(const QString& filePath, std::vector<ZipEntry>& entries, QString* e
     QFile file(filePath);
     if (!file.open(QIODevice::ReadOnly))
     {
-        set(errorText, QStringLiteral("Could not open '%1': %2").arg(filePath, file.errorString()));
+        set(errorText, QCoreApplication::translate("lumi::core", "Could not open '%1': %2").arg(filePath, file.errorString()));
         return false;
     }
     if (file.size() > kZipMaxBytes)
     {
-        set(errorText, QStringLiteral("'%1' is larger than %2 MB").arg(filePath).arg(kZipMaxBytes / (1024 * 1024)));
+        set(errorText, QCoreApplication::translate("lumi::core", "'%1' is larger than %2 MB").arg(filePath).arg(kZipMaxBytes / (1024 * 1024)));
         return false;
     }
     return fromZip(file.readAll(), entries, errorText);

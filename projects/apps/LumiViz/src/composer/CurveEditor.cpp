@@ -7,6 +7,7 @@
 #include "UI/widgets/OperationHelp.hpp"
 
 #include "composer/FormPresets.hpp"
+#include "core/Language.hpp"
 
 #include <QAction>
 #include <QCheckBox>
@@ -29,6 +30,8 @@
 
 #include <algorithm>
 #include <cmath>
+
+using lumi::core::language::trTable;
 
 namespace lumi::composer
 {
@@ -357,7 +360,7 @@ void ShapeCanvas::contextMenuEvent(QContextMenuEvent* event)
     for (int f = 0; f < kCurveShapes; ++f)
     {
         const auto shape = static_cast<CurveShape>(f);
-        QAction* a = shapes->addAction(QString::fromLatin1(curveShapeName(shape)));
+        QAction* a = shapes->addAction(trTable(curveShapeName(shape)));
         a->setCheckable(true);
         a->setChecked(m_shape.points[static_cast<std::size_t>(section)].shape == shape);
         connect(a, &QAction::triggered, this, [this, section, shape] { setSectionShape(section, shape); });

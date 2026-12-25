@@ -10,6 +10,7 @@
 #include "InstrumentModels/pluck/Pedals.hpp"  // GS-5-3: playable, suggestedPedals
 #include "UI/widgets/OperationHelp.hpp"  // showMenu, executeDialog: can be queried in tests
 #include "loop/PedalPlan.hpp"  // hasManuals, registerIsPlaying (S304)
+#include "core/Language.hpp"
 
 #include <QButtonGroup>
 #include <QContextMenuEvent>
@@ -34,6 +35,8 @@
 
 #include <algorithm>
 #include <cmath>
+
+using lumi::core::language::trTable;
 
 namespace lumi::loop
 {
@@ -306,9 +309,9 @@ QString NoteGrid::laneAbbreviation(const StripLane& lane)
 QString NoteGrid::laneName(const StripLane& lane)
 {
     if (lane.pedals) return tr("Harp pedals");
-    if (!lane.line.isEmpty()) return lane.line;
+    if (!lane.line.isEmpty()) return trTable(lane.line);
     if (const int r = registerSlot(lane); r >= 0) return tr(kRegister[r].name);  // S304
-    if (!lane.switchControl.isEmpty()) return lane.switchControl;
+    if (!lane.switchControl.isEmpty()) return trTable(lane.switchControl);
     switch (lane.controller)
     {
         case ControlLane::Sustain: return tr("Sustain");

@@ -7,6 +7,7 @@
 
 #include "audio/LyricsSource.hpp"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -280,6 +281,19 @@ bool setLyricsTitleOffset(const TrackInfo& track, int ms, const QString& userFol
     if (!f.open(QIODevice::WriteOnly)) return false;
     f.write(QJsonDocument(fresh).toJson(QJsonDocument::Indented));
     return f.commit();
+}
+
+QString shownLyricsSource(const std::string& source)
+{
+    const QString text = QString::fromStdString(source);
+    if (text == QLatin1String("embedded")) return QCoreApplication::translate("lumi::audio", "embedded");
+    // The longer beginning comes first: "LRCLIB (not saved)" before "LRCLIB".
+    for (const char* beginning : {QT_TRANSLATE_NOOP("lumi::audio", "LRCLIB (not saved)"), QT_TRANSLATE_NOOP("lumi::audio", "LRCLIB, saved: "),
+                                  QT_TRANSLATE_NOOP("lumi::audio", "user folder: "), QT_TRANSLATE_NOOP("lumi::audio", "synced in LumiViz: "),
+                                  QT_TRANSLATE_NOOP("lumi::audio", "embedded (synced)")})
+        if (text.startsWith(QLatin1String(beginning)))
+            return QCoreApplication::translate("lumi::audio", beginning) + text.mid(static_cast<qsizetype>(qstrlen(beginning)));
+    return text;
 }
 
 }  // namespace lumi::audio

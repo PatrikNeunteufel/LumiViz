@@ -50,7 +50,9 @@
 #include "UI/widgets/PresetTypeIcons.hpp"
 #include "UI/widgets/PresetRow.hpp"                   // preset row of the chain (S89)
 #include "UI/dialogs/LyricsAlternativesDialog.hpp"      // Lyrics: search for another version (S87)
+#include "audio/LyricsSource.hpp"
 #include "audio/LyricsOnline.hpp"                     // running track, block list (S87)
+#include "core/Language.hpp"
 
 #include <QCameraDevice>                                // videoSource: device list (S70)
 #include <QMediaDevices>
@@ -118,6 +120,8 @@
 #include <type_traits>
 #include <variant>
 #include <utility>
+
+using lumi::core::language::trTable;
 
 using namespace lumi::multieffect;
 namespace ft = lumi::multieffect::fieldtable;  // F4: modulatable fields
@@ -501,6 +505,19 @@ int editModulation(QWidget* parent, const QString& fieldLabel, FieldModulation& 
     return result;
 }
 
+/// The meaning of a generated row (`meaningText` in ScriptVariables.cpp) is put together out of fixed pieces around
+/// the names: each piece has its own entry.
+static QString generatedMeaning(QString text)
+{
+    for (const char* piece : {"field `", " (index)", " (rounded)", " — takes effect from init/song/beat only (rebuilds)",
+                              " — resets its running state when changed", "; old name `", "` still works"})
+    {
+        const QString english = QString::fromUtf8(piece);
+        if (text.contains(english)) text.replace(english, trTable(english));
+    }
+    return text;
+}
+
 QString scriptReferenceHtml(const EffectParams& params)
 {
     const char* title = effectTypeName(params);
@@ -518,7 +535,7 @@ QString scriptReferenceHtml(const EffectParams& params)
             // Block F (F5, S84): row generated from the field table — text from
             // the field tooltip (first sentence), backticks set as code.
             static const QRegularExpression kBacktick(QStringLiteral("`([^`]*)`"));
-            QString text = QString::fromUtf8(v.meaning).toHtmlEscaped();
+            QString text = generatedMeaning(QString::fromUtf8(v.meaning)).toHtmlEscaped();
             text.replace(kBacktick, QStringLiteral("<code>\\1</code>"));
             QString tip = lumi::multieffect::fielddocs::tooltip(typeKey, QString::fromUtf8(v.field));
             const int end = tip.indexOf(QStringLiteral(". "));
@@ -527,14 +544,13 @@ QString scriptReferenceHtml(const EffectParams& params)
                 text = tip.toHtmlEscaped().replace(kBacktick, QStringLiteral("<code>\\1</code>")) +
                        QStringLiteral("<br><small>") + text + QStringLiteral("</small>");
             rows += QStringLiteral("<tr><td><b>%1</b></td><td><i>%2</i></td><td>%3</td><td>%4</td></tr>")
-                        .arg(QString::fromUtf8(v.names), QString::fromUtf8(v.dir),
-                             QString::fromUtf8(v.range), text);
+                        .arg(QString::fromUtf8(v.names), trTable(v.dir), trTable(v.range), text);
         }
         return rows;
     };
     if (const auto* table = lumi::multieffect::scriptVariables(params))
     {
-        vars = QStringLiteral(
+        vars = QObject::tr(
                    "<table cellspacing='0' cellpadding='4' "
                    "style='border-collapse:collapse'>"
                    "<tr><th align='left'>Name</th><th align='left'>Type</th>"
@@ -544,11 +560,11 @@ QString scriptReferenceHtml(const EffectParams& params)
     }
     else
     {
-        vars = QStringLiteral("<p><i>This module has no script slots.</i></p>");
+        vars = QObject::tr("<p><i>This module has no script slots.</i></p>");
     }
 
     const QString legend = highlightLegendHtml();
-    return QStringLiteral("<h2>%1 — script variables</h2>%2%3%4")
+    return QObject::tr("<h2>%1 — script variables</h2>%2%3%4")
         .arg(QString::fromUtf8(title), vars, builtinsHtml(), legend);
 }
 
@@ -558,7 +574,7 @@ QString scriptReferenceHtml(const EffectParams& params)
 QString milkSectionReferenceHtml(int section)
 {
     auto table = [](const QString& rows) {
-        return QStringLiteral(
+        return QObject::tr(
                    "<table cellspacing='0' cellpadding='4' "
                    "style='border-collapse:collapse'>"
                    "<tr><th align='left'>Name</th><th align='left'>Type</th>"
@@ -574,7 +590,7 @@ QString milkSectionReferenceHtml(int section)
         refRow("meshx / meshy", "in", "grid", "warp mesh resolution") +
         refRow("aspectx / aspecty", "in", "ratio", "inverse aspect factors") +
         refRow("q1..q64", "in/out", "any", "frame→pixel/wave/shape channel (init snapshot contract)");
-    const QString milkNote = QStringLiteral(
+    const QString milkNote = QObject::tr(
         "<p><i>MilkDrop dialect: <code>int()</code> = floor, <code>rand(n)</code> "
         "is integer 0..n-1; <code>getosc/getspec</code> are AVS-only — do not "
         "use them if the preset should stay compatible with original "
@@ -586,7 +602,7 @@ QString milkSectionReferenceHtml(int section)
     {
         default:
         case 0:  // Code: per_frame_init / per_frame / per_pixel
-            title = QStringLiteral("Milkdrop — per_frame / per_pixel");
+            title = QObject::tr("Milkdrop — per_frame / per_pixel");
             vars = table(
                 milkIn +
                 refRow("zoom / rot / warp", "in/out", "any", "warp controls (write in per_frame; per-vertex in per_pixel)") +
@@ -614,7 +630,7 @@ QString milkSectionReferenceHtml(int section)
                 refRow("x / y / rad / ang", "in", "0..1 / rad", "per_pixel only: vertex position (rect + polar)"));
             break;
         case 1:  // Custom waves
-            title = QStringLiteral("Milkdrop — custom wave (init / per_frame / per_point)");
+            title = QObject::tr("Milkdrop — custom wave (init / per_frame / per_point)");
             vars = table(
                 milkIn +
                 refRow("t1..t8", "in/out", "any", "wave-local memory (frozen after init, reset each frame)") +
@@ -625,7 +641,7 @@ QString milkSectionReferenceHtml(int section)
                 refRow("x / y", "out", "0..1", "per_point: point position"));
             break;
         case 2:  // Custom shapes
-            title = QStringLiteral("Milkdrop — custom shape (init / per_frame)");
+            title = QObject::tr("Milkdrop — custom shape (init / per_frame)");
             vars = table(
                 milkIn +
                 refRow("t1..t8", "in/out", "any", "shape-local memory (frozen after init, reset each frame)") +
@@ -639,7 +655,7 @@ QString milkSectionReferenceHtml(int section)
                 refRow("tex_zoom / tex_ang", "in/out", ">0 / rad", "texture mapping (textured=1 samples the previous frame)"));
             break;
         case 4:  // Sprites (per-frame code)
-            title = QStringLiteral("Milkdrop — sprite code (per frame)");
+            title = QObject::tr("Milkdrop — sprite code (per frame)");
             vars = table(
                 refRow("time", "in", "s", "sprite-local time (scaled by SpriteSpeed)") +
                 refRow("x / y", "in/out", "0..1", "sprite centre (y grows downward like the original)") +
@@ -663,7 +679,7 @@ QString milkSectionReferenceHtml(int section)
 QString milkShaderReferenceHtml()
 {
     auto table = [](const QString& rows) {
-        return QStringLiteral(
+        return QObject::tr(
                    "<table cellspacing='0' cellpadding='4' "
                    "style='border-collapse:collapse'>"
                    "<tr><th align='left'>Name</th><th align='left'>Type</th>"
@@ -672,7 +688,7 @@ QString milkShaderReferenceHtml()
     };
     auto row = [](const char* n, const char* t, const char* m) {
         return QStringLiteral("<tr><td><code>%1</code></td><td>%2</td><td>%3</td></tr>")
-            .arg(QLatin1String(n), QLatin1String(t), QLatin1String(m));
+            .arg(QLatin1String(n), trTable(t), trTable(m));
     };
     const QString io = table(
         row("ret", "float3 (out)", "the pixel colour you write (shader_body result)") +
@@ -699,7 +715,7 @@ QString milkShaderReferenceHtml()
         row("GetMain(uv) / GetPixel(uv)", "float3", "current image") +
         row("GetBlur1..3(uv)", "float3", "blur pyramid, range-decompressed") +
         row("lum(c)", "float", "luminance (0.32/0.49/0.29 weights)"));
-    return QStringLiteral(
+    return QObject::tr(
                "<h2>Milkdrop — HLSL shader_body</h2>"
                "<p>Write the <code>shader_body</code> content only (HLSL "
                "ps_2/3 style); it is transpiled to GLSL. Loops, arrays, "
@@ -715,7 +731,7 @@ QString milkShaderReferenceHtml()
 QString shadertoyReferenceHtml()
 {
     auto table = [](const QString& rows) {
-        return QStringLiteral(
+        return QObject::tr(
                    "<table cellspacing='0' cellpadding='4' "
                    "style='border-collapse:collapse'>"
                    "<tr><th align='left'>Name</th><th align='left'>Type</th>"
@@ -724,7 +740,7 @@ QString shadertoyReferenceHtml()
     };
     auto row = [](const char* n, const char* t, const char* m) {
         return QStringLiteral("<tr><td><code>%1</code></td><td>%2</td><td>%3</td></tr>")
-            .arg(QLatin1String(n), QLatin1String(t), QLatin1String(m));
+            .arg(QLatin1String(n), trTable(t), trTable(m));
     };
     const QString uniforms = table(
         row("iResolution", "vec3", "resolution in pixels (x, y, 1)") +
@@ -745,7 +761,7 @@ QString shadertoyReferenceHtml()
             "waveform: 0.5 = zero line (row 1); t = sample position") +
         row("bass, mid, treb", "float", "LumiViz extra: band loudness (~0..1)") +
         row("vol, beat", "float", "LumiViz extra: level · beat pulse (0/1)"));
-    return QStringLiteral(
+    return QObject::tr(
                "<h2>Shadertoy — mainImage(out vec4, in vec2)</h2>"
                "<p>GLSL (ES 3.0 compatible). <code>fragCoord</code> = pixel from "
                "bottom left; <code>fragCoord / iResolution.xy</code> = 0..1 UV. "
@@ -773,7 +789,7 @@ QString shadertoyReferenceHtml()
 QString gpuParticlesReferenceHtml()
 {
     auto table = [](const QString& rows) {
-        return QStringLiteral(
+        return QObject::tr(
                    "<table cellspacing='0' cellpadding='4' "
                    "style='border-collapse:collapse'>"
                    "<tr><th align='left'>Name</th><th align='left'>Type</th>"
@@ -782,7 +798,7 @@ QString gpuParticlesReferenceHtml()
     };
     auto row = [](const char* n, const char* t, const char* m) {
         return QStringLiteral("<tr><td><code>%1</code></td><td>%2</td><td>%3</td></tr>")
-            .arg(QLatin1String(n), QLatin1String(t), QLatin1String(m));
+            .arg(QLatin1String(n), trTable(t), trTable(m));
     };
     const QString uniforms = table(
         row("uResolution", "vec2", "chain resolution in pixels") +
@@ -791,7 +807,7 @@ QString gpuParticlesReferenceHtml()
         row("bass, mid, treb", "float", "band loudness (~0..1)") +
         row("vol", "float", "overall level") +
         row("beat", "float", "beat pulse (0/1)"));
-    return QStringLiteral(
+    return QObject::tr(
                "<h2>GPU Particles — vec2 kraft(vec2 pos, vec2 vel, float alter)</h2>"
                "<p>RENDER module (draws onto the chain image): tens of thousands "
                "of particles via instancing — the modern answer to the "
@@ -822,7 +838,7 @@ QString gpuParticlesReferenceHtml()
 QString meshWarpReferenceHtml()
 {
     auto table = [](const QString& rows) {
-        return QStringLiteral(
+        return QObject::tr(
                    "<table cellspacing='0' cellpadding='4' "
                    "style='border-collapse:collapse'>"
                    "<tr><th align='left'>Name</th><th align='left'>Type</th>"
@@ -831,7 +847,7 @@ QString meshWarpReferenceHtml()
     };
     auto row = [](const char* n, const char* t, const char* m) {
         return QStringLiteral("<tr><td><code>%1</code></td><td>%2</td><td>%3</td></tr>")
-            .arg(QLatin1String(n), QLatin1String(t), QLatin1String(m));
+            .arg(QLatin1String(n), trTable(t), trTable(m));
     };
     const QString uniforms = table(
         row("uResolution", "vec2", "chain resolution in pixels") +
@@ -841,7 +857,7 @@ QString meshWarpReferenceHtml()
         row("bass, mid, treb", "float", "band loudness (~0..1)") +
         row("vol", "float", "overall level") +
         row("beat", "float", "beat pulse (0/1)"));
-    return QStringLiteral(
+    return QObject::tr(
                "<h2>Mesh Warp — vec2 warp(vec2 uv)</h2>"
                "<p>GLSL function that runs per GRID VERTEX in the vertex shader "
                "(the GPU answer to the Movement class — modern rule set). "
@@ -867,7 +883,7 @@ QString meshWarpReferenceHtml()
 QString pixelFilterReferenceHtml()
 {
     auto table = [](const QString& rows) {
-        return QStringLiteral(
+        return QObject::tr(
                    "<table cellspacing='0' cellpadding='4' "
                    "style='border-collapse:collapse'>"
                    "<tr><th align='left'>Name</th><th align='left'>Type</th>"
@@ -876,7 +892,7 @@ QString pixelFilterReferenceHtml()
     };
     auto row = [](const char* n, const char* t, const char* m) {
         return QStringLiteral("<tr><td><code>%1</code></td><td>%2</td><td>%3</td></tr>")
-            .arg(QLatin1String(n), QLatin1String(t), QLatin1String(m));
+            .arg(QLatin1String(n), trTable(t), trTable(m));
     };
     const QString uniforms = table(
         row("uTex", "sampler2D", "the current chain image (for neighbour sampling)") +
@@ -887,7 +903,7 @@ QString pixelFilterReferenceHtml()
         row("bass, mid, treb", "float", "band loudness (~0..1)") +
         row("vol", "float", "overall level") +
         row("beat", "float", "beat pulse (0/1)"));
-    return QStringLiteral(
+    return QObject::tr(
                "<h2>Pixel Filter — vec4 farbe(vec2 uv, vec4 src)</h2>"
                "<p>GLSL function that runs per PIXEL in the fragment shader — the "
                "scriptable style filter module (comic, posterize, halftone, "
@@ -915,7 +931,7 @@ QString pixelFilterReferenceHtml()
 QString isfReferenceHtml()
 {
     auto table = [](const QString& rows) {
-        return QStringLiteral(
+        return QObject::tr(
                    "<table cellspacing='0' cellpadding='4' "
                    "style='border-collapse:collapse'>"
                    "<tr><th align='left'>Name</th><th align='left'>Type</th>"
@@ -924,7 +940,7 @@ QString isfReferenceHtml()
     };
     auto row = [](const char* n, const char* t, const char* m) {
         return QStringLiteral("<tr><td><code>%1</code></td><td>%2</td><td>%3</td></tr>")
-            .arg(QString::fromUtf8(n), QString::fromUtf8(t), QString::fromUtf8(m));
+            .arg(QString::fromUtf8(n), trTable(t), trTable(m));
     };
     const QString language = table(
         row("RENDERSIZE", "vec2", "size of the target in pixels") +
@@ -939,7 +955,7 @@ QString isfReferenceHtml()
     const QString extras = table(
         row("getosc(band, breite, kanal) / getspec(…)", "float", "LumiViz: waveform / spectrum as in AVS (band 0..1; breite = width, kanal = channel)") +
         row("bass, mid, treb, vol, beat", "float", "LumiViz: band level · beat pulse"));
-    return QStringLiteral(
+    return QObject::tr(
                "<h2>ISF Filter — void main()</h2>"
                "<p>Interactive Shader Format: the code runs unchanged. "
                "Image inputs and controls are declared in the JSON header of the <code>.fs</code> and "
@@ -2226,7 +2242,7 @@ void MultiEffectPanel::fillChainMenu(QMenu& menu, const QList<int>& click)
                 a->setEnabled(!milkElement || isMilkdrop);
                 a->setToolTip(milkElement && !isMilkdrop
                                   ? tr("Needs a Milkdrop node — right-click one.")
-                                  : QString::fromUtf8(type.summary));
+                                  : trTable(type.summary));
                 const QList<int> targetCombo = milkElement ? milkAnchor : path;
                 connect(a, &QAction::triggered, this,
                         [this, index, targetCombo] { (void)insertModule(index, targetCombo); });
@@ -4521,12 +4537,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     auto addScript = [&](const char* field, const QString& label,
                          const std::string& value,
                          std::function<void(ChainNode&, std::string)> set,
-                         const QString& hint = QString()) {
-        const bool isInit = label.startsWith(QLatin1String("Init"));
+                         const QString& hint = QString(),
+                         const QString& slot = QString()) {
+        const bool isInit = QLatin1String(field) == QLatin1String("initCode") ||
+                            QLatin1String(field) == QLatin1String("perFrameInit");
         const QSet<QString> conflicts = isInit ? initConflicts : QSet<QString>{};
         // S85: the ⓘ page starts with the timing of THIS slot
         const QString slotRef =
-            slotScopeHtml(fieldTypeKey, QLatin1String(field), label) + scriptRef;
+            slotScopeHtml(fieldTypeKey, QLatin1String(field), label, slot) + scriptRef;
         auto* edit = new QPlainTextEdit(m_propContainer);
         edit->setPlainText(QString::fromStdString(value));
         edit->setPlaceholderText(tr("EEL expression"));
@@ -4756,9 +4774,9 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     {
         addBool("clearEveryFrame", tr("Clear each frame"), p->clearEveryFrame,
                 [](ChainNode& n, bool v) { std::get<ListParams>(n.params).clearEveryFrame = v; });
-        addEnum("blendIn", tr("Blend In"), static_cast<int>(p->blendIn), kBlendNames,
+        addEnum("blendIn", tr("Blend In"), static_cast<int>(p->blendIn), trTable(kBlendNames),
                 [](ChainNode& n, int v) { std::get<ListParams>(n.params).blendIn = static_cast<BlendMode>(v); });
-        addEnum("blendOut", tr("Blend Out"), static_cast<int>(p->blendOut), kBlendNames,
+        addEnum("blendOut", tr("Blend Out"), static_cast<int>(p->blendOut), trTable(kBlendNames),
                 [](ChainNode& n, int v) { std::get<ListParams>(n.params).blendOut = static_cast<BlendMode>(v); });
         addInt("inAdjustAlpha", tr("In Alpha"), p->inAdjustAlpha, 0, 255,
                [](ChainNode& n, int v) { std::get<ListParams>(n.params).inAdjustAlpha = v; });
@@ -4821,14 +4839,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<FastBrightnessParams>(&params))
     {
-        addEnum("dir", tr("Mode"), p->dir, {"x2", "x0.5", "off"}, [](ChainNode& n, int v) { std::get<FastBrightnessParams>(n.params).dir = v; });
+        addEnum("dir", tr("Mode"), p->dir, trTable(QStringList{"x2", "x0.5", "off"}), [](ChainNode& n, int v) { std::get<FastBrightnessParams>(n.params).dir = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<FastBrightnessParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<FastBrightnessParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat"), p->beatCode, [](ChainNode& n, std::string v) { std::get<FastBrightnessParams>(n.params).beatCode = std::move(v); });
     }
     else if (auto* p = std::get_if<BlurParams>(&params))
     {
-        addEnum("strength", tr("Strength"), p->strength - 1, {"Light", "Normal", "Heavy"},
+        addEnum("strength", tr("Strength"), p->strength - 1, trTable(QStringList{"Light", "Normal", "Heavy"}),
                 [](ChainNode& n, int v) { std::get<BlurParams>(n.params).strength = v + 1; });
         addBool("roundUp", tr("Round up"), p->roundUp, [](ChainNode& n, bool v) { std::get<BlurParams>(n.params).roundUp = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<BlurParams>(n.params).initCode = std::move(v); });
@@ -4990,12 +5008,12 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<MovingParticleParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<MovingParticleParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat"), p->beatCode, [](ChainNode& n, std::string v) { std::get<MovingParticleParams>(n.params).beatCode = std::move(v); });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50", "Line"}, [](ChainNode& n, int v) { std::get<MovingParticleParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50", "Line"}), [](ChainNode& n, int v) { std::get<MovingParticleParams>(n.params).blend = v; });
     }
     else if (auto* p = std::get_if<ColorMapParams>(&params))
     {
-        addEnum("key", tr("Input"), p->key, {"Red", "Green", "Blue", "(R+G+B)/2", "Max", "(R+G+B)/3"}, [](ChainNode& n, int v) { std::get<ColorMapParams>(n.params).key = v; });
-        addEnum("blendMode", tr("Blend"), p->blendMode, {"Replace", "Additive", "Maximum", "Minimum", "50/50", "Sub d-s", "Sub s-d", "Multiply", "XOR", "Adjustable"}, [](ChainNode& n, int v) { std::get<ColorMapParams>(n.params).blendMode = v; });
+        addEnum("key", tr("Input"), p->key, trTable(QStringList{"Red", "Green", "Blue", "(R+G+B)/2", "Max", "(R+G+B)/3"}), [](ChainNode& n, int v) { std::get<ColorMapParams>(n.params).key = v; });
+        addEnum("blendMode", tr("Blend"), p->blendMode, trTable(QStringList{"Replace", "Additive", "Maximum", "Minimum", "50/50", "Sub d-s", "Sub s-d", "Multiply", "XOR", "Adjustable"}), [](ChainNode& n, int v) { std::get<ColorMapParams>(n.params).blendMode = v; });
         addInt("adjustBlend", tr("Adjustable"), p->adjustBlend, 0, 255, [](ChainNode& n, int v) { std::get<ColorMapParams>(n.params).adjustBlend = v; });
         addGradientStops(form, path, p->stopPos, p->stopColor);
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<ColorMapParams>(n.params).initCode = std::move(v); });
@@ -5005,9 +5023,9 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     else if (auto* p = std::get_if<BufferBlendParams>(&params))
     {
         const QStringList bufs{"Buffer 1", "Buffer 2", "Buffer 3", "Buffer 4", "Buffer 5", "Buffer 6", "Buffer 7", "Buffer 8", "Current"};
-        addEnum("bufferA", tr("Buffer A"), p->bufferA, bufs, [](ChainNode& n, int v) { std::get<BufferBlendParams>(n.params).bufferA = v; });
-        addEnum("bufferB", tr("Buffer B"), p->bufferB, bufs, [](ChainNode& n, int v) { std::get<BufferBlendParams>(n.params).bufferB = v; });
-        addEnum("mode", tr("Mode"), p->mode, {"Replace", "Additive", "Maximum", "50/50", "Sub A-B", "Sub B-A", "Multiply", "Adjustable", "XOR", "Minimum", "Abs diff"}, [](ChainNode& n, int v) { std::get<BufferBlendParams>(n.params).mode = v; });
+        addEnum("bufferA", tr("Buffer A"), p->bufferA, trTable(bufs), [](ChainNode& n, int v) { std::get<BufferBlendParams>(n.params).bufferA = v; });
+        addEnum("bufferB", tr("Buffer B"), p->bufferB, trTable(bufs), [](ChainNode& n, int v) { std::get<BufferBlendParams>(n.params).bufferB = v; });
+        addEnum("mode", tr("Mode"), p->mode, trTable(QStringList{"Replace", "Additive", "Maximum", "50/50", "Sub A-B", "Sub B-A", "Multiply", "Adjustable", "XOR", "Minimum", "Abs diff"}), [](ChainNode& n, int v) { std::get<BufferBlendParams>(n.params).mode = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<BufferBlendParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<BufferBlendParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat"), p->beatCode, [](ChainNode& n, std::string v) { std::get<BufferBlendParams>(n.params).beatCode = std::move(v); });
@@ -5019,14 +5037,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                    "effects can read them. Re-declaring a global that "
                                    "another node's Init already sets is flagged red."),
                                 m_propContainer));
-        addEnum("loadMode", tr("Load"), p->loadMode, {"None", "Once", "Code control", "Every frame"}, [](ChainNode& n, int v) { std::get<JherikoGlobalParams>(n.params).loadMode = v; });
+        addEnum("loadMode", tr("Load"), p->loadMode, trTable(QStringList{"None", "Once", "Code control", "Every frame"}), [](ChainNode& n, int v) { std::get<JherikoGlobalParams>(n.params).loadMode = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<JherikoGlobalParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<JherikoGlobalParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat"), p->beatCode, [](ChainNode& n, std::string v) { std::get<JherikoGlobalParams>(n.params).beatCode = std::move(v); });
     }
     else if (auto* p = std::get_if<ColorClipParams>(&params))
     {
-        addEnum("mode", tr("Mode"), p->mode - 1, {"Below", "Above", "Near"}, [](ChainNode& n, int v) { std::get<ColorClipParams>(n.params).mode = v + 1; });
+        addEnum("mode", tr("Mode"), p->mode - 1, trTable(QStringList{"Below", "Above", "Near"}), [](ChainNode& n, int v) { std::get<ColorClipParams>(n.params).mode = v + 1; });
         addColor("clipColor", tr("Threshold"), p->clipColor, [](ChainNode& n, uint32_t v) { std::get<ColorClipParams>(n.params).clipColor = v; });
         addColor("outColor", tr("Replace with"), p->outColor, [](ChainNode& n, uint32_t v) { std::get<ColorClipParams>(n.params).outColor = v; });
         addInt("distance", tr("Distance"), p->distance, 0, 255, [](ChainNode& n, int v) { std::get<ColorClipParams>(n.params).distance = v; });
@@ -5038,7 +5056,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     {
         addColor("color", tr("Tone"), p->color, [](ChainNode& n, uint32_t v) { std::get<UniqueToneParams>(n.params).color = v; });
         addBool("invert", tr("Invert"), p->invert, [](ChainNode& n, bool v) { std::get<UniqueToneParams>(n.params).invert = v; });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<UniqueToneParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<UniqueToneParams>(n.params).blend = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<UniqueToneParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<UniqueToneParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat"), p->beatCode, [](ChainNode& n, std::string v) { std::get<UniqueToneParams>(n.params).beatCode = std::move(v); });
@@ -5048,7 +5066,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addInt("x", tr("X spacing"), p->x, 0, 512, [](ChainNode& n, int v) { std::get<InterleaveParams>(n.params).x = v; });
         addInt("y", tr("Y spacing"), p->y, 0, 512, [](ChainNode& n, int v) { std::get<InterleaveParams>(n.params).y = v; });
         addColor("color", tr("Color"), p->color, [](ChainNode& n, uint32_t v) { std::get<InterleaveParams>(n.params).color = v; });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<InterleaveParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<InterleaveParams>(n.params).blend = v; });
         addBool("onBeat", tr("On beat"), p->onBeat, [](ChainNode& n, bool v) { std::get<InterleaveParams>(n.params).onBeat = v; });
         addInt("x2", tr("Beat X"), p->x2, 0, 512, [](ChainNode& n, int v) { std::get<InterleaveParams>(n.params).x2 = v; });
         addInt("y2", tr("Beat Y"), p->y2, 0, 512, [](ChainNode& n, int v) { std::get<InterleaveParams>(n.params).y2 = v; });
@@ -5059,7 +5077,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<ConvolutionParams>(&params))
     {
-        addEnum("edgeMode", tr("Edge"), p->edgeMode, {"Extend", "Wrap"}, [](ChainNode& n, int v) { std::get<ConvolutionParams>(n.params).edgeMode = v; });
+        addEnum("edgeMode", tr("Edge"), p->edgeMode, trTable(QStringList{"Extend", "Wrap"}), [](ChainNode& n, int v) { std::get<ConvolutionParams>(n.params).edgeMode = v; });
         addBool("absolute", tr("Absolute"), p->absolute, [](ChainNode& n, bool v) { std::get<ConvolutionParams>(n.params).absolute = v; });
         addBool("twoPass", tr("Two pass"), p->twoPass, [](ChainNode& n, bool v) { std::get<ConvolutionParams>(n.params).twoPass = v; });
         addInt("bias", tr("Bias"), p->bias, -255, 255, [](ChainNode& n, int v) { std::get<ConvolutionParams>(n.params).bias = v; });
@@ -5077,7 +5095,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<MultiFilterParams>(&params))
     {
-        addEnum("effect", tr("Effect"), p->effect, {"Chrome", "Double chrome", "Triple chrome", "Infinite root"}, [](ChainNode& n, int v) { std::get<MultiFilterParams>(n.params).effect = v; });
+        addEnum("effect", tr("Effect"), p->effect, trTable(QStringList{"Chrome", "Double chrome", "Triple chrome", "Infinite root"}), [](ChainNode& n, int v) { std::get<MultiFilterParams>(n.params).effect = v; });
         addBool("onBeat", tr("On beat only"), p->onBeat, [](ChainNode& n, bool v) { std::get<MultiFilterParams>(n.params).onBeat = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<MultiFilterParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<MultiFilterParams>(n.params).frameCode = std::move(v); });
@@ -5094,11 +5112,11 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     else if (auto* p = std::get_if<SimpleScopeParams>(&params))
     {
         addEnum("mode", tr("Mode"), p->mode,
-                {"Solid analyzer", "Line analyzer", "Line scope", "Solid scope",
-                 "Dot analyzer", "Dot scope"},
+                trTable(QStringList{"Solid analyzer", "Line analyzer", "Line scope", "Solid scope",
+                 "Dot analyzer", "Dot scope"}),
                 [](ChainNode& n, int v) { std::get<SimpleScopeParams>(n.params).mode = v; });
-        addEnum("channel", tr("Channel"), p->channel, {"Left", "Right", "Center"}, [](ChainNode& n, int v) { std::get<SimpleScopeParams>(n.params).channel = v; });
-        addEnum("position", tr("Position"), p->position, {"Top", "Bottom", "Center"}, [](ChainNode& n, int v) { std::get<SimpleScopeParams>(n.params).position = v; });
+        addEnum("channel", tr("Channel"), p->channel, trTable(QStringList{"Left", "Right", "Center"}), [](ChainNode& n, int v) { std::get<SimpleScopeParams>(n.params).channel = v; });
+        addEnum("position", tr("Position"), p->position, trTable(QStringList{"Top", "Bottom", "Center"}), [](ChainNode& n, int v) { std::get<SimpleScopeParams>(n.params).position = v; });
         addColorTable("colors", 
             tr("Color table"), p->colors,
             [](ChainNode& n) -> std::vector<uint32_t>& {
@@ -5115,7 +5133,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addBool("right", tr("Right"), p->right, [](ChainNode& n, bool v) { std::get<BassSpinParams>(n.params).right = v; });
         addColor("colorLeft", tr("Left color"), p->colorLeft, [](ChainNode& n, uint32_t v) { std::get<BassSpinParams>(n.params).colorLeft = v; });
         addColor("colorRight", tr("Right color"), p->colorRight, [](ChainNode& n, uint32_t v) { std::get<BassSpinParams>(n.params).colorRight = v; });
-        addEnum("mode", tr("Mode"), p->mode, {"Lines", "Filled"}, [](ChainNode& n, int v) { std::get<BassSpinParams>(n.params).mode = v; });
+        addEnum("mode", tr("Mode"), p->mode, trTable(QStringList{"Lines", "Filled"}), [](ChainNode& n, int v) { std::get<BassSpinParams>(n.params).mode = v; });
         addRefDouble("smoothing", tr("Smoothing"), p->smoothing, 0.0, 1.0, 0.05, 0.7, 3, [](ChainNode& n, double v) { std::get<BassSpinParams>(n.params).smoothing = static_cast<float>(v); });
         addRefDouble("spinStep", tr("Spin step"), p->spinStep, 0.0, 3.14, 0.01, static_cast<double>(3.14159f / 6.0f), 4, [](ChainNode& n, double v) { std::get<BassSpinParams>(n.params).spinStep = static_cast<float>(v); });
         addReferenceNote(!p->initCode.empty() || !p->frameCode.empty() || !p->beatCode.empty());
@@ -5125,8 +5143,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<OscStarParams>(&params))
     {
-        addEnum("channel", tr("Channel"), p->channel, {"Left", "Right", "Center"}, [](ChainNode& n, int v) { std::get<OscStarParams>(n.params).channel = v; });
-        addEnum("position", tr("Position"), p->position, {"Left", "Right", "Center"}, [](ChainNode& n, int v) { std::get<OscStarParams>(n.params).position = v; });
+        addEnum("channel", tr("Channel"), p->channel, trTable(QStringList{"Left", "Right", "Center"}), [](ChainNode& n, int v) { std::get<OscStarParams>(n.params).channel = v; });
+        addEnum("position", tr("Position"), p->position, trTable(QStringList{"Left", "Right", "Center"}), [](ChainNode& n, int v) { std::get<OscStarParams>(n.params).position = v; });
         addInt("size", tr("Size"), p->size, 0, 16, [](ChainNode& n, int v) { std::get<OscStarParams>(n.params).size = v; });
         addInt("rot", tr("Rotation"), p->rot, 0, 16, [](ChainNode& n, int v) { std::get<OscStarParams>(n.params).rot = v; });
         addInt("spokes", tr("Spokes"), p->spokes, 1, 64, [](ChainNode& n, int v) { std::get<OscStarParams>(n.params).spokes = v; });
@@ -5144,9 +5162,9 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<OscRingParams>(&params))
     {
-        addEnum("source", tr("Source"), p->source, {"Waveform", "Spectrum"}, [](ChainNode& n, int v) { std::get<OscRingParams>(n.params).source = v; });
-        addEnum("channel", tr("Channel"), p->channel, {"Left", "Right", "Center"}, [](ChainNode& n, int v) { std::get<OscRingParams>(n.params).channel = v; });
-        addEnum("position", tr("Position"), p->position, {"Left", "Right", "Center"}, [](ChainNode& n, int v) { std::get<OscRingParams>(n.params).position = v; });
+        addEnum("source", tr("Source"), p->source, trTable(QStringList{"Waveform", "Spectrum"}), [](ChainNode& n, int v) { std::get<OscRingParams>(n.params).source = v; });
+        addEnum("channel", tr("Channel"), p->channel, trTable(QStringList{"Left", "Right", "Center"}), [](ChainNode& n, int v) { std::get<OscRingParams>(n.params).channel = v; });
+        addEnum("position", tr("Position"), p->position, trTable(QStringList{"Left", "Right", "Center"}), [](ChainNode& n, int v) { std::get<OscRingParams>(n.params).position = v; });
         addInt("size", tr("Size"), p->size, 0, 16, [](ChainNode& n, int v) { std::get<OscRingParams>(n.params).size = v; });
         addInt("segments", tr("Segments"), p->segments, 3, 1024, [](ChainNode& n, int v) { std::get<OscRingParams>(n.params).segments = v; });
         addDouble("baseScale", tr("Base radius"), p->baseScale, 0.0, 2.0, 0.05, [](ChainNode& n, double v) { std::get<OscRingParams>(n.params).baseScale = static_cast<float>(v); });
@@ -5184,7 +5202,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<PictureParams>(&params))
     {
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<PictureParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<PictureParams>(n.params).blend = v; });
         addBool("keepAspect", tr("Keep aspect"), p->keepAspect, [](ChainNode& n, bool v) { std::get<PictureParams>(n.params).keepAspect = v; });
         addImageRow(form, path, p->filename, p->imageData,
                     [](ChainNode& n, std::string f, std::string d) {
@@ -5198,7 +5216,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<PictureIIParams>(&params))
     {
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<PictureIIParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<PictureIIParams>(n.params).blend = v; });
         addImageRow(form, path, p->filename, p->imageData,
                     [](ChainNode& n, std::string f, std::string d) {
                         auto& q = std::get<PictureIIParams>(n.params);
@@ -5211,7 +5229,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<TexerParams>(&params))
     {
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive"}, [](ChainNode& n, int v) { std::get<TexerParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive"}), [](ChainNode& n, int v) { std::get<TexerParams>(n.params).blend = v; });
         addInt("particles", tr("Particles"), p->particles, 1, 4096, [](ChainNode& n, int v) { std::get<TexerParams>(n.params).particles = v; });
         addImageRow(form, path, p->filename, p->imageData,
                     [](ChainNode& n, std::string f, std::string d) {
@@ -5294,7 +5312,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                        tr("Alternate (save first)"),
                                        tr("Alternate (restore first)")};
         addEnum("dir", tr("Direction"), p->dir, kDirNames, [](ChainNode& n, int v) { std::get<BufferSaveParams>(n.params).dir = v; });
-        addEnum("blend", tr("Blend"), static_cast<int>(p->blend), kBlendNames, [](ChainNode& n, int v) { std::get<BufferSaveParams>(n.params).blend = static_cast<BlendMode>(v); });
+        addEnum("blend", tr("Blend"), static_cast<int>(p->blend), trTable(kBlendNames), [](ChainNode& n, int v) { std::get<BufferSaveParams>(n.params).blend = static_cast<BlendMode>(v); });
         addInt("adjustAlpha", tr("Blend alpha"), p->adjustAlpha, 0, 255, [](ChainNode& n, int v) { std::get<BufferSaveParams>(n.params).adjustAlpha = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<BufferSaveParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<BufferSaveParams>(n.params).frameCode = std::move(v); });
@@ -5321,15 +5339,15 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // and go through the general "Preset" row at the very top — one
         // preset list instead of two side by side (Patrik's requirement).
         addInt("pointCount", tr("Point count"), p->pointCount, 1, 4096, [](ChainNode& n, int v) { std::get<SuperScopeParams>(n.params).pointCount = v; });
-        addEnum("renderMode", tr("Draw mode"), p->renderMode, {"Dots", "Lines", "Thick"}, [](ChainNode& n, int v) { std::get<SuperScopeParams>(n.params).renderMode = v; });
+        addEnum("renderMode", tr("Draw mode"), p->renderMode, trTable(QStringList{"Dots", "Lines", "Thick"}), [](ChainNode& n, int v) { std::get<SuperScopeParams>(n.params).renderMode = v; });
         addDouble("lineWidth", tr("Line width"), p->lineWidth, 1.0, 20.0, 0.5, [](ChainNode& n, double v) { std::get<SuperScopeParams>(n.params).lineWidth = static_cast<float>(v); });
         addDouble("dotSize", tr("Dot size"), p->dotSize, 1.0, 50.0, 1.0, [](ChainNode& n, double v) { std::get<SuperScopeParams>(n.params).dotSize = static_cast<float>(v); });
-        addEnum("audioChannel", tr("Channel"), p->audioChannel, {"Left", "Right", "Mono", "Mid", "Side"}, [](ChainNode& n, int v) { std::get<SuperScopeParams>(n.params).audioChannel = v; });
+        addEnum("audioChannel", tr("Channel"), p->audioChannel, trTable(QStringList{"Left", "Right", "Mono", "Mid", "Side"}), [](ChainNode& n, int v) { std::get<SuperScopeParams>(n.params).audioChannel = v; });
         addBool("spectrumSource", tr("Spectrum source (v)"), p->spectrumSource,
                 [](ChainNode& n, bool v) { std::get<SuperScopeParams>(n.params).spectrumSource = v; });
         addEnum("lineBlend", tr("Line blend"), p->lineBlend,
-                {"Replace", "Additive", "Maximum", "50/50", "Sub (fb-c)",
-                 "Sub (c-fb)", "Multiply", "Adjustable", "XOR (~Add)", "Minimum"},
+                trTable(QStringList{"Replace", "Additive", "Maximum", "50/50", "Sub (fb-c)",
+                 "Sub (c-fb)", "Multiply", "Adjustable", "XOR (~Add)", "Minimum"}),
                 [](ChainNode& n, int v) { std::get<SuperScopeParams>(n.params).lineBlend = v; });
 
         // --- Color: gradient (per point) x table (cycled) combined by mode ----
@@ -5398,7 +5416,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addInt("quality2", tr("OnBeat quality"), p->quality2, 1, 100, [](ChainNode& n, int v) { std::get<MosaicParams>(n.params).quality2 = v; });
         addBool("onBeat", tr("On beat"), p->onBeat, [](ChainNode& n, bool v) { std::get<MosaicParams>(n.params).onBeat = v; });
         addInt("durationFrames", tr("Duration (frames)"), p->durationFrames, 1, 200, [](ChainNode& n, int v) { std::get<MosaicParams>(n.params).durationFrames = v; });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<MosaicParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<MosaicParams>(n.params).blend = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<MosaicParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<MosaicParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat"), p->beatCode, [](ChainNode& n, std::string v) { std::get<MosaicParams>(n.params).beatCode = std::move(v); });
@@ -5407,7 +5425,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     {
         addInt("amount", tr("Amount"), p->amount, 0, 100, [](ChainNode& n, int v) { std::get<GrainParams>(n.params).amount = v; });
         addBool("staticGrain", tr("Static"), p->staticGrain, [](ChainNode& n, bool v) { std::get<GrainParams>(n.params).staticGrain = v; });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<GrainParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<GrainParams>(n.params).blend = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<GrainParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<GrainParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat"), p->beatCode, [](ChainNode& n, std::string v) { std::get<GrainParams>(n.params).beatCode = std::move(v); });
@@ -5428,7 +5446,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     {
         addInt("depth", tr("Depth"), p->depth, 0, 100, [](ChainNode& n, int v) { std::get<BumpParams>(n.params).depth = v; });
         addBool("invert", tr("Invert"), p->invert, [](ChainNode& n, bool v) { std::get<BumpParams>(n.params).invert = v; });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<BumpParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<BumpParams>(n.params).blend = v; });
         addBool("onBeat", tr("On beat"), p->onBeat, [](ChainNode& n, bool v) { std::get<BumpParams>(n.params).onBeat = v; });
         addInt("depth2", tr("Beat depth"), p->depth2, 0, 100, [](ChainNode& n, int v) { std::get<BumpParams>(n.params).depth2 = v; });
         addInt("durationFrames", tr("Duration (frames)"), p->durationFrames, 1, 200, [](ChainNode& n, int v) { std::get<BumpParams>(n.params).durationFrames = v; });
@@ -5444,8 +5462,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addInt("depth", tr("Drop depth"), p->depth, 0, 2000, [](ChainNode& n, int v) { std::get<WaterBumpParams>(n.params).depth = v; });
         addDouble("displaceScale", tr("Refraction"), p->displaceScale, 0.0, 40.0, 0.5, [](ChainNode& n, double v) { std::get<WaterBumpParams>(n.params).displaceScale = static_cast<float>(v); });
         addBool("randomDrop", tr("Random drop"), p->randomDrop, [](ChainNode& n, bool v) { std::get<WaterBumpParams>(n.params).randomDrop = v; });
-        addEnum("dropX", tr("Drop X"), p->dropX, {"Near", "Mid", "Far"}, [](ChainNode& n, int v) { std::get<WaterBumpParams>(n.params).dropX = v; });
-        addEnum("dropY", tr("Drop Y"), p->dropY, {"Near", "Mid", "Far"}, [](ChainNode& n, int v) { std::get<WaterBumpParams>(n.params).dropY = v; });
+        addEnum("dropX", tr("Drop X"), p->dropX, trTable(QStringList{"Near", "Mid", "Far"}), [](ChainNode& n, int v) { std::get<WaterBumpParams>(n.params).dropX = v; });
+        addEnum("dropY", tr("Drop Y"), p->dropY, trTable(QStringList{"Near", "Mid", "Far"}), [](ChainNode& n, int v) { std::get<WaterBumpParams>(n.params).dropY = v; });
         addInt("dropRadius", tr("Drop radius"), p->dropRadius, 1, 200, [](ChainNode& n, int v) { std::get<WaterBumpParams>(n.params).dropRadius = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<WaterBumpParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<WaterBumpParams>(n.params).frameCode = std::move(v); });
@@ -5459,7 +5477,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addInt("rotation", tr("Rotation"), p->rotation, 0, 255, [](ChainNode& n, int v) { std::get<InterferencesParams>(n.params).rotation = v; });
         addInt("rotationInc", tr("Rotation/frame"), p->rotationInc, -64, 64, [](ChainNode& n, int v) { std::get<InterferencesParams>(n.params).rotationInc = v; });
         addBool("rgb", tr("RGB split"), p->rgb, [](ChainNode& n, bool v) { std::get<InterferencesParams>(n.params).rgb = v; });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<InterferencesParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<InterferencesParams>(n.params).blend = v; });
         addBool("onBeat", tr("On beat"), p->onBeat, [](ChainNode& n, bool v) { std::get<InterferencesParams>(n.params).onBeat = v; });
         addInt("distance2", tr("Beat distance"), p->distance2, 0, 255, [](ChainNode& n, int v) { std::get<InterferencesParams>(n.params).distance2 = v; });
         addInt("alpha2", tr("Beat alpha"), p->alpha2, 0, 255, [](ChainNode& n, int v) { std::get<InterferencesParams>(n.params).alpha2 = v; });
@@ -5544,9 +5562,9 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     {
         addColor("color", tr("Color"), p->color, [](ChainNode& n, uint32_t v) { std::get<TimescopeParams>(n.params).color = v; });
         addInt("bands", tr("Bands"), p->bands, 1, 576, [](ChainNode& n, int v) { std::get<TimescopeParams>(n.params).bands = v; });
-        addEnum("channel", tr("Channel"), p->channel, {"Left", "Right", "Center"}, [](ChainNode& n, int v) { std::get<TimescopeParams>(n.params).channel = v; });
+        addEnum("channel", tr("Channel"), p->channel, trTable(QStringList{"Left", "Right", "Center"}), [](ChainNode& n, int v) { std::get<TimescopeParams>(n.params).channel = v; });
         addBool("useChannel", tr("Apply channel"), p->useChannel, [](ChainNode& n, bool v) { std::get<TimescopeParams>(n.params).useChannel = v; });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50", "Line (SRM)"}, [](ChainNode& n, int v) { std::get<TimescopeParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50", "Line (SRM)"}), [](ChainNode& n, int v) { std::get<TimescopeParams>(n.params).blend = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<TimescopeParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<TimescopeParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat"), p->beatCode, [](ChainNode& n, std::string v) { std::get<TimescopeParams>(n.params).beatCode = std::move(v); });
@@ -5556,7 +5574,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addInt("spacing", tr("Spacing"), p->spacing, 2, 128, [](ChainNode& n, int v) { std::get<DotGridParams>(n.params).spacing = v; });
         addInt("xMove", tr("X move"), p->xMove, -1024, 1024, [](ChainNode& n, int v) { std::get<DotGridParams>(n.params).xMove = v; });
         addInt("yMove", tr("Y move"), p->yMove, -1024, 1024, [](ChainNode& n, int v) { std::get<DotGridParams>(n.params).yMove = v; });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50", "Line (SRM)"}, [](ChainNode& n, int v) { std::get<DotGridParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50", "Line (SRM)"}), [](ChainNode& n, int v) { std::get<DotGridParams>(n.params).blend = v; });
         addColorTable("colors", 
             tr("Color table"), p->colors,
             [](ChainNode& n) -> std::vector<uint32_t>& {
@@ -5594,7 +5612,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<ChannelShiftParams>(&params))
     {
-        addEnum("mode", tr("Mode"), p->mode, {"RGB", "RBG", "GBR", "GRB", "BRG", "BGR"}, [](ChainNode& n, int v) { std::get<ChannelShiftParams>(n.params).mode = v; });
+        addEnum("mode", tr("Mode"), p->mode, trTable(QStringList{"RGB", "RBG", "GBR", "GRB", "BRG", "BGR"}), [](ChainNode& n, int v) { std::get<ChannelShiftParams>(n.params).mode = v; });
         addBool("onBeat", tr("On beat (random)"), p->onBeat, [](ChainNode& n, bool v) { std::get<ChannelShiftParams>(n.params).onBeat = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<ChannelShiftParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<ChannelShiftParams>(n.params).frameCode = std::move(v); });
@@ -5609,7 +5627,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<MultiplierParams>(&params))
     {
-        addEnum("mode", tr("Factor"), p->mode, {"Saturate", "x8", "x4", "x2", "x0.5", "x0.25", "x0.125", "Keep"}, [](ChainNode& n, int v) { std::get<MultiplierParams>(n.params).mode = v; });
+        addEnum("mode", tr("Factor"), p->mode, trTable(QStringList{"Saturate", "x8", "x4", "x2", "x0.5", "x0.25", "x0.125", "Keep"}), [](ChainNode& n, int v) { std::get<MultiplierParams>(n.params).mode = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<MultiplierParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<MultiplierParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat"), p->beatCode, [](ChainNode& n, std::string v) { std::get<MultiplierParams>(n.params).beatCode = std::move(v); });
@@ -5624,7 +5642,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<MultiDelayParams>(&params))
     {
-        addEnum("mode", tr("Mode"), p->mode, {"None", "Input (write)", "Output (read)"}, [](ChainNode& n, int v) { std::get<MultiDelayParams>(n.params).mode = v; });
+        addEnum("mode", tr("Mode"), p->mode, trTable(QStringList{"None", "Input (write)", "Output (read)"}), [](ChainNode& n, int v) { std::get<MultiDelayParams>(n.params).mode = v; });
         addInt("buffer", tr("Buffer"), p->buffer, 0, 5, [](ChainNode& n, int v) { std::get<MultiDelayParams>(n.params).buffer = v; });
         addInt("delay", tr("Delay"), p->delay, 1, 128, [](ChainNode& n, int v) { std::get<MultiDelayParams>(n.params).delay = v; });
         addBool("useBeats", tr("In beats"), p->useBeats, [](ChainNode& n, bool v) { std::get<MultiDelayParams>(n.params).useBeats = v; });
@@ -5635,8 +5653,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     else if (auto* p = std::get_if<Fractal2DParams>(&params))
     {
         addEnum("ftype", tr("Type"), p->type,
-                {"Mandelbrot", "Julia", "Burning Ship", "Tricorn", "Multibrot",
-                 "Newton", "Phoenix", "Magnet", "Nova"},
+                trTable(QStringList{"Mandelbrot", "Julia", "Burning Ship", "Tricorn", "Multibrot",
+                 "Newton", "Phoenix", "Magnet", "Nova"}),
                 [](ChainNode& n, int v) { std::get<Fractal2DParams>(n.params).type = v; });
         addDouble("centerX", tr("Center X"), p->centerX, -4.0, 4.0, 0.01, [](ChainNode& n, double v) { std::get<Fractal2DParams>(n.params).centerX = static_cast<float>(v); });
         addDouble("centerY", tr("Center Y"), p->centerY, -4.0, 4.0, 0.01, [](ChainNode& n, double v) { std::get<Fractal2DParams>(n.params).centerY = static_cast<float>(v); });
@@ -5666,7 +5684,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     });
             form->addRow(tr("Palette"), combo);
         }
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<Fractal2DParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<Fractal2DParams>(n.params).blend = v; });
         addScript("initCode", tr("Init code"), p->initCode, [](ChainNode& n, std::string v) { std::get<Fractal2DParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame code"), p->frameCode, [](ChainNode& n, std::string v) { std::get<Fractal2DParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat code"), p->beatCode, [](ChainNode& n, std::string v) { std::get<Fractal2DParams>(n.params).beatCode = std::move(v); });
@@ -5699,7 +5717,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     });
             form->addRow(tr("Palette"), combo);
         }
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<DomainWarpParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<DomainWarpParams>(n.params).blend = v; });
         addScript("initCode", tr("Init code"), p->initCode, [](ChainNode& n, std::string v) { std::get<DomainWarpParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame code"), p->frameCode, [](ChainNode& n, std::string v) { std::get<DomainWarpParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat code"), p->beatCode, [](ChainNode& n, std::string v) { std::get<DomainWarpParams>(n.params).beatCode = std::move(v); });
@@ -5710,8 +5728,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addBool("overrideBlend", tr("Override blend"), p->enabled, [](ChainNode& n, bool v) { std::get<SetRenderModeParams>(n.params).enabled = v; });
         addInt("lineWidth", tr("Line width"), p->lineWidth, 0, 255, [](ChainNode& n, int v) { std::get<SetRenderModeParams>(n.params).lineWidth = v; });
         addEnum("lineBlend", tr("Line blend"), p->lineBlend,
-                {"Replace", "Additive", "Maximum", "50/50", "Sub (fb-c)",
-                 "Sub (c-fb)", "Multiply", "Adjustable", "XOR (~Add)", "Minimum"},
+                trTable(QStringList{"Replace", "Additive", "Maximum", "50/50", "Sub (fb-c)",
+                 "Sub (c-fb)", "Multiply", "Adjustable", "XOR (~Add)", "Minimum"}),
                 [](ChainNode& n, int v) { std::get<SetRenderModeParams>(n.params).lineBlend = v; });
         addInt("adjustAlpha", tr("Adjustable alpha"), p->adjustAlpha, 0, 255, [](ChainNode& n, int v) { std::get<SetRenderModeParams>(n.params).adjustAlpha = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<SetRenderModeParams>(n.params).initCode = std::move(v); });
@@ -5725,7 +5743,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                    "look (AVS effects use fixed pixel sizes)."),
                                 m_propContainer));
         addInt("divisor", tr("Divisor (window / N)"), p->divisor, 1, 8, [](ChainNode& n, int v) { std::get<RenderScaleParams>(n.params).divisor = v; });
-        addEnum("filter", tr("Upscale filter"), p->filter, {"Nearest (chunky)", "Linear (smooth)"},
+        addEnum("filter", tr("Upscale filter"), p->filter, trTable(QStringList{"Nearest (chunky)", "Linear (smooth)"}),
                 [](ChainNode& n, int v) { std::get<RenderScaleParams>(n.params).filter = v; });
     }
     else if (auto* p = std::get_if<BloomParams>(&params))
@@ -5782,11 +5800,11 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                                 m_propContainer));
 
         addInt("pointCount", tr("Points (n)"), p->pointCount, 1, 4096, [](ChainNode& n, int v) { std::get<SuperScope3DParams>(n.params).pointCount = v; });
-        addEnum("renderMode", tr("Draw mode"), p->renderMode, {"Soft sprites", "Lines"},
+        addEnum("renderMode", tr("Draw mode"), p->renderMode, trTable(QStringList{"Soft sprites", "Lines"}),
                 [](ChainNode& n, int v) { std::get<SuperScope3DParams>(n.params).renderMode = v; });
         addDouble("size", tr("Default size (world)"), p->size, 0.0001, 100.0, 0.01, [](ChainNode& n, double v) { std::get<SuperScope3DParams>(n.params).size = static_cast<float>(v); });
         addDouble("falloff", tr("Sprite falloff (k)"), p->falloff, 0.5, 32.0, 0.5, [](ChainNode& n, double v) { std::get<SuperScope3DParams>(n.params).falloff = static_cast<float>(v); });
-        addEnum("audioChannel", tr("Audio channel (v)"), p->audioChannel, {"Left", "Right", "Mono"},
+        addEnum("audioChannel", tr("Audio channel (v)"), p->audioChannel, trTable(QStringList{"Left", "Right", "Mono"}),
                 [](ChainNode& n, int v) { std::get<SuperScope3DParams>(n.params).audioChannel = v; });
         addBool("spectrumSource", tr("v from spectrum"), p->spectrumSource, [](ChainNode& n, bool v) { std::get<SuperScope3DParams>(n.params).spectrumSource = v; });
         addScript("initCode", tr("Init code"), p->initCode, [](ChainNode& n, std::string v) { std::get<SuperScope3DParams>(n.params).initCode = std::move(v); });
@@ -5840,7 +5858,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<Fractal3DParams>(&params))
     {
-        addEnum("ftype", tr("Type"), p->type, {"Mandelbulb", "Mandelbox", "Menger", "Quaternion-Julia", "KIFS"}, [](ChainNode& n, int v) { std::get<Fractal3DParams>(n.params).type = v; });
+        addEnum("ftype", tr("Type"), p->type, trTable(QStringList{"Mandelbulb", "Mandelbox", "Menger", "Quaternion-Julia", "KIFS"}), [](ChainNode& n, int v) { std::get<Fractal3DParams>(n.params).type = v; });
         addDouble("yaw", tr("Yaw"), p->yaw, -6.2832, 6.2832, 0.05, [](ChainNode& n, double v) { std::get<Fractal3DParams>(n.params).yaw = static_cast<float>(v); });
         addDouble("pitch", tr("Pitch"), p->pitch, -1.5, 1.5, 0.05, [](ChainNode& n, double v) { std::get<Fractal3DParams>(n.params).pitch = static_cast<float>(v); });
         addDouble("dist", tr("Distance"), p->dist, 0.5, 12.0, 0.1, [](ChainNode& n, double v) { std::get<Fractal3DParams>(n.params).dist = static_cast<float>(v); });
@@ -5862,7 +5880,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addDouble("colorCycle", tr("Colour cycle"), p->colorCycle, -4.0, 4.0, 0.05, [](ChainNode& n, double v) { std::get<Fractal3DParams>(n.params).colorCycle = static_cast<float>(v); });
         addColor("background", tr("Background"), p->background, [](ChainNode& n, uint32_t v) { std::get<Fractal3DParams>(n.params).background = v; });
         addGradient("gradientPreset", tr("Palette"), p->gradientPreset, [](ChainNode& n, std::string v) { std::get<Fractal3DParams>(n.params).gradientPreset = std::move(v); });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<Fractal3DParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<Fractal3DParams>(n.params).blend = v; });
         addScript("initCode", tr("Init code"), p->initCode, [](ChainNode& n, std::string v) { std::get<Fractal3DParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame code"), p->frameCode, [](ChainNode& n, std::string v) { std::get<Fractal3DParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat code"), p->beatCode, [](ChainNode& n, std::string v) { std::get<Fractal3DParams>(n.params).beatCode = std::move(v); });
@@ -5880,7 +5898,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addDouble("colorScale", tr("Colour scale"), p->colorScale, 0.01, 8.0, 0.05, [](ChainNode& n, double v) { std::get<LyapunovParams>(n.params).colorScale = static_cast<float>(v); });
         addDouble("colorCycle", tr("Colour cycle"), p->colorCycle, -4.0, 4.0, 0.05, [](ChainNode& n, double v) { std::get<LyapunovParams>(n.params).colorCycle = static_cast<float>(v); });
         addGradient("gradientPreset", tr("Palette"), p->gradientPreset, [](ChainNode& n, std::string v) { std::get<LyapunovParams>(n.params).gradientPreset = std::move(v); });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<LyapunovParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<LyapunovParams>(n.params).blend = v; });
         addScript("initCode", tr("Init code"), p->initCode, [](ChainNode& n, std::string v) { std::get<LyapunovParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame code"), p->frameCode, [](ChainNode& n, std::string v) { std::get<LyapunovParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat code"), p->beatCode, [](ChainNode& n, std::string v) { std::get<LyapunovParams>(n.params).beatCode = std::move(v); });
@@ -5896,14 +5914,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addDouble("colorScale", tr("Colour scale"), p->colorScale, 0.01, 8.0, 0.05, [](ChainNode& n, double v) { std::get<KleinianParams>(n.params).colorScale = static_cast<float>(v); });
         addDouble("colorCycle", tr("Colour cycle"), p->colorCycle, -4.0, 4.0, 0.05, [](ChainNode& n, double v) { std::get<KleinianParams>(n.params).colorCycle = static_cast<float>(v); });
         addGradient("gradientPreset", tr("Palette"), p->gradientPreset, [](ChainNode& n, std::string v) { std::get<KleinianParams>(n.params).gradientPreset = std::move(v); });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<KleinianParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<KleinianParams>(n.params).blend = v; });
         addScript("initCode", tr("Init code"), p->initCode, [](ChainNode& n, std::string v) { std::get<KleinianParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame code"), p->frameCode, [](ChainNode& n, std::string v) { std::get<KleinianParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat code"), p->beatCode, [](ChainNode& n, std::string v) { std::get<KleinianParams>(n.params).beatCode = std::move(v); });
     }
     else if (auto* p = std::get_if<FractalZoomerParams>(&params))
     {
-        addEnum("ftype", tr("Type"), p->type, {"Mandelbrot", "Julia", "Burning Ship"}, [](ChainNode& n, int v) { std::get<FractalZoomerParams>(n.params).type = v; });
+        addEnum("ftype", tr("Type"), p->type, trTable(QStringList{"Mandelbrot", "Julia", "Burning Ship"}), [](ChainNode& n, int v) { std::get<FractalZoomerParams>(n.params).type = v; });
         addDouble("centerX", tr("Center X"), p->centerX, -2.0, 2.0, 0.0001, [](ChainNode& n, double v) { std::get<FractalZoomerParams>(n.params).centerX = static_cast<float>(v); });
         addDouble("centerY", tr("Center Y"), p->centerY, -2.0, 2.0, 0.0001, [](ChainNode& n, double v) { std::get<FractalZoomerParams>(n.params).centerY = static_cast<float>(v); });
         addDouble("juliaX", tr("Julia X"), p->juliaX, -2.0, 2.0, 0.001, [](ChainNode& n, double v) { std::get<FractalZoomerParams>(n.params).juliaX = static_cast<float>(v); });
@@ -5922,7 +5940,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
     }
     else if (auto* p = std::get_if<StrangeAttractorParams>(&params))
     {
-        addEnum("ftype", tr("Type"), p->type, {"Lorenz", "Clifford", "De Jong", "Aizawa"}, [](ChainNode& n, int v) { std::get<StrangeAttractorParams>(n.params).type = v; });
+        addEnum("ftype", tr("Type"), p->type, trTable(QStringList{"Lorenz", "Clifford", "De Jong", "Aizawa"}), [](ChainNode& n, int v) { std::get<StrangeAttractorParams>(n.params).type = v; });
         addDouble("a", tr("a"), p->a, -3.0, 3.0, 0.01, [](ChainNode& n, double v) { std::get<StrangeAttractorParams>(n.params).a = static_cast<float>(v); });
         addDouble("b", tr("b"), p->b, -3.0, 3.0, 0.01, [](ChainNode& n, double v) { std::get<StrangeAttractorParams>(n.params).b = static_cast<float>(v); });
         addDouble("c", tr("c"), p->c, -3.0, 3.0, 0.01, [](ChainNode& n, double v) { std::get<StrangeAttractorParams>(n.params).c = static_cast<float>(v); });
@@ -5935,14 +5953,14 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addBool("useGradient", tr("Use gradient"), p->useGradient, [](ChainNode& n, bool v) { std::get<StrangeAttractorParams>(n.params).useGradient = v; });
         addGradient("gradientPreset", tr("Palette"), p->gradientPreset, [](ChainNode& n, std::string v) { std::get<StrangeAttractorParams>(n.params).gradientPreset = std::move(v); });
         addDouble("dotSize", tr("Dot size"), p->dotSize, 1.0, 32.0, 0.5, [](ChainNode& n, double v) { std::get<StrangeAttractorParams>(n.params).dotSize = static_cast<float>(v); });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<StrangeAttractorParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<StrangeAttractorParams>(n.params).blend = v; });
         addScript("initCode", tr("Init code"), p->initCode, [](ChainNode& n, std::string v) { std::get<StrangeAttractorParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame code"), p->frameCode, [](ChainNode& n, std::string v) { std::get<StrangeAttractorParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat code"), p->beatCode, [](ChainNode& n, std::string v) { std::get<StrangeAttractorParams>(n.params).beatCode = std::move(v); });
     }
     else if (auto* p = std::get_if<FlameParams>(&params))
     {
-        addEnum("variation", tr("Variation"), p->variation, {"Linear", "Sinusoidal", "Spherical", "Swirl", "Horseshoe"}, [](ChainNode& n, int v) { std::get<FlameParams>(n.params).variation = v; });
+        addEnum("variation", tr("Variation"), p->variation, trTable(QStringList{"Linear", "Sinusoidal", "Spherical", "Swirl", "Horseshoe"}), [](ChainNode& n, int v) { std::get<FlameParams>(n.params).variation = v; });
         addInt("functions", tr("Functions"), p->functions, 2, 4, [](ChainNode& n, int v) { std::get<FlameParams>(n.params).functions = v; });
         addInt("points", tr("Points"), p->points, 1, 200000, [](ChainNode& n, int v) { std::get<FlameParams>(n.params).points = v; });
         addDouble("scale", tr("Scale"), p->scale, 0.05, 4.0, 0.02, [](ChainNode& n, double v) { std::get<FlameParams>(n.params).scale = static_cast<float>(v); });
@@ -5950,7 +5968,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addDouble("rotationSpeed", tr("Rotation speed"), p->rotationSpeed, -2.0, 2.0, 0.02, [](ChainNode& n, double v) { std::get<FlameParams>(n.params).rotationSpeed = static_cast<float>(v); });
         addGradient("gradientPreset", tr("Palette"), p->gradientPreset, [](ChainNode& n, std::string v) { std::get<FlameParams>(n.params).gradientPreset = std::move(v); });
         addDouble("dotSize", tr("Dot size"), p->dotSize, 1.0, 16.0, 0.5, [](ChainNode& n, double v) { std::get<FlameParams>(n.params).dotSize = static_cast<float>(v); });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<FlameParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<FlameParams>(n.params).blend = v; });
         addScript("initCode", tr("Init code"), p->initCode, [](ChainNode& n, std::string v) { std::get<FlameParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame code"), p->frameCode, [](ChainNode& n, std::string v) { std::get<FlameParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat code"), p->beatCode, [](ChainNode& n, std::string v) { std::get<FlameParams>(n.params).beatCode = std::move(v); });
@@ -5966,7 +5984,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addDouble("colorScale", tr("Colour scale"), p->colorScale, 0.01, 8.0, 0.05, [](ChainNode& n, double v) { std::get<ReactionDiffusionParams>(n.params).colorScale = static_cast<float>(v); });
         addDouble("colorCycle", tr("Colour cycle"), p->colorCycle, -4.0, 4.0, 0.05, [](ChainNode& n, double v) { std::get<ReactionDiffusionParams>(n.params).colorCycle = static_cast<float>(v); });
         addGradient("gradientPreset", tr("Palette"), p->gradientPreset, [](ChainNode& n, std::string v) { std::get<ReactionDiffusionParams>(n.params).gradientPreset = std::move(v); });
-        addEnum("blend", tr("Blend"), p->blend, {"Replace", "Additive", "50/50"}, [](ChainNode& n, int v) { std::get<ReactionDiffusionParams>(n.params).blend = v; });
+        addEnum("blend", tr("Blend"), p->blend, trTable(QStringList{"Replace", "Additive", "50/50"}), [](ChainNode& n, int v) { std::get<ReactionDiffusionParams>(n.params).blend = v; });
         addScript("initCode", tr("Init code"), p->initCode, [](ChainNode& n, std::string v) { std::get<ReactionDiffusionParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame code"), p->frameCode, [](ChainNode& n, std::string v) { std::get<ReactionDiffusionParams>(n.params).frameCode = std::move(v); });
         addScript("beatCode", tr("Beat code"), p->beatCode, [](ChainNode& n, std::string v) { std::get<ReactionDiffusionParams>(n.params).beatCode = std::move(v); });
@@ -6005,7 +6023,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             hl->setContentsMargins(0, 0, 0, 0);
             auto* urlEdit = new QLineEdit(row);
             urlEdit->setPlaceholderText(
-                QStringLiteral("https://www.shadertoy.com/view/... or ID"));
+                tr("https://www.shadertoy.com/view/... or ID"));
             if (!p->origin.url.empty())
                 urlEdit->setText(QString::fromStdString(p->origin.url));
             // Icon instead of "Import" (S78): like every field, the row must be able to
@@ -6877,7 +6895,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         info->setWordWrap(true);
         form->addRow(info);
 
-        addEnum("blendOut", tr("Blend Out"), static_cast<int>(p->blendOut), kBlendNames,
+        addEnum("blendOut", tr("Blend Out"), static_cast<int>(p->blendOut), trTable(kBlendNames),
                 [](ChainNode& n, int v) {
                     std::get<HostGroupParams>(n.params).blendOut =
                         static_cast<BlendMode>(v);
@@ -7765,11 +7783,11 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     addDouble("a", tr("Alpha"), w.a, 0.0, 1.0, 0.01, wD(&WS::a));
                 }
                 addScript("milkdrop", tr("Wave %1 · Init").arg(w.index), w.initCode,
-                          setWave(&lumi::milkdrop::WaveState::initCode));
+                          setWave(&lumi::milkdrop::WaveState::initCode), QString(), QStringLiteral("waveInit"));
                 addScript("milkdrop", tr("Wave %1 · Frame").arg(w.index), w.frameCode,
-                          setWave(&lumi::milkdrop::WaveState::frameCode));
+                          setWave(&lumi::milkdrop::WaveState::frameCode), QString(), QStringLiteral("waveFrame"));
                 addScript("milkdrop", tr("Wave %1 · Point").arg(w.index), w.pointCode,
-                          setWave(&lumi::milkdrop::WaveState::pointCode));
+                          setWave(&lumi::milkdrop::WaveState::pointCode), QString(), QStringLiteral("wavePoint"));
             }
         }
         else if (milkSection == 2)  // Custom Shapes (section or single element)
@@ -7852,13 +7870,13 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                     addDouble("borderA", tr("Border A"), s.borderA, 0.0, 1.0, 0.01, sD(&SS::borderA));
                 }
                 addScript("milkdrop", tr("Shape %1 · Init").arg(s.index), s.initCode,
-                          setShape(&lumi::milkdrop::ShapeState::initCode));
+                          setShape(&lumi::milkdrop::ShapeState::initCode), QString(), QStringLiteral("shapeInit"));
                 // S93 (Patrik's decision 1a): the frame code of a shape runs per
                 // instance — the field now says so, there is no separate field.
                 addScript("milkdrop", tr("Shape %1 · Frame (per instance)").arg(s.index),
                           s.frameCode, setShape(&lumi::milkdrop::ShapeState::frameCode),
                           tr("Runs once per instance, every frame. `instance` counts from 0 to "
-                             "`num_inst` - 1."));
+                             "`num_inst` - 1."), QStringLiteral("shapeFrame"));
             }
         }
         // Warp and comp shaders have been SEPARATE sections since S66 (3 = Warp,
@@ -8270,7 +8288,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 auto* bOriginal = new QPushButton(tr("Original"), buttons);
                 bOriginal->setToolTip(tr("All three tools off — like the original: "
                                          "the image stands still and sharp."));
-                auto* bSog = new QPushButton(QString::fromUtf8("Soft pull ↖"), buttons);
+                auto* bSog = new QPushButton(tr("Soft pull ↖"), buttons);
                 bSog->setToolTip(tr("Linear drift 0.7071 px at 135° and Soften 1: "
                                     "the image drifts softly away to the upper left — the look "
                                     "LumiViz had up to session 80."));
@@ -8597,7 +8615,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                         tr("The file was copied to %1, but another source has priority and is "
                            "shown: %2.")
                             .arg(QDir::toNativeSeparators(z.target),
-                                 QString::fromStdString(z.valid.source)));
+                                 lumi::audio::shownLyricsSource(z.valid.source)));
             });
             // buttons of equal width per column: the two rows are flush
             for (QToolButton* k : {other, wrongButton, assignButton, folder})
@@ -8688,7 +8706,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                 else
                     st = tr("No lyrics found for the playing track.");
                 apply(status, st);
-                apply(source, a.present ? QString::fromStdString(a.source) : tick);
+                apply(source, a.present ? lumi::audio::shownLyricsSource(a.source) : tick);
                 apply(bar, !a.present ? tick : a.synced ? tr("synced") : tr("not synced"));
                 apply(rows, a.present ? QString::number(a.rows) : tick);
                 apply(origin, a.origin.empty() ? tick : QString::fromStdString(a.origin));
@@ -8842,7 +8860,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
             auto* combo = new QComboBox(row);
             combo->setObjectName(QStringLiteral("shapeChoice"));
             for (const lumi::shape::Drawing& z : lumi::shape::drawings())
-                combo->addItem(z.title, z.name);
+                combo->addItem(trTable(z.title), z.name);
             for (const lumi::shape::Drawing& z : lumi::shape::ownDrawings())
                 combo->addItem(tr("%1 (own)").arg(z.title), z.name);
             int slot = combo->findData(soundRef);
@@ -8929,8 +8947,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addColor("color", tr("Color"), p->color,
                  [](ChainNode& n, uint32_t v) { std::get<ShapeParams>(n.params).color = v; });
         addEnum("lineBlend", tr("Line blend"), std::clamp(p->lineBlend, 0, 9),
-                {"Replace", "Additive", "Maximum", "50/50", "Sub (fb-c)",
-                 "Sub (c-fb)", "Multiply", "Adjustable", "XOR (~Add)", "Minimum"},
+                trTable(QStringList{"Replace", "Additive", "Maximum", "50/50", "Sub (fb-c)",
+                 "Sub (c-fb)", "Multiply", "Adjustable", "XOR (~Add)", "Minimum"}),
                 [](ChainNode& n, int v) { std::get<ShapeParams>(n.params).lineBlend = v; });
         addBool("showCircles", tr("Show circles"), p->showCircles,
                 [](ChainNode& n, bool v) { std::get<ShapeParams>(n.params).showCircles = v; });
@@ -8946,7 +8964,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         // XY Scope (S121, Shape_Konzept §10): left against right, one point per sample
         addDouble("gain", tr("Gain"), p->gain, 0.1, 16.0, 0.1,
                   [](ChainNode& n, double v) { std::get<XyScopeParams>(n.params).gain = static_cast<float>(v); });
-        addEnum("drawMode", tr("Draw"), std::clamp(p->drawMode, 0, 1), {"Lines", "Dots"},
+        addEnum("drawMode", tr("Draw"), std::clamp(p->drawMode, 0, 1), trTable(QStringList{"Lines", "Dots"}),
                 [](ChainNode& n, int v) { std::get<XyScopeParams>(n.params).drawMode = v; });
         addDouble("lineWidth", tr("Line width"), p->lineWidth, 1.0, 20.0, 0.5,
                   [](ChainNode& n, double v) { std::get<XyScopeParams>(n.params).lineWidth = static_cast<float>(v); });
@@ -8958,7 +8976,7 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
                   [](ChainNode& n, double v) { std::get<XyScopeParams>(n.params).yShift = static_cast<float>(v); });
         addDouble("size", tr("Size (%)"), p->size, 1.0, 400.0, 1.0,
                   [](ChainNode& n, double v) { std::get<XyScopeParams>(n.params).size = static_cast<float>(v); });
-        addEnum("colorSource", tr("Color from"), std::clamp(p->colorSource, 0, 1), {"Table", "Gradient"},
+        addEnum("colorSource", tr("Color from"), std::clamp(p->colorSource, 0, 1), trTable(QStringList{"Table", "Gradient"}),
                 [](ChainNode& n, int v) { std::get<XyScopeParams>(n.params).colorSource = v; });
         addColorTable("colors", tr("Colors"), p->colors,
                       [](ChainNode& n) -> std::vector<uint32_t>& { return std::get<XyScopeParams>(n.params).colors; },
@@ -8966,8 +8984,8 @@ void MultiEffectPanel::buildPropertyEditor(const QList<int>& rawPath)
         addGradient("gradientPreset", tr("Gradient"), p->gradientPreset,
                     [](ChainNode& n, std::string v) { std::get<XyScopeParams>(n.params).gradientPreset = std::move(v); });
         addEnum("lineBlend", tr("Line blend"), std::clamp(p->lineBlend, 0, 9),
-                {"Replace", "Additive", "Maximum", "50/50", "Sub (fb-c)",
-                 "Sub (c-fb)", "Multiply", "Adjustable", "XOR (~Add)", "Minimum"},
+                trTable(QStringList{"Replace", "Additive", "Maximum", "50/50", "Sub (fb-c)",
+                 "Sub (c-fb)", "Multiply", "Adjustable", "XOR (~Add)", "Minimum"}),
                 [](ChainNode& n, int v) { std::get<XyScopeParams>(n.params).lineBlend = v; });
         addScript("initCode", tr("Init"), p->initCode, [](ChainNode& n, std::string v) { std::get<XyScopeParams>(n.params).initCode = std::move(v); });
         addScript("frameCode", tr("Frame"), p->frameCode, [](ChainNode& n, std::string v) { std::get<XyScopeParams>(n.params).frameCode = std::move(v); });

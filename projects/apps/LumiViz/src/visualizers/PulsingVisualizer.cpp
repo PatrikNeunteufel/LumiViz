@@ -350,8 +350,8 @@ void registerLegacyKeyAliases()
 PulsingVisualizer::PulsingVisualizer()
     : VisualizerBase(
           QStringLiteral("pulsing"),
-          QObject::tr("Pulsing"),
-          QObject::tr("Audio-reactive pulsing effect"))
+          QStringLiteral("Pulsing"),
+          QStringLiteral("Audio-reactive pulsing effect"))
     , m_startTime(std::chrono::steady_clock::now())
 {
     BasicLogger::logDebug("PulsingVisualizer: Constructor called");

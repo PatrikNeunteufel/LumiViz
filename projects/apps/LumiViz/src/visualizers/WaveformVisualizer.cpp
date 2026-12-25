@@ -436,8 +436,8 @@ void registerLegacyKeyAliases()
 WaveformVisualizer::WaveformVisualizer()
     : VisualizerBase(
           QStringLiteral("waveform"),
-          QObject::tr("Waveform"),
-          QObject::tr("Advanced audio waveform oscilloscope"))
+          QStringLiteral("Waveform"),
+          QStringLiteral("Advanced audio waveform oscilloscope"))
 {
     BasicLogger::logDebug("WaveformVisualizer: Constructor called");
 

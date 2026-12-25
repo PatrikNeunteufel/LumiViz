@@ -12,6 +12,7 @@
 #include "loop/Sample.hpp"
 #include "shape/Contour.hpp"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QSet>
@@ -486,7 +487,7 @@ FoundItem collect(const QString& file)
     const std::optional<Kind> kind = kindOfFile(file);
     if (!kind)
     {
-        collector.foundItem.errorText = QStringLiteral("Not a file LumiViz can publish: %1").arg(file);
+        collector.foundItem.errorText = QCoreApplication::translate("lumi::package", "Not a file LumiViz can publish: %1").arg(file);
         return collector.foundItem;
     }
     collector.foundItem.ok = true;

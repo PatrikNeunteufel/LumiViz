@@ -28,6 +28,7 @@
 #include "scripting/ScriptFormatter.hpp"
 #include "visualizers/multieffect/NodePresetStore.hpp"  // sanitize (template file name)
 #include "visualizers/multieffect/ShaderTemplates.hpp"
+#include "core/Language.hpp"
 
 #include <QColor>
 #include <QComboBox>
@@ -263,20 +264,20 @@ private:
                                     const char* desc)
 {
     return QStringLiteral("<tr><td><b>%1</b></td><td><i>%2</i></td><td>%3</td><td>%4</td></tr>")
-        .arg(QString::fromUtf8(name), QString::fromUtf8(type), QString::fromUtf8(range),
-             QString::fromUtf8(desc));
+        .arg(QString::fromUtf8(name), lumi::core::language::trTable(type), lumi::core::language::trTable(range),
+             lumi::core::language::trTable(desc));
 }
 
 /// One function-reference row: signature (with params) · return · description.
 [[nodiscard]] inline QString fnRow(const char* sig, const char* ret, const char* desc)
 {
     return QStringLiteral("<tr><td><code>%1</code></td><td><i>%2</i></td><td>%3</td></tr>")
-        .arg(QString::fromUtf8(sig), QString::fromUtf8(ret), QString::fromUtf8(desc));
+        .arg(QString::fromUtf8(sig), lumi::core::language::trTable(ret), lumi::core::language::trTable(desc));
 }
 
 [[nodiscard]] inline QString fnTable(const QString& rows)
 {
-    return QStringLiteral(
+    return QObject::tr(
                "<table cellspacing='0' cellpadding='4' style='border-collapse:collapse'>"
                "<tr><th align='left'>Function</th><th align='left'>Returns</th>"
                "<th align='left'>Description</th></tr>%1</table>")
@@ -285,7 +286,7 @@ private:
 
 [[nodiscard]] inline QString varTable(const QString& rows)
 {
-    return QStringLiteral(
+    return QObject::tr(
                "<table cellspacing='0' cellpadding='4' "
                "style='border-collapse:collapse'>"
                "<tr><th align='left'>Name</th><th align='left'>Type</th>"
@@ -343,7 +344,7 @@ private:
               "waveform (oscilloscope) sample; same band/width/ch as getspec") +
         fnRow("gettime(sc)", "seconds", "seconds since start minus sc (use gettime(0))"));
 
-    return QStringLiteral(
+    return QObject::tr(
                "<h3>Math</h3>%1"
                "<h3>Logic (EEL, → 0/1)</h3>%2"
                "<h3>Memory</h3>%3"
@@ -372,7 +373,7 @@ private:
 /// Colour legend matching the EelHighlighter category palette.
 [[nodiscard]] inline QString highlightLegendHtml()
 {
-    return QStringLiteral(
+    return QObject::tr(
         "<h3>Highlight colours</h3><p>"
         "<span style='color:#9CDCFE'>read-only</span> &nbsp; "
         "<span style='color:#4EC9B0'>input</span> &nbsp; "
@@ -391,114 +392,114 @@ private:
 /// Read-only reference popup (resizable window).
 /// When and how often a script slot runs (request Patrik S85) — the header of the
 /// ⓘ page opened from THIS slot. `field` is the JSON name of the
-/// slot, `label` its label (Milkdrop wave/shape share one field).
-[[nodiscard]] inline QString slotScopeHtml(const QString& typeKey, const QString& field, const QString& label)
+/// slot, `label` its label, `slot` tells the scripts of Milkdrop waves and shapes
+/// apart, which share one field: waveInit, waveFrame, wavePoint, shapeInit, shapeFrame.
+[[nodiscard]] inline QString slotScopeHtml(const QString& typeKey, const QString& field, const QString& label,
+                                           const QString& slot = QString())
 {
     // Unit of the point slot per module (texts like the field tooltips)
-    static const QHash<QString, QString> kDot = {
-        {QStringLiteral("superScope"), QStringLiteral("once per <b>point</b> (<code>n</code> points; <code>i</code> runs 0..1)")},
-        {QStringLiteral("superScope3d"), QStringLiteral("once per <b>point</b> (<code>n</code> points; <code>i</code> runs 0..1)")},
-        {QStringLiteral("texerII"), QStringLiteral("once per <b>sprite</b> (<code>n</code> sprites; <code>i</code> runs 0..1)")},
-        {QStringLiteral("triangle"), QStringLiteral("once per <b>triangle</b> (<code>n</code> triangles)")},
-        {QStringLiteral("dynamicMovement"), QStringLiteral("once per <b>grid node</b>, every frame")},
-        {QStringLiteral("terrain3d"), QStringLiteral("once per <b>grid point</b>")},
-        {QStringLiteral("glowOrbs"), QStringLiteral("once per <b>orb</b> (<code>i</code> = orb index)")},
-        {QStringLiteral("xyScope"), QStringLiteral("once per <b>sample</b> of the block (<code>i</code> runs 0..1)")},
-        {QStringLiteral("shape"),QStringLiteral("once per <b>point</b> of the line (<code>points</code> per contour; <code>i</code> runs 0..1)")},
+    const QHash<QString, QString> kDot = {
+        {QStringLiteral("superScope"), QObject::tr("once per <b>point</b> (<code>n</code> points; <code>i</code> runs 0..1)")},
+        {QStringLiteral("superScope3d"), QObject::tr("once per <b>point</b> (<code>n</code> points; <code>i</code> runs 0..1)")},
+        {QStringLiteral("texerII"), QObject::tr("once per <b>sprite</b> (<code>n</code> sprites; <code>i</code> runs 0..1)")},
+        {QStringLiteral("triangle"), QObject::tr("once per <b>triangle</b> (<code>n</code> triangles)")},
+        {QStringLiteral("dynamicMovement"), QObject::tr("once per <b>grid node</b>, every frame")},
+        {QStringLiteral("terrain3d"), QObject::tr("once per <b>grid point</b>")},
+        {QStringLiteral("glowOrbs"), QObject::tr("once per <b>orb</b> (<code>i</code> = orb index)")},
+        {QStringLiteral("xyScope"), QObject::tr("once per <b>sample</b> of the block (<code>i</code> runs 0..1)")},
+        {QStringLiteral("shape"),QObject::tr("once per <b>point</b> of the line (<code>points</code> per contour; <code>i</code> runs 0..1)")},
     };
 
     QString whenText;
     QString rest;
     const bool milk = typeKey == QLatin1String("milkdrop");
     if (field == QLatin1String("initCode") || field == QLatin1String("perFrameInit") ||
-        (milk && label.endsWith(QLatin1String("Init"))))
+        (milk && slot.endsWith(QLatin1String("Init"))))
     {
-        whenText = QStringLiteral("<b>once</b> — when the node starts: on load, after any "
+        whenText = QObject::tr("<b>once</b> — when the node starts: on load, after any "
                               "change to one of its scripts, and on reset");
-        rest = QStringLiteral("Sets start values. Variables keep their values afterwards; "
+        rest = QObject::tr("Sets start values. Variables keep their values afterwards; "
                               "the other slots continue from them.");
     }
     else if (field == QLatin1String("songCode"))
     {
-        whenText = QStringLiteral("<b>once per song change</b>, before the Frame slot of that frame");
+        whenText = QObject::tr("<b>once per song change</b>, before the Frame slot of that frame");
     }
     else if (field == QLatin1String("lineCode") && typeKey == QLatin1String("lyricsTrail"))
     {
         // S91: at the Lyrics Trail, `line` means the line that has just gone
-        whenText = QStringLiteral("<b>once per line that has just ended</b> (when the Lyrics node "
+        whenText = QObject::tr("<b>once per line that has just ended</b> (when the Lyrics node "
                               "it follows moves on), before the Frame slot of that frame");
-        rest = QStringLiteral("Reads <code>line</code> (number of the line that has just ended "
+        rest = QObject::tr("Reads <code>line</code> (number of the line that has just ended "
                               "— the one this node draws) and <code>linecount</code>. The place "
                               "to send every line off differently, e.g. "
                               "<code>xshift = rand(21) - 10;</code>");
     }
     else if (field == QLatin1String("lineCode"))  // S89: Lyrics
     {
-        whenText = QStringLiteral("<b>once per line change</b> of the lyrics, before the Frame "
+        whenText = QObject::tr("<b>once per line change</b> of the lyrics, before the Frame "
                               "slot of that frame");
-        rest = QStringLiteral("Reads <code>line</code> (running line, 0 = before the first) "
+        rest = QObject::tr("Reads <code>line</code> (running line, 0 = before the first) "
                               "and <code>linecount</code>. The place for whatever should "
                               "change with the line.");
     }
     else if (field == QLatin1String("wordCode"))  // S90: Lyrics
     {
-        whenText = QStringLiteral("<b>once per word change</b> of the lyrics, after Line and "
+        whenText = QObject::tr("<b>once per word change</b> of the lyrics, after Line and "
                               "before the Frame slot of that frame");
-        rest = QStringLiteral("Needs lyrics with word times. Reads <code>word</code> (word "
+        rest = QObject::tr("Needs lyrics with word times. Reads <code>word</code> (word "
                               "being sung in the running line, 1 = first) and "
                               "<code>wordcount</code>.");
     }
     else if (field == QLatin1String("beatCode"))
     {
-        whenText = QStringLiteral("<b>once per beat</b> — in each frame with a beat, after the "
+        whenText = QObject::tr("<b>once per beat</b> — in each frame with a beat, after the "
                               "Frame slot");
     }
     else if (field == QLatin1String("frameCode") || field == QLatin1String("perFrame") ||
-             (milk && (label.endsWith(QLatin1String("Frame")) ||
-                       // S93: the frame field of the shape is called "… · Frame (per instance)"
-                       label.endsWith(QLatin1String("Frame (per instance)")))))
+             (milk && slot.endsWith(QLatin1String("Frame"))))
     {
-        whenText = milk && label.startsWith(QLatin1String("Shape"))
-                   ? QStringLiteral("<b>once per frame and shape instance</b> "
+        whenText = milk && slot.startsWith(QLatin1String("shape"))
+                   ? QObject::tr("<b>once per frame and shape instance</b> "
                                     "(<code>instance</code> counts up)")
-                   : QStringLiteral("<b>once per frame</b>, before the node draws");
+                   : QObject::tr("<b>once per frame</b>, before the node draws");
     }
     else if (field == QLatin1String("perPixel"))
     {
-        whenText = QStringLiteral("<b>once per mesh vertex</b>, every frame (not per screen pixel)");
+        whenText = QObject::tr("<b>once per mesh vertex</b>, every frame (not per screen pixel)");
     }
-    else if (milk && label.endsWith(QLatin1String("Point")))
+    else if (milk && slot.endsWith(QLatin1String("Point")))
     {
-        whenText = QStringLiteral("<b>once per sample point</b> of the wave, every frame "
+        whenText = QObject::tr("<b>once per sample point</b> of the wave, every frame "
                               "(<code>sample</code> runs 0..1)");
     }
     else if (field == QLatin1String("pointCode"))
     {
-        whenText = kDot.value(typeKey, QStringLiteral("once per <b>point</b>")) +
-               QStringLiteral(", after Init/Frame/Beat of the same frame");
-        rest = QStringLiteral("The most frequent slot — keep it short.");
+        whenText = kDot.value(typeKey, QObject::tr("once per <b>point</b>")) +
+               QObject::tr(", after Init/Frame/Beat of the same frame");
+        rest = QObject::tr("The most frequent slot — keep it short.");
     }
     else if (field == QLatin1String("levelCode"))
     {
-        whenText = QStringLiteral("once per <b>table entry</b> (256 levels per channel) — when "
+        whenText = QObject::tr("once per <b>table entry</b> (256 levels per channel) — when "
                               "the table is built, or every frame with <i>Recompute</i>");
     }
     else if (field == QLatin1String("pixelCode"))
     {
-        whenText = QStringLiteral("once per <b>distance value</b> <code>d</code> of the lookup "
+        whenText = QObject::tr("once per <b>distance value</b> <code>d</code> of the lookup "
                               "table, every frame");
     }
     else if (field == QLatin1String("code") && milk)
     {
-        whenText = QStringLiteral("<b>once per frame</b> for this sprite, before it is drawn");
+        whenText = QObject::tr("<b>once per frame</b> for this sprite, before it is drawn");
     }
     else if (field == QLatin1String("code") && typeKey == QLatin1String("movement"))
     {
-        whenText = QStringLiteral("once per <b>grid point</b>, only when the table is built "
+        whenText = QObject::tr("once per <b>grid point</b>, only when the table is built "
                               "(a static table — it does not change per frame)");
     }
     if (whenText.isEmpty()) return {};
-    return QStringLiteral("<h3>This slot: %1</h3><p>Runs %2.%3</p>"
+    return QObject::tr("<h3>This slot: %1</h3><p>Runs %2.%3</p>"
                           "<p><small>Order within a frame: Init (once) → Song → Frame → "
                           "Beat → per-point slot.</small></p><hr>")
         .arg(label.toHtmlEscaped(), whenText,

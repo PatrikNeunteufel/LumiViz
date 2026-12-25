@@ -16,6 +16,7 @@
 #include "visualizers/multieffect/MeshWarpWrapper.hpp"      // Lattice clamps (G1, S69)
 #include "visualizers/multieffect/GpuParticlesWrapper.hpp"  // Particle clamps (G2, S69)
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -3339,7 +3340,7 @@ ChainNode nodeFromJson(const QJsonObject& obj, QStringList* report)
         if (m.field.empty()) continue;
         const QString source = j.value("source").toString();
         if (!modSourceFromKey(source.toStdString(), m.source) && report != nullptr)
-            report->append(QStringLiteral("modulation of '%1': unknown source '%2' - using %3")
+            report->append(QCoreApplication::translate("lumi::multieffect", "modulation of '%1': unknown source '%2' - using %3")
                                .arg(QString::fromStdString(m.field), source,
                                     QString::fromLatin1(modSourceKey(m.source))));
         m.depth = std::clamp(j.value("depth").toDouble(m.depth), -4.0, 4.0);
@@ -3352,7 +3353,7 @@ ChainNode nodeFromJson(const QJsonObject& obj, QStringList* report)
             const QString target = j.value("target").toString();
             if (!modTargetFromKey(target.toStdString(), m.target) && report != nullptr)
                 report->append(
-                    QStringLiteral("modulation of '%1': unknown target '%2' - using %3")
+                    QCoreApplication::translate("lumi::multieffect", "modulation of '%1': unknown target '%2' - using %3")
                         .arg(QString::fromStdString(m.field), target,
                              QString::fromLatin1(modTargetKey(m.target))));
         }
@@ -3361,7 +3362,7 @@ ChainNode nodeFromJson(const QJsonObject& obj, QStringList* report)
 
     if (report != nullptr && !obj.contains("type"))
     {
-        report->append("node without a type - loaded as passthrough");
+        report->append(QCoreApplication::translate("lumi::multieffect", "node without a type - loaded as passthrough"));
     }
 
     if (node.isContainer() && obj.value("children").isArray())
@@ -3400,7 +3401,7 @@ ChainNode chainFromJson(const QJsonObject& doc, QStringList* report)
     else
     {
         root.params = ListParams{};
-        if (report != nullptr) report->append("document has no root node");
+        if (report != nullptr) report->append(QCoreApplication::translate("lumi::multieffect", "document has no root node"));
     }
     // A preset root must be a list.
     if (!root.isList())

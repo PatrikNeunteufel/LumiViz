@@ -5,6 +5,7 @@
 
 #include "composer/Composition.hpp"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -387,7 +388,7 @@ void Composition::sanitize(QStringList* report)
             c.gainDb = tone && std::isfinite(c.gainDb) ? std::clamp(c.gainDb, kGainMinDb, kGainMaxDb) : 0.0;
             if (c.endMs <= c.startMs)
             {
-                notify(QStringLiteral("%1: clip \"%2\" had no length — set to one second")
+                notify(QCoreApplication::translate("lumi::composer", "%1: clip \"%2\" had no length — set to one second")
                           .arg(channel.name, QFileInfo(c.file).fileName()));
                 c.endMs = c.startMs + 1000;
             }
@@ -415,7 +416,7 @@ void Composition::sanitize(QStringList* report)
             VisualClip& before = channel.clips[i - 1];
             VisualClip& c = channel.clips[i];
             if (c.startMs >= before.endMs) continue;
-            notify(QStringLiteral("%1: clip \"%2\" overlapped the one before — moved to its end")
+            notify(QCoreApplication::translate("lumi::composer", "%1: clip \"%2\" overlapped the one before — moved to its end")
                       .arg(channel.name, QFileInfo(c.file).fileName()));
             const std::int64_t duration = c.durationMs();
             c.startMs = before.endMs;

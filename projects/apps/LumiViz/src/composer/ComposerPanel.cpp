@@ -30,6 +30,7 @@
 #include "services/ServiceContainer.hpp"
 #include "visualizers/multieffect/ChainSerializer.hpp"
 #include "visualizers/multieffect/EffectChain.hpp"
+#include "core/Language.hpp"
 
 #include <QAction>
 #include <QApplication>
@@ -69,6 +70,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+
+using lumi::core::language::trTable;
 
 namespace lumi::composer
 {
@@ -1920,7 +1923,7 @@ void Timeline::contextMenuEvent(QContextMenuEvent* event)
                 for (int f = 0; f < kCurveShapes; ++f)
                 {
                     const auto shape = static_cast<CurveShape>(f);
-                    QAction* a = shapes->addAction(QString::fromLatin1(curveShapeName(shape)));
+                    QAction* a = shapes->addAction(trTable(curveShapeName(shape)));
                     a->setCheckable(true);
                     a->setChecked(showing && fade.shape.points.front().shape == shape);
                     connect(a, &QAction::triggered, this, [this, channel, clip, fadeIn, shape] {
@@ -2359,7 +2362,7 @@ void ComposerPanel::setupUI()
     m_mixMode = new QComboBox(this);
     m_mixMode->setObjectName(QStringLiteral("composerMischart"));
     for (int i = 0; i < kBlendModes; ++i)
-        m_mixMode->addItem(QString::fromLatin1(mixModeName(static_cast<MixMode>(i))));
+        m_mixMode->addItem(trTable(mixModeName(static_cast<MixMode>(i))));
     m_mixMode->setToolTip(tr("How the selected clip is mixed with what lies below it. "
                               "Can be changed while Edit is on."));
     foot->addWidget(m_mixMode);
@@ -3095,7 +3098,7 @@ void ComposerPanel::showClip()
     m_clipRow->setText(QStringLiteral("%1 · %2 · %3 – %4 · %5")
                              .arg(channel.name, QFileInfo(clip->file).fileName(),
                                   timeText(clip->startMs), timeText(clip->endMs),
-                                  image ? QString::fromLatin1(mixModeName(clip->mixMode))
+                                  image ? trTable(mixModeName(clip->mixMode))
                                        : tr("from %1 in the song").arg(timeText(clip->onsetMs))));
     m_clipRow->setToolTip(QDir::toNativeSeparators(clip->file));
 }

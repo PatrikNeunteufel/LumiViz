@@ -5,6 +5,7 @@
 #include "loop/StringRow.hpp"
 
 #include "loop/Instrument.hpp"  // toneName
+#include "core/Language.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -16,6 +17,8 @@
 
 #include <algorithm>
 #include <cmath>
+
+using lumi::core::language::trTable;
 
 namespace lumi::loop
 {
@@ -172,7 +175,7 @@ StringRow::StringRow(QWidget* parent) : QWidget(parent)
     m_template->setToolTip(tr("A string instrument: its tuning. None = the instrument has no strings"));
     m_template->addItem(tr("None"), kNone);
     const std::vector<TuningTemplate>& templates = tuningTemplates();
-    for (std::size_t i = 0; i < templates.size(); ++i) m_template->addItem(QLatin1String(templates[i].title), static_cast<int>(i));
+    for (std::size_t i = 0; i < templates.size(); ++i) m_template->addItem(trTable(templates[i].title), static_cast<int>(i));
     m_template->addItem(tr("Custom"), kOwn);
     // Custom cannot be selected: it appears when the tones match no template
     if (auto* model = qobject_cast<QStandardItemModel*>(m_template->model()))

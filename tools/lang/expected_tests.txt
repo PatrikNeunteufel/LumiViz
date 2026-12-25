@@ -2,3 +2,5 @@
 new: LumiViz.UnitTests | SettingNames | Setting names: the first start takes the old values over and removes the old keys
 new: LumiViz.UnitTests | SettingNames | Setting names: a value under the new name wins
 new: LumiViz.UnitTests | SettingNames | Setting names: a data backup with the old keys arrives under the new ones
+# C1: this case checks every tr() text of the interface once; 6 texts were none before.
+checks 2953 -> 2959: LumiViz.UnitTests |  | Interface texts are English (S83; tr() + reference pages)

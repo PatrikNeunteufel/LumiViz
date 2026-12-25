@@ -506,7 +506,7 @@ MidiExport asMidi(const Loop& loop, const QString& title, std::optional<int> onl
 
 QStringList exportTexts(const MidiExportMessages& m)
 {
-    const auto tr = [](const char* text) { return QCoreApplication::translate("MidiExport", text); };
+    const auto tr = [](const char* text) { return QCoreApplication::translate("lumi::loop::midi", text); };
     const auto number = [](int n, const QString& one, const QString& more) { return QStringLiteral("%1 %2").arg(n).arg(n == 1 ? one : more); };
     QStringList texts;
     if (m.waveClips > 0)

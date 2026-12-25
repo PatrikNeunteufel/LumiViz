@@ -242,8 +242,8 @@ void registerLegacyKeyAliases()
 
 EqualizerVisualizer::EqualizerVisualizer()
     : VisualizerBase(QStringLiteral("equalizer"),
-                     QObject::tr("Equalizer"),
-                     QObject::tr("Spectrum analyzer with bars and peak markers"))
+                     QStringLiteral("Equalizer"),
+                     QStringLiteral("Spectrum analyzer with bars and peak markers"))
 {
     // Idempotent on every construction — a magic static would not survive
     // clearKeyAliases() (tests) since the registration would never re-fire

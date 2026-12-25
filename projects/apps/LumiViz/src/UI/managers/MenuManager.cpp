@@ -15,12 +15,15 @@
 #include "services/MenuRegistry.hpp"
 #include "services/PanelRegistry.hpp"
 #include "services/ServiceContainer.hpp"
+#include "core/Language.hpp"
 
 #include <QMenuBar>
 #include <QMenu>
 #include <QAction>
 #include <QActionGroup>
 #include <QKeySequence>
+
+using lumi::core::language::trTable;
 
 namespace
 {
@@ -30,7 +33,7 @@ namespace
 /// shortcut without assigning it; it is triggered by the ShortcutManager.
 QString menuText(const MenuItemDesc& desc, const ShortcutManager* hotkeys)
 {
-    QString text = QString::fromStdString(desc.title);
+    QString text = trTable(desc.title);
     if (desc.hotkeyAction.empty()) return text;
     const QString id = QString::fromStdString(desc.hotkeyAction);
     const QKeySequence key =
@@ -91,7 +94,7 @@ void MenuManager::buildMenuBar(QMenuBar* menuBar)
             if (desc != nullptr)
             {
                 QString menuId = QString::fromStdString(node.id);
-                QString title = QString::fromStdString(desc->title);
+                QString title = trTable(desc->title);
 
                 QMenu* menu = createMenu(menuId, title, menuBar);
                 menuBar->addMenu(menu);
@@ -256,7 +259,7 @@ void MenuManager::buildMenuRecursive(QMenu* parentMenu, const QString& parentId)
             const auto* desc = registry.container(node.id);
             if (desc != nullptr)
             {
-                QString title = QString::fromStdString(desc->title);
+                QString title = trTable(desc->title);
 
                 // Create submenu and recurse
                 // Note: "Panels" and "Perspectives" submenus are populated 
@@ -306,7 +309,7 @@ void MenuManager::buildPanelsMenu(QMenu* panelsMenu)
     for (const auto& desc : descriptors)
     {
         QString panelId = QString::fromStdString(desc.id);
-        QString title = QString::fromStdString(desc.title);
+        QString title = trTable(desc.title);
 
         auto* action = new QAction(title, panelsMenu);
         action->setObjectName("panel." + panelId);

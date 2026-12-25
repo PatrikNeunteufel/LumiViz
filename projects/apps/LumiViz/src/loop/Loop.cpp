@@ -13,6 +13,7 @@
 #include "loop/Sample.hpp"
 #include "loop/WaveSound.hpp"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -354,7 +355,7 @@ ClipEcho echoFromJson(const QJsonObject& v, QStringList* report)
             e.time = matches->time;
         else if (report != nullptr)
         {
-            const QString row = QStringLiteral("Unknown echo time '%1'").arg(name);
+            const QString row = QCoreApplication::translate("lumi::loop", "Unknown echo time '%1'").arg(name);
             if (!report->contains(row)) report->append(row);
         }
     }
@@ -407,7 +408,7 @@ ClipEffects chainFromJson(const QJsonArray& series, QStringList* report)
             e.series.emplace_back(sidechainFromJson(v));
         else if (report != nullptr)
         {
-            const QString row = QStringLiteral("Unknown effect '%1'").arg(kind);
+            const QString row = QCoreApplication::translate("lumi::loop", "Unknown effect '%1'").arg(kind);
             if (!report->contains(row)) report->append(row);
         }
     }
@@ -439,7 +440,7 @@ QString missingSound(const QString& sound)
     if (isOwnSound(sound) || isLibrarySound(sound))
     {
         const QString file = sampleFile(sound);
-        if (file.isEmpty() || !QFileInfo::exists(file)) return QStringLiteral("Sample not found: %1").arg(sound);
+        if (file.isEmpty() || !QFileInfo::exists(file)) return QCoreApplication::translate("lumi::loop", "Sample not found: %1").arg(sound);
         return {};
     }
     if (!sound.isEmpty() && !isKitSound(sound) && !QFileInfo::exists(sound))
@@ -525,7 +526,7 @@ void waveFromJson(const QJsonObject& o, Pattern& m, const QString& baseFolder, Q
     if (exchangeFromJson(origin, ExchangeKind::Clip, clip, baseFolder))
         w.origin = Origin(std::move(clip));
     else if (report != nullptr)
-        report->append(QStringLiteral("Bounce origin not readable: %1").arg(m.name));
+        report->append(QCoreApplication::translate("lumi::loop", "Bounce origin not readable: %1").arg(m.name));
 }
 
 }  // namespace
@@ -1272,7 +1273,7 @@ void Loop::sanitize(QStringList* report)
         if (m.name.isEmpty()) m.name = QStringLiteral("Pattern %1").arg(i + 1);
         if (names.contains(m.name))
         {
-            if (report != nullptr) report->append(QStringLiteral("Pattern name used twice: %1").arg(m.name));
+            if (report != nullptr) report->append(QCoreApplication::translate("lumi::loop", "Pattern name used twice: %1").arg(m.name));
         }
         else
             names.append(m.name);
@@ -1391,7 +1392,7 @@ void Loop::sanitize(QStringList* report)
         // Clips without a pattern go: they would have no length
         const auto missing = [&](const LoopClip& clip) {
             if (names.contains(clip.pattern)) return false;
-            if (report != nullptr) report->append(QStringLiteral("Pattern not found: %1").arg(clip.pattern));
+            if (report != nullptr) report->append(QCoreApplication::translate("lumi::loop", "Pattern not found: %1").arg(clip.pattern));
             return true;
         };
         channel.clips.erase(std::remove_if(channel.clips.begin(), channel.clips.end(), missing), channel.clips.end());
@@ -1404,7 +1405,7 @@ void Loop::sanitize(QStringList* report)
             // Freeze (30f): only a fingerprint counts, otherwise not frozen
             if (!clip.frozen.isEmpty() && !isFingerprint(clip.frozen))
             {
-                if (report != nullptr) report->append(QStringLiteral("Frozen mark not valid: %1").arg(clip.frozen));
+                if (report != nullptr) report->append(QCoreApplication::translate("lumi::loop", "Frozen mark not valid: %1").arg(clip.frozen));
                 clip.frozen.clear();
             }
         }
@@ -1439,9 +1440,9 @@ void Loop::sanitize(QStringList* report)
                 const int target = channelWithId(*this, id);
                 QString row;
                 if (target < 0)
-                    row = QStringLiteral("Sidechain channel not found: %1 (channel %2)").arg(id).arg(channels[k].name);
+                    row = QCoreApplication::translate("lumi::loop", "Sidechain channel not found: %1 (channel %2)").arg(id).arg(channels[k].name);
                 else if (controlChannel(*this, static_cast<int>(k), effectBlock) < 0)
-                    row = QStringLiteral("Sidechain in a loop: %1 from %2")
+                    row = QCoreApplication::translate("lumi::loop", "Sidechain in a loop: %1 from %2")
                                 .arg(channels[k].name, channels[static_cast<std::size_t>(target)].name);
                 if (!row.isEmpty() && !report->contains(row)) report->append(row);
             }
@@ -1696,7 +1697,7 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
     const int version = root.value(QStringLiteral("version")).toInt(kVersion);
     if (version < kVersionOldest) return false;
     if (report != nullptr && version > kVersion)
-        report->append(QStringLiteral("File was written by a newer version"));
+        report->append(QCoreApplication::translate("lumi::loop", "File was written by a newer version"));
 
     Loop fresh;
     fresh.bpm = root.value(QStringLiteral("bpm")).toDouble(fresh.bpm);
@@ -1726,7 +1727,7 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
         if (kind != kKindDrumkit && kind != kKindInstrument && kind != kKindWave)
         {
             if (report != nullptr)
-                report->append(QStringLiteral("Unknown pattern kind '%1': %2").arg(kind, m.name));
+                report->append(QCoreApplication::translate("lumi::loop", "Unknown pattern kind '%1': %2").arg(kind, m.name));
             continue;
         }
         m.bars = o.value(QStringLiteral("bars")).toInt(kBarsNew);

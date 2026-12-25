@@ -266,6 +266,7 @@ def write_fielddocs(types_out: list[dict]) -> int:
         "// Knoten-Parameter-Konzept §10 — tooltip at every field.\n"
         "\n"
         '#include "UI/panels/FieldDocs.hpp"\n'
+        '#include "core/Language.hpp"\n'
         "\n"
         "#include <algorithm>\n"
         "#include <array>\n"
@@ -292,8 +293,8 @@ def write_fielddocs(types_out: list[dict]) -> int:
         "        kDocs.begin(), kDocs.end(), needle,\n"
         "        [](const auto& e, std::string_view n) { return e.first < n; });\n"
         "    if (it == kDocs.end() || it->first != needle) return {};\n"
-        "    return QString::fromUtf8(it->second.data(),\n"
-        "                             static_cast<int>(it->second.size()));\n"
+        "    return lumi::core::language::trTable(\n"
+        "        QString::fromUtf8(it->second.data(), static_cast<int>(it->second.size())));\n"
         "}\n"
         "\n"
         "QStringList documentedKeys()\n"

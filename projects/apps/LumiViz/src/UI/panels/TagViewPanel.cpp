@@ -7,6 +7,7 @@
 
 #include "UI/panels/TagViewPanel.hpp"
 
+#include "audio/LyricsSource.hpp"
 #include "audio/AlbumCover.hpp"
 #include "audio/IAudioPlayer.hpp"
 #include "composer/AppConnection.hpp"  // Composer seam N15: the running song when the panel is shown
@@ -89,7 +90,7 @@ void TagViewPanel::showLyrics()
     if (!s.empty())
     {
         source = QStringLiteral("%1 · %2 · %3")
-                     .arg(QString::fromStdString(s.source),
+                     .arg(lumi::audio::shownLyricsSource(s.source),
                           s.synced ? tr("synced") : tr("not synced"),
                           tr("%n line(s)", nullptr, static_cast<int>(s.rows.size())));
         QStringList rows;

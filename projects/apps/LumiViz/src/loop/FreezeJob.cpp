@@ -17,16 +17,6 @@
 namespace lumi::loop
 {
 
-namespace
-{
-
-QString text(const char* source)
-{
-    return QCoreApplication::translate("lumi::loop::FreezeJob", source);
-}
-
-}  // namespace
-
 FreezeJob::FreezeJob(Loop loop, std::vector<ClipPlace> places, int rate, Decoder decoder)
     : m_loop(std::move(loop)), m_places(std::move(places)), m_rate(rate), m_decoder(std::move(decoder))
 {
@@ -102,7 +92,7 @@ bool FreezeJob::freeze(const ClipPlace& place, FreezeResult& result)
     if (fingerprint.isEmpty() || !version)
     {
         result.failed.push_back(place);
-        result.report << text("Clip not found: bar %1").arg(place.startBar + 1);
+        result.report << QCoreApplication::translate("lumi::loop::FreezeJob", "Clip not found: bar %1").arg(place.startBar + 1);
         return true;
     }
     // already there (identical clips share a file): nothing to compute
@@ -144,7 +134,7 @@ bool FreezeJob::freeze(const ClipPlace& place, FreezeResult& result)
     if (!waveform || waveform->sound.frames() == 0 || !storeFrozen(fingerprint, waveform->sound.data, m_rate))
     {
         result.failed.push_back(place);
-        result.report << text("Clip could not be frozen: bar %1").arg(place.startBar + 1);
+        result.report << QCoreApplication::translate("lumi::loop::FreezeJob", "Clip could not be frozen: bar %1").arg(place.startBar + 1);
         return true;
     }
     m_share.store(1.0);
