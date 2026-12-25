@@ -7,8 +7,8 @@
 
 ## 1. Stand
 
-Fertig: B0 bis B3. B4 bis B11 laufen gleichzeitig auf Prüfzweigen (Entscheid 12); jede Welle kommt hierher, wenn ihr Lauf und alle davor grün sind.
-Letzter Lauf: `79a15cb0` (B3), Exit 0.
+Fertig: B0 bis B8. B9 bis B11 und Teil C laufen auf Prüfzweigen (Entscheid 12); jede Welle kommt hierher, wenn ihr Lauf und alle davor grün sind.
+Letzter voller Lauf: `48c05949` (B4), Exit 0. Die Läufe zu B4 bis B8 tragen die Nummern der Prüfzweige.
 
 ## 2. Offen für Patrik
 
@@ -23,6 +23,11 @@ Nichts.
 | B1 AudioCore, InstrumentCore, InstrumentBody | erledigt | `02dd838f`, `0877c43e`, `665690f3`, `a5407343` | `eed9d223` grün, alles ohne Unterschied |
 | B2 InstrumentModels, InstrumentMeasure | erledigt | `61b7d9b1`, `7aba2a50`, `659de2c0` | `f6cb1d52` grün, alles ohne Unterschied |
 | B3 Bibliotheken, projects/exec, tools | erledigt | `9de66216`, `777af8ee`, `2e472711` | `79a15cb0` grün, alles ohne Unterschied |
+| B4 App: Kern, Dienste, Skripte, Audio, Paket, Shape, Sichttest | erledigt | `3f00445bd`, `461c97dba`, `a6a3d12b7` | `48c05949` grün, alles ohne Unterschied |
+| B5 App: Loop | erledigt | `fe91a51c1`, `1a00a285f`, `cf56931d7` | `34302bf1` Tests, Bilder, Skripte; `d45fc31a` Schnappschuss: ohne Unterschied |
+| B6 App: Composer, UI | erledigt | `326c5ffcf`, `25c18d724`, `26a930b95` | `377b2baf` Tests, Bilder, Skripte; `0f85620f` Schnappschuss: ohne Unterschied |
+| B7 App: Visualizer | erledigt | `dd4226662`, `d5958ad89`, `0143e52d0` | `b53f05e0` Tests, Bilder, Skripte; `8671908d` Schnappschuss: ohne Unterschied |
+| B8 Tests | erledigt | `5ab667534`, `36952e8ae`, `14665d965` | `44f76a1b` Tests, Bilder, Skripte; `ec9fbb29` Schnappschuss: ohne Unterschied (Tests nach Entscheid 20 neu verglichen) |
 
 ## 4. Entscheide der Sitzung
 

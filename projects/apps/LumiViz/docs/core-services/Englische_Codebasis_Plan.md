@@ -3,7 +3,7 @@
 > **Version:** 0.9.0  
 > **Datum:** 2026-12-24 (Session 308)  
 > **Typ:** Plan  
-> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B11 im Lauf auf Prüfzweigen; Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
+> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B8 2026-12-25, B9 bis B11 im Lauf auf Prüfzweigen; Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
 > **Sprache:** Deutsch
 
 **Ziel:** (1) Bezeichner, Dateinamen, Kommentare und Testnamen im Code sind englisch. (2) Die Oberfläche ist umschaltbar, Deutsch als
@@ -229,11 +229,11 @@ Reihenfolge entlang der Abhängigkeiten. Je Bereich drei Commits: **(1)** Dateie
 | **B1** — erledigt | `AudioCore`, `InstrumentCore`, `InstrumentBody` |
 | **B2** — erledigt | `InstrumentModels`, `InstrumentMeasure`, je Klasse |
 | **B3** — erledigt | `EelTranspiler`, `HlslTranspiler`, `AvsParser`, `MilkParser`, `projects/exec`, `tools/` |
-| **B4** — im Lauf | App: `core`, `services`, `scripting`, `audio`, `paket`, `shape`, `sichttest` |
-| **B5** — im Lauf | App: `loop` |
-| **B6** — im Lauf | App: `composer`, `UI` |
-| **B7** — im Lauf | App: `visualizers` |
-| **B8** — im Lauf | Tests: Hilfen, Testdateien, Testnamen, Meldungen; Zuordnung alt → neu als Tabelle im Repo |
+| **B4** — erledigt | App: `core`, `services`, `scripting`, `audio`, `paket`, `shape`, `sichttest` |
+| **B5** — erledigt | App: `loop` |
+| **B6** — erledigt | App: `composer`, `UI` |
+| **B7** — erledigt | App: `visualizers` |
+| **B8** — erledigt | Tests: Hilfen, Testdateien, Testnamen, Meldungen; Zuordnung alt → neu als Tabelle im Repo |
 | **B9** — im Lauf | Python und Skripte |
 | **B10** — im Lauf | Umgebungsvariablen und deutsche Kennungen nach EN4, eigener Schritt mit eigener Liste gewollter Änderungen |
 | **B11** — im Lauf | Namen in der lebenden Doku nachführen; R1 ohne Befund; voller Vergleich |
