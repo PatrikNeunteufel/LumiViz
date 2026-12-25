@@ -7,12 +7,12 @@
 
 ## 1. Stand
 
-Fertig: Teil B (B0 bis B11) und C1 bis C7. C8, der volle Lauf über alles, läuft.
-Letzter voller Lauf auf diesem Branch: `13a29392a` (Teil B), Exit 0.
+Fertig: Teil B und Teil C. Der [Bericht](Englische_Codebasis_Bericht.md) fasst alles zusammen.
+Letzter voller Lauf auf diesem Branch: `6abc69ce2` (Teil C), Exit 0.
 
 ## 2. Offen für Patrik
 
-Nichts.
+Siehe Bericht §7: Lokales nachziehen, Referenzprogramme neu bauen, Sichttest, Merge.
 
 ## 3. Schritte
 
@@ -39,6 +39,7 @@ Nichts.
 | C5 Übersetzung: Effektkette, Karaoke, Referenzseiten | erledigt | `159eee3ca` | mit C6 |
 | C6 Übersetzung: Tabellen, mitgelieferte Dateien, Prüfer | erledigt | `9365622c5` | `b4029983` voller Lauf ohne `test_SettingsLanguage`; `d160a63a` Integrationstests: ohne Unterschied |
 | C7 Vorgabe Deutsch, Handbuch, Sichttest-Liste | erledigt | `18f73212f` | `3f50f752` voller Lauf ohne `test_SettingsLanguage`; `e10d8b30` Integrationstests: ohne Unterschied |
+| **Teil C** `[part-C-complete]` (C8) | erledigt | alle oben | `6abc69ce2` grün: 2263 Fälle, 9 rot wie in der Referenz; Schnappschuss, 1240 Bilder und 71 Schreiber ohne Unterschied |
 
 ## 4. Entscheide der Sitzung
 

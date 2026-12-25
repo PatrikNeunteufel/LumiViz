@@ -3,7 +3,7 @@
 > **Version:** 0.9.0  
 > **Datum:** 2026-12-24 (Session 308)  
 > **Typ:** Plan  
-> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B11 2026-12-25 (Teil B fertig, Lauf `13a29392a`), C1 bis C7 2026-12-25, C8 im Lauf; Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
+> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B11 2026-12-25 (Teil B fertig, Lauf `13a29392a`), C1 bis C8 2026-12-25 (Teil C fertig, Lauf `6abc69ce2`); Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
 > **Sprache:** Deutsch
 
 **Ziel:** (1) Bezeichner, Dateinamen, Kommentare und Testnamen im Code sind englisch. (2) Die Oberfläche ist umschaltbar, Deutsch als
@@ -253,7 +253,7 @@ laut Doku nicht pushen; Patrik setzt sie bei Bedarf auf diese Commits. Der Stand
 | **C5** — erledigt | Übersetzen: Effektkette, Feld-Tooltips, Referenzseiten |
 | **C6** — erledigt | Übersetzen: Titel und Beschreibungen mitgelieferter Dateien |
 | **C7** — erledigt | Vorgabe auf Deutsch; R2 bis R4; Handbuch mit deutschen Menünamen; Sichttest-Liste |
-| **C8** — im Lauf | voller Vergleich, Bericht |
+| **C8** — erledigt | voller Vergleich, Bericht |
 
 Die Vorgabe wechselt erst in C7, damit bis dahin jeder Stand mit der Referenz vergleichbar bleibt.
 
