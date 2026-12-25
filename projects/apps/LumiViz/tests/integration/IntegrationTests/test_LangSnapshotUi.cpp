@@ -36,6 +36,7 @@
 #include "composer/MuteButton.hpp"
 #include "composer/Session.hpp"
 #include "core/DataBackup.hpp"
+#include "core/Language.hpp"
 #include "loop/ChordDialog.hpp"
 #include "loop/ChordWindow.hpp"
 #include "loop/RecordingWindow.hpp"
@@ -349,7 +350,15 @@ struct Program
     QApplication app{argc, argv};
     langsnapshot::OwnUser user;
     NothingOnScreen nothing;
-    explicit Program(const char* name) : user(QString::fromLatin1(name)) { app.installEventFilter(&nothing); }
+    explicit Program(const char* name) : user(QString::fromLatin1(name))
+    {
+        app.installEventFilter(&nothing);
+        // `LUMIVIZ_LANG_SNAPSHOT_LANGUAGE=de` takes the same pictures of the German interface (german.py compares).
+        namespace language = lumi::core::language;
+        const language::Language wantedLanguage = language::fromCode(qEnvironmentVariable("LUMIVIZ_LANG_SNAPSHOT_LANGUAGE", "en"));
+        REQUIRE(language::load(app, wantedLanguage));
+        language::forgetWithoutTranslation();
+    }
     /// V3: the keys of the settings written on the way. The values depend on the machine.
     ~Program()
     {
@@ -357,6 +366,13 @@ struct Program
         QStringList all = QSettings().allKeys();
         all.sort();
         for (const QString& key : all) keys.line(QStringLiteral("setting"), key);
+        QStringList missing = lumi::core::language::withoutTranslation();
+        missing.sort();
+        if (!missing.isEmpty())
+        {
+            Writer texts(QStringLiteral("missing_") + QCoreApplication::applicationName() + QStringLiteral(".txt"));
+            for (const QString& text : missing) texts.line(QStringLiteral("no German text"), text);
+        }
     }
     Program(const Program&) = delete;
     Program& operator=(const Program&) = delete;

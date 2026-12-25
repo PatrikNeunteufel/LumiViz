@@ -34,6 +34,7 @@
 #include "visualizers/MultiEffectVisualizer.hpp"    // Switch of the karaoke layer (S88)
 #include "composer/Session.hpp"                     // Composer seam N9
 #include "sichttest/Connection.hpp"                  // the check box for the visual test only with the controller
+#include "core/Language.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -79,6 +80,37 @@
 
 #include <BasicLogger.h>
 
+using lumi::core::language::trTable;
+
+// =============================================================================
+// Restart
+// =============================================================================
+
+namespace
+{
+/// Starts a new instance and quits this one.
+/// Deferred via the event loop, so that the combo signal path returns
+/// cleanly before windows and render threads are torn down.
+void restartProgram()
+{
+    QTimer::singleShot(0, qApp, []() {
+        const QString exe = QCoreApplication::applicationFilePath();
+        QStringList args = QCoreApplication::arguments();
+        if (!args.isEmpty())
+        {
+            args.removeFirst();  // argv[0] is the exe itself
+        }
+        if (!QProcess::startDetached(exe, args, QDir::currentPath()))
+        {
+            BasicLogger::logError("SettingsPanel: restart failed to launch (" +
+                                  exe.toStdString() + ")");
+            return;  // better to keep running than to end without a comment
+        }
+        QCoreApplication::quit();
+    });
+}
+}  // namespace
+
 // =============================================================================
 // GPU preference helpers
 // =============================================================================
@@ -102,13 +134,13 @@ QString activeOpenGlRenderer()
     QOpenGLContext context;
     if (!context.create() || !context.makeCurrent(&surface))
     {
-        return QStringLiteral("unknown");
+        return QObject::tr("unknown");
     }
     const GLubyte* renderer = context.functions()->glGetString(GL_RENDERER);
     const QString name =
         (renderer != nullptr)
             ? QString::fromLatin1(reinterpret_cast<const char*>(renderer))
-            : QStringLiteral("unknown");
+            : QObject::tr("unknown");
     context.doneCurrent();
     return name;
 }
@@ -264,24 +296,28 @@ void SettingsPanel::onGpuPreferenceChanged(int index)
                          GpuPreference::modeToString(mode) +
                          ", restarting now");
 
-    // IMMEDIATE restart (decision S61): start a new instance, quit this one.
-    // Deferred via the event loop, so that the combo signal path returns
-    // cleanly before windows and render threads are torn down.
-    QTimer::singleShot(0, qApp, []() {
-        const QString exe = QCoreApplication::applicationFilePath();
-        QStringList args = QCoreApplication::arguments();
-        if (!args.isEmpty())
-        {
-            args.removeFirst();  // argv[0] is the exe itself
-        }
-        if (!QProcess::startDetached(exe, args, QDir::currentPath()))
-        {
-            BasicLogger::logError("SettingsPanel: restart failed to launch (" +
-                                  exe.toStdString() + ")");
-            return;  // better to keep running than to end without a comment
-        }
-        QCoreApplication::quit();
-    });
+    restartProgram();  // immediately (decision S61)
+}
+
+void SettingsPanel::onLanguageChanged(int index)
+{
+    namespace language = lumi::core::language;
+    auto* combo = qobject_cast<QComboBox*>(sender());
+    if (combo == nullptr || index < 0) return;
+    const language::Language chosen = language::fromCode(combo->itemData(index).toString());
+    if (chosen == language::stored()) return;
+    language::store(chosen);
+    if (chosen == language::current()) return;  // back to what is shown: nothing to restart for
+
+    QMessageBox question(QMessageBox::Question, tr("Language"),
+                         tr("The language changes with the next start of LumiViz.\n\nRestart now?"),
+                         QMessageBox::NoButton, this);
+    question.setObjectName(QStringLiteral("languageRestart"));
+    QPushButton* restart = question.addButton(tr("Restart now"), QMessageBox::AcceptRole);
+    question.addButton(tr("Later"), QMessageBox::RejectRole);
+    question.setDefaultButton(restart);
+    (void)lumi::ui::executeDialog(question);
+    if (question.clickedButton() == restart) restartProgram();
 }
 
 void SettingsPanel::onTargetFpsChanged(int value)
@@ -429,6 +465,7 @@ void SettingsPanel::setupUI()
     m_pTabWidget->addTab(createEditorTab(), tr("Editor"));
     m_pTabWidget->addTab(createCameraTab(), tr("Camera"));
     m_pTabWidget->addTab(createHotkeyTab(), tr("Hotkeys"));
+    m_pTabWidget->addTab(createLanguageTab(), tr("Language"));
 
     mainLayout->addWidget(m_pTabWidget);
 }
@@ -554,6 +591,24 @@ QWidget* SettingsPanel::createAudioTab()
 
     layout->addItem(new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Expanding));
 
+    return widget;
+}
+
+QWidget* SettingsPanel::createLanguageTab()
+{
+    namespace language = lumi::core::language;
+    auto* widget = new QWidget(this);
+    widget->setObjectName(QStringLiteral("settingsLanguagePage"));
+    auto* layout = new QFormLayout(widget);
+    auto* combo = new QComboBox(widget);
+    combo->setObjectName(QStringLiteral("settingsLanguage"));
+    // Each language under its own name: whoever cannot read the interface must find it.
+    combo->addItem(QStringLiteral("Deutsch"), language::codeOf(language::Language::German));
+    combo->addItem(QStringLiteral("English"), language::codeOf(language::Language::English));
+    combo->setCurrentIndex(combo->findData(language::codeOf(language::stored())));
+    combo->setToolTip(tr("Language of menus, windows and descriptions. Takes effect at the next start."));
+    connect(combo, &QComboBox::currentIndexChanged, this, &SettingsPanel::onLanguageChanged);
+    layout->addRow(tr("Language:"), combo);
     return widget;
 }
 
@@ -1195,14 +1250,14 @@ QWidget* SettingsPanel::createHotkeyTab()
                 lumi::services::shortcutCategoryLabel(action.category).data(),
                 static_cast<int>(
                     lumi::services::shortcutCategoryLabel(action.category).size()));
-            auto* header = new QLabel(QStringLiteral("— %1 —").arg(title), widget);
+            auto* header = new QLabel(QStringLiteral("— %1 —").arg(trTable(title)), widget);
             grid->addWidget(header, row++, 0, 1, 3);
         }
 
         const QString id = QString::fromUtf8(action.id.data(),
                                              static_cast<int>(action.id.size()));
-        QString label = QString::fromUtf8(action.label.data(),
-                                          static_cast<int>(action.label.size()));
+        QString label = trTable(QString::fromUtf8(action.label.data(),
+                                                  static_cast<int>(action.label.size())));
         if (!action.wired) label += tr("  (reserved, no function yet)");
         grid->addWidget(new QLabel(label, widget), row, 0);
 

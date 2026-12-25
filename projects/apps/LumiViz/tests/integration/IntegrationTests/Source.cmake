@@ -120,6 +120,7 @@ list(APPEND ${TARGET_NAME}_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/test_IsfGlSmoke.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopLevelWindow.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LangSnapshotUi.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_SettingsLanguage.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LangSnapshotFiles.cpp"
 )
 

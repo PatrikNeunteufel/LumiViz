@@ -70,6 +70,9 @@ private Q_SLOTS:
     /// Writes the Windows GPU preference (core/GpuPreference) and restarts the
     /// app IMMEDIATELY — the entry only takes effect at the next process start.
     void onGpuPreferenceChanged(int index);
+    /// Stores the language of the interface (core/Language) and offers the restart
+    /// it takes to see it.
+    void onLanguageChanged(int index);
     void onTargetFpsChanged(int value);
     void onVSyncChanged(bool checked);
     void onResetImportBrowserDir();
@@ -123,6 +126,8 @@ private:
     /// Hotkey editor (docs/ui/Hotkey_Konzept.md §6): table per category with
     /// recording field, collision/reservation check and reset.
     QWidget* createHotkeyTab();
+    /// The language of the interface: German or English.
+    QWidget* createLanguageTab();
 
     // UI Elements
     QTabWidget* m_pTabWidget = nullptr;
