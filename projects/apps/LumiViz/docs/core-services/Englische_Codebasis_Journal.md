@@ -7,7 +7,7 @@
 
 ## 1. Stand
 
-Fertig: B0 bis B8. B9 bis B11 und Teil C laufen auf Prüfzweigen (Entscheid 12); jede Welle kommt hierher, wenn ihr Lauf und alle davor grün sind.
+Fertig: B0 bis B9. B10, B11 und Teil C laufen auf Prüfzweigen (Entscheid 12); jede Welle kommt hierher, wenn ihr Lauf und alle davor grün sind.
 Letzter voller Lauf: `48c05949` (B4), Exit 0. Die Läufe zu B4 bis B8 tragen die Nummern der Prüfzweige.
 
 ## 2. Offen für Patrik
@@ -28,6 +28,7 @@ Nichts.
 | B6 App: Composer, UI | erledigt | `326c5ffcf`, `25c18d724`, `26a930b95` | `377b2baf` Tests, Bilder, Skripte; `0f85620f` Schnappschuss: ohne Unterschied |
 | B7 App: Visualizer | erledigt | `dd4226662`, `d5958ad89`, `0143e52d0` | `b53f05e0` Tests, Bilder, Skripte; `8671908d` Schnappschuss: ohne Unterschied |
 | B8 Tests | erledigt | `5ab667534`, `36952e8ae`, `14665d965` | `44f76a1b` Tests, Bilder, Skripte; `ec9fbb29` Schnappschuss: ohne Unterschied (Tests nach Entscheid 20 neu verglichen) |
+| B9 Skripte, Wortreste | erledigt | `769257719`, `b084b9c87`, `3dc2a3634`, `b8074598b`, `c4be98c52`, `1d6ea8d6d` | `7f538162` Unit- und Integrationstests, Bilder; `0d19b738` nach Entscheid 19 Referenztests, Schnappschuss, Skripte: ohne Unterschied |
 
 ## 4. Entscheide der Sitzung
 
