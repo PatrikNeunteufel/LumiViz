@@ -126,15 +126,15 @@ inline std::vector<Rated> rate(const SearchTask& a, const std::vector<std::vecto
 inline const char* fieldName(CurveField f)
 {
     using lumi::core_models::hammer::HammerString;
-    if (f == &HammerString::decayS) return "abklingS";
-    if (f == &HammerString::decayLateS) return "abklingSpaetS";
-    if (f == &HammerString::decayHigh) return "abklingHoch";
-    if (f == &HammerString::detuneCent) return "verstimmungCent";
-    if (f == &HammerString::impulseSoft) return "stossLeise";
-    if (f == &HammerString::impulseLoud) return "stossLaut";
-    if (f == &HammerString::polarizationAngleDegrees) return "polarisationWinkelGrad";
-    if (f == &HammerString::polarizationCent) return "polarisationCent";
-    if (f == &HammerString::horizontalRatio) return "waagrechtVerhaeltnis";
+    if (f == &HammerString::decayS) return "decayS";
+    if (f == &HammerString::decayLateS) return "decayLateS";
+    if (f == &HammerString::decayHigh) return "decayHigh";
+    if (f == &HammerString::detuneCent) return "detuneCent";
+    if (f == &HammerString::impulseSoft) return "impulseSoft";
+    if (f == &HammerString::impulseLoud) return "impulseLoud";
+    if (f == &HammerString::polarizationAngleDegrees) return "polarizationAngleDegrees";
+    if (f == &HammerString::polarizationCent) return "polarizationCent";
+    if (f == &HammerString::horizontalRatio) return "horizontalRatio";
     return "?";
 }
 
@@ -146,7 +146,7 @@ inline std::string curveText(const SearchSpace& space, const std::vector<double>
     s << std::setprecision(4);
     for (const SearchCurve& k : space.curves)
     {
-        s << "    // " << k.name << " (" << k.origin << ")\n    s." << fieldName(k.field) << " = kurveAusPunkten({";
+        s << "    // " << k.name << " (" << k.origin << ")\n    s." << fieldName(k.field) << " = curveFromPoints({";
         const lumi::core_models::Curve& curve = stringIndex.*k.field;
         for (std::size_t i = 0; i < curve.points.size(); ++i) s << (i ? ", " : "") << '{' << curve.points[i].note << ", " << curve.points[i].value << '}';
         s << "});\n";

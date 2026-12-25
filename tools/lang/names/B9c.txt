@@ -655,3 +655,40 @@ form shape
 form shape
 [projects/libs/InstrumentModels/src/zupf/ZupfKern.cpp projects/libs/InstrumentModels/src/pluck/PluckCore.cpp]
 still silent
+[projects/apps/LumiViz/tests/common/TestSupport/Suche.hpp projects/apps/LumiViz/tests/common/TestSupport/Search.hpp]
+"abklingS" "decayS"
+"abklingSpaetS" "decayLateS"
+"abklingHoch" "decayHigh"
+"verstimmungCent" "detuneCent"
+"stossLeise" "impulseSoft"
+"stossLaut" "impulseLoud"
+"polarisationWinkelGrad" "polarizationAngleDegrees"
+"polarisationCent" "polarizationCent"
+"waagrechtVerhaeltnis" "horizontalRatio"
+" = kurveAusPunkten({" " = curveFromPoints({"
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderSetzen.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderFitting.cpp]
+"abklingS" "decayS"
+"abklingHoch" "decayHigh"
+"abklingSpaetS" "decayLateS"
+"verstimmungCent" "detuneCent"
+"inharmonizitaet" "inharmonicity"
+"stegWinkelGrad" "bridgeAngleDegrees"
+"polarisationWinkelGrad" "polarizationAngleDegrees"
+"polarisationCent" "polarizationCent"
+"stossLeise" "impulseSoft"
+"stossLaut" "impulseLoud"
+"s.abklingS = kurveAusPunkten(" "s.decayS = curveFromPoints("
+"s.abklingSpaetS = kurveAusPunkten(" "s.decayLateS = curveFromPoints("
+"s.abklingHoch = kurveAusPunkten(" "s.decayHigh = curveFromPoints("
+"s.verstimmungCent = kurveAusPunkten(" "s.detuneCent = curveFromPoints("
+"s.inharmonizitaet = kurveAusPunkten(" "s.inharmonicity = curveFromPoints("
+"s.stegWinkelGrad = kurveAusPunkten(" "s.bridgeAngleDegrees = curveFromPoints("
+"s.polarisationWinkelGrad = kurveAusPunkten(" "s.polarizationAngleDegrees = curveFromPoints("
+"s.polarisationCent = kurveAusPunkten(" "s.polarizationCent = curveFromPoints("
+"s.stossLeise = kurveAusPunkten(" "s.impulseSoft = curveFromPoints("
+"s.stossLaut = kurveAusPunkten(" "s.impulseLoud = curveFromPoints("
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderSuche.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderSearch.cpp]
+"s.abklingS = kurveAusPunkten({{60, " "s.decayS = curveFromPoints({{60, "
+"Zeile 2" "line 2"
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopPegel.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopLevel.cpp]
+"\\nBEZUG_LUFS = (-?[0-9.]+)\\n" "\\nREFERENCE_LUFS = (-?[0-9.]+)\\n"

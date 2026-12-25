@@ -422,7 +422,7 @@ TEST_CASE("Loop Salamander 7.5.10 search: one iteration on the tone at key 60")
         CHECK_FALSE(modeltest::readLastIteration(folder, 2).has_value());
         std::ifstream in(modeltest::iterationFile(folder, 1, 1));
         const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-        CHECK(text.find("s.abklingS = kurveAusPunkten({{60, ") != std::string::npos);
+        CHECK(text.find("s.decayS = curveFromPoints({{60, ") != std::string::npos);
         CHECK(text.find("## Diagonale") != std::string::npos);
         in.close();
         std::filesystem::remove_all(folder);
@@ -1373,7 +1373,7 @@ TEST_CASE("Loop Salamander 7.5.12 hearing thresholds: read and apply (HW1 a; HW2
         const LoadedHearingThresholds k = readHearingThresholds(filePath);
         std::filesystem::remove(filePath);
         CHECK_FALSE(k.values.has_value());
-        CHECK(k.errorText.find("Zeile 2") != std::string::npos);
+        CHECK(k.errorText.find("line 2") != std::string::npos);
     }
 
     // Times at the limits 0.7923 and 1.4309 (Tolonen & Jaervelaeinen 2000, sentence 1)

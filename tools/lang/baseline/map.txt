@@ -788,6 +788,7 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 " 1/s — Faktor " " 1/s — factor "
 " 1/s, Schwelle " " 1/s, threshold "
 " 1/s; kleinster Abstand der Eigenwerte " " 1/s; smallest distance of the eigenvalues "
+" = kurveAusPunkten({" " = curveFromPoints({"
 " Abdruecke, " " fingerprints, "
 " Abschnitte, " " sections, "
 " Abtastwerte (" " samples ("
@@ -4932,6 +4933,7 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "Zeichen nach $' erwartet" "expected a character after $'"
 "Zeichnen beim feinsten Massstab: " "Drawing at the finest scale: "
 "Zeile " "Line "
+"Zeile 2" "line 2"
 "Zeit: nach dem Intervall weiter, danach zaehlt es neu" "Time: moves on after the interval and then counts anew"
 "Zeitachse 1600 x 600, zwoelf Kanaele, ms je Bild (mit grab): ohne Mitlaufen " "Timeline 1600 x 600, twelve channels, ms per frame (with grab): without following "
 "Zeitachse des Composers: jeder Zustand ergibt ein Bild (Beleg fuer den Umbau auf die Basis)" "Timeline of the Composer: every state yields an image (evidence for the move to the base)"
@@ -5030,6 +5032,7 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "[eel] %-14s FALSCH: %.15g statt %.15g\n" "[eel] %-14s WRONG: %.15g instead of %.15g\n"
 "[eel] Funktions-Selbsttest: %d von %d fehlerhaft\n" "[eel] Function self-test: %d of %d wrong\n"
 "[eel] pruefe %s ...\n" "[eel] checking %s ...\n"
+"\\nBEZUG_LUFS = (-?[0-9.]+)\\n" "\\nREFERENCE_LUFS = (-?[0-9.]+)\\n"
 "\n    Spieler " "\n    loop player "
 "\n  (2) glatt " "\n  (2) smooth "
 "\n  (3) eindeutig " "\n  (3) unique "
@@ -5423,6 +5426,7 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "in der Welle ziehen: die Lage rastet in Schritten, mit Shift Bruchteile" "dragging in the wave: the placement snaps in steps; with Shift fractions"
 "in instruments/CREDITS.md fehlt — python asset/loop/make_instrument_credits.py:" "missing in instruments/CREDITS.md — python asset/loop/make_instrument_credits.py:"
 "in ungleichen Bloecken" "in unequal blocks"
+"inharmonizitaet" "inharmonicity"
 "inline const MusikProfil& eingebautesProfil()\n{\n" "inline const MusicProfile& builtInProfile()\n{\n"
 "innerer Verlust, Q:" "inner loss, Q:"
 "intonationImClip bei SD 10: Mittel " "intonationImClip at SD 10: mean "
@@ -5642,6 +5646,17 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "richten: sortiert, je Taste einmal, Grenzen, Ersatz" "sanitize: sorted; once per key; limits; fallback"
 "ruheInDieMitte: die aelteren Takte nach hinten, dazwischen null" "restIntoCenter: the older samples to the back and zero in between"
 "s. stilllegen-Zeilen oben" "see the deactivate lines above"
+"s.abklingHoch = kurveAusPunkten(" "s.decayHigh = curveFromPoints("
+"s.abklingS = kurveAusPunkten(" "s.decayS = curveFromPoints("
+"s.abklingS = kurveAusPunkten({{60, " "s.decayS = curveFromPoints({{60, "
+"s.abklingSpaetS = kurveAusPunkten(" "s.decayLateS = curveFromPoints("
+"s.inharmonizitaet = kurveAusPunkten(" "s.inharmonicity = curveFromPoints("
+"s.polarisationCent = kurveAusPunkten(" "s.polarizationCent = curveFromPoints("
+"s.polarisationWinkelGrad = kurveAusPunkten(" "s.polarizationAngleDegrees = curveFromPoints("
+"s.stegWinkelGrad = kurveAusPunkten(" "s.bridgeAngleDegrees = curveFromPoints("
+"s.stossLaut = kurveAusPunkten(" "s.impulseLoud = curveFromPoints("
+"s.stossLeise = kurveAusPunkten(" "s.impulseSoft = curveFromPoints("
+"s.verstimmungCent = kurveAusPunkten(" "s.detuneCent = curveFromPoints("
 "saitensatzAus without string set in the information" "stringSetFrom without string set in the information"
 "sampler3D: nur die eingebauten noisevol-Sampler" "sampler3D: only the built-in noisevol samplers"
 "sampler_ wird nur abgeschnitten, wenn es da steht" "sampler_ is only cut off if it is there"
@@ -23815,6 +23830,15 @@ neu fresh!
 rufe callTarget
 weiter advance!
 [projects/apps/LumiViz/tests/common/TestSupport/Suche.hpp]
+"abklingHoch" "decayHigh"
+"abklingS" "decayS"
+"abklingSpaetS" "decayLateS"
+"polarisationCent" "polarizationCent"
+"polarisationWinkelGrad" "polarizationAngleDegrees"
+"stossLaut" "impulseLoud"
+"stossLeise" "impulseSoft"
+"verstimmungCent" "detuneCent"
+"waagrechtVerhaeltnis" "horizontalRatio"
 groessen quantities
 kern core_models
 messung measure!
@@ -25423,6 +25447,15 @@ saite stringIndex
 ueber fitOver
 zahl number!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderSetzen.cpp]
+"abklingHoch" "decayHigh"
+"abklingS" "decayS"
+"abklingSpaetS" "decayLateS"
+"polarisationCent" "polarizationCent"
+"polarisationWinkelGrad" "polarizationAngleDegrees"
+"stegWinkelGrad" "bridgeAngleDegrees"
+"stossLaut" "impulseLoud"
+"stossLeise" "impulseSoft"
+"verstimmungCent" "detuneCent"
 kern core_models
 messung measure!
 pruef checkLog

@@ -255,16 +255,16 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
 
     const std::size_t n = keys.size();
     const auto fresh = [n](std::string name, bool log) { return Parameter{std::move(name), log, std::vector<double>(n, 0.0), std::vector<bool>(n, false), std::vector<bool>(n, false)}; };
-    Parameter decay = fresh("abklingS", true);
-    Parameter high = fresh("abklingHoch", true);
-    Parameter late = fresh("abklingSpaetS", true);
-    Parameter cent = fresh("verstimmungCent", false);
-    Parameter b = fresh("inharmonizitaet", true);
-    Parameter angle = fresh("stegWinkelGrad", false);
-    Parameter gamma = fresh("polarisationWinkelGrad", false);  // US3 a
-    Parameter delta = fresh("polarisationCent", false);         // P4 a
-    Parameter impulseSoft = fresh("stossLeise", false);          // US1 a, US2 a
-    Parameter impulseLoud = fresh("stossLaut", false);
+    Parameter decay = fresh("decayS", true);
+    Parameter high = fresh("decayHigh", true);
+    Parameter late = fresh("decayLateS", true);
+    Parameter cent = fresh("detuneCent", false);
+    Parameter b = fresh("inharmonicity", true);
+    Parameter angle = fresh("bridgeAngleDegrees", false);
+    Parameter gamma = fresh("polarizationAngleDegrees", false);  // US3 a
+    Parameter delta = fresh("polarizationCent", false);         // P4 a
+    Parameter impulseSoft = fresh("impulseSoft", false);          // US1 a, US2 a
+    Parameter impulseLoud = fresh("impulseLoud", false);
     const lumi::core_models::hammer::HammerString defaultValue = lumi::core_models::hammer::defaultHammerString();
     // Targets and starting values (S2 a, US1 a, US3 a, RB1-1 a)
     for (std::size_t i = 0; i < n; ++i)
@@ -654,16 +654,16 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
     points << "// gemessen an Salamander (Yamaha C5), gesetzt durch das Modell hindurch (31d-7 B: SZ3 a, SM1 a, SM2 a — Stufe 1 am "
               "Modell der Moden, Stufe 2 am Ton), "
            << round << " Runden am Ton; die letzte Runde ist mit diesen Werten gemessen\n"
-           << "s.abklingS = kurveAusPunkten(" << pointsText(stringIndex.decayS) << ");\n"
-           << "s.abklingSpaetS = kurveAusPunkten(" << pointsText(stringIndex.decayLateS) << ");\n"
-           << "s.abklingHoch = kurveAusPunkten(" << pointsText(stringIndex.decayHigh) << ");\n"
-           << "s.verstimmungCent = kurveAusPunkten(" << pointsText(stringIndex.detuneCent) << ");\n"
-           << "s.inharmonizitaet = kurveAusPunkten(" << pointsText(stringIndex.inharmonicity) << ");\n"
-           << "s.stegWinkelGrad = kurveAusPunkten(" << pointsText(stringIndex.bridgeAngleDegrees) << ");\n"
-           << "s.polarisationWinkelGrad = kurveAusPunkten(" << pointsText(stringIndex.polarizationAngleDegrees) << ");\n"
-           << "s.polarisationCent = kurveAusPunkten(" << pointsText(stringIndex.polarizationCent) << ");\n"
-           << "s.stossLeise = kurveAusPunkten(" << pointsText(stringIndex.impulseSoft) << ");\n"
-           << "s.stossLaut = kurveAusPunkten(" << pointsText(stringIndex.impulseLoud) << ");\n"
+           << "s.decayS = curveFromPoints(" << pointsText(stringIndex.decayS) << ");\n"
+           << "s.decayLateS = curveFromPoints(" << pointsText(stringIndex.decayLateS) << ");\n"
+           << "s.decayHigh = curveFromPoints(" << pointsText(stringIndex.decayHigh) << ");\n"
+           << "s.detuneCent = curveFromPoints(" << pointsText(stringIndex.detuneCent) << ");\n"
+           << "s.inharmonicity = curveFromPoints(" << pointsText(stringIndex.inharmonicity) << ");\n"
+           << "s.bridgeAngleDegrees = curveFromPoints(" << pointsText(stringIndex.bridgeAngleDegrees) << ");\n"
+           << "s.polarizationAngleDegrees = curveFromPoints(" << pointsText(stringIndex.polarizationAngleDegrees) << ");\n"
+           << "s.polarizationCent = curveFromPoints(" << pointsText(stringIndex.polarizationCent) << ");\n"
+           << "s.impulseSoft = curveFromPoints(" << pointsText(stringIndex.impulseSoft) << ");\n"
+           << "s.impulseLoud = curveFromPoints(" << pointsText(stringIndex.impulseLoud) << ");\n"
            << "// am Ton ohne Treffer (UF5 a: vermerkt):" << remarks.str() << '\n';
     std::ofstream(target / "stuetzpunkte.txt", std::ios::binary) << points.str();
     MESSAGE(contour.str() << points.str());
@@ -754,7 +754,7 @@ TEST_CASE("Loop Salamander 31i angle after the curves of the search (LUMIVIZ_31I
     for (Point& p : points)
         if (p.bestDistance < 1e9) p.angle = p.bestAngle;
     setCurve();
-    s << "s.stegWinkelGrad = kurveAusPunkten(" << pointsText(stringIndex->bridgeAngleDegrees) << ");\n"
+    s << "s.bridgeAngleDegrees = curveFromPoints(" << pointsText(stringIndex->bridgeAngleDegrees) << ");\n"
       << "getroffen " << std::count_if(points.begin(), points.end(), [](const Point& p) { return p.hits; }) << " von " << points.size() << '\n';
     std::ofstream(filePath.parent_path() / "winkel.txt", std::ios::binary) << s.str();
 
