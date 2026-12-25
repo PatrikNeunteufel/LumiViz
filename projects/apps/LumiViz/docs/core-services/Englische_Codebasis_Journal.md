@@ -7,8 +7,8 @@
 
 ## 1. Stand
 
-Fertig: B0 bis B11, der abschließende volle Lauf auf diesem Branch steht aus. Teil C läuft auf Prüfzweigen (Entscheid 12).
-Letzter voller Lauf: `48c05949` (B4), Exit 0. Die Läufe zu B4 bis B8 tragen die Nummern der Prüfzweige.
+Fertig: Teil B (B0 bis B11). Teil C läuft auf Prüfzweigen (Entscheid 12).
+Letzter voller Lauf auf diesem Branch: `13a29392a` (Teil B), Exit 0.
 
 ## 2. Offen für Patrik
 
@@ -31,6 +31,7 @@ Nichts.
 | B9 Skripte, Wortreste | erledigt | `769257719`, `b084b9c87`, `3dc2a3634`, `b8074598b`, `c4be98c52`, `1d6ea8d6d` | `7f538162` Unit- und Integrationstests, Bilder; `0d19b738` nach Entscheid 19 Referenztests, Schnappschuss, Skripte: ohne Unterschied |
 | B10 Variablen, Optionen, Schlüssel der Einstellungen | erledigt | `b0de5930c` | `1ba7c463` Unit- und Integrationstests, Bilder; `2826331a` nach Entscheid 18 und 19 Referenztests, Schnappschuss, Skripte: ohne Unterschied |
 | B11 Dokumentation, Reste, Prüfer ohne Befund | erledigt | `f5542fa27`, `8d4e7cb93`, `36be0001b` | `55da5385` grün, alles ohne Unterschied |
+| **Teil B** `[part-B-complete]` | erledigt | alle oben | `13a29392a` grün: 2255 Fälle, 9 rot wie in der Referenz; Schnappschuss, 1240 Bilder und 71 Schreiber ohne Unterschied |
 
 ## 4. Entscheide der Sitzung
 
