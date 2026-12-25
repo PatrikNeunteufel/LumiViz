@@ -235,7 +235,7 @@ Reihenfolge entlang der Abhängigkeiten. Je Bereich drei Commits: **(1)** Dateie
 | **B7** — erledigt | App: `visualizers` |
 | **B8** — erledigt | Tests: Hilfen, Testdateien, Testnamen, Meldungen; Zuordnung alt → neu als Tabelle im Repo |
 | **B9** — erledigt | Python und Skripte |
-| **B10** — im Lauf | Umgebungsvariablen und deutsche Kennungen nach EN4, eigener Schritt mit eigener Liste gewollter Änderungen |
+| **B10** — erledigt | Umgebungsvariablen und deutsche Kennungen nach EN4, eigener Schritt mit eigener Liste gewollter Änderungen |
 | **B11** — im Lauf | Namen in der lebenden Doku nachführen; R1 ohne Befund; voller Vergleich |
 
 Ein Bezeichner wird im selben Commit überall umbenannt, auch in Tests; jeder Commit baut. Der Wechsel von B nach C ist ein eigener
