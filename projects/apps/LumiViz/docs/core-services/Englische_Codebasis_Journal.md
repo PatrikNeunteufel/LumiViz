@@ -30,6 +30,7 @@ Nichts.
 | B8 Tests | erledigt | `5ab667534`, `36952e8ae`, `14665d965` | `44f76a1b` Tests, Bilder, Skripte; `ec9fbb29` Schnappschuss: ohne Unterschied (Tests nach Entscheid 20 neu verglichen) |
 | B9 Skripte, Wortreste | erledigt | `769257719`, `b084b9c87`, `3dc2a3634`, `b8074598b`, `c4be98c52`, `1d6ea8d6d` | `7f538162` Unit- und Integrationstests, Bilder; `0d19b738` nach Entscheid 19 Referenztests, Schnappschuss, Skripte: ohne Unterschied |
 | B10 Variablen, Optionen, Schlüssel der Einstellungen | erledigt | `b0de5930c` | `1ba7c463` Unit- und Integrationstests, Bilder; `2826331a` nach Entscheid 18 und 19 Referenztests, Schnappschuss, Skripte: ohne Unterschied |
+| B11 Dokumentation, Reste, Prüfer ohne Befund | erledigt | `f5542fa27`, `8d4e7cb93`, `36be0001b` | `55da5385` grün, alles ohne Unterschied |
 
 ## 4. Entscheide der Sitzung
 

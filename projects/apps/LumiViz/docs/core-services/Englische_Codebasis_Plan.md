@@ -3,7 +3,7 @@
 > **Version:** 0.9.0  
 > **Datum:** 2026-12-24 (Session 308)  
 > **Typ:** Plan  
-> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B9 2026-12-25, B10 und B11 im Lauf auf Prüfzweigen; Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
+> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B11 2026-12-25, abschließender Lauf steht aus; Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
 > **Sprache:** Deutsch
 
 **Ziel:** (1) Bezeichner, Dateinamen, Kommentare und Testnamen im Code sind englisch. (2) Die Oberfläche ist umschaltbar, Deutsch als
@@ -236,7 +236,7 @@ Reihenfolge entlang der Abhängigkeiten. Je Bereich drei Commits: **(1)** Dateie
 | **B8** — erledigt | Tests: Hilfen, Testdateien, Testnamen, Meldungen; Zuordnung alt → neu als Tabelle im Repo |
 | **B9** — erledigt | Python und Skripte |
 | **B10** — erledigt | Umgebungsvariablen und deutsche Kennungen nach EN4, eigener Schritt mit eigener Liste gewollter Änderungen |
-| **B11** — im Lauf | Namen in der lebenden Doku nachführen; R1 ohne Befund; voller Vergleich |
+| **B11** — erledigt | Namen in der lebenden Doku nachführen; R1 ohne Befund; voller Vergleich |
 
 Ein Bezeichner wird im selben Commit überall umbenannt, auch in Tests; jeder Commit baut. Der Wechsel von B nach C ist ein eigener
 Commit mit der Marke `[part-B-complete]` in der Message (EN6 a), das Ende von C trägt `[part-C-complete]`. Echte Git-Tags kann die Cloud
