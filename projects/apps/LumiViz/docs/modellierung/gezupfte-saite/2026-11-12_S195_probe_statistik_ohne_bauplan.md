@@ -7,11 +7,11 @@
 
 ## 1 Am Code
 
-`schaetze` (`InstrumentBody/Statistik.hpp`) nimmt alle drei Größen des statistischen Teils — Modendichte, Streuung der
+`estimate` (`InstrumentBody/Statistics.hpp`) nimmt alle drei Größen des statistischen Teils — Modendichte, Streuung der
 Formwerte je Stegpunkt, Betrag des Abstrahlgewichts je Hörort — **aus gerechneten Moden** im oberen Band und gibt bei
-weniger als zehn Moden einen leeren Teil zurück; `ziehe` zieht aus einem leeren Teil nichts. **Ohne Bauplan gibt es
-keine gerechneten Moden, also keine statistischen.** `ziehe` selbst braucht keinen Bauplan: ein von Hand gefüllter
-`StatistischerTeil` würde Moden liefern. Die Frage ist deshalb, ob sich seine drei Größen aus Plattenwerten
+weniger als zehn Moden einen leeren Teil zurück; `drag` zieht aus einem leeren Teil nichts. **Ohne Bauplan gibt es
+keine gerechneten Moden, also keine statistischen.** `drag` selbst braucht keinen Bauplan: ein von Hand gefüllter
+`StatisticalPart` würde Moden liefern. Die Frage ist deshalb, ob sich seine drei Größen aus Plattenwerten
 vorhersagen lassen.
 
 ## 2 Gemessen: Plattenformeln gegen gerechnete Moden

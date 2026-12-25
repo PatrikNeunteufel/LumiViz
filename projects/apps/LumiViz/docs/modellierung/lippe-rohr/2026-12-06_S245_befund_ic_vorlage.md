@@ -26,7 +26,7 @@ Alle drei IC-Abdrücke gleich `werte/abdruck_msvc.txt`: `blech_Alphorn_m57_mf`, 
   - die Lautheit nach BS.1770 über 0–1 s;
   - die Spitze;
   - die Schwankung des Kesseldrucks, bezogen auf den Blasdruck. Unter 0,3 zählt der Ton als stumm, das ist die Schwelle des
-    Kerns selbst (`stimme`).
+    Kerns selbst (`voice`).
 - Dazu die Spitzen der Eingangsimpedanz des Alphorns, die Spielweisen und die Rechenzeit.
 - Tuba, Horn und Didgeridoo sind in der Vorlage nicht spielbar (T8 a) und klingen still. Sie sind nicht gemessen.
 
@@ -41,7 +41,7 @@ Alle drei IC-Abdrücke gleich `werte/abdruck_msvc.txt`: `blech_Alphorn_m57_mf`, 
 ### Posaune
 
 - **Lautheit:** Der Ton wird von unten nach oben rund 45 LU lauter, `LP3 a` verlangt höchstens 15 LU. Ursache ist der Weg
-  der Expression: Der Druck folgt der Anblasschwelle je Taste (`schwelleJeNote`: 61 Pa an E2 bis 14 000 Pa an D5), also über
+  der Expression: Der Druck folgt der Anblasschwelle je Taste (`thresholdPerNote`: 61 Pa an E2 bis 14 000 Pa an D5), also über
   einen Faktor 230.
 - **Dynamik:** Bis G♯4 (68) liegen von pp nach ff 15–22 LU. Darüber fällt sie auf 1,2 LU an C♯5 (73) und genau 0 LU ab
   D5 (74). Dort hat die
@@ -58,8 +58,8 @@ Alle drei IC-Abdrücke gleich `werte/abdruck_msvc.txt`: `blech_Alphorn_m57_mf`, 
   - C♯3 bis H4 (49–71) schwingen nicht (Kesselschwankung 0,00–0,08).
   - Nur C5 und C♯5 (72, 73) klingen, und zwar weit über dem Bezug (Spitze 11,7 bzw. 10,8, Lautheit bis +16,7 LUFS).
 - **Schwelle:** Die Suche hat von 42 bis 68 keine gefunden (14 000 Pa). Darum spielen pp und ff mit demselben Druck von
-  18 200 Pa; die Zeilen für 0 und 1 sind gleich, weil auch `lippeJeNoteLeise` und `lippeJeNoteLaut` gleich sind.
-- **Bezug:** `normiere` misst die Spitze an der mittleren Taste (A3, 57) bei ff. Die schwingt nicht; der Bezug ist damit der
+  18 200 Pa; die Zeilen für 0 und 1 sind gleich, weil auch `lipPerNoteSoft` und `lipPerNoteLoud` gleich sind.
+- **Bezug:** `normalize` misst die Spitze an der mittleren Taste (A3, 57) bei ff. Die schwingt nicht; der Bezug ist damit der
   Einschwingstoß eines stummen Tons.
 - **Register:** Die Spitzen der Eingangsimpedanz liegen 136–288 Cent über der Reihe n · 46,25 Hz (Fis-Horn). Ab der fünften
   liegen sie gleichmäßig rund 200–240 Cent hoch, unten nicht harmonisch (50,0 / 102,4 / 163,8 Hz). Die Bohrung der Vorlage
@@ -117,7 +117,7 @@ Gerechnet an F♯2 und A2 bei mf (E1–E5 in `2026-12-06_S245_alphorn_nan.cpp`):
   und reellem Z_c ist |R| ≤ 1 (Re Z ≥ 0).
   - Die vier Kegel allein geben 1,054, der Becher allein 0,9999.
   - Auch die Posaune liegt hinter 1 cm Zylinder bei 1,02 (bei 0 Hz); mit ihrem Zylinder von 2,1 m kommt sie unter 1.
-  - Wo in `kettenmatrix` bzw. `wellenzahl` der Fehler sitzt, ist nicht gesucht.
+  - Wo in `chainMatrix` bzw. `wavenumber` der Fehler sitzt, ist nicht gesucht.
 
 ## Geometrie des Alphorns: die Vorlage gegen die Quellen
 
@@ -145,10 +145,10 @@ Die Werkbank hat die Geometrie in S202 und S203 schon nachgeprüft, gegengelesen
    Zentimeter. Gebraucht werden Lippenwerte je Lage aus einer Quelle oder eine Grenze der Öffnung (Kontakt), und die Frage,
    ob die Kopplung Lippe–Kessel im Takt stabil ist.
 3. **Anblasschwelle:** Wo die Suche nichts findet, spielt der Kern über dem Höchstdruck und bei jeder Stärke gleich laut
-   (Alphorn 42–68, Posaune 74–77). Außerdem sucht `stimme` die Schwelle mit der Lippe 0,9, nicht mit der gestimmten.
+   (Alphorn 42–68, Posaune 74–77). Außerdem sucht `voice` die Schwelle mit der Lippe 0,9, nicht mit der gestimmten.
 4. **Lautheit über den Umfang:** Posaune 45,5 LU, Trompete 29,2 LU gegen 15 LU nach `LP3 a`. Das folgt aus dem Weg
    „Druck 1,3 … 6 × Schwelle“ (T3a a), die Faktoren 1,3 und 6 sind in der Vorlage als offen markiert.
 5. **Bohrung nicht passiv** (|R| bis 1,09): vor dem Umzug in die Bibliothek klären, sonst trägt jede Bohrung mit Kegeln
    einen Fehler in sich.
-6. **Bezug des Pegels** (`normiere`) an einem Ton, der klingt.
+6. **Bezug des Pegels** (`normalize`) an einem Ton, der klingt.
 7. **Stumme Ränder** an Posaune (E2 pp, E5, F5) und Trompete (A♯5): Umfang oder Modell.

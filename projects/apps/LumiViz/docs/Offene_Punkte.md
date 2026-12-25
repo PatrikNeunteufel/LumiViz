@@ -53,21 +53,21 @@ Legende: 🔴 blockiert anderes · 🟠 Befund mit Messwert · 🟡 Entscheid n�
 > **Befund Patrik (S67):** Beim Preset-Wechsel und nach App-Start ist bei
 > fast allen Presets zu Beginn Rauschen sichtbar — „das war zuvor nie".
 > **Untersuchung (S67, abgeschlossen):** Quelle geklärt — Patriks QSettings
-> stehen seit S66 auf `milkdrop/pufferWechsel=loeschen`; Löschen wipet auf die
+> stehen seit S66 auf `milkdrop/bufferChange=loeschen`; Löschen wipet auf die
 > S63-Rausch-Saat, die der ehrliche Decay-Pfad ~0,5–1 s zeigt. Vor S66 war
 > effektiv immer Behalten aktiv (Code-Default `behalten`) — nie Rauschen.
 > Der Start-Fall ist die S63-Kaltstart-Saat (Puffer-Erzeugung beim ersten
-> Load). **Messung Standalone `--ab --wechsel behalten` (mit S67-Fix):**
+> Load). **Messung Standalone `--ab --swap keep` (mit S67-Fix):**
 > kein Rauschen, Vorgänger-Einfluss bei RTH_2024 nach ~0,5 s optisch weg,
 > ab f0120 (2 s) BIT-IDENTISCH über verschiedene Vorgänger — und ab ~2 s
 > sogar bitgleich mit dem Löschen-Lauf (Modus konvergiert).
 > **Empfehlung: App-Default zurück auf Behalten** (Settings-Panel → Keep);
 > Löschen bleibt als Spezialwerkzeug je Node. **✅ Sicht-Blende UMGESETZT
-> (S67, Entscheid Patrik „mit Settings-Schalter"):** `setSichtBlende` im
+> (S67, Entscheid Patrik „mit Settings-Schalter"):** `setViewFade` im
 > Kern (Ease-in ~0,5 s über Kaltstart-/Resize-Saat und Löschen-/Fading-Wipe,
 > Composite-seitig — f60-Hash mit/ohne Blende identisch = beweisbar rein
-> kosmetisch), QSettings `milkdrop/sichtBlende` Default AN, Settings-Panel
-> „MilkDrop Start Fade-in", Standalone `--blende`; Prüfstände unverändert
+> kosmetisch), QSettings `milkdrop/viewBlend` Default AN, Settings-Panel
+> „MilkDrop Start Fade-in", Standalone `--blend`; Prüfstände unverändert
 > (Kern-Default AUS). Handbuch 1.6.0. **Sichttest: ✅ Patrik (S67).**
 >
 > **Benutzerhandbuch 1.5.0** (Behalten-Semantik exakt, Regelwerk,
@@ -469,7 +469,7 @@ unterste Bildzeile.
 Byte-Stufen (320×240, f120): **Blau +8** auf 98 % der Fläche (sonst +5/+6),
 Rot und Grün im Inneren gleich (Mittel +0,02 / −0,13); oberste Zeile Rot +9,
 unterste drei Zeilen Grün bis −20. **Ausgeschlossen:** (1) die Rundung in
-`anteil()` — mit vorher auf ganze Stufen gerundetem Texturwert identische
+`share()` — mit vorher auf ganze Stufen gerundetem Texturwert identische
 Zahlen, zurückgenommen; (2) der MMX-Zweig der Referenz (`AvsRef` baut ohne
 `NO_MMX`) — er rechnet dieselbe Formel wie der C-Zweig (`paddb` je Byte,
 gleiche Masken und Nachbarn); (3) die Byte-Masken (`MASK_SH*` trennen die
@@ -594,11 +594,11 @@ Zeile:
 > Gleichstand erreicht man, indem man die Zuweisung als eigene Anweisung
 > davorzieht — oder den Knoten abschaltet, denn genau das tut AVS.`
 
-Die Erkennung sitzt in `AvsChainTranslator::reportEelGrammatik`, nicht im
+Die Erkennung sitzt in `AvsChainTranslator::reportEelGrammar`, nicht im
 Transpiler-Aufrufpfad: `ScriptSlotHost` **verwirft** die Transpiler-Warnungen,
 und der Skript-Compile läuft ohnehin erst beim ersten Rendern an — der
 Import-Bericht entsteht früher. Der Transpiler meldet es zusätzlich
-(`findeUnzulaessigeZuweisungen`, nur im AVS-Dialekt), sodass die Regel an
+(`findInvalidAssignments`, nur im AVS-Dialekt), sodass die Regel an
 einer Stelle definiert ist.
 
 **Kein Fehlalarm:** Scan über 50 echte Presets (Schaufenster, Kalibrier-Korpus,
@@ -780,7 +780,7 @@ Danach die 15er-Probe wiederholen — sie liegt als Prüfstand vor.
 > Farben *werte* waren das Problem, sondern die Funktion in ihrer Berechnung.
 
 Bisektion mit `bisect_avs.py`, Aufbau des Presets:
-Top-Level `[36 SuperScope, 15 Movement, -2 Liste, 43 DynamicMovement]`.
+Top-Level `[36 SuperScope, 15 Movement, -2 List, 43 DynamicMovement]`.
 
 | Stufe | Inhalt | MAE klassisch | MAE musik |
 |---|---|---|---|
@@ -845,7 +845,7 @@ erschien erst bei t02 und zeigte auf das falsche Modul. Neu:
 (Movement, Water, Blur, Fadeout, …) sind einzeln nicht messbar: auf der
 schwarzen Startfläche liefern beide Renderer schwarz und der Vergleich meldet
 0,000 — was nur „nichts zu sehen" heißt, nicht „geprüft". Neu:
-`make_raster_avs.py` erzeugt ein Punktgitter als **echten SuperScope im
+`make_grid_avs.py` erzeugt ein Punktgitter als **echten SuperScope im
 Preset** (kein Host-Overlay — nur so zeichnet die Referenz dasselbe Raster).
 Die Farbe kodiert die Herkunft (rot = Spalte, grün = Zeile), Verschiebung und
 Verzerrung sind damit direkt ablesbar.
@@ -867,7 +867,7 @@ oben ist genau so entstanden — von „0,000 OK" auf MAE 0,332.
 
 #### Listen-Prüfstand: Blend In/Out, Buffer, Reihenfolge
 
-`make_listenprobe_avs.py` (neu, S74) baut Proben mit dem Raster als Untergrund
+`make_listprobe_avs.py` (neu, S74) baut Proben mit dem Raster als Untergrund
 und einer Liste darüber, deren Kopf variiert wird: alle 13 Blend-In-Modi, die
 Adjustable-Skala (0/64/128/192/255), Buffer 0–2 mit und ohne Invertierung,
 sowie beide Reihenfolgen im selben Listen-Kontext.
@@ -912,7 +912,7 @@ dünnen Inhalten).
 | **Blitter-Zoom-in: Trail weicher als Referenz** | Beispiele 0,062–0,163 | 🟠 **NEU (S61, Beispiel-Sweep):** drei der 90 .avs-Beispiele fallen auf — `blitterFeedback - Inward Pull` (0,163/MAE 0,143), `Beat-Sprung` (0,062) und `dynamicMovement - Molecule Grid` (0,060). Die Montagen zeigen ÜBERALL dieselbe Struktur und Farbe, unser Bild ist über die Rückkopplung nur **weicher** (Ringe verschmieren, die Referenz bleibt scharf) — der Zoom-IN-Pfad (subpixel/BLEND4) verliert je Durchgang etwas mehr Hochfrequenz, die Trail-Szene stapelt das über 120 Frames. Kein Strukturfehler; die Matrix-Zeile 04 (Grundkonfig) blieb grün, sichtbar wird es erst bei DAUER-Zoom-in. Kandidat: Bilinear-Gewichte/Rundung des blitter_normal-Pfads gegen r_blit BLEND4 vermessen (Bauart wie der S60-Zoom-out-Befund). Metrik-Bremse: fixen oder §9 mit Abnahme | 🟠 |
 | ~~**Sonde `convolution_kante`**~~ | 4547/3981 → **4547/4540 px** | ✅ **gelöst (S57).** Die APE berechnet die **letzte Zeile und die letzte Spalte nicht** — ein Off-by-one ihrer Schleife. Der Zielpuffer behält dort seinen alten Inhalt, und weil er im Wechsel wiederverwendet wird, läuft der Wert über die Frames auf: in der Referenz stand dort **255** (gesättigt nach mehrfacher 8×-Verstärkung), bei uns jedes Mal frisch **128** = 8 × 16. Der Weg dorthin: die 560 Pixel im Bild verorten (Zeile 239 + Spalte 319, je vollständig), dann mit der **Identitäts-Sonde** belegen, dass das Eingangsbild identisch ist, und über den Kern (`[0]*24 + [8] + [0]*24` — nur die Mitte) die Randbehandlung ausschliessen. Modul-Sonden **78/80 → 79/80**. Nebenwirkung: `convolution.edgeMode` fällt von 0,0014 auf 0,0007 (SCHWACH), weil der Rand-Unterschied jetzt nur noch links und oben entstehen kann — erklärbar, kein Befund | ✅ |
 | ~~**Sonde `6_alloy/paar_original`**~~ | 39546/37671 → **grün** | ✅ **gelöst (S59) — durch den bit-exakten Texer-II-Resampler**, nicht durch die S57-These (rand-Startphase): die Sprite-Rasterung selbst wich ab (Subpixel-Phase, Malbreite). Ursprünglich: 🟠 **S57: Ursache bewiesen — die ZUFALLS-STARTPHASE.** Die Kette ist Dynamic Movement + Texer II, und ihr Init lautet `t=rand(100)/50`. Zwei neue Sonden mit **festem** `t` (`paar_t_fest_082`, `paar_t_fest_2`) sind **grün** (Menge 0,02 · Lage 0,5 bzw. 1,5) — bei gleichem Startwert rechnen beide Seiten also gleich, und Physik wie Darstellung scheiden aus. Unser `rand()` ist der exakte MSVC-LCG mit Seed 1 (erster Zug 41 → `t = 0,82`); es steht beim Init dieses Effekts nur an einer anderen Stelle des Stroms als bei AvsRef. **Nächster Schritt:** bestimmen, wie viele Züge die Referenz vor dem ersten Effekt-Init macht (Konstruktoren ziehen — Grain zieht 491+1, S49) und unseren Strom entsprechend ausrichten | 🟠 |
-| ~~**Modul-Matrix-Reste**~~ | **40/43** (S60) → **43/43** | ✅ **erledigt (S60; bereinigt S129):** `20_water` und `24_grain` sind von Patrik als bewusste Grenze abgenommen (§0 Haken 2, §9) — die beiden „Offen (2)“ unten sind damit geschlossen. **S60: vier der fünf Flächen-Befunde PIXELGENAU gelöst** (je Menge 0,00/Deckung 1,00 in beiden Größen): **`13_rotating_stars`** — exakter r_rotstar-Port: Sterngröße aus dem größten LOKALEN Peak der rohen visdata-Bytes (Bedingung: beide Nachbarn um >4 unterboten, in SIGNED char — Bytes >127 zählen nie), Größe `(s+9)/352` je Achse, `rotSpeed` 0,1, und die Cast-Eigenheit: der ERSTE Eckpunkt entsteht mit getrennten `(int)`-Casts, die Schleifen-Ecken mit EINEM Cast über die Summe (floor statt trunc bei negativem Anteil) · **`02_osc_star`** — exakter r_oscstar-Port: 64 Schritte je Arm, fortlaufender Byte-Index über die 5 Arme, dfactor-Hüllkurve 1/1024→~1/128, `is=min(w·s,h·s)` ganzzahlig · **`14_osc_ring`** — exakter r_oscring-Port: 80 Segmente, Spiegel-Index `q>40?80−q:q`, negativer Winkellauf, EIN impliziter Cast über die Summe · **`17_dot_grid`** — das Gitter stand VERTIKAL GESPIEGELT (Push ohne y-Negation vor `avsZeile`); bei spacing 8 traf nie eine Zeile, dMean sah es nicht. Alle Sternchen-Segmente laufen jetzt durch den linedraw-Bresenham-Port (ThickLines, Breite aus SRM) statt GL-Linien. **`04_blitter_feedback` GRÜN (S60, zwei Befunde):** (1) **blitter_out (Zoom-out) sampelt IMMER nearest** (`src[s_x>>16]`, r_blit.cpp:143) — der `subpixel`-Schalter wirkt nur im Zoom-in (`blitter_normal`/BLEND4); unser Shader bilinear-filterte auch im Zoom-out (konstante Kanten-Differenz ab Frame 2, KEINE Akkumulation — die anderen MAT_TRAIL-Zeilen waren grün). (2) **y-Anker der Abbildung war h−1,5 statt h−0,5** — jede Quellzeile lag eine AVS-Zeile zu tief, der Fehler stapelte sich über die Feedback-Kaskade (Deckung 0,72 → 0,93). Jetzt 0,002/0,007 (320) · 0,001/0,004 (740), Menge 0,01. Restdiff = verstreute Einzelpixel entlang der Waveform (Messerkanten über die Rückkopplung). **Offen (2):** `water` (Chaos-Rauschen, Deckung 0,96) · `grain` (Zufallsstrom-Versatz, Deckung 0,56) — §9-Kandidaten, Abnahme Patrik angefragt (S60, Montagen übergeben). Historie S59: das Flächen-Urteil deckte die fünf Befunde auf (Stand davor 40/43 nach Mittelwert allein) — dünne Zeichner, die die Mittelwert-Metrik nie sehen konnte: `13_rotating_stars` (Ref: winzige Punkt-Sterne, wir GROSSE — Deckung 0!) · `02_osc_star` (Deckung 0,02) · `14_osc_ring` (0) · `17_dot_grid` (gleiche Menge, NULL Überlapp — Verdacht Bewegungs-Akkumulation) · `04_blitter_feedback` (grenzwertig 0,30/0,72). Dazu die drei Altbestände `water` (Chaos-Rauschen) · `grain` (Zufallsstrom-Versatz) · `water_bump` (Trail-Zeile, s. eigener S59-Punkt). Stand vor dem Flächen-Urteil: 40/43. Historie S57: **`dot_grid` ist grün** (dMean 0,047 → **0,000**): wir zeichneten 2 Pixel grosse Punkte statt einzelner, setzten sie auf Zwischenpositionen statt auf ganze Pixel (`xp`/`yp` sind 8.8-Festkomma) und interpolierten die Farbe zu 1 statt zu 63/64. **`interferences` ist GRÜN** (0,053 → **0,027**, dMean 0,025 → **0,001**): die Referenz laesst eine Kopie ausserhalb des Bildes **nichts** beitragen, unser Shader klemmte auf den Randpixel und schmierte ihn nach innen. **`water` erheblich verbessert** (dMean 0,029 → **0,002**, MAE 0,069 → 0,055): Nachbarn ausserhalb werden weggelassen statt geklemmt, und die Halbierung ist ganzzahlig — bei einem rueckgekoppelten Effekt bleibt ein Randfehler nicht am Rand. Der Rest ist **kein Strukturfehler**: die Montage zeigt beide Seiten deckungsgleich, der Diff ist feines Rauschen ueber den Wellenzonen — Chaos-Verstaerkung wie bei `24_grain`. Zwei neue Zeilen kamen hinzu und sind beide grün: `06_blur/02_trail_rounddown` und `03_trail_roundup` (§1c). **Korrektur S53:** der S52-Stand „37/41, vier Reste" war ungenau — `24_grain/01_static100` ist gelb (dMean **0,000**, MAE **0,046**, dreimal identisch gemessen, also kein Rauschen). Die Montage zeigt beide Seiten deckungsgleich, der 4×-Diff ist ein **gleichmäßiges Flächenrauschen**: die Kornmenge stimmt, der Zufallsstrom ist gegen die Referenz versetzt. Kein Strukturfehler — und es betrifft **statisches** Grain, der 🔧-Punkt unten meint das nicht-statische | ✅ |
+| ~~**Modul-Matrix-Reste**~~ | **40/43** (S60) → **43/43** | ✅ **erledigt (S60; bereinigt S129):** `20_water` und `24_grain` sind von Patrik als bewusste Grenze abgenommen (§0 Haken 2, §9) — die beiden „Offen (2)“ unten sind damit geschlossen. **S60: vier der fünf Flächen-Befunde PIXELGENAU gelöst** (je Menge 0,00/Deckung 1,00 in beiden Größen): **`13_rotating_stars`** — exakter r_rotstar-Port: Sterngröße aus dem größten LOKALEN Peak der rohen visdata-Bytes (Bedingung: beide Nachbarn um >4 unterboten, in SIGNED char — Bytes >127 zählen nie), Größe `(s+9)/352` je Achse, `rotSpeed` 0,1, und die Cast-Eigenheit: der ERSTE Eckpunkt entsteht mit getrennten `(int)`-Casts, die Schleifen-Ecken mit EINEM Cast über die Summe (floor statt trunc bei negativem Anteil) · **`02_osc_star`** — exakter r_oscstar-Port: 64 Schritte je Arm, fortlaufender Byte-Index über die 5 Arme, dfactor-Hüllkurve 1/1024→~1/128, `is=min(w·s,h·s)` ganzzahlig · **`14_osc_ring`** — exakter r_oscring-Port: 80 Segmente, Spiegel-Index `q>40?80−q:q`, negativer Winkellauf, EIN impliziter Cast über die Summe · **`17_dot_grid`** — das Gitter stand VERTIKAL GESPIEGELT (Push ohne y-Negation vor `avsRow`); bei spacing 8 traf nie eine Zeile, dMean sah es nicht. Alle Sternchen-Segmente laufen jetzt durch den linedraw-Bresenham-Port (ThickLines, Breite aus SRM) statt GL-Linien. **`04_blitter_feedback` GRÜN (S60, zwei Befunde):** (1) **blitter_out (Zoom-out) sampelt IMMER nearest** (`src[s_x>>16]`, r_blit.cpp:143) — der `subpixel`-Schalter wirkt nur im Zoom-in (`blitter_normal`/BLEND4); unser Shader bilinear-filterte auch im Zoom-out (konstante Kanten-Differenz ab Frame 2, KEINE Akkumulation — die anderen MAT_TRAIL-Zeilen waren grün). (2) **y-Anker der Abbildung war h−1,5 statt h−0,5** — jede Quellzeile lag eine AVS-Zeile zu tief, der Fehler stapelte sich über die Feedback-Kaskade (Deckung 0,72 → 0,93). Jetzt 0,002/0,007 (320) · 0,001/0,004 (740), Menge 0,01. Restdiff = verstreute Einzelpixel entlang der Waveform (Messerkanten über die Rückkopplung). **Offen (2):** `water` (Chaos-Rauschen, Deckung 0,96) · `grain` (Zufallsstrom-Versatz, Deckung 0,56) — §9-Kandidaten, Abnahme Patrik angefragt (S60, Montagen übergeben). Historie S59: das Flächen-Urteil deckte die fünf Befunde auf (Stand davor 40/43 nach Mittelwert allein) — dünne Zeichner, die die Mittelwert-Metrik nie sehen konnte: `13_rotating_stars` (Ref: winzige Punkt-Sterne, wir GROSSE — Deckung 0!) · `02_osc_star` (Deckung 0,02) · `14_osc_ring` (0) · `17_dot_grid` (gleiche Menge, NULL Überlapp — Verdacht Bewegungs-Akkumulation) · `04_blitter_feedback` (grenzwertig 0,30/0,72). Dazu die drei Altbestände `water` (Chaos-Rauschen) · `grain` (Zufallsstrom-Versatz) · `water_bump` (Trail-Zeile, s. eigener S59-Punkt). Stand vor dem Flächen-Urteil: 40/43. Historie S57: **`dot_grid` ist grün** (dMean 0,047 → **0,000**): wir zeichneten 2 Pixel grosse Punkte statt einzelner, setzten sie auf Zwischenpositionen statt auf ganze Pixel (`xp`/`yp` sind 8.8-Festkomma) und interpolierten die Farbe zu 1 statt zu 63/64. **`interferences` ist GRÜN** (0,053 → **0,027**, dMean 0,025 → **0,001**): die Referenz laesst eine Kopie ausserhalb des Bildes **nichts** beitragen, unser Shader klemmte auf den Randpixel und schmierte ihn nach innen. **`water` erheblich verbessert** (dMean 0,029 → **0,002**, MAE 0,069 → 0,055): Nachbarn ausserhalb werden weggelassen statt geklemmt, und die Halbierung ist ganzzahlig — bei einem rueckgekoppelten Effekt bleibt ein Randfehler nicht am Rand. Der Rest ist **kein Strukturfehler**: die Montage zeigt beide Seiten deckungsgleich, der Diff ist feines Rauschen ueber den Wellenzonen — Chaos-Verstaerkung wie bei `24_grain`. Zwei neue Zeilen kamen hinzu und sind beide grün: `06_blur/02_trail_rounddown` und `03_trail_roundup` (§1c). **Korrektur S53:** der S52-Stand „37/41, vier Reste" war ungenau — `24_grain/01_static100` ist gelb (dMean **0,000**, MAE **0,046**, dreimal identisch gemessen, also kein Rauschen). Die Montage zeigt beide Seiten deckungsgleich, der 4×-Diff ist ein **gleichmäßiges Flächenrauschen**: die Kornmenge stimmt, der Zufallsstrom ist gegen die Referenz versetzt. Kein Strukturfehler — und es betrifft **statisches** Grain, der 🔧-Punkt unten meint das nicht-statische | ✅ |
 | ~~**`Dot Fountain` ist nicht portiert**~~ | **0,000 / 0,000 — Diff komplett schwarz** | ✅ **portiert (S57), pixelgenau.** Das 30×256-Gitter, die Alterungs-Schleife (jede Stufe rutscht eine weiter und bekommt dabei ihre Physik), die Erzeugung aus der Wellenform (`t*5/4 - 64`, bei Beat +128) und die 3D-Matrix stehen jetzt zeilengenau nach `r_dotfnt.cpp`. Der letzte Fehler war die Kanalzuordnung: die Farbtabelle liegt in 0x00RRGGBB vor, nicht in AVS-Reihenfolge — rot und blau waren vertauscht, die Montage zeigte es sofort. Matrix-Helfer und `initcolortab` teilen sich Dot Plane und Dot Fountain jetzt (`avsMat*`, `avsInitColorTab`); vorher lagen sie doppelt. **Die Warnung zur Zeile bleibt gültig:** sie mass auch im völlig falschen Zustand 0,002, weil beide Bilder überwiegend schwarz sind — ein flächenbasiertes Urteil fehlt weiterhin. Ursprünglicher Befund: 🔴 **S53:** Die Referenz `r_dotfnt.cpp` ist ein **30×256-Gitter** (7680 Punkte, rotierende Höhenwand, 3D-Matrix `translate(0,-20,400)` wie `Dot Plane`, Höhe aus dem Spektrum). Unser Renderer sind **400 freie Partikel** mit eigener Physik — der Header sagt es selbst („Simplified particle model here"). Die Montage zeigt links einen hohen geordneten Brunnen über die volle Bildhöhe, mittig einen flachen Fleck von ~⅕ der Fläche; der 4×-Diff **ist** das Referenzbild. Die Matrix-Zeile `19_dot_fountain` misst trotzdem 0,002 und zählt zu den 37 — **die Metrik lügt bei dünnen Inhalten**, beide Bilder sind überwiegend schwarz. Faktisch also **36/41**. Fix = echte Portierung nach dem `Dot Plane`-Muster (Matrix + Farbtabellen-Arithmetik liegen dort zeilengenau vor); zusätzlich braucht die Zeile ein **flächenbasiertes** Urteil, sonst bewacht sie weiter nichts | 🔴 |
 | ~~Color-Map-Kennlinie~~ | ±1 → **0** | ✅ **gelöst (S57).** Die APE rechnet in DREI ganzzahligen Schritten, und der Verlust steckt in der Schrittweite selbst: `step = 65536/span`, dann `t = (d·step) >> 8`, dann `(a·(256−t) + b·t) >> 8`. Das erklärt, warum Zweierpotenzen exakt waren (65536/16 geht auf) und 200 nicht (327,68 → 327). Unsere alte Formel `a + (b−a)·d/span` traf auf dem Graukeil **1 von 255** Punkten. Jetzt **922/922** über sechs Spannweiten, beide Kennlinien-Blöcke 0 Abweichungen. Die `04_span*`-Sonden existierten seit S49, wurden aber nie ausgewertet — der Bericht prüfte 15 Stichproben, und daran sind fünf Formeln nicht unterscheidbar; die Auswertung ist jetzt in `analyse_colormap.py` | ✅ |
 | ~~Colorfade-Zufalls-Beatmodus~~ | — | ✅ **gelöst (S57)**, zusammen mit dem `enabled`-Bitfeld — es war dieselbe Sache. Colorfade folgt jetzt `r_colorfade` zeilengenau: Bitfeld beim Import (1 an · 2 on-beat-random · 4 slow fade), persistenter Fader-Zustand, Nachziehen um EINEN Schritt je Frame samt der Grün/Blau-**Vertauschung** (`faderpos[1]` folgt `faders[2]`, beim direkten Setzen gilt sie nicht), drei exklusive Beat-Zweige. Folge: **ohne `slowFade` wirken die Beat-Fader nicht** — im Original ist ihr Zweig gar nicht erreichbar. Alle 12 Felder wirken | ✅ |
@@ -966,7 +966,7 @@ Der Sonderfall ist bewusst weggelassen.
 
 ### ~~`31_water_bump`~~: Ganzzahl-Kern portiert (S59) — ✅ GRÜN (S60): der „Trail-Rest" war ein stilles Uniform-Loch
 
-**S60, gefunden durch den Feld-Sonden-Vollauf (10× STUMM):** `setzeBlob` setzte
+**S60, gefunden durch den Feld-Sonden-Vollauf (10× STUMM):** `setBlob` setzte
 `uDropPos` und `uResI` per `setUniformValue(QPoint)` — **Qt lädt QPoint als
 FLOAT-vec2 (`glUniform2fv`) hoch**, die Shader deklarieren `ivec2`. Der stille
 GL-Typfehler ließ beide Uniforms auf (0,0); mit `uResI=(0,0)` nahm jedes Pixel
@@ -1072,11 +1072,11 @@ frisch auf; **Editieren** ruft `recompileChain()`, und das ist nur
 `compileChain(m_root)` — **kein** Runtime-Reset. Was ein Knoten einmalig beim
 Aufbau übernimmt, hängt danach fest.
 
-**Werkzeug:** `asset/calibration/fields/run_edit_probes.py` + `--edit-nach` im
+**Werkzeug:** `asset/calibration/fields/run_edit_probes.py` + `--edit-after` im
 AvsStandalone (bildet den Panel-Weg nach: Params tauschen, `recompileChain()`,
 kein Reset). Urteil über **vier** Bilder — geladen · editiert · Vorgabe ·
 Gegenrichtung: `TEILWEISE` = wirkt, trägt aber noch die Vorgeschichte (bei
-Effekten mit Verlauf der Normalfall) · `GLEICH`. Ist editiert Pixel für Pixel
+Effekten mit Verlauf der Normalfall) · `SAME`. Ist editiert Pixel für Pixel
 die Vorgabe, entscheidet das **vierte** Bild (S56, s. u.):
 `WIRKUNGSLOS` = auch die Gegenrichtung ändert nichts, der Wert kommt nicht an
 (harter Befund) · `VERDECKT` = die Gegenrichtung ändert das Bild, der Wert
@@ -1257,7 +1257,7 @@ in S56 noch mitliefen (`camera3d.fogColor`, `customBpm.arbitraryMs`,
 |---|---|---|
 | `list.onBeatFrames` | Der Gegenwert war **3**, nicht 200: die Dämpfung für weite Bereiche (1..200 gegen Vorgabe 1) nimmt das Dreifache. Drei Frames sind bei einem Schlussframe fünf Frames nach dem Beat genauso abgelaufen wie einer. Dazu stand das **Kind** der Liste still — ohne bewegten Inhalt zeigt keine Fensterlänge etwas | 0,2459 |
 | `bloom.post` | Wählt, WO der Glow entsteht (Present oder Kette). Beide Wege erzeugen denselben Glow aus derselben Quelle; der Unterschied lebt davon, dass der **nächste Frame** ihn sieht. Auf einem Untergrund, der jeden Frame löscht, gibt es kein nächstes Mal | 0,7997 |
-| `camera3d.tz` | Zwei Dinge: der Wert stand **zweimal** in `HANDWERK` (0,6 gewann über die Korrektur 3,0 — im Python-Dict gewinnt der spätere, die S56-Merkregel), und die Kamera steht auf der z-Achse: die Blickrichtung wird normalisiert, für jedes `tz < pz` ist sie exakt (0,0,−1). Erst ein Blickziel **neben** der Achse macht die Tiefe zu einem Winkel | 0,0345 |
+| `camera3d.tz` | Zwei Dinge: der Wert stand **zweimal** in `HANDCRAFTED` (0,6 gewann über die Korrektur 3,0 — im Python-Dict gewinnt der spätere, die S56-Merkregel), und die Kamera steht auf der z-Achse: die Blickrichtung wird normalisiert, für jedes `tz < pz` ist sie exakt (0,0,−1). Erst ein Blickziel **neben** der Achse macht die Tiefe zu einem Winkel | 0,0345 |
 | `convolution.edgeMode` | Wählt, was der Kern jenseits des Bildrandes liest. Der Untergrund ist am Rand überall 0x101010 — bei einfarbigem Rand liefern Festklemmen und Umlaufen dasselbe, und zwar exakt | 0,0014 |
 | `dotPlane.colors` | Die Tafel hat **fünf** Stützstellen, der Gegenwert setzte zwei — und die zweite traf die Vorgabe. Es änderte sich genau eine von fünf | 0,0368 |
 | `multiDelay.mode` | Der Gegenwert 2 machte Prüfling **und** Nachfolger zu Lesern des geteilten Rings. Niemand schrieb, und auf einem leeren Ring sind „aus" und „auslesen" derselbe No-op | 0,0094 |
@@ -1321,7 +1321,7 @@ mindestens eine der Zeilen krachend falsch gewesen. Jetzt sind beide grün.
 - **Ein Faltungskern ist keine Farbtafel.** Die Listen-Regel füllte alle 49
   Stellen von `convolution.kernel` mit Palettenfarben — Gewichte um 16 Millionen,
   das Bild übersteuert vollständig, und die Sonde meldete mit MAE **0,8906**
-  „wirkt", ohne etwas gemessen zu haben. Jetzt Laplace aus `HANDWERK`: **0,0993**.
+  „wirkt", ohne etwas gemessen zu haben. Jetzt Laplace aus `HANDCRAFTED`: **0,0993**.
 - **Weiß gehört nicht in die Gegen-Palette.** `0xFFFFFF` ist der Ersatzwert, den
   mehrere Renderer für eine LEERE Tafel einsetzen (`cycleScopeColor`,
   `paletteRgb`) — eine Tafel mit Weiß darin kann dort genau das Vorgabebild
@@ -1432,7 +1432,7 @@ if (!rt.interfSeeded || rt.interfRotationSeed != params.rotation)   // vorher: n
 
 Verglichen wird der **Preset-Wert**, nicht die Frame-Kopie — sonst würde ein
 Skript, das `rotation` je Frame schreibt, den Zähler in jedem Frame zurücksetzen.
-Danach `GLEICH 0,0000`, und die Feld-Sonde liegt unverändert bei 0,0548 (keine
+Danach `SAME 0,0000`, und die Feld-Sonde liegt unverändert bei 0,0548 (keine
 Regression beim Laden).
 
 Das ist eine eigene Fehlerklasse, die vorher keinen Namen hatte: **ein Startwert
@@ -1737,7 +1737,7 @@ Die Referenz steht über 120 Frames **pixelgenau still**. Bei uns wandert das
 Nachbild **exakt 0,5 Pixel je Frame** in x **und** y nach oben links (60 px in
 120 Frames) und verliert dabei 29 % Energie durch Weichzeichnen. Das ist genau
 die Signatur des Halbtexel-Versatzes. Sonde als Regressionsprobe:
-`asset/calibration/milkdrop/drift/` (`python drift_sonde.py`, urteilt selbst
+`asset/calibration/milkdrop/drift/` (`python drift_probe.py`, urteilt selbst
 STEHT/DRIFTET).
 
 **Ursache (durch die Gegenprobe belegt):** der Halbtexel-Versatz im Warp-Mesh,
@@ -1812,7 +1812,7 @@ Seiten gleich (`tr2`, `tubes`, …). Zwei Fehler, beide belegt mit Sonden in
    Ständen. Sonden `M_comp_skalar`/`M_comp_zeilen` 0,076 („OK“ genannt, im Bild
    die vertauschte Achse) → 0,000. Reichweite: im Testsatz 0 von 22, im
    MegaPack 12 595 Presets (12 108 mit `mul`). **Behoben (S2 a):**
-   `TranspileOptions::quadratMatrixZeilenweise` (HlslTranspiler 1.7.0), gesetzt
+   `TranspileOptions::squareMatrixRowWise` (HlslTranspiler 1.7.0), gesetzt
    aus denselben Feldern je Pass; Combos heißen jetzt *Warp shader* / *Comp shader*.
 2. **2D-Rauschtexturen wurden gespiegelt gelesen:** sie lagen in D3D-Zeilenfolge,
    gelesen wird im Raum der Referenz über `lv_koord` — im Warp schon immer
@@ -1821,7 +1821,7 @@ Seiten gleich (`tr2`, `tubes`, …). Zwei Fehler, beide belegt mit Sonden in
    gespiegelte Kopie (`m_noiseTexGl`, GL-Lage wie alle anderen Texturen) wird
    gebunden, wenn der Pass im Raum der Referenz liest; „bisher“ bindet die alte.
    `tex3D` war nie betroffen. Sonden `N_comp` 0,011, `N_warp` 0,004 (mit
-   `--zufall-lumiviz`).
+   `--random-lumiviz`).
 
 **Belegt:** `stratospheric` 1 und 2, 640×480, Saat 0, f10/f30/f120/f300:
 0,100/0,061/0,062/0,049 → **0,063/0,041/0,027/0,023**, im Bild dieselbe Szene
@@ -1836,7 +1836,7 @@ Referenz bricht mit X3004 ab.
 Aufgefallen, weil sich der Look mit dem Halbtexel-Fix sichtbar änderte (Frage
 Patrik: „ist er jetzt näher am Original?"). Gemessen gegen MilkdropRef, 640×480,
 Marken 10/30/120/300, derselbe Referenzlauf gegen beide Stände
-(`LUMIVIZ_MILKDROP_HALBTEXEL=1` = alter Versatz): **neu ist in allen acht
+(`LUMIVIZ_MILKDROP_HALF_TEXEL=1` = alter Versatz): **neu ist in allen acht
 Messungen näher, aber nur um 0,001–0,004 MAE** — der Fix ist hier nicht die
 Ursache der Abweichung. Die eigentliche Abweichung ist viel größer
 (MAE 0,11–0,16) und hat drei sichtbare Anteile:
@@ -1857,8 +1857,8 @@ Montagen (Referenz | neu | alt): Scratchpad S80 `strato/out/`.
    (`plugin.cpp:2480`), **`rand_preset`/`rot_*`** bei jeder Ladung aus
    `rand()` (`state.cpp:1875`). Die Referenz war bei diesem Preset damit
    selbst nicht reproduzierbar (Ref↔Ref MAE 0,05–0,08). **Neu:**
-   `MilkdropRef --zufall-lumiviz` schreibt dieselben Werte wie LumiViz in den
-   Kern (gemeinsamer Header `milkdrop/MilkdropZufall.hpp`, Kern unangetastet)
+   `MilkdropRef --random-lumiviz` schreibt dieselben Werte wie LumiViz in den
+   Kern (gemeinsamer Header `milkdrop/MilkdropRandom.hpp`, Kern unangetastet)
    → Ref↔Ref **0,003–0,009**. LumiViz rechnet nach dem Umzug in den Header
    bitgleich (belegt f10/f120). Nebenbefund: `rand_preset`, `rand_frame` und
    `rot_rand*` zogen ihre Zahlen als Funktionsargumente — Reihenfolge nur
@@ -1871,7 +1871,7 @@ Montagen (Referenz | neu | alt): Scratchpad S80 `strato/out/`.
    [0, ⌊max(x,1)⌋] aus einem Mersenne-Twister mit festem Startwert
    `0x4141f00d` (`nseel-cfunc.c:42/101`). Wir liefern ganze Zahlen aus dem
    AVS-Strom — `rand(1)` ist bei uns immer 0, im Original gleichverteilt.
-   Nachgebaut in `scripting/NseelZufall.hpp`, vorerst nur per Diagnose
+   Nachgebaut in `scripting/NseelRandom.hpp`, vorerst nur per Diagnose
    `LUMIVIZ_MILKDROP_EEL_RAND=original`. Wirkung an `stratospheric`: Blick
    jetzt **mittig in den Tunnel** wie im Original (vorher schräg oben rechts),
    MAE 0,122 → 0,112 (f10), 0,155 → 0,141 (f120); Röhren aber noch diagonal
@@ -1883,7 +1883,7 @@ Montagen (Referenz | neu | alt): Scratchpad S80 `strato/out/`.
    **Aufgeklärt (S80, Messkopie `tools/MilkdropRef/patched/nseel-cfunc.c`,
    zählt/loggt die Züge, Verhalten gleich):** der Kern lädt beim Hochfahren
    schon ein Startpreset, dessen `per_frame_init` Züge verbraucht (hier 8).
-   `--zufall-lumiviz` setzt den Strom jetzt vor `LoadPreset` auf den
+   `--random-lumiviz` setzt den Strom jetzt vor `LoadPreset` auf den
    Prozessstart. **Unser Nachbau trifft die ersten acht Originalwerte exakt**
    (`test_NseelZufall`). Mit abgeglichenem Strom zeigt `stratospheric`
    **dieselbe Szene** wie das Original (Röhren, Fenster, Farben); Rest:
@@ -1899,7 +1899,7 @@ Montagen (Referenz | neu | alt): Scratchpad S80 `strato/out/`.
    legt 64×64 fest, Winamp und wir 32×24) ändert nichts (Mittel 0,0858 vs.
    0,0861). Verdacht war die Reihenfolge der Gitterpunkte — **widerlegt und
    der Zufall je Gitterpunkt belegt (S80, Gitter-Sonde
-   `asset/calibration/milkdrop/gitter/gitter_sonde.py`):** (1) ein Schub nur
+   `asset/calibration/milkdrop/gitter/lattice_probe.py`):** (1) ein Schub nur
    an Punkt K landet bei 13 geprüften K auf beiden Seiten an derselben
    Stelle (±1 px; Punkt 0 links unten, zeilenweise nach oben); (2) Züge je
    Frame gleich (1650 bei 2×rand je Punkt, Log `LUMIVIZ_MILKDROP_EEL_RAND_LOG`
@@ -1915,14 +1915,14 @@ Montagen (Referenz | neu | alt): Scratchpad S80 `strato/out/`.
    Patrik a); Standard-Frage offen (s. Session 80).
 4. 🟠 **Helligkeit etwa halb, gelbe Lichtkugeln fehlen — Ursache gefunden
    (S80):** nicht der Comp-Shader. Comp-Quellen-Sonde
-   (`asset/calibration/milkdrop/comp_quellen.py`, Comp-Shader durch je eine
+   (`asset/calibration/milkdrop/comp_sources.py`, Comp-Shader durch je eine
    Quelle ersetzt): schon das rohe Feedback-Bild (`GetPixel`) hat bei uns fast
    kein Rot/Grün (R 0,002 / G 0,003 gegen 0,023 / 0,013; Blau gleich) — die
    gelb-orangen Shapes 1 und 3 fehlen. Die zeichnen an Positionen aus
    `gmegabuf(1000…)`, die `per_frame` aus einer **unsichtbaren Spektrum-Wave**
    baut (`wave_0`, `bSpectrum=1`, schreibt `value1+value2` nach
    `gmegabuf(0…127)`). **Spektrum-Wave-Sonde**
-   (`asset/calibration/milkdrop/spektrum_wave.py`, dieselbe Wave sichtbar):
+   (`asset/calibration/milkdrop/spectrum_wave.py`, dieselbe Wave sichtbar):
    das Original liefert ein flaches Profil um 0,3, wir eine steile Kurve
    (0,93 links → 0,28 rechts). **Ursache:** unsere Custom-Waves nehmen das
    Spektrum der App (BASS-FFT) mit einem per Auge geschätzten Faktor
@@ -1955,7 +1955,7 @@ Montagen (Referenz | neu | alt): Scratchpad S80 `strato/out/`.
    Messreihe S80 läuft schon gegen die korrigierte Referenz.
 
    **Messreihe S80 gegen die korrigierte Referenz** (22 mitgelieferte
-   Presets, `--zufall-lumiviz`): über „Wave-Audio“ sagt sie **nichts** —
+   Presets, `--random-lumiviz`): über „Wave-Audio“ sagt sie **nichts** —
    keines der 22 hat eine aktive Custom-Wave (alle Bilder bitgleich); dafür
    braucht es eine eigene Auswahl. Sie zeigt aber, was der PCM-Fix an der
    Referenz verschiebt: Mittel kaum verändert (320: 0,107 → 0,108), einzeln
@@ -1980,7 +1980,7 @@ Montagen (Referenz | neu | alt): Scratchpad S80 `strato/out/`.
    ausgerichtete Welle in beiden Kanälen **identisch**, `imm` auf 1e-5.
    Custom-Waves mit `bSpectrum=0` sehen jetzt die ausgerichtete Welle.
    **Messreihe S80 „Audio“** (gegen dieselben, korrigierten Referenzbilder,
-   `--zufall-lumiviz`; Skript-Zufall Original):
+   `--random-lumiviz`; Skript-Zufall Original):
 
    | Gruppe | Frame 10 | Frame 30 | Frame 120 |
    |---|---|---|---|
@@ -2000,12 +2000,12 @@ Montagen (Referenz | neu | alt): Scratchpad S80 `strato/out/`.
    (`milkdropfs.cpp:2612`), bei 4:3 y um 4/3 um die Bildmitte; wir liessen
    den Faktor seit S39 bewusst weg (Kommentar „Referenz rechnet quadratisch"
    war falsch, der Puffer des Originals ist fenstergross). Beleg
-   `spektrum_wave.py`: 480×480 Abweichung 0,003 (kein Unterschied), 640×480
+   `spectrum_wave.py`: 480×480 Abweichung 0,003 (kein Unterschied), 640×480
    Wellenform-Probe 0,122 → **0,003** mit Streckung. Schalter
    `PresetState.aspektOriginal` „Seitenverhältnis (Waves)“, Standard
    Original. **Messreihe S81** (22 Presets mit Custom-Wave = die ersten 20
    aus `asset/Milkdrop3/presets` + R030 + Pixies Party 8.4; saatlos,
-   `--zufall-lumiviz`), bisher → Original:
+   `--random-lumiviz`), bisher → Original:
 
    | Größe | Frame 10 | Frame 30 | Frame 120 |
    |---|---|---|---|
@@ -2025,7 +2025,7 @@ Montagen (Referenz | neu | alt): Scratchpad S80 `strato/out/`.
    beiden Größen; Ursache nicht untersucht.
 
    **Kalibrierlauf S81 — die 22 mitgelieferten, neu gegen die PCM-korrigierte
-   Referenz** (`compare_milkref.py --formate aspekt --zufall-lumiviz`, Marken
+   Referenz** (`compare_milkref.py --formats aspekt --random-lumiviz`, Marken
    10/30/120; ersetzt alle MilkDrop-Zahlen mit PCM-Vorbehalt). Gültig ist nur
    der **saatlose** Teil: der mitgefahrene 0x5EED63-Lauf ist verworfen — die
    Referenz säte einen Frame zu spät (danach behoben, INDEX §2.3). Urteile
@@ -2069,7 +2069,7 @@ Montagen (Referenz | neu | alt): Scratchpad S80 `strato/out/`.
    ✅ **Neu gefahren auf der 4090 (S82; Entscheid Patrik S81: 4090 =
    Standard-Referenz, Referenz und Prüfling auf derselben Karte).** Alle
    22 × 5 Formate × beide Startwerte (0 und 0x5EED63 — seit dem Saat-Fix
-   S81 gültig), `--zufall-lumiviz`, Ausgabe
+   S81 gültig), `--random-lumiviz`, Ausgabe
    `out/milkref_kalibrierung_S81_4090/formate.md`. **Diese Tabelle ersetzt
    die 610M-Tabelle oben** (die bleibt als Kartenvergleich stehen):
 
@@ -2312,7 +2312,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 
 | Was | Stand | |
 |---|---|---|
-| **🎯 Regelwerk-Strang (Entscheid Patrik S64, NÄCHSTE SESSION)** | Node-Param `Legacy \| Modern \| Benutzerdefiniert` (Master-Combo + Einzelschalter je Emulation: Div-Vertrag, UNORM-Trunc, q-Epsilon, UV-/NaN-Sanitize); Import-Default legacy, Neubauten modern. Dazu PS-Version-Override je Typ (warp/comp × auto/PS2/PS3/MD1-erzwingen = Strip-Bisektion als App-Feature). **Genauer Plan (R1–R5 + Abnahme): [Regelwerk_und_Neue_Module_Plan.md](visuals/Regelwerk_und_Neue_Module_Plan.md)** — dort auch Strang S (Shadertoy) und G (GPU-Module) | 🎯 |
+| **🎯 Regelwerk-Strang (Entscheid Patrik S64, NÄCHSTE SESSION)** | Node-Param `Legacy \| Modern \| Custom` (Master-Combo + Einzelschalter je Emulation: Div-Vertrag, UNORM-Trunc, q-Epsilon, UV-/NaN-Sanitize); Import-Default legacy, Neubauten modern. Dazu PS-Version-Override je Typ (warp/comp × auto/PS2/PS3/MD1-erzwingen = Strip-Bisektion als App-Feature). **Genauer Plan (R1–R5 + Abnahme): [Regelwerk_und_Neue_Module_Plan.md](visuals/Regelwerk_und_Neue_Module_Plan.md)** — dort auch Strang S (Shadertoy) und G (GPU-Module) | 🎯 |
 | **🟠 Rest-Port-Bugs — S67-Stand: von 11 auf 8, davon 7 = Dunkelklasse** | **✅ pixies-Familie (2) GEHEILT (S67):** Ursache war der **EEL-Division-Vertrag** — die Referenz-EEL liefert bei Nenner 0 exakt 0 (dreifach per Sonde gemessen, `asset/Milkdrop3/sonden/`), unsere Lua-Engine IEEE-inf/NaN; die NaN-Kaskade (`cal=0 → 0.2/0 → cos(inf)`) zerstörte die Kamera-Matrix in f0 (Beweis: `LUMIVIZ_MILKDROP_TRACE_VARS`, reg30–38=NaN). Fix: EelTranspiler 1.3.0 emittiert `eel.div` (NUR Milkdrop-Dialekt; AVS wartet auf AvsRef-Sonde). searchlight 0,000→0,103 (Ref 0,054), 2000 shapes 0,000→0,111 (Ref 0,268) · **✅ piercing 01 GEKLÄRT — kein Port-Bug:** Rausch-Input `rand*0.0042` (±0,0021) liegt UNTER der 1/255-Quantisierung und stirbt an der UNORM-Trunkierung (auch im Original!) — das Preset braucht Fremd-Energie; die Ref zündet aus nicht-genulltem D3D9-Speicher, der saatlose Prüfstand kann das nicht. Mit `--seed` (App-Pfad): lebt, 0,406/max 0,812 ≈ Ref 0,306/0,794. Einstufung: Saatlos-Vertragsgrenze · **Gin Tonic 003 — S67 UNTERSUCHT, 🟡 Einstufung zur Absegnung:** Der „bass overbright"-Warp (`blur = sin(bass·90)·rad`, Periode 0,07 in bass) macht das Bild-Regime zentistellen-empfindlich auf die Bandwerte. BEIDE Renderer besitzen beide Regimes: unter `--silence` ist die REF weiß (1,000) und WIR moderat (0,34) — exakt invertiert zum Beat-Audio-Fall (Ref 0,035 dunkel, wir 1,000 weiß). Band-Pipelines (unsere Synthetik vs. Ref-FFT des PCM) können auf 0,07-Präzision strukturell nie übereinstimmen ⇒ **Empfehlung: IST-SO-artig (Audio-Statistik-Vertragsgrenze des Prüfstands), kein Renderpfad-Bug** · **q-/UB-Dunkelklasse (7+1): ✅ ENTSCHIEDEN (Patrik, S67) — IST-SO-artig (Legacy-Grenze wie R239)**: purple pulsator, crystal palace, R039, R068, R070, R211, R248 + XorDev 001b (invers: Ref stirbt an UB, wir leben) — Look hängt an doppeltem UB der Referenz (Heap-Garbage-q × Fixpunkt-Überlauf), nicht exakt reproduzierbar; aus der Bug-Liste raus. Formales Urteil: `out/milkdrop_triage_s67b/VERGLEICH.md` (R070/R248 mit Saat nahe Ref: 0,017/0,019 bzw. 0,008/0,022). **⚪ Optionaler Backlog-Pfad (Entscheid Patrik): erst Einzeldossiers (Screenshot-Paar + UB-Ursache je Preset), dann gezielte Emulation — NUR wenn Ressourcen übrig.** Verbleibender echter Rest-Bug: **Gin Tonic 003** (s. oben) | ✅ |
 | ~~**Prüfpunkt R239/R239b**~~ | ✅ **aufgelöst (S64):** Prüfstände saatlos → beidseitig schwarz, korrekt PRESET-IST-SO. Die S63-Falle („OK geworden ≠ richtig geworden") ist damit methodisch beseitigt | ✅ |
 | ~~**AVS-EEL-Divisions-Sonde**~~ | ✅ **gemessen (S67):** `asset/calibration/avs/sonden/` (make_div_sonde.py erzeugt Superscope-Sonden binär) — AvsRef: **2/0 = inf** (wie unsere rohe Lua-Division) ⇒ **AVS bleibt korrekt bei roher Division, das Dialekt-Gate in EelTranspiler 1.3.0 ist bestätigt.** ⚪ Bewusste Grenze entdeckt: `0/0` ist im alten evallib NaN mit x87-UNORDERED-Vergleichs-Quirk (equal(NaN,0)=1 UND above(NaN,1e6)=1 gleichzeitig — Ref malt Gelb, wir Schwarz, da IEEE-Vergleiche alle false); nur relevant für Presets, die auf 0/0-Ergebnissen vergleichen — kein Korpus-Befund bekannt, nicht emulieren | ✅ |
@@ -2326,7 +2326,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 | **Decay-Dither** + **`.milk`-Export** | Punkt 8, ganz ans Ende | 🟡 |
 | ~~**Playlist-Anbindung**~~ | ✅ **entfällt (bereinigt S129):** hing an E6, der Visual-Playlist — die ist geschlossen (Entscheid Patrik S93, C4 a, aufgegangen in Composer und Host Switcher; §6 „P2 Visual-Playlist") | ✅ |
 | Host-Gruppen-Feinschliff | exakter paarweiser 2er-Mix statt sequentiellem Adjustable | 🔧 |
-| **✅ Shader sehen y wie die Referenz (S130, war: 🔴 Warp-Shader sieht `uv.y` gespiegelt)** | Zerlegt mit neun Sonden (`asset/calibration/milkdrop/ysonde/`, Urteil am Bild mit `ysonde_auswerten.py` — die MAE meldete ein gespiegeltes Quadrat als OK). Ursache: alle Texturen (Puffer, Blur, geladene Bilder) liegen in GL-Lage, y nach oben. Der **Warp** bekam `uv` in GL-Lage (`1 − v` im Mesh) — Werte aus `uv.y`, `uv_orig.y`, `ang` und jeder senkrechte Versatz gespiegelt; der **Comp** bekam `uv` in D3D-Lage (S75), las damit aber direkt in den GL-Texturen — alles Gelesene stand **auf dem Kopf** (neuer Befund, Sonde `Y_shape_custom`). Mit beiden Fehlern heben sich die Spiegelungen bei Presets mit Warp UND Comp auf. Betroffen (Obergrenzen, 190 221 Presets): 40 037 Warp-Shader mit uv.y/uv_orig.y/ang, 141 439 Comp-Shader, die Puffer oder Blur lesen. **Behoben (Entscheide Patrik WP1 a, WP1-R a, WP2 b):** jeder Shader sieht den Raum der Referenz, jedes Lesen geht über `lv_koord` (Preamble), `TranspileOptions::referenzRaum` (HlslTranspiler 1.6.0: `tex2D` → `lv_tex2D`); Felder `warpYOriginal` / `compYOriginal` am MilkDrop-Knoten, Standard Original, Combos *Warp shader Y* / *Comp shader Y*. **Belegt:** Sonden 9/9 (bisher 5/9); Vergleichslauf 22 Presets × 6 Formate × 3 Marken × 2 Saaten: mit beiden Schaltern auf „bisher“ 748/748 bitgleich zu S129; Original: Starfield …2 / …2ps3 / …2ps3_exp nicht mehr FORMATABHÄNGIG (1:1 0,186 → 0,006, 16:9 0,078 → 0,004, 3,4:1 0,072 → 0,003), Twisted / Twisted b s0 f30 0,292 → 0,139, f120 0,26 → 0,14 (Streuung über die Startwerte jetzt wie die Referenz, 0,806 / 0,802), Playaround s0 f30 0,252 → 0,161, Neomtwister 3,4:1 0,217 → 0,166; Dancing Hearts unverändert (keine Shader — die ±0,01 sind Streuung der Referenz). Offen siehe nächste Zeile | ✅ |
+| **✅ Shader sehen y wie die Referenz (S130, war: 🔴 Warp-Shader sieht `uv.y` gespiegelt)** | Zerlegt mit neun Sonden (`asset/calibration/milkdrop/ysonde/`, Urteil am Bild mit `yprobe_evaluate.py` — die MAE meldete ein gespiegeltes Quadrat als OK). Ursache: alle Texturen (Puffer, Blur, geladene Bilder) liegen in GL-Lage, y nach oben. Der **Warp** bekam `uv` in GL-Lage (`1 − v` im Mesh) — Werte aus `uv.y`, `uv_orig.y`, `ang` und jeder senkrechte Versatz gespiegelt; der **Comp** bekam `uv` in D3D-Lage (S75), las damit aber direkt in den GL-Texturen — alles Gelesene stand **auf dem Kopf** (neuer Befund, Sonde `Y_shape_custom`). Mit beiden Fehlern heben sich die Spiegelungen bei Presets mit Warp UND Comp auf. Betroffen (Obergrenzen, 190 221 Presets): 40 037 Warp-Shader mit uv.y/uv_orig.y/ang, 141 439 Comp-Shader, die Puffer oder Blur lesen. **Behoben (Entscheide Patrik WP1 a, WP1-R a, WP2 b):** jeder Shader sieht den Raum der Referenz, jedes Lesen geht über `lv_koord` (Preamble), `TranspileOptions::referenceSpace` (HlslTranspiler 1.6.0: `tex2D` → `lv_tex2D`); Felder `warpYOriginal` / `compYOriginal` am MilkDrop-Knoten, Standard Original, Combos *Warp shader Y* / *Comp shader Y*. **Belegt:** Sonden 9/9 (bisher 5/9); Vergleichslauf 22 Presets × 6 Formate × 3 Marken × 2 Saaten: mit beiden Schaltern auf „bisher“ 748/748 bitgleich zu S129; Original: Starfield …2 / …2ps3 / …2ps3_exp nicht mehr FORMATABHÄNGIG (1:1 0,186 → 0,006, 16:9 0,078 → 0,004, 3,4:1 0,072 → 0,003), Twisted / Twisted b s0 f30 0,292 → 0,139, f120 0,26 → 0,14 (Streuung über die Startwerte jetzt wie die Referenz, 0,806 / 0,802), Playaround s0 f30 0,252 → 0,161, Neomtwister 3,4:1 0,217 → 0,166; Dancing Hearts unverändert (keine Shader — die ±0,01 sind Streuung der Referenz). Offen siehe nächste Zeile | ✅ |
 | **✅ Shader-Eingänge rad/ang und Wrap von `sampler_main` wie die Referenz (S131, war: 🔴 Starfield (Supernova-Lens-Effect edit): LumiViz fast schwarz)** | Gesehen S130: Referenz ab f30 hell und farbig, LumiViz fast schwarz — in beiden Y-Ständen. **Zwei Ursachen, beide seit Stufe C1 (S40):** (1) `sampler_main` folgte `bTexWrap` (`MilkdropVisualizer.cpp`, `feedCustomUniforms`); die Referenz bindet `sampler_main` ohne Präfix **immer** mit Wrap (plugin.cpp:2962, milkdropfs.cpp:3839), `bTexWrap` wirkt dort nur auf den erzeugten Standard-Warp (plugin.cpp:8795 schreibt dann `sampler_fc_main`). Starfield liest im Comp `uv*2-1` und `uv1+texsize` — weit außerhalb, mit Clamp fiel fast alles auf eine Ecke. (2) `rad`/`ang` im Vorspann waren `length((uv_orig-0.5)*aspect.xy)` für beide Pässe; die Referenz gibt sie als Vertex-Attribute: Warp aus dem Mesh (plugin.cpp:2289/2293, x/y in −1..1, y nach oben — rad doppelt so groß), Comp aus `UvToMathSpace` (milkdropfs.cpp:3779, rad an den Ecken 1, ang 0..2π). Dazu der Nebenbefund aus S130: unter „Original“ war `ang` im Warp gespiegelt (uv_orig wurde vor der Rechnung nach unten gedreht). Reichweite (Textsuche, MegaPack 109 937 Presets mit Shadern): 44 376 lesen `sampler_main` bei `bTexWrap=0`, `rad` im Comp 14 870, im Warp 14 417. **Behoben (Entscheid Patrik S1 a):** dieselben Felder `warpYOriginal`/`compYOriginal` schalten je Pass alle drei Eingänge, Combos heißen *Warp shader input* / *Comp shader input*. **Belegt:** neue Sonden `R_warp`, `R_comp`, `W_comp` (`ysonde/`), Original 0,001, „bisher“ 0,057 / 0,193 / 0,125; alle zwölf Sonden OK. Vergleichslauf 22 Presets × 6 Formate × 3 Marken × 2 Saaten (`out/wp_s131/`): „bisher“ **748/748 bitgleich** zu S130; Original ändert 340 Bilder in 13 Presets (Starfield-Familie, Magma, Playaround, Twisted, Spotlight, Beauty) — Starfield f30 Kreis, Strahlen und Sterne wie die Referenz, Magma 640×480 f120 0,118 → 0,067, Magma 2 0,113 → 0,052, Playaround f30 0,161 → 0,141, Beauty bleibt OK. Die übrigen MAE-Sprünge (bis 0,27) sind Streuung der Referenz: Neomtwister und Dancing Hearts sind bei uns bitgleich, die Referenz weicht zwischen zwei Läufen um 0,30 ab. Rest offen: das Leuchten von Starfield hängt an einem Eckpixel des Puffers, hundertfach verstärkt — startabhängig, die Starfield-2-Familie bleibt mit Saat zu dunkel (MAE f30 0,45 → 0,50, im Bild jetzt das fleckige Muster der Referenz) | ✅ |
 | **Flip X / Flip Y am MilkDrop-Host-Modul** | Wunsch Patrik S75 (oben unter dem Y-Achsen-Fix): zwei Optionsfelder als Gestaltungsmittel und Diagnosehilfe. Nicht gebaut — `flipx`/`flipy` gibt es nur an Sprites (`MilkdropVisualizer.cpp`). Bis 1.247.0 nur im erledigten Block vermerkt; offen, wann er eingeplant wird | 🟡 |
 
@@ -2351,7 +2351,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 
 | Quelle | Entscheid | |
 |---|---|---|
-| ~~[Hotkey_Konzept §9](ui/Hotkey_Konzept.md)~~ | ✅ **entschieden (Patrik, S60):** §9.2 Stufe 1 blättert NICHT in Unterordner (nur aktuelle Ebene) · §9.3 am Verzeichnisende **umlaufen** · §9.4 Blättern wirkt auf den **zuletzt gewählten** Eintrag · §9.5 Menü-Einträge zeigen die Tasten. *(§9.1 in S52 entschieden: `Bild ab` = vorwärts.)* Umsetzung/Konzept-Nachzug bei der nächsten Hotkey-Arbeit (nach §0) — **nicht geschehen** (S129 geprüft): `ImportBrowserPanel::nextPresetRow` hält am Ende an („nicht umlaufen“, Stand S51, vor dem Entscheid), `Hotkey_Konzept.md` steht auf „§9.2–§9.5 offen“; als 🔧 in §6 geführt | ✅ |
+| ~~[Hotkey_Konzept §9](ui/Hotkey_Konzept.md)~~ | ✅ **entschieden (Patrik, S60):** §9.2 Stufe 1 blättert NICHT in Unterordner (nur aktuelle Ebene) · §9.3 am Verzeichnisende **umlaufen** · §9.4 Blättern wirkt auf den **zuletzt gewählten** Eintrag · §9.5 Menü-Einträge zeigen die Tasten. *(§9.1 in S52 entschieden: `Image ab` = vorwärts.)* Umsetzung/Konzept-Nachzug bei der nächsten Hotkey-Arbeit (nach §0) — **nicht geschehen** (S129 geprüft): `ImportBrowserPanel::nextPresetRow` hält am Ende an („nicht umlaufen“, Stand S51, vor dem Entscheid), `Hotkey_Konzept.md` steht auf „§9.2–§9.5 offen“; als 🔧 in §6 geführt | ✅ |
 | ~~[Visual_Playlist §6](ui/Visual_Playlist_Konzept.md)~~ | ✅ **entschieden (Patrik, S60):** **Pfad-Referenzen** statt eingebetteter `.lvfx` (kaputte Pfade beim Laden melden) · **Auslöser-Default: KEIN automatischer Wechsel** (manuell; Songwechsel/Timer sind opt-in) · Timer-Wechsel, wenn aktiviert, **beat-quantisiert** (nächster Beat) · Import-Browser-Erweiterung **erst mit der Playlist**. P2 damit entsperrt, Umsetzung nach §0 | ✅ |
 | ~~[Lights_Module_Entwurf](visuals/Lights_Module_Entwurf.md)~~ | ✅ **entschieden (Patrik, S60): nach §7 (Backlog) verschoben** — BASS-Lookahead-Service (`AudioLookahead`) erst mit den Lights-Modulen; bis dahin reichen Beat-Prädiktion + `gettime()` | ✅ |
 | [Parameter_Reference §10](visuals/Parameter_Reference.md) | Deklarierte Preset-Defaults vs. Dropdown-Indizes bereinigen · `solidColor`/`peak.color.fixed` ohne deklarierten Default | 🔧 |
@@ -2383,7 +2383,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
   Stufe); Patrik hat den Loop aus S108 / S109 im Programm gesehen („sieht
   gut aus"), ohne Testlog — alles aus S110 ist ungesehen. **Stand
   S109: die Stufen 6a bis 8 sind gebaut** (Konzept 0.12.0) — die gemeinsame
-  Basis `lumi::ui::Achse` aus der Zeitachse des Composers (Entscheid W1 b),
+  Basis `lumi::ui::Axis` aus der Zeitachse des Composers (Entscheid W1 b),
   das Loop-Panel als Arrangement mit Undo (6a), der Drum-Editor als eigenes
   Fenster mit *Play pattern* und *Peak* (6b), der Audio Browser zeigt
   `.lvloop` (6c), der Loop als Clip im Composer mit Tags und Verbindung zum
@@ -2425,7 +2425,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
     das Hineinziehen eines Loops über das echte Composer-Panel und die
     Anzeige der Tags in Player-Panel und Karaoke.
     ✅ Ein eingefügter Loop-Clip ist einen Durchlauf lang und lässt sich
-    beliebig länger ziehen (`fuegeSongEin`, Test in `test_LoopSpieler`) — von
+    beliebig länger ziehen (`insertSong`, Test in `test_LoopSpieler`) — von
     Patrik im Programm gesehen (S125)
   - ✅ ein Loop, der allein im Loop-Panel spielt, meldet sich als Song (S127,
     Entscheid 7a: beim Play des ganzen Loops, nicht bei Play pattern);
@@ -2434,7 +2434,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
     `.lvloop`; ✅ seit S125 merken Drum- und Instrument-Editor Größe und Lage
     (`loop/drumEditorGeometry`, `loop/instrumentEditorGeometry`; in der
     Test-Exe abgeschaltet, `test_LoopEditorLage`)
-  - ✅ `Composer_Konzept.md` nachgezogen (S110, §9f): die Basis `Achse`, der
+  - ✅ `Composer_Konzept.md` nachgezogen (S110, §9f): die Basis `Axis`, der
     Loop-Clip in der Tonführung. ✅ S128 (N1 b): nur noch der Composer hängt
     am Loop — der Loop fragt über `loop/ComposerAbfragen`, die Farbreihen
     liegen in `UI/widgets/Farbreihen`; ein Test hält die Richtung fest
@@ -2448,7 +2448,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
     Violin, Guitar, Bass, Organ, Lead), Noten im Rechenkern, Beispiel
     `asset/loop/instrument_demo.lvloop` (Konzept §4f). **Nicht gehört:** die
     Instrumente sind nach Rechnung eingestellt — ⬜ Patriks Urteil an den
-    Hörproben (`LUMIVIZ_INSTRUMENT_WAV=<Ordner>` am Fall „instrument_demo")
+    Hörproben (`LUMIVIZ_INSTRUMENT_WAV=<Folder>` am Fall „instrument_demo")
     oder im Panel Loop mit dem Beispiel. **9b gebaut (S110):** der
     Instrument-Editor nach der gebilligten Skizze (Klaviatur über sechs
     Oktaven, Noten setzen, verlängern, verschieben, löschen, Lautstärke je
@@ -2539,7 +2539,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
     Benutzerordner, nichts wird verdrängt (ein Schalter „Replace the
     built-in one for all loops" vorgemerkt, nicht gebaut). **Gebaut 14a** —
     das Modell, Fassung 3, die 49 Dateien über
-    `asset/loop/instrument_katalog.py` (Art und Beschreibung nach Titel und
+    `asset/loop/instrument_catalog.py` (Art und Beschreibung nach Titel und
     Aufbau, Genres aus den Loops gezählt; Guitar und Violin ohne Genre),
     eigene Instrumente im Modell (damit auch Datenablage A3 im Kern). Im
     Programm nichts zu sehen. **Gebaut 14b** — im Creator die zweite Zeile
@@ -2603,10 +2603,10 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
     **A3** — eigene Instrumente im Benutzerordner — ist mit Stufe 14 des
     Loops gebaut; damit ist die Datenablage gebaut.
     🔧 Vorgemerkt (Frage Patrik S114): ein Instrument trägt höchstens vier
-    Schichten (`kSchichtenMax`, von Claude in S111 gesetzt, nicht gemessen)
+    Schichten (`kLayersMax`, von Claude in S111 gesetzt, nicht gemessen)
     — vor einem Anheben die Rechenzeit je Ton mit vier, sechs, acht messen.
     **Gemessen und probiert (S120, Frage Patrik: trägt ein Instrument auch
-    acht?):** ja. *Rechenzeit* (`test_LoopBausteine.cpp`, Fall „Loop
+    acht?):** ja. *Rechenzeit* (`test_LoopEffectBlocks.cpp`, Fall „Loop
     Instrument Messung", je Schicht Säge mit drei Stimmen, Filter, Drive,
     langem Ausklang): sie wächst gerade mit der Zahl — unter Testing-MSVC
     4,5 / 19,5 / 28,9 / 38,8 ms je Sekunde Ton bei 1 / 4 / 6 / 8 Schichten,
@@ -2800,7 +2800,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
      Demucs, Spleeter, Open-Unmix): deutlich besser, in beide Richtungen.
      Kosten: ONNX Runtime oder LibTorch als Abhängigkeit, Modelle einige
      hundert MB; nicht in Echtzeit, sondern einmal je Song im Hintergrund,
-     Stems im Cache (Bauart wie `SongLautheiten`), im Composer als eigene
+     Stems im Cache (Bauart wie `SongLoudnesses`), im Composer als eigene
      Ton-Clips spielbar — passt zu Karaoke. **Vorher belegen:** Lizenzen von
      Code und Modellgewichten.
 - 🟡 **Loop: Saiteninstrumente** (Idee Patrik, S128; S129: „nicht mal so viel
@@ -2832,7 +2832,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
   Gehör (S-G4 a), der volle Lauf erst mit Tabs und Akkorden; als Nächstes die
   Spielweisen (S-W1 a, siehe die Idee in §7) und die Tabs.
 - 🟡 **Loop: weitere Effekte** (Frage Patrik S129). Heute am Clip Filter,
-  Distortion, Echo, Reverb (`ClipBaustein`, `loop/Loop.hpp`), an der Schicht
+  Distortion, Echo, Reverb (`ClipEffectBlock`, `loop/Loop.hpp`), an der Schicht
   Filter, Drive, Pan. Nicht geplant waren bisher Flanger, Chorus, Phaser,
   Stereo-Breite, Tremolo, Kompressor — sie passen als weitere Bausteine in
   dieselbe Reihe (Variant, Fenster Clip effects, Signal path). Noch keine
@@ -2842,7 +2842,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
   [audio/Instrumente_IC_Konzept.md](audio/Instrumente_IC_Konzept.md) 0.10.0, Herleitungen
   [modellierung/anbindung-ic/](modellierung/anbindung-ic/README.md). **Planung fertig (S172, S173):** Zielbild Z1 a bis
   Z4 a; IK2-0 a bis IK2-13 a, IK2-2-1 a, CC1 a, TP1 a — Kern- und Mess-Bibliothek unter `projects/libs/` (IK2-1 c), eine
-  abstrakte Ton-Schnittstelle `Tonkern` in Frames, `.lvinst` Fassung 21 mit Parametertafel, Übernahme-Journal, der
+  abstrakte Ton-Schnittstelle `ToneCore` in Frames, `.lvinst` Fassung 21 mit Parametertafel, Übernahme-Journal, der
   Flügel als erster Kern bitgleich; die bisherige **Stufe 32 (Upright) geht in Stufe 34 auf** (IK2-7 a), der Rest von
   Stufe 31 folgt auf der Bibliothek. Teilplan **34a–34l** im Konzept §6. **34b erledigt 2026-11-07 (S174, CMakeCraft
   v0.14.0, Pin gewechselt, voller Lauf 1753 / 1753 unter beiden Compilern).** **34a erledigt 2026-11-07 (S174, Skizze gebilligt, Konzept §6a CK1 a, CK2 a).** **34c erledigt 2026-11-07 (S175,
@@ -2865,7 +2865,7 @@ die Beispiele je Klasse, `full/nocturne_demo`), Wächter `*Modelled loops*`. **I
 die einzige Quelle; Umzug U0–U7 erledigt nach [Aufloesung_IC_Plan.md](modellierung/anbindung-ic/Aufloesung_IC_Plan.md),
 offen nur das Archivieren durch Patrik. **LP2 b erledigt 2026-11-09 (S183, Fable; Entscheide WU1 a, WU2 a, KA1 a, CL1 a,
 CL2 a; Herleitung [vorgaben_je_taste](modellierung/anbindung-ic/2026-11-09_S183_vorgaben_je_taste.md), Journal J60–J64):**
-Wurlitzer-Zunge je Taste aus Länge, Breite, Dicke und Lot (`wurlitzerMasseKg`), kleiner harter Hammer, Tonabnehmer als
+Wurlitzer-Zunge je Taste aus Länge, Breite, Dicke und Lot (`wurlitzerMassKg`), kleiner harter Hammer, Tonabnehmer als
 Schlitz (Kern `bar`: Abnahme `slot`) — Spanne 34,3 → 10,8 LU; Kalimba: Zupfen mit Kraft (`pluckForce`), Ausgang Kraft am Steg
 (`bridge`), Zunge aus Chapman 2006 — 37,4 → 1,4 LU; Clavinet: Durchmesser je Taste (`stringDiameter` statt `stringMass`),
 Tonabnehmer ∝ d² — 22,0 → 18,8 LU, **Ausnahme in LP3 a bleibt (CL2 a):** der Diskant steigt ∝ f aus festem Tangentenweg und
@@ -2874,7 +2874,7 @@ einer Hörprobe gegen Aufnahmen eines D6. Rechenfassung 2 beider Kerne, drei IC-
 Pegel der drei neu (`alt` bleibt → LV1). Nebenbefund: Chapmans Notennamen sind Klaviernoten, `ratio2` der Kalimba lag eine Oktave
 zu tief (berichtigt). Offen in LP3 a weiter Glockenspiel 17,2 und Xylophon 19,5 LU (Einbruch ganz oben, Ursache offen).
 **LV1 erledigt 2026-11-10 (S185, LV1 a, [Loop_Konzept §4n](audio/Loop_Konzept.md)):** kein mitgelieferter Loop über
-−1 dBFS (Wächter `Loop Spitze LV1 a`), die Loops mit Kern aus der Tafel `asset/loop/loop_lautstaerke.py` — Nuancen −32,2 →
+−1 dBFS (Wächter `Loop Peak LV1 a`), die Loops mit Kern aus der Tafel `asset/loop/loop_volume.py` — Nuancen −32,2 →
 −22,4 LUFS im Median; `alt = neu` für Kalimba, Wurlitzer, Clavinet. **HF2 entschieden 2026-11-10 (S185, HF2 a), gebaut wird
 nach dem ersten Release von HoerTest_Helper (S6):** wie Sichttest — External `hoertest` (Art `archive`, `hoertest.pin`) mit
 `runtime.dirs: ["hoertest"]` an der App, `hoertest\Hoertest.exe` nach jedem Bau neben `LumiViz.exe`; die Kopie
@@ -2889,7 +2889,7 @@ neu; `stab_34g` jetzt −26,6 statt −27,2 LUFS, keine gleichen Abdrücke der K
 zwei Antworten in `hoertest/ergebnisse/stab_34g/pn.jsonl` gehören zur Fassung vom 08.11. und werden neu gehört. **LV-5
 erledigt 2026-11-10 (S186, [Befund](modellierung/anbindung-ic/2026-11-10_S186_lv5_pegel_der_hoerlisten.md)):** IC, HT und
 `AudioCore` messen ab 0,4 s gleich; die 18 IC-Klänge abseits des Pegels kamen vom Angleichen in einem Schritt (das absolute
-Gate −70 LUFS hängt am Maßstab). **PN1 a:** die IC-Listen nachgeregelt mit `tools/hoertest/ic_nachregeln.py` (01 −33,3 →
+Gate −70 LUFS hängt am Maßstab). **PN1 a:** die IC-Listen nachgeregelt mit `tools/hoertest/ic_readjust.py` (01 −33,3 →
 −34,7, 02 −25,1 → −25,6, 05 −30,8 → −33,0 LUFS, 04 und 07 gleich; 03, 06, 08–11 unberührt; Sicherung der fünf alten Listen
 unter `…\Hoerproben\IC_vor_S186\`); alle elf mit HT 0 außerhalb. **PN2 a:** stille Klänge kommen nicht in eine Liste —
 heraus bei IC 11 (01 Flügel Port C6 a-30; 04 Glockenspiel A6 a-30, Celesta C6/Ais7 a-30, Kalimba E3 a-30, Rhodes D7 a-30,
@@ -2899,7 +2899,7 @@ liegen roh unter −70 LUFS (Xylophon 103: a0 −21,2 LUFS, a-30 −85,7 — üb
 erreicht in der Höhe bei kleiner Stärke kaum Kontakt; ungeprüft). **KZ1 a:** ein Klang einer Liste ist mindestens 0,4 s
 lang (der Schreiber füllt mit Stille auf; IC: 9 Klänge Marimba Ais6, Xylophon D6/Ais7); Vorschlag an HT, dass
 `--liste-pruefen` einen kürzeren als Fehler meldet (Sync `sync_hoertest`, STATUS LV-5). Die Schreiber von LumiViz teilen
-dafür `HoerlistePegel.hpp` (`gleicheAn`, `ohneKlaenge`, `schreibeKlaenge`; seit LV-6 auch `bereinige`); `klasse1_34i` und `membran_34h` Byte für Byte
+dafür `HoerlisteLevel.hpp` (`match`, `withoutSounds`, `writeSounds`; seit LV-6 auch `clean`); `klasse1_34i` und `membran_34h` Byte für Byte
 wie vorher, `stab_34g` ohne die fünf stillen. **Schritt 3 der Übergabe erledigt 2026-11-10 (S186, LG1 a):** für die
 Klassen 1, 4 und 5 gelten nur die Listen von LumiViz; `klasse1_34i` trägt dazu Hackbrett und Cimbalom, `stab_34g` die
 Steeldrum als Deluxe (nicht ausgeliefert, KL1 a, KS4 a; aus dem Kern, gestimmt wie vom Werkzeug,
@@ -2909,7 +2909,7 @@ Steeldrum als Deluxe (nicht ausgeliefert, KL1 a, KS4 a; aus dem Kern, gestimmt w
 IC-Listen die einzigen bis zum Port. **LV-6 erledigt 2026-11-10 (S186,
 [Befund](modellierung/anbindung-ic/2026-11-10_S186_lv6_gleiche_klaenge.md)):** HT sah 21 gleiche Abdrücke, nach dem
 Angleichen klangen 29 Gruppen gleich. **LV6-1 a:** gleich klingende Klänge (Rest unter −60 dB) nur einmal, je Ton die
-mittlere Stärke (`hoerliste::bereinige`, für IC `ic_nachregeln.py`) — heraus Kalimba 6 (`stab_34g`), IC 02 30, IC 08 4.
+mittlere Stärke (`hoerliste::clean`, für IC `ic_readjust.py`) — heraus Kalimba 6 (`stab_34g`), IC 02 30, IC 08 4.
 **LV6-2 a:** das Honky-tonk zusätzlich an Taste 41 (erste verstimmte Saite); seine Lage 26 ist nach Vorgabe das Upright und
 fällt nach LV6-1 a heraus. **LV6-3 a:** Klänge ohne Ton (nach 20 ms unter −80 dB) nicht in einer Liste — Upright und
 Honky-tonk 103 a-30, CP-70 95 a-30. **LV6-4 a:** Klänge, die gemessen nicht auf ihrem Ton stehen, nicht in einer Liste — IC
@@ -2924,8 +2924,8 @@ seit HU3-1 c „−“ ohne Beleg) und vermutlich p ≈ 5 des nicht intonierten 
 Spielgrenze 0,21 m/s (Goebl 2001); beim Stab dazu Nullstellen des Pulses — erklärt auch die stillen Stabspiele oben;
 **HS-1 a (S186):** ε belegt — Kartofelev & Stulov 2014 (Dissertation S. 73, am Bild): γ = 0,9894 + 0,000088 N, das n² von
 2009 ist der Druckfehler, der Kern rechnet ein falsches ε; mit dem belegten Satz (konvergiert erst mit 32-fachem Kontakt,
-`HammerAnschlag::ueberabtastung`) Umfang des Tons gegen *Salamander* RMS 6,0 statt 18,6 dB, aber die Helligkeit je Stärke
-an C6 bricht ein (RMS 1,69 statt 0,71). **HS-2 a, HS-3 a erledigt 2026-11-11 (S187, Befund §6–§8):** die Zähigkeit des Filzes (α = ετ0/(1 − ε) ≈ 360 µs) ist ein Hochpass gleich für jede Stärke — sie hebt den leisen Anschlag und nimmt das Hellerwerden; der Umfang an den Teiltönen von *Salamander* nachgemessen (`LUMIVIZ_HS2_SAL_UMFANG`): S2 RMS 5,4 statt 13,5 dB, ab Taste 87 7,4 statt 25,3; **im Kern** ε und Q0 nach Kartofelev & Stulov 2014, Kontakt 32-fach (`hammerString` Rechenfassung 2), Celesta und Cimbalom mit; Upright/Honky-tonk 103 und CP-70 95 bei a-30 klingen jetzt (`klasse1_34i` 72 / 64). **HS-4 ruht** (S187, HS-4 a, HS4-1 a; Befund §9) bis zu den Originalen in `Bibliothek_offen.md` (Abschnitt S187): die Helligkeit je Stärke ab Taste 66 zu klein; der Kern rechnet richtig (endliche Saite exakt gleich), weder p, Filz in Schichten, eine zweite Relaxation 0,1–1 ms noch eine Zähigkeit je Geschwindigkeit tragen; die Zielgröße an *Salamander* ist nachgeprüft und trägt (an C6 v1 Teilton 4 −54 dB unter 1, v16 −13,5; das Modell −24 / −19 — zu hell im Leisen, zu dunkel im Lauten); danach eine neue Flügel-Liste; **HS3-1 a:** die Spielweisen der Celesta im Beispiel-Loop an Taste 72 (Half damper −34,2 dB, an 84 nur noch −42,6); **HS3-2 a:** `pv1` als Stand vor HS-3 abgeschlossen; (b) Kalimba: die Stärke wirkt nur als Faktor (lineares Zupfen,
+`HammerStrike::oversampling`) Umfang des Tons gegen *Salamander* RMS 6,0 statt 18,6 dB, aber die Helligkeit je Stärke
+an C6 bricht ein (RMS 1,69 statt 0,71). **HS-2 a, HS-3 a erledigt 2026-11-11 (S187, Befund §6–§8):** die Zähigkeit des Filzes (α = ετ0/(1 − ε) ≈ 360 µs) ist ein Hochpass gleich für jede Stärke — sie hebt den leisen Anschlag und nimmt das Hellerwerden; der Umfang an den Teiltönen von *Salamander* nachgemessen (`LUMIVIZ_HS2_SAL_RANGE`): S2 RMS 5,4 statt 13,5 dB, ab Taste 87 7,4 statt 25,3; **im Kern** ε und Q0 nach Kartofelev & Stulov 2014, Kontakt 32-fach (`hammerString` Rechenfassung 2), Celesta und Cimbalom mit; Upright/Honky-tonk 103 und CP-70 95 bei a-30 klingen jetzt (`klasse1_34i` 72 / 64). **HS-4 ruht** (S187, HS-4 a, HS4-1 a; Befund §9) bis zu den Originalen in `Bibliothek_offen.md` (Abschnitt S187): die Helligkeit je Stärke ab Taste 66 zu klein; der Kern rechnet richtig (endliche Saite exakt gleich), weder p, Filz in Schichten, eine zweite Relaxation 0,1–1 ms noch eine Zähigkeit je Geschwindigkeit tragen; die Zielgröße an *Salamander* ist nachgeprüft und trägt (an C6 v1 Teilton 4 −54 dB unter 1, v16 −13,5; das Modell −24 / −19 — zu hell im Leisen, zu dunkel im Lauten); danach eine neue Flügel-Liste; **HS3-1 a:** die Spielweisen der Celesta im Beispiel-Loop an Taste 72 (Half damper −34,2 dB, an 84 nur noch −42,6); **HS3-2 a:** `pv1` als Stand vor HS-3 abgeschlossen; (b) Kalimba: die Stärke wirkt nur als Faktor (lineares Zupfen,
 KA1 a) — ob das Instrument mit der Stärke heller wird, ist ungeprüft; (c) IC 02 Zupfen: ebenso nur Faktor (Kraft fester
 Form) — für den Port der Klasse 2 (34k); (d) IC 08: leeres Fenster des Blasdrucks an Sopran H3, Alt E3, Tenor H2 (Tenor H2
 in der Oktave); (e) IC 09 Shakuhachi D5, Ais5 nicht auf dem Ton; (f) IC 07 Alphorn A3 Gleichanteil und falscher Ton — mit
@@ -2961,7 +2961,7 @@ Loops der Nuancen, Hörliste `zunge_34j` — ⬜ ungehört, löst IC 10 ab —, 
 Kühlung; Journal J74); **34j-10 erledigt S192 — Stufe 34j fertig** (Modul-Doku, Bibliotheken 0.6.0 / 0.7.0 / 0.4.0 mit
 Quellpaketen, Bericht `modellierung/zunge/README.md`, harvest gelöscht, voller Lauf 1888 / 1888 unter beiden Compilern;
 Journal J75); die harvest-Teile 01, 04, 05 sind seit S299 (34l-5) archiviert
-— alles Konzept §6), **34k** (🟠 Befund S192 an der IC-Vorlage: keines der fünf hält LP3 a, 18,6–36,1 LU über den Umfang; Tastenstoß des Cembalos stumm; Harfe im Clip 14 % der Echtzeit; Bestand der LumiViz-Gitarren; [Befund](modellierung/gezupfte-saite/2026-11-12_S192_befund_ic_vorlage.md); S193: [Gegenprobe](modellierung/gezupfte-saite/2026-11-12_S193_gegenprobe_ursachen.md) — Ursachen im Rechengesetz (Zupf als Kraftstoß fester Dauer, wenige scharfe Stegmoden), Mitschwingen je Note linear; GZ1 a–GZ4 a, GZ1-1 a; **Teilplan 34k-1 bis 34k-11 im Konzept §6** — S194: **34k-1 bis 34k-3 erledigt** (Beleg `werte/zupf_ic.txt`, Kern `pluckedString` Bit für Bit, Stimmer, zweite Tonhöhenmessung `InstrumentMeasure/Grundton`; Journal J76–J78; PD1 a: *Pedals* mit 34k-7); 🟠 Befund: an den IC-gestimmten Tönen die zweite Messung bis 5,7 Cent neben der Note (Gitarre 43), keine über 10 Cent; S195: **34k-4 erledigt** (Quellen geladen und gegengelesen, Ziele an Aufnahmen gemessen, KQ1 a–KQ5 a: Harfe = Salvi „Orchestra“ nach Bell 1988 mit 46 Saiten, Taskin 1769, Gitarre mit Modalfit am Archiv Mores), **34k-5 begonnen** (Probe: statistischer Teil liefert ohne Bauplan nichts → KQ6 a Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud verfehlt 10 % → KQ7 a; S196: Löcher gebaut, Bauplan Fassung 4, Oud verfehlt wieder → KQ8 a; Luftraum gebaut (F-K1 a) → KQ9 a; gemessene Kurve Abb. 6 gelesen → **KQ10 a ersetzt KQ9 a**: Balken wie gezeichnet, 1,5 mm, Ziele 101 / 203 / 280 / 362 Hz innerhalb 3 % — 101 Hz ist die Luftmode); Bauplan und Körper der Oud unter `asset/` (`make_oud.py`, sechs Stegpunkte je Chor, `.lvinstbody` Fassung 3 mit Luftanteil je Mode); S197: **Laute gebaut** (KQ11 a: Ziele 132 / 277 / 341 / 476 Hz in Lage 5 % und Höhe ±6 dB mit Stegleiste und Saitenlast; KQ12 a: Form Rauwolf mal 625/677,4; `make_laute.py`, `lute.lvinstbody`, [Bericht](modellierung/gezupfte-saite/2026-11-13_S197_laute.md)); **Cembalo gebaut** (KQ13 a: Boden des Dulcken 1755 nach Bader 2025, Saiten Taskin; KQ14 a: Dicke als Raster, im Format vorhanden; KQ15 a: Tiefe 20,7 cm, Luftmode 31,7 Hz als bekannte Abweichung −14 % von 37 Hz; KQ16 a: neun Randtasten am Punkt der nächsten; `make_cembalo.py`, `harpsichord.lvinstbody`, [Bericht](modellierung/gezupfte-saite/2026-11-13_S197_cembalo.md)); **Harfe begonnen**: Bell 1988 am Bild gelesen ([Stand](modellierung/gezupfte-saite/2026-11-13_S197_harfe_gelesen.md): Maße, sechs Öffnungen in der Schale, 17 gemessene Moden des Kastens), **KQ17 a gebaut** (Öffnungen des Hohlraums außerhalb der Platte, `cavity.openings`, Bauplan Fassung 5; alle sechs Körper neu gerechnet, gleich bis auf Abdruck und Rechenzeit); 🟡 nächster Schritt 34k-5: Bauplan der Harfe (Zugleiste, Kasten und Saitenorte aus den Zeichnungen abgreifen, Kap. 7 lesen, Ziele und Schwelle an Tab. 6.1 vorlegen), dann Modalfit der Gitarre (Fable); Proben an der Harfe (Bericht §7): Holz des Bodens am freien Boden geeicht (7,3 / 0,855 / 0,45 GPa, elf Moden innerhalb 3 %), Mündungskorrektur 2,6 (Helmholtz 185 gegen 190 Hz); der Kasten mit eingespanntem Rand 16–47 % zu hoch, mit gestütztem 16–20 % zu tief — 🟡 **KQ18 offen: Rand des Bodens**; 🟠 offen an der Harfe: höhere Luftmoden im Kasten, Kap. 7 (fertige Harfe mit Saiten) nicht gelesen; 🟠 offen am Cembalo: keine gemessene Mode des Bodens, Dämpfung für alle Frequenzen gleich, Dicke im Diskant eher zu dick gelesen, Maße des Museums nur aus der Antwort des Suchwerkzeugs, neun Randtasten in 34k-6 an den Sprüngen prüfen; 🟠 offen an der Laute: 150 und 378 Hz ohne Gegenstück, Steife am Steg unter 120 Hz zu klein, Luftmode zu breit, zweite Richtung am Steg und Abstrahlung nicht geprüft; 🟠 offen an der Oud: Spitze bei 139 Hz ohne Gegenstück (gerechnet 169 Hz), Querschnitt der Schale und Deckendicke unbelegt, kein Steg, Höhen der Spitzen nicht verglichen; 🟠 Grenzen des Luftraums: nur Helmholtz (keine höheren Moden im Kasten), Löcher strahlen als Punktquellen, statistischer Teil ohne Luftraum, Rückseite nur über den Außenumriss; 🟠 offen aus 34k-4: Di Veroli, Penttinen, Scherrer, Ducceschi und die Pegel des Mitschwingens nicht gegengelesen, Roy 2015 (Thèse) nicht im Quellenordner, Laute und Oud ohne Aufnahmen; 🟠 Befund für 34k-6: die Konzertharfe hält an Aufnahmen 15 LU über den vollen Umfang nicht (17,8 LU, ab D2 10,8 LU), echte Cembali halten sie (6,1–13,6 LU), Sprünge an Aufnahmen bis 11,3 LU; 🟠 Haltepunkt 34k-6 (Bend ±10 Cent); gesetzte Schwellen ohne Quelle: Sprung ≤ 6 LU, Auswahl der Harfensaiten ≤ 3 dB / ≤ 2 LU, Moden der Oud ≤ 10 %; ✅ S198 **KQ18 a — der Rand des Bodens als Drehfeder**: `rim` im Bauplan (`support` `clamped` / `elastic`, `rotationalStiffness` in N, ein Wert für den ganzen Rand, Auslenkung gehalten, keine Wegfeder), `.lvinstbodyplan` Fassung 6, `InstrumentBody` 0.20.0, alle sechs Körper neu gerechnet und gleich bis auf Abdruck und Rechenzeit; an der Harfe (Boden mit Leisten, S(1,2)–S(1,7)): eingespannt +47 … +16 %, gestützt −20 … −16 %, (`docs/modellierung/gezupfte-saite/2026-11-13_S197_harfe_gelesen.md` §8–§10); 🔴 **berichtigt in S198 (§11): die Zuordnung der Formen zu Bells S(1,n) war um eins versetzt** — an der Lage der Bäuche längs der Deckleiste (Abb. 7.8–7.16) geprüft, ist der Rand der Harfe **gestützt** (`elastic`, Feder 0): Lage +10 … −8 %, Ort des stärksten Bauchs ±1 Messort, Höhe 0 … −7 dB (S(1,8) −10 … −12 dB); mit 4500 N liegen die Bäuche 6–9 Messorte daneben; die Federwerte 3000 / 4500 N sind hinfällig; 🟠 offen an der Harfe: Ziele und Schwelle (Kasten G besaitet, Lage und Höhe mit Saitenlast — Höhen aus Abb. 7.x noch abgreifen), Bauplan `make_harfe.py` mit Federwert am Ziel, Maße des Kastens, höhere Luftmoden (289 / 637 / 720 Hz), S(2,1) 17–23 % zu hoch (für den Ton ohne Belang: die Saiten sitzen auf der Knotenlinie); ✅ **die Harfe als vierter Körper mit Luftraum (KQ19 a, KQ20 a, KQ21 a, S198):** `concert_harp.*` aus `make_harfe.py`, 80 Stegpunkte an 46 Orten, Tasten 25–104 (KQ22 a, S199: die schwarze Taste an der Öse der Saite darunter, Taste 25 an der tiefsten Saite; Körper neu, gleich bis auf Abdruck, Rechenzeit und die neuen Spalten), Rand gestützt, Diskantkante als Abschnitt mit Wegfeder 3·10⁶ N/m² (**`.lvinstbodyplan` Fassung 7**, `rim.sections`); Test „Luftraum die mitgelieferte Harfe“: S(1,3)–S(1,7) Lage ≤ 10 %, Ort ≤ 2 Messorte, Höhe ≤ 6 dB; bekannte Abweichungen S(1,1)−, S(1,8), Lage S(1,2) ohne Saiten +10,4 %; 🟠 offen: die übrige Ursache am Diskantende (an Bells Messort 2 fehlen auch mit der Feder 10–14 dB; Bericht §12), S(1,3) / S(1,4) 4–6 dB zu tief ohne gefundene Ursache, Güten mit Saiten ab S(1,5) zu hoch; Laute und Oud haben nur an den Tasten ihrer leeren Saiten einen Körper (8 und 6 Stegpunkte, `stegpunktVon` sucht genau) — nach Plan mit dem Saitensatz in 34k-8; 🟠 **Gitarre (S199):** Modalfit am Archiv Mores gebaut (Proben `2026-11-15_S199_mores_*.py`, Bericht `docs/modellierung/gezupfte-saite/2026-11-15_S199_gitarre_modalfit.md`): Normalmoden mit einer Form längs des Stegs mit Biegung treffen die sechs Stegkurven auf 1,1–3,6 dB bis 5 kHz; ✅ KQ23 a — Vorbild g34 (Manuel Contreras 1971), A0 98,1 Hz / Q 24, T1 199,7 Hz / Q 12; ✅ KQ24 a (Abstrahlung gemessen, geteilt bei 1 kHz), ✅ KQ25 a (**`.lvinstbody` Fassung 4** mit `origin` und `measurement`, Beschreibung `.lvinstbodyfit`); ✅ **die Gitarre als erster gemessener Körper** (`classical_guitar.*` aus `make_gitarre.py`, 75 Moden bis 5 kHz, sechs Stegpunkte, Hörorte `left` / `right`; die sieben Körper mit Bauplan mit `InstrumentBodyTool --rewrite` auf Fassung 4); ✅ KQ26 a (über 5 kHz ein statistischer Teil bis 20 kHz mit Größen an der Messung, `kFitFassung` 2: Terzpegel 6,3–10 kHz −1,4 … +1,2 dB, Abklingen 211 / 218 / 240 gegen 211 / 231 / 247 1/s; die Messung trägt bis rund 10 kHz, darüber fortgesetzt und nicht geprüft); **offen:** im Band 3–4 kHz klingt der Körper schneller ab als gemessen (α 310 / 276 gegen 164 / 203 1/s — zu den dichten Paaren), die Dichte des statistischen Teils in 34k-6 gegen die Aufnahmen prüfen; ✅ KQ27 a (die Form des Körpers im Kern leitet 34k-6 her, das Stegmoden-Werkzeug baut 34k-7); 🟡 **34k-6 begonnen (S199)**: Prüfstand im Frequenzbereich `proben/2026-11-15_S199_pruefstand_zupf.py` (an geschlossenen Fällen geprüft: Lautheit −22,99 LUFS am EBU-Ton, Teiltöne 0,00–0,01 Cent, Abklingen ≤ 1,5 %, zwei Polarisationen gegen eine auf 10⁻¹⁴), erste Messung der Gitarre an jeder Taste (2 mm bei 16 cm, tiefster Bund, ohne Mitschwingen): Spanne 14,4 LU (mit zweiter Richtung unter 30° 13,8 LU), größter Sprung im Terzabstand 11,5–12,1 LU an den Tasten 78–83, mittlerer 2,5 LU; 🟠 Befunde: (1) die Punktadmittanz des Gitarrenkörpers liegt an den Saiten 3 / 4 über 2,5 kHz bei −25 … −33 dB, 15–20 dB über Scherrer 2013 Abb. A.11 (−45 … −50 dB) und über der eigenen gemessenen Übertragung (−44 … −52 dB) — neu geteilt (`teile_neu`, Produkt bleibt) ändern sich Lautheit und Abfall um höchstens 0,1; (2) 🔴 **berichtigt:** der Satz „der Ton fällt am Körper 1,5–2,2-mal so schnell wie die Iowa-Gitarre“ stammte aus der Hüllkurve und gilt nicht — **je Teilton gemessen** (`proben/2026-11-15_S199_ausklang_je_teilton.py`, 49 Töne ff, dieselbe Messung an Aufnahme und Modell, am synthetischen Ton auf 0,01 dB/s geprüft) fällt das Modell bei den Teiltönen 2–8 langsamer als die Aufnahme (Median Modell : Iowa je Saite 0,54–0,92), beim Grundton gemischt (0,61–1,63; Saite 4 2,68 — die Moden von g34 bei 200 und 260 Hz); die Streuung von Ton zu Ton ist in beiden gleich groß (einzelne Teiltöne 4–110 dB/s); die Hüllkurve („Abfall früh / spät“) taugt an der Gitarre nicht als Zielgröße, der späte Abfall der Aufnahmen von rund 1 dB/s liegt unter den Verlusten der Saite allein; die zweite Richtung (Annahme nach Scherrer: tan θ 0,03 bis 200 Hz, 0,4 ab 1,5 kHz) ändert Lautheit und Abfall kaum; (3) **Mitschwingen je Note im Prüfstand** (die übrigen fünf Saiten leer, jede an ihrem Stegpunkt, der Körper koppelt die Punkte; gegen die Rechnung mit einer Saite auf 10⁻¹⁵ geprüft): die Lautheit der Note ändert sich im Median um 0,0 LU (−2,3 … +0,8 LU über 44 Tasten), Spanne 13,7 statt 13,8 LU, Sprünge gleich — anders als an der IC-Vorlage (S193: bis −5,3 LU), die Vorgaben verschieben sich mit dem Mitschwingen also nicht; was die übrigen Saiten abstrahlen, liegt bei 1–2 s im Median 37 dB unter dem Anfang des Tons, an Tönen mit gemeinsamen Teiltönen bis −8 dB (A3 auf Saite 3: −8,4; H2: −12,5; E4 leer: −20); (4) **Stärke** (`proben/2026-11-15_S199_ausklang_je_teilton.py dynamik`, 66 Iowa-Töne in pp / mf / ff, 748 Teiltöne, Pegel der Spitze je Teilton): ff − pp im Mittel 18,7 dB (Grundton je Saite im Median 9,0–17,3 dB), ff − mf 8,3 dB — passend zur belegten Auslenkung 0,8 → 4 mm (14 dB, Pavlidou 1997 nach Scherrer 2013); das Modell ist linear, die Stufe in dB ist also genau die Auslenkung (4 mm · 10^(Stufe/20) bei 16 cm); ff ist heller als pp: Neigung 3,0 dB je Oktave (ff − mf 0,8), Rest 7,80 statt 8,63 dB bei 13 dB Streuung von Hand gespielter Töne; die Fingerbreite je Stärke erklärt das nicht (6,3 mm, Rest 8,33 dB); ✅ **GZ6 a**: die Stufe setzt die Auslenkung und kippt das Spektrum des Zupfs (0,16 dB je Oktave je dB Stufe), vor dem Bau Scherrer 2013 Kap. 3 lesen; (5) **Form des Stegs im Kern** (`proben/2026-11-15_S199_steg_formen.py`, Gitarre, 22 Tasten; die Abstrahlung nimmt immer alle Moden, verschieden ist, was die Saite am Steg spürt; Lautheit / Pegel bei 1–2 s gegen „alle 236 Moden“, größter Betrag): Moden der Datei bis 5 kHz (75) 0,00 LU / 0,34 dB; bis 2 kHz (41) 1,0 LU / 1,0 dB; bis 1 kHz (23) 1,1 LU / 2,4 dB; bis 500 Hz (8) 1,5 LU / 10,5 dB; starr 7,2 LU / 22,4 dB; der Rest der weggelassenen Moden als Feder bringt wenig (bis 2 kHz 0,5 statt 1,0 dB); Abstrahlung nur aus der Kraft senkrecht zur Decke: höchstens 0,6 LU daneben (Median 0,07) — der Kern kann die Stegkraft ausgeben und die App wie beim Flügel falten; Moden bis 5 / 2 / 1 kHz je Körper: Gitarre 75 / 41 / 23, Laute 128 / 34 / 13, Oud 243 / 73 / 28, Harfe 145 / 36 / 15, Cembalo 389 / 106 / 38; Rechenzeit nicht gemessen; ✅ **GZ5 a** (alle Moden der Körperdatei in der Schleife, der Kern gibt die Stegkraft aus, die App faltet) und **GZ7 a** (die App reicht die Moden mit dem Tonauftrag, kein Stegmoden-Werkzeug); (6) **Laute und Oud im Prüfstand** (Chöre: die Saiten eines Chors am selben Stegpunkt, zusammen gezupft, im Einklang ±2 bzw. ±1,5 Cent verstimmt oder in der Oktave; Laute nach Woodhouse & Lynch-Aird 2019 Tab. II mit E aus der Spannung und Verlust aus Luft und Biegung — Gl. 4, 11–17 am Seitenbild gegengeprüft; Oud nach D'Addario EJ95A, Mensur 0,60 m als Annahme, die umsponnenen Saiten mit Biegesteife und Verlusten der Gitarrenbässe; Zupf wie an der Gitarre: 2 mm bei 16 cm, 30°; an jeder Taste bis Bund 12, ohne Mitschwingen): Laute Spanne 13,9 LU, größter Sprung im Terzabstand 10,1 LU, mittlerer 3,1 LU; Oud Spanne 15,8 LU (über 15: der einzelne Basschor C2 liegt 14–16 LU unter dem obersten Chor), 8,2 LU, 3,2 LU; GZ5 a nachgerechnet (Moden der Datei gegen alle): Laute höchstens 1,1 LU / 1,0 dB, Oud 0,2 LU / 2,4 dB (Gitarre 0,00 / 0,34) — der statistische Teil der Körper mit Bauplan wird am Steg leicht gespürt; 🟠 die gesetzte Schwelle „kein Sprung über 6 LU“ hält keines der drei (Gitarre 12,1, Laute 10,1, Oud 8,2 LU; Aufnahmen 4,5–16,7 LU) — mit den Vorlagen je Instrument gegen den mittleren Sprung vorlegen; (7) **Harfe und Cembalo im Prüfstand** (eine Saite je Taste, ohne Mitschwingen, an jeder Taste; Rohausgaben `proben/2026-11-15_S199_pruefstand_harfe_je_taste.txt`, `…_cembalo_je_taste.txt`): **Cembalo** (ein 8′-Register; Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, Draht nach Di Veroli, Zug 39–80 N; Dichte, E und Verluste des Drahts angenommen, 440 Hz) — mit fester Auslenkung beim Ablösen (Perng 2011 Tab. 2) Spanne 31,2 LU, weil der Diskant 17 dB mehr Kraft bekommt als der Bass; Perngs Werte in Kraft umgerechnet geben über alle Zupfverhältnisse 1,6–1,9 bzw. 2,4–2,8 N: **der Kiel löst bei einer Kraft aus, nicht bei einer Auslenkung**; mit fester Ablösekraft (2 N, Annahme) Spanne 18,7 LU (jede dritte Taste 16,3), größter Sprung im Terzabstand 5,0 LU, mittlerer 1,4 LU (Aufnahmen 6–14 LU, 4,5–11,3, 1,3–2,4), der Bass liegt rund 10 LU unter der Mitte; Abfall früh C1 … C6 3,9 / 4,0 / 5,1 / 8,3 / 10,7 / 19,3 dB/s (frz. Cembalo 3,4 / 4,2 / 6,8 / 13,3 / 18,1 / 27,8); 🟠 **GZ5 a am Cembalo: bis 3,4 LU und 10 dB daneben** an den obersten Tasten (Moden der Datei gegen alle) — dort spürt die Saite den statistischen Teil; nachgerechnet (`proben/2026-11-15_S199_steg_formen_cembalo.py`, jede fünfte Taste, größter Betrag in Lautheit / Pegel bei 1–2 s gegen alle 3460 Moden): Moden der Datei (389) 2,2 LU / 2,8 dB; dazu die gezogenen bis 7,5 kHz (696) 2,1 / 1,7; bis 10 kHz (1097) 1,5 / 0,7; bis 15 kHz (2141) 0,9 / 0,9 — es konvergiert langsam, die Abweichung sitzt in Teiltönen über 5 kHz, die ohne den statistischen Teil am Steg fast ungedämpft klingen; **Moden der Datei und über 5 kHz ein Dämpfer** (der mittlere Wirkanteil der dichten Moden, Re Y = n(f) · φ_rms² / 4 aus den Größen des statistischen Teils der Körperdatei): 0,45 LU / 1,1 dB mit einem Glied statt 3000 Moden; ✅ **GZ5-1 a** (Moden der Datei und über 5 kHz der Dämpfer, für alle fünf Instrumente); an den anderen vier nachgerechnet (`proben/2026-11-15_S199_steg_daempfer.py`, jede dritte Taste, größter Betrag der Lautheit gegen alle Moden, ohne / mit Dämpfer): Gitarre 0,02 / 0,02 LU, Laute 0,55 / 0,35, Oud 0,23 / 0,27, Harfe 0,27 / 0,12 — nirgends schlechter als 0,04 LU, der Kipppunkt greift nicht; offen: der Dämpfer im Zeitbereich; **Harfe** (46 Saiten nach Bell 1988 Tab. 2.1 / 2.2, die Taste über die Pedale nach KQ22 a; Zupf nach Chadefaux 2012: 0,36 der Länge, 4 mm, 2 m/s, 25°; Metallsaiten mit Stahlkern und Kupfer als vollem Ring, Zug 550–655 N ungeprüft) — Spanne 23,3 LU (Aufnahme f 17,8), größter Sprung 13,2 LU, mittlerer 3,8 LU (Aufnahme 3–4), laut um G3–A3 (−1 … −4 LUFS gegen −10 … −18), leise in der tiefsten Oktave und um C7; GZ5 a 0,3 LU; (8) **Cembalo: Tastenstoß, Register, Lautenzug (S200**, `proben/2026-11-16_S200_cembalo_register.py`, eine Saite gegen `ton_mit` auf 10⁻¹⁶, Filz mit R = 0 gegen den starren Sattel auf 10⁻¹⁴ geprüft; Rohausgaben `…_cembalo_stoss.txt`, `…_cembalo_register.txt`, `…_cembalo_lautenzug.txt`): **Tastenstoß** als Kraftstoß J senkrecht am Stegpunkt der Taste (Ort und Form — Gauß 0,4 ms — sind Annahmen, der Weg von Taste und Springerleiste in den Boden ist nicht belegt): Penttinen 2006 Abb. 4 / 5 am Seitenbild gelesen (stärkste Bodenmode unter 300 Hz bei ff 4,5 dB (C6) bzw. 9 dB (C3) unter der Spitze des Grundtons; ff → mf 8–12 dB, mf → pp 12–20 dB) — 🟠 **daraus lässt sich J nicht eichen**: die Quelle nennt das Fenster ihrer Spektren nicht, je nach Fenster (1,4 … 0,05 s) braucht C3 39 … 0 mN s und C6 187 … 23 mN s, und C3 und C6 widersprechen sich bei jedem Fenster um das Fünffache und mehr; mit 40–80 mN s wäre der Ton 2–16 LU lauter, gegen Penttinens eigenen Hörtest (pp → ff im Mittel 1,7 dB, höchstens 2,4 dB an C3); aus dem Hörtest folgt nur die Schranke J ≤ rund 10 mN s bei ff (C2 +2,3 LU, C3 +1,4, C6 +0,2; mit 5 mN s +0,8 / +0,4 / +0,0); der Stoß allein klingt mit 246 dB/s ab (T60 0,24 s; Quelle: unter 0,5 s); Messgröße für die Eichung an Aufnahmen: Pegel im Band 30–300 Hz in den ersten 0,2 s gegen den ganzen Ton dort, an Tasten ab C5 (Modell ohne Stoß −24 dB an C5, −39 dB an C6; mit 10 mN s −10 / −18 dB) — an den VCSL-Cembali noch zu messen (Archiv); **Register** (Probe-Körper mit Stegpunkten auf beiden Stegen, `proben/2026-11-16_S200_cembalo_4fuss_plan.py`, an den 8′-Punkten gleich dem mitgelieferten; jede dritte Taste): das zweite 8′ (Zupfpunkt ±29 mm, zwei Springerreihen) gegen das erste im Median ±0,1 LU (−2,0 … +2,9), Spanne 18,6–18,8 statt 17,4 LU; beide 8′ zusammen (ein Stegpunkt, ±1 Cent) +3,9 LU (+2,8 … +4,9); das 4′ allein (Mensur Hubbard / Di Veroli, Draht des Taskin nach Di Veroli Tab. 8, Zug 33–56 N; Zupfpunkt = der Anteil des 8′ gleicher Tonhöhe und 2 N Ablösekraft — beides Annahmen) im Median **5,1 LU über dem 8′** (−1,8 … +9,3), Spanne 12,6 LU; an den Aufnahmen (flämisches Cembalo VCSL, *High* gegen *Low* an derselben Taste, 22 Tasten — dass *High* das 4′ ist, folgt nur aus dem um eine Oktave versetzten Umfang) liegt es im Median 2,4 LU **darunter** (Bass ±0, C5 −7, C6 −13,5): das 4′ ist im Modell rund 5–8 LU zu laut, im Diskant mehr; 8′ + 4′ +5,8 LU, alle drei +6,9 LU (+5,1 … +10,7), größter Sprung im Terzabstand 3,0 / 2,7 LU; 🟠 der Körper `harpsichord` trägt nur Stegpunkte auf dem 8′-Steg — das 4′ braucht eigene (das Format führt einen Punkt je Taste; Vorlage); die Spanne des 8′ am Probe-Körper (17,4 LU) weicht von der am mitgelieferten ab (16,3 LU an jeder dritten Taste), weil der statistische Teil mit 122 statt 61 Stegpunkten anders gezogen wird; **Lautenzug** als Dämpfer R im Abstand a vom Sattel (Ziel aus den Aufnahmen S195, englisches Cembalo *Lute* gegen *Normal*, 27 Tasten: Lautheit im Median −1,8 LU — Bass +0,4 … C6 −4,9 —, Abfall früh im Median 2,3-mal so schnell, je Oktave 1,9–3,2): ein schwacher Dämpfer (R ≤ 3 Z0, 3–12 mm) trifft nie beides zugleich (−1,7 LU bei 1,0-fach; 2,8-fach erst bei −8,9 LU) — er nimmt die Höhen, nicht den Grundton; ein **starker Dämpfer dicht am Sattel** (R ≫ Z0: die Saite endet am Filz, der Verlust je Umlauf 2 Z0 / R ist für alle Teiltöne gleich) trifft beides: a 1 mm, R 40 / 80 N s/m: Lautheit im Median −1,6 / −1,0 LU (je Taste −1,2 … −2,6 / −0,7 … −1,3), Abfall 3,4- / 2,5-fach (1,8–4,6 / 2,0–3,1), Grundton bis +9,1 / +9,2 Cent an C6 (mit a 3 mm +27,7 Cent — über ±10); für R und a gibt es keine Quelle, die Tonhöhe *Lute* gegen *Normal* an den Aufnahmen noch messen; (9) **Harfe: Mitschwingen je Note, Auswahl gegen alle 46 (S200**, `proben/2026-11-16_S200_harfe_mitschwingen.py`, die Matrix je Frequenzblock gebaut, die Auswahl „keine“ Bit für Bit gleich `ton_mit`; Rohausgabe `…_harfe_mitschwingen.txt`; alle 46 Saiten frei an ihrer Öse, Pedale in der Mitte, zehn weiße Tasten C2 … C7, je Auswahl der größte Betrag gegen alle 46 in Lautheit / Nachklang (Pegel 1–2 s gegen die ersten 0,4 s)): keine 3,9 LU / 15,4 dB; Oktaven (6–7 Saiten) 1,8 LU / 6,9 dB; **Oktaven, Quinten, Quarten (20 Saiten, die Regel der IC-Vorlage) 0,43 LU / 2,8 dB** — hält die gesetzten Grenzen (2 LU, 3 dB), am Nachklang an C7 knapp; dieselben nur im Umkreis von zwei Oktaven (9–13 Saiten) 1,2 LU / 7,1 dB — hält den Nachklang nicht (C5 −3,0, C6 −2,3, C7 −7,1 dB); dazu Terzen und Sexten (33 Saiten) 0,36 LU / 0,9 dB; anders als an der Gitarre ändert das Mitschwingen die Lautheit der Note selbst (−2,5 … +3,9 LU gegen die Saite allein); Rechenzeit nicht gemessen (mit dem Zeitbereichs-Kandidaten); (10) **Scherrer 2013 Kap. 3 gelesen** (GZ6 a; Textebene, S. 54–67): keine Zahlen zur Ablösung je Stärke; die Dauer der Wechselwirkung (rund 20 ms nach Chaigne & Kergomard 2008 und Pavlidou 1997) wirkt als Tiefpass und trägt mehr als die Breite des Fingers (Grenze c / w 5–20 kHz bei 2 cm) — das stützt die Neigung je Stärke aus GZ6 a der Richtung nach, eine Zahl gibt es nicht; die „normale“ Zupfstelle liegt nach Biberian / Schneider 1985 bei rund einem Zehntel der leeren Saite vom Steg (6,5 cm), der Prüfstand rechnet mit 16 cm (Pavlidous Messort, über dem Schallloch) — in die Vorlage zum Zupf der Gitarre; (11) **Zeitbereichs-Kandidat gegen den Prüfstand (S200**, `proben/2026-11-16_S200_zeitbereich_kandidat.py`, Rohausgabe `…_zeitbereich_kandidat.txt`): die Saitenschleife im Zeitschritt bei 48 kHz, der Umlauf der Saite in dieser Stufe genau (FIR aus der Frequenzantwort), am Steg alle Moden der Körperdatei in zwei Richtungen mit Durchgriff, der Dämpfer über 5 kHz (GZ5-1 a) als sieben breite Moden (Q 1,5, Gewichte nichtnegativ angepasst: 8–20 kHz auf wenige Prozent, bei 6 kHz 61 % des Ziels, Leck bei 4,5 kHz 27 % des Werts bei 5 kHz) — passiv und im selben Rechenwerk; verglichen an der Stegkraft und am gefalteten Ton, je drei Tasten: **mit der Diskretisierung „genau für stückweise lineare Kraft“ trifft der Kandidat den Prüfstand** — Gitarre (75 + 14 Moden) Lautheit ≤ 0,005 LU, Pegel 1–2 s ≤ 0,03 dB, Teiltöne 1–12 ≤ 0,003 Cent; Cembalo (389 + 14 Moden) ≤ 0,13 LU, ≤ 0,014 Cent, an C6 Pegel 1–2 s −0,9 dB (liegt am Umlauf-FIR, mit und ohne Dämpfer gleich); 🟠 die Diskretisierung des heutigen Kerns (Impulsinvarianz mit halbem Durchgriff) trägt den Dämpfer nicht: bis −1,2 LU, −8 dB bei 1–2 s und 15,6 dB im Abklingen einzelner Teiltöne daneben — ohne Dämpfer sind beide gleich gut; offen: der Umlauf mit Filtern niedriger Ordnung (Steifheit, Verlust je Frequenz) statt des genauen FIR, die Quelle des Zupfs im Zeitschritt; (12) **Rechenzeit** (`proben/2026-11-16_S200_zeitbereich_rechenzeit.cpp`, clang -O2 ohne fast-math, ein Thread, je Fall dreimal, Taktprobe 0,148–0,158 s; Rohausgabe `…_zeitbereich_rechenzeit.txt`; die Kühlung ist nicht getauscht, die Werte sind ein Anhalt): **eine Saite mit allen Moden der Datei und dem Dämpfer** (Umlauf mit 16 Werten als Platzhalter für Filter niedriger Ordnung) Gitarre 0,8 %, Laute 1,3 %, Harfe 1,4 %, Oud 2,2 %, Cembalo 3,5 % der Echtzeit — unter 4,6 %; der Umlauf als genaues FIR kostet am Cembalo C2 6,3 %; 🟠 **mit Mitschwingen (alle Moden an allen Stegpunkten, Durchgriff als volle Matrix) hält nur die Gitarre die Grenze**: Gitarre mit 6 Saiten 3,4 %, Cembalo mit drei Registern 9,3 %, Laute (15 Saiten an 8 Punkten) 8–12 %, Oud 15 %, Harfe mit 7 / 13 / 20 / 33 / 46 Saiten 10 / 20 / 31 / 55 / 76 %; mit der Kopplung nur bis 2 kHz (die übrigen Saiten kennen die Moden darüber nicht; dazu die gespielte Saite mit allen) Harfe mit 20 Saiten 12 + 1,4 %, Laute 4–5 + 1,3 %, Oud 5,7 + 2,2 % — an der Harfe trägt dann die volle Matrix des Durchgriffs (40 × 40 je Takt), nicht mehr die Moden; die gekürzte Kopplung an der Harfe gerechnet (Oktaven, Quinten, Quarten, fünf Tasten, gegen alle 46 mit allen Moden; Rohausgabe `…_harfe_mitschwingen_grenzen.txt`): bis 2 kHz 0,43 LU / 4,2 dB, bis 1 kHz 0,44 LU / 4,8 dB, bis 500 Hz 0,99 LU / 5,7 dB — die Lautheit hält, der Nachklang verfehlt an C7 die 3 dB (ungekürzt 2,8 dB); **das Mitschwingen im Zeitschritt braucht einen anderen Aufbau oder eine andere Grenze — Vorlage** (nicht gerechnet: Durchgriff über die Moden statt als volle Matrix, Rückwirkung nur der gespielten Saite, einfache Genauigkeit mit breiteren Vektoren, der Ton der Note geschlossen je Frequenz wie im Prüfstand); dazu: mit mehreren Stegpunkten braucht „der Kern gibt die Stegkraft aus, die App faltet“ (GZ5 a) eine Stegkraft und eine Faltung je Stegpunkt; (13) **Probe Bend und Slide** (Haltepunkt GZ1-1 a; `proben/2026-11-16_S200_zeitbereich_bend.py`, Rohausgaben `…_zeitbereich_bend.txt`, `…_bend_starr.txt`; Verzug mit Lagrange 5. Ordnung, Verlust als Tiefpass 1. Ordnung mit ausgeglichenem Phasenverzug, Steg der Gitarre mit 75 Moden; Tonhöhe aus den Teiltönen 1–4 der Stegkraft, 40 ms gemittelt): **am starren Steg hält das Verfahren** — gehaltene Noten ±0,1 Cent (Bund 12 der Saite 1 −0,2 … −0,8), im Lauf höchstens 2,2 Cent an Saite 1 und 4,8 / 7,0 Cent an den Saiten 4 / 6 (darin die Trägheit der Messung), am Ziel ≤ 0,1 Cent; mit dem Körper an Saite 1 (Bend ab Bund 7 und 12, Slide über 5 Bünde) gehalten ≤ 0,5 Cent, im Lauf ≤ 2,5 Cent, am Ziel ≤ 0,6 Cent; 🟠 **an den Bass-Saiten nahe den Körpermoden trägt die Kopplung die Abweichung, nicht das Verfahren**: G2 auf Saite 6 (98 Hz, auf der Luftmode A0 98,1 Hz) klingt gehalten 10 Cent zu tief (der Grundton allein 21 Cent) — im Prüfstand dasselbe, der Kandidat trifft ihn auf 0,003 Cent —, der Slide auf Saite 4 durch T1 (200 Hz) weicht im Lauf 12–16 Cent ab und liegt am Ziel innerhalb 3,2 Cent; am Bend ab G2 ist die Messung im Lauf nicht brauchbar (der Grundton spaltet sich); ein Ausgleich je Tonhöhe (Stimmer) hilft am Ziel, im Lauf nicht; **Befund für den Haltepunkt: ±10 Cent halten Bend und Slide überall außer im Durchgang durch A0 und T1 auf den Bass-Saiten — ob die gemessene Verstimmung dort (gehalten −10 Cent) so stark sein darf, hängt an der Stegadmittanz von g34 bei 98 und 200 Hz und ist gegen die Iowa-Töne (G2, G3 auf den Saiten 6 und 4) zu prüfen (Archiv)**; (14) **am Archiv gemessen (S200):** **Tastenstoß** (`proben/2026-11-16_S200_vcsl_cembalo_stoss_lautenzug.py`, Rohausgabe `.txt`; Pegel im Band 30–300 Hz in den ersten 0,2 s gegen den ganzen Ton dort, Median je Instrument an C5–H5 / C6–H6): englisch −14 / −16 dB, französisch −16 / −18, flämisch −20 / −20, „Unk“ −24 / −28, italienisch −31 dB; 1 s später liegt dasselbe Band bei −44 … −80 dB — der frühe Anteil ist der Anschlag, nicht Raum oder Rauschen; das Modell gibt ohne Stoß −24 / −39 dB, mit 2,5 / 5 / 10 mN s −20 / −15 / −10 dB an C5 und −29 / −24 / −18 dB an C6: **die Aufnahmen entsprechen rund 5 mN s (je Instrument 2,5–10, das italienische fast ohne Stoß)**, im Einklang mit der Schranke aus Penttinens Hörtest; die Aufnahmen haben eine Stärke, das Gesetz je Stärke (rund 10 dB je Stufe) bleibt von Penttinen; **Lautenzug, Tonhöhe** (*Lute* gegen *Normal*, 27 Tasten, aus den Teiltönen 1–4): im Median +1,6 Cent (10.–90. Perzentil +0,6 … +3,8), ab C5 +3,3 Cent, C6 +5,2, eine Taste +16 — das Modell mit a 1 mm gibt +0,1 Cent im Bass bis +9 Cent an C6: Vorzeichen und Größe passen, der Abstand liegt eher bei 0,5 mm; **Grundton nahe den Körpermoden** (`proben/2026-11-16_S200_grundton_gegen_teiltoene.py`, Rohausgabe `.txt`; Grundton gegen die Teiltöne 2–4 in Cent, Iowa-Gitarre in pp / mf / ff gegen das Modell an g34, dieselbe Messung): 80–130 Hz Iowa 10.–90. Perzentil −7,1 … +4,5, größter Betrag 12,7 Cent (G♯2) — Modell −13,6 … +0,2, größter Betrag 22,6 (G2); 130–260 Hz Iowa −10,3 … +8,2, größter Betrag 30,8 (sonst bis 17) — Modell −18,5 … +9,0, größter 34,3; 260–700 Hz Iowa −2,8 … +2,6 — Modell −1,2 … +7,1: **auch die echte Gitarre verstimmt den Grundton nahe A0 und T1 um 10–17 Cent, das Modell rund 1,7-mal so stark** (andere Gitarre, andere Lage der Moden; die Stegadmittanz von g34 bei 98 und 200 Hz nicht gegengeprüft); (15) **Wege für das Mitschwingen im Zeitschritt (S200):** *Rückwirkung nur der gespielten Saite* scheidet aus — Harfe, Oktaven, Quinten, Quarten gegen alle 46: 14,3 LU / 18,4 dB, mit dem eigenen Stegpunkt je Saite 5,3 LU / 4,1 dB (Rohausgabe `…_harfe_mitschwingen_einweg.txt`); *geschlossen je Frequenz* kostet nach der Zahl der Rechenschritte für einen Ton von 4 s das Mehrfache der Echtzeit und kann weder Dämpfen am Notenende noch Bend — nicht weiter verfolgt; *Durchgriff je Stegpunkt (2 × 2) statt der vollen Matrix* und *einfache Genauigkeit mit AVX2* (Rohausgabe `…_zeitbereich_rechenzeit_wege.txt`; doppelt / doppelt mit AVX2 / einfach mit AVX2, % der Echtzeit): Gitarre mit 6 Saiten 3,6 / 3,0 / 2,8; Cembalo mit drei Registern 6,0 / 4,7 / 2,4; Laute 7,1 / 7,2 / 4,2; Oud 8,7 / 7,2 / 4,7; Harfe mit 20 Saiten 20 / 18 / 12,5, mit 33 Saiten 33 / 27 / 22, mit 46 Saiten 47 / 38 / 28 — **die Harfe hält 4,6 % mit keiner Auswahl, die den Nachklang trägt**; die Probe ist außerhalb der Moden nicht ausgereizt (je Saite ein Umlauf mit 16 Werten, Zuordnung Saite → Punkt je Takt gerechnet), die Genauigkeit des Durchgriffs je Punkt (die Kopplung zwischen den Punkten einen Takt später) ist nicht am Ton geprüft; ✅ **GZ8 a** (Harfe mit Oktaven, Quinten, Quarten — 20 Saiten; die Grenze 4,6 % gilt für eine Saite ohne Mitschwingen, mit Mitschwingen wird am gebauten Kern gemessen und berichtet) und ✅ **GZ9 a** (Haltepunkt Bend bestanden: ±10 Cent für gehaltene Töne und das Ziel, Tonhöhe aus den Teiltönen; die Kopplung nahe A0 / T1 in 34k-7 an der Stegadmittanz von g34 prüfen) — Konzept §6; (16) **Umlauf der Saite mit Filtern niedriger Ordnung — erste Entwürfe reichen nicht (S200**, `proben/2026-11-16_S200_umlauf_filter.py`, Rohausgabe `.txt`; der Ton mit Filter-Umlauf im Prüfstand gerechnet, die Quelle des Zupfs und der Verzug ideal, gegen den genauen Umlauf; größter Betrag über 10 / 10 / 14 Tasten in Lautheit / Pegel 1–2 s / Teiltöne 1–12): Tiefpass 1. Ordnung wie im heutigen Kern — Gitarre 0,15 LU / 1,9 dB / 21 Cent, Cembalo 1,7 LU / 4,3 dB / 12 Cent, Harfe 0,4 LU / 1,5 dB / 50 Cent; Verlust als symmetrisches FIR mit 9 Werten (auf einem Raster vom Grundton bis 20 kHz angepasst, alle Beiwerte ≥ 0, also Betrag ≤ 1) und Steifheit als bis zu 8 gleiche Allpässe 1. Ordnung (je Taste so viele, dass der übrige Verzug ≥ 2 Takte bleibt) — Gitarre 0,17 LU / 1,4 dB / 13,5 Cent, Cembalo 0,9 LU / 1,1 dB / 2,0 Cent, Harfe bis G6 0,1 LU (tiefste Saite 1,0 LU) / 1,8 dB / 24 Cent, an C7 und G7 5,1 LU / 43 dB — Ursache nicht gefunden (weder der Betrag des Verlustfilters noch der Verzug der Allpässe); je Teilton nachgesehen (Gitarre): der Verlust je Umlauf wird auf ±15 % getroffen, die Steifheit an den Saiten 1, 2, 4–6 bis zum 16. Teilton auf 2 Cent, an der dicken g-Saite (EI 310·10⁻⁶ N m²) nur auf 13–17 Cent; der Grundton stimmt in allen Fassungen auf 0,1 Cent; 🟠 **offen: ein Entwurf des Umlauf-Filters je Taste mit gesicherter Stabilität (Betrag ≤ 1), die Steifheit starker Saiten (Allpässe 2. Ordnung oder mehr Glieder), die Ursache der 0,9 LU am Cembalo und des Ausreißers an den obersten Harfentasten, die gebrochene Stelle des Verzugs und die Quelle des Zupfs im Zeitschritt**; bis dahin gilt der Kandidat mit dem genauen Umlauf als Bezug (am Cembalo C2 6,3 % der Echtzeit); (17) **Recherche-Werkbank (S200):** `…\cmake\LumiViz_Research` — Aufträge der Sitzung unter `auftraege/`, Läufe über `claude -p` mit API-Schlüssel (`start_auftrag.ps1`), Berichte unter `ergebnisse/`; Anleitung `ANLEITUNG.md`, Regeln `CLAUDE.md` dort (Auswahl der Recherche-Regeln als Kopie); erster Auftrag `2026-11-16_alphorn_geometrie` (Vorbereitung 34m) — noch nicht gelaufen; (18) **Lautenzug an den Kandidatenwerten (S200**, `proben/2026-11-16_S200_cembalo_register.py lautenzug --fein`, Rohausgabe `…_cembalo_lautenzug_fein.txt`): **a 0,5 mm, R 40 N s/m** — Lautheit je Taste C2 … C6 −0,9 / −1,2 / −1,8 / −2,3 / −3,4 LU (Median −1,8; Aufnahmen Median −1,8, Bass −0,4 … C6 −4,9), Abfall früh 1,4- / 1,2- / 2,2- / 3,3- / 3,8-fach (Median 2,2; Aufnahmen 2,3, je Oktave 1,9–3,2), Grundton +0,0 … +4,2 Cent (Aufnahmen Median +1,6, C6 +5,2); mit R 60 / 80 Lautheit −1,3 / −1,0 LU, mit a 0,75 mm Abfall 3,0-fach und +6,7 Cent an C6; **Tastenstoß je Stärke** (aus `…_cembalo_stoss.txt`; Lautheit der Note mit Stoß gegen ohne an C2 … C6): 10 mN s +2,3 / +1,4 / +1,2 / +0,5 / +0,2 LU, 5 mN s +0,8 / +0,4 / +0,3 / +0,1 / +0,0, dazwischen 7 mN s rund +1,3 / +0,8 / +0,7 / +0,3 / +0,1; Penttinens Hörtest pp → ff je Ton (Abb. 6 a, am Bild grob gelesen): rund 1,3 / 2,4 / 2,2 / 1,4 / 1,3 dB; ✅ **GZ10 a** (Tastenstoß 7 mN s bei ff, 10 dB weniger je Stufe, am Stegpunkt der Taste; Ablösekraft 2 N bei ff, 1 dB weniger bis pp), ✅ **GZ11 a** (Lautenzug: Dämpfer 40 N s/m im Abstand 0,5 mm vom Sattel), ✅ **GZ12 a** (`harpsichord` mit einem 8′ je Taste; zweites 8′ und 4′ mit 31g — dafür Stegpunkte auf dem 4′-Steg, Ablösekraft und Zupfpunkt des 4′) — Konzept §6; ✅ Penttinen Abb. 6 am Seitenbild nachgelesen (S220, **KQ75 a**: GZ10 a bleibt, der Hörtest trennt Stoß und Saite nicht); **34k-7 geplant (S220): Teilplan 34k-7a–f im Konzept §6, ZK1 a, ZK2 a — 34k-7a erledigt (S220: Harfe ab D2 mit Mitschwingen 12,4 / 11,6 / 1,6 LU, hält; Herleitung §11), 34k-7b erledigt (S220: `InstrumentCore` 0.7.0, Steg im Auftrag, Journal J79), 34k-7c gebaut (S220: Umlauf-Filter, `InstrumentModels` 0.8.0, `InstrumentMeasure` 0.5.0, Journal J80; Messfall über alle Tasten und Saiten: alle halten außer Laute Chor 8.1 (bekannt); Cembalo T73 nach TK1 a / TK2 a behoben (Entwurf bei Rangverlust), Harfe und Cembalo mit TK2 a neu gemessen; S221: Gitarre, Laute, Oud mit TK2 a halten wie vorher, RZ2 a — der Entwurf zählt seinen Rechenaufwand, TK2 a abschaltbar für die Gegenprobe, `InstrumentMeasure` 0.5.1: Cembalo T32 mit TK2 a 3,7-mal so viele Schritte, 98 % der Zeit in der SVD, Wärme ≤ 8 %; TK2 a und ZK1 a bleiben; S222: Schnittfolge 34k-7d-1 bis -6, ZB1 a, ZU1 a, ZW1 a; 34k-7d-1 erledigt (Bezugsdatei `werte/zupf_pruefstand.txt`), 34k-7d-2 erledigt (`InstrumentCore` 0.8.0, gestimmte Liste), 34k-7d-3 erledigt 2026-11-26 (S223, `werte/zupf_umlauf.json` für alle fünf, Leser 1807 / 1807 unter beiden Compilern), SR1 a, PK1 a, ZD1 a, ZD1-1 a, ZD2 a, ZN1 a) — 34k-7d-4 erledigt 2026-11-29 (S225; (a)–(e) gebaut, alle 22 Fälle des Bezugs über den Kern und am Hörort grün, VB1 a, ZT1 a, SU1 a, GH1 a, ZI1 a, VF1 a, CE1 a); 34k-7d-5 erledigt 2026-11-30 (S227; DSP1 a, NF1 a, sechs Fälle mit Mitschwingen grün); 34k-7d-6 erledigt 2026-11-30 (S228; Tastenstoß, Lautenzug, *Pedals* mit PD2 a–PD4 a); als Nächstes 34k-7e**; (19) **Gang der Lautheit über den Umfang (S200**, `proben/2026-11-16_S200_gang_ueber_den_umfang.py`; Form = Lautheit minus Median je Instrument, Median über die Instrumente, über 7 Tasten geglättet; Sprünge einheitlich als Paare bis 4 Halbtöne Abstand an jeder Taste — so auch die Aufnahmen aus S195): **Cembalo** — Form der fünf VCSL-Cembali je Oktave C1 … C6 −0,6 / −1,0 / +0,3 / +0,4 / +0,9 / −0,9 LU, Modell mit fester Ablösekraft −9,3 / −4,7 / −1,7 / +2,2 / +2,5 / +5,3: das Modell steigt vom Bass zum Diskant um 15 LU, die Instrumente sind eben; **mit einer Ablösekraft, die um 2,8 dB je Oktave fällt** (Gerade in der Taste, kleinste Quadrate; 2 N an C4 → 4,9 N an F1, 1,0 N an f‴) Spanne 6,8 statt 18,7 LU, 10.–90. Perzentil 4,3 statt 13,0, größter Sprung 6,0, mittlerer 1,5 LU, Abstand zur Form der Aufnahmen 1,7 statt 4,5 LU (Aufnahmen: Spanne 6,1–13,6, größter Sprung 5,0–11,3, mittlerer 1,3–2,6); eine Parabel bringt nichts dazu (6,6 LU, Abstand 1,6); eine Quelle für die Kraft je Taste gibt es nicht (Roy 2015 und Chadefaux 2013 durchsucht; Chadefaux misst 0,8 N an G4, das Gesetz gibt dort 1,7 N — der Maßstab ist frei, er zählt nur gegen den Tastenstoß; mit dem Gesetz bleibt GZ10 a stimmig: Abstand zum Hörtest 1,4 statt 1,8); **Harfe** — 🟠 **die Tasten 55–57 (G3–A3) sind 8–13 LU lauter als ihre Nachbarn und fallen mit 20–84 dB/s ab: ihr Grundton liegt auf der Mode 208,4 Hz des Körpers** (Luftanteil 0,33; am Stegpunkt der Taste 56 Spitze der Admittanz 0,041 s/kg bei Z0 0,89 N s/m; Druck je Kraft sechs- bis zehnmal so hoch wie bei 129 und 192 Hz) — die Höhe von S(1,1) war in S198 als bekannte Abweichung von der Prüfung ausgenommen; an Bells Messorten nachprüfen; ohne die drei Tasten Spanne 17,0 statt 23,3, größter Sprung 10,4 statt 13,5 LU; die tiefste Oktave der Aufnahme liegt 12,8 LU unter der Mitte, das Modell 1,5 — eine Kurve der Zupfstärke gleicht das nicht aus (Abstand zur Form 4,1–4,5 LU, die Spanne wächst auf 26–32 LU); **alle fünf Modelle einheitlich** (Spanne / 10.–90. Perzentil / größter / mittlerer Sprung): Gitarre 13,8 / 6,7 / 13,8 / 2,0; Laute 13,9 / 9,1 / 11,8 / 2,4; Oud 15,8 / 13,1 / 11,2 / 2,6; Harfe 23,3 / 10,2 / 13,5 / 3,0; Cembalo mit dem Kraftgesetz 6,8 / 4,3 / 6,0 / 1,5 — Aufnahmen: Cembali 6,1–13,6 / 3,6–10,4 / 5,0–11,3 / 1,3–2,6, Konzertharfe 17,7 / 11,0 / 7,2 / 3,6, Gitarre je Saite 8,0–28,2 / 5,5–18,9 / 3,6–16,7 / 1,0–3,9; ✅ **GZ13 a** (Ablösekraft des Cembalos −2,8 dB je Oktave, 2 N an C4) und ✅ **GZ14 a** (Spanne ≤ 15 LU — Harfe ab D2 —, mittlerer Sprung ≤ 4 LU, größter ≤ 12 LU, Paare bis 4 Halbtöne an jeder Taste; ersetzt 15 LU / 6 LU aus GZ2 a) — Konzept §6; 🟠 danach offen: Gitarre größter Sprung 13,8 LU (Tasten 78–83), Oud Spanne 15,8 LU (Basschor), Harfe Mode 208 Hz und Spanne ab D2 neu messen — **nachgesehen (S201, `2026-11-13_S197_harfe_gelesen.md` §14):** die Mode hat die richtige Höhe (Admittanz an Saite 26 bei 207 Hz 87,3 dB gegen 86,1 dB in Bell Abb. 7.22), und die laute Stelle ist echt (Le Carrou 2007 Abb. 7, andere Harfe, Fernfeld: Druck je Kraft bei 204 Hz +16,6 dB gegen 240–250 Hz; Modell +19,8 dB); zu hoch ist die Güte — die Datei trägt 192 / 208 Hz mit Q 27, Bell misst in der Harfe Q 11 und 16; Probe mit Güte der Luft 5,5 statt 16: Q 13 / 13, größter Sprung 13,5 → 11,0 LU, Spanne ab D2 23,3 → 19,6 LU, Taste 55 gegen 52 / 59 +9,4 → +6,5 LU (Aufnahme +4,5); ✅ **KQ29 a** (Patrik S201): Güte der Luft 5,5 in `make_harfe.py`, Körper neu (nur die Verlustfaktoren ändern sich), Test „Luftraum die mitgelieferte Harfe“ prüft die Güten; die Harfe hält den größten Sprung, **die Spanne bleibt verfehlt** und hängt am Diskantende (Tasten 92–94; Admittanz an den Saiten 13–10 rund 30 dB unter Bell); offen dazu: Bells besaitete Harfe ist abseits der Resonanzen 10–37 dB lebhafter als der Kasten ohne Saiten, Le Carrous besaitete Harfe nicht — zwei Quellen widersprechen sich; (21) **Umlauf-Filter über den ganzen Umfang (S201, `modellierung/gezupfte-saite/2026-11-16_S201_umlauf_filter_raster.md`):** nur der Umlauf am starren Steg, jede Taste von Gitarre, Harfe, Cembalo, je Teilton 1–12 Frequenz und Abklingen gegen den genauen Umlauf — Steifheit mit K gleichen Allpässen 1. Ordnung: größter Fehler K 8 / 16 / 32 an der Gitarre 22,5 / 10,4 / 2,6 Cent, an der Harfe 39,7 / 21,2 / 8,2 Cent, am Cembalo 2,3 / 1,3 / 0,7 Cent; zwei Gruppen mit eigenem Wert bringen nichts, ein Anpassband bis 10 kHz macht die tiefen Teiltöne schlechter; Verlust: Pol 1. Ordnung und symmetrisches FIR mit Beiwerten ≥ 0 liegen beim Abklingen 30–40 % daneben, freiere Formen 9–19 %, sind aber an einem Drittel bis der Hälfte der Tasten nicht passiv; das Cembalo bleibt mit allen bei 20–35 %; **der Entwurf ist zurückgestellt (Patrik S201), bis die Berichte der Aufträge 01 und 11 der Research-Werkbank vorliegen** — Bericht 01 liegt vor und ist gegengelesen (`modellierung/gezupfte-saite/recherche/2026-11-16_S201_umlauf_filter_werkbank.md`, Kopf): Bank & Välimäki 2003, Bank & Karjalainen 2010 und Välimäki 2004 stimmen am Seitenbild; die Biquad-Kaskade nach Abel, Välimäki & Smith gibt an zwei von drei Beispielen mit 4 Biquads 0,4 Cent (16 gleiche Allpässe: 3,5–4,3 Cent), das dritte ist nicht bestätigt; die Stegkopplung des Kandidaten hat die Gestalt von Bank & Karjalainen Gl. (17), Passivität ist dort nur für die bilineare Abbildung belegt; Fehlerzahlen je Teilton gibt keine der Quellen; 🟠 offen: Schwellen des Kerns je Teilton, der Ausreißer Harfe 96 / 103, gebrochene Stelle des Verzugs, Quelle des Zupfs; (20) **Gitarre, größter Sprung 13,8 LU an den Tasten 78–83 — Ursache (S200):** nicht Zupf und nicht die Kopplung der Saite — am starren Steg ist der Gang derselbe (Tasten 81 / 82 / 83: −7,5 / +0,5 / +8,8 gegen −8,1 / −0,9 / +5,7 LUFS mit Körper); er folgt dem **Druck je Kraft des Körpers am Stegpunkt der ersten Saite**: am Grundton −8,1 dB bei 880 Hz, +1,6 dB bei 932 Hz, +12,1 dB bei 988 Hz (im Terzband −3,6 dB um 831 Hz gegen +8,1 dB um 988 Hz) — eine Senke zwischen den Moden bei 719 und 980 Hz, dann die Mode 979,8 Hz (Formwert 1,55, η 0,019); dazu rechnet der Prüfstand den Zupfort als min(16 cm, halbe Saite): ab Bund 14 liegt er in der Saitenmitte, der Grundton trägt dann fast allein, und die Lautheit folgt der schmalen Kurve; **nachgesehen (S201, Bericht `modellierung/gezupfte-saite/2026-11-16_S201_gitarre_senke_780_880.md`):** der Sprung ist zum größeren Teil ein Fehler des Fits — die Körperdatei liegt am Schlagort treble in 780–880 Hz 9–11 dB unter der Messung (Gang 83 gegen 81: Messung +6,6 dB, Datei an der ersten Saite +14,6 dB); die Pole reichen (frei je Schlagort 1,4–2,1 dB), aber die Formen am Steg aus Schritt 4 von `make_gitarre.py` passen bei den Moden 575,6 / 606,4 / 756,6 / 809,2 / 916,0 Hz nicht zu dem, was die drei Mikrofone zeigen (Schritt 4 sieht nur die zwei Aufnehmer); Gegenprobe mit Formen an Steg- und Schallkurven gemeinsam: größter Sprung 14,3 → rund 12 LU (dann an den Tasten 68 / 71), Halbtonfehler am Diskantende 3,4 / 4,8 → 2,3 / 3,5 dB, Stegkurven 0,3–0,4 dB schlechter; der Zupfort (fest 16 cm statt Klemme) ändert einzelne Tasten um bis zu 3,3 LU, die Kennzahlen kaum; Nahfeld gegen 1 m ist aus Mores nicht zu beantworten (auch das dritte Mikrofon steht 10 cm über der Decke); ✅ **KQ28 a** (Patrik S201): Schritt 4 gemeinsam mit den Schallkurven, `kFitFassung` 3, Körper neu geschrieben (Pole und gezogene Moden unverändert) — Prüfstand mit dem neuen Körper: Spanne 11,9 LU, größter Sprung 11,9 LU (Tasten 68 / 71), mittlerer 1,6 LU, **die Gitarre hält GZ14 a**; offen der Sprung an den Tasten 68 / 71 (nicht gegen die Messung zerlegt) und der Zupfort an hohen Bünden (fest 16 cm gäbe 12,1 LU an 80 / 83 — in die Vorlage „Zupf je Instrument“); **Oud, Spanne 15,8 LU:** der tiefste Chor ist einzeln besaitet und liegt 14–16 LU unter dem obersten (ein Doppelchor ist rund 5–6 LU lauter als eine Saite) — das ist die Besaitung des Instruments, 0,8 LU über der Schwelle; nicht weiter untersucht; (22) **Berichte der Research-Werkbank zu 34k gegengelesen (S202):** die zwölf Berichte liegen mit Kopf unter `modellierung/gezupfte-saite/recherche/2026-11-16_S20*_werkbank.md` (Befund je Bericht im Kopf), ihre PDFs unter `…\cmake\quellen\gezupfte-saite\` und `…\quellen\messung\`; Nacharbeit in der Werkbank 21–28 abgeholt und gegengelesen (S203: `recherche/2026-11-17_S203_*_nacharbeit_werkbank.md`, 27 / 28 unter `lippe-rohr/recherche/`; Befund im Kopf, PDFs nur unter `quellen`); 🟠 **für LumiViz zu prüfen:** (a) Cembalo — ✅ **KQ30 a (S203): Ablösekraft 1,07 N an C4 bei ff statt 2 N, Tastenstoß 3,8 statt 7 mN s** (Chadefaux 2013 an G4 schnell 0,89 N, mit der Form von GZ13 a übertragen; Di Veroli 0,57–0,66 N an der Taste, Giordano & Winans ≈ 1,6 N als Grenze; Berichte 14, 24) — der Prüfstand ist in der Kraft linear, mit dem Stoß im selben Verhältnis ändert sich kein Klang (die Lesart „10 dB zu hoch“ aus S203 war falsch); für 34k-7 trägt der Kern heute 1,0 N fest; 4′ gegen 8′ an derselben Taste −4,9 dB (Voicing, Di Veroli); Lautenzug: Polster im Diskant 1–2 mm breit, Wirkabstand ≥ 0,5–2 mm — 0,5 mm aus GZ11 a ist die Untergrenze; „172 Hz“ des Mechanikgeräuschs (MacRitchie & Nuti) ist nur ein FFT-Kanal von 43 Hz, kein brauchbarer Pegel für den Tastenstoß; (b) Harfe — 🟠 **KQ31 a (S203): die Admittanz ohne Saiten fällt über 200 Hz zu schnell** (Ort 17: −1,5 / −6,3 / −10,0 dB in 140–200 / 200–400 / 400–790 Hz gegen Bell, nicht die abgeschnittene Modensumme) — Untersuchung als eigener Schritt vor 34k-7 mit Fable, Ziel ≤ 3 dB je Terzband; Bells Abb. 7.22 hat den Bezug 116 dB = 1 s/kg (Bell S. 149), das Modell liegt dort im Median 23 dB darunter (das Besaiten hebt Bells Täler um rund 9,5 dB, nicht im Modell); die Reihenfeder im Messweg ist widerlegt (Bericht 22); die besaitete Camac hat T1 / A0 mit Q 22 / 36 modal, 19,1 / 19,5 aus den Eigenwerten, gegen Q 13 im Körper (Berichte 02, 22); Vergleichsgröße für Q_Luft 5,5 (KQ29 a) ist Bells Helmholtz-Mode mit allen Öffnungen offen, Q 6 bei 190 Hz am starren Kasten, nicht Q 9–11 je Öffnung; an der besaiteten Salvi ist die Güte um 190–210 Hz „indeterminate“, S(1,2)–S(1,8) Q 12–32 (Bericht 22); der Querwiderstand der Saiten trägt cos² 30° = 0,75, die Probe S198 nahm 0,25 (Bericht 12); (c) Umlauf-Filter — die 6 nicht passiven Tasten aus Bericht 11 lagen am Ziel unter f₁ (Mindestphase aus dem wahren Ziel); nach der Quelle vollständig (Glättung, HF-Vorgabe, unter f₁ den Wert bei f₁ gehalten) liegen über 295 Tasten bei iir4 12, bei iir8 6 über 1, fast alle durch die HF-Vorgabe, und jede Taste hat eine passive Ordnung aus 2 / 4 / 8; die Glättung verfälscht das glatte Modellziel (Grundton der monofilen Saiten +2,9 … +15,3 %); Weg 2a (Zähler mit |H| ≤ 1) ist an jeder Taste passiv, über alle Sollpunkte bis 21,6 kHz aber an einzelnen Tasten schlechter als Weg 1; Rauhala Gl. (7) hat einen Druckfehler („ln B“), die Konstanten gelten für 44,1 kHz; `adf.m` rechnet mit f_n = n f₀ / √(1 − B n²) (Bericht 21); (d) Messung — das Momentary-Maximum misst das Abklingen mit (bis rund 11 LU über den Umfang der Harfe; bleibt, Modell und Aufnahme gleich gemessen); ✅ **KQ32 a gebaut (S203): die Teiltonmessung bestimmt zwei Stufen aus zwei Komponenten mit Boden** (vorher bei flachem Knick +10 … +20 % auf T60 früh; Fälle „flacher Knick“ in `test_Teiltonmessung.cpp`; über den ganzen Bereich, den Boden trägt B; Salamander neu gemessen: Abklingzeiten im Median −5 … −11 %, an den Bildern der Tasten 48 und 63 bestätigt — die Geraden lagen dort falsch, etwa 48 spät 3,6 statt rund 29 s, weil die Schroeder-Kurve am Ende des Bereichs abknickt; Bilder und Messfall `LUMIVIZ_KQ32_TASTE` unter `proben/2026-11-17_S203_kq32_*`; `*Salamander*,*InstrumentMeasure*,*Kurvenabstand*,*Teiltonmessung*` 95 / 95) — 🟠 offen: den Flügel gegen die neuen Ziele vergleichen (Zielsumme); ✅ **KQ33 a / KQ34 a (S203): Schwellen an reflexionsarmen Aufnahmen (TU Berlin, Gitarre und Harfe ff) — Spanne ≤ 15 LU, Harfe ab D2 ≤ 22 LU, mittlerer Sprung ≤ 3 LU, größter ≤ 12 LU**; ohne Raum größter Sprung am Instrument selbst 10–11 LU (Bericht 16 überschätzt den Raum); die Harfe hält damit (19,6 LU), die Oud verfehlt die Spanne (15,8 LU); Daten unter `E:\samples\Klasse 2 - Gezupfte Saite\TU_Berlin_Weinzierl_DepositOnce19858\`, Messung `proben/2026-11-17_S203_kq33_tu_*`; (e) Gitarre — 🟠 **KQ35 a (S203): Dichte über 2,2 kHz (0,0104 gegen Elie 0,022–0,029 / Hz) und zweite Stegrichtung (an T1 −29 gegen −15 dB, Scherrer statt Elie) nach Elie setzen** — eigener Schritt vor 34k-7 mit Fable; Hörort 10 cm gegen 1 m bleibt offen (TU-Gitarre und Mores g20 widersprechen sich, Probe `2026-11-17_S203_gitarre_form_gegen_tu.py`); (f) Oud / Laute — Zug der blanken Diskantsaiten 33–45 N, Inanli (m, n) wörtlich belegt, Borçka-Fichte; keine Stegadmittanz einer gebauten Oud oder Laute gefunden (Bericht 25, drei Wortlaut-Fehler im Kopf); (g) Einzeltöne — TU Berlin CC BY-NC-SA 4.0, Spalten pp / ff, Bezugsfläche 5,96 dB über der Mikrofonkugel; Freesound GtrClass endet in Schleifen (Ende des Abklingens künstlich); ohne Rauschkorrektur wird T30 unbrauchbar (Venturi u. a. Tab. 1) (Bericht 26); (h) für 34m — Alphorn Fis ohne Mundstück 3,40–3,44 m, gegen Horn 3 der Tab. 3 +119 … +154 Cent, das Mundstück ragt 80–86 mm heraus (≈ 40 Cent) und erklärt die Lücke nicht; Spielton gegen Spitze nur an der Posaune belegt (+1,1 %); Myers Abb. 9.1 gibt Tuba 12-ft F und Euphonium 9-ft B♭ mit Bohrung, K, C, Grenzfrequenz; die Lippe der Tuba ist ein Posaunensatz (Velut über Mattéoli), H = k/f nur für 120–470 Hz angepasst; Horn: nur Öffnungsflächen 5–13 mm², Spieler um Faktor 2–2,5 verschieden (Berichte 27, 28); **(23) S204 Umlauf-Filter entworfen — UL1 a, UL2 a, UL3 a** (Konzept §6): es zählen Teiltöne mit Abklingrate ≤ 100 1/s; je Teilton ±3 Cent und Abklingzeit im Faktor nach HW1 a; Tafel je Taste mit Verlust 8. Ordnung (|H| ≤ 1, Gewicht des relativen Fehlers, ohne Glättung und ohne Hochfrequenz-Vorgabe) und Biquad-Allpässen für die Steifheit — am starren Steg über 295 Tasten 279 in 3 Cent, 290 in 10 Cent (`proben/2026-11-17_S204_*`); geprüft (Konzept §6 „UL3 a geprüft“): mit Körper Lautheit ≤ 0,36 LU, Teiltöne 1–12 ≤ 1,7 Cent; kurze Umläufe (Harfe 96–104, Cembalo 83–89) unter 1 Cent, wenn Thiran-Glied und ganzzahliger Verzug mit angepasst werden; längs der Bünde die Kette je Saite gebunden und der gebrochene Verzug über Thiran 5. Ordnung (**UL3-1 a**, S205, nachgeschärft: Anpassung bis zur 1,5-fachen Grenze, Verlustfilter auch auf halbem Weg, vier Starts — an fremden Stellen Gitarre ≤ 1,6, Oud ≤ 0,2, Laute Chöre 1–7 ≤ 2,2 Cent; Laute Chor 8.1 in der Liste der Ausnahmen, 12,2 Cent über 16 kHz; `proben/2026-11-18_S205_*`); das Einschwingen des Glieds im Slide geprüft (größter 1-ms-Wert −67 dB bei 10 ms je Halbton, nicht schlechter als Thiran 1, `proben/2026-11-18_S205_slide_einschwingen.*`); die Tafel je Taste für Harfe und Cembalo über den ganzen Umfang mit Thiran 5 gerechnet (141 von 141 Tasten in 3 Cent, Abklingen in der Schwelle, `proben/2026-11-18_S205_tafel_je_taste*`); offen: Rechenzeit je Glied; (Cembalo 71 / 76 mit der neuen Tafel erledigt: mit Körper Abfall 0,9 dB, `proben/2026-11-18_S205_tafel_mit_koerper*`); Hörschwelle der Teiltonlage ohne Quelle (Järveläinen u. a. 2001 nicht erreicht); das Dokument der Herleitung angelegt (S205, `modellierung/gezupfte-saite/2026-11-18_S205_herleitung.md`, offene Stellen dort §12); KQ31 a untersucht (S205, `modellierung/gezupfte-saite/2026-11-13_S197_harfe_gelesen.md` §15: die Zugleiste fehlt in der Rechnung, Bells Messung trägt eine Feder in Reihe; KQ31-1 a, KQ31-2 a); **die Harfe neu gebaut (S206, Harfenbericht §16)**: Bauplan-Fassung 8 mit `barOverlap`, die Harfe mit beiden Leisten, Güte der Luft 8,5 (KQ29-1 a), Diskantkante bleibt, alle Körper mit Bauplan neu; gemessen nach KQ31-2 a, Frequenz und Zahl der Bäuche stimmen an S(1,2)–S(1,6), zwei Lagen und sechs Höhen als bekannte Abweichungen im Test (KQ31-3 a); **offen an der Harfe ohne Weg: die Höhe der stärksten Bäuche (−3,5 … −9,4 dB) und die schwachen Bäuche von S(1,5) / S(1,6) (−6,5 … −16,5 dB unter Bell) — eine Ursache für beide gesucht; nach KQ36 a (S207, `modellierung/gezupfte-saite/2026-11-19_S207_spruenge_je_taste.md`) der größte Sprung je Taste 12,8 LU (43 / 47, Übergang Metall- zu Darmsaiten) über KQ34 a (12 LU), mit Mitschwingen nach KQ39 a 13,3 LU (44 / 47); Ursache die Abstrahlung der Moden S(1,1)− und S(1,2) gegen Bell Abb. 7.23 und Le Carrou 2007 (S208, Bericht S207 §10) — KQ40 a: Lage von S(1,1)± und Abstrahlung an den Saiten 33–22 als Ziele — Suche in S209 gelaufen, Kandidat gefunden (KQ46 a–KQ48 a); Bauplan-Fassung 9 mit `pointSprings` gebaut (S210, KQ49 a: Federn mit eigenem Verlustfaktor; Harfenbericht §18); Eichung mit 12 → 2 mm gerechnet (S210, Harfenbericht §19): der Kandidat hält nicht, **KQ50 a hebt KQ47 a auf — Boden 10 → 3 mm, Drehfeder an den Bassseiten**; Feinsuche gelaufen (S210, Harfenbericht §20): vier Fassungen halten die sieben Lagen auf 7 %, mit Mitschwingen 18,4–19,3 / 10,7–12,6 / 2,4–2,7 LU; **KQ51 a: Fassung F4** (S211; Drehfeder 7 000 N bis 0,6 m, Mündung 2,3); **KQ52 a: Faktor der Saiten 0,3; die Harfe gebaut (S211: Bauplan F4 mit 46 Saitenfedern, Körper, Fall mit KQ31-2 a ohne Saiten und Abstrahlung 6 / 12 nach KQ54 a; `.lvinstbody` Fassung 6 nach KQ53 a); am gebauten Körper größter Sprung 15,7 LU (Spanne 18,1, Mittel 2,3) — der Kipppunkt von KQ51 a greift; F1–F3 an der vollen Rechnung 13,2–15,2 LU, Probe KQ55 a mit sechs Hebeln an F3 unter 12 LU in keinem (S212, Harfenbericht §20.8); S213 (Harfenbericht §21): die Ziele von KQ56 a galten dem Zustand ohne Saiten — KQ57 a (Lagen gegen Bell besaitet 187 / 207 / 257 / 334 / 430 / 555 / 697 Hz; F4 −7,4 / +10,5 / 0,0 / +4,4 / +4,9 / +3,4 / +2,6 %), das Modell koppelt den Boden drei- bis viermal zu stark an die Luft; KQ58 a erledigt (S214, Harfenbericht §22): die Ursache ist mehrteilig, belegt ist der Druck längs des Kastens — KQ59 a (Luft als Rohr mit Öffnungen längs in `InstrumentBody`, Bauplan-Fassung 10; Probe: größter Sprung 10,9 LU), KQ60 a (Helmholtz 190 Hz, Abstrahlung gegen den Ausgleich der zwölf Saiten mit Saiten als Dämpfer, Profil von S(1,1)− als Zielgröße); das Rohr gebaut (S215, KQ61 a–KQ66 a, Harfenbericht §23: Bauplan-Fassung 10, Körperdatei Fassung 7, `InstrumentBody` 0.27.0, Wächter gegen Bell Kap. 4); am gebauten Körper größter Sprung 13,8 LU (Tasten 50–62), die Plattenmoden S(1,1)–S(1,5) tragen 21–69 % Luft und sind zu stark gedämpft; KQ67 a: die Güten 4,4 / 28 bleiben, 13,8 LU und die Güten der Plattenmoden sind bekannte Abweichung; S217 (Harfenbericht §25): KQ68 a geprüft — die Schale ändert die Kopplung nicht, der gehaltene Kasten ohne Saiten trifft Bell auf 3 %; KQ70 a (Prämisse „Kopplung zu stark“ entfällt); S218: KQ71 a gerechnet, KQ72 a gebaut — die Öffnungen aus ihrer Geometrie als Kolben in der Wand (Bauplan-Fassung 11, Körperdatei Fassung 8, `InstrumentBody` 0.28.0, Harfenbericht §26), Lautheit der Tasten 50–62 11,6 / 11,6 / 2,6 LU; S219 (Harfenbericht §27): KQ70 a geprüft — Bells 187 / 207 Hz besaitet sind Ablesungen ohne trennbare Gipfel, Ablesefehler, Vorspannung des Rahmens und Wölbung des Bodens (KQ73 a) verworfen; KQ74 a: das Paar besaitet nur Bericht, Schwelle ab S(1,2), Gipfel bei 217 Hz am Messort 17 bekannte Abweichung; KQ70 a ruht weiter — der Bericht zu Auftrag 36 ist abgeholt und gegengelesen (S227, [Bericht](modellierung/gezupfte-saite/recherche/2026-11-30_S227_harfe_rahmen_werkbank.md)): für die Salvi Orchestra keine Maße von Säule, Hals, Sockel, die Camac-Zeichnung legt sie nicht auf 20 % fest**; **S229: Berichte zu Auftrag 37 und 38 abgeholt und gegengelesen ([Notenende](modellierung/gezupfte-saite/recherche/2026-12-01_S229_notenende_werkbank.md), [Drahtverluste](modellierung/gezupfte-saite/recherche/2026-12-01_S229_cembalo_drahtverluste_werkbank.md)) — keine der fünf Zeiten des Notenendes hat eine Quelle, NF1 a am Instrument bestätigt; die Metallsaiten der Harfe verloren im Modell bei 123 Hz 2,7- und 5,3-mal so viel, wie Le Carrou 2009 gemessen hat — HM1 a, HM2 a gebaut (`InstrumentModels` 0.21.0, Kernton 0,57 Oktaven an VCSL und TU, bisher 0,97); der Nachklang der Harfe ist dadurch länger — NK1 a; **34k-7e gebaut (S229)**; **34k-7f erledigt 2026-12-03 (S232, Bericht §6; 34k-8 erledigt 2026-12-05 (S241, Konzept §6, J84–J87; 8g: Messfall über den Weg der App, RA1 a; Bericht 40 der Werkbank abgeholt, LI3 a bestätigt (S242, Konzept §6); bekannt: Spitze des Strum Up an der Gitarre 3,7 dB über Strum Down — für den Pegel der `.lvinst` in 34k-9)); 34k-9 erledigt 2026-12-06 (S244, LP4 a); 34k-10 erledigt 2026-12-06 (S244, ZL1 a, KR1 a, HA1 a); 34k-11 erledigt 2026-12-06 (S244, J90), damit 34k; nächster Schritt 34m** — Lautheit am gebauten Kern hält an Gitarre, Laute, Cembalo, Harfe (Oud bekannte Abweichung); 🔧 Harfe bis −20,7 Cent und Gitarre Saite 1 +6,5 Cent, weil die Quelle gerundete Werte nennt: EK1 a gebaut (S231, Feinzug am ersten Teilton; dazu TL1 a, VK1 a — Konzept §6); VG1 b (S231): Körper der Laute gegen die ganze Kurve von Woodhouse 2021 Abb. 1 — erledigt 2026-12-03 (S232, LK5 a, LK6 a; Verstimmung des Grundtons kleiner, Kipppunkt von LK5 a tritt nicht ein); Bass der Laute (LH1 a, LH2 a) — erledigt 2026-12-03 (S232; Saiten wie Woodhouse & Lynch-Aird 2019, Zupf ohne Messung, Woodhouse 2017 misst nur an der Gitarre; Spanne 15,4 LU bleibt bekannte Abweichung; Taste 60 ist die Kopplung an die Deckenmode 264 Hz; Konzept §6); Rechenzeit je Saite über GZ8 a: RK1 a gebaut 2026-12-03 (S232, Schleife vektorisiert, Bit für Bit gleich, Laute und Harfe halten 4,6 %), RK2 a gebaut 2026-12-03 (S232, Quelle und Moden mit AVX zur Laufzeit, Bit für Bit gleich; Gitarre, Oud, Harfe, Laute halten 4,6 %, Cembalo 4,8–5,3 % und T29 9,1 % bekannte Abweichung; [Bericht](modellierung/gezupfte-saite/2026-12-01_S230_zielgroessen_gebauter_kern.md) §5); 🔧 η = 0,001 am Cembalodraht an hohen Teiltönen zu groß (Zener)**; KQ35 a erster Teil erledigt (S205, `modellierung/gezupfte-saite/2026-11-18_S205_gitarre_kq35.md`; KQ35-1 a, KQ35-2 a); **die Gitarre neu gebaut (S206, Gitarrenbericht KQ35 §5)**: `.lvinstbody` Fassung 5 mit der Richtung am Steg je Mode, `kFitFassung` 4 (233 Moden bis 5 kHz: 75 gefittet, 42 gezogen, 116 nur parallel zur Decke), alle Körper neu geschrieben, der Prüfstand liest die Richtung aus der Datei; der größte Sprung der Gitarre 12,7 LU (68 / 71) hält nach KQ36 a (≤ 13,3 LU an zwei Mikrofonen, Nahfeld); Laute (12,9 / 8,4 / 2,4 LU) und Cembalo (5,8 / 3,0 / 0,6 LU) halten nach KQ36 a; **offen: die Oud nach KQ36 a 18,8 LU Spanne und 14,7 LU größter Sprung (40 / 44, der einzelne Basschor) — KQ37 a: bekannte Abweichung; der Bericht der Werkbank zu Auftrag 35 ist in S208 gegengelesen (Pegel je Chor nicht gefunden, Bericht S207 §11); KQ38 a erledigt S209 (KQ42 a–KQ45 a: Bauplan und Körper der Oud neu — Luftmode 139 Hz, Deckenmode 203 Hz, Steg, Rosetten; Lagen mit Aufnehmer auf 3 %, Ziel 3 hält mit 1,51); offen an der Oud: Ziel 2 (die gegengleiche Mode um 373 Hz ist am Antwortpunkt 3 rund 13 dB zu stark) und KQ36 a (19,8 / 14,3 / 2,9 LU, die Tasten 39–42 liegen 15–20 LU unter Taste 57) — beide bekannte Abweichung, KQ37 a bleibt**; nächste Schritte in 34k-6: Vorlagen zu Tastenstoß, 4′ (Stegpunkte, Ablösekraft, Zupfpunkt), Lautenzug und Auswahl der Harfensaiten, dann der Zeitbereichs-Kandidat (Rechenzeit, Bend und Slide ±10 Cent); die zweite Richtung am Steg, Nahfeld 10 cm gegen 1 m (in 34k-6 gegen die Aufnahmen prüfen), dichte Paare über 300 Hz, die Gitarre in der Körper-Auswahl der App ungeprüft; die Baupläne des Prüffalls MAESSTRO unter `tests/unit/UnitTests/koerper/` bleiben Fassung 5 (lesbar)), dann **34m Klasse 7** (LR1 a: Kern `lipReed` mit Posaune, Trompete, Alphorn; ✅ **erledigt S247–S298** (34m-11 S298, voller Lauf mit `LUMIVIZ_GANZE_STUECKE=1` 2145 / 2145 unter Release-clang und Testing-MSVC (MSVC: „Loop Panel 29d“ im Lauf rot, zeitabhängig seit S276, allein grün)). Stand, Zielgrößen und bekannte Abweichungen stehen im
+— alles Konzept §6), **34k** (🟠 Befund S192 an der IC-Vorlage: keines der fünf hält LP3 a, 18,6–36,1 LU über den Umfang; Tastenstoß des Cembalos stumm; Harfe im Clip 14 % der Echtzeit; Bestand der LumiViz-Gitarren; [Befund](modellierung/gezupfte-saite/2026-11-12_S192_befund_ic_vorlage.md); S193: [Gegenprobe](modellierung/gezupfte-saite/2026-11-12_S193_gegenprobe_ursachen.md) — Ursachen im Rechengesetz (Zupf als Kraftstoß fester Dauer, wenige scharfe Stegmoden), Mitschwingen je Note linear; GZ1 a–GZ4 a, GZ1-1 a; **Teilplan 34k-1 bis 34k-11 im Konzept §6** — S194: **34k-1 bis 34k-3 erledigt** (Beleg `werte/zupf_ic.txt`, Kern `pluckedString` Bit für Bit, Stimmer, zweite Tonhöhenmessung `InstrumentMeasure/Grundton`; Journal J76–J78; PD1 a: *Pedals* mit 34k-7); 🟠 Befund: an den IC-gestimmten Tönen die zweite Messung bis 5,7 Cent neben der Note (Gitarre 43), keine über 10 Cent; S195: **34k-4 erledigt** (Quellen geladen und gegengelesen, Ziele an Aufnahmen gemessen, KQ1 a–KQ5 a: Harfe = Salvi „Orchestra“ nach Bell 1988 mit 46 Saiten, Taskin 1769, Gitarre mit Modalfit am Archiv Mores), **34k-5 begonnen** (Probe: statistischer Teil liefert ohne Bauplan nichts → KQ6 a Ersatz-Bauplan für Cembalo, Laute, Oud; erster Fall Oud verfehlt 10 % → KQ7 a; S196: Löcher gebaut, Bauplan Fassung 4, Oud verfehlt wieder → KQ8 a; Luftraum gebaut (F-K1 a) → KQ9 a; gemessene Kurve Abb. 6 gelesen → **KQ10 a ersetzt KQ9 a**: Balken wie gezeichnet, 1,5 mm, Ziele 101 / 203 / 280 / 362 Hz innerhalb 3 % — 101 Hz ist die Luftmode); Bauplan und Körper der Oud unter `asset/` (`make_oud.py`, sechs Stegpunkte je Chor, `.lvinstbody` Fassung 3 mit Luftanteil je Mode); S197: **Laute gebaut** (KQ11 a: Ziele 132 / 277 / 341 / 476 Hz in Lage 5 % und Höhe ±6 dB mit Stegleiste und Saitenlast; KQ12 a: Form Rauwolf mal 625/677,4; `make_lute.py`, `lute.lvinstbody`, [Bericht](modellierung/gezupfte-saite/2026-11-13_S197_laute.md)); **Cembalo gebaut** (KQ13 a: Boden des Dulcken 1755 nach Bader 2025, Saiten Taskin; KQ14 a: Dicke als Raster, im Format vorhanden; KQ15 a: Tiefe 20,7 cm, Luftmode 31,7 Hz als bekannte Abweichung −14 % von 37 Hz; KQ16 a: neun Randtasten am Punkt der nächsten; `make_harpsichord.py`, `harpsichord.lvinstbody`, [Bericht](modellierung/gezupfte-saite/2026-11-13_S197_cembalo.md)); **Harfe begonnen**: Bell 1988 am Bild gelesen ([Stand](modellierung/gezupfte-saite/2026-11-13_S197_harfe_gelesen.md): Maße, sechs Öffnungen in der Schale, 17 gemessene Moden des Kastens), **KQ17 a gebaut** (Öffnungen des Hohlraums außerhalb der Platte, `cavity.openings`, Bauplan Fassung 5; alle sechs Körper neu gerechnet, gleich bis auf Abdruck und Rechenzeit); 🟡 nächster Schritt 34k-5: Bauplan der Harfe (Zugleiste, Kasten und Saitenorte aus den Zeichnungen abgreifen, Kap. 7 lesen, Ziele und Schwelle an Tab. 6.1 vorlegen), dann Modalfit der Gitarre (Fable); Proben an der Harfe (Bericht §7): Holz des Bodens am freien Boden geeicht (7,3 / 0,855 / 0,45 GPa, elf Moden innerhalb 3 %), Mündungskorrektur 2,6 (Helmholtz 185 gegen 190 Hz); der Kasten mit eingespanntem Rand 16–47 % zu hoch, mit gestütztem 16–20 % zu tief — 🟡 **KQ18 offen: Rand des Bodens**; 🟠 offen an der Harfe: höhere Luftmoden im Kasten, Kap. 7 (fertige Harfe mit Saiten) nicht gelesen; 🟠 offen am Cembalo: keine gemessene Mode des Bodens, Dämpfung für alle Frequenzen gleich, Dicke im Diskant eher zu dick gelesen, Maße des Museums nur aus der Antwort des Suchwerkzeugs, neun Randtasten in 34k-6 an den Sprüngen prüfen; 🟠 offen an der Laute: 150 und 378 Hz ohne Gegenstück, Steife am Steg unter 120 Hz zu klein, Luftmode zu breit, zweite Richtung am Steg und Abstrahlung nicht geprüft; 🟠 offen an der Oud: Spitze bei 139 Hz ohne Gegenstück (gerechnet 169 Hz), Querschnitt der Schale und Deckendicke unbelegt, kein Steg, Höhen der Spitzen nicht verglichen; 🟠 Grenzen des Luftraums: nur Helmholtz (keine höheren Moden im Kasten), Löcher strahlen als Punktquellen, statistischer Teil ohne Luftraum, Rückseite nur über den Außenumriss; 🟠 offen aus 34k-4: Di Veroli, Penttinen, Scherrer, Ducceschi und die Pegel des Mitschwingens nicht gegengelesen, Roy 2015 (Thèse) nicht im Quellenordner, Laute und Oud ohne Aufnahmen; 🟠 Befund für 34k-6: die Konzertharfe hält an Aufnahmen 15 LU über den vollen Umfang nicht (17,8 LU, ab D2 10,8 LU), echte Cembali halten sie (6,1–13,6 LU), Sprünge an Aufnahmen bis 11,3 LU; 🟠 Haltepunkt 34k-6 (Bend ±10 Cent); gesetzte Schwellen ohne Quelle: Sprung ≤ 6 LU, Auswahl der Harfensaiten ≤ 3 dB / ≤ 2 LU, Moden der Oud ≤ 10 %; ✅ S198 **KQ18 a — der Rand des Bodens als Drehfeder**: `rim` im Bauplan (`support` `clamped` / `elastic`, `rotationalStiffness` in N, ein Wert für den ganzen Rand, Auslenkung gehalten, keine Wegfeder), `.lvinstbodyplan` Fassung 6, `InstrumentBody` 0.20.0, alle sechs Körper neu gerechnet und gleich bis auf Abdruck und Rechenzeit; an der Harfe (Boden mit Leisten, S(1,2)–S(1,7)): eingespannt +47 … +16 %, gestützt −20 … −16 %, (`docs/modellierung/gezupfte-saite/2026-11-13_S197_harfe_gelesen.md` §8–§10); 🔴 **berichtigt in S198 (§11): die Zuordnung der Formen zu Bells S(1,n) war um eins versetzt** — an der Lage der Bäuche längs der Deckleiste (Abb. 7.8–7.16) geprüft, ist der Rand der Harfe **gestützt** (`elastic`, Feder 0): Lage +10 … −8 %, Ort des stärksten Bauchs ±1 Messort, Höhe 0 … −7 dB (S(1,8) −10 … −12 dB); mit 4500 N liegen die Bäuche 6–9 Messorte daneben; die Federwerte 3000 / 4500 N sind hinfällig; 🟠 offen an der Harfe: Ziele und Schwelle (Kasten G besaitet, Lage und Höhe mit Saitenlast — Höhen aus Abb. 7.x noch abgreifen), Bauplan `make_harp.py` mit Federwert am Ziel, Maße des Kastens, höhere Luftmoden (289 / 637 / 720 Hz), S(2,1) 17–23 % zu hoch (für den Ton ohne Belang: die Saiten sitzen auf der Knotenlinie); ✅ **die Harfe als vierter Körper mit Luftraum (KQ19 a, KQ20 a, KQ21 a, S198):** `concert_harp.*` aus `make_harp.py`, 80 Stegpunkte an 46 Orten, Tasten 25–104 (KQ22 a, S199: die schwarze Taste an der Öse der Saite darunter, Taste 25 an der tiefsten Saite; Körper neu, gleich bis auf Abdruck, Rechenzeit und die neuen Spalten), Rand gestützt, Diskantkante als Abschnitt mit Wegfeder 3·10⁶ N/m² (**`.lvinstbodyplan` Fassung 7**, `rim.sections`); Test „Luftraum die mitgelieferte Harfe“: S(1,3)–S(1,7) Lage ≤ 10 %, Ort ≤ 2 Messorte, Höhe ≤ 6 dB; bekannte Abweichungen S(1,1)−, S(1,8), Lage S(1,2) ohne Saiten +10,4 %; 🟠 offen: die übrige Ursache am Diskantende (an Bells Messort 2 fehlen auch mit der Feder 10–14 dB; Bericht §12), S(1,3) / S(1,4) 4–6 dB zu tief ohne gefundene Ursache, Güten mit Saiten ab S(1,5) zu hoch; Laute und Oud haben nur an den Tasten ihrer leeren Saiten einen Körper (8 und 6 Stegpunkte, `bridgePointOf` sucht genau) — nach Plan mit dem Saitensatz in 34k-8; 🟠 **Gitarre (S199):** Modalfit am Archiv Mores gebaut (Proben `2026-11-15_S199_mores_*.py`, Bericht `docs/modellierung/gezupfte-saite/2026-11-15_S199_gitarre_modalfit.md`): Normalmoden mit einer Form längs des Stegs mit Biegung treffen die sechs Stegkurven auf 1,1–3,6 dB bis 5 kHz; ✅ KQ23 a — Vorbild g34 (Manuel Contreras 1971), A0 98,1 Hz / Q 24, T1 199,7 Hz / Q 12; ✅ KQ24 a (Abstrahlung gemessen, geteilt bei 1 kHz), ✅ KQ25 a (**`.lvinstbody` Fassung 4** mit `origin` und `measurement`, Beschreibung `.lvinstbodyfit`); ✅ **die Gitarre als erster gemessener Körper** (`classical_guitar.*` aus `make_guitar.py`, 75 Moden bis 5 kHz, sechs Stegpunkte, Hörorte `left` / `right`; die sieben Körper mit Bauplan mit `InstrumentBodyTool --rewrite` auf Fassung 4); ✅ KQ26 a (über 5 kHz ein statistischer Teil bis 20 kHz mit Größen an der Messung, `kFitVersion` 2: Terzpegel 6,3–10 kHz −1,4 … +1,2 dB, Abklingen 211 / 218 / 240 gegen 211 / 231 / 247 1/s; die Messung trägt bis rund 10 kHz, darüber fortgesetzt und nicht geprüft); **offen:** im Band 3–4 kHz klingt der Körper schneller ab als gemessen (α 310 / 276 gegen 164 / 203 1/s — zu den dichten Paaren), die Dichte des statistischen Teils in 34k-6 gegen die Aufnahmen prüfen; ✅ KQ27 a (die Form des Körpers im Kern leitet 34k-6 her, das Stegmoden-Werkzeug baut 34k-7); 🟡 **34k-6 begonnen (S199)**: Prüfstand im Frequenzbereich `proben/2026-11-15_S199_pruefstand_zupf.py` (an geschlossenen Fällen geprüft: Lautheit −22,99 LUFS am EBU-Ton, Teiltöne 0,00–0,01 Cent, Abklingen ≤ 1,5 %, zwei Polarisationen gegen eine auf 10⁻¹⁴), erste Messung der Gitarre an jeder Taste (2 mm bei 16 cm, tiefster Bund, ohne Mitschwingen): Spanne 14,4 LU (mit zweiter Richtung unter 30° 13,8 LU), größter Sprung im Terzabstand 11,5–12,1 LU an den Tasten 78–83, mittlerer 2,5 LU; 🟠 Befunde: (1) die Punktadmittanz des Gitarrenkörpers liegt an den Saiten 3 / 4 über 2,5 kHz bei −25 … −33 dB, 15–20 dB über Scherrer 2013 Abb. A.11 (−45 … −50 dB) und über der eigenen gemessenen Übertragung (−44 … −52 dB) — neu geteilt (`teile_neu`, Produkt bleibt) ändern sich Lautheit und Abfall um höchstens 0,1; (2) 🔴 **berichtigt:** der Satz „der Ton fällt am Körper 1,5–2,2-mal so schnell wie die Iowa-Gitarre“ stammte aus der Hüllkurve und gilt nicht — **je Teilton gemessen** (`proben/2026-11-15_S199_ausklang_je_teilton.py`, 49 Töne ff, dieselbe Messung an Aufnahme und Modell, am synthetischen Ton auf 0,01 dB/s geprüft) fällt das Modell bei den Teiltönen 2–8 langsamer als die Aufnahme (Median Modell : Iowa je Saite 0,54–0,92), beim Grundton gemischt (0,61–1,63; Saite 4 2,68 — die Moden von g34 bei 200 und 260 Hz); die Streuung von Ton zu Ton ist in beiden gleich groß (einzelne Teiltöne 4–110 dB/s); die Hüllkurve („Abfall früh / spät“) taugt an der Gitarre nicht als Zielgröße, der späte Abfall der Aufnahmen von rund 1 dB/s liegt unter den Verlusten der Saite allein; die zweite Richtung (Annahme nach Scherrer: tan θ 0,03 bis 200 Hz, 0,4 ab 1,5 kHz) ändert Lautheit und Abfall kaum; (3) **Mitschwingen je Note im Prüfstand** (die übrigen fünf Saiten leer, jede an ihrem Stegpunkt, der Körper koppelt die Punkte; gegen die Rechnung mit einer Saite auf 10⁻¹⁵ geprüft): die Lautheit der Note ändert sich im Median um 0,0 LU (−2,3 … +0,8 LU über 44 Tasten), Spanne 13,7 statt 13,8 LU, Sprünge gleich — anders als an der IC-Vorlage (S193: bis −5,3 LU), die Vorgaben verschieben sich mit dem Mitschwingen also nicht; was die übrigen Saiten abstrahlen, liegt bei 1–2 s im Median 37 dB unter dem Anfang des Tons, an Tönen mit gemeinsamen Teiltönen bis −8 dB (A3 auf Saite 3: −8,4; H2: −12,5; E4 leer: −20); (4) **Stärke** (`proben/2026-11-15_S199_ausklang_je_teilton.py dynamik`, 66 Iowa-Töne in pp / mf / ff, 748 Teiltöne, Pegel der Spitze je Teilton): ff − pp im Mittel 18,7 dB (Grundton je Saite im Median 9,0–17,3 dB), ff − mf 8,3 dB — passend zur belegten Auslenkung 0,8 → 4 mm (14 dB, Pavlidou 1997 nach Scherrer 2013); das Modell ist linear, die Stufe in dB ist also genau die Auslenkung (4 mm · 10^(Stufe/20) bei 16 cm); ff ist heller als pp: Neigung 3,0 dB je Oktave (ff − mf 0,8), Rest 7,80 statt 8,63 dB bei 13 dB Streuung von Hand gespielter Töne; die Fingerbreite je Stärke erklärt das nicht (6,3 mm, Rest 8,33 dB); ✅ **GZ6 a**: die Stufe setzt die Auslenkung und kippt das Spektrum des Zupfs (0,16 dB je Oktave je dB Stufe), vor dem Bau Scherrer 2013 Kap. 3 lesen; (5) **Form des Stegs im Kern** (`proben/2026-11-15_S199_steg_formen.py`, Gitarre, 22 Tasten; die Abstrahlung nimmt immer alle Moden, verschieden ist, was die Saite am Steg spürt; Lautheit / Pegel bei 1–2 s gegen „alle 236 Moden“, größter Betrag): Moden der Datei bis 5 kHz (75) 0,00 LU / 0,34 dB; bis 2 kHz (41) 1,0 LU / 1,0 dB; bis 1 kHz (23) 1,1 LU / 2,4 dB; bis 500 Hz (8) 1,5 LU / 10,5 dB; starr 7,2 LU / 22,4 dB; der Rest der weggelassenen Moden als Feder bringt wenig (bis 2 kHz 0,5 statt 1,0 dB); Abstrahlung nur aus der Kraft senkrecht zur Decke: höchstens 0,6 LU daneben (Median 0,07) — der Kern kann die Stegkraft ausgeben und die App wie beim Flügel falten; Moden bis 5 / 2 / 1 kHz je Körper: Gitarre 75 / 41 / 23, Laute 128 / 34 / 13, Oud 243 / 73 / 28, Harfe 145 / 36 / 15, Cembalo 389 / 106 / 38; Rechenzeit nicht gemessen; ✅ **GZ5 a** (alle Moden der Körperdatei in der Schleife, der Kern gibt die Stegkraft aus, die App faltet) und **GZ7 a** (die App reicht die Moden mit dem Tonauftrag, kein Stegmoden-Werkzeug); (6) **Laute und Oud im Prüfstand** (Chöre: die Saiten eines Chors am selben Stegpunkt, zusammen gezupft, im Einklang ±2 bzw. ±1,5 Cent verstimmt oder in der Oktave; Laute nach Woodhouse & Lynch-Aird 2019 Tab. II mit E aus der Spannung und Verlust aus Luft und Biegung — Gl. 4, 11–17 am Seitenbild gegengeprüft; Oud nach D'Addario EJ95A, Mensur 0,60 m als Annahme, die umsponnenen Saiten mit Biegesteife und Verlusten der Gitarrenbässe; Zupf wie an der Gitarre: 2 mm bei 16 cm, 30°; an jeder Taste bis Bund 12, ohne Mitschwingen): Laute Spanne 13,9 LU, größter Sprung im Terzabstand 10,1 LU, mittlerer 3,1 LU; Oud Spanne 15,8 LU (über 15: der einzelne Basschor C2 liegt 14–16 LU unter dem obersten Chor), 8,2 LU, 3,2 LU; GZ5 a nachgerechnet (Moden der Datei gegen alle): Laute höchstens 1,1 LU / 1,0 dB, Oud 0,2 LU / 2,4 dB (Gitarre 0,00 / 0,34) — der statistische Teil der Körper mit Bauplan wird am Steg leicht gespürt; 🟠 die gesetzte Schwelle „kein Sprung über 6 LU“ hält keines der drei (Gitarre 12,1, Laute 10,1, Oud 8,2 LU; Aufnahmen 4,5–16,7 LU) — mit den Vorlagen je Instrument gegen den mittleren Sprung vorlegen; (7) **Harfe und Cembalo im Prüfstand** (eine Saite je Taste, ohne Mitschwingen, an jeder Taste; Rohausgaben `proben/2026-11-15_S199_pruefstand_harfe_je_taste.txt`, `…_cembalo_je_taste.txt`): **Cembalo** (ein 8′-Register; Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, Draht nach Di Veroli, Zug 39–80 N; Dichte, E und Verluste des Drahts angenommen, 440 Hz) — mit fester Auslenkung beim Ablösen (Perng 2011 Tab. 2) Spanne 31,2 LU, weil der Diskant 17 dB mehr Kraft bekommt als der Bass; Perngs Werte in Kraft umgerechnet geben über alle Zupfverhältnisse 1,6–1,9 bzw. 2,4–2,8 N: **der Kiel löst bei einer Kraft aus, nicht bei einer Auslenkung**; mit fester Ablösekraft (2 N, Annahme) Spanne 18,7 LU (jede dritte Taste 16,3), größter Sprung im Terzabstand 5,0 LU, mittlerer 1,4 LU (Aufnahmen 6–14 LU, 4,5–11,3, 1,3–2,4), der Bass liegt rund 10 LU unter der Mitte; Abfall früh C1 … C6 3,9 / 4,0 / 5,1 / 8,3 / 10,7 / 19,3 dB/s (frz. Cembalo 3,4 / 4,2 / 6,8 / 13,3 / 18,1 / 27,8); 🟠 **GZ5 a am Cembalo: bis 3,4 LU und 10 dB daneben** an den obersten Tasten (Moden der Datei gegen alle) — dort spürt die Saite den statistischen Teil; nachgerechnet (`proben/2026-11-15_S199_steg_formen_cembalo.py`, jede fünfte Taste, größter Betrag in Lautheit / Pegel bei 1–2 s gegen alle 3460 Moden): Moden der Datei (389) 2,2 LU / 2,8 dB; dazu die gezogenen bis 7,5 kHz (696) 2,1 / 1,7; bis 10 kHz (1097) 1,5 / 0,7; bis 15 kHz (2141) 0,9 / 0,9 — es konvergiert langsam, die Abweichung sitzt in Teiltönen über 5 kHz, die ohne den statistischen Teil am Steg fast ungedämpft klingen; **Moden der Datei und über 5 kHz ein Dämpfer** (der mittlere Wirkanteil der dichten Moden, Re Y = n(f) · φ_rms² / 4 aus den Größen des statistischen Teils der Körperdatei): 0,45 LU / 1,1 dB mit einem Glied statt 3000 Moden; ✅ **GZ5-1 a** (Moden der Datei und über 5 kHz der Dämpfer, für alle fünf Instrumente); an den anderen vier nachgerechnet (`proben/2026-11-15_S199_steg_daempfer.py`, jede dritte Taste, größter Betrag der Lautheit gegen alle Moden, ohne / mit Dämpfer): Gitarre 0,02 / 0,02 LU, Laute 0,55 / 0,35, Oud 0,23 / 0,27, Harfe 0,27 / 0,12 — nirgends schlechter als 0,04 LU, der Kipppunkt greift nicht; offen: der Dämpfer im Zeitbereich; **Harfe** (46 Saiten nach Bell 1988 Tab. 2.1 / 2.2, die Taste über die Pedale nach KQ22 a; Zupf nach Chadefaux 2012: 0,36 der Länge, 4 mm, 2 m/s, 25°; Metallsaiten mit Stahlkern und Kupfer als vollem Ring, Zug 550–655 N ungeprüft) — Spanne 23,3 LU (Aufnahme f 17,8), größter Sprung 13,2 LU, mittlerer 3,8 LU (Aufnahme 3–4), laut um G3–A3 (−1 … −4 LUFS gegen −10 … −18), leise in der tiefsten Oktave und um C7; GZ5 a 0,3 LU; (8) **Cembalo: Tastenstoß, Register, Lautenzug (S200**, `proben/2026-11-16_S200_cembalo_register.py`, eine Saite gegen `ton_mit` auf 10⁻¹⁶, Filz mit R = 0 gegen den starren Sattel auf 10⁻¹⁴ geprüft; Rohausgaben `…_cembalo_stoss.txt`, `…_cembalo_register.txt`, `…_cembalo_lautenzug.txt`): **Tastenstoß** als Kraftstoß J senkrecht am Stegpunkt der Taste (Ort und Form — Gauß 0,4 ms — sind Annahmen, der Weg von Taste und Springerleiste in den Boden ist nicht belegt): Penttinen 2006 Abb. 4 / 5 am Seitenbild gelesen (stärkste Bodenmode unter 300 Hz bei ff 4,5 dB (C6) bzw. 9 dB (C3) unter der Spitze des Grundtons; ff → mf 8–12 dB, mf → pp 12–20 dB) — 🟠 **daraus lässt sich J nicht eichen**: die Quelle nennt das Fenster ihrer Spektren nicht, je nach Fenster (1,4 … 0,05 s) braucht C3 39 … 0 mN s und C6 187 … 23 mN s, und C3 und C6 widersprechen sich bei jedem Fenster um das Fünffache und mehr; mit 40–80 mN s wäre der Ton 2–16 LU lauter, gegen Penttinens eigenen Hörtest (pp → ff im Mittel 1,7 dB, höchstens 2,4 dB an C3); aus dem Hörtest folgt nur die Schranke J ≤ rund 10 mN s bei ff (C2 +2,3 LU, C3 +1,4, C6 +0,2; mit 5 mN s +0,8 / +0,4 / +0,0); der Stoß allein klingt mit 246 dB/s ab (T60 0,24 s; Quelle: unter 0,5 s); Messgröße für die Eichung an Aufnahmen: Pegel im Band 30–300 Hz in den ersten 0,2 s gegen den ganzen Ton dort, an Tasten ab C5 (Modell ohne Stoß −24 dB an C5, −39 dB an C6; mit 10 mN s −10 / −18 dB) — an den VCSL-Cembali noch zu messen (Archiv); **Register** (Probe-Körper mit Stegpunkten auf beiden Stegen, `proben/2026-11-16_S200_cembalo_4fuss_plan.py`, an den 8′-Punkten gleich dem mitgelieferten; jede dritte Taste): das zweite 8′ (Zupfpunkt ±29 mm, zwei Springerreihen) gegen das erste im Median ±0,1 LU (−2,0 … +2,9), Spanne 18,6–18,8 statt 17,4 LU; beide 8′ zusammen (ein Stegpunkt, ±1 Cent) +3,9 LU (+2,8 … +4,9); das 4′ allein (Mensur Hubbard / Di Veroli, Draht des Taskin nach Di Veroli Tab. 8, Zug 33–56 N; Zupfpunkt = der Anteil des 8′ gleicher Tonhöhe und 2 N Ablösekraft — beides Annahmen) im Median **5,1 LU über dem 8′** (−1,8 … +9,3), Spanne 12,6 LU; an den Aufnahmen (flämisches Cembalo VCSL, *High* gegen *Low* an derselben Taste, 22 Tasten — dass *High* das 4′ ist, folgt nur aus dem um eine Oktave versetzten Umfang) liegt es im Median 2,4 LU **darunter** (Bass ±0, C5 −7, C6 −13,5): das 4′ ist im Modell rund 5–8 LU zu laut, im Diskant mehr; 8′ + 4′ +5,8 LU, alle drei +6,9 LU (+5,1 … +10,7), größter Sprung im Terzabstand 3,0 / 2,7 LU; 🟠 der Körper `harpsichord` trägt nur Stegpunkte auf dem 8′-Steg — das 4′ braucht eigene (das Format führt einen Punkt je Taste; Vorlage); die Spanne des 8′ am Probe-Körper (17,4 LU) weicht von der am mitgelieferten ab (16,3 LU an jeder dritten Taste), weil der statistische Teil mit 122 statt 61 Stegpunkten anders gezogen wird; **Lautenzug** als Dämpfer R im Abstand a vom Sattel (Ziel aus den Aufnahmen S195, englisches Cembalo *Lute* gegen *Normal*, 27 Tasten: Lautheit im Median −1,8 LU — Bass +0,4 … C6 −4,9 —, Abfall früh im Median 2,3-mal so schnell, je Oktave 1,9–3,2): ein schwacher Dämpfer (R ≤ 3 Z0, 3–12 mm) trifft nie beides zugleich (−1,7 LU bei 1,0-fach; 2,8-fach erst bei −8,9 LU) — er nimmt die Höhen, nicht den Grundton; ein **starker Dämpfer dicht am Sattel** (R ≫ Z0: die Saite endet am Filz, der Verlust je Umlauf 2 Z0 / R ist für alle Teiltöne gleich) trifft beides: a 1 mm, R 40 / 80 N s/m: Lautheit im Median −1,6 / −1,0 LU (je Taste −1,2 … −2,6 / −0,7 … −1,3), Abfall 3,4- / 2,5-fach (1,8–4,6 / 2,0–3,1), Grundton bis +9,1 / +9,2 Cent an C6 (mit a 3 mm +27,7 Cent — über ±10); für R und a gibt es keine Quelle, die Tonhöhe *Lute* gegen *Normal* an den Aufnahmen noch messen; (9) **Harfe: Mitschwingen je Note, Auswahl gegen alle 46 (S200**, `proben/2026-11-16_S200_harfe_mitschwingen.py`, die Matrix je Frequenzblock gebaut, die Auswahl „keine“ Bit für Bit gleich `ton_mit`; Rohausgabe `…_harfe_mitschwingen.txt`; alle 46 Saiten frei an ihrer Öse, Pedale in der Mitte, zehn weiße Tasten C2 … C7, je Auswahl der größte Betrag gegen alle 46 in Lautheit / Nachklang (Pegel 1–2 s gegen die ersten 0,4 s)): keine 3,9 LU / 15,4 dB; Oktaven (6–7 Saiten) 1,8 LU / 6,9 dB; **Oktaven, Quinten, Quarten (20 Saiten, die Regel der IC-Vorlage) 0,43 LU / 2,8 dB** — hält die gesetzten Grenzen (2 LU, 3 dB), am Nachklang an C7 knapp; dieselben nur im Umkreis von zwei Oktaven (9–13 Saiten) 1,2 LU / 7,1 dB — hält den Nachklang nicht (C5 −3,0, C6 −2,3, C7 −7,1 dB); dazu Terzen und Sexten (33 Saiten) 0,36 LU / 0,9 dB; anders als an der Gitarre ändert das Mitschwingen die Lautheit der Note selbst (−2,5 … +3,9 LU gegen die Saite allein); Rechenzeit nicht gemessen (mit dem Zeitbereichs-Kandidaten); (10) **Scherrer 2013 Kap. 3 gelesen** (GZ6 a; Textebene, S. 54–67): keine Zahlen zur Ablösung je Stärke; die Dauer der Wechselwirkung (rund 20 ms nach Chaigne & Kergomard 2008 und Pavlidou 1997) wirkt als Tiefpass und trägt mehr als die Breite des Fingers (Grenze c / w 5–20 kHz bei 2 cm) — das stützt die Neigung je Stärke aus GZ6 a der Richtung nach, eine Zahl gibt es nicht; die „normale“ Zupfstelle liegt nach Biberian / Schneider 1985 bei rund einem Zehntel der leeren Saite vom Steg (6,5 cm), der Prüfstand rechnet mit 16 cm (Pavlidous Messort, über dem Schallloch) — in die Vorlage zum Zupf der Gitarre; (11) **Zeitbereichs-Kandidat gegen den Prüfstand (S200**, `proben/2026-11-16_S200_zeitbereich_kandidat.py`, Rohausgabe `…_zeitbereich_kandidat.txt`): die Saitenschleife im Zeitschritt bei 48 kHz, der Umlauf der Saite in dieser Stufe genau (FIR aus der Frequenzantwort), am Steg alle Moden der Körperdatei in zwei Richtungen mit Durchgriff, der Dämpfer über 5 kHz (GZ5-1 a) als sieben breite Moden (Q 1,5, Gewichte nichtnegativ angepasst: 8–20 kHz auf wenige Prozent, bei 6 kHz 61 % des Ziels, Leck bei 4,5 kHz 27 % des Werts bei 5 kHz) — passiv und im selben Rechenwerk; verglichen an der Stegkraft und am gefalteten Ton, je drei Tasten: **mit der Diskretisierung „genau für stückweise lineare Kraft“ trifft der Kandidat den Prüfstand** — Gitarre (75 + 14 Moden) Lautheit ≤ 0,005 LU, Pegel 1–2 s ≤ 0,03 dB, Teiltöne 1–12 ≤ 0,003 Cent; Cembalo (389 + 14 Moden) ≤ 0,13 LU, ≤ 0,014 Cent, an C6 Pegel 1–2 s −0,9 dB (liegt am Umlauf-FIR, mit und ohne Dämpfer gleich); 🟠 die Diskretisierung des heutigen Kerns (Impulsinvarianz mit halbem Durchgriff) trägt den Dämpfer nicht: bis −1,2 LU, −8 dB bei 1–2 s und 15,6 dB im Abklingen einzelner Teiltöne daneben — ohne Dämpfer sind beide gleich gut; offen: der Umlauf mit Filtern niedriger Ordnung (Steifheit, Verlust je Frequenz) statt des genauen FIR, die Quelle des Zupfs im Zeitschritt; (12) **Rechenzeit** (`proben/2026-11-16_S200_zeitbereich_rechenzeit.cpp`, clang -O2 ohne fast-math, ein Thread, je Fall dreimal, Taktprobe 0,148–0,158 s; Rohausgabe `…_zeitbereich_rechenzeit.txt`; die Kühlung ist nicht getauscht, die Werte sind ein Anhalt): **eine Saite mit allen Moden der Datei und dem Dämpfer** (Umlauf mit 16 Werten als Platzhalter für Filter niedriger Ordnung) Gitarre 0,8 %, Laute 1,3 %, Harfe 1,4 %, Oud 2,2 %, Cembalo 3,5 % der Echtzeit — unter 4,6 %; der Umlauf als genaues FIR kostet am Cembalo C2 6,3 %; 🟠 **mit Mitschwingen (alle Moden an allen Stegpunkten, Durchgriff als volle Matrix) hält nur die Gitarre die Grenze**: Gitarre mit 6 Saiten 3,4 %, Cembalo mit drei Registern 9,3 %, Laute (15 Saiten an 8 Punkten) 8–12 %, Oud 15 %, Harfe mit 7 / 13 / 20 / 33 / 46 Saiten 10 / 20 / 31 / 55 / 76 %; mit der Kopplung nur bis 2 kHz (die übrigen Saiten kennen die Moden darüber nicht; dazu die gespielte Saite mit allen) Harfe mit 20 Saiten 12 + 1,4 %, Laute 4–5 + 1,3 %, Oud 5,7 + 2,2 % — an der Harfe trägt dann die volle Matrix des Durchgriffs (40 × 40 je Takt), nicht mehr die Moden; die gekürzte Kopplung an der Harfe gerechnet (Oktaven, Quinten, Quarten, fünf Tasten, gegen alle 46 mit allen Moden; Rohausgabe `…_harfe_mitschwingen_grenzen.txt`): bis 2 kHz 0,43 LU / 4,2 dB, bis 1 kHz 0,44 LU / 4,8 dB, bis 500 Hz 0,99 LU / 5,7 dB — die Lautheit hält, der Nachklang verfehlt an C7 die 3 dB (ungekürzt 2,8 dB); **das Mitschwingen im Zeitschritt braucht einen anderen Aufbau oder eine andere Grenze — Vorlage** (nicht gerechnet: Durchgriff über die Moden statt als volle Matrix, Rückwirkung nur der gespielten Saite, einfache Genauigkeit mit breiteren Vektoren, der Ton der Note geschlossen je Frequenz wie im Prüfstand); dazu: mit mehreren Stegpunkten braucht „der Kern gibt die Stegkraft aus, die App faltet“ (GZ5 a) eine Stegkraft und eine Faltung je Stegpunkt; (13) **Probe Bend und Slide** (Haltepunkt GZ1-1 a; `proben/2026-11-16_S200_zeitbereich_bend.py`, Rohausgaben `…_zeitbereich_bend.txt`, `…_bend_starr.txt`; Verzug mit Lagrange 5. Ordnung, Verlust als Tiefpass 1. Ordnung mit ausgeglichenem Phasenverzug, Steg der Gitarre mit 75 Moden; Tonhöhe aus den Teiltönen 1–4 der Stegkraft, 40 ms gemittelt): **am starren Steg hält das Verfahren** — gehaltene Noten ±0,1 Cent (Bund 12 der Saite 1 −0,2 … −0,8), im Lauf höchstens 2,2 Cent an Saite 1 und 4,8 / 7,0 Cent an den Saiten 4 / 6 (darin die Trägheit der Messung), am Ziel ≤ 0,1 Cent; mit dem Körper an Saite 1 (Bend ab Bund 7 und 12, Slide über 5 Bünde) gehalten ≤ 0,5 Cent, im Lauf ≤ 2,5 Cent, am Ziel ≤ 0,6 Cent; 🟠 **an den Bass-Saiten nahe den Körpermoden trägt die Kopplung die Abweichung, nicht das Verfahren**: G2 auf Saite 6 (98 Hz, auf der Luftmode A0 98,1 Hz) klingt gehalten 10 Cent zu tief (der Grundton allein 21 Cent) — im Prüfstand dasselbe, der Kandidat trifft ihn auf 0,003 Cent —, der Slide auf Saite 4 durch T1 (200 Hz) weicht im Lauf 12–16 Cent ab und liegt am Ziel innerhalb 3,2 Cent; am Bend ab G2 ist die Messung im Lauf nicht brauchbar (der Grundton spaltet sich); ein Ausgleich je Tonhöhe (Stimmer) hilft am Ziel, im Lauf nicht; **Befund für den Haltepunkt: ±10 Cent halten Bend und Slide überall außer im Durchgang durch A0 und T1 auf den Bass-Saiten — ob die gemessene Verstimmung dort (gehalten −10 Cent) so stark sein darf, hängt an der Stegadmittanz von g34 bei 98 und 200 Hz und ist gegen die Iowa-Töne (G2, G3 auf den Saiten 6 und 4) zu prüfen (Archiv)**; (14) **am Archiv gemessen (S200):** **Tastenstoß** (`proben/2026-11-16_S200_vcsl_cembalo_stoss_lautenzug.py`, Rohausgabe `.txt`; Pegel im Band 30–300 Hz in den ersten 0,2 s gegen den ganzen Ton dort, Median je Instrument an C5–H5 / C6–H6): englisch −14 / −16 dB, französisch −16 / −18, flämisch −20 / −20, „Unk“ −24 / −28, italienisch −31 dB; 1 s später liegt dasselbe Band bei −44 … −80 dB — der frühe Anteil ist der Anschlag, nicht Raum oder Rauschen; das Modell gibt ohne Stoß −24 / −39 dB, mit 2,5 / 5 / 10 mN s −20 / −15 / −10 dB an C5 und −29 / −24 / −18 dB an C6: **die Aufnahmen entsprechen rund 5 mN s (je Instrument 2,5–10, das italienische fast ohne Stoß)**, im Einklang mit der Schranke aus Penttinens Hörtest; die Aufnahmen haben eine Stärke, das Gesetz je Stärke (rund 10 dB je Stufe) bleibt von Penttinen; **Lautenzug, Tonhöhe** (*Lute* gegen *Normal*, 27 Tasten, aus den Teiltönen 1–4): im Median +1,6 Cent (10.–90. Perzentil +0,6 … +3,8), ab C5 +3,3 Cent, C6 +5,2, eine Taste +16 — das Modell mit a 1 mm gibt +0,1 Cent im Bass bis +9 Cent an C6: Vorzeichen und Größe passen, der Abstand liegt eher bei 0,5 mm; **Grundton nahe den Körpermoden** (`proben/2026-11-16_S200_grundton_gegen_teiltoene.py`, Rohausgabe `.txt`; Grundton gegen die Teiltöne 2–4 in Cent, Iowa-Gitarre in pp / mf / ff gegen das Modell an g34, dieselbe Messung): 80–130 Hz Iowa 10.–90. Perzentil −7,1 … +4,5, größter Betrag 12,7 Cent (G♯2) — Modell −13,6 … +0,2, größter Betrag 22,6 (G2); 130–260 Hz Iowa −10,3 … +8,2, größter Betrag 30,8 (sonst bis 17) — Modell −18,5 … +9,0, größter 34,3; 260–700 Hz Iowa −2,8 … +2,6 — Modell −1,2 … +7,1: **auch die echte Gitarre verstimmt den Grundton nahe A0 und T1 um 10–17 Cent, das Modell rund 1,7-mal so stark** (andere Gitarre, andere Lage der Moden; die Stegadmittanz von g34 bei 98 und 200 Hz nicht gegengeprüft); (15) **Wege für das Mitschwingen im Zeitschritt (S200):** *Rückwirkung nur der gespielten Saite* scheidet aus — Harfe, Oktaven, Quinten, Quarten gegen alle 46: 14,3 LU / 18,4 dB, mit dem eigenen Stegpunkt je Saite 5,3 LU / 4,1 dB (Rohausgabe `…_harfe_mitschwingen_einweg.txt`); *geschlossen je Frequenz* kostet nach der Zahl der Rechenschritte für einen Ton von 4 s das Mehrfache der Echtzeit und kann weder Dämpfen am Notenende noch Bend — nicht weiter verfolgt; *Durchgriff je Stegpunkt (2 × 2) statt der vollen Matrix* und *einfache Genauigkeit mit AVX2* (Rohausgabe `…_zeitbereich_rechenzeit_wege.txt`; doppelt / doppelt mit AVX2 / einfach mit AVX2, % der Echtzeit): Gitarre mit 6 Saiten 3,6 / 3,0 / 2,8; Cembalo mit drei Registern 6,0 / 4,7 / 2,4; Laute 7,1 / 7,2 / 4,2; Oud 8,7 / 7,2 / 4,7; Harfe mit 20 Saiten 20 / 18 / 12,5, mit 33 Saiten 33 / 27 / 22, mit 46 Saiten 47 / 38 / 28 — **die Harfe hält 4,6 % mit keiner Auswahl, die den Nachklang trägt**; die Probe ist außerhalb der Moden nicht ausgereizt (je Saite ein Umlauf mit 16 Werten, Zuordnung Saite → Punkt je Takt gerechnet), die Genauigkeit des Durchgriffs je Punkt (die Kopplung zwischen den Punkten einen Takt später) ist nicht am Ton geprüft; ✅ **GZ8 a** (Harfe mit Oktaven, Quinten, Quarten — 20 Saiten; die Grenze 4,6 % gilt für eine Saite ohne Mitschwingen, mit Mitschwingen wird am gebauten Kern gemessen und berichtet) und ✅ **GZ9 a** (Haltepunkt Bend bestanden: ±10 Cent für gehaltene Töne und das Ziel, Tonhöhe aus den Teiltönen; die Kopplung nahe A0 / T1 in 34k-7 an der Stegadmittanz von g34 prüfen) — Konzept §6; (16) **Umlauf der Saite mit Filtern niedriger Ordnung — erste Entwürfe reichen nicht (S200**, `proben/2026-11-16_S200_umlauf_filter.py`, Rohausgabe `.txt`; der Ton mit Filter-Umlauf im Prüfstand gerechnet, die Quelle des Zupfs und der Verzug ideal, gegen den genauen Umlauf; größter Betrag über 10 / 10 / 14 Tasten in Lautheit / Pegel 1–2 s / Teiltöne 1–12): Tiefpass 1. Ordnung wie im heutigen Kern — Gitarre 0,15 LU / 1,9 dB / 21 Cent, Cembalo 1,7 LU / 4,3 dB / 12 Cent, Harfe 0,4 LU / 1,5 dB / 50 Cent; Verlust als symmetrisches FIR mit 9 Werten (auf einem Raster vom Grundton bis 20 kHz angepasst, alle Beiwerte ≥ 0, also Betrag ≤ 1) und Steifheit als bis zu 8 gleiche Allpässe 1. Ordnung (je Taste so viele, dass der übrige Verzug ≥ 2 Takte bleibt) — Gitarre 0,17 LU / 1,4 dB / 13,5 Cent, Cembalo 0,9 LU / 1,1 dB / 2,0 Cent, Harfe bis G6 0,1 LU (tiefste Saite 1,0 LU) / 1,8 dB / 24 Cent, an C7 und G7 5,1 LU / 43 dB — Ursache nicht gefunden (weder der Betrag des Verlustfilters noch der Verzug der Allpässe); je Teilton nachgesehen (Gitarre): der Verlust je Umlauf wird auf ±15 % getroffen, die Steifheit an den Saiten 1, 2, 4–6 bis zum 16. Teilton auf 2 Cent, an der dicken g-Saite (EI 310·10⁻⁶ N m²) nur auf 13–17 Cent; der Grundton stimmt in allen Fassungen auf 0,1 Cent; 🟠 **offen: ein Entwurf des Umlauf-Filters je Taste mit gesicherter Stabilität (Betrag ≤ 1), die Steifheit starker Saiten (Allpässe 2. Ordnung oder mehr Glieder), die Ursache der 0,9 LU am Cembalo und des Ausreißers an den obersten Harfentasten, die gebrochene Stelle des Verzugs und die Quelle des Zupfs im Zeitschritt**; bis dahin gilt der Kandidat mit dem genauen Umlauf als Bezug (am Cembalo C2 6,3 % der Echtzeit); (17) **Recherche-Werkbank (S200):** `…\cmake\LumiViz_Research` — Aufträge der Sitzung unter `auftraege/`, Läufe über `claude -p` mit API-Schlüssel (`start_auftrag.ps1`), Berichte unter `ergebnisse/`; Anleitung `ANLEITUNG.md`, Regeln `CLAUDE.md` dort (Auswahl der Recherche-Regeln als Kopie); erster Auftrag `2026-11-16_alphorn_geometrie` (Vorbereitung 34m) — noch nicht gelaufen; (18) **Lautenzug an den Kandidatenwerten (S200**, `proben/2026-11-16_S200_cembalo_register.py lautenzug --fein`, Rohausgabe `…_cembalo_lautenzug_fein.txt`): **a 0,5 mm, R 40 N s/m** — Lautheit je Taste C2 … C6 −0,9 / −1,2 / −1,8 / −2,3 / −3,4 LU (Median −1,8; Aufnahmen Median −1,8, Bass −0,4 … C6 −4,9), Abfall früh 1,4- / 1,2- / 2,2- / 3,3- / 3,8-fach (Median 2,2; Aufnahmen 2,3, je Oktave 1,9–3,2), Grundton +0,0 … +4,2 Cent (Aufnahmen Median +1,6, C6 +5,2); mit R 60 / 80 Lautheit −1,3 / −1,0 LU, mit a 0,75 mm Abfall 3,0-fach und +6,7 Cent an C6; **Tastenstoß je Stärke** (aus `…_cembalo_stoss.txt`; Lautheit der Note mit Stoß gegen ohne an C2 … C6): 10 mN s +2,3 / +1,4 / +1,2 / +0,5 / +0,2 LU, 5 mN s +0,8 / +0,4 / +0,3 / +0,1 / +0,0, dazwischen 7 mN s rund +1,3 / +0,8 / +0,7 / +0,3 / +0,1; Penttinens Hörtest pp → ff je Ton (Abb. 6 a, am Bild grob gelesen): rund 1,3 / 2,4 / 2,2 / 1,4 / 1,3 dB; ✅ **GZ10 a** (Tastenstoß 7 mN s bei ff, 10 dB weniger je Stufe, am Stegpunkt der Taste; Ablösekraft 2 N bei ff, 1 dB weniger bis pp), ✅ **GZ11 a** (Lautenzug: Dämpfer 40 N s/m im Abstand 0,5 mm vom Sattel), ✅ **GZ12 a** (`harpsichord` mit einem 8′ je Taste; zweites 8′ und 4′ mit 31g — dafür Stegpunkte auf dem 4′-Steg, Ablösekraft und Zupfpunkt des 4′) — Konzept §6; ✅ Penttinen Abb. 6 am Seitenbild nachgelesen (S220, **KQ75 a**: GZ10 a bleibt, der Hörtest trennt Stoß und Saite nicht); **34k-7 geplant (S220): Teilplan 34k-7a–f im Konzept §6, ZK1 a, ZK2 a — 34k-7a erledigt (S220: Harfe ab D2 mit Mitschwingen 12,4 / 11,6 / 1,6 LU, hält; Herleitung §11), 34k-7b erledigt (S220: `InstrumentCore` 0.7.0, Steg im Auftrag, Journal J79), 34k-7c gebaut (S220: Umlauf-Filter, `InstrumentModels` 0.8.0, `InstrumentMeasure` 0.5.0, Journal J80; Messfall über alle Tasten und Saiten: alle halten außer Laute Chor 8.1 (bekannt); Cembalo T73 nach TK1 a / TK2 a behoben (Entwurf bei Rangverlust), Harfe und Cembalo mit TK2 a neu gemessen; S221: Gitarre, Laute, Oud mit TK2 a halten wie vorher, RZ2 a — der Entwurf zählt seinen Rechenaufwand, TK2 a abschaltbar für die Gegenprobe, `InstrumentMeasure` 0.5.1: Cembalo T32 mit TK2 a 3,7-mal so viele Schritte, 98 % der Zeit in der SVD, Wärme ≤ 8 %; TK2 a und ZK1 a bleiben; S222: Schnittfolge 34k-7d-1 bis -6, ZB1 a, ZU1 a, ZW1 a; 34k-7d-1 erledigt (Bezugsdatei `werte/zupf_pruefstand.txt`), 34k-7d-2 erledigt (`InstrumentCore` 0.8.0, gestimmte Liste), 34k-7d-3 erledigt 2026-11-26 (S223, `werte/zupf_umlauf.json` für alle fünf, Leser 1807 / 1807 unter beiden Compilern), SR1 a, PK1 a, ZD1 a, ZD1-1 a, ZD2 a, ZN1 a) — 34k-7d-4 erledigt 2026-11-29 (S225; (a)–(e) gebaut, alle 22 Fälle des Bezugs über den Kern und am Hörort grün, VB1 a, ZT1 a, SU1 a, GH1 a, ZI1 a, VF1 a, CE1 a); 34k-7d-5 erledigt 2026-11-30 (S227; DSP1 a, NF1 a, sechs Fälle mit Mitschwingen grün); 34k-7d-6 erledigt 2026-11-30 (S228; Tastenstoß, Lautenzug, *Pedals* mit PD2 a–PD4 a); als Nächstes 34k-7e**; (19) **Gang der Lautheit über den Umfang (S200**, `proben/2026-11-16_S200_gang_ueber_den_umfang.py`; Form = Lautheit minus Median je Instrument, Median über die Instrumente, über 7 Tasten geglättet; Sprünge einheitlich als Paare bis 4 Halbtöne Abstand an jeder Taste — so auch die Aufnahmen aus S195): **Cembalo** — Form der fünf VCSL-Cembali je Oktave C1 … C6 −0,6 / −1,0 / +0,3 / +0,4 / +0,9 / −0,9 LU, Modell mit fester Ablösekraft −9,3 / −4,7 / −1,7 / +2,2 / +2,5 / +5,3: das Modell steigt vom Bass zum Diskant um 15 LU, die Instrumente sind eben; **mit einer Ablösekraft, die um 2,8 dB je Oktave fällt** (Gerade in der Taste, kleinste Quadrate; 2 N an C4 → 4,9 N an F1, 1,0 N an f‴) Spanne 6,8 statt 18,7 LU, 10.–90. Perzentil 4,3 statt 13,0, größter Sprung 6,0, mittlerer 1,5 LU, Abstand zur Form der Aufnahmen 1,7 statt 4,5 LU (Aufnahmen: Spanne 6,1–13,6, größter Sprung 5,0–11,3, mittlerer 1,3–2,6); eine Parabel bringt nichts dazu (6,6 LU, Abstand 1,6); eine Quelle für die Kraft je Taste gibt es nicht (Roy 2015 und Chadefaux 2013 durchsucht; Chadefaux misst 0,8 N an G4, das Gesetz gibt dort 1,7 N — der Maßstab ist frei, er zählt nur gegen den Tastenstoß; mit dem Gesetz bleibt GZ10 a stimmig: Abstand zum Hörtest 1,4 statt 1,8); **Harfe** — 🟠 **die Tasten 55–57 (G3–A3) sind 8–13 LU lauter als ihre Nachbarn und fallen mit 20–84 dB/s ab: ihr Grundton liegt auf der Mode 208,4 Hz des Körpers** (Luftanteil 0,33; am Stegpunkt der Taste 56 Spitze der Admittanz 0,041 s/kg bei Z0 0,89 N s/m; Druck je Kraft sechs- bis zehnmal so hoch wie bei 129 und 192 Hz) — die Höhe von S(1,1) war in S198 als bekannte Abweichung von der Prüfung ausgenommen; an Bells Messorten nachprüfen; ohne die drei Tasten Spanne 17,0 statt 23,3, größter Sprung 10,4 statt 13,5 LU; die tiefste Oktave der Aufnahme liegt 12,8 LU unter der Mitte, das Modell 1,5 — eine Kurve der Zupfstärke gleicht das nicht aus (Abstand zur Form 4,1–4,5 LU, die Spanne wächst auf 26–32 LU); **alle fünf Modelle einheitlich** (Spanne / 10.–90. Perzentil / größter / mittlerer Sprung): Gitarre 13,8 / 6,7 / 13,8 / 2,0; Laute 13,9 / 9,1 / 11,8 / 2,4; Oud 15,8 / 13,1 / 11,2 / 2,6; Harfe 23,3 / 10,2 / 13,5 / 3,0; Cembalo mit dem Kraftgesetz 6,8 / 4,3 / 6,0 / 1,5 — Aufnahmen: Cembali 6,1–13,6 / 3,6–10,4 / 5,0–11,3 / 1,3–2,6, Konzertharfe 17,7 / 11,0 / 7,2 / 3,6, Gitarre je Saite 8,0–28,2 / 5,5–18,9 / 3,6–16,7 / 1,0–3,9; ✅ **GZ13 a** (Ablösekraft des Cembalos −2,8 dB je Oktave, 2 N an C4) und ✅ **GZ14 a** (Spanne ≤ 15 LU — Harfe ab D2 —, mittlerer Sprung ≤ 4 LU, größter ≤ 12 LU, Paare bis 4 Halbtöne an jeder Taste; ersetzt 15 LU / 6 LU aus GZ2 a) — Konzept §6; 🟠 danach offen: Gitarre größter Sprung 13,8 LU (Tasten 78–83), Oud Spanne 15,8 LU (Basschor), Harfe Mode 208 Hz und Spanne ab D2 neu messen — **nachgesehen (S201, `2026-11-13_S197_harfe_gelesen.md` §14):** die Mode hat die richtige Höhe (Admittanz an Saite 26 bei 207 Hz 87,3 dB gegen 86,1 dB in Bell Abb. 7.22), und die laute Stelle ist echt (Le Carrou 2007 Abb. 7, andere Harfe, Fernfeld: Druck je Kraft bei 204 Hz +16,6 dB gegen 240–250 Hz; Modell +19,8 dB); zu hoch ist die Güte — die Datei trägt 192 / 208 Hz mit Q 27, Bell misst in der Harfe Q 11 und 16; Probe mit Güte der Luft 5,5 statt 16: Q 13 / 13, größter Sprung 13,5 → 11,0 LU, Spanne ab D2 23,3 → 19,6 LU, Taste 55 gegen 52 / 59 +9,4 → +6,5 LU (Aufnahme +4,5); ✅ **KQ29 a** (Patrik S201): Güte der Luft 5,5 in `make_harp.py`, Körper neu (nur die Verlustfaktoren ändern sich), Test „Luftraum die mitgelieferte Harfe“ prüft die Güten; die Harfe hält den größten Sprung, **die Spanne bleibt verfehlt** und hängt am Diskantende (Tasten 92–94; Admittanz an den Saiten 13–10 rund 30 dB unter Bell); offen dazu: Bells besaitete Harfe ist abseits der Resonanzen 10–37 dB lebhafter als der Kasten ohne Saiten, Le Carrous besaitete Harfe nicht — zwei Quellen widersprechen sich; (21) **Umlauf-Filter über den ganzen Umfang (S201, `modellierung/gezupfte-saite/2026-11-16_S201_umlauf_filter_raster.md`):** nur der Umlauf am starren Steg, jede Taste von Gitarre, Harfe, Cembalo, je Teilton 1–12 Frequenz und Abklingen gegen den genauen Umlauf — Steifheit mit K gleichen Allpässen 1. Ordnung: größter Fehler K 8 / 16 / 32 an der Gitarre 22,5 / 10,4 / 2,6 Cent, an der Harfe 39,7 / 21,2 / 8,2 Cent, am Cembalo 2,3 / 1,3 / 0,7 Cent; zwei Gruppen mit eigenem Wert bringen nichts, ein Anpassband bis 10 kHz macht die tiefen Teiltöne schlechter; Verlust: Pol 1. Ordnung und symmetrisches FIR mit Beiwerten ≥ 0 liegen beim Abklingen 30–40 % daneben, freiere Formen 9–19 %, sind aber an einem Drittel bis der Hälfte der Tasten nicht passiv; das Cembalo bleibt mit allen bei 20–35 %; **der Entwurf ist zurückgestellt (Patrik S201), bis die Berichte der Aufträge 01 und 11 der Research-Werkbank vorliegen** — Bericht 01 liegt vor und ist gegengelesen (`modellierung/gezupfte-saite/recherche/2026-11-16_S201_umlauf_filter_werkbank.md`, Kopf): Bank & Välimäki 2003, Bank & Karjalainen 2010 und Välimäki 2004 stimmen am Seitenbild; die Biquad-Kaskade nach Abel, Välimäki & Smith gibt an zwei von drei Beispielen mit 4 Biquads 0,4 Cent (16 gleiche Allpässe: 3,5–4,3 Cent), das dritte ist nicht bestätigt; die Stegkopplung des Kandidaten hat die Gestalt von Bank & Karjalainen Gl. (17), Passivität ist dort nur für die bilineare Abbildung belegt; Fehlerzahlen je Teilton gibt keine der Quellen; 🟠 offen: Schwellen des Kerns je Teilton, der Ausreißer Harfe 96 / 103, gebrochene Stelle des Verzugs, Quelle des Zupfs; (20) **Gitarre, größter Sprung 13,8 LU an den Tasten 78–83 — Ursache (S200):** nicht Zupf und nicht die Kopplung der Saite — am starren Steg ist der Gang derselbe (Tasten 81 / 82 / 83: −7,5 / +0,5 / +8,8 gegen −8,1 / −0,9 / +5,7 LUFS mit Körper); er folgt dem **Druck je Kraft des Körpers am Stegpunkt der ersten Saite**: am Grundton −8,1 dB bei 880 Hz, +1,6 dB bei 932 Hz, +12,1 dB bei 988 Hz (im Terzband −3,6 dB um 831 Hz gegen +8,1 dB um 988 Hz) — eine Senke zwischen den Moden bei 719 und 980 Hz, dann die Mode 979,8 Hz (Formwert 1,55, η 0,019); dazu rechnet der Prüfstand den Zupfort als min(16 cm, halbe Saite): ab Bund 14 liegt er in der Saitenmitte, der Grundton trägt dann fast allein, und die Lautheit folgt der schmalen Kurve; **nachgesehen (S201, Bericht `modellierung/gezupfte-saite/2026-11-16_S201_gitarre_senke_780_880.md`):** der Sprung ist zum größeren Teil ein Fehler des Fits — die Körperdatei liegt am Schlagort treble in 780–880 Hz 9–11 dB unter der Messung (Gang 83 gegen 81: Messung +6,6 dB, Datei an der ersten Saite +14,6 dB); die Pole reichen (frei je Schlagort 1,4–2,1 dB), aber die Formen am Steg aus Schritt 4 von `make_guitar.py` passen bei den Moden 575,6 / 606,4 / 756,6 / 809,2 / 916,0 Hz nicht zu dem, was die drei Mikrofone zeigen (Schritt 4 sieht nur die zwei Aufnehmer); Gegenprobe mit Formen an Steg- und Schallkurven gemeinsam: größter Sprung 14,3 → rund 12 LU (dann an den Tasten 68 / 71), Halbtonfehler am Diskantende 3,4 / 4,8 → 2,3 / 3,5 dB, Stegkurven 0,3–0,4 dB schlechter; der Zupfort (fest 16 cm statt Klemme) ändert einzelne Tasten um bis zu 3,3 LU, die Kennzahlen kaum; Nahfeld gegen 1 m ist aus Mores nicht zu beantworten (auch das dritte Mikrofon steht 10 cm über der Decke); ✅ **KQ28 a** (Patrik S201): Schritt 4 gemeinsam mit den Schallkurven, `kFitVersion` 3, Körper neu geschrieben (Pole und gezogene Moden unverändert) — Prüfstand mit dem neuen Körper: Spanne 11,9 LU, größter Sprung 11,9 LU (Tasten 68 / 71), mittlerer 1,6 LU, **die Gitarre hält GZ14 a**; offen der Sprung an den Tasten 68 / 71 (nicht gegen die Messung zerlegt) und der Zupfort an hohen Bünden (fest 16 cm gäbe 12,1 LU an 80 / 83 — in die Vorlage „Zupf je Instrument“); **Oud, Spanne 15,8 LU:** der tiefste Chor ist einzeln besaitet und liegt 14–16 LU unter dem obersten (ein Doppelchor ist rund 5–6 LU lauter als eine Saite) — das ist die Besaitung des Instruments, 0,8 LU über der Schwelle; nicht weiter untersucht; (22) **Berichte der Research-Werkbank zu 34k gegengelesen (S202):** die zwölf Berichte liegen mit Kopf unter `modellierung/gezupfte-saite/recherche/2026-11-16_S20*_werkbank.md` (Befund je Bericht im Kopf), ihre PDFs unter `…\cmake\quellen\gezupfte-saite\` und `…\quellen\messung\`; Nacharbeit in der Werkbank 21–28 abgeholt und gegengelesen (S203: `recherche/2026-11-17_S203_*_nacharbeit_werkbank.md`, 27 / 28 unter `lippe-rohr/recherche/`; Befund im Kopf, PDFs nur unter `quellen`); 🟠 **für LumiViz zu prüfen:** (a) Cembalo — ✅ **KQ30 a (S203): Ablösekraft 1,07 N an C4 bei ff statt 2 N, Tastenstoß 3,8 statt 7 mN s** (Chadefaux 2013 an G4 schnell 0,89 N, mit der Form von GZ13 a übertragen; Di Veroli 0,57–0,66 N an der Taste, Giordano & Winans ≈ 1,6 N als Grenze; Berichte 14, 24) — der Prüfstand ist in der Kraft linear, mit dem Stoß im selben Verhältnis ändert sich kein Klang (die Lesart „10 dB zu hoch“ aus S203 war falsch); für 34k-7 trägt der Kern heute 1,0 N fest; 4′ gegen 8′ an derselben Taste −4,9 dB (Voicing, Di Veroli); Lautenzug: Polster im Diskant 1–2 mm breit, Wirkabstand ≥ 0,5–2 mm — 0,5 mm aus GZ11 a ist die Untergrenze; „172 Hz“ des Mechanikgeräuschs (MacRitchie & Nuti) ist nur ein FFT-Kanal von 43 Hz, kein brauchbarer Pegel für den Tastenstoß; (b) Harfe — 🟠 **KQ31 a (S203): die Admittanz ohne Saiten fällt über 200 Hz zu schnell** (Ort 17: −1,5 / −6,3 / −10,0 dB in 140–200 / 200–400 / 400–790 Hz gegen Bell, nicht die abgeschnittene Modensumme) — Untersuchung als eigener Schritt vor 34k-7 mit Fable, Ziel ≤ 3 dB je Terzband; Bells Abb. 7.22 hat den Bezug 116 dB = 1 s/kg (Bell S. 149), das Modell liegt dort im Median 23 dB darunter (das Besaiten hebt Bells Täler um rund 9,5 dB, nicht im Modell); die Reihenfeder im Messweg ist widerlegt (Bericht 22); die besaitete Camac hat T1 / A0 mit Q 22 / 36 modal, 19,1 / 19,5 aus den Eigenwerten, gegen Q 13 im Körper (Berichte 02, 22); Vergleichsgröße für Q_Luft 5,5 (KQ29 a) ist Bells Helmholtz-Mode mit allen Öffnungen offen, Q 6 bei 190 Hz am starren Kasten, nicht Q 9–11 je Öffnung; an der besaiteten Salvi ist die Güte um 190–210 Hz „indeterminate“, S(1,2)–S(1,8) Q 12–32 (Bericht 22); der Querwiderstand der Saiten trägt cos² 30° = 0,75, die Probe S198 nahm 0,25 (Bericht 12); (c) Umlauf-Filter — die 6 nicht passiven Tasten aus Bericht 11 lagen am Ziel unter f₁ (Mindestphase aus dem wahren Ziel); nach der Quelle vollständig (Glättung, HF-Vorgabe, unter f₁ den Wert bei f₁ gehalten) liegen über 295 Tasten bei iir4 12, bei iir8 6 über 1, fast alle durch die HF-Vorgabe, und jede Taste hat eine passive Ordnung aus 2 / 4 / 8; die Glättung verfälscht das glatte Modellziel (Grundton der monofilen Saiten +2,9 … +15,3 %); Weg 2a (Zähler mit |H| ≤ 1) ist an jeder Taste passiv, über alle Sollpunkte bis 21,6 kHz aber an einzelnen Tasten schlechter als Weg 1; Rauhala Gl. (7) hat einen Druckfehler („ln B“), die Konstanten gelten für 44,1 kHz; `adf.m` rechnet mit f_n = n f₀ / √(1 − B n²) (Bericht 21); (d) Messung — das Momentary-Maximum misst das Abklingen mit (bis rund 11 LU über den Umfang der Harfe; bleibt, Modell und Aufnahme gleich gemessen); ✅ **KQ32 a gebaut (S203): die Teiltonmessung bestimmt zwei Stufen aus zwei Komponenten mit Boden** (vorher bei flachem Knick +10 … +20 % auf T60 früh; Fälle „flacher Knick“ in `test_PartialMeasurement.cpp`; über den ganzen Bereich, den Boden trägt B; Salamander neu gemessen: Abklingzeiten im Median −5 … −11 %, an den Bildern der Tasten 48 und 63 bestätigt — die Geraden lagen dort falsch, etwa 48 spät 3,6 statt rund 29 s, weil die Schroeder-Kurve am Ende des Bereichs abknickt; Bilder und Messfall `LUMIVIZ_KQ32_KEY` unter `proben/2026-11-17_S203_kq32_*`; `*Salamander*,*InstrumentMeasure*,*Kurvenabstand*,*Teiltonmessung*` 95 / 95) — 🟠 offen: den Flügel gegen die neuen Ziele vergleichen (Zielsumme); ✅ **KQ33 a / KQ34 a (S203): Schwellen an reflexionsarmen Aufnahmen (TU Berlin, Gitarre und Harfe ff) — Spanne ≤ 15 LU, Harfe ab D2 ≤ 22 LU, mittlerer Sprung ≤ 3 LU, größter ≤ 12 LU**; ohne Raum größter Sprung am Instrument selbst 10–11 LU (Bericht 16 überschätzt den Raum); die Harfe hält damit (19,6 LU), die Oud verfehlt die Spanne (15,8 LU); Daten unter `E:\samples\FieldClass 2 - Gezupfte String\TU_Berlin_Weinzierl_DepositOnce19858\`, Messung `proben/2026-11-17_S203_kq33_tu_*`; (e) Gitarre — 🟠 **KQ35 a (S203): Dichte über 2,2 kHz (0,0104 gegen Elie 0,022–0,029 / Hz) und zweite Stegrichtung (an T1 −29 gegen −15 dB, Scherrer statt Elie) nach Elie setzen** — eigener Schritt vor 34k-7 mit Fable; Hörort 10 cm gegen 1 m bleibt offen (TU-Gitarre und Mores g20 widersprechen sich, Probe `2026-11-17_S203_gitarre_form_gegen_tu.py`); (f) Oud / Laute — Zug der blanken Diskantsaiten 33–45 N, Inanli (m, n) wörtlich belegt, Borçka-Fichte; keine Stegadmittanz einer gebauten Oud oder Laute gefunden (Bericht 25, drei Wortlaut-Fehler im Kopf); (g) Einzeltöne — TU Berlin CC BY-NC-SA 4.0, Spalten pp / ff, Bezugsfläche 5,96 dB über der Mikrofonkugel; Freesound GtrClass endet in Schleifen (Ende des Abklingens künstlich); ohne Rauschkorrektur wird T30 unbrauchbar (Venturi u. a. Tab. 1) (Bericht 26); (h) für 34m — Alphorn Fis ohne Mundstück 3,40–3,44 m, gegen Horn 3 der Tab. 3 +119 … +154 Cent, das Mundstück ragt 80–86 mm heraus (≈ 40 Cent) und erklärt die Lücke nicht; Spielton gegen Spitze nur an der Posaune belegt (+1,1 %); Myers Abb. 9.1 gibt Tuba 12-ft F und Euphonium 9-ft B♭ mit Bohrung, K, C, Grenzfrequenz; die Lippe der Tuba ist ein Posaunensatz (Velut über Mattéoli), H = k/f nur für 120–470 Hz angepasst; Horn: nur Öffnungsflächen 5–13 mm², Spieler um Faktor 2–2,5 verschieden (Berichte 27, 28); **(23) S204 Umlauf-Filter entworfen — UL1 a, UL2 a, UL3 a** (Konzept §6): es zählen Teiltöne mit Abklingrate ≤ 100 1/s; je Teilton ±3 Cent und Abklingzeit im Faktor nach HW1 a; Tafel je Taste mit Verlust 8. Ordnung (|H| ≤ 1, Gewicht des relativen Fehlers, ohne Glättung und ohne Hochfrequenz-Vorgabe) und Biquad-Allpässen für die Steifheit — am starren Steg über 295 Tasten 279 in 3 Cent, 290 in 10 Cent (`proben/2026-11-17_S204_*`); geprüft (Konzept §6 „UL3 a geprüft“): mit Körper Lautheit ≤ 0,36 LU, Teiltöne 1–12 ≤ 1,7 Cent; kurze Umläufe (Harfe 96–104, Cembalo 83–89) unter 1 Cent, wenn Thiran-Glied und ganzzahliger Verzug mit angepasst werden; längs der Bünde die Kette je Saite gebunden und der gebrochene Verzug über Thiran 5. Ordnung (**UL3-1 a**, S205, nachgeschärft: Anpassung bis zur 1,5-fachen Grenze, Verlustfilter auch auf halbem Weg, vier Starts — an fremden Stellen Gitarre ≤ 1,6, Oud ≤ 0,2, Laute Chöre 1–7 ≤ 2,2 Cent; Laute Chor 8.1 in der Liste der Ausnahmen, 12,2 Cent über 16 kHz; `proben/2026-11-18_S205_*`); das Einschwingen des Glieds im Slide geprüft (größter 1-ms-Wert −67 dB bei 10 ms je Halbton, nicht schlechter als Thiran 1, `proben/2026-11-18_S205_slide_einschwingen.*`); die Tafel je Taste für Harfe und Cembalo über den ganzen Umfang mit Thiran 5 gerechnet (141 von 141 Tasten in 3 Cent, Abklingen in der Schwelle, `proben/2026-11-18_S205_tafel_je_taste*`); offen: Rechenzeit je Glied; (Cembalo 71 / 76 mit der neuen Tafel erledigt: mit Körper Abfall 0,9 dB, `proben/2026-11-18_S205_tafel_mit_koerper*`); Hörschwelle der Teiltonlage ohne Quelle (Järveläinen u. a. 2001 nicht erreicht); das Dokument der Herleitung angelegt (S205, `modellierung/gezupfte-saite/2026-11-18_S205_herleitung.md`, offene Stellen dort §12); KQ31 a untersucht (S205, `modellierung/gezupfte-saite/2026-11-13_S197_harfe_gelesen.md` §15: die Zugleiste fehlt in der Rechnung, Bells Messung trägt eine Feder in Reihe; KQ31-1 a, KQ31-2 a); **die Harfe neu gebaut (S206, Harfenbericht §16)**: Bauplan-Fassung 8 mit `barOverlap`, die Harfe mit beiden Leisten, Güte der Luft 8,5 (KQ29-1 a), Diskantkante bleibt, alle Körper mit Bauplan neu; gemessen nach KQ31-2 a, Frequenz und Zahl der Bäuche stimmen an S(1,2)–S(1,6), zwei Lagen und sechs Höhen als bekannte Abweichungen im Test (KQ31-3 a); **offen an der Harfe ohne Weg: die Höhe der stärksten Bäuche (−3,5 … −9,4 dB) und die schwachen Bäuche von S(1,5) / S(1,6) (−6,5 … −16,5 dB unter Bell) — eine Ursache für beide gesucht; nach KQ36 a (S207, `modellierung/gezupfte-saite/2026-11-19_S207_spruenge_je_taste.md`) der größte Sprung je Taste 12,8 LU (43 / 47, Übergang Metall- zu Darmsaiten) über KQ34 a (12 LU), mit Mitschwingen nach KQ39 a 13,3 LU (44 / 47); Ursache die Abstrahlung der Moden S(1,1)− und S(1,2) gegen Bell Abb. 7.23 und Le Carrou 2007 (S208, Bericht S207 §10) — KQ40 a: Lage von S(1,1)± und Abstrahlung an den Saiten 33–22 als Ziele — Suche in S209 gelaufen, Kandidat gefunden (KQ46 a–KQ48 a); Bauplan-Fassung 9 mit `pointSprings` gebaut (S210, KQ49 a: Federn mit eigenem Verlustfaktor; Harfenbericht §18); Eichung mit 12 → 2 mm gerechnet (S210, Harfenbericht §19): der Kandidat hält nicht, **KQ50 a hebt KQ47 a auf — Boden 10 → 3 mm, Drehfeder an den Bassseiten**; Feinsuche gelaufen (S210, Harfenbericht §20): vier Fassungen halten die sieben Lagen auf 7 %, mit Mitschwingen 18,4–19,3 / 10,7–12,6 / 2,4–2,7 LU; **KQ51 a: Fassung F4** (S211; Drehfeder 7 000 N bis 0,6 m, Mündung 2,3); **KQ52 a: Faktor der Saiten 0,3; die Harfe gebaut (S211: Bauplan F4 mit 46 Saitenfedern, Körper, Fall mit KQ31-2 a ohne Saiten und Abstrahlung 6 / 12 nach KQ54 a; `.lvinstbody` Fassung 6 nach KQ53 a); am gebauten Körper größter Sprung 15,7 LU (Spanne 18,1, Mittel 2,3) — der Kipppunkt von KQ51 a greift; F1–F3 an der vollen Rechnung 13,2–15,2 LU, Probe KQ55 a mit sechs Hebeln an F3 unter 12 LU in keinem (S212, Harfenbericht §20.8); S213 (Harfenbericht §21): die Ziele von KQ56 a galten dem Zustand ohne Saiten — KQ57 a (Lagen gegen Bell besaitet 187 / 207 / 257 / 334 / 430 / 555 / 697 Hz; F4 −7,4 / +10,5 / 0,0 / +4,4 / +4,9 / +3,4 / +2,6 %), das Modell koppelt den Boden drei- bis viermal zu stark an die Luft; KQ58 a erledigt (S214, Harfenbericht §22): die Ursache ist mehrteilig, belegt ist der Druck längs des Kastens — KQ59 a (Luft als Rohr mit Öffnungen längs in `InstrumentBody`, Bauplan-Fassung 10; Probe: größter Sprung 10,9 LU), KQ60 a (Helmholtz 190 Hz, Abstrahlung gegen den Ausgleich der zwölf Saiten mit Saiten als Dämpfer, Profil von S(1,1)− als Zielgröße); das Rohr gebaut (S215, KQ61 a–KQ66 a, Harfenbericht §23: Bauplan-Fassung 10, Körperdatei Fassung 7, `InstrumentBody` 0.27.0, Wächter gegen Bell Kap. 4); am gebauten Körper größter Sprung 13,8 LU (Tasten 50–62), die Plattenmoden S(1,1)–S(1,5) tragen 21–69 % Luft und sind zu stark gedämpft; KQ67 a: die Güten 4,4 / 28 bleiben, 13,8 LU und die Güten der Plattenmoden sind bekannte Abweichung; S217 (Harfenbericht §25): KQ68 a geprüft — die Schale ändert die Kopplung nicht, der gehaltene Kasten ohne Saiten trifft Bell auf 3 %; KQ70 a (Prämisse „Kopplung zu stark“ entfällt); S218: KQ71 a gerechnet, KQ72 a gebaut — die Öffnungen aus ihrer Geometrie als Kolben in der Wand (Bauplan-Fassung 11, Körperdatei Fassung 8, `InstrumentBody` 0.28.0, Harfenbericht §26), Lautheit der Tasten 50–62 11,6 / 11,6 / 2,6 LU; S219 (Harfenbericht §27): KQ70 a geprüft — Bells 187 / 207 Hz besaitet sind Ablesungen ohne trennbare Gipfel, Ablesefehler, Vorspannung des Rahmens und Wölbung des Bodens (KQ73 a) verworfen; KQ74 a: das Paar besaitet nur Bericht, Schwelle ab S(1,2), Gipfel bei 217 Hz am Messort 17 bekannte Abweichung; KQ70 a ruht weiter — der Bericht zu Auftrag 36 ist abgeholt und gegengelesen (S227, [Bericht](modellierung/gezupfte-saite/recherche/2026-11-30_S227_harfe_rahmen_werkbank.md)): für die Salvi Orchestra keine Maße von Säule, Hals, Sockel, die Camac-Zeichnung legt sie nicht auf 20 % fest**; **S229: Berichte zu Auftrag 37 und 38 abgeholt und gegengelesen ([Notenende](modellierung/gezupfte-saite/recherche/2026-12-01_S229_notenende_werkbank.md), [Drahtverluste](modellierung/gezupfte-saite/recherche/2026-12-01_S229_cembalo_drahtverluste_werkbank.md)) — keine der fünf Zeiten des Notenendes hat eine Quelle, NF1 a am Instrument bestätigt; die Metallsaiten der Harfe verloren im Modell bei 123 Hz 2,7- und 5,3-mal so viel, wie Le Carrou 2009 gemessen hat — HM1 a, HM2 a gebaut (`InstrumentModels` 0.21.0, Kernton 0,57 Oktaven an VCSL und TU, bisher 0,97); der Nachklang der Harfe ist dadurch länger — NK1 a; **34k-7e gebaut (S229)**; **34k-7f erledigt 2026-12-03 (S232, Bericht §6; 34k-8 erledigt 2026-12-05 (S241, Konzept §6, J84–J87; 8g: Messfall über den Weg der App, RA1 a; Bericht 40 der Werkbank abgeholt, LI3 a bestätigt (S242, Konzept §6); bekannt: Spitze des Strum Up an der Gitarre 3,7 dB über Strum Down — für den Pegel der `.lvinst` in 34k-9)); 34k-9 erledigt 2026-12-06 (S244, LP4 a); 34k-10 erledigt 2026-12-06 (S244, ZL1 a, KR1 a, HA1 a); 34k-11 erledigt 2026-12-06 (S244, J90), damit 34k; nächster Schritt 34m** — Lautheit am gebauten Kern hält an Gitarre, Laute, Cembalo, Harfe (Oud bekannte Abweichung); 🔧 Harfe bis −20,7 Cent und Gitarre Saite 1 +6,5 Cent, weil die Quelle gerundete Werte nennt: EK1 a gebaut (S231, Feinzug am ersten Teilton; dazu TL1 a, VK1 a — Konzept §6); VG1 b (S231): Körper der Laute gegen die ganze Kurve von Woodhouse 2021 Abb. 1 — erledigt 2026-12-03 (S232, LK5 a, LK6 a; Verstimmung des Grundtons kleiner, Kipppunkt von LK5 a tritt nicht ein); Bass der Laute (LH1 a, LH2 a) — erledigt 2026-12-03 (S232; Saiten wie Woodhouse & Lynch-Aird 2019, Zupf ohne Messung, Woodhouse 2017 misst nur an der Gitarre; Spanne 15,4 LU bleibt bekannte Abweichung; Taste 60 ist die Kopplung an die Deckenmode 264 Hz; Konzept §6); Rechenzeit je Saite über GZ8 a: RK1 a gebaut 2026-12-03 (S232, Schleife vektorisiert, Bit für Bit gleich, Laute und Harfe halten 4,6 %), RK2 a gebaut 2026-12-03 (S232, Quelle und Moden mit AVX zur Laufzeit, Bit für Bit gleich; Gitarre, Oud, Harfe, Laute halten 4,6 %, Cembalo 4,8–5,3 % und T29 9,1 % bekannte Abweichung; [Bericht](modellierung/gezupfte-saite/2026-12-01_S230_zielgroessen_gebauter_kern.md) §5); 🔧 η = 0,001 am Cembalodraht an hohen Teiltönen zu groß (Zener)**; KQ35 a erster Teil erledigt (S205, `modellierung/gezupfte-saite/2026-11-18_S205_gitarre_kq35.md`; KQ35-1 a, KQ35-2 a); **die Gitarre neu gebaut (S206, Gitarrenbericht KQ35 §5)**: `.lvinstbody` Fassung 5 mit der Richtung am Steg je Mode, `kFitVersion` 4 (233 Moden bis 5 kHz: 75 gefittet, 42 gezogen, 116 nur parallel zur Decke), alle Körper neu geschrieben, der Prüfstand liest die Richtung aus der Datei; der größte Sprung der Gitarre 12,7 LU (68 / 71) hält nach KQ36 a (≤ 13,3 LU an zwei Mikrofonen, Nahfeld); Laute (12,9 / 8,4 / 2,4 LU) und Cembalo (5,8 / 3,0 / 0,6 LU) halten nach KQ36 a; **offen: die Oud nach KQ36 a 18,8 LU Spanne und 14,7 LU größter Sprung (40 / 44, der einzelne Basschor) — KQ37 a: bekannte Abweichung; der Bericht der Werkbank zu Auftrag 35 ist in S208 gegengelesen (Pegel je Chor nicht gefunden, Bericht S207 §11); KQ38 a erledigt S209 (KQ42 a–KQ45 a: Bauplan und Körper der Oud neu — Luftmode 139 Hz, Deckenmode 203 Hz, Steg, Rosetten; Lagen mit Aufnehmer auf 3 %, Ziel 3 hält mit 1,51); offen an der Oud: Ziel 2 (die gegengleiche Mode um 373 Hz ist am Antwortpunkt 3 rund 13 dB zu stark) und KQ36 a (19,8 / 14,3 / 2,9 LU, die Tasten 39–42 liegen 15–20 LU unter Taste 57) — beide bekannte Abweichung, KQ37 a bleibt**; nächste Schritte in 34k-6: Vorlagen zu Tastenstoß, 4′ (Stegpunkte, Ablösekraft, Zupfpunkt), Lautenzug und Auswahl der Harfensaiten, dann der Zeitbereichs-Kandidat (Rechenzeit, Bend und Slide ±10 Cent); die zweite Richtung am Steg, Nahfeld 10 cm gegen 1 m (in 34k-6 gegen die Aufnahmen prüfen), dichte Paare über 300 Hz, die Gitarre in der Körper-Auswahl der App ungeprüft; die Baupläne des Prüffalls MAESSTRO unter `tests/unit/UnitTests/koerper/` bleiben Fassung 5 (lesbar)), dann **34m Klasse 7** (LR1 a: Kern `lipReed` mit Posaune, Trompete, Alphorn; ✅ **erledigt S247–S298** (34m-11 S298, voller Lauf mit `LUMIVIZ_WHOLE_PIECES=1` 2145 / 2145 unter Release-clang und Testing-MSVC (MSVC: „Loop Panel 29d“ im Lauf rot, zeitabhängig seit S276, allein grün)). Stand, Zielgrößen und bekannte Abweichungen stehen im
 [Bericht der Klasse](modellierung/lippe-rohr/README.md), Entscheide und Verlauf im [Konzept §6](audio/Instrumente_IC_Konzept.md).
 Dann **34l Abschluss der Stufe 34** — ✅ **erledigt S299** (Handbuch §16 „Gerechnete Instrumente“ 1.214.0; Sichttest-Liste `.claude/handover/Sichttest_GerechneteInstrumente.md`; Hörlisten: IC 02 und 07 abgelöst, Übersicht in `hoertest/README.md`; Modul-Doku der fünf Bibliotheken, `INDEX.md`, `modellierung/README.md`; harvest 01, 04, 05 archiviert; Prüfung nach VS1 a: eng über das Geänderte unter beiden Compilern, der volle Lauf ist der von S298 auf `fb88c899`). **Offen aus 34l:** ⬜ Sichttest *Gerechnete Instrumente* (mit Urteilen U1–U3, darunter: Spielweise der Trommeln im Drum-Editor wählbar?); ⬜ Hören aller acht Listen der Stufe — `stab_34g`, `membran_34h`, `klasse1_34i`, `zunge_34j` liegen nur im Archiv und müssen zum Hören zurück auf die Systemplatte, vorher mit ihrem Befehl neu schreiben und den Abdruck vergleichen.
 **Offen am Blech:** ⬜ Hören — `blech_34m` (57 Punkte), `alphorn_lippe_34m10g` (16 Paare alte gegen neue Lippe), `boegen_34m10h5` (15 Paare
@@ -2982,11 +2982,11 @@ auf einen belegten Bauplan prüfen**; gebaut wird er mit einem belegten Satz); d
 (`yamaha-u1`, `ptg-honkytonk`, `smem-cp70`, `modartt-cp80`, `remaggi2012`, „report only“); Befund: das Honky-tonk klingt bei
 a-30 an Taste 103 wie das Upright — geklärt S186 (LV-6): dort klingt keins von beiden, nur ein Puls (Befund am Modell (a)
 oben). **Die Rechenzeit ist ausgesetzt, bis die Kühlung des Rechners erneuert ist** (Patrik S181): RZ-S180 a für QM1 a
-und die Fälle der Stufe 34i werden danach gesammelt nachgeholt (dreimal `*31b-3 Rechenzeit*` allein nach der Taktprobe,
+und die Fälle der Stufe 34i werden danach gesammelt nachgeholt (dreimal `*31b-3 ComputeTime*` allein nach der Taktprobe,
 Spanne unter 1,15). Offen aus 34h: der Hörtest `hoertest/listen/membran_34h` (danach `conga` IC oder Synth, IK2-8 a); die Lizenzen der neun neuen
 Quellen (Register, „report only“); Befunde: der Cross-Stick 15 dB unter der Snare, der Teppich folgt der Stärke nicht (IC,
 offen). Offen aus 34e–34g: ein
-WAV-Schreiber ohne Qt in `AudioCore` (IC `schreibeWav`, J20); **der Hörtest der Liste `hoertest/listen/stab_34g`**
+WAV-Schreiber ohne Qt in `AudioCore` (IC `writeWav`, J20); **der Hörtest der Liste `hoertest/listen/stab_34g`**
 (Patrik, HoerTest_Helper; danach je Kollision, ob IC oder Synth den Namen behält, IK2-8 a); **die Lizenzen der Quellen sind
 nicht geprüft** (im Register „not checked“: RT-0425, Stulov & Kartofelev 2009, Rigaud et al. 2011, dazu seit 34g Rucz &
 Ulveczki 2021, Chapman 2006, Falaize & Hélie, Sønderbo 2024 — mit der Klausel „publication … only due to agreement with the
@@ -3006,15 +3006,15 @@ Offen: Hörproben ungehört: `…\hoerproben\LumiViz\ganze_stuecke_gs4\`,
 `…\ganze_stuecke_gs7\`, `…\ganze_stuecke_etude\` (G♮ links Takte 72, 74, 75), `…\ganze_stuecke_pesrev\`,
 `…\ganze_stuecke_preludes\`, `…\nocturne_v2\` (Bass Bb1 nach NV1 a), `…\ganze_stuecke_preludes_ck2\` (♩ = 59 / 75); 🟠 LU je dB der Oud mit dem Verfahren von S262
 0,671 gegen 0,736 aus S260 (GS7-4-1 a) — welches Maß die Tafel der Oud trägt, offen. **Nocturne v2** erledigt 2026-12-11
-(S265, NV1 a: Bass Schlag 2 der Takte 4, 8, 16, 24 Bb1 statt Ab1; Abgleich `.claude/handover/s265_nocturne/`). `make_fluegel_loops.py` / `grand_piano_demo` erledigt 2026-12-13 (S268: das Skript schreibt Fassung 2, der dokumentierte
-zweite Schritt `instrument_pegel.py --loops` hebt auf Fassung 11 mit `gain` — zusammen Byte für Byte die Datei im Repo). 🟡 **Reste aus SPT-3 (S266, nicht in
+(S265, NV1 a: Bass Schlag 2 der Takte 4, 8, 16, 24 Bb1 statt Ab1; Abgleich `.claude/handover/s265_nocturne/`). `make_grand_piano_loops.py` / `grand_piano_demo` erledigt 2026-12-13 (S268: das Skript schreibt Fassung 2, der dokumentierte
+zweite Schritt `instrument_levels.py --loops` hebt auf Fassung 11 mit `gain` — zusammen Byte für Byte die Datei im Repo). 🟡 **Reste aus SPT-3 (S266, nicht in
 SPT-3):** der Wave editor zeigt die Wellenform im Tempo des BPM-Felds; Einzählen und Taktzählung der freien Aufnahme
 rechnen fest; die Echo-Zeit in ms im Fenster *Clip effects* und *Repeat note* nehmen das BPM-Feld. **SPT-4** erledigt
 2026-12-12 (S267, Freeze-Abdruck mit dem Ausschnitt der Spur; bis dahin fror jede Änderung der Spur alle Clips neu ein).
 **SPT-5** erledigt 2026-12-12 (S267, Tempo-Zeile im Loop-Panel). **SPT-6a** erledigt 2026-12-12 (S267, AG1 a, AG2 a:
 belegte Tempi als Spur, Maple Leaf und Prélude 15). **SPT-6b** erledigt 2026-12-12 (S267, Bericht 53, AG3 a bis
 AG6 a: Agogik der sieben Stücke). **SPT-7** erledigt 2026-12-12 (S267, Handbuch 1.207.0, Sichttest-Liste;
-Release-clang voll, RK2 a berichtigt). 🟡 **Voller Lauf unter Testing-MSVC mit `LUMIVIZ_GANZE_STUECKE=1` vor dem
+Release-clang voll, RK2 a berichtigt). 🟡 **Voller Lauf unter Testing-MSVC mit `LUMIVIZ_WHOLE_PIECES=1` vor dem
 nächsten Push** erledigt 2026-12-13 (S268, 2057 / 2057). 🟡 **Nachauftrag an die Werkbank nach dem 19.12.2026** (AG5 a, Guthaben bis dahin rund
 6 USD): gedruckte Grundtempi für *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré) und *più vivo* (Touchia),
 dann SPT-6c. *Molto slargando* als Abschnitt (AG7 a). Nach BA1 a (S268) sind die **Ballade Nr. 1** (`full/ballade_op23_demo`, 264 Takte, BA2 a / BA3 a) und das **Nocturne
@@ -3094,7 +3094,7 @@ Vorbelegung 34m-10f schon vorgesehen: Versatz mit SD nach Lage nach Bertsch 1998
 Stärke. **ST1 a (S281):** am Blech in 34m-10f-5 als Streuung je Vorkommen in der Planung (Lippe je Note, SD nach Lage
 nach Bertsch 1998), schaltbar am Muster; für alle Instrumente ein eigener Schritt außerhalb von 34m — dafür bleibt die Idee
 offen. Am Blech gebaut S282 (34m-10f-5, ST1-1 a, ST1-2 a: *Spread*, SD K2 − K1 an acht Trompetennoten 11,8 statt 2,4 Cent);
-die Schnittstelle (`KernTyp::streuungAus`, `KernAuskunft::streuLinie`) nimmt andere Kerne ohne Umbau der Planung auf.
+die Schnittstelle (`CoreType::spreadLawFrom`, `CoreInfo::spreadLine`) nimmt andere Kerne ohne Umbau der Planung auf.
 
 ### ⚪ Idee: Instrumente als Plugins, Oberfläche mit RmlUi (Notiz Patrik S232, „dazu später“)
 
@@ -3144,11 +3144,11 @@ Stimme gesungen klingt; mehr nicht geprüft.
 
 ### ⚪ Befund: „Datensicherung: nur gewaehlte Bereiche“ einmal rot im vollen Lauf unter Testing-MSVC (S157)
 
-Im vollen Lauf nach 31d-8 Schritt 8.4 (Testing-MSVC, 1633 / 1634) scheiterte `test_Datensicherung.cpp:224`
+Im vollen Lauf nach 31d-8 Schritt 8.4 (Testing-MSVC, 1633 / 1634) scheiterte `test_DataBackup.cpp:224`
 (`REQUIRE(leer.ok)`): der zweite Export schreibt dasselbe Archiv neu, kurz nachdem der Fall es mit `ds::oeffne`
 geöffnet hat. Allein fünfmal grün, im vollen Lauf davor (gleiche Exe) grün, unter Release-clang 1634 / 1634.
 Vermutung, nicht geprüft: die Datei war kurz gesperrt (Virenscanner, Index). Der Fall meldet den Grund nicht — beim
-nächsten Auftreten zuerst den Fehlertext von `exportiere` in die Prüfung nehmen, dann entscheiden (eigene Datei je
+nächsten Auftreten zuerst den Fehlertext von `exportData` in die Prüfung nehmen, dann entscheiden (eigene Datei je
 Export oder Wiederholung beim Ersetzen). Hat mit dem Flügel nichts zu tun: seit dem grünen Lauf waren nur Loop-Daten
 geändert.
 
@@ -3156,7 +3156,7 @@ geändert.
 
 Mit dem Filter `*Milkdrop*,*Milk*,*Hlsl*,*Handbuch*,*nventar*,*Palette*,*ChainSerializer*`
 schlug „PaletteUi S109: Audio Browser zeigt die Loops des Ordners …“ unter beiden
-Compilern fehl (`test_PaletteUi.cpp:3987`, `dateiArtIcon("lvloop")` ist ein
+Compilern fehl (`test_PaletteUi.cpp:3987`, `fileKindIcon("lvloop")` ist ein
 Null-Icon); allein und im vollen Lauf ist er grün. `presetIconDir()`
 (`UI/widgets/PresetTypeIcons.hpp`) sucht den Ordner einmal und hält ihn in
 einem `static` — ruft ein Fall es zuerst auf, solange er nicht gefunden wird,
@@ -3165,21 +3165,21 @@ untersucht; ändern erst auf Patriks Wort.
 
 **Dazu S138: „Karaoke-Panel S89" schwankt** unter Testing-MSVC: `test_PaletteUi.cpp:769`
 (`combo->itemText(0) == "Abend"` — die Zeile der Presets nach `processEvents`) einmal rot im
-Bereichslauf `*Akkord*,*Griffbild*,*Editor*,*Spieler*,*Instrument*,*Zoom*` und einmal allein;
+Bereichslauf `*Chord*,*Griffbild*,*Editor*,*LoopPlayer*,*Instrument*,*Zoom*` und einmal allein;
 derselbe Bereich gleich danach 130 / 130, allein dreimal grün, unter Release-clang grün. Der
-Fall berührt nichts aus Stufe 26 (Karaoke-Presets, `PresetListen`). ~~Ursache nicht untersucht.~~
+Fall berührt nichts aus Stufe 26 (Karaoke-Presets, `PresetLists`). ~~Ursache nicht untersucht.~~
 ✅ **Ursache gefunden und behoben S141 — ein Fehler im Programm:** nach dem Speichern
-(`speichereKaraokeNach` meldet `PresetListsChangedEvent`) setzte das Panel nur den Namen neu, den
+(`saveKaraokeTo` meldet `PresetListsChangedEvent`) setzte das Panel nur den Namen neu, den
 Stern „geändert“ erst der nächste Takt (500 ms). Tickte der Takt zwischen Edit und Speichern —
 unter Last, unter Testing-MSVC —, stand danach „Abend *“. Jetzt liest das Panel dort gleich den
-Stand (`aktualisiereZustand`). Der Test wartet vor dem Speichern bewusst einen Takt ab: ohne den Fix
+Stand (`updateState`). Der Test wartet vor dem Speichern bewusst einen Takt ab: ohne den Fix
 jedes Mal rot, mit ihm grün (beide Compiler, je dreimal).
 
 ### ✅ Regression S84 — Tempo, Lag, Vollbild-Freeze (gelöst S85)
 
 Keine Regression aus S84: Presetverweise bekamen beim Laden keine eigenen
 Knoten-IDs (seit S82), alle Szenen von `list.lvfx2` liefen auf einer
-gemeinsamen Laufzeit. Behoben in `baueLvfxBaum`; Vollbild läuft laut Patrik
+gemeinsamen Laufzeit. Behoben in `buildLvfxTree`; Vollbild läuft laut Patrik
 wieder sauber. Messung, Ursache, Lehre:
 **[Regression_S84_Tempo_Vollbild.md](Regression_S84_Tempo_Vollbild.md)** §7.
 
@@ -3188,9 +3188,9 @@ wieder sauber. Messung, Ursache, Lehre:
 Eigene Uniforms (Shadertoy, MeshWarp, PixelFilter, GpuParticles) und
 ISF-Eingänge sind Skriptvariablen (Block E, S79; bei Feld-Kollision
 `in_<name>`, S85), der Highlighter kennt sie aber nicht — er färbt nur die
-Referenz-Variablen des Moduls (`modulKategorien`, F5). Weg: die Namen, die
-`EigeneUniformKopien::sammle` bzw. `isfSkriptName` bilden, als eigene
-Kategorie in `modulKategorien` aufnehmen (gleiche Namensregel an einer
+Referenz-Variablen des Moduls (`moduleCategories`, F5). Weg: die Namen, die
+`OwnUniformCopies::collect` bzw. `isfScriptName` bilden, als eigene
+Kategorie in `moduleCategories` aufnehmen (gleiche Namensregel an einer
 Stelle, sonst färbt der Editor anders, als das Skript bindet) und in der
 ⓘ-Seite auflisten.
 
@@ -3209,7 +3209,7 @@ Idee Preset-Warmup/Pre-Roll.
 ### ✅ Drag aus Effect Browser/Playlist, Audio Browser — Weg zur Timeline (Wunsch Patrik S83, umgesetzt S84, Sichttest bestätigt)
 
 - ✅ **Effect Browser → Effect Chain** als **Presetverweis** (auch aus dem
-  Explorer, mehrere Dateien; Einfüge-Regeln wie bei der Palette, `dropOrt`).
+  Explorer, mehrere Dateien; Einfüge-Regeln wie bei der Palette, `dropPlace`).
 - ✅ **Playlist** nimmt Audiodateien an (an der Stelle) und gibt Einträge als
   Datei-URL + Zeilennummern ab; **Befund behoben:** Umsortieren änderte vorher
   nur die Anzeige (Doppelklick spielte danach den falschen Titel).
@@ -3218,8 +3218,8 @@ Idee Preset-Warmup/Pre-Roll.
 - ✅ **Audio Browser** (neu): Endungen von der Engine, Doppelklick = anhängen
   + abspielen; Icon = **Albumcover** (eingebettet ID3/FLAC/MP4 → Ordnerbild
   → SVG je Formatfamilie), Laden im Hintergrund.
-- Gemeinsame Bausteine: `UI/widgets/DateiDrag.hpp`, `DateiListe.hpp`,
-  `AudioDateien.hpp`, `audio/AlbumCover.hpp` — die Timeline nimmt dieselben
+- Gemeinsame Bausteine: `UI/widgets/FileDrag.hpp`, `FileList.hpp`,
+  `AudioFiles.hpp`, `audio/AlbumCover.hpp` — die Timeline nimmt dieselben
   Datei-URLs an.
 - **Konzept (S93, gebilligt, alle Entscheide gefallen):**
   [Composer_Konzept.md](ui/Composer_Konzept.md) — das Vorhaben heißt
@@ -3269,14 +3269,14 @@ Idee Preset-Warmup/Pre-Roll.
   Pegelkurve, ohne Gain — die Regel des laufenden Songs, S97). **Zusatz
   Patrik:** dieselbe Kaskade gilt auch vom Panel Loop zu den Editoren — heute
   zeigen die Editoren nur bei *Play pattern* eine Marke, beim Play des ganzen
-  Arrangements nicht (`LoopPanel::zeigeStand`); beides geht über dieselbe
+  Arrangements nicht (`LoopPanel::showStatus`); beides geht über dieselbe
   Umrechnung Arrangement → Muster. **Entscheid W3 a (S127):** im Panel Loop
   ein Haken **Scroll with playhead** wie im Composer, Vorgabe an, gemerkt;
   an, folgt der Ausschnitt der Marke — Panel, Drum- und Instrument-Editor,
   bei jeder Wiedergabe (Play, Play pattern, Composer); die Art (stetig,
   seitenweise) aus der Einstellung des Composers; beim Ziehen am Rollbalken
   rollt nichts. Heute rollt die Achse des Panels nur beim eigenen Play mit,
-  fest seitenweise (`LoopPanel::zeigeStand`; in der Vorlage W3 als „rollt nie
+  fest seitenweise (`LoopPanel::showStatus`; in der Vorlage W3 als „rollt nie
   mit“ falsch angegeben, berichtigt S127), die Editoren gar nicht. ✅ Gebaut
   S127 (Loop_Konzept „Die Marke läuft mit“, Sichttest 11 Abschnitt W), im
   Programm nicht gesehen.
@@ -3317,14 +3317,14 @@ Idee Preset-Warmup/Pre-Roll.
   (`.claude/handover/akkorde_26b/bogen.html`, Kipp-Bedingung S-T4 a). ~~Bei kurzen Noten
   überdeckt in den Tab-Linien die Höhe des Bends die nächste Zahl (Befund S137).~~ ✅ **behoben
   S141:** erst Dauer und Bend, darüber die Zahlen; die Höhe steht nur, wo sie keine Zahl verdeckt
-  (`tabBendFeld`), sonst nennt sie der Tooltip der Note.
+  (`tabBendField`), sonst nennt sie der Tooltip der Note.
   Befund ohne Entscheid: `.sichttest/sichttest.projekt.json` sucht nur
   `Sichttest_Composer_*.md` — `Sichttest_Saiten.md`, `Sichttest_Spielweisen.md` findet der
   Tester nicht (Frage an Patrik S136, unbeantwortet).
   **Ideen Patrik S136, nicht eingeplant (erst nach dem Plan vorlegen):** (1) **Rechtsklick
   auf die Spur Strum** öffnet das Menü Strum direkt, dort jede Art mit ihrem Pfeil
   (Follow hand, Down ↓, Up ↑, Together) zum Wählen — heute öffnet der Rechtsklick dort
-  nichts (`NotenRaster::contextMenuEvent` beginnt erst unter der Spur), und im Menü an der
+  nichts (`NoteGrid::contextMenuEvent` beginnt erst unter der Spur), und im Menü an der
   Note stehen die Arten ohne Symbol. (2) **Pick scrape:** mit dem Plektrum die Saite
   entlang streichen — die Windungen umsponnener Saiten (Bass, tiefe Gitarrensaiten) geben
   ein eigenes Rauschen; als Spielweise einer einzelnen Saite (vielleicht zwischen zwei
@@ -3361,10 +3361,10 @@ Idee Preset-Warmup/Pre-Roll.
   Spielweisen), Befund „Töne werden bei Play bzw. 2 s vor einem Composer-Clip auf dem UI-Thread
   gerechnet, ohne Speicher je Tonname“, H1 a bis H3 a (Töne vorab), F1 a bis F6 a (Freeze, Idee
   Patrik), vorgemerkt Compute-Shader. **Offen:** Stufe 29 Töne vorab (Plan in S142, zuerst die
-  Thread-Sicherheit von `rendereTon`), 30 Freeze, 31 ff. Hammer-Saite (Recherche; ein Upright mit
+  Thread-Sicherheit von `renderTone`), 30 Freeze, 31 ff. Hammer-Saite (Recherche; ein Upright mit
   geprüfter Lizenz fehlt); gesammelt später: voller Lauf 26–28, Sichttests, Hörproben.
   **S142: Stufe 29 gebaut bis 29e** (`Spielweisen_Konzept.md` §4.5, 0.35.0): TV1 a bis TV7 a
-  entschieden; 29a `rendereTon` auf mehreren Threads, 29b `loop/Tonspeicher`, 29c `loop/Tonauftrag`,
+  entschieden; 29a `renderTone` auf mehreren Threads, 29b `loop/Tonspeicher`, 29c `loop/Tonauftrag`,
   29d Loop-Panel (Play wartet, Vorladen, „Preparing sounds…“, Hinweiszeilen in beiden Editoren),
   29e Composer (Vorladen beim Öffnen, Play wartet, „Preparing sounds…“ im Feld Zeit, C und D).
   **29e nur unter Release-clang geprüft** (Patrik: MSVC zum Abschluss weggelassen). Dazu WX1 a
@@ -3382,7 +3382,7 @@ Idee Preset-Warmup/Pre-Roll.
   32-bit float als Vorgabe, 24 und 16 Bit), WX3 a mit Zusatz Patrik (Loop-Clip im Composer ohne Gain,
   Blenden, Pegelkurve und Limiter), WX4 a (Teilschritte 30a–30d ff.), **WX5 a** (die Lautstärke des
   Loops wirkt nach den Effekten — Befund: sie verstellte die Zerrung; nur `effects_demo` *Acid* klingt
-  anders, `Loop Werte` sieht es nicht). 30a `loop/Wellenform` (Clip mit Nachklang, Ausschnitt des
+  anders, `Loop Values` sieht es nicht). 30a `loop/Wellenform` (Clip mit Nachklang, Ausschnitt des
   Composers). 30b `audio/WavDatei` (32-bit float, 24, 16 Bit mit Dither; auch die Aufnahme schreibt
   darüber). 30c *Export audio…* (WX6 a bis WX9 a: eigenes Fenster; ein Clip, der ganze Loop mit
   Ending und Passes, ein Loop-Clip im Composer). **Offen:** Sichttest Export
@@ -3391,7 +3391,7 @@ Idee Preset-Warmup/Pre-Roll.
   Wächter an `loop_werte.txt`; FZ2 a: Dateien über ihren Inhalt, nicht über Ort und Zeit); 30e gebaut (Ordner `frozen`, Grenze nach letztem Gebrauch, Settings
   *Frozen Clips*, FZ3 a). **S144: 30f–30h gebaut** — 30f Abspielen (FV1 a: der Nachklang klingt über
   die Naht; FV2 a: `frozen` trägt den Abdruck des eingefrorenen Stands, `.lvloop` 13; Spieler, Composer,
-  Vorladen, Lautheit planen mit `eingefrorenVon`), 30g Bedienung (FZ4 a: Marke, *Freeze clip* /
+  Vorladen, Lautheit planen mit `frozenOf`), 30g Bedienung (FZ4 a: Marke, *Freeze clip* /
   *Unfreeze clip*, Undo, Speichern friert neu ein, Hinweiszeile; Kurzform „verändert“ im Warndreieck,
   Zusatz Patrik), 30h Messung (FZ5 a bis FZ7 a: Sanduhr mit Rechenzeit, *Freeze hint* in den Settings,
   computing work / waiting time). Nebenbei behoben: Tonführung Fall C (falscher Klang nach einer
@@ -3424,13 +3424,13 @@ Idee Preset-Warmup/Pre-Roll.
   **S149: PL31 a** — erst 31c abschließen, vorher alle Umfangsfragen klären; geklärt mit PS1 a, PF1 a, KV1 a, AW1 a,
   FT1 a, PG1 a, SB1 a, DM1 a, GL1 a, VA1 a, ZA1 a, EM1 a; **fester Plan IP1, 31c-6 bis 31c-9** im
   `Spielweisen_Konzept` §4.1; IP1 (Fenster *Instruments* misst im Hintergrund, Loop_Konzept §4n) davor — **gebaut
-  S149**, Release-clang `*Pegel*,*Palette*` 115 / 115; **S158: CR1 a** — der Creator misst ebenso auf einem Thread und gemerkt (beim Flügel vorher 0,65–1,9 s im Vordergrund nach jeder Änderung), gebaut; ~~*Chords* mit dem Flügel „ewig“~~ **erledigt S167 (AK1 a):** nicht der Flügel, sondern das erste Lesen von 6373 einzelnen `.lvchord` (frisch 25,6 s, jede Datei wird von Windows geprüft); jetzt sechs Sammlungen `.lvchords` (34 ms), gelesen je Stimmung (`Saiten_Konzept` §5ze). **Offen bei CMakeCraft:** die Konfiguration Testing baut
+  S149**, Release-clang `*Level*,*Palette*` 115 / 115; **S158: CR1 a** — der Creator misst ebenso auf einem Thread und gemerkt (beim Flügel vorher 0,65–1,9 s im Vordergrund nach jeder Änderung), gebaut; ~~*Chords* mit dem Flügel „ewig“~~ **erledigt S167 (AK1 a):** nicht der Flügel, sondern das erste Lesen von 6373 einzelnen `.lvchord` (frisch 25,6 s, jede Datei wird von Windows geprüft); jetzt sechs Sammlungen `.lvchords` (34 ms), gelesen je Stimmung (`Saiten_Konzept` §5ze). **Offen bei CMakeCraft:** die Konfiguration Testing baut
   unter MSVC mit `/MT` und ohne Optimierung (CC-Befund F1, F2) — **TC1 a** (Patrik S149): Testing optimiert mit
   Asserts und Debug-Info (`/O2 /Ob1 /Zi`, `-O2 -g`, ohne `NDEBUG`), CRT `/MD`, Pflichtzeile
   `project(<Name> LANGUAGES NONE)`; in CMakeCraft v0.13.0, mit SH und CS geklärt (beide ohne Einwand). Unter v0.13.0
   brach Testing-MSVC mit C1128 ab (`/O2` mit `/Zi`) — **BG1 a** (Patrik S149): `/bigobj` für alle MSVC-Ziele in
   v0.13.1. **Bei LV erledigt (S149):** Pin v0.13.1, `project()`-Zeile, die drei `/bigobj` je Datei entfernt; Testing-MSVC
-  baut optimiert mit `/MD` (Bau der Unit-Tests 11 min 44 s; `*Loop Koerper*` 41 / 41 in 44 s, Release-clang 17 s).
+  baut optimiert mit `/MD` (Bau der Unit-Tests 11 min 44 s; `*Loop Body*` 41 / 41 in 44 s, Release-clang 17 s).
   **31c-6 Teil 1 gebaut (S149):** Dämpfung je Werkstoff (DM1 a), Steinway neu gerechnet (Werte Bit für Bit gleich,
   neu die Anteile je Werkstoff).
   **31c-6 Teil 2 gebaut (S149):** Mobilität nach MAESSTRO Gl. 10/12, Terzbänder, Bericht im Werkzeug.
@@ -3439,8 +3439,8 @@ Idee Preset-Warmup/Pre-Roll.
   bis 5 kHz: 822 Moden, 44 min, 9,6 GB), Teil 5 (`test_LoopKoerperPruefstein`: PS1 a (3) und EM1 a bestehen, KV1 a
   nach KV2 a; PS1 a (1) und (2) nur Bericht nach PS3 a und PS4 a — MAESSTRO legt die Formen auf eine Sinus-Basis
   unbekannter Größe und verschiebt die Stegpunkte, PS2 a: Code gelesen). 31c-7: pocketfft (FF1 a) hinter `loop/Fft`,
-  Antwort des Bodens (`InstrumentBody/Antwort.hpp`, `loop/Boden`), Messteil (Antwort 0,62–0,77 s,
-  `kSchalldruckBezug` 97,3 Pa), Ton der Hammer-Saite durch den Boden in Stereo, `.lvinst` Fassung 17
+  Antwort des Bodens (`InstrumentBody/Response.hpp`, `loop/Boden`), Messteil (Antwort 0,62–0,77 s,
+  `kSoundPressureReference` 97,3 Pa), Ton der Hammer-Saite durch den Boden in Stereo, `.lvinst` Fassung 17
   (`soundboard.body`, „Body not found“), Hörproben `LUMIVIZ_31C_WAV`.
   **S151: 31c-8 und 31c-9 gebaut — 31c fertig.** 31c-8: Baupläne MP1–MP3 (Testdaten) und zwei Glasböden
   (`steinway_d_glass`, `steinway_d_glass_same_mass`, mitgeliefert), alle fünf gerechnet; die Richtungen von MAESSTRO
@@ -3466,7 +3466,7 @@ Idee Preset-Warmup/Pre-Roll.
   später für die anderen Instrumente; bis dahin neuer Rechen- und Messcode ohne Qt. **Fester Plan 31d bis 31h** im
   `Spielweisen_Konzept` §4.1. ~~Als Nächstes: 31d-1~~ (erledigt S152).
   **S152: 31d-1 bis 31d-5 gebaut, 31d-6 begonnen.** Salamander beschafft (`…\cmake\Salamander\`, README mit SHA-256);
-  WL1 a (WAV lesen ohne Qt, `audio/WavFormat`); `Teiltonmessung.hpp` und `Fluegelmessung.hpp` (Messung ohne Qt, für
+  WL1 a (WAV lesen ohne Qt, `audio/WavFormat`); `PartialMeasurement.hpp` und `GrandPianoMeasurement.hpp` (Messung ohne Qt, für
   Aufnahme und Modell); Salamander gemessen (`werte/salamander_c5.txt`, D1 a: `undampedFrom` 89 aus der SFZ, `damper`
   nicht messbar; V1 a: Helligkeit über dem Pegel); dieselbe Messung am Modell; S1 a bis S3 a: die Vorgabe der
   Hammer-Saite durch das Modell hindurch gesetzt (`decay`, `highDecay`, `detune`, B im Bass, `bridgeAngle`); Hörproben
@@ -3476,9 +3476,9 @@ Idee Preset-Warmup/Pre-Roll.
   1601 / 1601 unter beiden Compilern.
   **S153: Teilplan 31d-7 entschieden, 31d-7 A gebaut.** Recherche (P1 a), P2 a bis P8 a, ZS1 a (A Modell, B Messung und
   Setzen, C Abschluss), P3-1 a, RZ1-1 a, WK1 a; gebaut: Bezug `werte/hammer_bezug_*`, `loop/Eigenzerlegung`,
-  `ebenenModen`, Längskraft je Saite, `.lvinst` Fassung 18 (γ = δ = h = 0), Klangfassung 2. Voller Lauf 1611 / 1611.
+  `planeModes`, Längskraft je Saite, `.lvinst` Fassung 18 (γ = δ = h = 0), Klangfassung 2. Voller Lauf 1611 / 1611.
   **S154: 31d-7 B bis 7.4.** TB1 a (Tiefe der Einbrüche je Periode), Salamander neu gemessen (`tiefe_db`, leise/laut,
-  Teilton 2–3), Werkzeuge `LUMIVIZ_31D7_BILD`, `…_TIEFE`, `…_RASTER`, `…_DISKANT`, `…_BLIND`, `…_MODEN`, `…_PROBE2`;
+  Teilton 2–3), Werkzeuge `LUMIVIZ_31D7_IMAGE`, `…_TIEFE`, `…_RASTER`, `…_DISKANT`, `…_BLIND`, `…_MODEN`, `…_PROBE2`;
   SZ2 a: ungleicher Stoß je Saite (US1 a–US7 a, `.lvinst` 19, Klangfassung 3, gebaut und getestet); US6-1 a
   (Messgrenze 90 dB); RB1 a zurückgenommen, RB1-1 a (die zweite Stufe im Diskant fehlte wegen der Verstimmung der
   Vorgabe). Das Setzen lief dreimal und ist nicht brauchbar (decay läuft weg, Suche nicht eindeutig) → SZ3 a, SM1 a,
@@ -3489,11 +3489,11 @@ Idee Preset-Warmup/Pre-Roll.
   SW1 a (Schwellen der Probe), SE1 a (Setzen je Taste mit Wiederaufnahme, zuerst Stichprobe 21, 27, 45, 72, 96, 108).
   Recherche mit sieben Agenten (`modellierung/hammer-saite/recherche/2026-10-26_S155_bereich_*`, `grenzen.md`),
   `docs/Bibliothek_offen.md`. Gebaut: Kurven nach Schroeder und Autokovarianz in der Messung, `werte/salamander_kurven.txt`
-  (939 Kurven), `Kurvenabstand.hpp`, Werkzeug `LUMIVIZ_75_PROBE`; Teil (1): Setzen hochgerechnet 5,8–7,4 h (≤ 12 h).
+  (939 Kurven), `CurveDistance.hpp`, Werkzeug `LUMIVIZ_75_PROBE`; Teil (1): Setzen hochgerechnet 5,8–7,4 h (≤ 12 h).
   Kein MSVC, kein voller Lauf seit S153.
   **S156: Probe 7.5.4 zweimal gefahren, SM4 a gekippt, Teilplan SM4 b entschieden.** Rechenweg gemessen
-  (`LUMIVIZ_75_ZEIT`, Taktprobe: Prozessor an der Wärmegrenze, 11 Threads am schnellsten); bitgleich schneller:
-  Längskraft flach, Pool. Probe (54 min): (2), (3), (4), (7) verfehlt; Gegenprobe (`LUMIVIZ_75_SPRUNG`): Sprung an 48 aus
+  (`LUMIVIZ_75_TIME`, Taktprobe: Prozessor an der Wärmegrenze, 11 Threads am schnellsten); bitgleich schneller:
+  Längskraft flach, Pool. Probe (54 min): (2), (3), (4), (7) verfehlt; Gegenprobe (`LUMIVIZ_75_JUMP`): Sprung an 48 aus
   Regel (b) → GP1 a, RV1 a (fehlende Kurve = sofort bis −100 dB); Probe nach RV1 a verfehlt wieder → SM4 b. Teilplan
   SM4 b: ZF1 a–ZF9 a (Toleranz aus Ebenen und Kanälen, Modell an der Struktur des Ziels, Levenberg–Marquardt, Schritte
   7.5.7–7.5.11 vor 7.5.5); **ZZ1 a: genau ein Anlauf — verfehlt die Probe, Gehör statt Setzen, weiter mit 31d-7 C und
@@ -3503,7 +3503,7 @@ Idee Preset-Warmup/Pre-Roll.
   (Kipppunkt von ZZ1 a) seit dem 25.10. ungehört; das Setzen ein Forschungsproblem (teils die Auflösung der Aufnahme:
   `lateDecay` 355 gegen 637 s an 33 sind über 23 s 1,7 dB); im Programm kein anspielbarer Flügel. SP1 a: 31d-8 mit
   Hörurteil (8.1), `grand_piano.lvinst` vom Programm geschrieben (8.2), Pegel (8.3), `grand_piano_demo.lvloop` aus
-  `make_fluegel_loops.py` (8.4), Hörproben u/γ/δ (8.5), Gehör eintragen (8.6), Abschluss (8.7); SP2 a:
+  `make_grand_piano_loops.py` (8.4), Hörproben u/γ/δ (8.5), Gehör eintragen (8.6), Abschluss (8.7); SP2 a:
   Levenberg–Marquardt über die Stützpunkte der Kurven statt je Taste (ändert ZF6 a); SP3 a: eindeutig an den
   Messgrößen (ändert ZF8 a (3)). Lehren für die übrigen Klassen in `InstrumentsCalculation/LEHREN_SETZEN_FLUEGEL.md`.
   **31d-8 8.2–8.5 gebaut (S157):** `grand_piano` mitgeliefert (Level 4,1788), `grand_piano_demo`, Hörproben
@@ -3530,7 +3530,7 @@ Idee Preset-Warmup/Pre-Roll.
   | 31d-8 · 8.4 | *Grand piano demo* neu als ein Muster (HD1 a), Pegel alt = neu, Gain 0, ohne Freeze (DL1 a) | gebaut S157 (Muster *Piano*, 83 Noten; Spitze 0,066 → 0,277); voll Release-clang 1634 / 1634, Testing-MSVC 1633 / 1634 (rot nur ein Fall der Datensicherung, allein 5 / 5 grün — §7 Backlog); `LumiViz.exe` neu | — |
   | 31d-8 · 8.5 | Hörproben für das Setzen nach Gehör (ZZ1 a, PV1 a): je Taste 33, 60, 84 *Salamander* / Vorgabe / Suche „ohne A4“ (`proben/S165_suche2_probe_ohne_a4/`), dazu Patriks Wahl von u, γ, δ | erledigt 2026-12-23 (S307, geht in 31i-5 auf) | — |
   | 31d-8 · 8.5-HT | Hörtest über das Werkzeug HoerTest_Helper (HT1 a–HT14 a, Konzept dort 0.3.0 §12): Ordner `hoertest/` (HT8 a), Katalog Flügel, PV1 als Liste (LV-2, freigegeben S168, Auftrag `.claude/handover/auftrag_LV-2_pv1_liste.md`), Behelf-Antworten umschreiben (LV-3, nach S2); `tools/hoertest/` entfällt danach | offen, LV-2 freigegeben 2026-10-31 (S168) | LV-3 nach HoerTest_Helper Stufe S2 |
-  | 31d-8 · 8.6 | Gehör eintragen (`baueVorgabe()`), Werkzeug, Wertedateien | erledigt 2026-12-23 (S307, geht in 31i-6 auf) | 8.5 |
+  | 31d-8 · 8.6 | Gehör eintragen (`buildDefaults()`), Werkzeug, Wertedateien | erledigt 2026-12-23 (S307, geht in 31i-6 auf) | 8.5 |
   | 31d-8 · 8.7 | Abschluss: beide Compiler voll, Rechenzeit mit Taktprobe, `modell.md` §2 | erledigt 2026-12-23 (S307, geht in 31i-7 auf) | 8.6 |
   | 31d-9 | Nocturne Op. 9 Nr. 2 ganz (CH1 a): Übertragung nach UF15 a, ein Muster mit Pedal-Spur, Stimmen je Note (HD2 a, HD2-1 a: bis 16, neue Fassung der `.lvloop`) | 9.1–9.6 fertig (S158): ganz übertragen (TR1 a, Kistner gegengeprüft), `nocturne_demo` mitgeliefert (Daten `asset/loop/nocturne_op9_2.py`, 40 Takte, 3:38), Fader +1,4 dB (Spitze −1 dBFS), Werte und Klangfassung, Hörprobe; voll 1640 / 1640 unter Release-clang (587 s) und Testing-MSVC (600 s) — NP1 a (Fader +1,4 dB); Hörurteil (DY1 a) bei Patrik; **DY2 a ausgeführt (S160):** die gerechnete Nocturne hatte 21,6 LU Loudness Range (Patrik: „zu krass“), das Modell spreizt 0,9–1,4 dB je dB Stufe (gemessen A0 … A7), Quelle Goebl, Bresin & Galembo 2004 (Hammer 0,37–4,07 m/s = 21 dB) → Tafel ppp −21 … ff 0, Akzent und Gabel 4 dB, Fader +1,2 dB (Spitze −1,0 dBFS mit dem Boden nach HU4-1 a), 15,5 LU; **NP2 a (S161):** Fader +7 dB mit Limiter nach Patriks Hörurteil (+5 dB noch etwas leise; Spitze +4,8 dBFS, der Limiter fasst rund 0,7 s der Kadenz); Loop, Werte, Klangfassung nachgezogen | — |
   | 31d-7 C | vierte Fassung der Hörproben, `modell.md` §2, §5, §6, §9, §10 | erledigt 2026-12-23 (S307, geht in 31i-7 auf) | 8.6 |
@@ -3538,7 +3538,7 @@ Idee Preset-Warmup/Pre-Roll.
   | 31f | Spielweisen: halbes Pedal, Sostenuto, Una corda, Geräusche (UF10 a, UF11 a) | erledigt 2026-12-23 (S306) | Spielweisen_Konzept HP7-2 a bis HP7-4 a, GR2 a |
   | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | erledigt 2026-12-22 (S304) | — |
   | Spuren und Tempo | SV3 a, PL-SPT a (`Spielweisen_Konzept.md`): Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau SPT-1 bis SPT-7 | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-7 erledigt außer SPT-6c, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
-  | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration | erledigt 2026-12-11 (S265, `Loop Werte` unverändert) | — |
+  | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration | erledigt 2026-12-11 (S265, `Loop Values` unverändert) | — |
   | SPT-2 | Spuren im Instrument-Editor (`Loop_Konzept` §4q) | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
   | SPT-3 | Tempo-Spur in Modell und Rechenweg | erledigt 2026-12-12 (S266, Bit für Bit 516 / 516, `test_LoopTempo`) | SPT-1 |
   | SPT-4 | Freeze-Abdruck, Composer | erledigt 2026-12-12 (S267, `test_LoopTempo` SPT-4) | SPT-3 |
@@ -3586,7 +3586,7 @@ Idee Preset-Warmup/Pre-Roll.
     `composer_A_kurz.lvcomp` bis `composer_J_einrasten.lvcomp` mit runden
     Zeiten, acht Presets unter sprechenden Namen, sieben Testsignale als MP3
     (Entscheid Patrik: der Ton liegt im Repo), ein Songtext `.lrc`, dessen
-    Zeilen ihre eigene Zeit nennen; und `test_ComposerVorlagen.cpp`, das jede
+    Zeilen ihre eigene Zeit nennen; und `test_ComposerTemplates.cpp`, das jede
     Vorlage lädt und gegen die Zusagen der Listen prüft.
   - **Neu, lokal** (`.claude/handover/`): neun Listen
     `Sichttest_Composer_1_…` bis `_9_…` nach Thema (394 Punkte, davon 41
@@ -3810,13 +3810,13 @@ Idee Preset-Warmup/Pre-Roll.
   Entscheide zu `LumiViz.exe <datei>` (Öffnen-Befehl im Explorer-Skript,
   Audiodatei als Argument, Preset gegen wieder eingeschalteten Composer).
   ✅ **Der Vergleichslauf nach den zwei Eingriffen am Renderer (Naht R2:
-  `karaokeFassung`, der Pegel beim Auflegen der Karaoke-Ebene) entfällt**
+  `karaokeVersion`, der Pegel beim Auflegen der Karaoke-Ebene) entfällt**
   (Entscheid Patrik S102, VL1: a — schließen mit Begründung, ohne Lauf;
   verworfen: der übliche Lauf alt gegen neu, weil er die geänderte Stelle
   nicht ausführt, und ein gezielter Lauf mit Karaoke-Ebene, weil er einen
   zweiten Build und einen Testfall in zwei Ständen kostet für etwas, das
-  die Rechnung deckt). Begründung: der Zähler `karaokeFassung` wird vom Renderer nicht gelesen (nur
-  von der Sitzung des Composers); der Faktor in `legeKaraokeAuf` ist auf
+  die Rechnung deckt). Begründung: der Zähler `karaokeVersion` wird vom Renderer nicht gelesen (nur
+  von der Sitzung des Composers); der Faktor in `overlayKaraoke` ist auf
   dem normalen Renderweg genau 1, und mal 1 ändert eine Gleitkommazahl
   nicht; die Harnesse `compare_avsref.py` / `compare_milkref.py` rendern
   über die Standalones ohne Karaoke-Ebene und erreichen die Stelle nicht;
@@ -3835,7 +3835,7 @@ Idee Preset-Warmup/Pre-Roll.
   verglichen die LumiViz-Bilder alt gegen neu:
   **AVS** (`compare_avsref.py`, 26 Kalibrier-Presets + 10 mitgelieferte,
   320×240, Aspekt-Reihe, 2560×734): **252 / 252 bitgleich.**
-  **MilkDrop** (`compare_milkref.py --zufall-lumiviz`, 22 mitgelieferte,
+  **MilkDrop** (`compare_milkref.py --random-lumiviz`, 22 mitgelieferte,
   640×480, Aspekt-Reihe, 2560×734, je drei Marken und zwei Saaten):
   **747 / 748 bitgleich**; das eine (Helix, 640×480, Saat 0x5EED63, f30)
   stammt aus einem Lauf, der danach mit Kartenfehler abbrach — Helix je
@@ -3865,7 +3865,7 @@ Idee Preset-Warmup/Pre-Roll.
     Doppelklick auf eine `.lvcomp` und Taskleiste), *Visuals overlap
     themselves* (G2, G3 „ruckelt es?" — nein, G4). **Mit Bemerkung — M17,
     die Höhe: „Master (auch künftige Audio und Visual Master) auf 60 %
-    reduzieren"** — umgesetzt in S101 (`Zeitachse::kMasterHoehe`, 21 statt
+    reduzieren"** — umgesetzt in S101 (`Timeline::kMasterHeight`, 21 statt
     36 Pixel; im Programm ungesehen). **Vorbehalt:** während des Tests
     liefen meine Builds und Unit-Test-Läufe (Last, leiser Ton); das Log
     zeigt in der Zeit einzelne lange Bilder (bis 131 ms um 13:02, 88 und
@@ -3880,7 +3880,7 @@ Idee Preset-Warmup/Pre-Roll.
     Visualizer", damit Effect Chain ruht — die Karaoke-Editoren hörten mit.
     Entscheid KP1: a. Jetzt bleiben sie an der Ebene der App (Naht N16), und
     der Composer setzt jede Änderung seinem Karaoke-Träger ein (R2 wächst um
-    `karaokeFassung`). Per Test gezählt (Fall S101, `test_ComposerSitzung.cpp`).
+    `karaokeVersion`). Per Test gezählt (Fall S101, `test_ComposerSession.cpp`).
     **Nachtest:** Composer on, im Panel Karaoke ein Preset laden und ein Feld
     verstellen — beides sofort im Bild; **Urteil:** ruckelt es beim Ziehen
     eines Reglers, reißt der Trail ab? (Nicht gemessen.)
@@ -3890,7 +3890,7 @@ Idee Preset-Warmup/Pre-Roll.
     eine volle Kurve wie MASTER (Blenden mit Form, Grundpegel, Stücke an
     fester Zeit, Curve Editor, Undo, Datei `.lvcomp`: `visualMaster`,
     `audioMaster`). Malgenommen: Bild = Clip × MASTER × VISUAL, Ton = Clip ×
-    MASTER × AUDIO (`Komposition::bildPegelBei` / `tonPegelBei`). **Von mir
+    MASTER × AUDIO (`Composition::visualLevelAt` / `audioLevelAt`). **Von mir
     gesetzt (Urteile im Sichttest):** Namen und Reihenfolge der drei Zeilen;
     immer sichtbar, nicht einklappbar (63 Pixel); VISUAL mit kühlem, AUDIO
     mit warmem Grau; die Felder *Fade in* / *Fade out* gehören weiter nur
@@ -3898,8 +3898,8 @@ Idee Preset-Warmup/Pre-Roll.
     Editors sprechen weiter vom Clip. **Nicht geprüft:** ob die Griffe in
     den 21 Pixel hohen Zeilen gut zu greifen sind.
   - **Schritt 2a gebaut (S101), ohne Knopf und ohne Ton: das Mute-Profil
-    und sein Verlauf** (`composer/Mute`): `MuteProfil` (Dauer und Form des
-    Ausblendens, Dauer und Form des Einblendens, Zielpegel), `MuteVerlauf`
+    und sein Verlauf** (`composer/Mute`): `MuteProfile` (Dauer und Form des
+    Ausblendens, Dauer und Form des Einblendens, Zielpegel), `MuteContour`
     (Faktor über der Zeit; mitten in einer Blende umgeschaltet geht es ohne
     Sprung weiter, der Rest dauert anteilig), Profile als Dateien `.lvmute`
     (mitgeliefert `asset/composer/mutes`: *Announcement* 20 %, *Soft mute*,
@@ -3909,7 +3909,7 @@ Idee Preset-Warmup/Pre-Roll.
     aus, 0,8 s ein, auf 0 %. **Entschieden (Patrik S101, AM2: c):** der Mute
     gehört dem Player und gilt immer — ein Knopf im Panel Player, derselbe
     noch einmal im Panel Composer, beide schalten denselben Zustand.
-    **Befund zur nächsten Frage (aus `test_ComposerNahtMixer.cpp`, Zeile 137
+    **Befund zur nächsten Frage (aus `test_ComposerSeamMixer.cpp`, Zeile 137
     und 166):** der Mixer läuft dort mit 3 % Lautstärke, und die Linie im
     Spektrum liegt über 0,3 — die Lautstärke des Mixers ändert sein Spektrum
     nicht. Ein Mute an der Lautstärke lässt die Visuals also weiter voll
@@ -3917,9 +3917,9 @@ Idee Preset-Warmup/Pre-Roll.
     Stream des normalen Players ist dasselbe **nicht** gemessen.
   - **Karaoke im Composer, gebaut, im Programm ungesehen (S101, Entscheid
     Patrik KS1: a — Spur und Haken):** vierte Master-Zeile **KARAOKE** mit
-    voller Kurve (`Komposition::karaokeKurve`, Datei `karaokeMaster`); die
+    voller Kurve (`Composition::karaokeCurve`, Datei `karaokeMaster`); die
     Wiedergabe legt die Ebene mit dem Pegel der Kurve an der laufenden
-    Stelle auf (Naht R2 wächst: `legeKaraokeEbeneAuf(pegel)`, vor dem Bau
+    Stelle auf (Naht R2 wächst: `overlayKaraokeLayer(pegel)`, vor dem Bau
     eingetragen). Dazu der Haken **Karaoke** im Panel Composer, gekoppelt
     mit *Karaoke on*. **Gemessen im GL-Test:** bei Pegel 0,5 ist der
     Abstand zum Bild ohne Text 49,8 % dessen bei Pegel 1; bei 0 liegt
@@ -3933,19 +3933,19 @@ Idee Preset-Warmup/Pre-Roll.
     Panel Composer, gekoppelt mit *Karaoke on* des Panels Karaoke (wie der
     Mute-Knopf an zwei Orten), „oder gleich auch eine Spur wie für die
     Master — gleich bedienbar wäre am konsistentesten". Aus dem Code
-    gelesen: die Ebene wird im Composer über `legeKaraokeEbeneAuf` aufgelegt,
+    gelesen: die Ebene wird im Composer über `overlayKaraokeLayer` aufgelegt,
     je Teil mit einer Stärke in Prozent — ein Pegel der ganzen Ebene ließe
     sich dort als weiterer Faktor einsetzen (Naht R2 wüchse). Entscheid KS1
     vorgelegt.
   - **Schritt 2b gebaut (S101), noch ohne Knopf: der Mute wirkt am Ton**
     (Entscheid Patrik AM3: c — ob die Visuals den Mute sehen, steht im
     Profil; Vorgabe nein). **Naht N17** (vor dem Bau eingetragen): der
-    Player hat wieder einen zweiten Faktor neben der Lautstärke (`setPegel`,
-    die frühere N7a); `MuteSchalter` (der eine Zustand der App, Kind der
+    Player hat wieder einen zweiten Faktor neben der Lautstärke (`setLevel`,
+    die frühere N7a); `MuteSwitch` (der eine Zustand der App, Kind der
     QApplication) setzt ihn nach dem gewählten Profil, in einem eigenen Takt
     während der Blende; der Composer liest ihn je Takt mit der Lautstärke
     und setzt beides an seinem Mixer. **N13 wächst:** `onAudioUpdate` nimmt
-    Spektrum und Wellenform mit `composer::muteFaktorFuerVisuals()` mal —
+    Spektrum und Wellenform mit `composer::muteFactorForVisuals()` mal —
     unter 1 nur bei einem Profil mit *Visuals follow* (`visualsFollow`).
     Belegt: Verlauf am Papp-Player, Mixer folgt und die Quellen bleiben, der
     echte `AudioPlayer` (Regler bleibt, kein Ereignis, hartes Mute gewinnt,
@@ -3955,7 +3955,7 @@ Idee Preset-Warmup/Pre-Roll.
     **das tut erst der Knopf**, bis dahin wirkt im Programm nichts.
   - **Schritt 2c gebaut (S101), im Programm ungesehen und ungehört: der
     Mute-Knopf** (`composer/MuteKnopf`) — im Panel Player (Naht N18: ein
-    Aufruf `composer::erzeugeMuteKnopf`) und im Panel Composer, beide zeigen
+    Aufruf `composer::createMuteButton`) und im Panel Composer, beide zeigen
     denselben Zustand; Rechtsklick wählt das Profil; Dialog *Mute Profiles*
     (Zielpegel, Dauer und Form je Blende aus den Blenden-Presets, *Visuals
     follow*, Save As..., Delete). **So gelesen, nicht eigens entschieden:**
@@ -3987,8 +3987,8 @@ Idee Preset-Warmup/Pre-Roll.
     nur für den Ton und nur für das Bild, „da kann man z. B. einfach die
     Musik für einen Moment stummschalten für z. B. Mikro-Durchsagen". Heute
     wirkt die Zeile MASTER immer auf beides zugleich
-    (`Komposition::blendeBei` in `Wiedergabe::rendere` und
-    `Tonfuehrung::takt`). Vor dem Bau als Entscheid vorlegen: zwei weitere
+    (`Composition::fadeAt` in `Playback::render` und
+    `AudioRouting::bar`). Vor dem Bau als Entscheid vorlegen: zwei weitere
     Zeilen unter dem Lineal (**Urteil M17 liegt vor: Master-Zeilen auf 60 %
     der Kanalhöhe, auch diese zwei**), ob sie sich einklappen lassen, wie sich die drei Kurven
     verrechnen (malnehmen), und ob zum Stummschalten ein Schalter genügt
@@ -4057,7 +4057,7 @@ Idee Preset-Warmup/Pre-Roll.
 - **Composer, Stand S98 (Konzept 0.34.0) — Stufe C5b, Audio-Kanäle
   überlagern: alle fünf Schritte gebaut, das Überlagern im Programm
   gehört.** Die Songs aller eingeschalteten Audio-Kanäle laufen als Quellen
-  in einem Mixer, die Uhr führt (`Tonfuehrung` neu); die Visuals lesen den
+  in einem Mixer, die Uhr führt (`AudioRouting` neu); die Visuals lesen den
   Mixer (Naht N13); der laufende Song geht über den Bus an Karaoke, Tags,
   Tag View, Audio Browser und das Panel Player („Composer - <Song>", Naht N5
   Anzeige — Entscheid Patrik S98, ersetzt „zeigt die Komposition"); Tag View
@@ -4097,7 +4097,7 @@ Idee Preset-Warmup/Pre-Roll.
   - **Befund Patrik S99, noch nicht nachgestellt — Flipped und einfache
     Einblendung:** „Flipped shape" und ein einfaches Einblenden passen nicht
     zusammen; den Clip später beginnen zu lassen, nähme dem Effekt sein
-    Einfahren. Aus dem Code gelesen (`VisualClip::pegelBei`): eine
+    Einfahren. Aus dem Code gelesen (`VisualClip::levelAt`): eine
     Einblendung beginnt immer am Clip-Anfang und rechnet Grundpegel × Blende
     (bei Grundpegel 0 also nichts); ein gekipptes Stück hebt vom Grundpegel
     auf voll und kehrt zum Grundpegel zurück; bei Grundpegel 100 % wirkt es
@@ -4134,7 +4134,7 @@ Idee Preset-Warmup/Pre-Roll.
     geklärt (zuerst sein Zielbild erfragen, dann erst Optionen).
     Die Wünsche lauteten:
     (1) **Kanalfarben** — heute hat jeder Bild-Kanal einen
-    eigenen Ton, alle Audio-Kanäle denselben (`kanalFarbe` / `tonFarbe` in
+    eigenen Ton, alle Audio-Kanäle denselben (`channelColor` / `tonFarbe` in
     `ComposerPanel.cpp`); gewünscht: beide Arten gleich behandelt, die Farbe
     je Kanal einstellbar. (2) **Kanäle von Hand verschieben** (die Reihenfolge
     frei, Bild und Ton gemischt wie heute). (3) **Rechtsklick: sortieren nach
@@ -4172,7 +4172,7 @@ Idee Preset-Warmup/Pre-Roll.
     Fenster). Schritt 1 gebaut, im Programm ungesehen:** beim Start gilt
     die erste Angabe, die kein Schalter ist und eine vorhandene `.avs`,
     `.milk`, `.lvfx`, `.lvfx2`, `.lvkar` oder `.lvcomp` benennt
-    (`UI/StartDatei.hpp`). Ein Preset läuft statt des zuletzt aktiven; ein
+    (`UI/StartupFile.hpp`). Ein Preset läuft statt des zuletzt aktiven; ein
     Karaoke-Preset und eine Komposition kommen nach dem Wiederherstellen
     dazu (Komposition: Naht N8 wächst). Belegt per Test sind Auswahl, Art
     und Ladeweg — **nicht** die Zeilen im Hauptfenster (es läuft in keinem
@@ -4241,14 +4241,14 @@ Idee Preset-Warmup/Pre-Roll.
   Summe mit den Pegeln; der laufende Song ist der mit dem höchsten Wert der
   Pegelkurve, ihm folgen Karaoke, Tags, Songwechsel-Zähler, Tag View, Audio
   Browser; das Panel Player zeigt bei führendem Composer die Komposition
-  (Konzept §4, §8, §11). Gebaut: Belege (`test_ComposerBelegeTon.cpp`), der
+  (Konzept §4, §8, §11). Gebaut: Belege (`test_ComposerEvidenceAudio.cpp`), der
   Wechsel auf CMakeCraft v0.9.2 mit `BASS_MIX` an Kern, Runner und
   Test-Target, **Naht N12** — der Mixer in `IAudioEngine` / `BassEngine`
-  (`test_ComposerNahtMixer.cpp`). **Im Programm überlagern sich die Songs
+  (`test_ComposerSeamMixer.cpp`). **Im Programm überlagern sich die Songs
   weiter nicht** — der Composer benutzt den Mixer noch nicht.
   **Offen aus S97, in dieser Reihenfolge:**
-  - **Schritt 2:** `Tonfuehrung` auf den Mixer umbauen (die Uhr führt, je
-    Ton-Clip eine Quelle, Pegel je Takt), der laufende Song, `PappEngine` mit
+  - **Schritt 2:** `AudioRouting` auf den Mixer umbauen (die Uhr führt, je
+    Ton-Clip eine Quelle, Pegel je Takt), der laufende Song, `FakeEngine` mit
     Mixer. **Erster Punkt der nächsten Session.**
   - **Schritt 3:** Naht N13 — `MainWindow::onAudioUpdate` liest Spektrum und
     Wellenform vom Mixer, solange der Composer Ton führt.
@@ -4261,14 +4261,14 @@ Idee Preset-Warmup/Pre-Roll.
     und Anfang der Komposition, Bild und Ton, Länge einstellbar. Frage
     Patrik: gilt ein Ein- und Ausblenden der ganzen Komposition nur in der
     Schleife, immer, oder ist es einstellbar. Die Vorlage folgt, wenn der
-    heutige Sprung der Schleife gelesen ist (`Uhr::setSchleife`,
-    `Wiedergabe`).
+    heutige Sprung der Schleife gelesen ist (`Clock::setLoop`,
+    `Playback`).
   - Nicht gemessen: ob der Mixer ohne Puffer unter Last aussetzt oder
     knistert (dann Puffer größer und die Pegel als Hüllkurve vorausplanen —
     die Hüllkurve ist belegt); Songs mit verschiedenen Abtastraten im Mixer.
   - Von mir gesetzt, nicht entschieden: der Mixer läuft mit der Abtastrate
     der Engine (44100).
-  - Naht N7a (`IAudioPlayer::setPegel`) braucht C5b nicht mehr — nach dem
+  - Naht N7a (`IAudioPlayer::setLevel`) braucht C5b nicht mehr — nach dem
     Bau prüfen, ob sie zurückgenommen wird.
   - **Lyrics Sync bei führendem Composer** (Nebenbefund): das Panel springt
     und bremst direkt am Player (`LyricsSyncPanel.cpp:287`, `:300`, `:592`
@@ -4389,7 +4389,7 @@ Idee Preset-Warmup/Pre-Roll.
     Kürzel für nächstes / voriges Lied bei aktiver Timeline überhaupt wirken?
     Idee Patrik: sie lassen sich bei Timeline **sperren**.
   - **Vorarbeit S93:** das laufende Preset sichert und lädt das Hauptfenster
-    (`UI/StartPreset.hpp`, `MainWindow::setzeLaufendesPreset`), nicht mehr
+    (`UI/StartPreset.hpp`, `MainWindow::setRunningPreset`), nicht mehr
     der Effect Browser. Eine Timeline setzt das laufende Preset über denselben
     Aufruf. Offen für das Konzept: was der Start wiederherstellt, wenn eine
     Timeline lief (ein Preset oder die Abfolge samt Position).
@@ -4420,7 +4420,7 @@ Idee Preset-Warmup/Pre-Roll.
     Switcher), bekommt ihr eigenes Icon; gewarnt wird nur, wenn die Datei
     wirklich einen Host Switcher enthält. **✅ Icon gebaut (S88):**
     `lumiviz_lvfx2.ico` („Stapel", Wahl Patrik aus drei Entwürfen), der
-    Effect Browser zeigt es für `.lvfx2` (`PresetIconKind::NativeStapel`).
+    Effect Browser zeigt es für `.lvfx2` (`PresetIconKind::NativeStack`).
     Die Entwürfe „Marke" und „Fächer" liegen als Reserve daneben; Ideen
     (Marke für Knoten-Voreinstellungen, Fächer für eine Timeline-Datei) im
     README der Icons. **Sichttest offen (Patrik):** Icon im Effect Browser.
@@ -4463,10 +4463,10 @@ Wunsch Patrik S167 (Priorität 2): eigene Muster in anderen Loops wiederverwende
 `.lvclip`, `.lvtrack` mit Export und Import an der Taktachse, Umrechnung nach Schlägen, Datensicherung,
 Publish, Icons — Plan, Entscheide (PE1, PE1-1 a, PE2 a, PE3 b, LC1 a) und Bau in `Loop_Konzept.md` §4o.
 Sichttest-Liste `.claude/handover/Sichttest_Austausch.md` (lokal; dazu *Chords* nach AK1 a).
-**Befund beim vollen Lauf (S167):** `Kits 21c` rot, weil `mitgelieferteLoopDateien()` jede `.lvloop` unter
+**Befund beim vollen Lauf (S167):** `Kits 21c` rot, weil `bundledLoopFiles()` jede `.lvloop` unter
 `asset/loop` zählt — auch die Arbeitsdatei `comp2.lvloop` (sie nennt das Kit `classic`). **KF1 a (Patrik S167),
-erledigt:** wie W1 a — der Test gibt mit `setzeMitgelieferteLoopsFuerTests` die Liste aus `asset/Asset.cmake`
-vor (`looptest::mitgelieferteLoops()`); die App bleibt, wie sie ist. Kit- und Shape-Fälle unter beiden
+erledigt:** wie W1 a — der Test gibt mit `setBundledLoopsForTests` die Liste aus `asset/Asset.cmake`
+vor (`looptest::bundledLoops()`); die App bleibt, wie sie ist. Kit- und Shape-Fälle unter beiden
 Compilern grün (15 / 15).
 
 ### 🟡 Lautstärke im Loop — Stufe 27 gebaut, Sichttest und voller Lauf offen (S139)
@@ -4494,7 +4494,7 @@ Drum-Anker −21,89 LUFS, Fader je Kanal, Limiter im Loop-Panel, *Match* im Crea
   der 92 `…Params`-Structs sind englisch (673 Kommentare, `//`-Notizen bleiben
   deutsch); Muster „Parameter script (Strang D): …", „Script (Block B, S79): …".
   Der Ernter erkennt Skriptvariablen an der Muster-Form `script (…):`
-  (`SKRIPT_MUSTER`) — ein beiläufiges „the script's alpha" zählt nicht mehr;
+  (`SCRIPT_PATTERN`) — ein beiläufiges „the script's alpha" zählt nicht mehr;
   dadurch entfallen zwei Zufallstreffer der alten Regel (`dynamicMovement.nomove`:
   `alpha`; `superScope.pointCount`: n/i/v/…, für den Lint fallen bei SuperScope
   `i`/`v` weg — beides Eingaben, keine gelesenen Variablen). `FieldDocs.cpp` +
@@ -4602,7 +4602,7 @@ passt zur Visual-Playlist P2), Material für den Videoschnitt, und — nebenbei
 | | **Live-Aufnahme** | **Song rendern (offline)** |
 |---|---|---|
 | Was | nimmt auf, was gerade läuft — samt Bedienung, Szenenwechseln, Kamera | rechnet einen Titel Bild für Bild mit fester Bildrate durch, schneller oder langsamer als Echtzeit |
-| Takt | Uhr/Vsync; Ruckler landen im Video | Sim-Uhr, deterministisch — dieselbe Technik wie `AvsStandalone --audio-datei` |
+| Takt | Uhr/Vsync; Ruckler landen im Video | Sim-Uhr, deterministisch — dieselbe Technik wie `AvsStandalone --audio-file` |
 | Ton | Player-Strom (BASS), mitgeschnitten | Audiodatei dekodiert, jede Bildzeit bekommt genau ihr Audio-Fenster |
 | Auflösung | Fenster- oder eigenes Zielformat | frei wählbar, auch 4K auf schwacher Karte (dauert nur länger) |
 | Live-Quellen | Kamera, externes Audio möglich | nur Datei-Quellen (Kamera ist nicht wiederholbar) |
@@ -4721,7 +4721,7 @@ Vorschau, Wort für Wort nur mit echten Wort-Zeiten · (7a) Stimm-Marken →
 Farbe je Stimme.
 **✅ S86 gebaut (Stufe 1):** `LyricsModel.hpp` (Modell Zeile/Wort/Stimme,
 LRC lesen und schreiben — die EINE Schnittstelle für alle Quellen und
-Werkzeuge), `audio/SongtextQuelle` (Suche 1–6, `speichereSongtext`),
+Werkzeuge), `audio/SongtextQuelle` (Suche 1–6, `saveLyrics`),
 `BassEngine::getLyrics` (ID3 `USLT`/`SYLT`, Vorbis/APE/MP4 `LYRICS`), Knoten
 `lyrics` (`LyricsParams`, ans Ende der Variante) mit Vorschau-Zeilen,
 Wort-für-Wort-Füllung, Duett-Farben, Versatz, unsynchronem Block,
@@ -4750,10 +4750,10 @@ Benutzerordner `%APPDATA%\LumiViz Project\LumiViz\lyrics` (zwei `.lrc`, vier
 **Befund Patrik S86, behoben:** die Zeile „Lyrics" im Editor meldete „No
 lyrics found", während ein Text lief — sie wurde nur beim Öffnen der Seite
 gefüllt. Sie läuft jetzt mit (500 ms); neu Knopf **Open folder** für den
-Ordner der gelesenen Datei (`Songtext::datei`).
+Ordner der gelesenen Datei (`Lyrics::file`).
 **Herkunftsvermerk (Entscheid Patrik S86: in der Datei, keine `source.txt`):**
 ein online geholter Text trägt die Kopfzeilen `[re:LumiViz]` und
-`[source:LRCLIB id <n>, fetched <Datum>]` (`Songtext::herkunft`), in `.lrc`
+`[source:LRCLIB id <n>, fetched <Datum>]` (`Lyrics::origin`), in `.lrc`
 wie in `.txt`; der Leser überspringt sie, die Quellzeile im Editor zeigt sie.
 Die sechs vor dieser Änderung gespeicherten Dateien tragen keinen Vermerk.
 `[source:]` ist eine eigene Festlegung, keine Norm — ein fremder Player
@@ -4765,8 +4765,8 @@ Zeilen (62 Anfragen) zeigte 19-mal **HTTP 503 mit `Retry-After: 1`** — der
 Dienst ist beschäftigt, und LumiViz fragte danach nicht wieder. Die
 Dokumentation nennt das selbst („503 ServerOverloaded … retry after the
 Retry-After header (usually 1 second)"). Jetzt: Wiederholung für den laufenden
-Titel nach 2/5/10/20/40 s (`songtextWartezeitMs`), 400 ms Atempause vor der
-ersten Anfrage („Request Throttling"), Zustand des Abrufs (`lyrics::Abruf`).
+Titel nach 2/5/10/20/40 s (`lyricsWaitTimeMs`), 400 ms Atempause vor der
+ersten Anfrage („Request Throttling"), Zustand des Abrufs (`lyrics::Fetch`).
 **✅ S87 gebaut:** Lyrics-Angaben als **Tabelle** mit Status
 („…downloading…"); **Alternatives…** (Suche `/api/search` mit eigenen
 Begriffen, Zeilenzahl, Zeitmarken farbig, bis zu drei Fassungen nebeneinander,
@@ -4788,14 +4788,14 @@ für `holdMs` noch einmal an seiner Stelle der Kette; Schrift und Lage vom
 Lyrics-Knoten (`source` = Name, leer = der erste), eigener Versatz, optional
 eigene Farbe, Formelfelder. Kein eigener Puffer — das Verschwinden machen die
 Effekte danach. Rastern teilt er mit dem Lyrics-Knoten
-(`zeichneLyricsZeilen`). Beispiel im Mix `20261001.mix.lvfx2`: Effect List
+(`drawLyricsLines`). Beispiel im Mix `20261001.mix.lvfx2`: Effect List
 (Additive, behält ihr Bild) mit Blitter Feedback `scale` 35, Fadeout 4,
 Trail. **Befund bei der Abstimmung:** `scale` 33 bewegt die Zeile unter einem
 Pixel je Frame, das Fadeout frisst die Vorderkante — sie schrumpft zum Strich;
 Blur taugt dabei nicht (ohne `roundUp` löscht er dünne Striche, mit `roundUp`
 bleibt ein Grauschleier über der ganzen Liste). **✅ S88: beide Reste des
 Trails gebaut** — er liest die Felder des Lyrics-Knotens, wie dieser sie
-zuletzt gezeichnet hat (nach seinem Skript, `LeafRuntime::lyricsEffektiv`;
+zuletzt gezeichnet hat (nach seinem Skript, `LeafRuntime::lyricsEffective`;
 „Karaoke Bounce"/„Flip" nehmen die alte Zeile mit), und er kennt
 unsynchronen Text (die Zeile vor dem letzten Beat-Wechsel, Haltezeit auf der
 Sim-Uhr; braucht dort den eingeschalteten Lyrics-Knoten). Kein Vergleichslauf:
@@ -4829,7 +4829,7 @@ LumiViz nicht. Erst Formatbeschreibung oder Beispieldatensätze, dann Leser.
 Lyrics file…/Open folder), „Offset for this track" als eigene Formularzeile
 (Wunsch Patrik nach Schnappschuss).
 **✅ S88 gebaut: Knopf „Lyrics file…"** (Entscheid Patrik: kopieren) —
-`audio::weiseSongtextZu`: die gewählte `.lrc`/`.txt` wird unverändert in den
+`audio::assignLyrics`: die gewählte `.lrc`/`.txt` wird unverändert in den
 Benutzerordner kopiert (`<Interpret> - <Titel>`, Endung nach Zeitmarken),
 ersetzt dort eine Datei gleichen Namens; die mit der anderen Endung weicht
 nur, wenn LumiViz sie geholt hat. Die Suchreihenfolge bleibt — gewinnt eine
@@ -4841,9 +4841,9 @@ Knopf selbst (Dateidialog, Meldungen) hat keinen Test. **Sichttest offen
 (Patrik).**
 **✅ S88 gebaut: Versatz je Titel** (Entscheid Patrik a: eigene Ablage, keine
 Songtext-Datei wird umgeschrieben) — `offsets.json` im Benutzerordner
-(`audio::songtextTitelVersatzMs`/`setzeSongtextTitelVersatz`, Schlüssel
-`songtextSchluessel` = Interpret, Titel, Album, Dauer in Sekunden), am
-Renderer `MultiEffectVisualizer::setSongtextTitelVersatz` (gesetzt beim
+(`audio::lyricsTitleOffsetMs`/`setLyricsTitleOffset`, Schlüssel
+`lyricsKey` = Interpret, Titel, Album, Dauer in Sekunden), am
+Renderer `MultiEffectVisualizer::setLyricsTitleOffset` (gesetzt beim
 Songwechsel; Lyrics und Lyrics Trail rechnen ihn zu `offsetMs` und
 `[offset:]` dazu). Felder: **Offset for this track** im Lyrics-Editor,
 **Track offset** in Lyrics Sync (Sprünge, Klopfen und Wellenform-Striche
@@ -4854,7 +4854,7 @@ Alternativen-Dialog.
 synced/not synced, Zeilenzahl; Textfeld nur lesend; zieht alle 500 ms nach).
 **Sichttest offen (Patrik).**
 **✅ S88 gebaut: Merker „online nichts gefunden"** (`notfound.json` im
-Benutzerordner, `songtextFehlanzeige`/`merkeSongtextFehlanzeige`): 404,
+Benutzerordner, `lyricsMiss`/`rememberLyricsMiss`): 404,
 Eintrag ohne Text und „keine Fassung mit passender Dauer" werden 7 Tage nicht
 wieder angefragt, instrumental 30 Tage; Schlüssel = Interpret, Titel, Album,
 Dauer in Sekunden. Kein Merker bei 429/503 und Netzfehlern. Zurücksetzen:
@@ -4872,8 +4872,8 @@ selben README. Vorher prüfen, ob `LumiViz.exe <datei>` die Datei öffnet.
 **Idee Patrik S86 — unsynchron zu synchron machen:** von Hand mitklopfen
 (Taste je Zeile, während der Titel läuft), per Skript grob verteilen, per KI
 ausrichten — und danach von Hand nachjustieren. **Die Schnittstelle dafür
-ist gelegt:** jedes solche Werkzeug füllt nur `Zeile::zeitMs` (bzw.
-`Wort::zeitMs`) im Modell und ruft `speichereSongtext()`; der Knoten merkt
+ist gelegt:** jedes solche Werkzeug füllt nur `Row::timeMs` (bzw.
+`Word::timeMs`) im Modell und ruft `saveLyrics()`; der Knoten merkt
 keinen Unterschied, und die Suche findet die `.lrc` beim nächsten Mal von
 selbst. Nötig wäre ein kleiner Editor (Zeilenliste mit Zeiten, Mitklopfen,
 Zeile ± verschieben, Vorhören).
@@ -4977,7 +4977,7 @@ Module landeten auf der Leerfläche schon immer am Ende. Verloren ging eine
 die Leerfläche hat keins. „Direkt unter der letzten Zeile" klappte nur, weil
 die letzte Zeile die Sprites-Sektion des Milkdrop-Knotens war. Fix: auf der
 Leerfläche geht das Element in den **letzten Milkdrop-Knoten in
-Baumreihenfolge** (`letzterMilkdropPfad`, `MultiEffectPanel.cpp`). Test
+Baumreihenfolge** (`lastMilkdropPath`, `MultiEffectPanel.cpp`). Test
 `PaletteUi Panel A14b`.
 
 ### ✅ Vorlagen für Milkdrop-Elemente und Shader (Wunsch S80, umgesetzt S83)
@@ -5145,7 +5145,7 @@ muss):
    Netz-Korpus noch nicht gemessen (Shadertoy-Inhalte liegen lizenzbedingt
    nicht im Repo — Messung über den Browser-Import, sobald jemand darauf
    stößt).
-1. **ISF fehlt in der Tabelle.** `IsfFilterWrapper::istPraeludenName()` trägt
+1. **ISF fehlt in der Tabelle.** `IsfFilterWrapper::isPreludeName()` trägt
    eine **eigene** Liste reservierter Namen — eine zweite Quelle neben
    `kInjectedKeys`. Richtig wäre: ISF-Builtins (`TIME`, `TIMEDELTA`,
    `FRAMEINDEX`, `RENDERSIZE`, `PASSINDEX`, `DATE`, `isf_FragNormCoord`,
@@ -5190,7 +5190,7 @@ Changelog 1.65.0). Drei Bausteine, in dieser Reihenfolge:
 
 1. **ISF-Parser** — pur, GL-/Qt-frei, unit-testbar: JSON-Kopf aus dem
    führenden Blockkommentar extrahieren, `INPUTS` typisiert einlesen, den
-   GLSL-Körper auf den `farbe()`-Vertrag übersetzen (`IMG_PIXEL`/
+   GLSL-Körper auf den `color()`-Vertrag übersetzen (`IMG_PIXEL`/
    `IMG_NORM_PIXEL`/`IMG_SIZE` → `uTex`/`uv`, `RENDERSIZE`/`TIME`/
    `TIMEDELTA`/`FRAMEINDEX`/`isf_FragNormCoord`, `inputImage` → `src`).
    Muster: `PixelFilterWrapper.hpp` (GL-frei + testerzwungen).
@@ -5218,7 +5218,7 @@ Ablösung oder zweiter Weg?
 **Lizenz-Pflicht gilt auch hier** (s. „LIZENZ-PFLICHT bei JEDEM Fremd-Import“
 im §7-Block unten): Herkunft, Autor und Lizenz (`CREDIT` im ISF-JSON) gehören
 ins Preset, nicht nur in die Doku. ✅ Umgesetzt (Changelog 1.67.0;
-`EffectChain.hpp` `Herkunft`, `IsfImport.hpp` CREDIT → Autor; bereinigt S129).
+`EffectChain.hpp` `Origin`, `IsfImport.hpp` CREDIT → Autor; bereinigt S129).
 
 ### ⚪ Szenen-Wechsler-Modul (Idee Patrik, 2026-08-06 — Konzept in eigener Session)
 
@@ -5305,7 +5305,7 @@ Feld **Word spacing (%)** am Lyrics-Knoten (steckt in der Schrift:
 preset** im Karaoke-Panel, im Kettenbaum **Add trail preset ▸** / **Save as
 trail preset…** per Rechtsklick, eigenes Icon (`lumiviz_trail.ico`) für jede
 Effect List mit Lyrics Trail · **Prüfer für die Skriptbeispiele des
-Benutzerhandbuchs** (`test_HandbuchBeispiele.cpp`: 20 Beispiele, 14 belegt,
+Benutzerhandbuchs** (`test_ManualExamples.cpp`: 20 Beispiele, 14 belegt,
 6 nur übersetzt) · die **vier Fragen aus S89** entschieden: Doppelklick auf
 ein `.lvkar` schaltet die Ebene ein (1a), `current.lvkar` steht nicht mehr im
 Effect Browser (2a), die Rückfrage vor der Dateiauswahl bleibt (3a), Ctrl+K
@@ -5364,17 +5364,17 @@ gesungen / noch nicht).
 1. **Die aktive Zeile puffern — sie ist es, die in den Trail wandert**
    (Hinweis Patrik). Heute zeichnet der Lyrics Trail die alte Zeile **neu**,
    aus Text und Feldern; S89 hebt dafür nur die Felder der alten Zeile auf
-   (`lyricsEffektivAlt`, nur mit Line-Code). Sauberer: das **fertige Bild** der
+   (`lyricsOldEffective`, nur mit Line-Code). Sauberer: das **fertige Bild** der
    aktiven Zeile aufheben und beim Wechsel an den Trail übergeben — dann zeigt
    er genau, was stand (Wort-Stand, verkleinerte lange Zeile, Skriptwerte).
    Zu lösen: (a) die laufende Zeile getrennt von den Vorschau-Zeilen rastern;
    (b) *Own color* des Trails braucht Füllung und Kontur getrennt (gibt es
-   schon für die Mischarten: `GlyphTeil`); (c) der Versatz des Trails wirkt
+   schon für die Mischarten: `GlyphPart`); (c) der Versatz des Trails wirkt
    dann beim Auflegen (UV-Verschiebung) statt beim Rastern. Baut den
    Trail-Renderer um → eigene Runde Bildtests und Vergleichslauf.
 2. **Das laufende Wort hervorheben** (größer, eigene Farbe): dritter Zustand
    „gerade jetzt" neben gesungen / noch nicht; Felder etwa *Word scale (%)*
-   und *Color current word*. Ausbau am Rastern der Zeile (heute `vorn` /
+   und *Color current word*. Ausbau am Rastern der Zeile (heute `front` /
    `hinten`), neu rastern je Wortwechsel.
 3. **Zeilen und Worte per Index ansprechen** (Frage Patrik: „kann man die
    diversen Zeilen mit Index ansprechen, und Worte auch mit Index pro
@@ -5422,11 +5422,11 @@ der Bildtest hat es gezeigt.)
 - Feld **Keep group state** am Host Switcher (`HostSwitcherParams::keepState`,
   Vorgabe aus, skriptbar als `keepstate`). An: die ruhenden Gruppen der Liste
   behalten Bild, Pool, Skript-Kontext, Laufzeit und ihre verschachtelten
-  Listen (`m_gruppenPuffer`, `haltePufferAmLeben`); gezeichnet wird weiter
+  Listen (`m_groupBuffers`, `keepBuffersAlive`); gezeichnet wird weiter
   nichts, solange sie ruhen.
 - **Zurücksetzen** (Entscheid Patrik a — wirklich frisch): Knopf **Reset
   buffers** im Editor und Skriptvariable `clearbuffers = 1`
-  (`leereSwitcherPuffer`, `leerePufferVon`): Bild, Laufzeit, Pool,
+  (`clearSwitcherBuffer`, `clearBuffersOf`): Bild, Laufzeit, Pool,
   Skript-Kontext, verschachtelte Listen **und** die Laufzeiten aller Knoten
   der ruhenden Gruppen — die Init-Skripte laufen beim nächsten Betreten
   wieder. Die laufende (oder noch ausblendende) Gruppe bleibt unberührt.
@@ -5515,7 +5515,7 @@ V2** — Audio ad-hoc als Uniforms (Shadertoy-Muster); Details
 Zustand als RGBA32F-Ping-Pong (ein Texel = pos+vel), Alter/Respawn
 hash-basiert OHNE Speicher (deterministisch, kein rand()), instanzierter
 Sprite-Draw (max. 65536 Partikel), 17 Regler + Farben/Additiv, optionales
-Kraftfeld-GLSL `kraft(pos, vel, alter)` mit Audio-Uniforms (Groß-Editor
+Kraftfeld-GLSL `force(pos, vel, alter)` mit Audio-Uniforms (Groß-Editor
 komplett), Parameter-Skripte `spawnx…size`. Details
 [Regelwerk_und_Neue_Module_Plan.md](visuals/Regelwerk_und_Neue_Module_Plan.md)
 1.6.0; Sichtbeweis `asset/effectchain/gpuparticles_sonde.lvfx`
@@ -5551,7 +5551,7 @@ Sichtprüfung Balken+Letterbox ok). Benutzerhandbuch §13.
 **BEFUND S70 (behoben): `QVideoFrame::toImage()` liefert unter Qt 6.10.1
 (FFmpeg-Backend) SCHWARZE Bilder bei korrekten Zeitstempeln** — Rohdaten per
 `map()` vollständig da. Workaround NEU `services/VideoFrameUtil.hpp`
-(`videoFrameZuBild`), gilt für LiveVideoFeed UND VideoFrameCache — damit war
+(`videoFrameToImage`), gilt für LiveVideoFeed UND VideoFrameCache — damit war
 auch der avi-Cache-Fallback (VR09, S59) auf dieser Qt-Version schwarz.
 **Kamera-Teardown-Deadlock: ✅ GELÖST UND ABGENOMMEN (S71, Sichttest Patrik).**
 Ursache war **der eigene Thread für die Multimedia-Seite** — A/B am Prüfstand
@@ -5563,20 +5563,20 @@ aus — der Worker-Thread war für die Bildrate gar nicht nötig.
 **`std::_Exit()` war nie eine Lösung** und ist entfernt: es beendet den Prozess
 nicht, wenn ein Thread im Treiber steckt (die Logzeile „erzwungenes
 Prozessende" täuschte seit S70 einen Erfolg vor). Auf dem Weg dorthin ebenfalls
-behoben und behalten: Abschalt-Vertrag `feedStilllegen()`, `altenFeedRaeumen()`
-und der Bau-Riegel `m_imBau` (Details Changelog 1.60.0–1.63.0,
+behoben und behalten: Abschalt-Vertrag `deactivateFeed()`, `cleanUpOldFeed()`
+und der Bau-Riegel `m_inBuild` (Details Changelog 1.60.0–1.63.0,
 `include/services/LiveVideoFeed.md` §4a). Regelwerk:
 `docs/core-services/Bootstrap_Integration.md` §6 (neu §6.6). (Knoten-Panel, Kamera-Pfad ✅ Patrik S70
 (USB-WebCam läuft, Lag behoben), Testaufnahme-Aufnahme, Streaming-Langvideo) · Demo folgt
 mit Teil B (`pixelFilter` — Video + Comic-Filter ist das eigentliche
 Schaufenster) · Teil B siehe Stilfilter-Architektur unten ·
-⚪ **Rest-Risiko fremde Kameras:** `videoFrameZuBild` wandelt nur
+⚪ **Rest-Risiko fremde Kameras:** `videoFrameToImage` wandelt nur
 RGB-Formate selbst; YUV (NV12/YUYV) fällt auf `toImage()` zurück — liefert
 eine Kamera nur YUV UND trifft dort der toImage-Schwarz-Bug, bliebe sie
 schwarz. Rezept: manuelle NV12/YUYV→RGB-Wandlung in `VideoFrameUtil.hpp`
 nachrüsten, erst wenn eine echte Kamera es zeigt. ·
 **NEU S70: Kamera-Freigabe-Dialog beim Preset-Laden** (Wunsch Patrik) —
-`MultiEffectPanel::pruefeKameraFreigabe()` fragt einmal je geladener Kette,
+`MultiEffectPanel::checkCameraPermission()` fragt einmal je geladener Kette,
 wenn sie eine aktive Kamera-Quelle trägt und die Freigabe fehlt (der Dialog
 ist die ausdrückliche Nutzeraktion; Standalone bleibt dialogfrei). Als
 EINZIGE Ausnahme erscheint er auch über dem Vollbild (Eltern = aktives
@@ -5584,13 +5584,13 @@ Fenster + WindowStaysOnTop — Entscheid Patrik S70). ·
 **BEFUND S70 (behoben, Stack-Beweis Patrik): Zombie-Prozess nach App-Ende
 bei benutzter Kamera.** Zwei Schichten: (a) die Queued-Stopps des
 LiveVideoFeed kommen beim Herunterfahren nicht mehr an → Fix
-`alleStoppen()` synchron an `QCoreApplication::aboutToQuit`. (b) Der
+`stopAll()` synchron an `QCoreApplication::aboutToQuit`. (b) Der
 eigentliche Hänger (Haupt-Thread-Stack: `Application::shutdown` →
 `~QApplication` → Event-Queue-Entsorgung → `~Feed`): das stopp()-Lambda
 trug den LETZTEN shared_ptr auf den Feed — wird das Event nie zugestellt,
 zerstört die Event-Queue-Entsorgung die QCamera MITTEN im
 QApplication-Abriss → Deadlock. Fix: Eigentum bleibt IMMER beim Dienst
-(`m_friedhof`), Queued-Lambdas tragen nichts; `alleStoppen()` räumt Feeds
+(`m_graveyard`), Queued-Lambdas tragen nichts; `stopAll()` räumt Feeds
 UND Friedhof synchron ab und zerstört die Qt-Objekte explizit (Kamera-LED
 geht beim Fenster-Schließen übrigens trotzdem aus — Windows beendet nur
 die Geräte-Sitzung, nicht die Prozess-Objekte). Merkregel: **Queued-Lambdas
@@ -5613,7 +5613,7 @@ Ursprüngliche Sondierung (S55, weiter gültig für die Rest-Punkte):
   der `avi`-Knoten holt sie nach Index. Nur deshalb sind zwei Läufe bit-identisch
   — die Grundlage der ganzen Feld-Sonden-Familie (`STUMM` = MAE exakt null). Ohne
   eine deterministische Betriebsart für den Standalone wäre der Knoten
-  `NICHT_PRUEFBAR`.
+  `NOT_CHECKABLE`.
 - **Kamera nie automatisch öffnen** — nicht im Standalone, nicht in Tests, im
   Panel erst auf ausdrückliche Gerätewahl. Sonst fragt Windows zur Unzeit nach
   der Kameraberechtigung.
@@ -5642,13 +5642,13 @@ Ursprüngliche Sondierung (S55, weiter gültig für die Rest-Punkte):
     wenn kein Gerät da ist).
   - **Stilfilter-Architektur entschieden UND UMGESETZT (Teil B, S70 —
     ⬜ Sichttest offen):** EIN skriptbares Filtermodul **`pixelFilter`**
-    (Nutzer-GLSL `vec4 farbe(vec2 uv, vec4 src)` mit Nachbar-Sampling fürs
+    (Nutzer-GLSL `vec4 color(vec2 uv, vec4 src)` mit Nachbar-Sampling fürs
     Ketten-Bild; meshWarp-Muster: Audio-Uniforms, geteiltes `stError`,
     Groß-Editor mit Apply/Beautify; NEU `PixelFilterWrapper.hpp` GL-frei +
     testerzwungen) — die Filter selbst als **Werks-Voreinstellungen**
     (`asset/nodepresets/pixelFilter/`, 12 Looks inkl. Katalog-Zeilen), NICHT
     1–3 Festmodule. **BEFUND S70: `filter` ist in GLSL ein RESERVIERTES
-    Wort** (AMD lehnt ab) → Vertrag heißt `farbe()` (kraft()-Muster);
+    Wort** (AMD lehnt ab) → Vertrag heißt `color()` (kraft()-Muster);
     Wächter-Test erzwingt, dass der Wrapper das Wort nie als Bezeichner
     trägt. Flaggschiff **Take-On-Me-Comic** (Sobel-Kantenzug +
     Farbquantisierung + Beat-zitternde Schraffur), dazu Bleistift-Skizze
@@ -5665,7 +5665,7 @@ Ursprüngliche Sondierung (S55, weiter gültig für die Rest-Punkte):
     S70 — keine interne Unterliste, Klone sind unabhängige Kopien).
   - **✅ LIZENZ-PFLICHT bei JEDEM Fremd-Import (Vorgabe Patrik S71 — muss im
     Loader stecken, nicht nur in der Doku, sonst geht es unter)** — umgesetzt
-    (Changelog 1.67.0: `Herkunft` in `EffectChain.hpp` mit Name, Autor, URL,
+    (Changelog 1.67.0: `Origin` in `EffectChain.hpp` mit Name, Autor, URL,
     Lizenz, gesetzt von ISF-Import und Shadertoy-Browser, gespeichert im
     Preset, angezeigt im Panel; bereinigt S129): Shadertoy
     verpflichtet API-Nutzer ausdrücklich, die Lizenz **jedes einzelnen
@@ -5884,7 +5884,7 @@ Schichten und Drum-Spuren geschieht, die das bearbeitete Sample schon
 spielen; ob auch eine Tondatei an freiem Ort so zu öffnen ist. Heute gibt es
 keine mitgelieferten Samples außer den Klängen des Kits (`kit:<name>`) — ob
 die gemeint sind, ist zu fragen. Vorbild und Unterbau: `loop/AufnahmeFenster`,
-`loop/Sample` (`nimmZuEigenen`), die Regeln aus S117 (E1 a, E1b c).
+`loop/Sample` (`addToOwn`), die Regeln aus S117 (E1 a, E1b c).
 
 ### 🟡 Vorlagen S123: Formen, Samples, Kits, Loops — dazu ein Versuch „Titanium" und das VST3-Konzept (Wunsch Patrik S123)
 
@@ -5899,8 +5899,8 @@ geht), **3 a** (Kits als eigene Einheit, mit Skizze vorher).
 
 **Gebaut (S123), im Programm ungesehen und ungehört:**
 - 14 Formen mehr (`asset/contours`, jetzt 20; vier mit mehreren Konturen).
-- `lib:` im Code: `istBibliotheksKlang`, `istMitgelieferterKlang`,
-  `bibliothekOrdner`, `bibliotheksKlaenge`; die Gruppe *Samples* im Drum-Editor
+- `lib:` im Code: `isLibrarySound`, `isBundledSound`,
+  `libraryFolder`, `librarySounds`; die Gruppe *Samples* im Drum-Editor
   und im Sample-Menü des Creators; `Asset.cmake` nimmt `samples/*.wav` und
   `CREDITS.md` mit (die eine Ausnahme von „nur eigene Werke",
   `THIRD_PARTY_NOTICES.md`).
@@ -6062,7 +6062,7 @@ Vorlagen sind geschlossen). **Offen daraus:**
   circles. Gesehen sind nur Bilder aus den Tests. Eine Sichttest-Liste dafür
   gibt es noch nicht.
 - ✅ ~~Eine geänderte `.lvcontour` sieht der Knoten erst, wenn die Nennung
-  wechselt~~ — S122 mit Stufe 20a: `zeichnungFassung`, der Knoten liest neu.
+  wechselt~~ — S122 mit Stufe 20a: `drawingVersion`, der Knoten liest neu.
 - 🔧 Für `shape` gibt es keine Feld-Sonden unter
   `asset/calibration/fields/probes` (`make_field_probes.py` nicht gefahren).
 - 🔧 Die Zeile Contour trägt einen „~"-Knopf (das Feld ist eine Zahl in der
@@ -6083,7 +6083,7 @@ gemessen), T2 a Angle dreht die Form auch mit Stereo XY. **Offen daraus:**
   Harmonics. Die Proben `onepath_*`. Stört es: ein längerer Sprung (Regler)
   oder eine Reihe über den ganzen Umlauf.
 - ✅ ~~Wird eine Form geschrieben, entstehen schon gerechnete Töne nicht
-  neu~~ — S122: das Fenster Edit shape zählt `zaehleInstrumentFassung`. Eine
+  neu~~ — S122: das Fenster Edit shape zählt `countInstrumentRevision`. Eine
   Form, die anders als über das Fenster geschrieben wird, zählt weiter nicht.
 - 🔧 Die Arten der Sprünge „kürzeste Wege" und „von Hand" spielen wie die
   Reihenfolge der Liste (Stufe 20d).
@@ -6193,10 +6193,10 @@ Im Programm ungesehen. Der Befund unten bleibt als Vorgeschichte stehen.
 
 „Zumindest für das Austesten würde ein kleinerer Loop helfen, dass man Bar 1
 komponiert und erst nachher die anderen Bars auffüllt." Heute geht das Feld
-Bars nicht unter 4. **Befund (nachgesehen, nichts geändert):** `kTakteMin` = 4
+Bars nicht unter 4. **Befund (nachgesehen, nichts geändert):** `kBarsMin` = 4
 (`loop/Loop.hpp`, „Vorgabe Patrik S108") ist zugleich die **Untergrenze** (die
-Felder Bars beider Editoren, `setzeMusterTakte`, das Richten beim Laden) und
-die **Länge eines neuen Clips** (`Bearbeiten.cpp`, `Taktachse.cpp`,
+Felder Bars beider Editoren, `setPatternBars`, das Richten beim Laden) und
+die **Länge eines neuen Clips** (`Editing.cpp`, `BarRuler.cpp`,
 `LoopPanel.cpp`). Für den Wunsch wären die beiden zu trennen (etwa Untergrenze
 1, neue Clips weiter 4). Offen, vorzulegen: ob die Untergrenze 1 oder 2 ist; was
 ein Clip eines kurzen Musters auf der Achse zeigt; ob „auffüllen" nur das
@@ -6209,9 +6209,9 @@ markierte Schritt leer ist: eingefügt wird ab dem ersten **belegten** Schritt,
 und die Einfügemarke rückt nur bis zum letzten belegten weiter — statt den
 markierten Bereich (die markierten Takte) einzufügen. **Im Code nachgesehen
 (nichts geändert):** im Instrument-Editor markiert man nur Noten
-(`NotenRaster`), `kopiereNoten` misst von der ersten Note bis zum Ende der
+(`NoteGrid`), `copyNotes` misst von der ersten Note bis zum Ende der
 letzten — leere Zeit davor und danach fällt weg, immer. Im Drum-Editor nehmen
-Rahmen und Ctrl+A die leeren Schritte mit (`rahmeBis`, `markiereAlle`), dort
+Rahmen und Ctrl+A die leeren Schritte mit (`frameTo`, `markAll`), dort
 stimmt der Versatz; mit Ctrl+Klick zählen nur die angeklickten (Entscheid
 V2 a, S113) — dann derselbe Fehler. Kern: eine Kopie kennt keinen markierten
 Zeitraum. Vorzulegen mit dem Punkt oben: ob die Kopie den Zeitraum des
@@ -6257,7 +6257,7 @@ und Manifest.
 
 **Nachgesehen (S120):** das passt auf das, was es gibt. Eine `.lvdata` ist
 heute ein Zip mit `manifest.json` (Format, Fassung, LumiViz-Version, Datum,
-Zahlen) und `data/<Pfad im Benutzerordner>` (`core/Datensicherung.hpp`); der
+Zahlen) und `data/<Path im UserFolder>` (`core/DataBackup.hpp`); der
 Import schreibt nur in die Ordner bekannter Bereiche. Ein Paket wäre
 dieselbe Datei mit einer engeren Auswahl — statt ganzer Bereiche die Dateien,
 an denen ein Ding hängt.
@@ -6269,11 +6269,11 @@ Option **Vergleichen**, an der man entscheidet: **überschreiben**,
 spielt danach die umbenannte, mitgebrachte Datei. Seine Frage, ob es das
 schon gibt: ja, als Muster an zwei Stellen — der **Host Switcher** (S82):
 wird eine Host-Gruppe umbenannt, führt jeder Switcher, der sie listet, den
-neuen Namen (`hostGruppeUmbenennenInSwitchern`, `EffectChain.hpp`, mit Test
+neuen Namen (`renameHostGroupInSwitchers`, `EffectChain.hpp`, mit Test
 „Umbenennen zieht jede Switcher-Liste mit"); und im **Loop**: Rename base gilt
-für alle Clips, die die Basis spielen (`loop/Bearbeiten.hpp`). Der Import der
+für alle Clips, die die Basis spielen (`loop/Editing.hpp`). Der Import der
 `.lvdata` tut es heute **nicht**: er gibt der Datei nur eine Zahl an den Namen
-(`Datensicherung.cpp`, `nameMitZahl`). Die drei Wege selbst gibt es dort schon
+(`DataBackup.cpp`, `nameWithNumber`). Die drei Wege selbst gibt es dort schon
 als Keep mine, Replace mine, Keep both und je Datei; ein Vergleichen des
 Inhalts nicht — die Liste zeigt Datum und Größe.
 
@@ -6284,11 +6284,11 @@ Inhalts nicht — die Liste zeigt Datum und Größe.
   nennt Instrumente und Samples; Mitgeliefertes geht nicht mit. Was mit einer
   Datei an freiem Ort geschieht (sie liegt nicht im Benutzerordner).
 - **Gleiche Namen beim Import:** „Keep both" gibt der importierten Datei eine
-  Zahl an den Namen (`nameMitZahl`: `Neon (2).json`) — das Ding im Paket
+  Zahl an den Namen (`nameWithNumber`: `Neon (2).json`) — das Ding im Paket
   nennt seine Zugehörigen aber beim alten Namen. Ohne ein Umschreiben der
   Nennungen spielte es dann die eigene Datei, nicht die mitgebrachte. Dazu,
   **aus den Köpfen gelesen und nicht geprüft:** ein eigenes Instrument oder
-  Sample darf nur `a`–`z`, Ziffern und `_` im Namen tragen (`istEigenerName`);
+  Sample darf nur `a`–`z`, Ziffern und `_` im Namen tragen (`isOwnName`);
   eine Datei `bass (2).lvinst` könnte ein Muster dann gar nicht nennen. Ob
   das heute beim Import ganzer Bereiche schon so ist, wäre mit einem Test zu
   klären.
@@ -6310,14 +6310,14 @@ genannt, wo Stereo entstehen soll. Nur notiert.
 
 ### ✅ `ReferenceTests` unter Testing-MSVC: Kern `bar` falsch gebunden (behoben S306)
 
-Unter Testing-MSVC waren in `LumiViz.ReferenceTests` vier Fälle rot, die Stabspiele rechnen (drei von 13 aus `*34g*` und `Loop Stab`, dazu `Loop Werte` mit 76 von
-2341 Prüfungen). Release-clang war grün, die Bibliotheken rechneten auch unter MSVC richtig. Ursache: `gemeinsam/Balken.hpp` gab Breite
+Unter Testing-MSVC waren in `LumiViz.ReferenceTests` vier Fälle rot, die Stabspiele rechnen (drei von 13 aus `*34g*` und `Loop Stab`, dazu `Loop Values` mit 76 von
+2341 Prüfungen). Release-clang war grün, die Bibliotheken rechneten auch unter MSVC richtig. Ursache: `common/Beam.hpp` gab Breite
 (0,05) und Höhe (0,02) als Lambdas in den Feldern vor. MSVC nummeriert solche Lambdas je Übersetzungseinheit: in `Stab.obj` heißen sie
 `lambda_1` und `lambda_2`, in `test_InstrumentModelsStab.obj` seit der Aufteilung der Tests (`32c1253e`) `lambda_2` und `lambda_3`. Der
 Linker nimmt für die Höhe die Funktion der Breite. Belegt an den Objekten und mit der Gegenprobe: `Stab.obj` beim Linken vorn, sonst dieselben
-Objekte — `Loop Werte` 2131 / 2131, Stab-Fälle 1342 / 1342. Aufgefallen ist es erst jetzt, weil das Programm seit der Aufteilung unter
+Objekte — `Loop Values` 2131 / 2131, Stab-Fälle 1342 / 1342. Aufgefallen ist es erst jetzt, weil das Programm seit der Aufteilung unter
 MSVC nicht gefahren wurde. Das Programm `LumiViz.exe` ist nicht betroffen (dort bindet nur der Kern die Datei ein). **Behoben:**
-`Balken.hpp` nimmt zwei benannte Funktionen (`InstrumentModels` 0.65.1); im normalen Bau 18 / 18 Fälle grün unter beiden Compilern. Eine Suche in
+`Beam.hpp` nimmt zwei benannte Funktionen (`InstrumentModels` 0.65.1); im normalen Bau 18 / 18 Fälle grün unter beiden Compilern. Eine Suche in
 den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvorgabe.
 
 - 🟠 **Settings: der Reiter „Panels" ist ein Sammelbecken — bereinigen (Befund
@@ -6353,7 +6353,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
   Tastendruck oder Klick, der eigentlich einem anderen Fenster galt, kann
   dort landen. Das würde auch den Neustart des Presets erklären. Nicht
   geprüft; Gegenmittel wäre, dass der Auto-Lauf Eingaben ignoriert.
-- ✅ **Resume playback (Wunsch Patrik S88):** `audio/Wiederaufnahme.hpp` —
+- ✅ **Resume playback (Wunsch Patrik S88):** `audio/Resume.hpp` —
   beim geordneten Beenden werden Datei, Playlist-Index, Position und „lief
   gerade" festgehalten (`player/resume…`), beim Start nach dem
   Wiederherstellen der Playlist aufgenommen (über die Playlist, sonst direkt
@@ -6367,7 +6367,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
   Panel entfernten Knotens (Texturen, Skript-Hosts, Milkdrop-Kern) bis zum
   nächsten Laden liegen, und ein laufender Video-/Kamera-Feed lief weiter.
   Jetzt räumt der Render-Thread nach jedem Panel-Edit ab
-  (`raeumeVerwaisteLaufzeiten`, dazu der Modulations-Zustand; Listen-,
+  (`cleanUpOrphanedRuntimes`, dazu der Modulations-Zustand; Listen-,
   Gruppen- und Switcher-Laufzeiten räumte das Frame-Ende schon immer ab); der Feed gehört dem Knoten allein (Schlüssel = Id),
   andere Knoten auf derselben Kamera und die Camera-Clip-Aufnahme der
   Einstellungen bleiben. Vergleichslauf Regressionsliste 84/84 bitgleich
@@ -6417,7 +6417,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
   | Einstellungen (Tab Kamera) `SettingsPanel.cpp` | 19 | „Testaufnahme starten", „Geräte neu suchen" |
   | Shader-Editor-Dialog `EelScriptEditing.hpp` | 12 | „Übernommen — keine Fehler.", Import-Warnungen |
   | Shadertoy-Browser `ShadertoyBrowserPanel.cpp` | 11 | „Suche läuft …" |
-  | Parameter-Baum `ParameterBaum.hpp` | 1 | „Farbe wählen" |
+  | Parameter-Baum `ParameterTree.hpp` | 1 | „Farbe wählen" |
 
   Mitzunehmen: **„Testaufnahme" → „Camera Clip"** (Knoten + Einstellungen +
   Handbuch — Patrik S83: der Video-Source-Knoten ist kein Test-Werkzeug).
@@ -6434,7 +6434,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
   `blur1_edge_darken`, `zoomexp`, `wave_mystery`, `drift_*`, `weich`. Alle
   Milkdrop-Zeilen stehen auf `probe=false` — der Bindungstest deckt sie nicht.
   Gehört zu Block F (§6).
-- ✅ **ISF-Editoren zeigten die Pixel-Filter-Referenz** (`uTex`, `farbe()`) —
+- ✅ **ISF-Editoren zeigten die Pixel-Filter-Referenz** (`uTex`, `color()`) —
   behoben S83, eigene ISF-Seite (Sprache, Makros, LumiViz-Extras, `.vs`).
 
 - 🟠 **Die AVS-Befundlage hängt stark am Prüfsignal** (Messung S74). Alle 10
@@ -6522,7 +6522,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
   Untergrund malte sie im Folgeframe wieder zu, im Schlussbild stand genau **eine**
   Spalte. Dieselbe Familie wie die Rückkopplungs-Sonden in §1: *ein Untergrund, der
   jeden Frame neu zeichnet, kann nichts sehen, was sich über Frames aufbaut.* Fix:
-  neue Tabelle `UNTERGRUND_JE_TYP` in `make_field_probes.py` — für Timescope löscht
+  neue Tabelle `BACKGROUND_PER_TYPE` in `make_field_probes.py` — für Timescope löscht
   der Untergrund **nur im ersten Frame**, die Spalten sammeln sich über die Lauf-
   länge. **7 SCHWACH → 7 WIRKT** (MAE 0,0009 → 0,127).
   Dazu war `timescope.blend` **STUMM aus einem zweiten Grund**: die Vorgabe `3`

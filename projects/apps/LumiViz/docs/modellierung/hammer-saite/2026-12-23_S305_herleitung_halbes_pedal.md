@@ -112,8 +112,8 @@ G3, Stufe −8 (Hammer 1,99 m/s), 1 s gehalten, frei:
 
 **Ursache 1, mit Gegenprobe:** Die drei Saiten sind 1 s nach dem Anschlag gegeneinander verschoben (Verstimmung und Kopplung
 am Steg). Ihr Mittel ist 4,6-mal kleiner als die Auslenkung einer Saite. Der Prototyp von S302 maß am Mittel; so berührte ein
-Dämpfer über 0,03 mm nichts mehr. Die Probe stellt das nach (Modell `mittel`): H 0,002 / 0,005 / 0,02 mm geben −10,8 / −8,1 /
-−5,4 dB bei +0,2–0,3 s, die Tabelle von S302 nennt −10,3 / −8,9 / −4,4 dB. Je Saite gerechnet (Modell `kontakt`) berührt der
+Dämpfer über 0,03 mm nichts mehr. Die Probe stellt das nach (Modell `average`): H 0,002 / 0,005 / 0,02 mm geben −10,8 / −8,1 /
+−5,4 dB bei +0,2–0,3 s, die Tabelle von S302 nennt −10,3 / −8,9 / −4,4 dB. Je Saite gerechnet (Modell `contact`) berührt der
 Dämpfer bis 0,1 mm, bei 0,2 mm nicht mehr. Ohne Verstimmung berührt auch das Mittel bis knapp 0,09 mm.
 
 **Ursache 2:** Feder 2·10⁴ N/m und Reibung 3 N·s/m begrenzen die Saite nicht auf H. Je Saite gerechnet geben sie bei
@@ -173,13 +173,13 @@ Nicht nachgerechnet: der Bass (C1, Energie in Teilton 8) und der Diskant. Für b
 ## 6. Folgen für Tonname, Rechenzeit und Mitschwingen
 
 **Mit dem Gesetz aus §4** ändert der Dämpfer nur die Abklingrate je Mode über der Zeit. Der Kern rechnet das heute schon mit
-einem Wechsel (`polDaempfer` ab `halten`); nötig ist eine Folge von Stücken (Zeit, Rate). Jeder Wechsel kostet ein `exp` je
+einem Wechsel (`poleDamper` ab `hold`); nötig ist eine Folge von Stücken (Zeit, Rate). Jeder Wechsel kostet ein `exp` je
 Mode. Die Rechenzeit des Tons bleibt, wie sie ist.
 
 - Der Ton braucht den Verlauf der Höhe vom Loslassen der Taste bis zu seinem Ende. In den Namen kommt er als Folge von
-  Stützstellen (ms ab Anschlag, Stufe von u), wie die Spuren, die heute im Namen stehen (`kurveImTon`). Sechzehn Stufen von u
+  Stützstellen (ms ab Anschlag, Stufe von u), wie die Spuren, die heute im Namen stehen (`curveInTone`). Sechzehn Stufen von u
   sind so fein wie die Schritte der Messung.
-- Ein Ton mit Verlauf gilt je Vorkommen (`spieltJeVorkommen`); gleiche Verläufe geben denselben Namen. Ohne halbes Pedal
+- Ein Ton mit Verlauf gilt je Vorkommen (`playsPerOccurrence`); gleiche Verläufe geben denselben Namen. Ohne halbes Pedal
   (Spur nur 0 und 1) bleiben die Namen, wie sie sind.
 - Wartezeit beim ersten Abspielen: mehr verschiedene Töne, jeder so teuer wie heute. Ein Stück, das das Pedal an jeder Note
   anders führt, rechnet jede Note einzeln. Gemessen ist das nicht; es gibt noch kein Stück mit halbem Pedal.

@@ -529,7 +529,7 @@ def ensemble(kit):
 def main():
     parts = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
-    wurzel = Path(parts.parse_args().root)
+    wurzel = Path(parts.parse_args().wurzel)
     target_path = wurzel / "modelled_instruments"
     target_path.mkdir(parents=True, exist_ok=True)
     kit = kit_roles()

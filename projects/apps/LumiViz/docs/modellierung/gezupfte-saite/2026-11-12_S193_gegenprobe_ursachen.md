@@ -12,12 +12,12 @@
 
 Gelesen in der Vorlage:
 
-- **U1 — der Zupf ist ein Kraftstoß fester Dauer.** `Zupf.cpp:147`: eine Hann-Kuppe der Länge `stossS` (Cembalo 4 ms,
-  Harfe 3 ms, Gitarre, Laute, Oud 2 ms; `Vorgaben.cpp:89, 116`, Vorgabe `Zupf.hpp:64`), für jede Taste gleich. Ihr Spektrum
+- **U1 — der Zupf ist ein Kraftstoß fester Dauer.** `Pluck.cpp:147`: eine Hann-Kuppe der Länge `stossS` (Cembalo 4 ms,
+  Harfe 3 ms, Gitarre, Laute, Oud 2 ms; `Defaults.cpp:89, 116`, Vorgabe `Pluck.hpp:64`), für jede Taste gleich. Ihr Spektrum
   hat die erste Nullstelle bei 2 / `stossS` — 500, 667, 1000 Hz. Ein Grundton darüber wird kaum angeregt. Ein Zupf ist
   physikalisch etwas anderes: die Saite wird ausgelenkt und losgelassen (IC `offen.md`: „Zupfen als Kraftstoß statt
   Anfangsbedingung — vereinfacht“).
-- **U2 — der Steg trägt wenige scharfe Moden.** 5 bis 10 Moden je Instrument (`Vorgaben.cpp:92–93, 117, 147, 165, 178`),
+- **U2 — der Steg trägt wenige scharfe Moden.** 5 bis 10 Moden je Instrument (`Defaults.cpp:92–93, 117, 147, 165, 178`),
   am Cembalo mit Güte π·f·0,235 / ln 1000 — 37 bei 350 Hz, 192 bei 1800 Hz. Liegt ein Grundton auf einer Mode, springt die
   Lautheit; dazwischen und darüber fehlt die Antwort. Ein Resonanzboden hat über den tiefsten Moden eine dichte Folge
   von Moden.
@@ -43,7 +43,7 @@ eines Instruments) · **V3** beides.
   U2 belegt.
 - V3: die Sprünge sind weg (1,9–4,2 LU), **übrig ist ein glatter Anstieg** mit der Tonhöhe, rund 1 LU je kleine Terz
   (Cembalo −9,8 → +9,4 LUFS). Er folgt aus dem Rest des Gesetzes: gleiche Kraft für jede Taste, Stoß mit der Periode
-  verkürzt, Ausgang = abgeleitete Schnelle des Stegs (`Zupf.cpp:187`, steigt mit 6 dB je Oktave). Das ist keine
+  verkürzt, Ausgang = abgeleitete Schnelle des Stegs (`Pluck.cpp:187`, steigt mit 6 dB je Oktave). Das ist keine
   Eigenschaft eines Instruments, sondern der noch offene Teil der Herleitung: Zupf als Auslenkung und Loslassen
   (Chadefaux et al. 2012 / 2013 geben Auslenkung und Geschwindigkeit beim Ablösen), Saiten je Taste aus Mensuren, Abstrahlung.
 - **Folgerung:** mit Werten je Taste allein (Länge, Zug, Güte) ist `LP3 a` nicht zu halten — keine der Kurven berührt
@@ -54,7 +54,7 @@ eines Instruments) · **V3** beides.
 
 Saiten und Steg der Vorlage sind linear. Dann ist das Mitschwingen einer ungespielten Saite die Antwort auf **eine**
 gespielte Note und lässt sich je Note rechnen (die gespielte Saite und die mitschwingenden an einem Steg,
-`rechneZupfClip` mit einer Note).
+`computePluckClip` mit einer Note).
 
 **Linearität belegt** (Harfe, 47 Saiten am Steg, C4 bei 0 s und E4 bei 0,25 s): Clip minus Summe der zwei Einzelnoten
 −184,4 dB RMS bei *laissez vibrer* (Rundung), −86,7 dB RMS, wenn beide nach 0,5 s gedämpft werden (Clip selbst −33,3 dB —

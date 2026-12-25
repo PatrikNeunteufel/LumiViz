@@ -15,7 +15,7 @@
 ## 1. Zweck
 
 Was Composer, Loop, Export, Freeze, Aufnahme und die Messung gemeinsam brauchen und nicht an ein Instrument gebunden
-ist. **ME1 a** (Patrik S177, `docs/audio/Instrumente_IC_Konzept.md` §6): `Lautheit` und `WavFormat` kamen aus der App
+ist. **ME1 a** (Patrik S177, `docs/audio/Instrumente_IC_Konzept.md` §6): `Loudness` und `WavFormat` kamen aus der App
 hierher, nicht in `InstrumentMeasure` — der Composer misst Songs und soll nicht an einer Instrument-Bibliothek hängen
 (Kipppunkt von KN1 a). Die App und `InstrumentMeasure` hängen an `AudioCore`; das Paket `audiocore` bleibt für andere Repos
 (IC ist seit S182 aufgelöst, TP1 a entfällt). Übernahme: Journal J20.
@@ -30,16 +30,16 @@ hierher, nicht in `InstrumentMeasure` — der Composer misst Songs und soll nich
 
 | Kopf | Inhalt |
 |---|---|
-| `Lautheit.hpp` | Lautheit nach EBU R128 / ITU-R BS.1770 eines Stereo-Signals: integriert mit beiden Gates, Maximum Momentary (0,4 s) und Short-term (3 s), Spitze (EBU Tech 3341) |
-| `WavFormat.hpp` | WAV lesen ohne Qt: RIFF/WAVE, PCM 16/24 Bit, IEEE float 32 Bit, Mono/Stereo, auch `WAVE_FORMAT_EXTENSIBLE` (`liesWavBytes`, `liesWavDatei`) |
+| `Loudness.hpp` | Lautheit nach EBU R128 / ITU-R BS.1770 eines Stereo-Signals: integriert mit beiden Gates, Maximum Momentary (0,4 s) und Short-term (3 s), Spitze (EBU Tech 3341) |
+| `WavFormat.hpp` | WAV lesen ohne Qt: RIFF/WAVE, PCM 16/24 Bit, IEEE float 32 Bit, Mono/Stereo, auch `WAVE_FORMAT_EXTENSIBLE` (`readWavBytes`, `readWavFile`) |
 
 Geschrieben wird WAV weiter mit Qt in der App (`audio/WavDatei`: 32/24/16 Bit mit Dither); ein Schreiber ohne Qt (IC
-`schreibeWav`) fehlt hier noch (Journal J20, offen).
+`writeWav`) fehlt hier noch (Journal J20, offen).
 
 ## 4. Tests
 
-- `test_ComposerLautheit.cpp` (gegen die Prüftöne aus EBU Tech 3341), `test_ComposerClipLautheit.cpp`, `test_LoopPegel.cpp`.
-- `test_WavDatei.cpp` (Lesen ohne Qt), die Salamander-Fälle (lesen die Aufnahme über `liesWavDatei`).
+- `test_ComposerLoudness.cpp` (gegen die Prüftöne aus EBU Tech 3341), `test_ComposerClipLoudness.cpp`, `test_LoopLevel.cpp`.
+- `test_WavFile.cpp` (Lesen ohne Qt), die Salamander-Fälle (lesen die Aufnahme über `readWavFile`).
 
 ## 5. Changelog
 

@@ -40,10 +40,10 @@ python asset/contours/make_contours.py
 ```
 
 Das Skript schreibt alle zwanzig neu. Wer eine Form dazulegt, trägt sie im
-Skript ein und stellt die Zahl in `test_ShapeKontur.cpp` nach.
+Skript ein und stellt die Zahl in `test_ShapeContour.cpp` nach.
 
 - **Format:** JSON, Fassung 1 — beschrieben in
-  `projects/apps/LumiViz/include/shape/Kontur.hpp`. Eine Kontur ist ein
+  `projects/apps/LumiViz/include/shape/Contour.hpp`. Eine Kontur ist ein
   geschlossener Pfad aus Strecken und Kurven (`M`, `L`, `C`, `Z`), in den
   Koordinaten der Zeichnung, y nach unten.
 - **Eine Schicht nennt eine mitgelieferte Form beim Dateinamen ohne Endung**

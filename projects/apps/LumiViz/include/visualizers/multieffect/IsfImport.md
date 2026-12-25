@@ -7,7 +7,7 @@
 > **Modul:** lumi::isf (freie Funktionen)
 > **Dateien:** IsfImport.hpp (header-only)
 > **Namespace:** lumi::isf
-> **Abhängigkeiten:** EffectChain.hpp (nur `Herkunft`), Qt Core (JSON/Regex) —
+> **Abhängigkeiten:** EffectChain.hpp (nur `Origin`), Qt Core (JSON/Regex) —
 > kein GL, keine GUI: Text → Text, voll unit-testbar
 > **Zielgruppe:** Entwickler
 > **Sprache:** Deutsch
@@ -51,18 +51,18 @@ Quellbild ergäbe im Filter-Knoten nur Unsinn.
 
 | Funktion | Zweck |
 |---|---|
-| `istIsf(inhalt)` | SSOT der Formaterkennung: Kopf da **und** gültiges JSON |
-| `trenneKopf(inhalt, rumpf)` | JSON-Text zurück, `rumpf` bekommt den Code |
-| `importiereIsf(inhalt, dateiName, vertexInhalt)` | die Übersetzung |
+| `isIsf(inhalt)` | SSOT der Formaterkennung: Kopf da **und** gültiges JSON |
+| `splitHeader(inhalt, rumpf)` | JSON-Text zurück, `code_body` bekommt den Code |
+| `importIsf(inhalt, fileName, vertexContent)` | die Übersetzung |
 
-`ImportErgebnis` trägt `ok`/`error`, den fertigen `code`, die `parameter`
+`ImportResult` trägt `ok`/`error`, den fertigen `code`, die `parameter`
 (`IsfParam`), die `herkunft` und `report`-Zeilen im Import-Report-Stil.
 
 ## 4. Übersetzungstabelle
 
 | ISF | LumiViz `pixelFilter` |
 |---|---|
-| `void main()` + `gl_FragColor` | Rumpf von `vec4 farbe(vec2 uv, vec4 src)` |
+| `void main()` + `gl_FragColor` | Rumpf von `vec4 color(vec2 uv, vec4 src)` |
 | `IMG_THIS_PIXEL(inputImage)` | `src` |
 | `IMG_NORM_PIXEL(inputImage, p)` | `texture(uTex, p)` |
 | `IMG_PIXEL(inputImage, p)` | `texture(uTex, (p) / uResolution)` |
@@ -84,14 +84,14 @@ jedem vorzeitigen `return;` — in einer `vec4`-Funktion ein Compilerfehler,
 und genau so schreiben viele ISF-Filter ihren Passthrough-Zweig. Deshalb:
 
 ```glsl
-vec4 farbe(vec2 uv, vec4 src) {
+vec4 color(vec2 uv, vec4 src) {
     vec4 _lumi_frag = src;      // gl_FragColor
     …                            // nacktes `return;` → `return _lumi_frag;`
     return _lumi_frag;
 }
 ```
 
-### 5.2 Der `.vs`-Begleiter wandert in `farbe()` hinein
+### 5.2 Der `.vs`-Begleiter wandert in `color()` hinein
 
 **Befund S72:** 38 der 327 Vidvox-Dateien haben einen `.vs` — und zwar genau
 die interessante Klasse (Kanten, Blur, Sharpen). Der Vertex-Shader rechnet
@@ -106,7 +106,7 @@ void main() { … left_coord = clamp(texc + vec2(-d.x, 0.0), 0.0, 1.0); }
 Ohne Übersetzung **linkt der Fragment-Shader nicht** — er erwartet einen
 Eingang, den unser geteilter Quad-Vertex-Shader nicht liefert. Da unser
 Filter ohnehin je Pixel läuft, wandert die Rechnung unverändert nach
-`farbe()`: aus dem Varying wird eine lokale Variable, der `.vs`-Rumpf läuft
+`color()`: aus dem Varying wird eine lokale Variable, der `.vs`-Rumpf läuft
 als Erstes. `isf_vertShaderInit()` entfällt (das erledigt der Host).
 
 Bleibt danach eine `in`/`varying`-Deklaration übrig, die niemand füllen
@@ -116,7 +116,7 @@ Treiber wäre für den Nutzer unbrauchbar.
 ## 6. Parameter in Stufe 1: der `const`-Block (überholt)
 
 > **Überholt (Stand S79):** Seit Stufe 2/3 (Parameter-Baum, S72) sind die
-> Regler **Uniforms** (`IsfFilterWrapper::uniformDeklarationen`), deren
+> Regler **Uniforms** (`IsfFilterWrapper::uniformDeclarations`), deren
 > Werte der Renderer je Frame setzt — der `const`-Block und seine Sentinel
 > existieren nicht mehr. Seit S79 (Block E) setzt sie auch das
 > Parameter-Skript des Knotens, jeder Regler unter seinem `key`. Der
@@ -132,7 +132,7 @@ const float levels = 30.0;
 ```
 
 Damit **kompiliert und rendert der Import sofort**, ohne dass es schon eine
-Parameter-Ablage gäbe. Stufe 2/3 (`ParamGruppe` + Parameter-Baum) erzeugt
+Parameter-Ablage gäbe. Stufe 2/3 (`ParamGroup` + Parameter-Baum) erzeugt
 den Block aus den Nutzerwerten neu, statt ihn zu suchen — die Sentinel sind
 die Nahtstelle.
 
@@ -151,7 +151,7 @@ Typ-Abbildung: `float`→`const float` · `bool`/`event`→`const bool` ·
   `bass/mid/treb/vol/beat`, aber keine Audio-Textur.
 - **`IMPORTED`-Texturen** — werden nicht geladen.
 - **Fehlende `LICENSE`** — Hinweis, damit vor dem Weitergeben nachgetragen
-  wird (Lizenz-Pflicht S72, s. `Herkunft` in EffectChain.hpp).
+  wird (Lizenz-Pflicht S72, s. `Origin` in EffectChain.hpp).
 
 ## 8. Tests
 

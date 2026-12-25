@@ -9,8 +9,8 @@
 
 ## 1 Messung
 
-Messfall `tests/unit/UnitTests/test_LoopLeiserAnschlag.cpp` (`LUMIVIZ_LV6A_MESSUNG=<datei.md>`, Release-clang, 3 s):
-`rechneHammerTon` bzw. `rechneStabTon` direkt, je Taste (60 … 108) und Stufe (−40 … 0), ungedämpft, 1 s. Je Ton:
+Messfall `tests/unit/UnitTests/test_LoopLeiserAnschlag.cpp` (`LUMIVIZ_LV6A_MEASUREMENT=<datei.md>`, Release-clang, 3 s):
+`computeHammerTone` bzw. `computeToneBarTone` direkt, je Taste (60 … 108) und Stufe (−40 … 0), ungedämpft, 1 s. Je Ton:
 Geschwindigkeit, Kontaktzeit, Kontakt/Periode, größte Kraft, Pegel des Rohtons, **Nachklang** = Energie ab Kontaktende
 + 1 ms gegen die ganze. Gegen *Salamander*: `pegelumfang` (Pegel des Tons in den ersten 0,3 s, v16 gegen v1,
 `werte/salamander_c5.txt`), am Modell der Pegel des Tons (Pegel + Nachklang) von ppp (−21, DY2 a: 0,45 m/s) bis ff (0).
@@ -85,11 +85,11 @@ linearen Form α = γτ0/(1 − γ) = 395 µs, Q0 = F0(1 − γ) = 4279. Recherc
 `recherche/2026-11-10_S186_hammerfilz_hysterese_exponent.md`. p eingespielter Hämmer je Taste: nichts Neues.
 
 **Konvergenz.** Mit ε nahe 1 und τ0 ≈ 1,7 µs reicht der Kontakt 8-fach (2,6 µs) nicht: an C8 bei 0,45 m/s Umfang 59 dB
-(8-fach), 44 (32-fach), 43 (128-fach). Für die Messung ist die Überabtastung seit S186 ein Feld von `HammerAnschlag`
-(`ueberabtastung`, Vorgabe `kHammerUeberabtastung` = 8, Bit für Bit wie vorher — Bezug `*test_LoopHammerTon*`
+(8-fach), 44 (32-fach), 43 (128-fach). Für die Messung ist die Überabtastung seit S186 ein Feld von `HammerStrike`
+(`oversampling`, Vorgabe `kHammerOversampling` = 8, Bit für Bit wie vorher — Bezug `*test_LoopHammerTon*`
 grün). Heute (ε klein) ist 8-fach konvergiert.
 
-**Gegen alle Zielgrößen** (Messfall `LUMIVIZ_HS1_MESSUNG=<datei.md>` in `test_LoopLeiserAnschlag.cpp`, Vorgabe des
+**Gegen alle Zielgrößen** (Messfall `LUMIVIZ_HS1_MEASUREMENT=<datei.md>` in `test_LoopSoftStrike.cpp`, Vorgabe des
 Flügels, Release-clang; Werte bei 128-fach, konvergiert):
 
 | Satz | (1) Kontakt, RMS log | (2) Umfang des Tons, RMS dB (C7 / D7 / C8) | (3) Helligkeit RMS C4 / C6 | (5) Auslenkung / Tab. IV |
@@ -112,12 +112,12 @@ Messung der Helligkeit am Ton ohne Boden, oder an *Salamander* (Boden, Mikrofon)
 
 ## 6 HS-2: woher der Widerspruch kommt (S187, 2026-11-11)
 
-**Werkzeug.** `HammerMessung::mitKraftVerlauf` hält die Kraft je feinem Schritt fest (nur zum Messen, Bit für Bit wie
-vorher: 42 / 42 Fälle `*Hammer*,*Leiser*` unter Release-clang). Neuer Messfall `LUMIVIZ_HS2_MESSUNG=<datei.md>` in
-`test_LoopLeiserAnschlag.cpp`: an C4 und C6 je Stufe Kontakt, Kraft, Grundton, Teiltöne 2 … 8 **am Ton und am Kraftpuls
+**Werkzeug.** `HammerMeasurement::withForceContour` hält die Kraft je feinem Schritt fest (nur zum Messen, Bit für Bit wie
+vorher: 42 / 42 Fälle `*Hammer*,*Leiser*` unter Release-clang). Neuer Messfall `LUMIVIZ_HS2_MEASUREMENT=<datei.md>` in
+`test_LoopSoftStrike.cpp`: an C4 und C6 je Stufe Kontakt, Kraft, Grundton, Teiltöne 2 … 8 **am Ton und am Kraftpuls
 allein**, dazu die Rechenzeit 8- gegen 32-fach. Im Messfall HS-1 neu: die Helligkeit gegen *Salamander* an **allen 30
-gemessenen Tasten** (`helligkeit_n` in `salamander_c5.txt`, bisher nur C4/C6 genutzt), `LUMIVIZ_HS1_FEIN=<n>`,
-`LUMIVIZ_HS1_NUR_S2`, und drei Sätze „S2 mit α × k“.
+gemessenen Tasten** (`helligkeit_n` in `salamander_c5.txt`, bisher nur C4/C6 genutzt), `LUMIVIZ_HS1_FINE=<n>`,
+`LUMIVIZ_HS1_ONLY_S2`, und drei Sätze „S2 mit α × k“.
 
 **Konvergenz.** Die Helligkeit ist bei 32-fach konvergiert (gegen 128-fach höchstens 0,05).
 
@@ -145,7 +145,7 @@ fehlt dem Modell in jeder Fassung etwas. Der Bass hängt an keinem Satz (0,24 �
 in allen Sätzen zu kurz (1,3 … 1,7 ms gegen 2,5 bei Askenfelt & Jansson), die Auslenkung bei 30 … 75 % von Tab. IV.
 
 **Die Zielgröße (2) ist im hohen Diskant nicht sicher.** `pegelumfang` ist der Pegel des **ganzen** Signals der ersten
-0,3 s (v16 gegen v1, `Fluegelmessung.cpp`), nicht der Saite: Anschlaggeräusch, Raum und Rauschen der Aufnahme zählen bei
+0,3 s (v16 gegen v1, `GrandPianoMeasurement.cpp`), nicht der Saite: Anschlaggeräusch, Raum und Rauschen der Aufnahme zählen bei
 v1 mit, und Teilton 1 ist dort „kaum messbar“ (Kommentar am Code, Befund S152). Die Werte 96–108 springen (28,7 / 35,2 /
 24,9 / 38,9 / 23,6 dB) — so springt kein Hammersatz. Das Modell misst dagegen die reine Saite. Der Vorteil von S2 in (2)
 kommt ganz aus 87–108 (21–84 liegen heute und S2 auf 0,5 dB gleich); ob er echt ist, zeigt erst ein Umfang **an den Teiltönen** von *Salamander* (Archiv auf E:).
@@ -154,16 +154,16 @@ kommt ganz aus 87–108 (21–84 liegen heute und S2 auf 0,5 dB gleich); ob er e
 bis +33 % auf 1 ms. Gegen die Grenze 4,6 % im Bass (in Ruhe heute 3,9 … 4,2 %) wird es knapp; gültig erst nach dem Tausch
 der Kühlung.
 
-**Stab.** Nur die Celesta nimmt den Stulov-Filz (Taste 88, `stab/Vorgaben.cpp`), mit 16-fachem Kontakt (1,3 µs > τ0
+**Stab.** Nur die Celesta nimmt den Stulov-Filz (Taste 88, `tonebar/Defaults.cpp`), mit 16-fachem Kontakt (1,3 µs > τ0
 1,8 µs ist nicht konvergiert). Sie hängt an derselben Entscheidung; gerechnet erst im Umbau.
 
 ## 7 HS-2 a: der Umfang an den Teiltönen (S187)
 
 Entscheid **HS-2 a** (Patrik S187): vor der Wahl des Satzes den Umfang von *Salamander* an den Teiltönen nachmessen.
-Messfall `LUMIVIZ_HS2_SAL_UMFANG=<datei.md>` mit `LUMIVIZ_SALAMANDER` in `test_LoopSalamander.cpp` (35 s): je Taste und
+Messfall `LUMIVIZ_HS2_SAL_RANGE=<datei.md>` mit `LUMIVIZ_SALAMANDER` in `test_LoopSalamander.cpp` (35 s): je Taste und
 Ebene, je Kanal der Pegel des ganzen Signals der ersten 0,3 s (wie `pegelumfang`), die **Summe der Teiltöne 1 … 8**
-zu Beginn (`anfangDb`), Teilton 1, das Rauschen vor dem Einsatz; schreibt die Umfänge je Taste nach `<datei>.txt`. Im
-Messfall HS-1 misst `LUMIVIZ_HS1_SAL_TEILTOENE=<datei.txt>` das Modell **auf dieselbe Weise** (`messeKanal`, ppp 0,45
+zu Beginn (`startDb`), Teilton 1, das Rauschen vor dem Einsatz; schreibt die Umfänge je Taste nach `<datei>.txt`. Im
+Messfall HS-1 misst `LUMIVIZ_HS1_SAL_PARTIALS=<datei.txt>` das Modell **auf dieselbe Weise** (`measureChannel`, ppp 0,45
 → ff 5 m/s) und vergleicht.
 
 ***Salamander*, v16 gegen v1, dB:**
@@ -198,9 +198,9 @@ HS-2 gilt damit S2; die fehlende Helligkeit je Stärke im Diskant (§6) bleibt e
 
 ## 8 HS-3 a: der belegte Satz im Kern (S187)
 
-Entscheid **HS-3 a** (Patrik S187). `stulovHammerHysterese` rechnet ε = 0,9894 + 0,000088 N, `stulovHammerSteife`
+Entscheid **HS-3 a** (Patrik S187). `stulovHammerHysteresis` rechnet ε = 0,9894 + 0,000088 N, `stulovHammerStiffness`
 Q0 = 15 500·e^(0,059 N)·(1 − ε) (Kartofelev & Stulov 2014, Gl. 5 und 7; Register `kartofelev2014`); Masse, p, τ0 bleiben
-nach Stulov & Kartofelev 2009. `kHammerUeberabtastung` 32, Kern `hammerString` Rechenfassung 2. Celesta (Kern `bar`,
+nach Stulov & Kartofelev 2009. `kHammerOversampling` 32, Kern `hammerString` Rechenfassung 2. Celesta (Kern `bar`,
 Taste 88) mit 32-fach, Cimbalom (Deluxe) über dieselben Formeln. Neu geschrieben: `grand_piano`, `upright_piano`,
 `honky_tonk_piano`, `electric_grand_piano`, `celesta` (übrige Kern-Dateien nach dem Stimmen Byte für Byte gleich);
 IC-Abdrücke mit Vermerk (Journal J65), `hammer_bezug_windows.txt` (unter Release-clang und Testing-MSVC gleich);
@@ -216,7 +216,7 @@ weniger. `test_LoopHammerTon` prüft die Helligkeit an C6 nicht mehr (HS-4).
 **HS3-1 a** (Patrik S187): die Spielweisen der Celesta im Beispiel-Loop an Taste 72 statt 84 — der Dämpfer wirkt dort
 (`LUMIVIZ_IL2_PROBE=celesta`, Half damper / 300 ms: 60 −29,0, 72 −34,2, 84 −42,6, 96 −61,3 dB; der Dämpfer der Celesta
 wirkt nach oben immer weniger, die hohen Stäbe klingen ohnehin schnell ab). `make_modelled_loops.py`
-(`NOTE_DER_SPIELWEISEN`), `celesta.lvloop` (drei Noten), Spitze unverändert, eine Zeile `loop_werte.txt`, Klangfassung.
+(`NOTE_OF_ARTICULATIONS`), `celesta.lvloop` (drei Noten), Spitze unverändert, eine Zeile `loop_werte.txt`, Klangfassung.
 **HS3-2 a:** die Hörliste `pv1` ist als Stand vor HS-3 abgeschlossen (`hoertest/README.md`).
 
 ## 9 HS-4: wo die Helligkeit verloren geht (S187, Zwischenstand)
@@ -256,8 +256,8 @@ zählen je Teilton nur die Ebenen, in denen er gefunden ist (an C6 bei v1 13 von
 Steigung gilt je dB Grundton, und der Grundton wächst im Modell an C6 um 2,1 dB je dB Stärke. Die nicht erreichten
 Originale stehen in `Bibliothek_offen.md` (Abschnitt S187).
 
-**HS4-1 a: die Zielgröße nachgeprüft** (Messfall `LUMIVIZ_HS4_SAL_HELL=<datei.md>` mit `LUMIVIZ_SALAMANDER` in
-`test_LoopSalamander.cpp`; im Modell `LUMIVIZ_HS1_HELL_SUMME=1`). Helligkeit an *Salamander* n = 2 … 8 in vier Fassungen:
+**HS4-1 a: die Zielgröße nachgeprüft** (Messfall `LUMIVIZ_HS4_SAL_BRIGHT=<datei.md>` mit `LUMIVIZ_SALAMANDER` in
+`test_LoopSalamander.cpp`; im Modell `LUMIVIZ_HS1_BRIGHT_SUM=1`). Helligkeit an *Salamander* n = 2 … 8 in vier Fassungen:
 
 | Taste | A wie V1 a | B je dB Summe der Teiltöne | C nur Teiltöne in allen Ebenen | D nur v6 … v16 |
 |---|---|---|---|---|

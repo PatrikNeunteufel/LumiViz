@@ -13,7 +13,7 @@ in the table yet gets the default value of the script.
 Procedure — after a change in sound of an instrument with a core, or for a new loop there:
 
 1. measure (from the project root, Release-clang):
-       LUMIVIZ_LOOP_PEAKS_FILE=<file.tsv> LumiViz.ReferenceTests --test-case="Loop Spitze LV1 a*"
+       LUMIVIZ_LOOP_PEAKS_FILE=<file.tsv> LumiViz.ReferenceTests --test-case="Loop peak LV1*"
 2. ``python asset/loop/loop_volume.py --measurement <file.tsv>``
    computes per loop of the table ``new = min(1, volume today * 10^((TARGET - peak) / 20))``, rounded down to four digits,
    writes `VOLUMES` in here and the volume into the loop files (only this field).
@@ -160,7 +160,7 @@ def main():
     parts.add_argument("--measurement", required=True, metavar="TSV", help="the peaks from `Loop peak LV1 a`")
     parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
     arguments = parts.parse_args()
-    messung(arguments.measurement, Path(arguments.root).resolve())
+    messung(arguments.messung, Path(arguments.wurzel).resolve())
 
 
 if __name__ == "__main__":

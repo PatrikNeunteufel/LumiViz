@@ -32,7 +32,7 @@ C++-Gate `test_FieldInventory.cpp` — es ist die einzige Stelle, die alle Felde
 sicher kennt. Neu schreiben nach einer Feldänderung:
 
 ```bash
-LUMIVIZ_UPDATE_FIELD_INVENTORY=1 LumiViz.UnitTests.exe -tc="Feld-Inventar*"
+LUMIVIZ_UPDATE_FIELD_INVENTORY=1 LumiViz.UnitTests.exe -tc="Field inventory*"
 ```
 
 **Die Reihenfolge ist eine Kette, und sie hat nur eine Richtung:**
@@ -73,7 +73,7 @@ Colorfade **ersetzt** im Beat-Fenster die normalen Fader durch die Beat-Fader �
 im Beat-Frame sind `faderR/G/B` deshalb grundsätzlich unsichtbar, egal was man
 einstellt. Das Fenster lässt sich auch nicht schließen, `onBeatFrames = 0` hebt
 der Validator auf 1 (`EffectChain.hpp`, Vertrag `>= 1`). Solche Felder brauchen
-eine **eigene Lauflänge**: `FRAMES_JE_FELD` im Runner, je Sonde statt je Typ.
+eine **eigene Lauflänge**: `FRAMES_PER_FIELD` im Runner, je Sonde statt je Typ.
 Das Vergleichsbild wird mit derselben Länge gerendert, und die Bilder liegen je
 Länge in `bilder/<typ>/f<N>/` — sonst überschreiben zwei Läufe derselben Datei
 einander. In der Konsole steht die abweichende Länge hinter dem Messwert, im
@@ -81,7 +81,7 @@ Report als eigene Spalte.
 
 Drei Sekunden sind auch für **akkumulierende** Effekte zu lang — sie stehen dann
 am Anschlag und kein Wert macht mehr einen Unterschied. Dafür gibt es
-`FRAMES_JE_TYP` (Colorfade, Fadeout, Brightness: 61). Beide Zahlen müssen weiter
+`FRAMES_PER_TYPE` (Colorfade, Fadeout, Brightness: 61). Beide Zahlen müssen weiter
 auf einem Beat enden, außer die Sonde will ausdrücklich daneben liegen.
 
 ## Das Urteil
@@ -103,18 +103,18 @@ dreimal ausgezahlt.
 
 ## Der Aufbau je FELD (S57)
 
-Drei Tabellen wirken je Typ (`UNTERGRUND_JE_TYP`, `VORLAUF`, `KINDER`), zwei je
+Drei Tabellen wirken je Typ (`BACKGROUND_PER_TYPE`, `PRE_ROLL`, `CHILDREN`), zwei je
 **Feld**. Der Unterschied ist wichtig: ein Feld, das einen anderen Bildinhalt
 braucht als seine Geschwister, darf nicht den ganzen Typ umbauen — sonst
 verschieben sich die Messwerte aller anderen Sonden mit.
 
-- **`VORLAUF_JE_FELD`** — Knoten vor dem Prüfling, nur für dieses Feld.
+- **`PRE_ROLL_PER_FIELD`** — Knoten vor dem Prüfling, nur für dieses Feld.
   `convolution.edgeMode` wählt, was der Kern *jenseits* des Bildrandes liest. Der
   Untergrund ist am Rand überall 0x101010; bei einfarbigem Rand liefern
   Festklemmen und Umlaufen dasselbe, und zwar **exakt** — MAE 0,0000, zwei
   Vollaufe lang „stumm". Zwei breite Diagonalen von Ecke zu Ecke machen den Rand
   ungleich, dann trennt das Feld (0,0014).
-- **`UNTERGRUND_JE_FELD`** — ein Untergrund, der nur einmal löscht, nur für
+- **`BACKGROUND_PER_FIELD`** — ein Untergrund, der nur einmal löscht, nur für
   dieses Feld. `bloom.post` entscheidet, WO der Glow entsteht: beim Present oder
   in der Kette. Beide Wege erzeugen denselben Glow aus derselben Quelle, der
   Unterschied lebt allein davon, dass der **nächste Frame** ihn sieht. Ohne
@@ -132,7 +132,7 @@ und der Vergleich trüge zwei Unterschiede statt einem.
 Jede trägt Wissen, das sich nicht ableiten lässt, und jede ist aus einem
 Fehlversuch entstanden:
 
-- **`HANDWERK`** — Gegenwerte, für die es keine Regel gibt: ein Movement-Ausdruck,
+- **`HANDCRAFTED`** — Gegenwerte, für die es keine Regel gibt: ein Movement-Ausdruck,
   ein Bildpfad. Auch **Bitfelder**: `mirror.mode` 4 → 12 addiert nur Bits und
   sieht aus wie die Vorgabe; der Gegenwert muss die *Achse* wechseln. Und Fälle,
   in denen die **Richtung** zählt statt des Abstands: Colorfade legt den zweiten
@@ -141,11 +141,11 @@ Fehlversuch entstanden:
   Vorgaben, die auf einen **anderen Knoten verweisen**: `timescope.blend = 3`
   heißt „folge dem Set Render Mode", dessen Vorgabe 0 = Ersetzen ist — der
   abgeleitete Gegenwert 0 war dieselbe Betriebsart (S56).
-- **`GRUNDKONFIG`** — Felder, die nur in Gesellschaft wirken. `mirror.slower`
+- **`BASE_CONFIG`** — Felder, die nur in Gesellschaft wirken. `mirror.slower`
   steuert eine Rampe, die es ohne `smooth` nicht gibt. Solche Felder bekommen
   einen **eigenen Vergleichsgrund** (`_grund_<feld>.lvfx`), sonst unterscheiden
   sich die zwei Läufe in zwei Dingen statt einem.
-- **`NICHT_PRUEFBAR`** — was dieses Testsignal grundsätzlich nicht zeigen kann,
+- **`NOT_CHECKABLE`** — was dieses Testsignal grundsätzlich nicht zeigen kann,
   mit Begründung. Bisher die Timescope-Kanalfelder: der Standalone erzeugt das
   Spektrum für beide Kanäle gleich, links/rechts/Mitte sind dort zwangsläufig
   identisch. Ein `STUMM` wäre hier eine Falschaussage über die App.
@@ -163,7 +163,7 @@ Testsignal für die Renderer liefert der Standalone selbst (Sinus + Beat-Puls,
 `main.cpp`) — deterministisch, ein WAV wird nicht gebraucht.
 
 **Wer je Frame nur einen Bruchteil des Bildes zeichnet, braucht einen
-Untergrund, der nur einmal löscht** (`UNTERGRUND_JE_TYP`). Timescope zeichnet
+Untergrund, der nur einmal löscht** (`BACKGROUND_PER_TYPE`). Timescope zeichnet
 eine ein Pixel breite Spalte je Frame und schiebt sie weiter; der Untergrund
 malte sie im Folgeframe wieder zu, und im Schlussbild stand genau eine Spalte
 von 320. Alle acht Felder lagen deshalb unter der SCHWACH-Schwelle, obwohl sie
@@ -215,17 +215,17 @@ python run_edit_probes.py [typkey ...]
 ```
 
 Gemessen wird dasselbe Feld auf zwei Wegen: `GELADEN` = der Wert steht im
-Preset · `EDITIERT` = `_default.lvfx --edit-nach <feld>`, der Wert wird nach der
+Preset · `EDITIERT` = `_default.lvfx --edit-after <feld>`, der Wert wird nach der
 halben Lauflänge gesetzt.
 
 | | heißt |
 |---|---|
-| `GLEICH` | editiert == geladen |
+| `SAME` | editiert == geladen |
 | `TEILWEISE` | editiert liegt dazwischen: wirkt, trägt aber die Vorgeschichte — bei Effekten mit Verlauf der Normalfall |
 | `VERDECKT` | editiert == Vorgabe, aber die Gegenrichtung ändert das Bild: der Wert kommt an, diese Sonde kann ihn nur nicht zeigen. **Kein Befund** |
 | `WIRKUNGSLOS` | editiert == Vorgabe **und** die Gegenrichtung ändert nichts: der Wert kommt nicht an. **Befund** |
 
-Das dritte Bild (`VORGABE`, derselbe Lauf ohne Edit) trennt „wirkt gar nicht"
+Das dritte Bild (`DEFAULT_VALUE`, derselbe Lauf ohne Edit) trennt „wirkt gar nicht"
 von „trägt Vorgeschichte" — ohne es zählte der erste Anlauf 50 Abweichungen,
 von denen fast keine eine war.
 
@@ -246,5 +246,5 @@ Keine offenen mehr — Strang A hat die drei alten geschlossen (S55): die
 Skriptfelder von Knoten ohne `runParamScript` über einen dritten
 Erntemechanismus (geerntet wird jetzt auch das **Lesen** von `number("…")` im
 Renderer und in dessen Modul), die Bildfelder über `testbild.png`, die
-Kanalfelder über `--stereo-spektrum` im Standalone. 0 Felder ohne erzeugbare
+Kanalfelder über `--stereo-spectrum` im Standalone. 0 Felder ohne erzeugbare
 Sonde.

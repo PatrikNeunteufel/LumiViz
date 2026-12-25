@@ -7,7 +7,7 @@
 > **Status:** Entwurf — nichts davon ist entschieden oder begonnen
 > **Zielgruppe:** App-Entwickler, Patrik (Auswahl)
 > **Bezug:** [Instrumente_IC_Konzept.md](Instrumente_IC_Konzept.md) · `asset/loop/make_modelled_loops.py` ·
-> `asset/loop/make_fluegel_loops.py`, `asset/loop/nocturne_op9_2.py` (Muster einer Übertragung) ·
+> `asset/loop/make_grand_piano_loops.py`, `asset/loop/nocturne_op9_2.py` (Muster einer Übertragung) ·
 > `asset/loop/CREDITS.md` (Nennung der Ausgabe)
 > **Sprache:** Deutsch
 

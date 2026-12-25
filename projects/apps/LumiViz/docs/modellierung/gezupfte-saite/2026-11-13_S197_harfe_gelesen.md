@@ -92,12 +92,12 @@ Moden des ganzen Instruments (B1, B2) — **noch nicht gelesen.**
 
 ## 5 Was `InstrumentBody` heute kann und was nicht (am Code gelesen)
 
-- Dicke als Raster: ja (`Bauplan.hpp`, `Platte::dickeRaster`, `plate.thicknessGrid`).
+- Dicke als Raster: ja (`BuildPlan.hpp`, `Plate::thicknessGrid`, `plate.thicknessGrid`).
 - Leisten beiderseits der Platte: als Leisten mit Höhe über der Platte (Rippen, Stege).
-- **Öffnungen des Hohlraums nur als Löcher der Platte:** `luftraumGroessen` (`Luftraum.hpp` Z. 216–237) nimmt die
-  Luft allein aus `plan.platte.loecher`; `Hohlraum` (`Bauplan.hpp` Z. 229–245) trägt Volumen, Mündungskorrektur und
+- **Öffnungen des Hohlraums nur als Löcher der Platte:** `airCavityQuantities` (`AirCavity.hpp` Z. 216–237) nimmt die
+  Luft allein aus `plan.platte.loecher`; `Cavity` (`BuildPlan.hpp` Z. 229–245) trägt Volumen, Mündungskorrektur und
   Güte, keine eigenen Öffnungen. Die Öffnungen der Harfe liegen in der Schale.
-- **Nur die Helmholtz-Mode:** höhere Luftmoden im Kasten rechnet `Luftraum.hpp` nicht (Grenze aus S196). Bei der
+- **Nur die Helmholtz-Mode:** höhere Luftmoden im Kasten rechnet `AirCavity.hpp` nicht (Grenze aus S196). Bei der
   Harfe koppeln A1, A4, A5 nach Tab. 6.1 mit Bodenmoden (289, 637, 720 Hz).
 - Das Gehäuse ist starr, der Rand eingespannt.
 
@@ -126,7 +126,7 @@ Moden des ganzen Instruments (B1, B2) — **noch nicht gelesen.**
 ## 7 Proben (S197; `proben/2026-11-13_S197_harfe_bauplan.py`, `…_moden.py`)
 
 Das Werkzeug hat dafür zwei Probe-Schalter: `--free-rim` (Rand frei) und `--supported-rim` (nur w gehalten, beide
-Drehungen frei; `Auflager::Gestuetzt`). Ein so geschriebener Körper ist keiner für das Programm.
+Drehungen frei; `SupportType::Supported`). Ein so geschriebener Körper ist keiner für das Programm.
 
 **7.1 Freier Boden ohne Leisten — Eichung des Holzes.** Platte 131 cm, 41 → 10 cm, Dicke 10 → 3 mm plus 1 mm
 (Furnier), Faser quer. Mit 500 kg/m³ wiegt sie 1,371 kg (gemessen 1,28–1,51). Zuordnung der Formen über die
@@ -263,8 +263,8 @@ Die Werte von k_d sind eher zu klein (der Ansatz liegt immer über dem wahren We
 
 > **Überholt (S198, §11):** die Zuordnung der gerechneten Formen zu Bells S(1,n) in diesem Abschnitt war um eins versetzt. Die Federwerte 3000 / 4500 N treffen die Frequenzen, aber nicht die Lage der Bäuche; der gestützte Rand trifft beides.
 
-Entscheid Patrik **KQ18 a**: Drehfeder am Rand, die Auslenkung bleibt gehalten; keine Wegfeder. `baueSystem` nimmt
-die Feder als Randterm ∫ k_d φ_n² ds (`drehfederAmRand`, wirkt mit `Auflager::Gestuetzt`); geprüft gegen Lévy
+Entscheid Patrik **KQ18 a**: Drehfeder am Rand, die Auslenkung bleibt gehalten; keine Wegfeder. `buildSystem` nimmt
+die Feder als Randterm ∫ k_d φ_n² ds (`torsionSpringAtRim`, wirkt mit `SupportType::Supported`); geprüft gegen Lévy
 (Rechteck, Federn an zwei Rändern, 1 %), gegen beide Grenzfälle und gegen ein gedrehtes Netz (Fall „KQ18 Drehfeder
 am Rand“ in `test_LoopKoerperPlatte`). Das Werkzeug hat dafür die Probe-Schalter `--rim-spring <N>` und
 `--rim-spring-end <N>` (1 / Feder linear in y; für den Harfenboden ist das Feder ∝ 1 / Breite).
@@ -362,7 +362,7 @@ Gegen F lose (Tab. 6.1: 250 / 332 / 421 / 535 / 660 / 775 / 970): +10 / +5 / +2 
 - Mit der gemessenen Güte je Mode statt η = 0,027 (Höhe ∝ Q): S(1,2) 0, S(1,3) −4,1, S(1,4) −4,9, S(1,5) −4,2, S(1,7) −5,6 dB (S(1,6) mit Q 10 nicht vergleichbar — zwei Moden übereinander). Es bleibt ein gleichmäßiger Abstand von 4–6 dB ab S(1,3): die Rechnung ist am Bauch um den Faktor 1,6–1,9 zu schwer. Deck- und Zugleiste tragen dort rund die Hälfte der bewegten Masse; ganz ohne ihre Masse wären es etwa +3 dB. Ursache offen.
 - Saitenlast 0,25 / 0,75 / 1 / 3 Z: die Güten ab S(1,5) erreichen die gemessenen (12–19) erst bei 3 Z, dann liegen die Höhen 8–12 dB zu tief. Gemessen **steigen** die Höhen von S(1,5)–S(1,8) mit Saiten um 1–3 dB, obwohl die Güten sich halbieren — das bildet ein Widerstand an den Ösen nicht ab. Für Höhe und Güte ist der Zustand ohne Saiten der saubere Vergleich.
 
-**Probekörper gegen KQ19 a** (`make_harfe.py`, bis 5 kHz, Dämpfung α = 2,6·10⁻⁴ f² + 20,5): Lage S(1,2)–S(1,7) +10,4 / +9,8 / −0,3 / −2,9 / −8,3 / +4,4 % ohne Saiten, Ort überall unter 1 Messort, Höhe +1,6 / −4,6 / −5,5 / −3,1 / – / **−7,3 dB**, S(1,8) −10,6 dB. Zwei Ziele knapp verfehlt (S(1,2) Lage, S(1,7) Höhe).
+**Probekörper gegen KQ19 a** (`make_harp.py`, bis 5 kHz, Dämpfung α = 2,6·10⁻⁴ f² + 20,5): Lage S(1,2)–S(1,7) +10,4 / +9,8 / −0,3 / −2,9 / −8,3 / +4,4 % ohne Saiten, Ort überall unter 1 Messort, Höhe +1,6 / −4,6 / −5,5 / −3,1 / – / **−7,3 dB**, S(1,8) −10,6 dB. Zwei Ziele knapp verfehlt (S(1,2) Lage, S(1,7) Höhe).
 
 **Ursache der Höhen gesucht — vier Proben.**
 
@@ -434,7 +434,7 @@ gemessen. Der Körper `concert_harp` (bis 5 kHz, 144 Moden) gegen KQ19 a: Lage +
 
 ## 13 KQ22 a: je chromatischer Taste ein Stegpunkt (S199; `proben/2026-11-15_S199_harfe_nachbarpunkte.py`)
 
-**Befund am Code:** `stegpunktVon` (`src/loop/Boden.cpp`) sucht die Taste genau; `bodenAntwortFuer` gibt sonst keinen
+**Befund am Code:** `bridgePointOf` (`src/loop/Soundboard.cpp`) sucht die Taste genau; `soundboardResponseFor` gibt sonst keinen
 Klang, der Ton läuft ohne Faltung (`Instrument.cpp`, Kern-Pfad). Mit 46 Stegpunkten auf den weißen Tasten 26–103
 hätten die 32 schwarzen Tasten dazwischen und die Tasten 25 (tiefste Saite, Pedal oben) und 104 (höchste Saite,
 Pedal unten) keinen Körper.
@@ -445,7 +445,7 @@ größter 10,4 dB an einem Knoten), breitbandig im Mittel 0,4 dB (größter 1,7 
 5,5 / 15,1 dB und breitbandig 0,7 / 2,6 dB. Ob eine schwarze Taste an der Saite darunter oder darüber liegt, bleibt
 damit unter der Schwelle von 6 dB aus KQ19 a.
 
-**KQ22 a (Patrik):** `make_harfe.py` schreibt 80 Stegpunkte für die Tasten 25–104 an den 46 Ösen — die weiße Taste
+**KQ22 a (Patrik):** `make_harp.py` schreibt 80 Stegpunkte für die Tasten 25–104 an den 46 Ösen — die weiße Taste
 an ihrer Saite (Pedal in der Mitte), die schwarze an der Saite darunter (Pedal unten), die Taste 25 an der tiefsten
 Saite (Pedal oben), je Punkt mit Vermerk. Der Körper ist neu gerechnet (97 s) und Feld für Feld verglichen: gleich
 bis auf Abdruck und Rechenzeit; an den 46 alten Tasten sind die Werte je Mode und die Streuung des statistischen
@@ -510,7 +510,7 @@ Die Aufnahme trägt nur jede dritte bis vierte Taste (52, 55, 59 …); die Taste
 hält die Harfe den größten Sprung nach GZ14 a (≤ 12 LU); die Spanne bleibt über 15 LU — die leisesten Tasten sind
 92–94 (−23 … −25 LUFS) am Diskantende, wo die Admittanz zu tief liegt (§12).
 
-**KQ29 a (Patrik):** Güte der Luft 5,5. `make_harfe.py` (`cavity.q`, Quelle neu), Körper mit `InstrumentBodyTool concert_harp.lvinstbodyplan --to 5000` neu (96 s): gegen den alten Körper ändern sich nur die Verlustfaktoren (143 von 145 Moden), gegen den Probekörper nur der Abdruck des Bauplans — die Zahlen der Tabelle gelten für die mitgelieferte Datei. Der Test „Luftraum die mitgelieferte Harfe“ prüft `cavity.q` und die Güte der Moden 191,8 / 208,4 Hz (zwischen 11 und 16).
+**KQ29 a (Patrik):** Güte der Luft 5,5. `make_harp.py` (`cavity.q`, Quelle neu), Körper mit `InstrumentBodyTool concert_harp.lvinstbodyplan --to 5000` neu (96 s): gegen den alten Körper ändern sich nur die Verlustfaktoren (143 von 145 Moden), gegen den Probekörper nur der Abdruck des Bauplans — die Zahlen der Tabelle gelten für die mitgelieferte Datei. Der Test „Luftraum die mitgelieferte Harfe“ prüft `cavity.q` und die Güte der Moden 191,8 / 208,4 Hz (zwischen 11 und 16).
 
 **Offen:** das Diskantende (§12) — an ihm hängt jetzt die Spanne; warum Bells
 besaitete Harfe eben ist (Le Carrou 2006, Thèse, auf Mobilitäten an den Saitenorten durchsehen); der schnelle Abfall
@@ -531,7 +531,7 @@ Abb. 7.10–7.17 (PDF 296–303), RT-0425 §2.1 (PDF 7).
 
 ### 15.1 Ursache im Bauplan: die Zugleiste fehlt in der Rechnung
 
-- **Befund am Code:** `steifeBei` (`InstrumentBody/Platte.hpp` Z. 135–157) nimmt an einem Punkt die erste Leiste, auf
+- **Befund am Code:** `stiffnessAt` (`InstrumentBody/Plate.hpp` Z. 135–157) nimmt an einem Punkt die erste Leiste, auf
   der er liegt, Stege vor Rippen („der Steg geht vor“). Im Bauplan der Harfe liegen die Deckleiste (Steg, 33 → 18 mm
   breit, 5 → 3 mm hoch) und die Zugleiste (Rippe, 32–39 mm breit, 20–25 mm hoch) auf derselben Linie. Gerechnet wird in
   der Breite der Deckleiste also Platte + 5 mm Buche; von der Zugleiste bleiben nur die Streifen, die sie breiter ist
@@ -771,7 +771,7 @@ neuen Bauplan neu stellen; die Lautheit mit Mitschwingen (KQ39 a).
 
 **Gebaut:** `.lvinstbodyplan` Fassung 9 mit `pointSprings` (je Feder `x`, `y`, `stiffness` in N/m, `lossFactor`,
 `source`; immer geschrieben). Die Rechnung setzt je Feder k · N Nᵀ auf die Auslenkungen des Elements, in dem der Punkt
-liegt (`setzePunktfedern`, `baueSystem(netz, element, plan)`); `InstrumentBody` 0.25.0. Der Bauplan der Harfe im Repo
+liegt (`setPointSprings`, `buildSystem(netz, element, plan)`); `InstrumentBody` 0.25.0. Der Bauplan der Harfe im Repo
 hat noch keine Federn — er bekommt sie mit dem Kandidaten (KQ47 a), nach der Eichung des Holzes.
 
 **Geprüft** (Test „KQ46 Punktfedern“, frei aufliegende Prüfplatte 50 × 40 cm, 3 mm, eine Feder, die die erste Mode von
@@ -801,7 +801,7 @@ Größter Unterschied an einer Taste 0,5 LU (48). Kippen würde a zu einem Wert 
 besaiteter Moden vorläge; Bell nennt für S(1,1)− besaitet keine.
 
 **Offen wie in §17:** Eichung des Holzes mit 12 → 2 mm, Feinsuche (am Netz für 5 kHz gegengeprüft), Faktor der Saiten,
-`make_harfe.py` mit den Federn, Körper, Test, Lautheit mit Mitschwingen (KQ39 a).
+`make_harp.py` mit den Federn, Körper, Test, Lautheit mit Mitschwingen (KQ39 a).
 
 ## 19 S210: Eichung des Holzes mit 12 → 2 mm — der Kandidat aus §17 hält nicht (KQ50 a)
 
@@ -973,7 +973,7 @@ ohne Saiten 2 / 12, mit 0,2 / 0,3 / 0,4 je 6 / 12; die größte Abweichung wäch
 **KQ52 a (Patrik S211): Faktor 0,3** — die kleinste Summe der Quadrate gegen Bells fünf Verschiebungen; der
 Unterschied im größten Sprung (12,8 gegen 12,2 LU bei 0,2) liegt unter der Schwankung zwischen Nachbarn. Verworfen: 0,2, 0,4.
 
-**20.7 Der Bau** (S211; KQ51 a–KQ54 a). `make_harfe.py` schreibt F4: Umriss mit einer Ecke je Seite bei y = 0,6 m,
+**20.7 Der Bau** (S211; KQ51 a–KQ54 a). `make_harp.py` schreibt F4: Umriss mit einer Ecke je Seite bei y = 0,6 m,
 die Bassseiten als Randabschnitte (Auslenkung gehalten mit 10¹² N/m², wie in der Suche; Drehfeder 7 000 N), Mündung
 2,3, 46 `pointSprings` mit 0,3 · E·A/L (Summe 5,394 · 10⁵ N/m), ohne Verlust. Gegen den Bauplan der Suche gleich bis
 auf Quellen, Hörorte und die Federn. Der Körper (85 s, 129 Moden): mit den Federn in der Platte 173,08 / 228,74 /
@@ -1080,7 +1080,7 @@ liegt. Dazu passt der Werkbank-Bericht S202 (R6 / R7): wirksame Fläche je Schne
 Le Carrou, 0,3–1,1 m² im Modell. §17 hatte den Widerspruch notiert („die beiden Paare passen nicht zu einer festen
 Kopplung“) und nicht weiterverfolgt.
 
-**21.3 Probe: die Kopplung abgeschwächt** (P = −α (β Σ a_k q_k + u); die Probe rechnet `Luftraum.hpp` aus den Moden
+**21.3 Probe: die Kopplung abgeschwächt** (P = −α (β Σ a_k q_k + u); die Probe rechnet `AirCavity.hpp` aus den Moden
 der Platte im Vakuum nach und trifft den gebauten Körper bei β = 1 auf 0,012 % in der Frequenz, Luftanteil, Dämpfung
 und Abstrahlung auf 1–2 %):
 
@@ -1223,8 +1223,8 @@ Messorte, Knoten bei Ort 14–16). **Offen:** der Bau des Rohrs und die Harfe da
 
 ## 23 S215: was der Bau des Rohrs festlegen muss (KQ59 a, vor dem Bau)
 
-> **Sitzung:** S215 (2026-11-23), Opus. Probe `proben/2026-11-23_S215_harfe_rohr_wahl.py` (`rohr`, `profile`,
-> `volumen`, `gekoppelt`; Platte im Vakuum aus S213, Bauplan F4); Ausgaben lokal `.claude/handover/s215_rohr_*.txt`.
+> **Sitzung:** S215 (2026-11-23), Opus. Probe `proben/2026-11-23_S215_harfe_rohr_wahl.py` (`tube`, `profile`,
+> `volume_m3`, `gekoppelt`; Platte im Vakuum aus S213, Bauplan F4); Ausgaben lokal `.claude/handover/s215_rohr_*.txt`.
 > Kein Programmcode. Die Mündung ist in jeder Variante so gestellt, dass die Helmholtz-Mode mit allen Öffnungen bei
 > 190 Hz liegt (KQ60 a).
 
@@ -1269,7 +1269,7 @@ eine Güte 8,5 — 11,4 / 17,5 / 24,6 / 12,6; eine Güte 13,4 — 17,2 / 24,5 / 
 18,0 / 9,5 (Bell besaitet S(1,2) Q 32, S(1,2)′ 284 Hz Q 30). Mit S ∝ w liegen S(1,2)–S(1,6) bei +7 / +8 / +9 / +7 / +4 %
 und A größte 15,4 dB.
 
-**23.5 Gebaut (KQ61 a–KQ66 a).** `InstrumentBody` 0.27.0: das Rohr in `Luftraum.hpp`, Bauplan-Fassung 10, Körperdatei
+**23.5 Gebaut (KQ61 a–KQ66 a).** `InstrumentBody` 0.27.0: das Rohr in `AirCavity.hpp`, Bauplan-Fassung 10, Körperdatei
 Fassung 7, der statistische Teil ohne Moden mit mehr als halber Luft. Die Harfe: Mündung 1,83, Güten 4,4 / 28, 167 Moden
 (Kopplung 11 s). Das Werkzeug trifft die Probe auf 0,1 Hz (173,0 / 215,6 / 246,8 / 312,9 Hz).
 
@@ -1310,7 +1310,7 @@ allein schlechter — die eine Güte gleicht aus, dass die Plattenmoden zu viel 
 
 ## 24 S216: warum die Plattenmoden zu viel Luft tragen (KQ67 a) — nicht die Lage der Luftmoden, die Stärke der Kopplung
 
-> **Sitzung:** S216 (2026-11-23), Fable. Proben `proben/2026-11-23_S216_harfe_oeffnungen_gegenseitig.py` (`rohr`,
+> **Sitzung:** S216 (2026-11-23), Fable. Proben `proben/2026-11-23_S216_harfe_oeffnungen_gegenseitig.py` (`tube`,
 > `raster`), `proben/2026-11-23_S216_harfe_kasten_balken.py` (`raster`); Platte im Vakuum aus S213 (mit den Saiten als
 > Federn), Bauplan F4; Ausgabe lokal `.claude/handover/s216_kasten_balken.txt`. Kein Programmcode. Gelesen am
 > Seitenbild: Bell Abb. 2.7, 2.8 (PDF 65, 66), Tab. 4.2 und Abb. 4.3 (PDF 154, 156), Abb. 4.8, 4.11–4.15 (PDF 160 f.,
@@ -1414,8 +1414,8 @@ Ergebnis von KQ68 vorgelegt; bis dahin gilt KQ64 a.
 ## 25 S217: KQ68 a geprüft — die Schale schwächt die Kopplung nicht; der lose Kasten biegt sich, und „zu stark“ gilt nicht für den Zustand des Modells
 
 > **Sitzung:** S217 (2026-11-23), Fable. Proben `proben/2026-11-23_S217_harfe_ring.py`,
-> `…_harfe_kasten_balken.py` (`raster`, `formen`), `…_harfe_daempfung_komplex.py` (ohne Wort: Anteile gegen komplexe
-> Eigenwerte; `strahlung`), `…_harfe_hals.py`. Platte im Vakuum mit Saiten aus S213, **ohne Saiten neu gerechnet**
+> `…_harfe_kasten_balken.py` (`raster`, `shapes`), `…_harfe_daempfung_komplex.py` (ohne Wort: Anteile gegen komplexe
+> Eigenwerte; `radiationFactor`), `…_harfe_hals.py`. Platte im Vakuum mit Saiten aus S213, **ohne Saiten neu gerechnet**
 > (lokal `.claude/handover/s217/vak_ohne/`, Werkzeug aus S215, 98 s: 186,2 / 240,3 / 334,5 / 441,9 / 566,6 Hz).
 > Ausgaben lokal `.claude/handover/s217_*.txt`. Kein Programmcode. Gelesen am Seitenbild: Bell Abb. 5.2–5.21
 > (PDF 201–220), S. 105–108 (PDF 181–184), Abb. 2.5–2.8 (PDF 64–66).
@@ -1441,7 +1441,7 @@ Rand sitzt (gelenkig gegen biegesteif: in der Energie × 0,7) — das ist der be
 Die Summe der Volumen² über alle Moden ist durch die Massenverteilung festgelegt (Σ a² = Aᵀ M⁻¹ A); eine elastische
 Schale verteilt sie nur um. **KQ68 a kippt in der gefragten Form: die Schale schwächt die Kopplung nicht.**
 
-**25.2 Die Balken-Probe aus S216 war fehlerhaft.** `balken()` stellte die Steife so, dass „die erste Biegemode“ bei
+**25.2 Die Balken-Probe aus S216 war fehlerhaft.** `beam()` stellte die Steife so, dass „die erste Biegemode“ bei
 150 … 5000 Hz liegt, und griff dabei den ersten Eigenwert über 10⁻⁶ des größten — eine hohe Mode. Nachgerechnet
 (4 kg, „250 Hz“): die Moden des leeren Balkens liegen bei 2,3 / 6,9 / 14 / 25 / 38 / 54 Hz. Daher war das Paar in
 §24.6 von der Steife unabhängig (jeder Querschnitt stieß für sich zurück). §24.6 ist berichtigt.
@@ -1531,7 +1531,7 @@ bis dahin. Verworfen: b (jetzt bauen), c (auf Dauer Probe).
 
 ## 26 S218: KQ71 a gerechnet, KQ72 a gebaut — die Öffnungen aus ihrer Geometrie, als Kolben in der Wand
 
-> **Sitzung:** S218 (2026-11-23), Opus. Probe `proben/2026-11-23_S218_harfe_matrix_koerper.py` (`rohr`, `guete`,
+> **Sitzung:** S218 (2026-11-23), Opus. Probe `proben/2026-11-23_S218_harfe_matrix_koerper.py` (`tube`, `q_factor`,
 > `schreibe <vak> <gebaut> <ziel> wand|frei`); Platte im Vakuum mit Saiten aus S213, ohne Saiten aus S217, gebauter
 > Körper S215 mit 16 Hörorten zum Vergleich. Ausgaben lokal `.claude/handover/s218_*.txt`, Körper unter
 > `.claude/handover/s218/`. Dann gebaut (KQ72 a): `InstrumentBody` 0.28.0, Bauplan-Fassung 11, Körperdatei Fassung 8.
@@ -1548,7 +1548,7 @@ Leistung und war um 3 dB zu laut an den Öffnungen (Lautheit 10,1 / 10,1 / 2,0 L
 
 **26.2 Güte erster Ordnung gegen komplexe Eigenwerte.** Luft allein: auf 0,1 gleich. Plattenmoden: auf wenige Prozent,
 außer wo zwei ungedämpfte Moden fast aufeinanderliegen (S(1,3) besaitet 9 / 14 gegen komplex 7 / 21; ohne Saiten 17
-gegen 21). `Luftraum.hpp` bleibt bei reellen Moden.
+gegen 21). `AirCavity.hpp` bleibt bei reellen Moden.
 
 **26.3 Die Zielgrößen** (besaitet, wenn nicht anders gesagt; Lautheit Tasten 50–62 mit Mitschwingen, 16 Hörorte):
 

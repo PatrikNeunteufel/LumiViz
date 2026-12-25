@@ -42,7 +42,7 @@ cmake --build tools/MilkdropRef/build --config Release
 ## Nutzung
 
 ```bash
-tools/MilkdropRef/build/Release/MilkdropRef.exe <preset.milk|ordner> [--frames N] [--out DIR] [--size WxH] [--silence] [--show] [--audio-muster klassisch|musik] [--saat N] [--zufall-lumiviz] [--mesh WxH]
+tools/MilkdropRef/build/Release/MilkdropRef.exe <preset.milk|ordner> [--frames N] [--out DIR] [--size WxH] [--silence] [--show] [--audio-pattern classic|musik] [--seed N] [--random-lumiviz] [--mesh WxH]
 ```
 
 Ohne Preset-Argument gibt die Exe die Kurzform dieser Liste aus.
@@ -57,9 +57,9 @@ Ohne Preset-Argument gibt die Exe die Kurzform dieser Liste aus.
 | `--size WxH` | 640x480 | Client-Größe = Rendergröße (min. 64) |
 | `--silence` | aus | Null-Signal statt synthetischem Audio (Hunger-Test) |
 | `--show` | aus | Fenster sichtbar (sonst unsichtbar) |
-| `--audio-muster klassisch\|musik` | klassisch | Muster des synthetischen Signals (`SynthAudio.hpp`, gemeinsam mit MilkdropStandalone) |
-| `--saat N` | 0 = aus | Startwert des Feedback-Puffers (`0x…` = hex); gleicher Wert wie `LUMIVIZ_MILKDROP_SEED` auf unserer Seite. Seit S81 **vor** dem ersten Frame eingespeist, die Erstlöschung des Kerns (`milkdropfs.cpp:971`) wird dafür übersprungen — der erste Warp liest die Saat wie bei LumiViz (vorher nach Frame 0, einen Frame zu spät) |
-| `--zufall-lumiviz` | aus | Zufallsdaten wie LumiViz (S80, Abschnitt unten) |
+| `--audio-pattern classic\|musik` | klassisch | Muster des synthetischen Signals (`SynthAudio.hpp`, gemeinsam mit MilkdropStandalone) |
+| `--seed N` | 0 = aus | Startwert des Feedback-Puffers (`0x…` = hex); gleicher Wert wie `LUMIVIZ_MILKDROP_SEED` auf unserer Seite. Seit S81 **vor** dem ersten Frame eingespeist, die Erstlöschung des Kerns (`milkdropfs.cpp:971`) wird dafür übersprungen — der erste Warp liest die Saat wie bei LumiViz (vorher nach Frame 0, einen Frame zu spät) |
+| `--random-lumiviz` | aus | Zufallsdaten wie LumiViz (S80, Abschnitt unten) |
 | `--mesh WxH` | 64×64 (Kern) | Warp-Mesh; `32x24` = Winamp-Original und LumiViz |
 
 ### Log-Zeilen für den Harness (S81)
@@ -70,7 +70,7 @@ Ohne Preset-Argument gibt die Exe die Kurzform dieser Liste aus.
   — nach Frame 2 (der Kern lädt Presets über mehrere Frames). K = was das Gerät
   kann, M = was der Kern nutzt, W/C = was das Preset verlangt (2 = ps_2_0,
   3 = ps_2_x, 4 = ps_3_0).
-- `Feedback-Puffer: WxH (Fenster WxH), Saat 0x… [eingespeist]`.
+- `Feedback-Puffer: WxH (Window WxH), Saat 0x… [eingespeist]`.
 
 **Shader-Obergrenze:** Der Kern stellt `m_nMaxPSVersion_ConfigPanel = 3`
 voreingestellt (Kommentar „ps_3_0“, im Enum aber `MD2_PS_2_X`) — MilkdropRef
@@ -83,7 +83,7 @@ damit nicht. MilkdropRef steht deshalb dauerhaft auf der 4090
 
 | Variable | Wirkung |
 |---|---|
-| `LUMIVIZ_REF_BILDSCHIRM` | Fenster auf einen **festen Monitor** (S81): `DISPLAY2` (Gerätename, bevorzugt) oder Index `1` (0-basiert). Oben links im Arbeitsbereich. Unbekannter Wert → Warnung mit Monitorliste, Standardort. Wird genauso von MilkdropStandalone und AvsStandalone gelesen (`projects/exec/common/RefBildschirm.hpp`); AvsRef ist fensterlos und meldet sie nur |
+| `LUMIVIZ_REF_SCREEN` | Fenster auf einen **festen Monitor** (S81): `DISPLAY2` (Gerätename, bevorzugt) oder Index `1` (0-basiert). Oben links im Arbeitsbereich. Unbekannter Wert → Warnung mit Monitorliste, Standardort. Wird genauso von MilkdropStandalone und AvsStandalone gelesen (`projects/exec/common/RefScreen.hpp`); AvsRef ist fensterlos und meldet sie nur |
 | `MILKDROPREF_AUDIO_DUMP=N` | für Frame N: PCM, ausgerichtete Wellenform, Spektrum des Kerns auf stdout |
 | `MILKDROPREF_AUDIO_SEQ=N` | PCM der Frames 0…N−1, im letzten zusätzlich AlignWaves-Ergebnis + `mysound.imm` |
 | `MILKDROPREF_RAND_LOG=N` | die ersten N EEL-`rand()`-Züge loggen (Messkopie `patched/nseel-cfunc.c`) |
@@ -100,11 +100,11 @@ Für alle Läufe einer Shell-Sitzung einmal setzen (die Python-Harnesse reichen
 die Umgebung an beide Exes weiter):
 
 ```bash
-export LUMIVIZ_REF_BILDSCHIRM=DISPLAY2
+export LUMIVIZ_REF_SCREEN=DISPLAY2
 ```
 
-PowerShell: `$env:LUMIVIZ_REF_BILDSCHIRM = "DISPLAY2"`. Dauerhaft für neu
-gestartete Programme: `setx LUMIVIZ_REF_BILDSCHIRM DISPLAY2` (bereits
+PowerShell: `$env:LUMIVIZ_REF_SCREEN = "DISPLAY2"`. Dauerhaft für neu
+gestartete Programme: `setx LUMIVIZ_REF_SCREEN DISPLAY2` (bereits
 laufende Shells und Apps sehen das erst nach einem Neustart).
 
 Die Platzierung ändert nur den Ort, nicht die Rendergröße oder das Bild.
@@ -135,9 +135,9 @@ Die Platzierung ändert nur den Ort, nicht die Rendergröße oder das Bild.
   windowed auf 60 fps, damit Sim-Zeit ≈ frame/60 bleibt. Unter Last driftet
   das — Langzeitvergleiche entsprechend einordnen.
 - `warand()`/Preset-Zufall sind nicht gesät — Läufe sind untereinander nicht
-  bit-stabil (wie AvsRef, dort `rand()`). **Ausnahme ab S80:** `--zufall-lumiviz`.
+  bit-stabil (wie AvsRef, dort `rand()`). **Ausnahme ab S80:** `--random-lumiviz`.
 
-## `--zufall-lumiviz` (S80): gleicher Zufall wie LumiViz
+## `--random-lumiviz` (S80): gleicher Zufall wie LumiViz
 
 Der Kern würfelt an drei Stellen, die ein Preset sichtbar prägen: die
 Rausch-Texturen `noise_*`/`noisevol_*` aus der **Uhr**
@@ -147,15 +147,15 @@ Rausch-Texturen `noise_*`/`noisevol_*` aus der **Uhr**
 verschiedene Bilder — der Vergleich misst dann den Würfel (Befund S80 an
 `martin - stratospheric turbulences`: Ref↔Ref MAE 0,05–0,08).
 
-Mit `--zufall-lumiviz` schreibt der Host nach dem Hochfahren die sechs
+Mit `--random-lumiviz` schreibt der Host nach dem Hochfahren die sechs
 Rausch-Texturen und vor jedem Frame `rand_preset`/`rot_*` mit **denselben**
 Werten, die LumiViz benutzt (gemeinsamer Header
-`projects/apps/LumiViz/include/visualizers/milkdrop/MilkdropZufall.hpp`).
-Der Kern selbst bleibt unangetastet — derselbe Weg wie `--saat`. Das Log
+`projects/apps/LumiViz/include/visualizers/milkdrop/MilkdropRandom.hpp`).
+Der Kern selbst bleibt unangetastet — derselbe Weg wie `--seed`. Das Log
 nennt den Ladungs-Seed und `rand_preset`; LumiViz schreibt dieselbe Zeile ins
 Trace-Log. Wirkung am Befund-Preset: Ref↔Ref 0,003–0,009.
 
-Zusätzlich setzt `--zufall-lumiviz` den EEL-`rand()`-Strom direkt vor
+Zusätzlich setzt `--random-lumiviz` den EEL-`rand()`-Strom direkt vor
 `LoadPreset` auf den Prozessstart zurück: der Kern lädt beim Hochfahren schon
 ein Startpreset, dessen `per_frame_init` Züge verbraucht. Dafür gibt es die
 Messkopie `patched/nseel-cfunc.c` (zählt die Züge, `MILKDROPREF_RAND_LOG=N`
@@ -167,6 +167,6 @@ fest, das Winamp-Original und LumiViz rechnen 32×24.
 **Grenzen:** `rand_frame` würfelt der Kern mitten im Frame neu (für den Host
 unerreichbar). Das EEL-`rand()` der Skripte ist im Kern ohnehin
 deterministisch (Mersenne-Twister, fester Startwert `0x4141f00d`,
-`nseel-cfunc.c:42`) — LumiViz bildet es nach (`NseelZufall.hpp`, die ersten
+`nseel-cfunc.c:42`) — LumiViz bildet es nach (`NseelRandom.hpp`, die ersten
 Werte stimmen exakt); offen ist, in welcher Reihenfolge die Gitterpunkte im
 `per_pixel`-Code ziehen (`Offene_Punkte.md` §3).

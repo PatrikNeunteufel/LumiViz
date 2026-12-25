@@ -61,7 +61,7 @@ im Code (`include/services/ShortcutRegistry.hpp`) mit je Aktion:
 |---|---|
 | `id` | punktierter Bezeichner, z. B. `preset.next` — wandert nie |
 | `label` | Anzeigename im Editor |
-| `category` | `Transport` · `Preset` · `Ansicht` · `Kette` — gliedert den Editor und trägt die Reservierungs-Regel |
+| `category` | `Transport` · `Preset` · `Ansicht` · `Chain` — gliedert den Editor und trägt die Reservierungs-Regel |
 | `defaultSequence` | Vorbelegung als `QKeySequence`-Text |
 | `reserved` | true = nur diese Kategorie darf die Taste haben |
 
@@ -87,13 +87,13 @@ Ausgelöst wird **nie** direkt Logik, sondern ein Ereignis auf dem EventBus
 **Preset**
 | Taste | `defaultSequence` | Aktion-ID | Wirkung Stufe 1 |
 |---|---|---|---|
-| `Bild ab` | `PgDown` | `preset.next` | nächstes Preset im aktiven Verzeichnis des Import-Browsers |
-| `Bild auf` | `PgUp` | `preset.previous` | voriges Preset |
+| `Image ab` | `PgDown` | `preset.next` | nächstes Preset im aktiven Verzeichnis des Import-Browsers |
+| `Image auf` | `PgUp` | `preset.previous` | voriges Preset |
 | — | — | `preset.reload` | aktuelles Preset neu laden (nützlich beim Kalibrieren) |
 
-Richtung wie in jeder Liste: **`Bild ab` geht nach unten = vorwärts.**
+Richtung wie in jeder Liste: **`Image ab` geht nach unten = vorwärts.**
 
-`Bild auf`/`Bild ab` statt der Pfeiltasten, weil Pfeile in jeder Liste, jedem Baum
+`Image auf`/`Image ab` statt der Pfeiltasten, weil Pfeile in jeder Liste, jedem Baum
 und jedem Editor gebraucht werden — eine app-globale Pfeiltaste wäre ein
 Dauerkonflikt. Statt `Space`/`Backspace` (MilkDrop-Konvention), weil `Space` nach
 §2 dem Transport gehört.
@@ -203,8 +203,8 @@ die Ereignisse bleiben — das ist der Grund für den Zuschnitt in §3.
 
 ## 9. Entscheide
 
-1. ~~**Vorbelegung Preset-Navigation**~~ — **entschieden (Session 52):** `Bild ab`
-   = vorwärts, `Bild auf` = zurück, wie in jeder Liste.
+1. ~~**Vorbelegung Preset-Navigation**~~ — **entschieden (Session 52):** `Image ab`
+   = vorwärts, `Image auf` = zurück, wie in jeder Liste.
 2. ~~**Blättert Stufe 1 nur über Presets oder auch in Unterordner hinein?**~~ —
    **entschieden (Patrik S60):** nur die Presets des aktiven Verzeichnisses
    (Ordner und `..` werden übersprungen, keine Rekursion). Gebaut seit S51.

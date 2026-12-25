@@ -29,20 +29,20 @@ InstrumentBodyTool --list
 | `--out` | neben dem Bauplan | wohin der Körper geschrieben wird |
 | `--list` | — | zeigt die Netzgeber und Eigenlöser |
 
-Die Umsetzungen stehen in `projects/libs/InstrumentBody/include/InstrumentBody/Umsetzungen.hpp` — eine neue dort
+Die Umsetzungen stehen in `projects/libs/InstrumentBody/include/InstrumentBody/Conversions.hpp` — eine neue dort
 eintragen, dann ist sie hier wählbar und die Tests laufen für sie.
 
 **Mit Hohlraum** (Block `cavity` im Bauplan mit `volume` > 0; S196, F-K1 a) sammelt das Werkzeug erst alle Moden der
-Platte, koppelt sie über den Luftraum (`InstrumentBody/Luftraum.hpp`) und schreibt die gekoppelten Moden in den Körper;
+Platte, koppelt sie über den Luftraum (`InstrumentBody/AirCavity.hpp`) und schreibt die gekoppelten Moden in den Körper;
 es meldet Volumen, Zahl der Löcher, die Helmholtz-Frequenz bei starren Wänden, die Moden der Platte allein und je
 gekoppelter Mode den Anteil der Luft. `--shapes` schreibt dann die gekoppelten Formen der Platte.
 
 ## Bau
 
 Ein Executable der Solution (`Solution.json`, Abschnitt `executables`); es kompiliert den Leser des Bauplans aus
-`projects/apps/LumiViz/src/loop/KoerperBauplan.cpp` und `core/Mitgeliefert.cpp` direkt mit (Executables laufen vor dem
-App-Container, Muster `MilkdropStandalone`); seit 31c-5d dazu `loop/Koerper.cpp` (die Datei des Körpers).
+`projects/apps/LumiViz/src/loop/BodyBuildPlan.cpp` und `core/Bundled.cpp` direkt mit (Executables laufen vor dem
+App-Container, Muster `MilkdropStandalone`); seit 31c-5d dazu `loop/Body.cpp` (die Datei des Körpers).
 
 ```bash
-tools\bau_clang.bat InstrumentBodyTool
+tools\build_clang.bat InstrumentBodyTool
 ```

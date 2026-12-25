@@ -165,12 +165,12 @@ der App der Render-Thread aufruft. Das Fenster muss offen bleiben, bis der Lauf
 durch ist. Während eines schweren Presets reagiert es nicht.
 
 **Regel: Fenster stehen lassen.** Der Lauf endet von selbst und meldet
-`--auto abgeschlossen (N Presets), Ende.`
+`--auto abgeschlossen (N Presets), End.`
 
 ### 2.7 🔴 Echte Musik macht jeden Referenzvergleich wertlos
 
 Seit S74 können beide Standalones eine Audiodatei abspielen
-(`--audio-datei`, s. Rezept unten). Das ist für „sieht das gut aus" ein
+(`--audio-file`, s. Rezept unten). Das ist für „sieht das gut aus" ein
 Gewinn — und für Treue-Messungen ein Fallstrick.
 
 `AvsRef` und `MilkdropRef` erzeugen ihr Audio **selbst**, formelgleich zum
@@ -179,18 +179,18 @@ Vergleichbarkeit. Hört unsere Seite echte Musik und die Referenz weiter ihren
 Sinus, vergleicht man zwei verschiedene Eingaben — die Zahlen sehen dabei
 genauso seriös aus wie echte.
 
-**Regel: `--audio-datei` ist für Schaufenster und Augenschein.
+**Regel: `--audio-file` ist für Schaufenster und Augenschein.
 Referenzläufe bleiben beim synthetischen Signal.**
 
 Wer für Vergleiche ein **kräftigeres** Signal braucht, nimmt nicht die
-Audiodatei, sondern `--audio-muster musik` (Rezept unten): dieselbe Dynamik,
+Audiodatei, sondern `--audio-pattern music` (Rezept unten): dieselbe Dynamik,
 aber neu synthetisiert und auf der Referenz-Seite identisch erzeugbar.
 
 Abgesichert an drei Stellen:
 
 - Der Standalone schreibt bei jedem Lauf mit Audiodatei eine
   `[Audio] ACHTUNG`-Zeile in die Ausgabe.
-- `compare_avsref.py` verweigert den Dienst, wenn `--audio-datei` durchgereicht
+- `compare_avsref.py` verweigert den Dienst, wenn `--audio-file` durchgereicht
   wird (`run_lumi`).
 - Hörbar wird die Datei nur im **interaktiven** Lauf; `--auto` und `--ab`
   bleiben still und deterministisch.
@@ -231,24 +231,24 @@ Presets zu wenig, um überhaupt etwas zu zeigen. Seit S74 gibt es ein zweites
 Muster, das aus einer echten Aufnahme abgeleitet ist:
 
 ```bash
-AvsStandalone "<preset.avs>" --auto --frames 120 --audio-muster musik --out "<zielordner>"
+AvsStandalone "<preset.avs>" --auto --frames 120 --audio-pattern music --out "<zielordner>"
 ```
 
-`--audio-muster musik` gibt es an **allen vier** Werkzeugen — beiden
+`--audio-pattern music` gibt es an **allen vier** Werkzeugen — beiden
 Standalones **und** `AvsRef`/`MilkdropRef`. Alle vier binden dieselbe
 `projects/exec/common/SynthAudio.hpp` ein, das Signal ist also auf beiden
 Seiten identisch erzeugbar. **Referenzvergleiche bleiben damit gültig**, anders
-als bei `--audio-datei` (Falle 2.7).
+als bei `--audio-file` (Falle 2.7).
 
 Auch der Vergleichs-Harness kennt es:
 
 ```bash
-python asset/calibration/avs/compare_avsref.py --audio-muster musik
+python asset/calibration/avs/compare_avsref.py --audio-pattern music
 ```
 
 Was das Muster enthält: acht log-verteilte Bandhüllkurven je Bild plus eine
 Beat-Spur, gewonnen aus einem Ausschnitt der Vorlage
-(`projects/exec/common/MusikProfil.hpp`, erzeugt). Daraus wird ein Klang **neu
+(`projects/exec/common/MusicProfile.hpp`, erzeugt). Daraus wird ein Klang **neu
 synthetisiert** — acht Sinus mit musikalisch bewegten Amplituden. Es wird keine
 Musik abgespielt, und aus dem Profil lässt sich die Aufnahme nicht
 zurückrechnen.
@@ -256,7 +256,7 @@ zurückrechnen.
 Neu erzeugen (anderer Titel, andere Stelle, andere Länge):
 
 ```bash
-AvsStandalone --audio-datei "<musik.mp3>" --audio-start 45 --audio-profil-dauer 20 --audio-profil-schreiben projects/exec/common/MusikProfil.hpp
+AvsStandalone --audio-file "<musik.mp3>" --audio-start 45 --audio-profile-duration 20 --audio-profile-write projects/exec/common/MusicProfile.hpp
 ```
 
 Danach **alle vier Werkzeuge neu bauen** — das Profil ist einkompiliert.
@@ -271,17 +271,17 @@ Beide Standalones nehmen seit S74 eine Audiodatei statt des synthetischen
 Sinus. Interaktiv läuft sie zusätzlich **hörbar** mit:
 
 ```bash
-MilkdropStandalone "<preset.milk>" --size 1280x720 --audio-datei "<musik.mp3>" --audio-start 45
+MilkdropStandalone "<preset.milk>" --size 1280x720 --audio-file "<musik.mp3>" --audio-start 45
 ```
 
 | Schalter | Wirkung |
 |---|---|
-| `--audio-datei PFAD` | MP3/WAV/FLAC/… statt Sinus; alles, was Qt Multimedia dekodiert |
+| `--audio-file PFAD` | MP3/WAV/FLAC/… statt Sinus; alles, was Qt Multimedia dekodiert |
 | `--audio-start SEK` | Startversatz — trifft den Refrain statt der Einleitung |
 | `--audio-gain F` | Faktor auf Wellenform und Spektrum; echte Musik ist deutlich leiser als das synthetische Signal (dort ~0,8 Spitze im Spektrum) |
-| `--audio-stumm` | nur das Bild füttern, nichts hören |
+| `--audio-mute` | nur das Bild füttern, nichts hören |
 
-Abgetastet wird nach **Bild-Index** (`t = Bild/60`), nicht nach Echtzeit — zwei
+Abgetastet wird nach **Bild-Index** (`t = Image/60`), nicht nach Echtzeit — zwei
 Läufe mit derselben Datei und derselben Bildzahl sind bitgleich. Die Datei wird
 beim Start einmal komplett dekodiert (vier Minuten ≈ 84 MB, ~2 s).
 
@@ -298,16 +298,16 @@ Bisektion und Verifikationsgürtel steht in
 
 Die Referenz-Werkzeuge öffnen ihr Fenster sonst dort, wo Windows bzw. Qt es
 hinlegen — meist mitten auf den Arbeitsbildschirm. Seit S81 lesen alle vier
-`LUMIVIZ_REF_BILDSCHIRM`:
+`LUMIVIZ_REF_SCREEN`:
 
 ```bash
-LUMIVIZ_REF_BILDSCHIRM=DISPLAY2 python asset/calibration/milkdrop/compare_milkref.py
-LUMIVIZ_REF_BILDSCHIRM=DISPLAY2 python asset/calibration/avs/compare_avsref.py
+LUMIVIZ_REF_SCREEN=DISPLAY2 python asset/calibration/milkdrop/compare_milkref.py
+LUMIVIZ_REF_SCREEN=DISPLAY2 python asset/calibration/avs/compare_avsref.py
 ```
 
 Wert: `DISPLAYn` — die Ziffer, die Windows unter Einstellungen → System →
 Anzeige → „Identifizieren“ zeigt — oder ein Index (0-basiert). Dauerhaft:
-`setx LUMIVIZ_REF_BILDSCHIRM DISPLAY2`. Die Platzierung ändert nur den Ort,
+`setx LUMIVIZ_REF_SCREEN DISPLAY2`. Die Platzierung ändert nur den Ort,
 nicht Größe oder Bild. MilkdropRef, MilkdropStandalone und AvsStandalone
 platzieren ihr Fenster danach; AvsRef rendert fensterlos und meldet die
 Variable nur als „ohne Wirkung".
@@ -315,12 +315,12 @@ Variable nur als „ohne Wirkung".
 **Keine Konsolenfenster:** Laufen die Skripte ohne eigene Konsole (etwa aus
 der Claude-Shell), öffnet Windows sonst für jedes gestartete Werkzeug ein
 leeres Konsolenfenster am Standardort. Alle Mess-Skripte starten deshalb über
-`asset/calibration/messlauf.py` (`messlauf.run`, `CREATE_NO_WINDOW`) — neue
+`asset/calibration/measurement_run.py` (`messlauf.run`, `CREATE_NO_WINDOW`) — neue
 Skripte ebenso.
 
 **Wichtig:** In zwei Größen vergleichen. Eine kleine Fläche (320×240) versteckt
 größenabhängige Fehler — genau die Klasse Fehler, die auch Falle 2.2 erzeugt.
-Und die **Form** ist eine eigene Achse: `--formate aspekt,monitor` fährt
+Und die **Form** ist eine eigene Achse: `--formats aspekt,monitor` fährt
 denselben Vergleich bei 1:1, 4:3, 16:9, 3,4:1 und 3:4 hoch (gleiche
 Pixelzahl) sowie in der Größe des Monitors und stellt die Urteile
 nebeneinander (Kalibrier-INDEX Regel 13, Harness-READMEs).

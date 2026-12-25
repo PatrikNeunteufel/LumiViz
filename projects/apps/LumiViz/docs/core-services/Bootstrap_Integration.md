@@ -150,7 +150,7 @@ MainWindow::closeEvent → QCoreApplication::quit()
               DockManager::closeAll() + reset()   // VOR QMainWindow-Basisdestruktor
                 → DockManager::unsubscribeFromEvents() (IDs werden abgemeldet)
               ServiceContainer.reset()            // zerstört Audio-Services + EventBus
-       LiveVideoFeed::herunterfahren()            // Feeds still, Wandler-Thread aus
+       LiveVideoFeed::shutDown()            // Feeds still, Wandler-Thread aus
        [Notausgang: std::_Exit(0), falls ein Multimedia-Feed lief — s. 6.4]
        QApplication.reset()
 ```
@@ -187,7 +187,7 @@ davon ab, wann sie das erste Mal gebraucht wurden — also vom Nutzerverhalten.
 > **Regel:** Ein neuer Dienst mit Thread oder Pipeline wird in Abschnitt 5
 > eingetragen. Ist seine Position gegenüber anderen Handlern wichtig, darf er
 > sich nicht auf `aboutToQuit` verlassen, sondern gehört als expliziter Aufruf
-> in `Application::shutdown()` (Vorbild: `LiveVideoFeed::herunterfahren()`).
+> in `Application::shutdown()` (Vorbild: `LiveVideoFeed::shutDown()`).
 
 Lazy erzeugte Dienste, deren Abbau-Position zählt, werden beim App-Start
 bewusst einmal angefasst, damit ihre Registrierung nicht vom Zufall abhängt.
@@ -205,8 +205,8 @@ Consumer noch eines ihrer Objekte anfasst. Verbindliche Reihenfolge:
    Timeout**). Erst danach sind alle geliehenen Puffer zurückgegeben.
 4. **Stoppen**, dann **zerstören**.
 
-Referenz-Implementierung: `LiveVideoFeed::feedStilllegen()` /
-`wandlerBarriere()` ([LiveVideoFeed.cpp](../../src/services/LiveVideoFeed.cpp)).
+Referenz-Implementierung: `LiveVideoFeed::deactivateFeed()` /
+`converterBarrier()` ([LiveVideoFeed.cpp](../../src/services/LiveVideoFeed.cpp)).
 
 **Warum das keine Formsache ist:** Wurde Schritt 1–3 übersprungen, mappte der
 Wandler-Thread ein `QVideoFrame` einer bereits sterbenden Media-Foundation-
@@ -229,7 +229,7 @@ Teardown der Pipeline.
    Event-Loop mehr, die es ausführt. Objekte sterben dann erst in der
    Event-Queue-Entsorgung des `~QApplication` oder per Parent-Destruktor
    mitten im Fenster-Abbau. Im Shutdown-Pfad **synchron** zerstören
-   (Vorbild: `SettingsPanel::beendeTestaufnahme(true)`).
+   (Vorbild: `SettingsPanel::finishTestRecording(true)`).
 2. **Queued-Lambdas dürfen nie das letzte Eigentum tragen.** Wird das Event
    nur noch entsorgt statt zugestellt, zerstört die Entsorgung das Objekt an
    der denkbar schlechtesten Stelle. Eigentum bleibt beim Dienst
@@ -247,7 +247,7 @@ Teardown der Pipeline.
    3 von 3 Läufen, dieselbe Stelle mit einer Pause davor gelang in 3 von 3.
    Ein von innen gepostetes Quit-Event half ebenso wenig. Belastbare Lösung
    ist die **Wiederholung** — `quit()` + kurzes `wait()` in der Schleife, bis
-   der Thread annimmt (`LiveVideoFeed::herunterfahren()`, greift im zweiten
+   der Thread annimmt (`LiveVideoFeed::shutDown()`, greift im zweiten
    Versuch nach ~200 ms). Eine feste Wartezeit wäre geraten; die Schleife
    korrigiert sich selbst.
 5. **`std::_Exit()` ist KEIN Notausgang.** Naheliegend wäre, einen fremden
@@ -276,7 +276,7 @@ nachweislich sauber war.
 > und der Preis kann ein Prozess sein, der sich nicht mehr beenden lässt.
 
 `LiveVideoFeed` arbeitet deshalb per Vorgabe auf dem Main-Thread;
-`LUMIVIZ_MEDIEN_THREAD=1` schaltet den Worker-Thread für A/B-Messungen wieder
+`LUMIVIZ_MEDIA_THREAD=1` schaltet den Worker-Thread für A/B-Messungen wieder
 ein. Die Last, gegen die er eingeführt wurde (RGBX-Wandlung je Frame), ist
 durch die 720p/30fps-Klemme deutlich kleiner als im ursprünglichen Lag-Befund.
 
@@ -293,7 +293,7 @@ bis dahin sieht jeder weitere Frame denselben „noch nicht da"-Zustand.
 > abräumt, wird daraus eine Endlosschleife aus Auf- und Abbau, die den
 > Main-Thread blockiert.
 
-Referenz: `LiveVideoFeed::m_imBau` / `bauVormerken()`. Der Fehler kostete in
+Referenz: `LiveVideoFeed::m_inBuild` / `reserveBuild()`. Der Fehler kostete in
 S71 einen kompletten Fix-Zyklus: er entstand erst dadurch, dass der Abbau
 (korrekt) in den Aufbaupfad gezogen wurde, und äußerte sich als eingefrorene
 App, bei der die Kamera nie anlief.
@@ -304,7 +304,7 @@ Der Deadlock kostete drei Anläufe, weil jeder auf einer plausiblen Hypothese
 statt auf einer Messung beruhte (erst „Treiber-intern, nicht heilbar", dann
 „Feeds akkumulieren", dann „Wandler steckt im `map()`" — alle drei falsch).
 Was half, war ein **Prüfstand mit echter Hardware**: `AvsStandalone` mit
-`--kamera-freigeben` und `--feed-teardown-messen` fährt Preset-Wechsel mit
+`--camera-allow` und `--feed-teardown-measure` fährt Preset-Wechsel mit
 laufender Kamera und misst den Abbau. Zähler statt Vermutungen (angefangene
 vs. fertige Frames zeigen eine Blockade; ein Timer-Tick zeigt, ob eine
 Event-Loop überhaupt noch läuft), und **jede** Erklärung gegen ihre Gegenprobe
@@ -314,9 +314,9 @@ geflusht und trägt die Marken aus Abschnitt 5.
 
 ### 6.7 Töne im Hintergrund: der Auftrag stirbt vor der Engine
 
-Seit Stufe 29c (Spielweisen_Konzept §4.5, TV3 a) lädt ein `loop::Tonauftrag` die
+Seit Stufe 29c (Spielweisen_Konzept §4.5, TV3 a) lädt ein `loop::ToneJob` die
 Klänge eines Loops auf einem Pool von Threads; dekodiert wird dort über einen
-`Dekodierer`, der die Audio-Engine nutzt (`decodeStereo`).
+`Decoder`, der die Audio-Engine nutzt (`decodeStereo`).
 
 > **Regel:** Wer einen Auftrag mit einem Dekodierer der Engine hält, bricht ihn ab
 > und zerstört ihn, **bevor** die Engine herunterfährt. Der Destruktor des
@@ -327,13 +327,13 @@ Klänge eines Loops auf einem Pool von Threads; dekodiert wird dort über einen
 
 Die Threads fassen nichts von Qt an außer `QString`, `QFile`, `QDir`,
 `QFileInfo` und `QJsonDocument` — keine `QObject`s, keine Signale. Den Fortschritt
-liest, wer ihn braucht, über `erledigt()`/`gesamt()`.
+liest, wer ihn braucht, über `doneCount()`/`total()`.
 
 ### 6.8 Panels sterben vor den Diensten (S144, LZ1 a)
 
 `~MainWindow` baut in dieser Reihenfolge ab: alle Dock-Widgets schließen
 (`DockManager::closeAll`), **den `ads::CDockManager` mit allen Panels abbauen**
-(`DockManager::baueAb`), unsere `DockManager`-Hülle, den `DialogManager`, zuletzt die
+(`DockManager::tearDown`), unsere `DockManager`-Hülle, den `DialogManager`, zuletzt die
 Dienste (`m_pServices.reset()` — mit ihnen die Audio-Engine).
 
 > **Regel:** Ein Panel darf sich in seinem Destruktor auf jeden Dienst verlassen — es
@@ -343,7 +343,7 @@ Dienste (`m_pServices.reset()` — mit ihnen die Audio-Engine).
 *Befund (S144):* Der `ads::CDockManager` hängt als Kind am Hauptfenster. Bis S144 wurde
 nur unsere Hülle vor den Diensten zurückgesetzt; die Panels starben erst im
 Basis-Destruktor von `QMainWindow`, **nach** der Engine. Beendete man LumiViz, während
-das Loop-Panel einen Loop spielte, gab `Spieler::halte` aus `~LoopPanel` den Mixer an
+das Loop-Panel einen Loop spielte, gab `LoopPlayer::stop` aus `~LoopPanel` den Mixer an
 einer schon abgebauten Engine frei — im Debug-Build ein Absturz, im Release-Build meist
 unbemerkt. Die Gegenprobe am Stand vor S144 stürzte genauso ab; ein Loop, der im
 Composer lief, nicht.

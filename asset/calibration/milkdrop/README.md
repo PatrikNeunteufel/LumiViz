@@ -21,12 +21,12 @@ Sonden importieren sie von dort. Aufrufe vom Repo-Root.
 
 ## Fester Bildschirm für alle Läufe
 
-Beide Exes lesen `LUMIVIZ_REF_BILDSCHIRM` (S81) und öffnen ihr Fenster dann
+Beide Exes lesen `LUMIVIZ_REF_SCREEN` (S81) und öffnen ihr Fenster dann
 oben links auf diesem Monitor. Die Skripte reichen die Umgebung durch — einmal
 setzen genügt:
 
 ```bash
-LUMIVIZ_REF_BILDSCHIRM=DISPLAY2 python asset/calibration/milkdrop/compare_milkref.py
+LUMIVIZ_REF_SCREEN=DISPLAY2 python asset/calibration/milkdrop/compare_milkref.py
 ```
 
 Wert: Gerätename `DISPLAYn` (Ziffer aus Windows „Anzeige → Identifizieren“)
@@ -34,7 +34,7 @@ oder Index (0-basiert). Unbekannter Wert → Warnung mit Monitorliste,
 Standardort. Einzelheiten in der MilkdropRef-README.
 
 **Keine Konsolenfenster (S81):** Alle Skripte starten die Exes über
-`asset/calibration/messlauf.py` (`messlauf.run`) mit `CREATE_NO_WINDOW`. Ohne
+`asset/calibration/measurement_run.py` (`messlauf.run`) mit `CREATE_NO_WINDOW`. Ohne
 das Flag öffnet Windows für jedes Konsolenprogramm ein eigenes Fenster, wenn
 das Skript selbst keine Konsole hat (Claude-Shell, geplante Aufgaben) — am
 Standardort, also nicht auf dem gewählten Monitor. Neue Skripte starten
@@ -53,14 +53,14 @@ Ein Prozess je Preset und Seite, mehrere Frame-Marken, Montage
 | `--presets DIR` | — | ganzen Ordner vergleichen |
 | `--frames 10,30,120` | 10,30,120 | Frame-Marken (Komma); früh wiegt schwerer |
 | `--size WxH` | 640x480 | Rendergröße beider Seiten |
-| `--formate LISTE` | — (ein Format, `--size`) | derselbe Vergleich in mehreren Formaten, Abschnitt unten; ersetzt `--size` |
-| `--audio-muster klassisch\|musik` | klassisch | synthetisches Signal (beide Seiten gleich) |
+| `--formats LIST` | — (ein Format, `--size`) | derselbe Vergleich in mehreren Formaten, Abschnitt unten; ersetzt `--size` |
+| `--audio-pattern classic\|musik` | klassisch | synthetisches Signal (beide Seiten gleich) |
 | `--silence` | aus | Null-Signal |
-| `--saaten LISTE` | 0,0x5EED63 | Startwerte des Feedback-Puffers, auf beiden Seiten gesetzt; 0 = saatlos. Seit S81 speist MilkdropRef die Saat vor dem ersten Warp ein (vorher einen Frame zu spät). Vorbehalt: die Anzeige der Referenz zeichnet ihren Puffer leicht weich (1 px gestreckt, bilinear) — gesätes Rauschen früher Marken an der Montage beurteilen |
-| `--zufall-lumiviz` | aus | Referenz würfelt wie LumiViz — für Presets mit Zufall Pflicht |
-| `--karte 4090\|610m` | 4090 | Grafikkarte für Referenz **und** Prüfling (immer beide gleich), Abschnitt unten |
-| `--fortsetzen` | aus | abgebrochenen Lauf mit derselben `--out` fortsetzen: Marken mit Bild **und** Begleitdatei (`*_ref.json`/`*_auto.json`, gleiche Karte) werden übernommen |
-| `--kerne alle\|ccd1\|ccd2` | alle | Referenz **und** Prüfling auf einen CCD beschränken, Abschnitt unten |
+| `--seeds LIST` | 0,0x5EED63 | Startwerte des Feedback-Puffers, auf beiden Seiten gesetzt; 0 = saatlos. Seit S81 speist MilkdropRef die Saat vor dem ersten Warp ein (vorher einen Frame zu spät). Vorbehalt: die Anzeige der Referenz zeichnet ihren Puffer leicht weich (1 px gestreckt, bilinear) — gesätes Rauschen früher Marken an der Montage beurteilen |
+| `--random-lumiviz` | aus | Referenz würfelt wie LumiViz — für Presets mit Zufall Pflicht |
+| `--card 4090\|610m` | 4090 | Grafikkarte für Referenz **und** Prüfling (immer beide gleich), Abschnitt unten |
+| `--resume` | aus | abgebrochenen Lauf mit derselben `--out` fortsetzen: Marken mit Bild **und** Begleitdatei (`*_ref.json`/`*_auto.json`, gleiche Karte) werden übernommen |
+| `--cores alle\|ccd1\|ccd2` | alle | Referenz **und** Prüfling auf einen CCD beschränken, Abschnitt unten |
 | `--timeout S` | 180 | Sekunden je Lauf |
 | `--out DIR` | `out/milkref_compare` | Ausgabe |
 
@@ -72,18 +72,18 @@ dessen Webserver läuft — `C:\Users\patri\LibreHardwareMonitor`, als
 Administrator starten, Options → Remote Web Server → Run, Port 8085; sonst
 bleiben diese Spalten leer. Jede Zeile sofort auf die Platte, überlebt also
 einen Absturz) und bremst den Prüfling auf 60 Bilder/s
-(`--fps-grenze 60`; sonst bis 240 am 240-Hz-Schirm, Bild bitgleich).
+(`--fps-limit 60`; sonst bis 240 am 240-Hz-Schirm, Bild bitgleich).
 Anlass: harter Absturz mitten im Kalibrierlauf (29.09. 16:21, Kernel-Power 41
 ohne Bugcheck, im Betrieb unter Last auf der 4090, kein Standby) — Verdacht
 Notabschaltung durch Hitze/Stromversorgung; die 4090 meldet schon bei
 geringer Last „SW Thermal Slowdown“.
 
-#### Grafikkarte und Shader-Stufen (`--karte`, S81)
+#### Grafikkarte und Shader-Stufen (`--card`, S81)
 
 Referenz und Prüfling laufen **immer auf derselben Karte**, Standard ist die
 RTX 4090. Beide Exes (`MilkdropRef.exe`, der Release-clang-
 `MilkdropStandalone.exe`) stehen dafür dauerhaft auf `GpuPreference=2` in
-`HKCU\Software\Microsoft\DirectX\UserGpuPreferences`. `--karte 610m` stellt
+`HKCU\Software\Microsoft\DirectX\UserGpuPreferences`. `--card 610m` stellt
 beide für den Lauf auf die Radeon 610M und danach zurück.
 
 Jeder Werkzeugstart prüft seine Karte an der Log-Zeile (Referenz
@@ -99,15 +99,15 @@ ps_3_0 mit dem vs_1_1 des Kerns nicht (bekannt: Radeon 610M; dort blieben
 `Helix`, `Beauty` und die Starfield-edit-Familie schwarz, die 4090 zeichnet
 sie).
 
-Die Sonden (`spektrum_wave.py`, `comp_quellen.py`, `gitter_sonde.py`,
-`drift_sonde.py`) starten die Referenz über dieselbe Prüfung
+Die Sonden (`spectrum_wave.py`, `comp_sources.py`, `lattice_probe.py`,
+`drift_probe.py`) starten die Referenz über dieselbe Prüfung
 (`cm.ref_starten`) und erwarten die Standardkarte 4090.
 
-#### Kernwahl (`--kerne`, S82)
+#### Kernwahl (`--cores`, S82)
 
 Windows legt die leichte, fast einfädige Last beider Werkzeuge auf die
 Vorzugskerne von CCD1; der läuft dann an der Regelgrenze, CCD2 bleibt kühl, und
-Tctl meldet den heißeren. `--kerne ccd2` beschränkt den Harness per Affinität
+Tctl meldet den heißeren. `--cores ccd2` beschränkt den Harness per Affinität
 auf CCD2 — die gestarteten Werkzeuge erben sie. Die CCDs kommen aus den
 L3-Caches (`messlauf.ccd_masken()`; 7945HX: 0–15 / 16–31). Die Wahl steht in
 der Zeile „Karte: … — Kerne: …“; das Protokoll führt `ccd1_C`/`ccd2_C`.
@@ -124,7 +124,7 @@ Die Zahlen ändern sich nicht (Abstand kleiner als zwischen zwei gleichen
 Läufen); die Entlastung ist **mäßig** (Tctl im Mittel etwa 3–4 °C tiefer): CCD1
 bleibt durch den Rest des Systems warm. Vorgabe bleibt `alle`.
 
-#### Formate als Messachse (`--formate`, S81)
+#### Formate als Messachse (`--formats`, S81)
 
 Mehrere Frame-Marken trennen Phasenversatz von echtem Fehler — mehrere
 **Formate** trennen Fehler im Umgang mit Form und Größe von allen anderen.
@@ -133,13 +133,13 @@ lag die Abweichung bei 0,003, bei 4:3 bei 0,122. Ein Lauf in einem Format
 hätte das nie gezeigt.
 
 ```bash
-LUMIVIZ_REF_BILDSCHIRM=DISPLAY2 /c/Users/patri/AppData/Local/Programs/Python/Python312/python.exe asset/calibration/milkdrop/compare_milkref.py --formate aspekt,monitor --zufall-lumiviz
+LUMIVIZ_REF_SCREEN=DISPLAY2 /c/Users/patri/AppData/Local/Programs/Python/Python312/python.exe asset/calibration/milkdrop/compare_milkref.py --formats aspekt,monitor --random-lumiviz
 ```
 
 | Baustein | Formate | Was es aufdeckt |
 |---|---|---|
 | `aspekt` | 1:1 560×560 · 4:3 640×480 · 16:9 736×416 · 3,4:1 1024×304 · 3:4 hoch 480×640 | Fehler an der **Form**: Aspect-Faktoren (Waves, Shapes, `aspectx/y`, `rad`/`ang`), Hochformat-Zweig (`aspectX < 1`). Alle mit ~gleicher Pixelzahl (~307 000), damit sich nur die Form ändert; Kanten Vielfache von 16 |
-| `monitor` | physische Größe des Monitors aus `LUMIVIZ_REF_BILDSCHIRM` (hier 2560×734) | Fehler an der **Größe**: feste Pixelmaße (Versatz, Blur-Radius, Punkt- und Liniengröße), krumme Kanten (der Kern rundet 734 → 736) |
+| `monitor` | physische Größe des Monitors aus `LUMIVIZ_REF_SCREEN` (hier 2560×734) | Fehler an der **Größe**: feste Pixelmaße (Versatz, Blur-Radius, Punkt- und Liniengröße), krumme Kanten (der Kern rundet 734 → 736) |
 | `monitor:DISPLAYn` | ein bestimmter Monitor | wie oben, anderer Monitor |
 | `WxH` | ein festes Format | frei |
 
@@ -159,7 +159,7 @@ z. B. weil eine Kurve aus dem Bild gestreckt wird), zählt nicht mit.
 
 `--exe`, `--presets DIR` (`asset/Milkdrop3/presets`), `--out DIR`
 (`out/milkdrop_triage`), `--frames N` (240), `--size WxH` (640x480),
-`--timeout S` (120), `--limit N` (0 = alle), `--nur-schwarz-zweitpass`.
+`--timeout S` (120), `--limit N` (0 = alle), `--only-black-second-pass`.
 Resümierbar; danach `make_triage_report.py [--dir DIR]` (Fehlerklassen) und
 `compare_ref.py [--dir DIR]` (Problem-Presets gegen Referenz-BMPs).
 
@@ -169,10 +169,10 @@ Jede Sonde erzeugt ihre Test-Presets selbst und schreibt nach `out/milkref_<name
 
 | Skript | Frage | Argumente |
 |---|---|---|
-| `spektrum_wave.py` | Liefern Custom-Waves mit `bSpectrum=1` dieselben `value1/value2`? Zeichnet die Wave sichtbar, misst die Kurvenhöhe je Spalte | `--frames N` (60), `--size WxH` (640x480) |
-| `comp_quellen.py` | Welche Bildquelle des Comp-Shaders weicht ab (GetPixel/Blur1/Blur2)? | `[preset.milk]` (Vorgabe `stratospheric turbulences`), `--frames N` (30), `--size WxH` (640x480) |
-| `gitter/gitter_sonde.py` | In welcher Reihenfolge rechnen die Gitterpunkte `per_pixel`? | keine; Env `GITTER_FRAMES` (30) |
-| `drift/drift_sonde.py` | Steht ein Shape-Blitz ohne Bewegung still? | `[marken]` (3,10,30,60,120) |
+| `spectrum_wave.py` | Liefern Custom-Waves mit `bSpectrum=1` dieselben `value1/value2`? Zeichnet die Wave sichtbar, misst die Kurvenhöhe je Spalte | `--frames N` (60), `--size WxH` (640x480) |
+| `comp_sources.py` | Welche Bildquelle des Comp-Shaders weicht ab (GetPixel/Blur1/Blur2)? | `[preset.milk]` (Vorgabe `stratospheric turbulences`), `--frames N` (30), `--size WxH` (640x480) |
+| `gitter/lattice_probe.py` | In welcher Reihenfolge rechnen die Gitterpunkte `per_pixel`? | keine; Env `GITTER_FRAMES` (30) |
+| `drift/drift_probe.py` | Steht ein Shape-Blitz ohne Bewegung still? | `[marken]` (3,10,30,60,120) |
 | `make_eelprobe_milk.py` | Liefert jede ns-eel2-Funktion denselben Wert? | `<zielordner>`; die Läufe danach je Probe von Hand (Kopfkommentar) |
 
 Die Unterordner `c1/`, `m3/`–`m5/`, `s1/` sind Kalibrier-Sätze früherer
@@ -182,5 +182,5 @@ Stufen, je mit eigener README.
 
 Die Exes lesen weitere Variablen (Saat, Zufall, Audio, Trace, Dumps) — die
 vollständigen Tabellen stehen in den beiden READMEs oben. Am häufigsten:
-`LUMIVIZ_REF_BILDSCHIRM` (beide), `MILKDROPREF_AUDIO_DUMP`/`_SEQ` (Referenz),
+`LUMIVIZ_REF_SCREEN` (beide), `MILKDROPREF_AUDIO_DUMP`/`_SEQ` (Referenz),
 `LUMIVIZ_MILKDROP_AUDIO` und `LUMIVIZ_MILKDROP_EEL_RAND` (unsere Seite).

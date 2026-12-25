@@ -7,10 +7,10 @@
 > **Befund davor:** [2026-12-18_S286_herleitung_lippe_biegung.md](2026-12-18_S286_herleitung_lippe_biegung.md) §7a,
 > [2026-12-18_S287_herleitung_luft_resonanzen.md](2026-12-18_S287_herleitung_luft_resonanzen.md) (Bohrung nach LF1 a / LF2 a)  
 > **Proben:** Analyse — Messfall „34m-10g-2b Messfall: Lippensaetze an der Schwelle der Analyse“
-> (`LUMIVIZ_34M10G2B_SAETZE`, in `tests/unit/UnitTests/test_InstrumentModelsBlech.cpp`), Sätze
+> (`LUMIVIZ_34M10G2B_SETS`, in `tests/unit/UnitTests/test_InstrumentModelsBlech.cpp`), Sätze
 > `proben/2026-12-18_S288_lippe_saetze1…4.txt`, Berichte `proben/2026-12-18_S288_lippe_schwellen_saetze1…4.md`, Auswerter
 > [proben/2026-12-18_S288_lippe_schwellen_auswertung.py](proben/2026-12-18_S288_lippe_schwellen_auswertung.py);
-> Zeitschritt — Messfall `LUMIVIZ_34M10G_MESSUNG` mit `…_LIPPE`, `…_SPALT`, Ergebnisse
+> Zeitschritt — Messfall `LUMIVIZ_34M10G_MEASUREMENT` mit `…_LIPPE`, `…_SPALT`, Ergebnisse
 > `proben/2026-12-18_S288_lippe_messfall_*.md` und `proben/2026-12-18_S289_lippe_messfall_*.md`, Auswerter
 > [proben/2026-12-18_S287_luft_messfall_auswertung.py](proben/2026-12-18_S287_luft_messfall_auswertung.py)  
 > **Quellen (PDFs unter `…\cmake\quellen\lippe-rohr\`):** Cullen, Gilbert & Campbell 2000 Tab. B (gedruckte S. 44,
@@ -136,7 +136,7 @@ Ton liegt, und gibt dort S, S / Messung, µ, Ruhespalt und den Abstand zur Reson
 Die Lippenfrequenz liegt bei allen Sätzen mit zwei Schwingungen rund 9 % unter dem gespielten Ton (f_L / Ton
 0,88–0,95).
 
-Grenzen des Werkzeugs: `schwelleBei` gibt je Lippenfrequenz nur die kleinste Schwelle über alle Töne; am zweiten
+Grenzen des Werkzeugs: `thresholdAt` gibt je Lippenfrequenz nur die kleinste Schwelle über alle Töne; am zweiten
 Register der Trompete spricht in der Analyse ein anderes Register zuerst an („kein Ort“), im Zeitschritt trägt B♭3 bei
 jeder Fassung. Der Bereich „Schwelle ≤ 2,06 · S“ unterschätzt die Reichweite nach oben (Analyse +9, Zeitschritt +71
 Cent an B♭3): Reichweiten nur am Zeitschritt lesen.
@@ -212,7 +212,7 @@ m ∈ {0; −0,2; −0,4; −0,6} × h ∈ {−0,6; −0,8; −1,0; −1,2} bei 
 
 ## 4. Im Zeitschritt
 
-Messfall wie in S287 (`blechStimmung` aus der Vorlage, dann je Taste der Ton über den Weg der App), Luft 26,85 °C,
+Messfall wie in S287 (`brassTuning` aus der Vorlage, dann je Taste der Ton über den Weg der App), Luft 26,85 °C,
 Trompete Stimmzug 21 mm, a₂ 1,1, f₂/f₁ 1,18, Q₂ = 1,2 · Q. S ist die Schwelle an der im mf gestimmten Lippe. Je Lauf
 rund 2 min auf 11 Threads.
 
@@ -351,7 +351,7 @@ unter 0,8), der Blasdruck im pp (1,25 · S) bei 0,84–1,01.
   29–35 dB(A) (eine: 26; LP3 a-Grenze 22 LU, andere Messkette) — mit U am größten; der Exponent des Ruhespalts ist dafür
   ein Hebel (−1 statt −0,6: −6,6 dB(A) an der Posaune, −4,1 an der Trompete). Alphorn oben (§5). Der Faktor 1,25 im pp
   trifft mit U den gemessenen piano-Druck der Posaune auf 0,84–1,01.
-- **2d (Stimmer):** Pedalton 34 der Posaune; `schwelleBei` zählt einen Ton unter der Resonanz zur Spitze darunter;
+- **2d (Stimmer):** Pedalton 34 der Posaune; `thresholdAt` zählt einen Ton unter der Resonanz zur Spitze darunter;
   Alphorn Taste 42 (LF2 a) und, je nach Güte, 54.
 - **34m-10g-3:** das Gesetz als Tafelwerte (Masse: Anker, Bezugsfrequenz, Exponent; Ruhespalt wie LR25 a; Güte; a₂,
   f₂/f₁, Q₂/Q₁) mit Quelle Cullen Tab. B und Belegkraft „Rechnung an der Messung“ für die Exponenten; die Bedeutung
@@ -388,5 +388,5 @@ Patrik, „Alle nach Empfehlung“:
 - Wortlaut, verworfene Optionen und Kipppunkte: Konzept `docs/audio/Instrumente_IC_Konzept.md` §6 (34m-10g-2b).
 
 Am Code ist in S289 nichts geändert. Im Kern liegt aus S288 die Masse als Gesetz als Probe
-(`BlechSpiel::lippeMasseBeiHz`, `lippeMasseExponent`; 0 Hz = fest, Bit für Bit); die Werte von U kommen mit
+(`BrassPerformance::lipMassAtHz`, `lipMassExponent`; 0 Hz = fest, Bit für Bit); die Werte von U kommen mit
 Rechenfassung 4 in 34m-10g-3 in die Tafel.

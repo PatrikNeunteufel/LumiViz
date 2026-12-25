@@ -5,16 +5,16 @@
 > Windows-clang mit den IC-Schaltern (`proben/2026-11-11_S188_bau.bat`). **Beleg des Baus:** der Abdruck
 > `zunge_Akkordeon_m69_mf` ist `1a20c5e0…bae73c` wie in IC `werte/abdruck_msvc.txt`.
 > **Proben:** `proben/2026-11-11_S188_ic_vorlage_messung.cpp/.txt` (IC-Abbildung), `…_ein_wind.cpp/.txt` (Gegenprobe).
-> **Messkette:** Ton 1 s gehalten bei 48 kHz; Lautheit nach BS.1770-4 über die gehaltene Sekunde (IC `lautheit`);
-> Tonhöhe und Einschwingen aus der IC-Messung des ersten Chors (YIN, `einschwingen`); Ausklang = letzter Wert über
+> **Messkette:** Ton 1 s gehalten bei 48 kHz; Lautheit nach BS.1770-4 über die gehaltene Sekunde (IC `loudness`);
+> Tonhöhe und Einschwingen aus der IC-Messung des ersten Chors (YIN, `attackTransient`); Ausklang = letzter Wert über
 > −60 dB der Spitze nach dem Ende der Note. Jede dritte Taste und die oberste.
 
 ## 1. Was die Vorlage rechnet
 
 Eine Zunge je Chor als Masse-Feder mit Strömung nach Puranik & Scavone 2023. Über den Umfang ändert sich **nur die
 Länge** (∝ 1/√f) und mit ihr die Masse; Breite, Ruhelage (0,3 mm), Seitenspalt, Kanzelle, Kanal und Ventil sind für
-jede Taste gleich (`Zunge.cpp:38–42`, `offen.md` „Zungenmaße über den Umfang: Rechnung“). Die Expression wählt den Druck
-**je Note** geometrisch in einem gestimmten Fenster (`Zunge.cpp:45–51`): dieselbe Expression gibt jeder Taste einen
+jede Taste gleich (`Reed.cpp:38–42`, `offen.md` „Zungenmaße über den Umfang: Rechnung“). Die Expression wählt den Druck
+**je Note** geometrisch in einem gestimmten Fenster (`Reed.cpp:45–51`): dieselbe Expression gibt jeder Taste einen
 anderen Druck.
 
 ## 2. IC-Abbildung (Expression im Fenster je Note)
@@ -34,13 +34,13 @@ anderen Druck.
 | Bend −100 Cent verlangt (Mitte) | **+8,0 Cent**, −7,1 dB | — | +0,2 Cent, −5,4 dB | −0,9 Cent, −11,4 dB | +4,7 Cent, −3,2 dB |
 | Bend −50 Cent verlangt | −0,1 Cent | — | +0,2 Cent | −0,2 Cent | 0,0 Cent |
 
-Die Grenze des Wächters `Loop Pegel LP3 a` ist 15 LU. Bezug Cottingham 2011: Amplitude rund 15 %. Bezug Puranik &
+Die Grenze des Wächters `Loop Level LP3 a` ist 15 LU. Bezug Cottingham 2011: Amplitude rund 15 %. Bezug Puranik &
 Scavone: Harmonium 0,2–1,5 kPa „in a real harmonium“ — das gestimmte Fenster liegt bei 1,1–5,4 kPa.
 
 **Lesart:**
 
 - **Bass-Seite des Akkordeons:** stumm (−300 … −50 LUFS gegen −41 … −17,5 im Diskant bei e 1), die Fenster bestehen aus
-  einem Punkt (`Stimmung.inc`, Tasten 30–36) oder fehlen (29, 37). In IC bekannt (`offen.md`), der IC-Test prüft nur
+  einem Punkt (`Tuning.inc`, Tasten 30–36) oder fehlen (29, 37). In IC bekannt (`offen.md`), der IC-Test prüft nur
   „RMS > 0“.
 - **Harmonium:** die unteren zehn Tasten (48–57) sprechen nicht an; darüber steigt die Lautheit um rund 20 LU bis zur Spitze, die
   obersten Tasten liegen bei 0 LUFS (der Bezug normiert an der Mitte auf Spitze 0,5 — oben übersteuert der Ton); die
@@ -52,7 +52,7 @@ Scavone: Harmonium 0,2–1,5 kPa „in a real harmonium“ — das gestimmte Fen
 
 ## 3. Gegenprobe: ein Winddruck für alle Tasten
 
-Dieselben Zungen und dieselbe Stimmung (f₀), der Druck unmittelbar (`druckPa`), gleich für jede Taste.
+Dieselben Zungen und dieselbe Stimmung (f₀), der Druck unmittelbar (`pressurePa`), gleich für jede Taste.
 
 | Druck | Akkordeon Diskant: spricht in 1 s an (Tasten) | Lautheit über diese Tasten | Melodica | Mundharmonika |
 |---|---|---|---|---|

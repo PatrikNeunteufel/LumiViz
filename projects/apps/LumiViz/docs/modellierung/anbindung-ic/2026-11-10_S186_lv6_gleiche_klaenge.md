@@ -24,9 +24,9 @@ Aussage).
 
 | Liste | Instrument | Töne | Rest zwischen den Stärken | Ursache |
 |---|---|---|---|---|
-| `stab_34g` | Kalimba | G3, Gis4, A5 (alle) | −103 … −110 dB | Zupfen: statische Auslenkung mit Kraft `zupfKraftN · 10^(Stufe/20)`, dann frei — linear (`InstrumentModels/src/stab/Stab.cpp:280–290`, KA1 a) [gelesen] |
+| `stab_34g` | Kalimba | G3, Gis4, A5 (alle) | −103 … −110 dB | Zupfen: statische Auslenkung mit Kraft `pluckForceN · 10^(Step/20)`, dann frei — linear (`InstrumentModels/src/tonebar/ToneBar.cpp:280–290`, KA1 a) [gelesen] |
 | IC 02 | Harfe, Gitarre (Deluxe), Laute, Oud | je drei (alle) | −144 … −147 dB, je e0 = e100 bytegleich | Kraft fester Form `kraftPp·(kraftFf/kraftPp)^e · ½(1 − cos)` über `stossS` (`harvest/…/02_zupf_saite/Zupf.cpp:327–331`) [gelesen] |
-| IC 02 | Cembalo | G1, H3, Cis6 (alle) | −77 … −114 dB | wie oben; dazu der Stoß der Taste (`Zupf.cpp:191`), der fast nichts ändert [gelesen] |
+| IC 02 | Cembalo | G1, H3, Cis6 (alle) | −77 … −114 dB | wie oben; dazu der Stoß der Taste (`Pluck.cpp:191`), der fast nichts ändert [gelesen] |
 
 Nach dem Angleichen bleibt von der Stärke nichts. Ob das am Instrument falsch ist, ist eine Frage an das Modell (beim
 gezupften Kalimba ist es nahe am Instrument; bei Harfe und Gitarre wird ein stärkerer Anschlag heller —
@@ -35,9 +35,9 @@ gezupften Kalimba ist es nahe am Instrument; bei Harfe und Gitarre wird ein stä
 ## 3 Das Fenster des Blasdrucks ist leer (IC 08)
 
 IC stimmt je Note das Fenster, in dem die Note ihr Register spielt, auf einem Raster von 2^(1/4); die Stärke bläst
-darin `druck0 = von·(bis/von)^e` mit `von = 1,15·Schwelle`, `bis = max(von, min(…, Obergrenze))`
+darin `druck0 = von·(bis/von)^e` mit `von = 1,15·Threshold`, `bis = max(von, min(…, Obergrenze))`
 (`harvest/…/08_rohrblatt_rohr/Rohrblatt.cpp:129–130`). Ist das Fenster ein einziger Rasterpunkt, ist `bis = von`: jede
-Stärke bläst mit demselben Druck. [gelesen; Werte aus `Stimmung.inc`]
+Stärke bläst mit demselben Druck. [gelesen; Werte aus `Tuning.inc`]
 
 | Ton | Schwelle · 1,15 | Obergrenze | Klang |
 |---|---|---|---|
@@ -49,13 +49,13 @@ Stärke bläst mit demselben Druck. [gelesen; Werte aus `Stimmung.inc`]
 
 | Liste | Klang | Befund | Ursache |
 |---|---|---|---|
-| `klasse1_34i` | Upright und Honky-tonk 103 (G7) a-30 | ein glatter Puls von 2,65 ms ohne Vorzeichenwechsel, danach exakt null; beide bytegleich | der Hammer (0,16 m/s bei a-30: `kHammerTempoMax` 5 m/s · 10^(−30/20)) drückt die Saite so langsam, dass sie quasi-statisch folgt (Kontakt 2,65 ms ≫ Periode 0,32 ms) und nach dem Abheben nicht schwingt (`HammerTon.cpp:503–633`) [gelesen; Kontakt am Puls gemessen] |
+| `klasse1_34i` | Upright und Honky-tonk 103 (G7) a-30 | ein glatter Puls von 2,65 ms ohne Vorzeichenwechsel, danach exakt null; beide bytegleich | der Hammer (0,16 m/s bei a-30: `kHammerTempoMax` 5 m/s · 10^(−30/20)) drückt die Saite so langsam, dass sie quasi-statisch folgt (Kontakt 2,65 ms ≫ Periode 0,32 ms) und nach dem Abheben nicht schwingt (`HammerTone.cpp:503–633`) [gelesen; Kontakt am Puls gemessen] |
 | `klasse1_34i` | CP-70 95 (H6) a-30 | Puls von 4,0 ms, 2 Vorzeichenwechsel, danach null | ebenso [gemessen] |
 | IC 09 | Shakuhachi D5, Ais5 (alle Stärken, D5 auch Vibrato und ohne Schneidenton) | D5: eine Linie bei 3267 Hz (5,56 × Soll); Ais5: Linien 2493, 3415, 4338 … Hz, nicht harmonisch zum Soll — **nicht der Ton** | nicht untersucht (die Shakuhachi spricht nach IC `STAND.md` auf 6 von 25 Noten) |
 | IC 07 | Alphorn A3 (alle Stärken und Spielweisen) | Gleichanteil 4–7 dB über dem RMS; Linien 114, 278, 325 Hz, nicht harmonisch zu 220 Hz; e0 = e100 bytegleich | nicht untersucht; gehört zu Alphorn A2 (NaN) in Stufe 34m (LR1 a) |
 
 **Gleich durch die Vorgabe:** Honky-tonk 26 (D1) = Upright 26 bei allen drei Stärken (Rest −103/−104 dB, a-30
-bytegleich). Die Vorgabe verstimmt erst ab MIDI 41, den blanken Saiten (`hammer/Vorgaben.cpp:100–112`), und 21–30 sind
+bytegleich). Die Vorgabe verstimmt erst ab MIDI 41, den blanken Saiten (`hammer/Defaults.cpp:100–112`), und 21–30 sind
 einchörig (`strings`); die Lage 26 prüft am Honky-tonk nichts, was es vom Upright unterscheidet. [gelesen]
 
 ## 5 Gesamtbild
@@ -87,14 +87,14 @@ Klänge, die nach dem Angleichen gleich klingen (Rest unter −60 dB), nicht nur
 - **LV6-3 a — ohne Ton nicht in einer Liste:** nach 20 ms weniger als −80 dB der Energie; wie PN2 a ein Befund am Modell,
   beim nächsten Schreiben wieder dabei, sobald das Modell anspricht.
 - **LV6-4 a — nicht auf dem Ton nicht in einer Liste:** wo die Messung des Grundtons sicher ist; heute die vier Töne aus
-  §4 (17 Klänge, von Hand an den Linien bestimmt, im Werkzeug als `FALSCHER_TON`).
+  §4 (17 Klänge, von Hand an den Linien bestimmt, im Werkzeug als `WRONG_TONE`).
 
 ## 7 Umgesetzt (S186)
 
-- `tests/unit/UnitTests/HoerlistePegel.hpp`: `bereinige` (LV6-3 a, LV6-1 a) vor `gleicheAn`, gerufen von den drei
-  Schreibern; `ohneStille` heißt jetzt `ohneKlaenge`. Die Schreiber prüfen, was herausfällt (Klasse 1: genau die drei ohne
+- `tests/unit/UnitTests/HoerlistePegel.hpp`: `clean` (LV6-3 a, LV6-1 a) vor `match`, gerufen von den drei
+  Schreibern; `withoutSilence` heißt jetzt `withoutSounds`. Die Schreiber prüfen, was herausfällt (Klasse 1: genau die drei ohne
   Ton und Honky-tonk 26; Stab: genau sechs Kalimba-Klänge; Trommel: keiner).
-- `tools/hoertest/ic_nachregeln.py`: dieselben Regeln und `FALSCHER_TON` für die IC-Listen; sichert einen Ordner vor
+- `tools/hoertest/ic_readjust.py`: dieselben Regeln und `WRONG_TONE` für die IC-Listen; sichert einen Ordner vor
   der ersten Änderung nach `…\Hoerproben\IC_vor_S186\` (neu 08, 09).
 
 | Liste | vorher Klänge / Punkte | nachher | heraus |

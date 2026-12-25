@@ -5,7 +5,7 @@
 > ZV5 a (Tonhöhe folgt dem Druck), ZV6 a (Bass-Seite 8′ und 4′), ZV7 a (Bend über das Ventil, Kurve und Grenze je
 > Taste aus dem Stimmer) — `../../audio/Instrumente_IC_Konzept.md` §6.
 > **Prüfstand:** [proben/2026-11-11_S190_pruefstand.cpp](proben/2026-11-11_S190_pruefstand.cpp) (Bau
-> `proben/2026-11-11_S190_bau.bat`), rechnet eine Zunge mit den Rechenschritten von `rechneEineZunge` und prüft das in
+> `proben/2026-11-11_S190_bau.bat`), rechnet eine Zunge mit den Rechenschritten von `computeOneReed` und prüft das in
 > jedem Lauf Bit für Bit gegen den Kern (6 Töne). **Ergebnisse:**
 > [proben/2026-11-11_S190_pruefstand_ergebnisse.txt](proben/2026-11-11_S190_pruefstand_ergebnisse.txt) — je Block der
 > Aufruf. **Quellen:** [2026-11-11_S190_quellenlage_34j-4.md](2026-11-11_S190_quellenlage_34j-4.md).

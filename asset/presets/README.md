@@ -64,7 +64,7 @@ Der Abgleich meldet sich beim Konfigurieren und bei jedem Bau:
 
 Fehlt die Zeile oder steht dort eine Warnung, greift die Verdrahtung nicht —
 dann im Root-`CMakeLists.txt` nachsehen (Abschnitt „Mitgeliefertes neben die
-Exe") und in `asset/AssetAbgleich.cmake`.
+Exe") und in `asset/AssetSync.cmake`.
 
 Der Abgleich **entfernt** seit S114 auch: eine hier gelöschte Datei
 verschwindet beim nächsten Bau aus `<Build-Ordner>/presets/`. Dort also nichts

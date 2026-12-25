@@ -175,7 +175,7 @@ stimmen — für Windows x64 wird
 `externals/bass/bass24/win/c/x64/bass.lib` erwartet, nicht `win/c/bass.lib`
 (das ist die 32-Bit-Variante). Siehe [`externals/bass/SETUP.md`](externals/bass/SETUP.md).
 
-### `[Bootstrap] CMakeCraft <version> konnte aus keiner Quelle geholt werden`
+### `[Bootstrap] CMakeCraft <version> konnte aus keiner Source geholt werden`
 
 Die Konfiguration wollte das Build-System per `git clone` holen und kam nicht
 durch. Mögliche Ursachen: keine Netzverbindung, Firewall, oder `git` nicht im

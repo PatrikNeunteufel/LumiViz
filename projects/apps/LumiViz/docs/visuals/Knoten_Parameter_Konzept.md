@@ -79,7 +79,7 @@ Voreinstellung  [ (unverändert) ▾ ]  [ Speichern unter… ]  [ 🗑 ]
 ```
 
 Auswählen ersetzt die `params` des Knotens (eine `mutate`-Operation, damit
-undo-fähig über den CommandBus); `Speichern unter…` legt die aktuellen `params` als
+undo-fähig über den CommandBus); `Save unter…` legt die aktuellen `params` als
 Datei ab. Der Typ bleibt immer erhalten — es lassen sich nur Voreinstellungen
 *desselben* Knotentyps laden.
 
@@ -385,14 +385,14 @@ ein WAV aus `…\cmake\TestAudio` wird dafür nicht gebraucht.
 **Drei Tabellen tragen das Wissen, das sich nicht ableiten lässt** — jede mit
 Begründung im Skript, weil jede aus einem Fehlversuch entstanden ist:
 
-- `HANDWERK` — Gegenwerte, die keine Regel liefert (ein Movement-Ausdruck, ein
+- `HANDCRAFTED` — Gegenwerte, die keine Regel liefert (ein Movement-Ausdruck, ein
   Bildpfad). Auch Bitfelder: `mirror.mode` 4 → 12 addiert nur Bits und sieht aus
   wie die Vorgabe; der Gegenwert muss die **Achse** wechseln.
-- `GRUNDKONFIG` — Felder, die nur in Gesellschaft wirken (`mirror.slower` braucht
+- `BASE_CONFIG` — Felder, die nur in Gesellschaft wirken (`mirror.slower` braucht
   `smooth`, `mosaic.onBeat` braucht ein abweichendes `quality2`). Solche Felder
   bekommen einen **eigenen Vergleichsgrund**, sonst unterscheiden sich die zwei
   Läufe in zwei Dingen statt einem.
-- `NICHT_PRUEFBAR` — was das Testsignal grundsätzlich nicht zeigen kann. Bisher
+- `NOT_CHECKABLE` — was das Testsignal grundsätzlich nicht zeigen kann. Bisher
   nur die Timescope-Kanalfelder: der Standalone erzeugt das Spektrum für beide
   Kanäle gleich, links/rechts/Mitte sind dort zwangsläufig identisch. Ein
   „STUMM" wäre hier eine Falschaussage über die App.
@@ -410,7 +410,7 @@ Schalter erhalten, damit niemand den Weg ohne die Zahlen wiederholt:
 | Idee | gemessen (97 Sonden) |
 |---|---|
 | 4 Prozesse gleichzeitig (`--jobs`) | **61 s** gegen 31 s — die GPU ist der Engpass, nicht die Reihenfolge; dazu wich eine Zeile in der 4. Nachkommastelle ab |
-| alle Sonden eines Typs in einem Prozess (`--verzeichnis`) | **31,1 s** gegen 31,3 s — kein Unterschied |
+| alle Sonden eines Typs in einem Prozess (`--directory`) | **31,1 s** gegen 31,3 s — kein Unterschied |
 
 Der zweite Fall beruhte auf einem Messfehler: ein *einzelner, kalter* Aufruf
 braucht 960 ms und sieht nach hohen Fixkosten aus; im laufenden Sweep liegen
@@ -457,7 +457,7 @@ Feldnamen als erstes Argument (`addInt("meshX", tr("Mesh X"), …)`) — **826
 Aufrufstellen**, maschinell eingesetzt über die Zuordnung, die auch der Ernter
 fährt: nicht über das Label (übersetzt, frei formuliert), sondern über den
 **Setter**. Vier Wege, in dieser Reihenfolge: `std::get<XParams>(n.params).feld` ·
-`milkOf(n).feld` · Member-Zeiger `&PS::feld` · der letzte Elementzugriff im
+`milkOf(n).feld` · Member-Zeiger `&PS::field` · der letzte Elementzugriff im
 Wert-Argument (Bitfeld-Kästchen wie `(p->mode & 1) != 0`, deren Setter nur ein Bit
 kennt). Alle 826 lösen auf, keine Handarbeit.
 

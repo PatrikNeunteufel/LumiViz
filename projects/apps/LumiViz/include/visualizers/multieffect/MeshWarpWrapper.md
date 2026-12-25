@@ -55,7 +55,7 @@ Draw wird der Quell-Filter auf LINEAR gestellt und danach WIEDERHERGESTELLT
 (geteilte Surface — AVS-treue Effekte verlassen sich auf ihre Abtastung).
 Kompilierfehler landen im geteilten `stError` → `shadertoyError(nodeId)`
 versorgt Panel-Anzeige und den Apply-Poll des Groß-Editors (S69).
-Parameter-Skript (Strang D): `gridx`, `gridy`, `mixamount`. Dazu jedes Uniform, das der Code **selbst deklariert** (`uniform float wobble;` → Skriptvariable `wobble`; `int`/`bool` direkt, `vec2..4` als `_x/_y/_z/_w`; Kollision mit Host-Namen oder einem Regler → `in_<name>`; Startwert 0) — Block E, Entscheid 1a (S79), Parser `EigeneUniforms.hpp`.
+Parameter-Skript (Strang D): `gridx`, `gridy`, `mixamount`. Dazu jedes Uniform, das der Code **selbst deklariert** (`uniform float wobble;` → Skriptvariable `wobble`; `int`/`bool` direkt, `vec2..4` als `_x/_y/_z/_w`; Kollision mit Host-Namen oder einem Regler → `in_<name>`; Startwert 0) — Block E, Entscheid 1a (S79), Parser `OwnUniforms.hpp`.
 
 ## 4. Tests
 

@@ -31,14 +31,14 @@ alles sichert.
 ### 2.1 Mitgeliefertes
 
 Jeder Bereich sucht seinen Ordner selbst: vom Ordner der Exe aufwärts, bis zu
-zwölf Ebenen, bis `asset/<Bereich>` gefunden ist. Im Entwicklungsbaum trifft
+zwölf Ebenen, bis `asset/<Area>` gefunden ist. Im Entwicklungsbaum trifft
 das den Projekt-Root. Fünf der sechs Stellen sind je eine eigene Kopie
 derselben Schleife; vier nehmen eine `README.md` im Ordner als Anker.
 
 | Bereich | sucht | Stelle im Code | neben der Release-Exe |
 |---|---|---|---|
 | Modul-Presets | `asset/nodepresets` (Anker README) | `NodePresetStore.cpp` | fehlt |
-| Shader-Vorlagen | `asset/shadertemplates` | `ShaderVorlagen.cpp` | fehlt |
+| Shader-Vorlagen | `asset/shadertemplates` | `ShaderTemplates.cpp` | fehlt |
 | Trail-Presets | `asset/karaoke/trails` | `TrailPresetStore.cpp` | fehlt |
 | Blenden, Formen | `asset/composer/…` (Anker README) | `FormPresets.cpp` | fehlt |
 | Mutes | `asset/composer/…` | `Mute.cpp` | fehlt |
@@ -69,7 +69,7 @@ Benutzerordner: `AppData\Roaming\LumiViz Project\LumiViz` (Qt:
 |---|---|---|
 | `presets/visuals/<Visualizer>` | Visualizer-Presets | nur eigene |
 | `presets/gradients`, `…/smoothing`, `…/audio` | Verläufe und weitere | nur eigene |
-| `nodepresets/<Typ>` | Modul-Presets | mitgeliefert + eigen, eigenes verdrängt |
+| `nodepresets/<Type>` | Modul-Presets | mitgeliefert + eigen, eigenes verdrängt |
 | `shadertemplates` | Shader-Vorlagen | mitgeliefert + eigen |
 | `karaoke/trails` | Trail-Presets | mitgeliefert + eigen, eigenes verdrängt |
 | `composer/fades`, `…/mutes`, Formen | Blenden, Mutes, Formen | mitgeliefert + eigen, eigenes verdrängt |
@@ -88,8 +88,8 @@ Es gibt nur den Knopf im Settings-Panel, der den Benutzerordner im Explorer
 
 ## 3. Die Regel (von Claude vorgeschlagen; über die Entscheide in §4 im Einzelnen festgelegt)
 
-1. **Mitgeliefertes** liegt im Repo unter `asset/<Bereich>` und nach dem Bau
-   als `asset/<Bereich>` neben der Exe. Kopiert wird eine **Liste von
+1. **Mitgeliefertes** liegt im Repo unter `asset/<Area>` und nach dem Bau
+   als `asset/<Area>` neben der Exe. Kopiert wird eine **Liste von
    Bereichen**, nicht `asset/` als Ganzes (§2.1, eigene Werke). Das Programm
    fragt an **einer** Stelle nach dem Ordner eines Bereichs: zuerst neben der
    Exe, dann aufwärts (Entwicklungsbaum).
@@ -185,7 +185,7 @@ auf das eigene.
 **D8 — mit der Skizze gebilligt (Patrik S114):** siehe §4a.
 
 **Entschieden — D9 a (Patrik S114):** das Programm nimmt
-`<Exe>/asset/<Bereich>`, wenn der Ordner da ist; nur wenn er fehlt, sucht es
+`<Exe>/asset/<Area>`, wenn der Ordner da ist; nur wenn er fehlt, sucht es
 aufwärts wie bisher (Anker `README.md`). So liest jeder Start von
 `LumiViz.exe` aus dem Bau-Ordner, was auch eine weitergegebene Exe liest. Das
 Ziel aus `Asset.cmake` gleicht bei jedem Bau ab und entfernt, was im Repo
@@ -204,7 +204,7 @@ nichts geändert hat.
 
 **Nachtrag zu D2 (S114, beim Lesen aller Sucher):** ein achter Sucher holt
 die Format-Icons aus `asset/img/logo/icons` (`PresetTypeIcons.hpp`;
-`PresetSpeichern.hpp` nimmt `lumiviz.ico` dort als Anker). Der Ordner fehlt
+`PresetSaving.hpp` nimmt `lumiviz.ico` dort als Anker). Der Ordner fehlt
 in D2 a. **Entschieden — D10 c (Patrik S114):** `img/logo/icons` kommt als
 neunter Bereich neben die Exe, nur die `.ico` und `.svg`, dazu
 `register_file_icons.ps1` (es trägt die Icons mit dem Ordner ein, in dem es
@@ -273,7 +273,7 @@ Schlüssel geht erst mit, wenn er dort eingetragen wird.
 | Editor | `editor/indentWidth`, `spaceAroundOperators`, `maxBlankLines` |
 | Lyrics und Karaoke | `lyrics/onlineSearch`, `lyrics/saveLocation`, `lyricsSync/prerollMs`, `karaoke/enabled` |
 | Loop | `loop/drumRightClickDeletes`, `loop/notesRightClickDeletes` |
-| Sonstiges | `kamera/aufnahmeDauer`, `configpanel/preview/*` |
+| Sonstiges | `camera/recordingDuration`, `configpanel/preview/*` |
 
 | Geht nicht mit | Schlüssel |
 |---|---|
@@ -309,11 +309,11 @@ Release laut GitHub: 3.1.2 vom 01.07.2026, eine Datei `miniz-3.1.2.zip`
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
-| A1 | Eine Stelle für „Ordner eines mitgelieferten Bereichs"; die sieben Sucher rufen sie | **gebaut (S114):** `core/Mitgeliefert.hpp/.cpp` — `suche` (rein), `ordner` (mit Einstellung und einer Log-Zeile je Bereich), der Schalter „Bundled Data: Read from the project folder first" im Settings-Panel (nur im Entwicklungsbaum zu sehen). Aufrufer: `NodePresetStore`, `ShaderVorlagen`, `TrailPresetStore`, `FormPresets`, `Mute`, `Kit` (damit auch die Instrumente), `PresetTypeIcons`. `PresetSpeichern` blieb: der Programmordner zählt dort schon als mitgeliefert. Sechs Fälle in `test_Mitgeliefert.cpp`. **Im Programm nicht gesehen** |
-| A2 | `asset/Asset.cmake`: die Bereiche bei jedem Bau als `asset/…` neben die Exe, `presets` über dasselbe Ziel (D2 a, D3 a, D4 a) | **gebaut (S114):** `asset/Asset.cmake` (die Liste), `asset/AssetAbgleich.cmake` (führt sie aus), das Ziel `LumiViz_Assets` im `CMakeLists.txt`, von dem `LumiViz` abhängt. 421 Dateien; ein Lauf ohne Änderung rund 1,1 s, der erste rund 2,2 s (je einmal gemessen, gegen einen Wegwerf-Ordner). Belegt: in beiden Bau-Ordnern liegen alle Bereiche. Nicht belegt: eine weitergegebene Exe an einem Ort ohne Projekt darüber |
+| A1 | Eine Stelle für „Ordner eines mitgelieferten Bereichs"; die sieben Sucher rufen sie | **gebaut (S114):** `core/Bundled.hpp/.cpp` — `search` (rein), `folder` (mit Einstellung und einer Log-Zeile je Bereich), der Schalter „Bundled Data: Read from the project folder first" im Settings-Panel (nur im Entwicklungsbaum zu sehen). Aufrufer: `NodePresetStore`, `ShaderVorlagen`, `TrailPresetStore`, `FormPresets`, `Mute`, `Kit` (damit auch die Instrumente), `PresetTypeIcons`. `PresetSpeichern` blieb: der Programmordner zählt dort schon als mitgeliefert. Sechs Fälle in `test_Bundled.cpp`. **Im Programm nicht gesehen** |
+| A2 | `asset/Asset.cmake`: die Bereiche bei jedem Bau als `asset/…` neben die Exe, `presets` über dasselbe Ziel (D2 a, D3 a, D4 a) | **gebaut (S114):** `asset/Asset.cmake` (die Liste), `asset/AssetSync.cmake` (führt sie aus), das Ziel `LumiViz_Assets` im `CMakeLists.txt`, von dem `LumiViz` abhängt. 421 Dateien; ein Lauf ohne Änderung rund 1,1 s, der erste rund 2,2 s (je einmal gemessen, gegen einen Wegwerf-Ordner). Belegt: in beiden Bau-Ordnern liegen alle Bereiche. Nicht belegt: eine weitergegebene Exe an einem Ort ohne Projekt darüber |
 | A3 | Eigene Instrumente im Benutzerordner (mit Stufe 14 des Loops) | **gebaut (S114)** mit Stufe 14a bis 14c des Loops: `user:<name>` unter `instruments`, Save im Creator, „My files" im Fenster Instruments (`Loop_Konzept.md` §4h, Entscheid P2 a) |
-| A4a | Export und Import, der Kern ohne Fenster (D5 a, D6 a, D7 a, E1 a, E2 b) | **gebaut (S114):** miniz 3.1.2 als lokales External mit eigener `externals/miniz/Include.cmake` im Projekt (`Solution.json`, Feld `include` — trägt in v0.11.1, belegt in beiden Compilern); `core/ZipArchiv` (die einzige Stelle, die miniz kennt; nur über Speicher, `MINIZ_NO_STDIO`); `core/Datensicherung` — neun Bereiche, `sammle`, `exportiere`, `oeffne`, `importiere` mit den vier Regeln, `nameMitZahl`, die feste Liste der Einstellungen. Ein Archiv schreibt nur in die Ordner der Bereiche (Pfade mit `..`, Laufwerk, `\` oder außerhalb werden gezählt und ausgelassen). 17 Fälle in `test_ZipArchiv.cpp` und `test_Datensicherung.cpp`; das geschriebene Archiv mit dem Zip-Werkzeug von Windows entpackt (Namen mit Umlauten, Zeit der Dateien stimmen). Von Claude gesetzt: „Visualizer presets" nimmt auch `presets/smoothing` und `presets/audio`; „Composer" den ganzen Ordner `composer`; das importierte Datum der Datei wird gesetzt; beim zweiten „Keep both" derselben Datei entsteht eine weitere Kopie mit der nächsten Zahl. **Im Programm ist nichts zu sehen** |
-| A4b | Die Dialoge (§4a): Zeile User data im Settings-Panel, Export your data, Import data, die Liste „Let me decide for each file" | **gebaut (S114):** `UI/dialogs/DatensicherungDialoge` — `DatenExportDialog`, `DatenImportDialog`, `DatenJeDateiDialog`, dazu `zeigeDatenExport` und `zeigeDatenImport`; im Settings-Panel stehen **Open Folder**, **Export...**, **Import...** in einer Zeile. Sieben Fälle in `test_DatensicherungDialoge.cpp`, ohne gezeigtes Fenster; die drei Bilder aus dem Test angesehen. **Abweichung von der Skizze:** ganze Spalten setzt man in der Liste über drei Knöpfe darüber (**Keep all mine**, **Take all imported**, **Keep both everywhere**) statt über Haken im Kopf der Tabelle; der Satz darüber trägt zusätzlich „Nothing ticked: yours stays." **Nicht gebaut:** offene Listen im Programm lesen nach einem Import nicht von selbst neu — die Meldung nach dem Import sagt es („shows new entries the next time it is filled; settings apply after a restart"); welche Liste was tut, ist nicht geprüft. **Im Programm nicht gesehen:** die Dateidialoge, die Rückfrage beim Überschreiben, die Meldungen, die Liste als eigenes Fenster |
+| A4a | Export und Import, der Kern ohne Fenster (D5 a, D6 a, D7 a, E1 a, E2 b) | **gebaut (S114):** miniz 3.1.2 als lokales External mit eigener `externals/miniz/Include.cmake` im Projekt (`Solution.json`, Feld `include` — trägt in v0.11.1, belegt in beiden Compilern); `core/ZipArchiv` (die einzige Stelle, die miniz kennt; nur über Speicher, `MINIZ_NO_STDIO`); `core/Datensicherung` — neun Bereiche, `collect`, `exportData`, `openFile`, `importData` mit den vier Regeln, `nameWithNumber`, die feste Liste der Einstellungen. Ein Archiv schreibt nur in die Ordner der Bereiche (Pfade mit `..`, Laufwerk, `\` oder außerhalb werden gezählt und ausgelassen). 17 Fälle in `test_ZipArchive.cpp` und `test_DataBackup.cpp`; das geschriebene Archiv mit dem Zip-Werkzeug von Windows entpackt (Namen mit Umlauten, Zeit der Dateien stimmen). Von Claude gesetzt: „Visualizer presets" nimmt auch `presets/smoothing` und `presets/audio`; „Composer" den ganzen Ordner `composer`; das importierte Datum der Datei wird gesetzt; beim zweiten „Keep both" derselben Datei entsteht eine weitere Kopie mit der nächsten Zahl. **Im Programm ist nichts zu sehen** |
+| A4b | Die Dialoge (§4a): Zeile User data im Settings-Panel, Export your data, Import data, die Liste „Let me decide for each file" | **gebaut (S114):** `UI/dialogs/DatensicherungDialoge` — `DataExportDialog`, `DataImportDialog`, `DataPerFileDialog`, dazu `showDataExport` und `showDataImport`; im Settings-Panel stehen **Open Folder**, **Export...**, **Import...** in einer Zeile. Sieben Fälle in `test_BackupDialogs.cpp`, ohne gezeigtes Fenster; die drei Bilder aus dem Test angesehen. **Abweichung von der Skizze:** ganze Spalten setzt man in der Liste über drei Knöpfe darüber (**Keep all mine**, **Take all imported**, **Keep both everywhere**) statt über Haken im Kopf der Tabelle; der Satz darüber trägt zusätzlich „Nothing ticked: yours stays." **Nicht gebaut:** offene Listen im Programm lesen nach einem Import nicht von selbst neu — die Meldung nach dem Import sagt es („shows new entries the next time it is filled; settings apply after a restart"); welche Liste was tut, ist nicht geprüft. **Im Programm nicht gesehen:** die Dateidialoge, die Rückfrage beim Überschreiben, die Meldungen, die Liste als eigenes Fenster |
 
 ## 6. Changelog
 
@@ -330,7 +330,7 @@ Release laut GitHub: 3.1.2 vom 01.07.2026, eine Datei `miniz-3.1.2.zip`
   CMakeCraft" war falsch — das Feld `include` gibt es (Schema §5.2).
   **Befund am Rand:** in der Konfiguration Testing (MSVC) tragen weder
   LumiViz noch Core noch miniz `/MD` — die Objektdateien verlangen `LIBCMT`
-  (mit `dumpbin` an `Mitgeliefert.obj` und `miniz.obj` nachgesehen), Qt ist
+  (mit `dumpbin` an `Bundled.obj` und `miniz.obj` nachgesehen), Qt ist
   `/MD`. Seit miniz dabei ist, meldet der Linker das an `LumiViz.exe`
   (LNK4098, LNK4217); der Zustand selbst bestand vorher. Nicht behoben —
   gehört zu den Presets oder zu CMakeCraft (`Offene_Punkte.md`).

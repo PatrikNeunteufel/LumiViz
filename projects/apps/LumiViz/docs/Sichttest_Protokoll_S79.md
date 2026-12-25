@@ -23,7 +23,7 @@ Wo die Hand noch gefragt ist, steht das Feld leer.
 
 | Werkzeug | Deckt ab | Aufruf |
 |---|---|---|
-| `tests/unit/UnitTests/test_PaletteUi.cpp` — 21 UI-Tests offscreen | A1–A18, C1, C3 — Palettenfenster und **echtes** MultiEffectPanel mit Host; Drops als Ereignisfolge, gezählt an der **Kette** | läuft mit allen Unit-Tests; Widget-Screenshots mit `LUMIVIZ_UI_SCHNAPPSCHUSS=<ordner>` |
+| `tests/unit/UnitTests/test_PaletteUi.cpp` — 21 UI-Tests offscreen | A1–A18, C1, C3 — Palettenfenster und **echtes** MultiEffectPanel mit Host; Drops als Ereignisfolge, gezählt an der **Kette** | läuft mit allen Unit-Tests; Widget-Screenshots mit `LUMIVIZ_UI_SNAPSHOT=<ordner>` |
 | `asset/calibration/sichttest/sichttest_auto.py` — Ketten-Stichproben | B1–B8, D1–D4, D7 — `.lvfx` rendern (`AvsStandalone`, Beat alle 30 Frames), Urteil an Zahlen, Kontaktbogen je Punkt. Führt die UI-Tests mit aus | `python sichttest_auto.py` → `out/sichttest_auto/report.md` (alles an einer Stelle) |
 | `test_ScriptVariablesGl`, `test_EelTranspiler` | B9, C2 | Unit-Tests |
 

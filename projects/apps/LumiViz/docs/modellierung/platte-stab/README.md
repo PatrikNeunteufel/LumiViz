@@ -4,7 +4,7 @@
 > übernommen hat, wie es geprüft ist und was es kostet. Die **Entscheide** stehen in
 > [`audio/Instrumente_IC_Konzept.md`](../../audio/Instrumente_IC_Konzept.md) §6 (Teilplan 34g, KS1 a–KS4 a); die
 > **Übernahme** je Baustein im [Übernahme-Journal](../anbindung-ic/Uebernahme_Journal.md) §5 (J31–J41). Die
-> **Recherche, das Modell und der Messplan** aus IC (`klassen/Klasse 4 - Platte und Stab/`) liegen seit der Auflösung von IC
+> **Recherche, das Modell und der Messplan** aus IC (`klassen/Klasse 4 - Plate und Stab/`) liegen seit der Auflösung von IC
 > (S182, LP2 b) unter [ic/](ic/); bis dahin blieben sie in IC (Z3 a, IK2-12 a).
 
 ## Was LumiViz rechnet
@@ -13,7 +13,7 @@ Ein Kern für alle Stabspiele (KS1 a): der Stab modal (Biege- und Torsionsmoden 
 `InstrumentModels/gemeinsam/Balken`), Schlägel im Zeitbereich (Hertz oder Hunt–Crossley, `InstrumentCore/Modal`), Partner
 der Moden als gekoppelte Schwinger (Resonatorrohr, Tonebar, Kasten), Motor des Vibraphons, Dämpfer (Leiste oder einzeln),
 Abnahme akustisch oder über einen Tonabnehmer, die Zunge der Kalimba (gezupft) und der Bogen am Stab
-(`gemeinsam/Reibung`). Die Herleitung steht im Kopf von `InstrumentModels/stab/Stab.hpp`.
+(`gemeinsam/Reibung`). Die Herleitung steht im Kopf von `InstrumentModels/tonebar/ToneBar.hpp`.
 
 | Datei | Instrument | Umfang | Besonderes | Tonhöhe geprüft |
 |---|---|---|---|---|
@@ -42,7 +42,7 @@ Namen die IC-Instrumente brauchen, heißen `synth_marimba`, `synth_vibraphone`, 
 
 ## Prüfung
 
-- Bit für Bit wie IC: die elf Abdrücke aus IC `werte/abdruck_msvc.txt` und die Fenster aus IC `Stimmung.inc`
+- Bit für Bit wie IC: die elf Abdrücke aus IC `werte/abdruck_msvc.txt` und die Fenster aus IC `Tuning.inc`
   (`tests/common/TestSupport/werte/stab_ic.txt`), geprüft im Kern (`test_InstrumentModelsStab`) und an den mitgelieferten
   Dateien (`test_LoopStab`).
 - Die Fälle aus IC `test_stab.cpp` (Moden 1 : 4 : 10 und 1 : 3 : 9, Rucz: T60 0,7 s mit Rohr, +15 dB, Kontakt 0,6 ms,
@@ -58,7 +58,7 @@ Namen die IC-Instrumente brauchen, heißen `synth_marimba`, `synth_vibraphone`, 
 ## Rechenzeit (IK2-6 a)
 
 Gemessen am 2026-11-08 (S178) unter Release-clang auf dem Rechner des Projekts (Windows 11, der Prozessor an der
-Wärmegrenze — RZ1-1 a: nach der Taktprobe, je dreimal allein; `*34g Rechenzeit*` meldet die Zahlen):
+Wärmegrenze — RZ1-1 a: nach der Taktprobe, je dreimal allein; `*34g ComputeTime*` meldet die Zahlen):
 
 | Ton | Anteil an der Echtzeit | Verhältnis zum Flügel-Kern |
 |---|---|---|

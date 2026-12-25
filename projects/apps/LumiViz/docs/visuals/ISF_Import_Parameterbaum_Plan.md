@@ -36,10 +36,10 @@ Shadertoy-Knoten.
 
 | Vorhanden | Wo | Bemerkung |
 |---|---|---|
-| `pixelFilter`-Knoten, Vertrag `vec4 farbe(vec2 uv, vec4 src)` | `PixelFilterWrapper.hpp` | GL-frei, testerzwungen — **Muster für den Parser** |
+| `pixelFilter`-Knoten, Vertrag `vec4 color(vec2 uv, vec4 src)` | `PixelFilterWrapper.hpp` | GL-frei, testerzwungen — **Muster für den Parser** |
 | 12 Werks-Voreinstellungen + Voreinstellungs-Zeile je Knotentyp | `asset/nodepresets/pixelFilter/`, `NodePresetStore` | Filter *als Preset* ist etabliert |
 | Import…/Export… an allen Shader-Feldern | `EelScriptEditing.hpp` | seit S69 |
-| **Vertrags-SSOT** `ShaderVertrag`, Namensschema, Ordner je Vertrag, Vertragsprüfung beim Import | `EelScriptEditing.hpp` | **S71 — der Vorbau dieses Plans** |
+| **Vertrags-SSOT** `ShaderContract`, Namensschema, Ordner je Vertrag, Vertragsprüfung beim Import | `EelScriptEditing.hpp` | **S71 — der Vorbau dieses Plans** |
 | Shadertoy-Browser: Query-API, Thumbnails, Import als `.lvfx` | `ShadertoyBrowserPanel` | Strang S3, **fertig** |
 | Herkunfts-Metadaten `name`/`author`/`url`/`license` | `ShadertoyParams`, `ChainSerializer`, Panel-Label | **nur für Shadertoy**, s. §7 |
 
@@ -85,7 +85,7 @@ dem Muster von `PixelFilterWrapper.hpp` — dadurch vollständig unit-testbar.
 
 | ISF | LumiViz `pixelFilter` |
 |---|---|
-| `void main()` + `gl_FragColor` | Rumpf von `vec4 farbe(vec2 uv, vec4 src)` |
+| `void main()` + `gl_FragColor` | Rumpf von `vec4 color(vec2 uv, vec4 src)` |
 | `IMG_THIS_PIXEL(inputImage)` / `IMG_NORM_PIXEL(inputImage, uv)` | `src` bzw. `texture(uTex, uv)` |
 | `IMG_PIXEL(img, px)` | `texture(uTex, px / uResolution)` |
 | `IMG_SIZE(img)` | `uResolution` |
@@ -101,16 +101,16 @@ dem Muster von `PixelFilterWrapper.hpp` — dadurch vollständig unit-testbar.
 ### 4.2 Öffentliche Schnittstelle (Entwurf)
 
 ```cpp
-struct IsfParam { std::string name, label; IsfTyp typ; /* Werte … */ };
+struct IsfParam { std::string name, label; IsfType typ; /* Werte … */ };
 struct IsfImportErgebnis {
     bool ok = false;
     std::string fehler;                 // leer = ok
-    std::string code;                   // Rumpf für farbe(uv, src)
+    std::string code;                   // Rumpf für color(uv, src)
     std::vector<IsfParam> parameter;
     std::string name, author, url, license;   // Herkunft (§7!)
     std::vector<std::string> report;
 };
-IsfImportErgebnis importiereIsf(const std::string& dateiInhalt);
+IsfImportErgebnis importIsf(const std::string& dateiInhalt);
 ```
 
 ### 4.3 Abnahme Stufe 1
@@ -134,30 +134,30 @@ IsfImportErgebnis importiereIsf(const std::string& dateiInhalt);
 Neu in `EffectChain.hpp`, **generisch, nicht ISF-spezifisch**:
 
 ```cpp
-enum class ParamTyp { Bool, Ganzzahl, Zahl, Farbe, Punkt2D, Text, Auswahl };
-struct ParamWert {                     // ein Blatt im Baum
+enum class ParamType { Bool, Ganzzahl, Zahl, Farbe, Punkt2D, Text, Auswahl };
+struct ParamValue {                     // ein Blatt im Baum
     std::string key, label;
-    ParamTyp typ;
+    ParamType typ;
     double zahl; bool ja; std::string text;   // getippte Ablage
     double min, max; std::vector<std::string> auswahlLabels;
 };
-struct ParamGruppe {                   // Knoten im Baum (nested!)
+struct ParamGroup {                   // Knoten im Baum (nested!)
     std::string key, label;
-    std::vector<ParamWert> werte;
-    std::vector<ParamGruppe> gruppen;
+    std::vector<ParamValue> werte;
+    std::vector<ParamGroup> gruppen;
 };
 ```
 
 Verschachtelung bewusst von Anfang an — ISF-`INPUTS` sind zwar flach, aber
 `PASSES`/`IMPORTED` nicht, und Stufe 4 braucht sie ohnehin (Entwurf Patrik).
 
-`PixelFilterParams` bekommt ein Feld `ParamGruppe parameter;`.
+`PixelFilterParams` bekommt ein Feld `ParamGroup parameter;`.
 
 ### 5.2 Herkunft/Lizenz — generisch statt shadertoy-spezifisch
 
 **Befund S71:** `name`/`author`/`url`/`license` existieren, hängen aber an
 `ShadertoyParams`. Für ISF-Importe fehlen sie. Deshalb: die vier Felder in
-eine gemeinsame Struktur `Herkunft` ziehen, die **jeder** importfähige Knoten
+eine gemeinsame Struktur `Origin` ziehen, die **jeder** importfähige Knoten
 tragen kann. `ShadertoyParams` wird darauf umgestellt (Serializer liest die
 alten Schlüssel weiter — Abwärtskompatibilität der bestehenden `.lvfx`).
 
@@ -183,16 +183,16 @@ Shadertoy-Metadaten laden unverändert.
 **Entwurf Patrik:** Aufbau **wie die Effect-Chain** (Baum), aber mit
 **Wert-Spalte rechts** und **typsicheren Editoren** je Zeile.
 
-- Widget: `QTreeWidget`, 2 Spalten (`Parameter` | `Wert`), Editoren per
+- Widget: `QTreeWidget`, 2 Spalten (`Parameter` | `Value`), Editoren per
   `setItemWidget` — Gruppen sind aufklappbare Elternzeilen ohne Editor.
-- Editor je `ParamTyp`: `Bool` → Checkbox · `Ganzzahl`/`Zahl` → SpinBox mit
-  MIN/MAX aus der Deklaration · `Auswahl` → **Dropdown mit Klartext**
-  (ISF-`long` liefert `LABELS`+`VALUES`) · `Farbe` → Farbwähler ·
-  `Punkt2D` → zwei Felder · `Text` → Zeile.
+- Editor je `ParamType`: `Bool` → Checkbox · `Integer`/`Number` → SpinBox mit
+  MIN/MAX aus der Deklaration · `Selection` → **Dropdown mit Klartext**
+  (ISF-`long` liefert `LABELS`+`VALUES`) · `Color` → Farbwähler ·
+  `Point2D` → zwei Felder · `Text` → Zeile.
 - Änderungen laufen über **eine** `mutate`-Operation (renderMutex +
   `recompileChain`, undo-fähig) — wie die Voreinstellungs-Zeile.
-- Neuer Baustein `include/UI/panels/ParameterBaum.hpp`, **ohne Wissen über
-  Knotentypen** (arbeitet nur auf `ParamGruppe`).
+- Neuer Baustein `include/UI/panels/ParameterTree.hpp`, **ohne Wissen über
+  Knotentypen** (arbeitet nur auf `ParamGroup`).
 
 ### 6.1 Abnahme Stufe 3
 

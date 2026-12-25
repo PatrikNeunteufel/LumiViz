@@ -20,7 +20,7 @@ cmake --build tools/AvsRef/build --config Release
 ## Nutzung
 
 ```bash
-tools/AvsRef/build/Release/AvsRef.exe <preset.avs|ordner> [--frames N] [--out DIR] [--size WxH] [--save-every M] [--beat-period N] [--tick-hz N] [--silence] [--ape-dir DIR] [--audio-muster klassisch|musik]
+tools/AvsRef/build/Release/AvsRef.exe <preset.avs|ordner> [--frames N] [--out DIR] [--size WxH] [--save-every M] [--beat-period N] [--tick-hz N] [--silence] [--ape-dir DIR] [--audio-pattern classic|musik]
 ```
 
 Ohne Preset-Argument gibt die Exe eine Kurzform der Liste aus. Die
@@ -40,13 +40,13 @@ Mess-Skripte, die diese Exe aufrufen:
 | `--tick-hz N` | 0 = Wanduhr | EEL-`gettime()` und AVI-Vorschub als Frame-Uhr (`frame·1000/N` ms) — ohne sie messen gettime-Presets die Batch-Geschwindigkeit (S59/S60) |
 | `--silence` | aus | Stille statt Kalibrier-Signal |
 | `--ape-dir DIR` | `<exe>\ape` (leer) | APE-Sammlung, deren Plugin-DLLs der Kern lädt; ohne sie rendert die Referenz keine APEs |
-| `--audio-muster klassisch\|musik` | klassisch | Muster des synthetischen Signals (`SynthAudio.hpp`, gemeinsam mit AvsStandalone); im Muster `musik` kommt der Beat aus der Beat-Spur der Vorlage |
+| `--audio-pattern classic\|musik` | klassisch | Muster des synthetischen Signals (`SynthAudio.hpp`, gemeinsam mit AvsStandalone); im Muster `musik` kommt der Beat aus der Beat-Spur der Vorlage |
 
 ### Umgebungsvariablen
 
 | Variable | Wirkung |
 |---|---|
-| `LUMIVIZ_REF_BILDSCHIRM` | **ohne Wirkung** (S81): AvsRef rendert fensterlos, es gibt nichts zu platzieren. Ist die Variable gesetzt, meldet das Log `LUMIVIZ_REF_BILDSCHIRM=… ohne Wirkung: AvsRef rendert fensterlos`. Die Gegenseite AvsStandalone legt ihr Fenster danach auf den festen Monitor; Wert und Bestimmung des Monitors: [`tools/MilkdropRef/README.md`](../MilkdropRef/README.md) |
+| `LUMIVIZ_REF_SCREEN` | **ohne Wirkung** (S81): AvsRef rendert fensterlos, es gibt nichts zu platzieren. Ist die Variable gesetzt, meldet das Log `LUMIVIZ_REF_SCREEN=… ohne Wirkung: AvsRef rendert fensterlos`. Die Gegenseite AvsStandalone legt ihr Fenster danach auf den festen Monitor; Wert und Bestimmung des Monitors: [`tools/MilkdropRef/README.md`](../MilkdropRef/README.md) |
 | `AVSREF_DEBUG` | Diagnose auf stderr: Lade-Trace, Frame-Trace, EEL-Selbsttest (`n=200`) |
 | `AVSREF_EELTEST` | Funktions-Selbsttest aller ns-eel-Funktionen (Compile + JIT gegen die C-Bibliothek), vorab die Fragmentgrößen der JIT-Tabelle. Eigener Schalter, weil er den Prozess bei einem JIT-Schaden absichtlich sterben lässt |
 

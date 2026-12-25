@@ -414,7 +414,7 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
     QFile checksumFile(dir.filePath(QStringLiteral("klaenge.sha256")));
     REQUIRE(checksumFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
     QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit: LUMIVIZ_31H_WAV=<dieser Ordner> LumiViz.IntegrationTests "
-                      "--test-case=\"Loop Stufe 31h Hoerproben*\"\n";
+                      "--test-case=\"Loop stage 31h*\"\n";
     for (const QString& z : sums) text += z.toUtf8() + '\n';
     REQUIRE(checksumFile.write(text) > 0);
     checksumFile.close();

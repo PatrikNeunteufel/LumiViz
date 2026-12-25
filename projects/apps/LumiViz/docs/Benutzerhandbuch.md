@@ -411,7 +411,7 @@ Effect Browser:
 | Bild ab | *Next Preset* im **aktiven Ordner des Effect Browsers** |
 | Bild auf | *Previous Preset* |
 
-`Bild ab` geht in der Liste nach unten, also **vorwärts**.
+`Image ab` geht in der Liste nach unten, also **vorwärts**.
 
 Geblättert wird über die Presets des Ordners, der im Effect Browser offen ist —
 Unterordner werden übersprungen. Am Ende des Ordners geht es von vorn weiter
@@ -1807,7 +1807,7 @@ Pixel über das Ketten-Bild läuft — und damit auf **jede** Quelle wirkt:
 Video, Kamera, Scopes, MilkDrop, Shadertoy.
 
 - **Eigene Filter schreiben:** eine GLSL-Funktion
-  `vec4 farbe(vec2 uv, vec4 src)` liefert die neue Farbe (`src` =
+  `vec4 color(vec2 uv, vec4 src)` liefert die neue Farbe (`src` =
   Quellpixel; Nachbarn über `texture(uTex, …)` — so entstehen Kantenzüge).
   Der Audio-Satz (`bass`, `mid`, `treb`, `vol`, `beat`) steht als Uniforms
   bereit. Groß-Editor, Apply und ⓘ-Referenz wie bei Shadertoy.
@@ -1835,7 +1835,7 @@ Der Groß-Editor (⤢) hat an allen Shader-Feldern **„Import…"** und
 **„Export…"** — praktisch, um Filter zu sammeln, zu sichern oder zu teilen.
 
 - **Export** schlägt einen sprechenden Namen vor:
-  `<Preset>[.<Feld>].<Vertrag>.glsl`, zum Beispiel
+  `<Preset>[.<Field>].<Vertrag>.glsl`, zum Beispiel
   `MeinLook.pixelfilter.glsl` oder `Tunnel.image.shadertoy.glsl`. Existiert
   die Datei schon, zählt der Vorschlag automatisch hoch
   (`MeinLook(2).pixelfilter.glsl`). MilkDrop-Felder werden als `.hlsl`
@@ -1843,7 +1843,7 @@ Der Groß-Editor (⤢) hat an allen Shader-Feldern **„Import…"** und
 - **Import** ersetzt nur den Editor-Text; übernommen wird er erst mit
   **Apply** oder **OK**. Jedes Feld merkt sich seinen **eigenen** Ordner.
 - **Warnung bei falschem Vertrag:** Die Shader-Sorten sind nicht
-  austauschbar — ein Stilfilter erwartet `farbe(uv, src)`, ein Shadertoy
+  austauschbar — ein Stilfilter erwartet `color(uv, src)`, ein Shadertoy
   `mainImage(...)`, ein Mesh-Warp `warp(uv)`. Lädst du versehentlich das
   Falsche, sagt LumiViz das im Klartext (Dialog **„Different Shader
   Contract"**) und nennt den zuständigen Knoten, statt dich in einen
@@ -4049,13 +4049,13 @@ Ordner der `.lvloop` liegt. NEU in 1.206.0: ein Wave-Muster steht als
 Kanal trägt seine Kennung `id`, und ein Baustein `sidechain` nennt den Kanal
 über diese Kennung (`channel`) — wer von Hand einen Kanal kopiert, gibt der
 Kopie eine eigene `id` oder lässt sie weg (LumiViz vergibt dann eine). NEU in 1.207.0: `tempo` ist eine
-Liste von Punkten `{"position": <Schritt>, "bpm": <Tempo>, "q": <1|2|3>}` — zwei an derselben Stelle
+Liste von Punkten `{"position": <Step>, "bpm": <Tempo>, "q": <1|2|3>}` — zwei an derselben Stelle
 sind ein Sprung, `q` gilt für die Rampe nach dem Punkt; leer spielt der Loop in `bpm`. Die Spuren eines
 Musters (`lanes`) sind Linien durch ihre Punkte; Dateien vor Fassung 19 lesen sich mit Stufen wie
 früher. NEU in 1.208.0: unter `lanes` steht `lines` — Linien, die der Kern eines Instruments liest, beim
 Namen wie die Schalter unter `switches`; am Blech `breath` (Atem 0 … 2; seit 1.213.0 ändert Expression × Atem den
 Anschlag um 40 · lg dB, höchstens bis ff) und `lip` (die Lippe in Cent gegen die gestimmte, der Zug folgt ihr nicht). NEU in 1.209.0: unter `lanes`
-steht `breaths` — die Atemzeichen, seit 1.211.0 als Tripel `[<Schritt>, <Dauer in s>, <Menge 0,05 … 1>]` (ein Paar ohne Menge
+steht `breaths` — die Atemzeichen, seit 1.211.0 als Tripel `[<Step>, <Dauer in s>, <Menge 0,05 … 1>]` (ein Paar ohne Menge
 atmet ganz); am Muster `lungs` mit `on`, `capacity` (Liter)
 und `dynamicScale` (wie die Stufen des Musters zur gespielten Dynamik stehen: 1 = sie sind sie, 0,5 = auf die Hälfte
 gestaucht, wie in den ganzen Stücken des Blechs) und `spread` (`true` / `false`). Alle drei stehen immer in der Datei.

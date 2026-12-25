@@ -250,7 +250,7 @@ die Beurteilung „welche Effekte wirken wirklich" überhaupt erst ermöglicht.
 
 Gemeinsames Bauteil `projects/exec/common/AudioDateiQuelle.{hpp,cpp}`, von
 beiden Standalones mitkompiliert. Schalter an beiden:
-`--audio-datei`, `--audio-start`, `--audio-gain`, `--audio-stumm`.
+`--audio-file`, `--audio-start`, `--audio-gain`, `--audio-mute`.
 Bedienung und Fallstricke: [Werkzeug-Wegleitung](../Werkzeug_Wegleitung.md)
 §2.7 und Rezept „Presets an echter Musik ansehen".
 
@@ -281,7 +281,7 @@ abspielen können statt des synthetischen Signals. Referenzdatei:
 die auf echte Musikdynamik ausgelegt sind — Bass-Einsätze, Refrain-Aufbau,
 Stille zwischen Schlägen — zeigen damit nie, was sie können. Für Schaufenster-
 Screenshots und für die Beurteilung „sieht das gut aus" ist echtes Material
-deutlich aussagekräftiger. Der `--klangfarbe`-Schalter aus S73 ist nur ein
+deutlich aussagekräftiger. Der `--tone-color`-Schalter aus S73 ist nur ein
 Behelf in diese Richtung.
 
 ### Ausgangslage
@@ -296,7 +296,7 @@ Behelf in diese Richtung.
 
 ### Anforderungen
 
-1. **`--audio-datei <pfad>`** an beiden Standalones; ohne den Schalter bleibt
+1. **`--audio-file <pfad>`** an beiden Standalones; ohne den Schalter bleibt
    alles wie bisher.
 2. **Deterministisch**: das Audio wird nach Frame-Index abgetastet
    (`t = frame/60`), nicht nach Echtzeit. Zwei Läufe mit derselben Datei und
@@ -314,7 +314,7 @@ synthetischen Signal der Standalones. Genau darauf beruht die Vergleichbarkeit.
 Sobald unsere Seite echte Musik hört und die Referenz weiter ihren Sinus,
 vergleicht man zwei verschiedene Eingaben, und jede Zahl daraus ist wertlos.
 
-> **Regel: `--audio-datei` ist für Schaufenster und Augenschein.
+> **Regel: `--audio-file` ist für Schaufenster und Augenschein.
 > Referenzläufe bleiben beim synthetischen Signal.**
 
 Das im Skript aus Aufgabe 1 hart absichern: wird eine Audiodatei gesetzt,
@@ -323,7 +323,7 @@ verweigert der Vergleichslauf den Dienst oder markiert den Report unübersehbar.
 </details>
 
 **Absicherung (umgesetzt):** `compare_avsref.py` (`run_lumi`) wirft, sobald
-`--audio-datei` durchgereicht wird. Das Werkzeug aus Aufgabe 1 muss dieselbe
+`--audio-file` durchgereicht wird. Das Werkzeug aus Aufgabe 1 muss dieselbe
 Sperre bekommen.
 
 ---

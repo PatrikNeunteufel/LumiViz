@@ -4,7 +4,7 @@
 > und mittlerer 3,3 LU, Gitarre größter Sprung 12,7 LU (68 / 71), alle über KQ34 a (12 / 3 LU).
 > **Version:** 1.6.0 (S208: §10 Harfe am Übergang Metall / Darm, §11 Bericht zu Auftrag 35 der Werkbank; S209: §12 der Bauplan der Oud neu — hier sind Bauplan, Körper und Test der Oud geändert)
 > **Proben:** `proben/2026-11-19_S207_*` (Kopf jedes Skripts sagt, was es rechnet; Ausgaben daneben). Messungen: g34
-> des Archivs Mores (`E:\samples\Klasse 2 - Gezupfte Saite\Mores_2021_Zenodo4604577\qualified_selected_impulses.mat`),
+> des Archivs Mores (`E:\samples\FieldClass 2 - Gezupfte String\Mores_2021_Zenodo4604577\qualified_selected_impulses.mat`),
 > TU Berlin (`…\TU_Berlin_Weinzierl_DepositOnce19858\`, nur die ff-Aufnahmen, CC BY-NC-SA 4.0 — im Repo liegen nur
 > die daraus gemessenen Lautheiten je Mikrofon). **Kein Programmcode, kein Körper, kein Test geändert.**
 
@@ -72,7 +72,7 @@ hängen von Ton zu Ton zusammen.
 
 **Harfe.** Kopie des Bauplans mit 16 Hörorten auf der vorderen Halbkugel (2,06 m um die Mitte des Bodens,
 Fibonacci-Gitter, mindestens 10° über der Platte; `…_harfe_viele_orte_plan.py`), Körper mit `InstrumentBodyTool …
---to 5000` (158 s), Prüfstand je Taste und Ort (`…_harfe_viele_orte.py`, Tabelle `…_harfe16_mik.tsv`):
+--to 5000` (158 s), Prüfstand je Key und Place (`…_harfe_viele_orte.py`, Table `…_harfe16_mik.tsv`):
 
 | k | größter Sprung | mittlerer Sprung | Spanne |
 |---|---|---|---|
@@ -406,4 +406,4 @@ aus), deshalb der Hohlraum fest bei 20,61 l. Ergebnis `fein6`: Decke 2,233 mm, S
 **Test.** „Luftraum die mitgelieferte Oud (KQ10 a, KQ42 a bis KQ45 a)“ hält Bauplan (Balkenenden, Steg, Rosetten,
 Mündung), die fünf Lagen des Instruments auf 1 %, Luft- und Deckenmode mit gleichsinnig bewegtem Steg, die
 gegengleiche Mode und Z3. Z2 und KQ36 a trägt die Körperdatei nicht (kein Antwortpunkt, keine Saite) — sie stehen
-hier. `*Loop Koerper*` ohne `*KQ18 Drehfeder*,*KQ20*` 75 / 75 unter Release-clang und Testing-MSVC.
+hier. `*Loop Body*` ohne `*KQ18 Drehfeder*,*KQ20*` 75 / 75 unter Release-clang und Testing-MSVC.

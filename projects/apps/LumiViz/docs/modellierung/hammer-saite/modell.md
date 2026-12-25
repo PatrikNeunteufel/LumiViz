@@ -87,7 +87,7 @@ auf der Gleichlage und 0 auf den Gegenlagen: keine zweite Stufe — erst die Ver
 Teiltöne bleibt das Verhältnis σ_spät/σ_früh fest (von Claude gesetzt, vorläufig bis 31d).
 
 *Rechnung:* A ist eine Diagonale minus eine Störung vom Rang eins; die Eigenwerte sind die Nullstellen von
-R(z) = Q(z) + σ_b·Q′(z) mit Q(z) = Π (z − d_j) (seit 31d-7 löst der allgemeine Eigenlöser `zerlegeKlein`). Der Eigenvektor ist v = (D − λ)⁻¹·1; A ist
+R(z) = Q(z) + σ_b·Q′(z) mit Q(z) = Π (z − d_j) (seit 31d-7 löst der allgemeine Eigenlöser `decomposeSmall`). Der Eigenvektor ist v = (D − λ)⁻¹·1; A ist
 komplex symmetrisch, also ist der linke vᵀ, und g = (1ᵀv)²/(N·vᵀv).
 
 *Zweite Ebene* (31d-7, P2 a): jede Saite schwingt in zwei Eigenrichtungen, um γ gegen die Senkrechte gedreht und um δ
@@ -112,7 +112,7 @@ bis die Spannung 100 dB unter ihrer Spitze liegt (höchstens 10 s).
 Beim Loslassen (Taste unter `undampedFrom`) wird jeder Pol auf σ = max(σ, ln 1000 / `damper`) gesetzt — der
 Dämpfer verkürzt die Abklingzeiten (Bank 2010, S. 12). Die Länge des Tons: gehalten plus Nachklang bis −60 dB unter
 dem Dämpfer bzw. ohne Dämpfer bis −60 dB der zweiten Stufe, höchstens 30 s; am Ende 5 ms ausgeblendet. Ausgabe
-in Einheiten von 200 N (`kHammerKraftBezug`, von Claude; der Pegel des Instruments steht in der Datei).
+in Einheiten von 200 N (`kHammerForceReference`, von Claude; der Pegel des Instruments steht in der Datei).
 
 **Halbes Pedal** (HP7-2 a, HP7-3 a, S306). Der Dämpfer steht zwischen „liegt ganz an“ (u = 0) und „frei“ (u = 1), in 16
 Stufen; u ist der Wert der Spur *Sustain*. Mit σ_D = ln 1000 / `damper` gilt je Pol
@@ -158,7 +158,7 @@ Sustain-Pedals, als eigene Klänge neben den Tönen ([Befund](2026-12-21_S302_be
 ## 8. Anschlagstärke (HA3 a, HK2 a, HT6 a)
 
 laut der Note ∝ Hammergeschwindigkeit; Stufe = round(20·lg laut / 1 dB) auf −40 … 0, im Namen des Tons `:a<stufe>`;
-der Rest laut / 10^(Stufe/20) ist Pegel am Schlag. Die Planung erfährt den Hammer über die Auskunft `InstrumentVon`
+der Rest laut / 10^(Stufe/20) ist Pegel am Schlag. Die Planung erfährt den Hammer über die Auskunft `InstrumentLookup`
 (HT5 a).
 
 ## 9. Geprüft (Release-clang, S146)

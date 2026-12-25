@@ -29,14 +29,14 @@ VST2 bleibt draußen — es hat einen eigenen, nicht mehr vergebenen Vertrag.
 
 ## 3. Was es in LumiViz heute gibt — wo ein Plug-in andocken müsste
 
-- **Töne eines Instruments werden vorab gerechnet.** `ladeKlaenge`
+- **Töne eines Instruments werden vorab gerechnet.** `loadSounds`
   (`loop/Kit.hpp`) rechnet für jede Note, die ein Loop spielt, einmal einen
-  `Klang` (`rendereTon`, `inst:<name>:<hoehe>:<ms>`). Der Ton-Thread spielt
+  `Sound` (`renderTone`, `inst:<name>:<hoehe>:<ms>`). Der Ton-Thread spielt
   danach nur noch fertige Abtastwerte ab. Das ist der Grund, warum ein Loop
   Bit für Bit reproduzierbar ist (`test_LoopWerte`).
-- **Die Effekte am Clip laufen im Ton-Thread.** Der `Klangerzeuger` hängt als
+- **Die Effekte am Clip laufen im Ton-Thread.** Der `SoundGenerator` hängt als
   `IAudioGenerator` im Mixer der BassEngine und rechnet je Block die Reihe
-  eines Clips (Filter, Distortion, Echo, Reverb; Blöcke von 1024, `kEffektBlock`).
+  eines Clips (Filter, Distortion, Echo, Reverb; Blöcke von 1024, `kEffectFrames`).
 - **Die Reihe einer Schicht** (Filter, Drive, Envelope) wird mit dem Ton vorab
   gerechnet — sie gehört zum Instrument, nicht zum Clip.
 
@@ -54,7 +54,7 @@ Ein VST3-Plug-in passt in beide Welten, aber verschieden gut:
 **Weg B1 — vorab rechnen (offline, je Note):** LumiViz rechnet für jede Note
 eines Loops einen Klang, wie heute. Für eine Plug-in-Schicht hieße das: eine
 Instanz des Plug-ins im Hintergrund, Note an, so lange `process` rufen, wie die
-Note plus Ausklang dauert, Note aus — das Ergebnis ist ein `Klang` wie jeder
+Note plus Ausklang dauert, Note aus — das Ergebnis ist ein `Sound` wie jeder
 andere. Vorteil: der ganze Rest bleibt, wie er ist (Mixer, Clips, Effekte,
 Composer, Export). Nachteil: viele Synthesizer sind nicht reproduzierbar (freie
 LFO-Phasen, Zufall, Sample-Streaming) — zwei Rechnungen derselben Note klingen
@@ -79,7 +79,7 @@ brauchen — B2 als spätere Stufe.
 - Ein VST3-Plug-in ist ein Bündel `<Name>.vst3` (unter Windows ein Ordner mit
   der DLL darin, ältere als einzelne DLL). Üblicher Ort unter Windows:
   `C:\Program Files\Common Files\VST3`. LumiViz sucht dort und in eigenen
-  Suchordnern (Vorbild: `core/Suchordner.hpp`, die Liste für Bilder).
+  Suchordnern (Vorbild: `core/SearchFolders.hpp`, die Liste für Bilder).
 - Laden über das SDK (`VST3::Hosting::Module::create`), daraus die
   Klassen-Fabrik; je Klasse Name, Hersteller, Kategorie (Instrument oder
   Effekt) und eine feste **Klassen-ID**. Die ID ist das, was eine Datei nennt —

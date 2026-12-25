@@ -1,7 +1,7 @@
 # LumiViz — Saiteninstrumente (Konzept)
 
 > **Version:** 0.41.0
-> **Datum:** 2026-10-30 (Session 167: §5ze — die mitgelieferten Akkorde als Sammlungen `.lvchords`, AK1 a; Session 146: S-A1 a — die Auskunft heißt `InstrumentVon`, HT5 a im Spielweisen_Konzept; §6–§6c und die Berichte 24c, 24f, 25 nach `docs/modellierung/gezupfte-saite/recherche/`; Session 138: S-L15 b gebaut, Bend bis 2 Ganztöne; S-T8 a bis S-T11 a
+> **Datum:** 2026-10-30 (Session 167: §5ze — die mitgelieferten Akkorde als Sammlungen `.lvchords`, AK1 a; Session 146: S-A1 a — die Auskunft heißt `InstrumentLookup`, HT5 a im Spielweisen_Konzept; §6–§6c und die Berichte 24c, 24f, 25 nach `docs/modellierung/gezupfte-saite/recherche/`; Session 138: S-L15 b gebaut, Bend bis 2 Ganztöne; S-T8 a bis S-T11 a
 > Skizzen des Fensters *Chords* und des Dialogs *Edit chord*; S-T12 b, S-T13 a; 26e-1 und
 > 26e-2, 26e-3 gebaut — 26e fertig, §5y bis §5za; S-T14 a, 26f, 26g und 26h gebaut (ohne den vollen Lauf), §5zb bis §5zd; davor Session 137; S-L13 a bis S-L15 b, 25c-4 *Follow string*; Tabs und
 > Akkorde S-T1 a bis S-T7 a, gebaut 26a bis 26d, §5u–§5x; davor S136: Stufe 24f
@@ -84,7 +84,7 @@ Gitarre in Standardstimmung und Ukulele aus **chords-db** (D. Rubert,
 github.com/tombatossals/chords-db; LICENSE: „MIT License“, „Copyright (c) 2016 David
 Rubert“ — gelesen S137), alle Lagen je Akkord; Eintrag in `CREDITS.md`. Gelesen: Stimmungen
 `tunings.js` Gitarre `['E2', 'A2', 'D3', 'G3', 'B3', 'E4']`, Ukulele `['G4', 'C4', 'E4',
-'A4']`; je Akkord `key`, `suffix`, `positions` mit `frets` (`x` nicht gespielt, `a` = 10),
+'A4']`; je Chord `key`, `suffix`, `positions` mit `frets` (`x` nicht gespielt, `a` = 10),
 `fingers`, `barres`, `capo`. Die Liste der Arten nur aus einer Zusammenfassung — beim Bau
 am Inhalt prüfen. Für Stimmungen ohne Quelle (Drop D, die Bässe E A D G, die Violine
 G D A E) rechnet das Skript nach einer festen Regel: die Akkordtöne über die Saiten,
@@ -137,7 +137,7 @@ Saiteninstrument“.
 gezeichnet im Gespräch; auf Patriks Wunsch „der Baum ja, aber statt Namen eine Galerie von
 Thumbnails“; hier als Beschreibung):
 - **A** Kopf *For:* — Instrument und Muster des Editors, dazu Stimmung und Capo; gezeigt wird
-  nur, was nach `passtZu` passt.
+  nur, was nach `fitsWith` passt.
 - **B** *Search* (etwa „Cm7“, „sus“, „C/E“) und eine Auswahl *Type*.
 - **C** Links ein Baum der Ordner: ★ *Favorites*, *Recently used*, die zwölf Grundtöne, darunter
   ihre Arten, zuletzt *Your chords*.
@@ -148,7 +148,7 @@ Thumbnails“; hier als Beschreibung):
 - **E** Eine Leiste unten zeigt das gewählte Griffbild groß (übliche Form: Saiten senkrecht,
   Sattel oben, × / ○, Finger als Zahl, „fr n“), mit Titel, Lage, Tönen und dem Zeichen
   *computed* bei gerechneten (S-T4 a). Kleines und großes Bild zeichnet derselbe Code.
-- **F** *Move −1 / +1 fret* verschiebt auf dem Griffbrett (`toeneDesGriffbilds` mit
+- **F** *Move −1 / +1 fret* verschiebt auf dem Griffbrett (`tonesOfChordDiagram` mit
   Verschiebung).
 - **G** *Play*, ★ (merkt die gezeigte Lage als Nennung, etwa `guitar/c_major_2`), *Use*.
 - **H** *New...*, *Edit...*, *Duplicate*, *Delete* — *Edit* und *Delete* an eigenen; *Edit* an
@@ -198,7 +198,7 @@ Kippt, wenn eigene Griffbilder vor allem Griffe ohne gängigen Namen sind.
 
 ✅ **S-T12 b** (Patrik S138, nach dem Befund in §5y): **Alle Lagen aus chords-db bleiben;**
 das Fenster zeigt an einer Lage, die Töne außerhalb ihrer Art greift, das Zeichen *unusual* mit
-diesen Tönen (verglichen mit `akkordArten()`). `alt` und `7sg` bleiben, wie die Quelle sie
+diesen Tönen (verglichen mit `chordKinds()`). `alt` und `7sg` bleiben, wie die Quelle sie
 liefert (ohne Namensvorschlag). Verworfen: a (abweichende Lagen weglassen, `7sg` als `7` — es
 ginge Quellgut verloren, das bewusste Variante sein kann), c (nichts prüfen — ein falscher Name
 bliebe unbemerkt).
@@ -207,7 +207,7 @@ bliebe unbemerkt).
 (Name und Stufen je Art, in der Reihenfolge des Vorrangs beim Erkennen). `make_chords.py` liest
 sie statt einer eigenen Tabelle; das Programm liest sie als mitgelieferte Datei
 (`asset/Asset.cmake`); ein Test prüft, dass jede Art der Vorlagen darin steht. Verworfen: b (die
-Tabelle in `Akkord.cpp` maßgeblich, das Skript mit eigener — der Vergleich über die Vorlagen
+Tabelle in `Chord.cpp` maßgeblich, das Skript mit eigener — der Vergleich über die Vorlagen
 sähe nur die 13 gerechneten Arten).
 
 ✅ **S-T14 a** (Patrik S138): **Skizze der Voicings im Fenster *Chords* gebilligt** (26f,
@@ -221,7 +221,7 @@ gezeichnet im Gespräch; hier als Beschreibung). Bei einem Instrument ohne Saite
 - **E** in der Leiste eine große Klaviatur über drei Oktaven und die Töne.
 - **F** *Lowest note* mit *−8va / +8va* (keine Schritte um Halbtöne — sie transponierten);
   der tiefste Ton beginnt in der Oktave 3, bei einem Bass in der Oktave 2 (von Claude gesetzt,
-  nach `InstrumentPalette::hoeheFuerArt`).
+  nach `InstrumentPalette::pitchForKind`).
 - **G** ein Knopf *Play* (ohne Saiten klingt alles zugleich), ★, *Use*.
 - **H** *New...* / *Edit...* öffnen *Edit chord* mit einer Klaviatur statt des Griffbretts (ein
   Klick auf eine Taste setzt oder nimmt den Ton); Titel, Grundton, Art, *sounds like* wie
@@ -271,11 +271,11 @@ die vorige; Vorgabe des Rasters der halbe Schlag (Achtel bei 4/4).
 Liste am Muster, nach Schritt.** Das Muster trägt *Anschläge*: je Eintrag
 Schritt, Richtung (Down, Up, Together) und Versatz in ms (−1 = wie das
 Muster), nur für abweichende Akkorde. Wer die Noten eines Schritts verschiebt,
-kopiert oder dreht, nimmt den Eintrag mit — `kopiereNoten`, `fuegeNotenEin`,
-`loescheNoten`, `versetzeNoten`, `dreheNoten` (`Auswahl.cpp`), `setzeRaster`
-und die Kopie beim Verlängern (`Bearbeiten.cpp`), das Ziehen einer Note im
+kopiert oder dreht, nimmt den Eintrag mit — `copyNotes`, `insertNotes`,
+`deleteNotes`, `shiftNotes`, `rotateNotes` (`Selection.cpp`), `setGrid`
+und die Kopie beim Verlängern (`Editing.cpp`), das Ziehen einer Note im
 Instrument-Editor; ein Eintrag ohne Note an seinem Schritt fällt in
-`Loop::richte` weg. In der `.lvloop` (Fassung 9) ein eigener Block am Muster.
+`Loop::sanitize` weg. In der `.lvloop` (Fassung 9) ein eigener Block am Muster.
 Trennung: was die Hand betrifft (Strum), steht am Zeitpunkt; was eine Saite
 betrifft (Palm mute, Let ring, Tapping, Harmonics), an der Note. Verworfen: b
 (an jeder Note — derselbe Wert mehrfach, Widersprüche über eine verdeckte
@@ -298,10 +298,10 @@ Nachgesehen in S132, je mit der Stelle.
 
 | Baustein | Stand |
 |---|---|
-| Schwingung **Plucked string** | `Schwingung::Saite` (`loop/Instrument.hpp`), gerechnet in `rechneSaite` (`src/loop/Instrument.cpp`): Karplus-Strong — ein Stoß Rauschen aus einer festen Folge je Tonhöhe läuft durch eine Verzögerung von einer Schwingung Länge, je Umlauf gemittelt und gedämpft |
-| Regler der Saite | nur **Damping** (`Schicht::saiteDaempfung`, 0,9 … 0,9999, gilt bei 220 Hz; andere Tonhöhen werden so gedämpft, dass sie ähnlich lang klingen) |
+| Schwingung **Plucked string** | `Oscillation::String` (`loop/Instrument.hpp`), gerechnet in `computeString` (`src/loop/Instrument.cpp`): Karplus-Strong — ein Stoß Rauschen aus einer festen Folge je Tonhöhe läuft durch eine Verzögerung von einer Schwingung Länge, je Umlauf gemittelt und gedämpft |
+| Regler der Saite | nur **Damping** (`Layer::stringDamping`, 0,9 … 0,9999, gilt bei 220 Hz; andere Tonhöhen werden so gedämpft, dass sie ähnlich lang klingen) |
 | Filter an der Saite | übersprungen (von Claude gesetzt, nicht entschieden — Loop_Konzept, Abschnitt Signal path); Drive und die Stelle der Envelope gelten |
-| Ein Ton | wird je Note **vorab und für sich** gerechnet (`rendereTon(instrument, hoehe, dauerMs, rate)`); der Rechenkern spielt ihn wie einen Schlag des Kits und hat kein Gedächtnis zwischen Noten |
+| Ein Ton | wird je Note **vorab und für sich** gerechnet (`renderTone(instrument, hoehe, durationMs, rate)`); der Rechenkern spielt ihn wie einen Schlag des Kits und hat kein Gedächtnis zwischen Noten |
 | Mitgelieferte Instrumente mit Saite | 12 von 93: Guitar, Clean, Muted, Nylon, Overdrive Guitar, Clavinet, Slap Bass, Upright Bass, Kalimba, Conga, Flute, Broken Radio |
 | Violin | eine Säge (`saw`), Art `pads` — keine Saite |
 | `.lvinst` | Fassung 9 |
@@ -315,7 +315,7 @@ Versatz im Akkord.
 ## 3. Offene Fragen (einzeln vorzulegen)
 
 - ✅ **S-M1 a** (Patrik S132): **Die Saiten gehören dem Instrument.** Ein
-  neuer Teil `Instrument::saiten` trägt die Saitenzahl, je Saite den Ton der
+  neuer Teil `Instrument::strings` trägt die Saitenzahl, je Saite den Ton der
   leeren Saite (etwa E2 A2 D3 G3 B3 E4) und das Capo. Ein Instrument ohne
   diesen Teil ist wie heute. Die Schichten bleiben der Klang; eine
   Saiten-Schicht erfährt beim Rechnen, auf welcher Saite die Note liegt, und
@@ -384,7 +384,7 @@ Versatz im Akkord.
   - **Von Claude gesetzt, nicht entschieden:** Vorgabe einer neuen
     Saiten-Schicht ist *Waveguide*.
 - ✅ **S-K2 b** (Patrik S132): **Die heutige Saite bleibt als drittes
-  Verfahren *Classic*, unberührt im Code** (`rechneSaite`). Die Schwingung
+  Verfahren *Classic*, unberührt im Code** (`computeString`). Die Schwingung
   *Plucked string* trägt den Regler *Model: Classic / Extended KS /
   Waveguide*; eine Datei bis Fassung 9 liest sich als *Classic* und klingt
   damit Bit für Bit wie heute, ohne Beweislast für das erweiterte Verfahren.
@@ -507,12 +507,12 @@ Versatz im Akkord.
 - ✅ **S-U2 a** (Patrik S133): **Die Skizze des Instrument-Editors, A bis G**
   — alles nur, wenn das Instrument eine Tuning hat:
   - **A** *String choice* (Per chord / Follow hand) in der Instrument-Zeile
-    hinter *Load instrument...*; es stellt `Muster::saitenwahl` dieses
+    hinter *Load instrument...*; es stellt `Pattern::stringChoice` dieses
     Musters.
   - **B** ein Punkt auf den Tasten der leeren Saiten (mit Capo: der klingende
     Ton).
   - **C** jede Note trägt die Nummer ihrer Saite im Balken.
-  - **D** eine Note mit gesetzter Saite (`Note::saite`) trägt eine Nadel vor
+  - **D** eine Note mit gesetzter Saite (`Note::stringIndex`) trägt eine Nadel vor
     der Nummer; eine automatische nicht.
   - **E** eine nicht greifbare Note ist rot schraffiert mit „!“ vor der
     Nummer; der Tooltip nennt die Saite, auf der sie trotzdem klingt.
@@ -526,7 +526,7 @@ Versatz im Akkord.
     trägt, ließe sich nur in der Datei setzen und sähe aus wie eine
     automatische).
 - ✅ **S-U2b a** (Patrik S133): **Gezählt wird wie am Instrument üblich** —
-  die letzte Saite der Liste (`Saitensatz::leer`) ist 1, die erste trägt die
+  die letzte Saite der Liste (`StringSet::empty`) ist 1, die erste trägt die
   höchste Nummer: Gitarre hohe E-Saite 1, tiefe 6; Bass G-Saite 1; Violine
   E-Saite 1; Ukulele A-Saite 1. Jedes Feld der Zeile Tuning nennt seine
   Nummer im Tooltip („String 6“). Verworfen: b (1 = die erste der Liste —
@@ -580,7 +580,7 @@ Versatz im Akkord.
   Ton. Für eine Harmonic-Note sucht die Saitenwahl zuerst ein natürliches
   Flageolett (leere Saite, Teilton n = 2 … 6, das kleinste n zuerst), sonst ein
   künstliches (gegriffen auf Bund f, Knoten 12 Bünde darüber: Tonhöhe = leere
-  Saite + Capo + f + 12, greifbar bis f + 12 ≤ `kBuendeMax`); danach bewertet
+  Saite + Capo + f + 12, greifbar bis f + 12 ≤ `kFretsMax`); danach bewertet
   wie bisher (Abstand der Bünde, bei *Follow hand* die Nähe zur Hand). Was sich
   so nicht bilden lässt, ist nicht greifbar (rot, „!“) und klingt als normaler
   Ton auf der nächstbesten Saite. Gerechnet wird der echte Teilton (n = 5:
@@ -677,8 +677,8 @@ am Ende von Stufe 23.
 
 | Stufe | Inhalt | Beleg |
 |---|---|---|
-| 23a | **Modell und Datei:** `Instrument::saiten` (Töne der leeren Saiten, Capo, Vorgabe *String choice*), `Note::saite` (optional), die Regel am Muster; `.lvinst` **Fassung 10**, `.lvloop` **Fassung 8** (ein älteres Programm verlöre die Saite einer Note still); Namen der Felder von Claude gesetzt und hier nachgetragen | Rundweg der Dateien; jede mitgelieferte Datei liest und schreibt sich gleich; `test_LoopWerte` unverändert |
-| 23b | **Saitenwahl und Kürzen beim Planen:** die Regeln *Per chord* und *Follow hand* (S-M2b), die Grenze „nicht greifbar", das Kürzen mit Abdämpfen (S-M3 a), Saite und gekürzte Dauer im Namen des Tons | Fälle ohne Qt-Anwendung je Regel (Akkorde, Melodie, mehr Noten als Saiten, über die Grenze eines Durchlaufs); Instrumente ohne Saiten Bit für Bit wie vorher (`LUMIVIZ_LOOP_WERTE_GENAU`) |
+| 23a | **Modell und Datei:** `Instrument::strings` (Töne der leeren Saiten, Capo, Vorgabe *String choice*), `Note::stringIndex` (optional), die Regel am Muster; `.lvinst` **Fassung 10**, `.lvloop` **Fassung 8** (ein älteres Programm verlöre die Saite einer Note still); Namen der Felder von Claude gesetzt und hier nachgetragen | Rundweg der Dateien; jede mitgelieferte Datei liest und schreibt sich gleich; `test_LoopWerte` unverändert |
+| 23b | **Saitenwahl und Kürzen beim Planen:** die Regeln *Per chord* und *Follow hand* (S-M2b), die Grenze „nicht greifbar", das Kürzen mit Abdämpfen (S-M3 a), Saite und gekürzte Dauer im Namen des Tons | Fälle ohne Qt-Anwendung je Regel (Akkorde, Melodie, mehr Noten als Saiten, über die Grenze eines Durchlaufs); Instrumente ohne Saiten Bit für Bit wie vorher (`LUMIVIZ_LOOP_VALUES_EXACT`) |
 | 23c | **Extended KS:** Pluck position, Pluck, Ring time, High damping, Stiffness, String variation; Body als Resonanzen — die Werte der Korpusse mit Quelle belegt, nicht geschätzt | Messungen am gerechneten Ton (fehlende Teiltöne bei der Anschlagstelle, Abklingzeit, Verstimmung der Obertöne bei Stiffness); Hörproben |
 | 23d | **Waveguide** mit Pickup position | dieselben Messungen; bei gleicher Stellung gegen 23c verglichen; Hörproben |
 | 23e | **Creator** nach der Skizze (§4) | Bilder aus den Tests; die Marken ziehen mit der Maus |
@@ -717,7 +717,7 @@ schnell). Korrigiert die Setzung aus 24b (§5n).
 ✅ **S-W13 a** (Patrik S135): **Beim Wechsel des Instruments übernimmt das
 Muster *Strum* und *String choice* des neuen nur, wo es noch die Vorgabe des
 alten trägt** — je Feld für sich; was am Muster geändert wurde, bleibt. Ein
-Instrument ohne Saiten zählt mit den leeren Vorgaben (`Saitensatz{}`): eine
+Instrument ohne Saiten zählt mit den leeren Vorgaben (`StringSet{}`): eine
 neue Basis (Vorgabe-Instrument, ohne Saiten) wird so mit der ersten Gitarre zu
 einer Gitarre mit deren Vorgaben. *Anschläge* bleiben stehen. Verworfen: b
 (immer übernehmen — verwirft eine bewusste Einstellung ohne Meldung), c (nie,
@@ -772,8 +772,8 @@ für den IDMT-Bass m ≈ 0,47 ohne Rechenweg; mit der Formel des Programms sind 
 
 ✅ **S-W18 a** (Patrik S136, Stufe 24f): ***Tap level* gilt bei 220 Hz** (wie
 *Ring time*); ein getippter Ton bekommt Tap level · √(220 Hz / f1), f1 die
-Frequenz der schwingenden Saite (`tappingFaktor`, `kTappingBezugHz`), nach oben
-begrenzt bei 1,5 (+3,5 dB; `kTappingFaktorMax`, von Claude gesetzt — ohne Grenze
+Frequenz der schwingenden Saite (`tappingFactor`, `kTappingReferenceHz`), nach oben
+begrenzt bei 1,5 (+3,5 dB; `kTappingFactorMax`, von Claude gesetzt — ohne Grenze
 läge E1 am Bass bei 1,7, und diese Zahl hängt an der unbelegten Saitenlage). Die
 Herleitung (Bericht 24c §3.2): Energie des Tippens gegen den Anschlag ≈ 127/f1,
 also Amplitude ∝ f1^−½ — die Abhängigkeit folgt aus der Form der Rechnung, nicht
@@ -806,7 +806,7 @@ Tonabnehmern der Vorlage).
 
 ✅ **S-W21 a** (Patrik S136): **Die Skripte der mitgelieferten Loops schreiben in
 jedes Muster mit Saiteninstrument dessen Strum**, wie das Programm es bei einem
-neuen Muster tut (`uebernimmVorgaben`). Eigene alte Dateien ohne Strum bekommen
+neuen Muster tut (`applyDefaults`). Eigene alte Dateien ohne Strum bekommen
 beim Lesen weiter die Programmvorgabe (S-W11 a) — eine Datei klingt für sich
 allein. `loop_werte.txt` für die betroffenen Loops neu, Diff geprüft. Verworfen:
 b (beim Lesen die Vorgabe des Instruments — der Klang einer Datei hinge an der
@@ -814,7 +814,7 @@ Instrumentliste beim Lesen; ein Test ohne sie läse anders als das Programm), c
 (die mitgelieferten bei 8 ms — kein Loop zeigte die Vorgaben).
 
 ✅ **S-W22 a** (Patrik S136): **Vier neue Beispiel-Loops, je einer mit klarem
-Schwerpunkt**, aus `asset/loop/make_spielweisen_loops.py`, nach Rechnung gesetzt,
+Schwerpunkt**, aus `asset/loop/make_articulation_loops.py`, nach Rechnung gesetzt,
 nicht nach Gehör: `strum_demo` (Folk, Guitar: D D U U D U in Achteln — das ergibt
 die abwechselnde Hand von selbst —, im vierten Takt *Together* auf der Eins und ein
 langsam gebrochener Schlussakkord mit Spread 40 ms), `palm_mute_demo` (Rock, Drop
@@ -822,9 +822,9 @@ D Guitar und Finger Bass gedämpft, die Eins offen, Schluss mit *Let ring*),
 `harmonics_demo` (Ambient, Clean Guitar mit natürlichen Flageoletts am 12., 7.
 und 5. Bund, Nylon Guitar mit Arpeggio und *Let ring*), `tapping_demo` (Rock,
 Overdrive Guitar: derselbe Lauf zwei Takte getippt, zwei gezupft). Sie behalten
-ihr eigenes Strum: `strum_in_loops` nimmt sie aus (`EIGENES_STRUM`). Reihenfolge
-der Skripte: `make_saiten_loops.py`, `make_spielweisen_loops.py`,
-`make_saiten_instrumente.py`. Verworfen: b (ein Loop „Playing styles“ — ein
+ihr eigenes Strum: `strum_in_loops` nimmt sie aus (`OWN_STRUM`). Reihenfolge
+der Skripte: `make_string_loops.py`, `make_articulation_loops.py`,
+`make_string_instruments.py`. Verworfen: b (ein Loop „Playing styles“ — ein
 Prüfstück, das die Hörproben schon sind), c (Spielweisen in die Genre-Loops —
 änderte gehörte Loops und ihre Vergleiche).
 
@@ -904,7 +904,7 @@ nicht an den Tabs hängt).
 ✅ **S-L6 a** (Patrik S136): **Der Name eines Tons trägt den Verlauf lesbar**, wie
 die übrigen Zusätze: `:v<ms><art><hoehe>,…` für die Wechsel (art `l` Legato, `g`
 Slide; etwa `:v240l59,480g62`) und `:b<ms>-<viertel>,…` für den Bend (Halbtöne in
-Vierteln als ganze Zahl; etwa `:b0-0,90-8,400-8`), vor `:e`; `zerlegeTonRest` liest
+Vierteln als ganze Zahl; etwa `:b0-0,90-8,400-8`), vor `:e`; `parseToneRemainder` liest
 beides zurück. Verworfen: b (eine Prüfsumme — der Name ist der Weg von der Planung
 zum Klangerzeuger; ein zweiter Speicher für den Verlauf müsste mit ihm übereinstimmen).
 
@@ -1030,8 +1030,8 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
 
 | Stufe | Inhalt | Beleg |
 |---|---|---|
-| 24a | **Modell und Datei:** am Muster die Strum-Vorgabe (*Spread*, *Hand* mit Raster und ↓/↑ je Stelle) und *Anschläge* (S-W4 a); an der Note die Artikulationen; am Instrument die Strum-Vorgabe; an der Schicht *Playing*; `.lvloop` **Fassung 9**, `.lvinst` **Fassung 11**; die sieben Stellen, die Noten bewegen, nehmen den Eintrag mit, `Loop::richte` räumt verwaiste ab | Rundweg der Dateien; jede mitgelieferte Datei liest und schreibt sich gleich; je Stelle ein Fall „Eintrag wandert mit“; `test_LoopWerte` unverändert |
-| 24b | **Planung:** Richtung je Akkord (Hand, sonst Eintrag), Versatz je Saite in Anschlagreihenfolge, *Let ring*, die Saitenwahl für *Harmonic* (S-W7 a); Richtung und Spielweise im Namen des Tons | Fälle ohne Qt-Anwendung je Regel; Noten ohne Spielweise und Instrumente ohne Saiten Bit für Bit wie vorher (`LUMIVIZ_LOOP_WERTE_GENAU`) |
+| 24a | **Modell und Datei:** am Muster die Strum-Vorgabe (*Spread*, *Hand* mit Raster und ↓/↑ je Stelle) und *Anschläge* (S-W4 a); an der Note die Artikulationen; am Instrument die Strum-Vorgabe; an der Schicht *Playing*; `.lvloop` **Fassung 9**, `.lvinst` **Fassung 11**; die sieben Stellen, die Noten bewegen, nehmen den Eintrag mit, `Loop::sanitize` räumt verwaiste ab | Rundweg der Dateien; jede mitgelieferte Datei liest und schreibt sich gleich; je Stelle ein Fall „Eintrag wandert mit“; `test_LoopWerte` unverändert |
+| 24b | **Planung:** Richtung je Akkord (Hand, sonst Eintrag), Versatz je Saite in Anschlagreihenfolge, *Let ring*, die Saitenwahl für *Harmonic* (S-W7 a); Richtung und Spielweise im Namen des Tons | Fälle ohne Qt-Anwendung je Regel; Noten ohne Spielweise und Instrumente ohne Saiten Bit für Bit wie vorher (`LUMIVIZ_LOOP_VALUES_EXACT`) |
 | 24c | **Klang** in *Extended KS* und *Waveguide*: Up stroke, Palm mute, Tapping, Harmonic; Vorgaben hergeleitet, mit Quelle | Messungen am gerechneten Ton (Vorzeichen, Klingdauer bei *Mute*, fehlende Teiltöne bei *Harmonic*, Ort des Anschlags beim Tapping); Hörproben |
 | 24d | **Creator** nach §4b (N bis P) | Bilder aus den Tests |
 | 24e | **Instrument-Editor** nach S-W5 a (H bis M); beim Wechsel des Instruments die Vorgaben nach S-W13 a | Bilder aus den Tests |
@@ -1039,14 +1039,14 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
 
 ### 5a. Stufe 23a — Modell und Datei (gebaut S132)
 
-- **`loop/Saiten.hpp`** (neu): `Saitensatz` (`leer` — je Saite der Ton der
+- **`loop/StringSets.hpp`** (neu): `StringSet` (`leer` — je Saite der Ton der
   leeren Saite als MIDI-Nummer, in der Reihenfolge am Instrument; `capo`;
-  `wahl`), `Saitenwahl` (`JeKlang` = *Per chord*, `Hand` = *Follow hand*),
-  `richteSaiten`, die sechs Vorlagen `stimmungsvorlagen()` und `vorlageVon`.
+  `choice`), `StringChoice` (`PerSound` = *Per chord*, `Hand` = *Follow hand*),
+  `sanitizeStrings`, die sechs Vorlagen `tuningTemplates()` und `templateOf`.
   Die Vorlage steht nicht in der Datei — sie folgt aus den Tönen (*Custom*,
   wenn keine passt).
-- **`Instrument::saiten`**, **`Note::saite`** (−1 = keine),
-  **`Muster::saitenwahl`**.
+- **`Instrument::strings`**, **`Note::stringIndex`** (−1 = keine),
+  **`Pattern::stringChoice`**.
 - **`.lvinst` Fassung 10:** Block `strings` mit `open` (Liste der Töne),
   `capo`, `stringChoice` (`perChord` / `followHand`); ohne Saiten kein Block.
 - **`.lvloop` Fassung 8:** die Saite als fünfter Wert einer Note (nur wenn
@@ -1058,14 +1058,14 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   die Regel seines Instruments bekommt, baut 23f (im Editor).
 - ✅ **S-A1 a** (Patrik S132): **Die Planung bekommt eine Auskunft herein**
   (`SaitenVon`: die Saiten eines Instruments beim Namen). `plane` und
-  `Loop::klangNamen` rechnen über einen gemeinsamen Plan je Vorkommen; ohne
+  `Loop::soundNames` rechnen über einen gemeinsamen Plan je Vorkommen; ohne
   Auskunft wie bis Stufe 22. Verworfen: b (Kopie der Saiten am Muster —
   zweite Quelle), c (Nachbearbeitung des Ablaufs bei jedem Aufrufer).
   **Seit S146 (HT5 a, Spielweisen_Konzept §4.1) heißt die Auskunft
-  `InstrumentVon`** und liefert `InstrumentAuskunft` (die Saiten und ob eine
-  Hammer-Saite klingt); `saitenAusInstrumenten()` heißt `instrumentAuskunft()`.
+  `InstrumentLookup`** und liefert `InstrumentInfo` (die Saiten und ob eine
+  Hammer-Saite klingt); `saitenAusInstrumenten()` heißt `instrumentInfo()`.
 - ✅ **S-T1 a** (Patrik S132): **Die Noten reichen von A0 (21) bis C8 (108)**,
-  dem Umfang eines Klaviers (`kHoeheMin`, `kHoeheMax` in `Loop.hpp`; bis
+  dem Umfang eines Klaviers (`kPitchMin`, `kPitchMax` in `Loop.hpp`; bis
   dahin C1 bis C7). Anlass: die tiefe B-Saite eines fünfsaitigen Basses (B0 =
   23) lag darunter, die hohen Lagen einer Violine (bis A7 = 105) darüber.
   Dateien mit Noten im alten Umfang ändern sich nicht; die Piano-Roll hat 88
@@ -1074,9 +1074,9 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
 
 ### 5b. Stufe 23b — Saitenwahl und Abdämpfen beim Planen (gebaut S132)
 
-- **`loop/Saitenplan.hpp`** (neu): `greifeNoten` (je Note eines Musters der
-  `Griff`: Saite, Bund, greifbar) und `toeneImKanal` (je Vorkommen einer Note
-  in einem Kanal die `TonAngabe` mit Saite und Ende).
+- **`loop/StringPlan.hpp`** (neu): `gripNotes` (je Note eines Musters der
+  `Handle`: Saite, Bund, greifbar) und `tonesInChannel` (je Vorkommen einer Note
+  in einem Kanal die `ToneSpec` mit Saite und Ende).
 - **Die Regel** (S-M2b): Noten werden nach ihrem Anschlag gruppiert; wer am
   selben Schritt anschlägt, bekommt verschiedene Saiten, Saiten noch
   gehaltener Noten sind belegt. Bewertet wird der Reihe nach: möglichst alle
@@ -1088,18 +1088,18 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
 - **Das Ende** (S-M3 a): je Kanal, Muster und Saite endet ein Ton dort, wo
   der nächste auf derselben Saite anschlägt — über Wiederholungen, Clips und
   das Ende des Durchlaufs hinweg (der Loop wiederholt sich; ein Ton allein auf
-  seiner Saite endet einen Durchlauf später). Die letzten `kAbdaempfenMs`
+  seiner Saite endet einen Durchlauf später). Die letzten `kDampOutMs`
   (5 ms) blendet er aus; beim Anschlag ist er still.
 - **Der Name des Tons**: `inst:<instrument>:<hoehe>:<dauer>:s<saite>:e<ende>`;
   ohne Saite und Ende derselbe Name wie bis Stufe 22.
 - **Die Auskunft** `saitenAusInstrumenten()` (Instrument.hpp) — Spieler,
-  Tonführung des Composers und Messung je Clip reichen sie an `klangNamen`
-  und `baueProgramm`.
+  Tonführung des Composers und Messung je Clip reichen sie an `soundNames`
+  und `buildProgram`.
 - **Beleg:** jeder mitgelieferte Loop plant mit der Auskunft genau wie ohne
   (Namen, Stimmen, Schläge) — keines der mitgelieferten Instrumente trägt
   Saiten.
 - **Von Claude gesetzt, nicht vorgelegt:** greifbar bis Bund 24
-  (`kBuendeMax`); 5 ms Abdämpfen, endend beim neuen Anschlag; eine nicht
+  (`kFretsMax`); 5 ms Abdämpfen, endend beim neuen Anschlag; eine nicht
   greifbare Note klingt auf der nächstbesten Saite, dämpft keine andere und
   wird nicht gedämpft; die Reihenfolge der Bewertung oben; ein Ende steht im
   Namen auch, wenn der Ton vorher von selbst verklingt (mehr Namen, gleicher
@@ -1107,13 +1107,13 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
 
 ### 5c. Stufe 23c — die Saite *Extended KS*, ohne Korpus (gebaut S132)
 
-- **`SaitenModell`** an der Schicht: *Classic* (unberührt, S-K2 b) und
+- **`StringModel`** an der Schicht: *Classic* (unberührt, S-K2 b) und
   *Extended KS*; der Waveguide folgt mit 23d. Regler nach S-K3 a: Pluck
   position, Pluck, Ring time, High damping, Stiffness, String variation.
   In der `.lvinst` (Fassung 10) nur an einer Saite *Extended KS*:
   `stringModel` `extendedKS`, `pluckPosition`, `pluck`, `ringTime`,
   `highDamping`, `stiffness`, `stringVariation`.
-- **Die Rechnung** (`rechneSaiteKs`): der Stoß aus derselben festen Folge wie
+- **Die Rechnung** (`computeStringKs`): der Stoß aus derselben festen Folge wie
   Classic, durch die Härte zweimal tiefpassgefiltert (Grenze vom Doppelten bis
   zum Achtzigfachen des Grundtons), an der Anschlagstelle gekämmt, ohne
   Gleichanteil, so laut wie Classic. Im Umlauf ein Tiefpass erster Ordnung
@@ -1129,7 +1129,7 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   High damping 0,9 gegen 0,1: Teilton 7 −88 gegen −6 dB; Pluck weich gegen
   hart −29 gegen −5 dB; Stiffness 1: Teilton 8 +52,75 Cent (berechnet +52);
   String variation: tiefe E-Saite 12 dB dunkler als die D-Saite; die Tonhöhe
-  auf 3 Cent. Hörproben: `LUMIVIZ_23C_WAV=<Ordner>`. **Patriks Ohr (S133):**
+  auf 3 Cent. Hörproben: `LUMIVIZ_23C_WAV=<Folder>`. **Patriks Ohr (S133):**
   „passt“.
 - **Von Claude gesetzt, nicht vorgelegt:** die Bezugsfrequenz 2 kHz und die
   Spanne 10^(−2 · High damping); B = 0,001 · Stiffness²; acht Allpässe; die
@@ -1140,22 +1140,22 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
 
 ### 5d. Stufe 23d, erster Teil — Waveguide, Mensur, Tonabnehmer als Abtaststellen (gebaut S132)
 
-- **`SaitenModell::Wellenleiter`**, in der Datei `stringModel` `waveguide`;
-  Verlust und Steifheit teilt er mit *Extended KS* (`entwerfeUmlauf`, ein
+- **`StringModel::Waveguide`**, in der Datei `stringModel` `waveguide`;
+  Verlust und Steifheit teilt er mit *Extended KS* (`designRoundTrip`, ein
   Umlauf für beide; Extended KS rechnet wie vorher, gemessen dieselben Werte).
-- **Die Rechnung** (`rechneSaiteWg`): ein Umlauf = zweimal die Saite. Die
+- **Die Rechnung** (`computeStringWg`): ein Umlauf = zweimal die Saite. Die
   Auslenkung an der Stelle x (Anteil vom Steg) ist die Summe der Welle, die
   vor x · L/2 vom Steg losging, und der, die vor (2 − x) · L/2 losging und am
   Sattel umgedreht wurde. Anschlag: ein Dreieck mit der Spitze an der
   Anschlagstelle, durch die Härte gerundet.
-- **Tonabnehmer** (`Abnehmer`, `AbnehmerArt`, `AbnehmerWahl`): ohne
+- **Tonabnehmer** (`Pickup`, `PickupKind`, `PickupSelection`): ohne
   Tonabnehmer die Welle am Steg. Single coil: die Geschwindigkeit an einer
   Stelle; Humbucker: an zwei, 18 mm auseinander, je zur Hälfte; Piezo: die
   Kraft am Steg durch einen Hochpass erster Ordnung bei 106 Hz (Zollner 6.2).
   *Pickup select*: Neck, Both (je zur Hälfte), Bridge; steht einer auf None,
   gilt der andere. In der Datei `pickupNeck`, `pickupBridge` (je `type`,
   `position` in mm vom Steg), `pickupSelect`.
-- **Mensur** `Saitensatz::mensurMm`, in der Datei `scale` (nur wenn gesetzt);
+- **Mensur** `StringSet::scaleLengthMm`, in der Datei `scale` (nur wenn gesetzt);
   ohne sie 648 mm.
 - **Gemessen** (`test_LoopSaiteWg`, Release-clang): Ring time 2 s bei E2
   2,00 s, bei E5 1,85 s; Anschlag bei ¼: Teilton 4 −42 dB gegen 3; Single
@@ -1163,10 +1163,10 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   3 −0,3 dB, Teilton 36 (halbe Wellenlänge 18 mm bei 648 mm) −44 dB; Neck
   gegen Bridge: Teilton 9 gegen 1 −18 gegen −3 dB; Piezo beim Grundton E1
   −8,81 dB (Hochpass berechnet −8,82 dB).
-- **Zweiter Teil (gebaut S132, nach S-K7 a): Cable.** `Schicht::kabelPf`
+- **Zweiter Teil (gebaut S132, nach S-K7 a): Cable.** `Layer::cablePf`
   (100 … 2000 pF, Vorgabe 500; in der Datei `cable`); je magnetischem
   Tonabnehmer ein Tiefpass zweiter Ordnung mit der Resonanz aus
-  `abnehmerResonanz`: die gemessene Resonanz der Bauart bei ihrer
+  `pickupResonance`: die gemessene Resonanz der Bauart bei ihrer
   Bezugskapazität, umgerechnet mit f ∝ 1/√C, die Güte bleibt — Single coil
   3,5 kHz bei 600 pF, Q ≈ 1,58 (+4 dB, Zollner Abb. 5.5.9 abgelesen);
   Humbucker ≈ 3 kHz bei 450 pF (Abb.), Q 1,83 (Zollner/Zwicker 2019,
@@ -1174,7 +1174,7 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   111 kΩ, 600 pF) ergäbe 4,5 kHz statt der gemessenen 3,5 kHz — Wicklung und
   Wirbelströme fehlen ihr —, deshalb die Messwerte. Gemessen: Teilton um
   5 kHz gegen den Grundton bei 300 pF −37 dB, bei 1500 pF −54 dB.
-- **Mensuren der Vorlagen** (`Stimmungsvorlage::mensurMm`): Gitarre und
+- **Mensuren der Vorlagen** (`TuningTemplate::scaleLengthMm`): Gitarre und
   Drop D 648, Bass 4 und Bass 5 864, Ukulele 381, Violine 327 mm (§6b).
 - **Von Claude gesetzt:** die Bezugslasten der beiden Bauarten sind
   verschieden (111 kΩ und 333 kΩ) — so stehen sie in den Quellen; die
@@ -1209,8 +1209,8 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
      −7,2 dB, der Hochpass bei 106 Hz (gewollt). Zur Vorlage: S-K11.
 - **Die Bemessung nach S-K11 a (gebaut S133):** gleich laut wie die Saite am
   Steg (Effektivwert im ersten Zehntel), die Spitze des fertigen Tons bei
-  Lautstärke 1 höchstens `kSpitzeSaiteMax` = 0,9 (an der Abnahme 1,8, weil
-  danach `kPegel` 0,5 folgt). **Gemessen:** ab E3 je Tonabnehmer auf 0,3 dB
+  Lautstärke 1 höchstens `kStringPeakMax` = 0,9 (an der Abnahme 1,8, weil
+  danach `kLevel` 0,5 folgt). **Gemessen:** ab E3 je Tonabnehmer auf 0,3 dB
   gleich laut wie akustisch; wo die Spitze deckelt, leiser — E2 bis −4,1 dB
   (Single Bridge), E1 bis −8,0 dB; *Both* 1,2–1,5 dB unter einem einzelnen
   (die Hälften addieren sich nicht voll). Hörproben neu in
@@ -1220,7 +1220,7 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
 
 ### 5e. Der Korpus Parlor (gebaut S132, S-K8 a)
 
-- **`KorpusArt::Parlor`** (in der Datei `body` `parlor`, dazu `bodyAmount`):
+- **`BodyKind::Parlor`** (in der Datei `body` `parlor`, dazu `bodyAmount`):
   Decke und Luft als gekoppelte Schwinger nach Christensen/Vistisen, in der
   Schreibweise von Wright (1996) Gl. A.1–A.7, mit allen zehn Werten aus Hess
   (2013) Tab. 1 (c, ρ, V, Schallloch, Deckenfläche, Masse, Steife, Dämpfung
@@ -1245,7 +1245,7 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
 
 ### 5f. Der Korpus Classical guitar (gebaut S133, S-K10 a)
 
-- **`KorpusArt::Klassik`** (in der Datei `body` `classical`): dasselbe Modell
+- **`BodyKind::Classical`** (in der Datei `body` `classical`): dasselbe Modell
   wie der Parlor, jetzt für beliebig viele Kolben (Wright Gl. A.20–A.24) —
   zehn Moden der Decke und B(1,1) aus Tab. 7.1 (TOP26, S. 140), die Luft im
   Schallloch mit f_h = 133 Hz, Q_h = 30, A_h = 5,7 × 10⁻³ m², V = 14 × 10⁻³ m³
@@ -1284,11 +1284,11 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   Vorlagen, Custom), *Strings* 1 … 12, je Saite ein Feld mit dem Ton der
   leeren Saite, *Capo*, *Scale*, *String choice*. Im Creator unter *Type /
   Genres / Description*, über Layers und Signal path; sie stellt
-  `Instrument::saiten`. Bei *None* steht nur die Auswahl. Ein eigenes
+  `Instrument::strings`. Bei *None* steht nur die Auswahl. Ein eigenes
   Fließ-Layout bricht die Zeile um, wenn die Breite nicht reicht (bei 1280 px
   und sechs Saiten passt sie in eine Zeile).
 - **Belegt** in `test_LoopCreatorTuning` (drei Fälle; Bilder mit
-  `LUMIVIZ_CREATOR_TUNING_BILD`): Namen und Zahlen im Tonfeld, jede
+  `LUMIVIZ_CREATOR_TUNING_IMAGE`): Namen und Zahlen im Tonfeld, jede
   Bedienung der Zeile, der Weg in den Creator mit Reset, der Umbruch (zwölf
   Saiten: 30 px hoch bei 2400 px Breite, 173 px bei 420 px). Der Fall
   „Regler stellen die Kopie“ in `test_LoopInstrumentEditor` gibt dem Fenster
@@ -1313,7 +1313,7 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   einklappbar (`string`, `body`). Der Kasten Source nennt das Verfahren:
   „Plucked string · Waveguide“.
 - **Belegt** in `test_LoopCreatorSaite` (Bilder mit
-  `LUMIVIZ_CREATOR_SAITE_BILD`); in `test_LoopInstrumentEditor` erwartet der
+  `LUMIVIZ_CREATOR_STRING_IMAGE`); in `test_LoopInstrumentEditor` erwartet der
   Kasten Source jetzt „Plucked string · Classic“.
 - **Von Claude gesetzt:** Ring time logarithmisch über 1000 Schritte (die
   Mitte ≈ 1,73 s); Pluck position in Prozent der Saite vom Steg, 2–50 %; die
@@ -1333,7 +1333,7 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   unten steht „drag the marks · scale 650 mm“.
 - **Belegt** in `test_LoopCreatorSaite` („das Saitenbild“: Griffe, Zeiger,
   Ziehen mit den Grenzen, Humbucker, Piezo, der Weg in die Schicht; ein Bild
-  `_bild` mit `LUMIVIZ_CREATOR_SAITE_BILD`).
+  `_bild` mit `LUMIVIZ_CREATOR_STRING_IMAGE`).
 - **Von Claude gesetzt:** eine Tonabnehmer-Marke steht nur, wenn der Platz
   einen trägt (Type ≠ None) — Type selbst kommt mit der Gruppe Pickups
   (Teilschritt 4); die Lagen werden wie in der Abnahme auf 0,2 … 99,8 % der
@@ -1361,11 +1361,11 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
 ### 5k. Stufe 23f — der Instrument-Editor zeigt die Saiten (gebaut S133)
 
 - **Nach der Skizze S-U2 a, gezählt nach S-U2b a**, alles nur mit Tuning am
-  Instrument (`InstrumentEditor`, `NotenRaster`):
+  Instrument (`InstrumentEditor`, `NoteGrid`):
   - A *String choice* hinter *Load instrument...* stellt
-    `Muster::saitenwahl` (Undo „Change string choice“);
+    `Pattern::stringChoice` (Undo „Change string choice“);
   - B ein Punkt auf den Tasten der leeren Saiten (mit Capo);
-  - C die Nummer der Saite im Balken; die Griffe rechnet `greifeNoten` auf
+  - C die Nummer der Saite im Balken; die Griffe rechnet `gripNotes` auf
     einer sortierten Kopie des Musters (während eines Zugs ist es nicht immer
     gerichtet);
   - D eine Nadel, wenn die Note ihre gesetzte Saite spielt;
@@ -1379,7 +1379,7 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   - Die Felder der Zeile Tuning nennen ihre Nummer im Tooltip („String 6 —
     …“).
 - **Belegt** in `test_LoopEditorSaiten` (zwei Fälle; Bild mit
-  `LUMIVIZ_EDITOR_SAITEN_BILD`). **Bereichslauf am Ende von 23f:** 324 / 324
+  `LUMIVIZ_EDITOR_STRINGS_IMAGE`). **Bereichslauf am Ende von 23f:** 324 / 324
   unter Release-clang (71 s) und Testing-MSVC (309 s).
 - **Von Claude gesetzt:** die Nadel nur, wenn die Note ihre gesetzte Saite
   auch spielt — sonst sagt es der Tooltip („set to string n, which cannot
@@ -1393,14 +1393,14 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   overdrive_guitar, upright_bass, slap_bass, clavinet. Verworfen: b (ohne
   Clavinet), c (keines umstellen, die neuen dazu). Die Saite als Klangfarbe
   (conga, flute, kalimba, broken_radio) bleibt Classic.
-- **`asset/loop/make_saiten_instrumente.py`** (neu): legt beim ersten Lauf
+- **`asset/loop/make_string_instruments.py`** (neu): legt beim ersten Lauf
   `<name>_old.lvinst` an (die Fassung davor, Titel mit „(old)“, ohne Genre)
   und baut `<name>.lvinst` immer aus ihr — Tuning, Verfahren und Regler aus
   der Tabelle im Skript, `level` mit einem Faktor angeglichen. Zwei Läufe
   ergeben dieselben Dateien. `make_genres.py` und `make_examples.py` schreiben
   die acht als Classic und sagen jetzt, dass danach dieses Skript läuft.
-  `instrument_katalog.py`: neue Beschreibungen, die acht `_old`, und
-  **`ergaenze` trägt `strings` weiter** (vorher hätte ein Lauf die Tuning
+  `instrument_catalog.py`: neue Beschreibungen, die acht `_old`, und
+  **`complete` trägt `strings` weiter** (vorher hätte ein Lauf die Tuning
   still verworfen).
 - **Gemessen** an den Hörproben (`hoerproben_23g`, je Instrument seine Spur
   aus einem mitgelieferten Loop, Effektivwert): guitar, nylon, clean,
@@ -1410,13 +1410,13 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   änderten daran nichts.
 - ✅ **S-G2 a** (Patrik S133): beim muted_guitar die Schicht **Thud**
   (Triangle) von 0,4 auf 0,6 — gemessen −0,5 dB gegen vorher. Das Skript
-  setzt andere Schichten über `ANDERE` (nach ihrem Namen). Verworfen: b (so
+  setzt andere Schichten über `OTHERS` (nach ihrem Namen). Verworfen: b (so
   lassen, −3,7 dB — die Mischung der Loops kippte).
 - ✅ **S-G3 a** (Patrik S133): **sechs neue Saiteninstrumente** — Jazz Guitar
   (Humbucker am Hals), Finger Bass (zwei Single coils, dazu die Sinus-Schicht
   des Upright), Ukulele (Vorlage, 381 mm), Drop D Guitar (Humbucker am Steg,
   Drive), Pizzicato Violin (Vorlage Violin, ohne Body), Piezo Guitar (Piezo am
-  Steg); Werte in `NEU` von `make_saiten_instrumente.py`. **Pegel wie die
+  Steg); Werte in `NEW_INSTRUMENTS` von `make_string_instruments.py`. **Pegel wie die
   vergleichbaren** (dasselbe Muster, Effektivwert der Spur): Jazz und Piezo wie
   die Nylon, Drop D wie die Overdrive, Ukulele wie die Guitar — auf 1 dB; an
   der Grenze `level` 1,0 bleiben **Finger Bass −2,6 dB** (gegen den Upright)
@@ -1428,7 +1428,7 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   Effektivwert über lange Notenwerte; nachgestellt wird nach Patriks Ohr an
   den Beispiel-Loops. Verworfen: b (Sinus lauter, Ring time um 2 s — ändert
   den gehörten Klang, und keine bestehende Mischung kippt).
-- **Loops** (Wunsch Patrik S133), `asset/loop/make_saiten_loops.py`:
+- **Loops** (Wunsch Patrik S133), `asset/loop/make_string_loops.py`:
   - `vergleich/*.lvloop` — bossa, funk, disco, rock_demo, instrument_demo je
     zweimal: zuerst mit den `(old)`, dann mit den neuen; die übrigen Spuren
     gleich. In `Asset.cmake` eingetragen; sie zählen nicht für die Genres.
@@ -1455,18 +1455,18 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
 
 ### 5m. Stufe 24a — Modell und Datei der Spielweisen (gebaut S134)
 
-- **`loop/Spielweise.hpp`** (neu): `Richtung` (Down, Up), `HandRaster`
+- **`loop/Articulation.hpp`** (neu): `Direction` (Down, Up), `HandGrid`
   (*Beat*, *1/2 beat*, *Step*), `Strum` (`spreadMs`, `raster`, `hand` — je
-  Stelle eines Takts die Richtung, dahinter abwechselnd), `handStellen`,
-  `handStelleVon`, `richtungAnStelle`, `richteStrum`; `Anschlagart` (Follow
-  hand, Down, Up, Together), `Anschlag` (`schritt`, `art`, `spreadMs` −1 = wie
+  Stelle eines Takts die Richtung, dahinter abwechselnd), `handPositions`,
+  `handPositionOf`, `directionAtPosition`, `sanitizeStrum`; `StrokeKind` (Follow
+  hand, Down, Up, Together), `Stroke` (`step`, `art`, `spreadMs` −1 = wie
   das Muster); die Artikulationen als Bits `kPalmMute`, `kLetRing`,
   `kTapping`, `kHarmonic`.
-- **Am Modell:** `Saitensatz::strum` (Vorgabe des Instruments), `Note::
+- **Am Modell:** `StringSet::strum` (Vorgabe des Instruments), `Note::
   artikulationen`, `Muster::strum`, `Muster::anschlaege`; `anschlagAn`,
-  `setzeAnschlag`, `richteAnschlaege`, `uebernimmVorgaben` (String choice und
-  Strum vom Instrument ans Muster); an der Schicht `aufschlagLaut` (*Up level*),
-  `handDaempfung` (*Mute*), `tappingLaut` (*Tap level*), `knotenDruck`
+  `setStroke`, `sanitizeStrokes`, `applyDefaults` (String choice und
+  Strum vom Instrument ans Muster); an der Schicht `upstrokeLevel` (*Up level*),
+  `handDamping` (*Mute*), `tappingLevel` (*Tap level*), `nodePressure`
   (*Touch*).
 - **`.lvloop` Fassung 9:** am Instrument-Muster `strum` (`spread`, `hand`,
   `pattern` als `D`/`U`; seit S-W11 a immer) und `strokes` (`step`, `stroke`,
@@ -1475,11 +1475,11 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   der Block `strum` (seit S-W11 a immer, wenn das Instrument Saiten hat; am
   Muster immer), an einer Saite *Extended KS* oder
   *Waveguide* der Block `playing`.
-- **Der Eintrag wandert mit** (S-W4 a): `kopiereNoten` / `fuegeNotenEin`
-  (`NotenKopie::anschlaege`), `loescheNoten`, `versetzeNoten`, `dreheNoten`
-  (über `nimmAnschlaegeMit`: ein Eintrag bleibt, solange an seinem Schritt
+- **Der Eintrag wandert mit** (S-W4 a): `copyNotes` / `insertNotes`
+  (`NoteCopy::strokes`), `deleteNotes`, `shiftNotes`, `rotateNotes`
+  (über `carryStrokesAlong`: ein Eintrag bleibt, solange an seinem Schritt
   eine nicht bewegte Note anschlägt, und geht mit an den neuen Schritt),
-  `setzeMusterTakte` mit Wiederholen, `setzeRaster`, das Ziehen einer Note im
+  `setPatternBars` mit Wiederholen, `setGrid`, das Ziehen einer Note im
   Instrument-Editor (gerechnet vom Stand vor dem Zug) und das Löschen einer
   einzelnen Note dort.
 - **Belegt** in `test_LoopSpielweise` (vier Fälle, der letzte mit einem
@@ -1494,34 +1494,34 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   einer Datei bleibt der erste; ein Teil eines Akkords, der verschoben wird,
   nimmt den Eintrag mit, und der Rest behält ihn.
 - **Gefunden:** dass ein neues Muster *String choice* von seinem Instrument
-  bekommt (§5a, „baut 23f“), war nicht gebaut. `uebernimmVorgaben` deckt es
+  bekommt (§5a, „baut 23f“), war nicht gebaut. `applyDefaults` deckt es
   jetzt im Modell ab; der Aufruf beim Wechsel des Instruments kommt mit 24e.
 
 ### 5n. Stufe 24b — Planung der Spielweisen (gebaut S134)
 
-- **Richtung und Versatz** (`schlageAn`, `Anschlagplan`): je Akkord aus seinem
+- **Richtung und Versatz** (`planStrokes`, `StrokePlan`): je Akkord aus seinem
   Eintrag in *Anschläge*, sonst aus Strum des Musters (Spread, Hand an seiner
   Stelle). *Together*: kein Versatz, klingt wie Down. Der Versatz wächst mit
   dem Weg der Hand: Down beginnt an der ersten Saite des Akkords nach der
   Reihenfolge am Instrument, Up an der letzten; *Spread* ist seit S-W12 a der
   Abstand zweier benachbarter Saiten (Vorgabe 8 ms; bis dahin die Zeit über
   alle Saiten, 20 ms).
-- **Flageolett** (S-W7 a): `teiltonHalbtoene`, `flageolettAuf`,
-  `kFlageolettTeiltonMax` 6 in `Saiten.hpp`; in `greifeNoten` eine Stelle mehr
+- **Flageolett** (S-W7 a): `partialSemitones`, `flageoletOn`,
+  `kFlageoletPartialMax` 6 in `Saiten.hpp`; in `gripNotes` eine Stelle mehr
   in den Kosten (nach „nicht greifbar“: ein natürliches kostet sein n, ein
-  künstliches 7), `Griff::teilton`. Ohne Noten mit *Harmonic* ist die Wahl
+  künstliches 7), `Handle::partial`. Ohne Noten mit *Harmonic* ist die Wahl
   dieselbe wie bis Stufe 23.
 - **Let ring:** die Dauer wird bis zum Ende verlängert, an dem die nächste Note
   auf derselben Saite anschlägt.
-- **Der Ton:** `TonAngabe` trägt `richtung`, `artikulationen` (nur Palm mute
-  und Tapping) und `teilton`; der Name `:h<n>`, `:u`, `:m`, `:t` vor `:e`.
-  `GeplanterTon` (= `TonAngabe` + `versatzMs`) in `ClipToene`; `plane` setzt
-  jeden Schlag um seinen Versatz später, `toeneImKanal` rechnet das Ende mit
+- **Der Ton:** `ToneSpec` trägt `direction`, `articulations` (nur Palm mute
+  und Tapping) und `partial`; der Name `:h<n>`, `:u`, `:m`, `:t` vor `:e`.
+  `PlannedTone` (= `ToneSpec` + `offsetMs`) in `ClipTones`; `plane` setzt
+  jeden Schlag um seinen Versatz später, `tonesInChannel` rechnet das Ende mit
   dem versetzten Anschlag.
 - **Gefunden und behoben:** `test_LoopWerte` und die Hörproben
   (`LUMIVIZ_LOOP_WAV`) planten **ohne** die Auskunft über die Saiten — die
   Saitenplanung aus 23b (Saite, Abdämpfen) stand nie in den Werten. Jetzt wie
-  im Programm (`saitenAusInstrumenten()`); dazu `LUMIVIZ_LOOP_WAV_OHNE_STRUM=1`
+  im Programm (`saitenAusInstrumenten()`); dazu `LUMIVIZ_LOOP_WAV_WITHOUT_STRUM=1`
   für Hörproben ohne Strum.
 - **Belegt** in `test_LoopSpielweise` (drei Fälle mehr: Richtung und Versatz,
   Harmonic, die Töne je Vorkommen mit `plane`); im 23b-Fall von
@@ -1530,7 +1530,7 @@ Slide, Bend) mit eigenen Fragen, dann die Tabs.
   kein Instrument und kein Loop ohne Saiten. Eng unter beiden Compilern grün
   (54 Fälle; Testing-MSVC 61 s).
 - **Hörproben** `.claude/handover/hoerproben_24b/vorher` (ohne Strum) und
-  `nachher` (je 24): Unterschied nur, wo Akkorde gespielt werden — am größten
+  `after` (je 24): Unterschied nur, wo Akkorde gespielt werden — am größten
   `drop_d_demo` (effektiv 16 % der Spitze), `jazz_guitar_demo`,
   `ukulele_demo`, `bossa` (3 bis 6 %); null bei den neun Loops ohne Akkorde.
   Die Richtung ändert den Klang erst mit 24c.
@@ -1546,12 +1546,12 @@ jede andere Schicht spielt die klingende Tonhöhe wie immer. Grundlage: der
 Recherche-Bericht S134 (Agent; unter `docs/modellierung/gezupfte-saite/recherche/2026-10-18_S134_spielweisen_vorgaben_24c/bericht.md`;
 die tragenden Stellen von Claude an der Quelle nachgelesen, unten mit Fundstelle).
 
-- **Punktdämpfer im Umlauf** (`PunktDaempfer`, `Spielart`, `laufeUm`): nach
+- **Punktdämpfer im Umlauf** (`PointDamper`, `PlayingStyle`, `runRoundTrips`): nach
   Pakarinen (EUSIPCO 2005, Gl. 2–3, nachgelesen S. 2): ein Widerstand R an
   einem Serienknoten, durch geht 2/(2 + ρ), zurück kommt −ρ/(2 + ρ), ρ = R/Z0.
   Ein Punkt x der Saite liegt im gefalteten Umlauf zweimal (x · L/2 und
   (2 − x) · L/2); dort greift er an, in beiden Verfahren gleich.
-- **Palm mute:** der Dämpfer bei `kHandVomStegMm` = 40 mm vor dem Steg
+- **Palm mute:** der Dämpfer bei `kHandFromBridgeMm` = 40 mm vor dem Steg
   (abgeleitet im Bericht aus dem Abklingen gedämpfter Töne in IDMT-SMT-Guitar,
   ≈ 40 mm; passt zu Biral et al., ICMC 2014, S. 1485 „the first few
   centimeters“, nachgelesen), ρ = Mute², bezogen auf die schwingende Länge
@@ -1566,7 +1566,7 @@ die tragenden Stellen von Claude an der Quelle nachgelesen, unten mit Fundstelle
   ρ = Touch, er bleibt die ganze Note. **Gemessen:** E3 als n = 2: E2 nach
   0,3 s −82 dB gegen E3; n = 5 −13,69 Cent gegen G#4 (Theorie −13,7).
 - **Tapping:** die Anregung am Bund (gerechnet an der gleichwertigen Stelle
-  `kAnschlagOrtMin`), geglättet bei `kTappingGlaettenHz` 640 Hz (abgeleitet:
+  `kPluckPositionMin`), geglättet bei `kTappingSmoothingHz` 640 Hz (abgeleitet:
   0,5 ms Fingerweg nach Bilbao/Torin DAFx-14, keine Messung), mal *Tap level*;
   ein getippter Ton hat keine Richtung. **Gemessen:** 8. Teilton gegen
   Grundton 12 (KS) bzw. 18 dB (WG) leiser als ein Zupfton an derselben Stelle.
@@ -1579,13 +1579,13 @@ die tragenden Stellen von Claude an der Quelle nachgelesen, unten mit Fundstelle
   Quelle); *Tap level* 0,75 (vorher 0,65; abgeleitet, Spanne 0,5–1,2);
   *Touch* 0,3 (gemessen 4–6 dB je Periode, simuliert ρ ≈ 0,25–0,35).
 - **Belegt** in `test_LoopSpielweiseKlang` (fünf Fälle, der letzte legt mit
-  `LUMIVIZ_24C_WAV=<Ordner>` Hörproben der Spielweisen ab). Ohne Spielweise
+  `LUMIVIZ_24C_WAV=<Folder>` Hörproben der Spielweisen ab). Ohne Spielweise
   Bit für Bit wie vorher; `test_LoopWerte` geändert nur für 20 Loops mit
   Saiten (das Vorzeichen der Upstrokes), alle Messfälle der Saiten (KS, WG,
   Korpus) unverändert grün.
 - **Hörproben:** `.claude/handover/hoerproben_24c/spielweisen` (je Instrument
   normal, up, palm_mute, tapping, harmonic_n2, harmonic_n3);
-  `hoerproben_24c/vorher` (= 24b) und `nachher` je 24 Loops.
+  `hoerproben_24c/vorher` (= 24b) und `after` je 24 Loops.
 - **Von Claude gesetzt, nicht vorgelegt:** ρ = Mute² (die gemessenen Stufen
   liegen so gleichmäßig über dem Regler — Bericht §1.4); der Finger bleibt die
   ganze Note liegen; der Knoten über dem Griffbrett (1 − 1/n vom Steg); beim
@@ -1604,7 +1604,7 @@ Nach der Skizze §4b (S-W8 a), alles nur bei einem Instrument mit Tuning.
   ↓/↑ (ein Klick dreht es, ein abweichendes ist gedrückt hinterlegt),
   *Alternate*, der Hinweis „default for new patterns“. Ohne Loop rechnet die
   Zeile mit 4/4 und 4 Schritten je Schlag (8 Stellen bei *1/2 beat*). Im
-  Creator unter Tuning, stellt `Saitensatz::strum`.
+  Creator unter Tuning, stellt `StringSet::strum`.
 - **O** Gruppe *Playing* (`creatorGroup_playing`) hinter *Pickups*, im
   Kasten Source: *Up level* („starts from the other side“), *Mute* („rings
   … s at 220 Hz“ — die Formel aus §5o mit der Mensur als schwingender Länge),
@@ -1612,20 +1612,20 @@ Nach der Skizze §4b (S-W8 a), alles nur bei einem Instrument mit Tuning.
   ring needs no setting · Classic has no Playing“. Nur bei *Extended KS* und
   *Waveguide*.
 - **P** *Play as* (`creatorPlayAs`) unter der Klaviatur: Normal, Up stroke,
-  Palm mute, Tapping, Harmonic, Strum chord. `vorhoerNoten` baut die Noten
+  Palm mute, Tapping, Harmonic, Strum chord. `previewNotes` baut die Noten
   eines Klicks (Strum und String choice wie ein neues Muster dieses
   Instruments; *Strum chord* = die leeren Saiten mit Capo, jede auf ihrer).
-- **Der Weg zum Ton:** der Creator sendet statt `tonVerlangt`/`tonLangVerlangt`
-  ein Signal `vorhoerenVerlangt(nennung, noten, klingtMs)`; Instrument- und
-  Drum-Editor reichen es als `instrumentVorhoerenVerlangt` weiter, das
-  Loop-Panel spielt es mit `spieleInstrumentNoten` (jede Note an Schritt 0,
+- **Der Weg zum Ton:** der Creator sendet statt `toneRequested`/`tonLangVerlangt`
+  ein Signal `previewRequested(nennung, noten, soundingMs)`; Instrument- und
+  Drum-Editor reichen es als `instrumentPreviewRequested` weiter, das
+  Loop-Panel spielt es mit `playInstrumentNotes` (jede Note an Schritt 0,
   einen Schlag lang, ein Akkord bleibt einer). Die Planung aus 24b macht
   Versatz, Richtung und Artikulation. Eine Taste des Editors nimmt die
-  Abweichungen der Akkorde ihres Musters nicht mehr mit (`spieleVor`).
-- **Belegt** in `test_LoopCreatorSpielweise` (fünf Fälle, `LUMIVIZ_CREATOR_SPIEL_BILD`),
+  Abweichungen der Akkorde ihres Musters nicht mehr mit (`playPreview`).
+- **Belegt** in `test_LoopCreatorSpielweise` (fünf Fälle, `LUMIVIZ_CREATOR_PLAY_IMAGE`),
   in `test_LoopSpieler` der Weg ins Panel; die fünf Verbindungen in
   `test_LoopInstrumentEditor` auf das neue Signal umgestellt (kurze und lange
-  Töne nach `klingtMs` getrennt, wie vorher die zwei Signale).
+  Töne nach `soundingMs` getrennt, wie vorher die zwei Signale).
 - **Von Claude gesetzt, nicht vorgelegt:** die Objektnamen; *Play as* bei
   einem Instrument ohne Tuning: jede Taste ihr Ton; *Strum chord* hängt nicht
   an der angeklickten Taste.
@@ -1636,22 +1636,22 @@ Nach der Skizze S-W5 a (H bis M), in vier Teilschritten: H mit dem Wechsel des
 Instruments; I und K (Versatz und Kürzel im Raster); J (Spur *Strum*); L und M
 (Menü, Hinweiszeile).
 
-- **Teilschritt 1 (gebaut S135):** **H** die `StrumZeile` (`editorStrum…`)
+- **Teilschritt 1 (gebaut S135):** **H** die `StrumRow` (`editorStrum…`)
   unter der Instrument-Zeile, im Raster des Loops, Hinweis „for every chord of
-  this pattern“; sie stellt `Muster::strum` (Undo „Change strum“) und steht nur
-  bei einem Instrument mit Tuning da. **S-W13 a:** `wechsleVorgaben` im Modell,
-  aufgerufen in `InstrumentEditor::setzeInstrument` — derselbe Undo-Schritt wie
+  this pattern“; sie stellt `Pattern::strum` (Undo „Change strum“) und steht nur
+  bei einem Instrument mit Tuning da. **S-W13 a:** `switchDefaults` im Modell,
+  aufgerufen in `InstrumentEditor::setInstrument` — derselbe Undo-Schritt wie
   der Wechsel („Change instrument“). Damit ist die Lücke aus 23f geschlossen.
   **Belegt** in `test_LoopEditorSpielweise` (zwei Fälle,
-  `LUMIVIZ_EDITOR_STRUM_BILD`); eng (35 Fälle zu Editor, Creator, Palette,
+  `LUMIVIZ_EDITOR_STRUM_IMAGE`); eng (35 Fälle zu Editor, Creator, Palette,
   Spieler, Spielweise) unter Release-clang und Testing-MSVC grün.
 - **Teilschritt 2 (gebaut S135):** **I** jede Note steht um ihren Versatz aus
-  der Planung (`schlageAn`, über `NotenRaster::anschlaege`) nach rechts
-  verschoben, in wahrem Maßstab (ein Schritt = `kSchrittBreite`; bei 120 bpm
+  der Planung (`planStrokes`, über `NoteGrid::strokes`) nach rechts
+  verschoben, in wahrem Maßstab (ein Schritt = `kStepWidth`; bei 120 bpm
   und vier Schritten je Schlag sind 8 ms ein Pixel); je Akkord verbindet ein
   feiner Strich die Anschläge in ihrer Reihenfolge, ein Punkt sitzt an der
   zuerst angeschlagenen Note. **K** die Kürzel `PM LR T ◇` in dieser Folge
-  hinter der Nummer der Saite (`artikulationsKuerzel`); was nicht passt,
+  hinter der Nummer der Saite (`articulationAbbreviation`); was nicht passt,
   schneidet der Balken ab. Das Raster kennt dafür das Tempo (`setTempo`).
   **Belegt** in `test_LoopEditorSpielweise` (ein Fall mehr; das Bild
   `<name>_raster.png` mit Spread 30 ms bei 80 bpm); eng (36 Fälle) unter
@@ -1663,13 +1663,13 @@ Instruments; I und K (Versatz und Kürzel im Raster); J (Spur *Strum*); L und M
   der Spieler — Down führt in der Piano-Roll von unten nach oben); Klick- und
   Zugflächen der Noten bleiben am Schritt, ohne den Versatz.
 - **Teilschritt 3 (gebaut S135):** **J** die Spur *Strum* unter *Note vol.*
-  (`kStrumHoehe` 20 px, nur mit Saiten — dann rückt *Note vol.* um so viel
+  (`kStrumHeight` 20 px, nur mit Saiten — dann rückt *Note vol.* um so viel
   nach oben): je Schritt mit Akkord ein Pfeil ↓/↑ nach der Planung, grau aus
   der Hand, blau mit Nadel bei einem Eintrag in *Anschläge*, „≡“ für
   *Together*; eine einzelne Note ein Punkt. Ein Klick auf einen Akkord
-  (`schalteAnschlag`) schaltet Follow hand → Down → Up → Together → Follow
+  (`toggleStroke`) schaltet Follow hand → Down → Up → Together → Follow
   hand, Undo „Strum: Down“ usw.; ein eigener *Spread* des Eintrags bleibt.
-  **Gefunden und behoben:** `NotenRaster::uebernimm` meldete nur, wenn sich die
+  **Gefunden und behoben:** `NoteGrid::apply` meldete nur, wenn sich die
   Noten änderten — eine Änderung allein an *Anschläge* wäre still verloren
   gegangen; jetzt vergleicht es das ganze Muster.
   **Belegt** in `test_LoopEditorSpielweise` (ein Fall mehr, mit Mausklick; das
@@ -1681,12 +1681,12 @@ Instruments; I und K (Versatz und Kürzel im Raster); J (Spur *Strum*); L und M
   gesetzt); die Höhe der Spur.
 - **Teilschritt 4 (gebaut S135; 24e fertig):** **L** im Menü der Noten hinter
   *String* das Untermenü *Strum* (`instrumentStrumMenu`): *Follow hand*,
-  *Down*, *Up*, *Together* (`setzeAnschlagart`) und *Spread...* (Dialog
+  *Down*, *Up*, *Together* (`setStrokeKind`) und *Spread...* (Dialog
   `strumSpreadQuestion`, ganz unten „Like the pattern“ = −1;
-  `setzeAnschlagSpread`) — für jeden Schritt, an dem eine markierte Note
+  `setStrokeSpread`) — für jeden Schritt, an dem eine markierte Note
   anschlägt, auch eine einzelne (so bekommt eine Melodienote ihre Richtung);
   ein Haken steht, wo alle diese Schritte gleich sind. Danach die Haken *Palm
-  mute*, *Let ring*, *Tapping*, *Harmonic* (`schalteArtikulation`): tragen alle
+  mute*, *Let ring*, *Tapping*, *Harmonic* (`toggleArticulation`): tragen alle
   markierten Noten sie, geht sie weg, sonst bekommen sie alle. Je Wahl ein
   Undo-Schritt („Strum: Up“, „Spread: 30 ms“, „Palm mute on“). Ohne Saiten
   fehlt beides. **M** die Hinweiszeile nennt die Spur (Pfeile grau/blau, ≡),
@@ -1697,8 +1697,8 @@ Instruments; I und K (Versatz und Kürzel im Raster); J (Spur *Strum*); L und M
   **Von Claude gesetzt, nicht vorgelegt:** die Namen im Menü und der Undo-Texte;
   *Strum* im Menü gilt auch für einzelne Noten (die Spur J bis S-W15 a nicht).
 - **Nachgezogen nach S-W14 a und S-W15 a (gebaut S135):** die Spur *Strum*
-  liegt zwischen der Zeile der Takte und den Noten (`strumOben` = `kKopfHoehe`,
-  `rasterOben` = Kopf + Spur; *Note vol.* wieder ganz unten), mit Trennlinien
+  liegt zwischen der Zeile der Takte und den Noten (`strumTop` = `kHeaderHeight`,
+  `gridTop` = Kopf + Spur; *Note vol.* wieder ganz unten), mit Trennlinien
   oben und unten; ein Klick dort setzt nie die Abspielstelle. An jedem Schritt
   mit einer Note ein Pfeil, auch bei einer einzelnen (Follow hand → Down → Up),
   „T“, wo nur getippt wird. Die Hinweiszeile sagt „Strum lane (top)“ und
@@ -1713,7 +1713,7 @@ Instruments; I und K (Versatz und Kürzel im Raster); J (Spur *Strum*); L und M
   beim Ziehen einer Note nicht mit. Jetzt übernimmt er Noten und *Anschläge*.
   Die Tests hatten das Raster allein geprüft; neu ein Fall über den Editor wie
   im Programm (Klick, Menü, Verschieben). Dazu zeigt die Spur über einem
-  Anschlag die Hand als Zeiger und einen Tooltip (`strumBei`). Eng (48 Fälle)
+  Anschlag die Hand als Zeiger und einen Tooltip (`strumAt`). Eng (48 Fälle)
   unter Testing-MSVC, `*Loop*,*Instrument*,*Drum*` (267) unter Release-clang grün.
 
 ---
@@ -1722,20 +1722,20 @@ Instruments; I und K (Versatz und Kürzel im Raster); J (Spur *Strum*); L und M
 
 Nach S-L1 a, S-L2 a, S-L4 a.
 
-- **Artikulationen** (`Spielweise.hpp`): `kLegato` = 16, `kSlide` = 32, `kVerbunden`
-  für beide; `kArtikulationenAlle` = 63.
-- **Bend** (`BendPunkt`, `Note::bend`): Punkte aus `zeit` (0 … 1, Anteil der Note) und
-  `halbtoene` (0 … `kBendHalbtoeneMax` = 4 seit S-L15 b, vorher 3, Raster `kBendRaster` = ¼); `richteBend`
-  (Grenzen, Raster, sortiert), `bendBei` (linear zwischen den Punkten, davor und danach
+- **Artikulationen** (`Articulation.hpp`): `kLegato` = 16, `kSlide` = 32, `kConnected`
+  für beide; `kAllArticulations` = 63.
+- **Bend** (`BendPoint`, `Note::bend`): Punkte aus `zeit` (0 … 1, Anteil der Note) und
+  `semitones` (0 … `kBendSemitonesMax` = 4 seit S-L15 b, vorher 3, Raster `kBendGrid` = ¼); `sanitizeBend`
+  (Grenzen, Raster, sortiert), `bendAt` (linear zwischen den Punkten, davor und danach
   gehalten).
 - **Datei:** `.lvloop` **Fassung 10** — der Bend als siebter Wert einer Note
   (`[[zeit, halbtoene], …]`), Saite und Artikulationen stehen dann davor. Ein älteres
   Programm verlöre Legato, Slide und Bend still.
-- **Wandert mit:** der Bend ist Teil der Note — `kopiereNoten`, `fuegeNotenEin`,
-  `versetzeNoten`, `dreheNoten` tragen ihn ohne Zusatz (belegt im Test).
+- **Wandert mit:** der Bend ist Teil der Note — `copyNotes`, `insertNotes`,
+  `shiftNotes`, `rotateNotes` tragen ihn ohne Zusatz (belegt im Test).
 - **Belegt** in `test_LoopSpielweise` „25a“ (Grenzen, Zeitverlauf, Datei hin und zurück,
   ein unbekanntes Bit, Mitwandern); sieben Prüfungen der Fassung auf 10 nachgezogen.
-- **Von Claude gesetzt, nicht vorgelegt:** höchstens `kBendPunkteMax` = 16 Punkte;
+- **Von Claude gesetzt, nicht vorgelegt:** höchstens `kBendPointsMax` = 16 Punkte;
   zweimal dieselbe Zeit — der spätere Punkt gilt (so steht ein Sprung, etwa am Anfang
   eines Pre-bends); eine Kurve ohne Biegung ist kein Bend (leer); `Note::bend{}` mit
   Vorgabe, damit clang bei `Note{…}` kein fehlendes Feld meldet.
@@ -1745,21 +1745,21 @@ Nach S-L1 a, S-L2 a, S-L4 a.
 
 Nach S-L1 a, S-L2 a, S-L6 a.
 
-- **Saitenwahl** (`greifeNoten`): eine Note mit *Legato* oder *Slide* kommt auf die
-  Saite ihrer **vorigen Note** (`Griff::vorige`) — der letzten, die vor ihrem Anschlag
+- **Saitenwahl** (`gripNotes`): eine Note mit *Legato* oder *Slide* kommt auf die
+  Saite ihrer **vorigen Note** (`Handle::previous`) — der letzten, die vor ihrem Anschlag
   auf einer Saite anschlug, auf der beide spielbar sind; bei einer gesetzten Saite nur
   auf dieser. Die Saite ist von der vorigen belegt, die Note klingt in ihr weiter.
-  Gibt es keine: `Griff::verbindungFehlt`, die Note wird gewählt wie bisher und schlägt
+  Gibt es keine: `Handle::connectionMissing`, die Note wird gewählt wie bisher und schlägt
   normal an.
-- **Ketten** (`kettenImMuster`): je Note, die von keiner kommt, eine Kette mit ihren
+- **Ketten** (`chainsInPattern`): je Note, die von keiner kommt, eine Kette mit ihren
   Gliedern in der Reihe der Zeit.
-- **Der Ton einer Kette** (`setzeKette`): `TonAngabe::verlauf` (je Glied ms ab dem
-  Anschlag, Tonhöhe, Slide oder Legato), `TonAngabe::biegung` (die Bends aller Noten in
+- **Der Ton einer Kette** (`setChain`): `ToneSpec::contour` (je Glied ms ab dem
+  Anschlag, Tonhöhe, Slide oder Legato), `ToneSpec::bend` (die Bends aller Noten in
   ms, in Vierteln; zwischen zwei Noten hält der Bend, eine Note ohne Bend löst ihn
-  springend), `dauerMs` bis zum Ende des letzten Glieds. Zeiten wie in der Planung
+  springend), `durationMs` bis zum Ende des letzten Glieds. Zeiten wie in der Planung
   (Schritte, Swing).
-- **Name** nach S-L6 a, mit Rückweg in `zerlegeTonRest`.
-- **Noch nicht eingeschaltet:** `toeneImKanal` plant weiter je Note — die Ketten nutzt
+- **Name** nach S-L6 a, mit Rückweg in `parseToneRemainder`.
+- **Noch nicht eingeschaltet:** `tonesInChannel` plant weiter je Note — die Ketten nutzt
   es erst mit dem Klang (25c), damit kein Zwischenstand Töne verschluckt.
   `loop_werte.txt` unverändert.
 - **Belegt** in `test_LoopSpielweise` „25b“ (5h7p5 auf der G-Saite statt der leeren
@@ -1776,20 +1776,20 @@ Nach S-L7 a bis S-L11 a. Grundlage: Recherche 25 (`docs/modellierung/gezupfte-sa
 tragende Stellen selbst nachgelesen: PPV08 S. 46, Laurson 2001 S. 47, Välimäki 1995
 S. 117, Özaslan 2010 S. 458).
 
-- **25c-1 Lagrange (gebaut):** `leseLagrange` — sechs Abgriffe, Verzögerung im Fenster
+- **25c-1 Lagrange (gebaut):** `readLagrange` — sechs Abgriffe, Verzögerung im Fenster
   2 … 3, je Abtastwert; vor dem Schreiben eines Takts gilt der Abgriff ab 1. Für alle
   Töne mit *Extended KS* und *Waveguide*; *Classic* bleibt linear. Gemessen:
   `loop_werte.txt` 70 Zeilen (42 Instrument-Töne, 28 Loops mit Saiten), Summe −0,6 …
   +1,4 dB, Spitze bis +2,6 dB (Ukulele A5) — am stärksten hoch, wo die lineare
   Interpolation die Höhen am meisten dämpfte; Tonhöhe und Ring time unverändert (die
   Messfälle KS/WG grün). Hörproben vorher/nachher `.claude/handover/hoerproben_25c_lagrange/`.
-- **25c-2 Fassung 12 (gebaut):** `Saitensatz::bundlos` (*Fretless*, in der Zeile Tuning,
-  die Vorlage Violin setzt es), `Schicht::gleitMsJeHalbton` (*Slide time*, 5 … 60, Vorgabe
-  20) und `Schicht::legatoLaut` (*Legato level*, 0 … 1, Vorgabe vorläufig 0,5 — bemessen
+- **25c-2 Fassung 12 (gebaut):** `StringSet::fretless` (*Fretless*, in der Zeile Tuning,
+  die Vorlage Violin setzt es), `Layer::glideMsPerSemitone` (*Slide time*, 5 … 60, Vorgabe
+  20) und `Layer::legatoLevel` (*Legato level*, 0 … 1, Vorgabe vorläufig 0,5 — bemessen
   in 25c-3) in *Playing*; `.lvinst` Fassung 12 (`strings.fretless` immer, `playing.slideTime`,
   `playing.legatoLevel`). Die mitgelieferten Instrumente bleiben bis 25c-3 in Fassung 11
   (gelesen mit den Vorgaben).
-- **25c-3a der zeitvariable Umlauf (gebaut):** `Bahn` je Ton mit Verlauf oder Bend —
+- **25c-3a der zeitvariable Umlauf (gebaut):** `Trajectory` je Ton mit Verlauf oder Bend —
   Tonhöhe der Hand (Legato springt, Slide gleitet 20 ms je Halbton und endet am
   Zielschritt, mit Bünden stufig 43 % Halt / 57 % Übergang, ohne glatt; linear in
   Cent), Bend obendrauf; je gegriffener Tonhöhe ein eigener Umlauf, im Slide gemischt,
@@ -1797,9 +1797,9 @@ S. 117, Özaslan 2010 S. 458).
   Faktor beim Schreiben nach S-L8 a (Bend √ des Verhältnisses einen Umlauf früher,
   Slide −2 dB über die Gleitdauer). Anregung des Legato (S-L11 a): Waveguide ein Dreieck
   der Auslenkung mit der Spitze am Finger (vom Sattel her), Extended KS ein gekämmter
-  Stoß; Hammer-on hart, Pull-off weich wie ein Finger (von Claude gesetzt). `Leser`
+  Stoß; Hammer-on hart, Pull-off weich wie ein Finger (von Claude gesetzt). `Reader`
   trägt die laufende Länge, damit die Tonabnehmer am Ort bleiben; der Ring wird mit
-  `vergroessereRing` auf die längste Länge gebracht. **Ohne Verlauf und Bend Bit für Bit
+  `enlargeRing` auf die längste Länge gebracht. **Ohne Verlauf und Bend Bit für Bit
   wie 25c-1** (Loop Werte unverändert).
   **Gemessen** (`test_LoopSpielweiseKlang` „25c“): Legato A3→B3 ein Ton, Tonhöhe vorher
   und nachher auf 3 Cent; ohne Anregung kein Sprung (|·| < 1,5 dB); *Legato level*
@@ -1810,25 +1810,25 @@ S. 117, Özaslan 2010 S. 458).
   einen Ganzton: B3 auf 5 Cent; **−1,1 dB** gegen den ungebogenen Ton (gemessen an
   echten Saiten −0,3 dB, hergeleitet +0,5 dB) — vermutlich, weil der Verlust je Umlauf
   der gegriffenen Tonhöhe gilt und der gebogene Ton öfter umläuft; offen.
-- **25c-3b die Planung spielt Ketten (gebaut):** `TonTeil` (alle Schichten, nur die
-  Saite, ohne die Saite; Name `:p1`/`:p2`). `toeneImKanal`: der Kopf einer Kette spielt
+- **25c-3b die Planung spielt Ketten (gebaut):** `TonePart` (alle Schichten, nur die
+  Saite, ohne die Saite; Name `:p1`/`:p2`). `tonesInChannel`: der Kopf einer Kette spielt
   seine übrigen Schichten als eigenen Ton und bekommt einen Zusatzton
-  (`GeplanterTon::zusatz`) — die Saite über die ganze Kette, mit Verlauf und Bend; an ihm
+  (`PlannedTone::zusatz`) — die Saite über die ganze Kette, mit Verlauf und Bend; an ihm
   hängen das Ende (die nächste Note auf der Saite nach der Kette) und *Let ring* (das der
   letzten Note). Die Glieder spielen nur ihre übrigen Schichten (*Own note*, S-L12 a),
   ohne Ende und ohne Strum. Eine Note mit Bend allein trägt den Bend im eigenen Ton.
-  Rechenkern und `klangNamen` nehmen die Zusatztöne mit. Die mitgelieferten
+  Rechenkern und `soundNames` nehmen die Zusatztöne mit. Die mitgelieferten
   Saiteninstrumente in **Fassung 12** (Slide time 20, Legato level 0,38; Upright Bass
   und Pizzicato Violin *Fretless*). `loop_werte.txt` unverändert (kein mitgelieferter Loop
   hat Ketten). Belegt in `test_LoopSpielweise` „25c“ (Planung) und den Klangfällen;
   Hörproben der Gitarren-Proben mit Ketten unter `.claude/handover/hoerproben_25c_ketten/`
   (ohne: `hoerproben_proben/`).
-- **25c-4 *Follow string* (gebaut, S137, S-L12 a, S-L13 a):** `Schicht::folgtSaite`
+- **25c-4 *Follow string* (gebaut, S137, S-L12 a, S-L13 a):** `Layer::followsString`
   (*In a legato*, `.lvinst` Fassung 12 `inALegato` `ownNote`/`followString`, immer an jeder
   Schicht außer der Saite; die mitgelieferten Saiteninstrumente aus
-  `make_saiten_instrumente.py`); `istSaitenSchicht`, `folgtDerSaite`. `TonTeil::Folgend`
-  (`:p1`, die Saite und was ihr folgt) und `TonTeil::Eigen` (`:p2`, *Own note*). Der Weg der
-  Tonhöhe ist aus der `Bahn` als `Handweg` gelöst (Bit für Bit wie vorher); Sinus, Dreieck,
+  `make_string_instruments.py`); `isStringLayer`, `layerFollowsString`. `TonePart::Following`
+  (`:p1`, die Saite und was ihr folgt) und `TonePart::Own` (`:p2`, *Own note*). Der Weg der
+  Tonhöhe ist aus der `Trajectory` als `HandPath` gelöst (Bit für Bit wie vorher); Sinus, Dreieck,
   Säge, Rechteck, Form, Sample und die Saite *Classic* folgen ihm, die Filter der Reihe
   folgen der klingenden Tonhöhe (beim Rauschen nur sie), die Bandgrenze richtet sich nach dem
   höchsten Griff; gleiten mit *Slide time* der ersten Saiten-Schicht. *Own note* spielt die
@@ -1838,32 +1838,32 @@ S. 117, Özaslan 2010 S. 458).
   B3 (5 Cent), mit Bend auf B3. **Bend:** T60 im Halten gebogen 2,85 s gegen 3,20 s
   gegriffen (Faktor 0,891 = der Ganzton) — der Verlust je Umlauf gilt der gegriffenen Höhe;
   dazu das Gesetz √(Verzögerung) (−0,5 dB). Zusammen −1,1 dB. **Nach S-L14 a gebaut:**
-  `Umlauf::grundJeUmlauf`, im Bend der Gewinn mal g₀^(P/P₀−1) — T60 im Halten gebogen
+  `RoundTrip::fundamentalPerRoundTrip`, im Bend der Gewinn mal g₀^(P/P₀−1) — T60 im Halten gebogen
   3,20 s wie gegriffen, der Bend −0,61 dB (Extended KS) / −0,53 dB (Waveguide) gegen den
   ungebogenen Ton; ohne Bend Bit für Bit wie vorher (Loop Werte unverändert).
 
 ### 5u. Stufe 26a — Modell und Datei der Akkorde (gebaut S137)
 
-- **`loop/Akkord.hpp`** (neu): `Akkord` — Titel, Grundton (0 … 11), Art, Herkunft
-  (`computed`, S-T4 a), Beschreibung; als **Griffbild** `leer` (Stimmung), `buende`
+- **`loop/Chord.hpp`** (neu): `Chord` — Titel, Grundton (0 … 11), Art, Herkunft
+  (`computed`, S-T4 a), Beschreibung; als **Griffbild** `leer` (Stimmung), `frets`
   (−1 nicht gespielt, 0 leer, sonst ab dem Capo), `finger` (0 … 4), `barre`; als
-  **Voicing** `abstaende` (aufsteigend ab 0, höchstens `kVoicingToeneMax` = 10 Töne in
-  `kVoicingWeiteMax` = 48 Halbtönen — von Claude gesetzt). `richteAkkord`,
-  `grundtonNamen` (C C# D Eb E F F# G Ab A Bb B — von Claude gesetzt), `grundtonAusName`
+  **Voicing** `intervals` (aufsteigend ab 0, höchstens `kVoicingTonesMax` = 10 Töne in
+  `kVoicingExtentMax` = 48 Halbtönen — von Claude gesetzt). `sanitizeChord`,
+  `rootNoteNames` (C C# D Eb E F F# G Ab A Bb B — von Claude gesetzt), `rootNoteFromName`
   (liest auch Db, A#, Cb, B#).
 - **`.lvchord` Fassung 1** (`lumiviz-chord`): `title`, `root`, `type`, `origin` (nur wenn
   gesetzt), `description`, dann `strings` (`open`, `frets`, `fingers`, `barres`) oder
-  `voicing`. Nicht gültig: fremdes Format, Fassung von morgen (`zuNeu`), ohne Grundton,
+  `voicing`. Nicht gültig: fremdes Format, Fassung von morgen (`tooNew`), ohne Grundton,
   ohne gespielte Saite, ohne Ton.
-- **Ablage:** `mitgelieferterAkkordOrdner` (`asset/loop/chords`, ~~mit Unterordnern~~ seit
-  S167 Sammlungen `.lvchords`, §5ze; genannt `guitar/c_major_1`), `eigenerAkkordOrdner` (`chords`, `user:<name>`),
-  `holeAkkord`, `setzeEigenenAkkordOrdnerFuerTests`.
-- **Umrechnung:** `passtZu` (Griffbild: dieselben leeren Saiten, das Capo zählt nicht;
-  Voicing: ein Instrument ohne Saiten), `passendeAkkorde`, `toeneDesGriffbilds` (mit Capo,
+- **Ablage:** `bundledChordFolder` (`asset/loop/chords`, ~~mit Unterordnern~~ seit
+  S167 Sammlungen `.lvchords`, §5ze; genannt `guitar/c_major_1`), `ownChordFolder` (`chords`, `user:<name>`),
+  `getChord`, `setOwnChordFolderForTests`.
+- **Umrechnung:** `fitsWith` (Griffbild: dieselben leeren Saiten, das Capo zählt nicht;
+  Voicing: ein Instrument ohne Saiten), `fittingChords`, `tonesOfChordDiagram` (mit Capo,
   verschoben: jeder gespielte Bund wandert, eine leere Saite wird gegriffen),
-  `toeneDesVoicings`, `akkordNoten` (alle am Schritt, Lautstärke 1, das Griffbild setzt die
+  `tonesOfVoicing`, `chordNotes` (alle am Schritt, Lautstärke 1, das Griffbild setzt die
   Saite).
-- **Datensicherung:** Bereich `chords` „Chords“ (13 Bereiche). **Publish:** `Art::Akkord`
+- **Datensicherung:** Bereich `chords` „Chords“ (13 Bereiche). **Publish:** `Art::Chord`
   (`lvchord`) — nur als Hauptding, er nennt nichts und wird nicht genannt; Ordner im Paket
   `chords`.
 - Belegt in `test_LoopAkkord` (7 Fälle, ohne Qt-Anwendung, Wegwerf-Ordner); die
@@ -1891,74 +1891,74 @@ S. 117, Özaslan 2010 S. 458).
   Akkordsymbol (`C`, `Cm`, `G7`, `C/E`); Beschreibung „Position n, open“ oder „…, from fret n“.
 - `CREDITS.md` mit dem MIT-Lizenztext (wortgleich mit `LICENSE` geprüft),
   `THIRD_PARTY_NOTICES.md` (neuer Abschnitt), `asset/Asset.cmake` (sechs Ordner und
-  `CREDITS.md`). **`AssetAbgleich.cmake`:** das Entfernen am Ziel mit `list(REMOVE_ITEM)`
+  `CREDITS.md`). **`AssetSync.cmake`:** das Entfernen am Ziel mit `list(REMOVE_ITEM)`
   statt `IN_LIST` je Datei — vorher 35 s je Bau mit den Akkorden, jetzt 1,9 s.
-- Icon **`lumiviz_lvchord.ico`** (Marke mit Griffbild, `zeichen_griffbild`), eingetragen in
+- Icon **`lumiviz_lvchord.ico`** (Marke mit Griffbild, `glyph_chord_diagram`), eingetragen in
   `register_file_icons.ps1` (`LumiViz.Chord`) und im README der Icons, PNG fürs Handbuch.
 - Belegt in `test_LoopAkkord` „26b“: Zahl je Ordner, jede Datei liest sich, jedes Griffbild
   greift auf seiner Stimmung, die gerechneten nur mit Tönen ihrer Art und dem Grundton im
-  Bass, `mitgelieferteAkkorde` findet alle (1,4 s unter Testing-MSVC).
+  Bass, `bundledChords` findet alle (1,4 s unter Testing-MSVC).
 
 ### 5w. Stufe 26c — die Tab-Linien im Instrument-Editor (gebaut S137)
 
-- **A** im `NotenRaster` ein Streifen zwischen Spur Strum und Noten (`tabOben`,
-  `tabHoehe` = Saiten × `kTabZeile` 14 px + 2 × `kTabRand` 4 px; `rasterOben` rückt darunter),
-  je Saite eine Linie, oben die höchste (`tabLinieY`, `tabSaiteBei`); links „1 E“ … „6 E“
+- **A** im `NoteGrid` ein Streifen zwischen Spur Strum und Noten (`tabTop`,
+  `tabHeight` = Saiten × `kTabRow` 14 px + 2 × `kTabMargin` 4 px; `gridTop` rückt darunter),
+  je Saite eine Linie, oben die höchste (`tabLineY`, `tabStringAt`); links „1 E“ … „6 E“
   (Nummer und Ton der leeren Saite, mit Capo der klingende). Rollt und zoomt waagrecht mit.
-- **B** an jeder Note der Bund aus der Planung (`greifeNoten`), am Anschlag (mit Strum-Versatz),
+- **B** an jeder Note der Bund aus der Planung (`gripNotes`), am Anschlag (mit Strum-Versatz),
   in einem Feld, das die Linie unterbricht; markierte hervorgehoben, nicht greifbar rot „!“;
   dahinter ein blasser Strich über die Dauer. **Bundlos: der Tonname statt der Bundzahl** (von
   Claude gesetzt — S-L9 a sagt nur „keine Bundzahl“). Bedienung: ein Klick auf eine Linie setzt
-  die **Tab-Marke** (`setzeTabMarke`, ein Kästchen); eine Ziffer setzt dort den Bund
-  (`setzeBund`): liegt am Schritt schon eine Note auf der Saite, bekommt sie ihn, sonst eine neue
+  die **Tab-Marke** (`setTabMarker`, ein Kästchen); eine Ziffer setzt dort den Bund
+  (`setFret`): liegt am Schritt schon eine Note auf der Saite, bekommt sie ihn, sonst eine neue
   von einem Schritt; die Saite steht danach an der Note (S-M2 a). **Zwei Ziffern binnen
-  `kTabZifferMs` = 800 ms werden ein Bund** (1, 2 → 12; von Claude gesetzt), über 24 beginnt die
+  `kTabDigitMs` = 800 ms werden ein Bund** (1, 2 → 12; von Claude gesetzt), über 24 beginnt die
   zweite neu. Ein Klick auf eine Zahl markiert ihre Note und setzt die Marke dorthin; ziehen auf
-  eine andere Linie (`Zug::TabSaite`, gestrichelt die Ziellinie) legt sie beim Loslassen auf diese
-  Saite (`legeAufSaite`, derselbe Ton). Ein Klick auf den Namen einer Saite spielt sie leer an;
+  eine andere Linie (`Drag::TabString`, gestrichelt die Ziellinie) legt sie beim Loslassen auf diese
+  Saite (`placeOnString`, derselbe Ton). Ein Klick auf den Namen einer Saite spielt sie leer an;
   Escape nimmt zuerst die Tab-Marke weg. Zeiger: Hand, Pfeil hoch/runter auf einer Zahl,
   Textcursor auf einer leeren Stelle; Tooltips dazu.
 - **F** Haken **Tab** am Ende der Zeile *Strum* (`editorTab`, nur mit Saiten; neben, nicht in
-  `StrumZeile`, die auch im Creator steht); gemerkt unter `loop/instrumentEditorTab` — wie die
+  `StrumRow`, die auch im Creator steht); gemerkt unter `loop/instrumentEditorTab` — wie die
   Lage nicht in der Test-Exe.
 - **G** die Hinweiszeile nennt die Tab-Linien.
-- Belegt in `test_LoopEditorTab` (2 Fälle über den Editor; `LUMIVIZ_EDITOR_TAB_BILD`); in
-  `test_LoopEditorSpielweise` drei Rechnungen der Höhe um `tabHoehe()` ergänzt.
+- Belegt in `test_LoopEditorTab` (2 Fälle über den Editor; `LUMIVIZ_EDITOR_TAB_IMAGE`); in
+  `test_LoopEditorSpielweise` drei Rechnungen der Höhe um `tabHeight()` ergänzt.
 - **Noch nicht** (26d): Hammer-on, Pull-off, Slide, Bend in Linien und Piano-Roll; Zahlen
   waagrecht ziehen (die Zeit bleibt Sache der Piano-Roll).
 
 ### 5x. Stufe 26d — Legato, Slide und Bend im Editor (gebaut S137)
 
-- **Modell** (`Spielweise.hpp`): `BendVorlage` (None, Bend, Bend and release, Pre-bend,
-  Pre-bend and release), `bendVorlage(art, halbtoene)` — **Zeiten von Claude gesetzt:** Bend
+- **Modell** (`Articulation.hpp`): `BendTemplate` (None, Bend, Bend and release, Pre-bend,
+  Pre-bend and release), `bendTemplate(art, halbtoene)` — **Zeiten von Claude gesetzt:** Bend
   steigt bis 0,3 der Note; Bend and release 0,3 / hält bis 0,6 / zurück bei 0,9; Pre-bend ein
-  Punkt am Anfang; Pre-bend and release hält bis 0,5, zurück bei 0,8 —, `bendVorlageVon`,
-  `bendHoehe`, `bendText` (in Ganztönen wie in Tabs: ½, full, 1½, 2; dazwischen Achtel).
+  Punkt am Anfang; Pre-bend and release hält bis 0,5, zurück bei 0,8 —, `bendTemplateOf`,
+  `bendHeight`, `bendText` (in Ganztönen wie in Tabs: ½, full, 1½, 2; dazwischen Achtel).
 - **E Menü:** unter Palm mute, Let ring, Tapping, Harmonic die Haken **Legato (hammer-on /
-  pull-off)** und **Slide** (`schalteArtikulation`; sie schließen sich aus). **F** Untermenü
+  pull-off)** und **Slide** (`toggleArticulation`; sie schließen sich aus). **F** Untermenü
   **Bend**: die fünf Vorlagen, **Height ½ / full / 1½ / 2**, **Edit bend...**; Haken zeigen, was alle
-  markierten tragen (`setzeBendVorlage`, `setzeBendHoehe` — eine Vorlage behält ihre Form, eine
+  markierten tragen (`setBendTemplate`, `setBendHeight` — eine Vorlage behält ihre Form, eine
   eigene Kurve wird gestreckt, ohne Bend wird es *Bend*). Das Menü öffnet sich auch auf einer
   Zahl der Tab-Linien (sie wird dafür markiert).
-- **G Edit bend...** (`bendDialog`, über `fuehreDialogAus`): Auswahl *Template* und *Height*,
-  die Kurve `BendKurve` (`loop/BendKurve.hpp`: Zeit über die Länge der Note, Höhe 0 … 4
+- **G Edit bend...** (`bendDialog`, über `executeDialog`): Auswahl *Template* und *Height*,
+  die Kurve `BendCurve` (`loop/BendCurve.hpp`: Zeit über die Länge der Note, Höhe 0 … 4
   Halbtöne in Vierteln, beschriftet ½/full/1½/2; Punkte ziehen, zwischen den Nachbarn;
   Doppelklick setzt oder entfernt einen); eine eigene Form zeigt keine Vorlage.
 - **Zeichen, Piano-Roll (S-L5 a, S-T5 a E):** hinter der Saitennummer **H**/**P** (nach der
   Richtung; ohne vorige „H/P“), **SL**, **↗** mit Höhe; Hammer-on und Pull-off als Bogen über
   beide Noten mit „h“/„p“, ein Slide als Linie mit Pfeil vom Ende der vorigen zur Zielnote; ohne
-  vorige Note auf der Saite ein rotes „!“ davor (`verbindungFehlt`). Der Bend als Kurve in der
+  vorige Note auf der Saite ein rotes „!“ davor (`connectionMissing`). Der Bend als Kurve in der
   Note bis zur Zeile des erreichten Tons, gestrichelt das Ziel, mit der Höhe.
 - **Zeichen, Tab-Linien (S-T5 a C):** Bogen mit h/p zwischen den Zahlen, „/“ oder „\“ beim
   Slide, ein Pfeil hinauf mit der Höhe hinter der Zahl, rot „!“ ohne vorige.
 - Hinweiszeile um H/P, SL, ↗ ergänzt.
 - Belegt in `test_LoopEditorVerbunden` (2 Fälle: Vorlagen und Schrift; Menü, Bend, *Edit
-  bend...* und Tab-Linien über den Editor, `LUMIVIZ_EDITOR_VERBUNDEN_BILD`); in
+  bend...* und Tab-Linien über den Editor, `LUMIVIZ_EDITOR_CONNECTED_IMAGE`); in
   `test_LoopEditorSpielweise` die Liste der Haken um Legato und Slide ergänzt.
 - ✅ **S-L15 b** (Patrik S137): **Die Grenze eines Bends wird 4 Halbtöne** (2 Ganztöne, wie
   S-L3 a F): das Menü bietet ½, full, 1½ und 2, *Edit bend...* geht bis 2 Ganztöne, ebenso die
   `.lvloop` (Fassung 10 ist nicht ausgeliefert — keine neue Fassung). Verworfen: a (bei 3
-  Halbtönen bleiben — Overbends wären nicht zu setzen). **Gebaut S138:** `kBendHalbtoeneMax` 4, `bendHoehen`
+  Halbtönen bleiben — Overbends wären nicht zu setzen). **Gebaut S138:** `kBendSemitonesMax` 4, `bendHeights`
   ½/full/1½/2, der Dialog bis 2 (Raster und Beschriftung folgen der Grenze); die Klangseite
   kannte keine eigene Grenze. Belegt in `test_LoopEditorVerbunden` (Schrift „2“, Vorlagen bis 4,
   *Height 2* über das Menü, vier Höhen im Dialog) und `test_LoopSpielweiseKlang` (Bend um zwei
@@ -1974,18 +1974,18 @@ Teilschritte von 26e (von Claude gesetzt, nach S-P1 a je eng unter beiden Compil
 Zeichnen und Namen ohne Fenster, 26e-2 das Fenster *Chords* mit Knopf und Einfügen, 26e-3 der
 Dialog *Edit chord*.
 
-- **`Akkord.hpp`:** `verschobenesGriffbild` (S-T8 a F; `toeneDesGriffbilds` rechnet seither
-  darüber, Bit für Bit dieselben Töne), `AkkordArt` und `akkordArten()` — 45 Arten nach
+- **`Chord.hpp`:** `shiftedChordDiagram` (S-T8 a F; `tonesOfChordDiagram` rechnet seither
+  darüber, Bit für Bit dieselben Töne), `ChordKind` und `chordKinds()` — 45 Arten nach
   Lehrbuch mit den Namen von chords-db, alle Arten der Vorlagen außer `alt` und `7sg`;
-  `AkkordName`, `erkenneAkkord`, `akkordArtText`, `akkordSymbol` (S-T11 a L). **Regel (von
+  `ChordName`, `detectChord`, `chordKindText`, `chordSymbol` (S-T11 a L). **Regel (von
   Claude gesetzt):** die Tonklassen bilden genau eine Art auf dem Bass; sonst Dur oder Moll
   über einem anderen Bass als Slash (C/E, A/G♯); sonst eine Art ab vier Tönen ohne Quinte;
   je Stufe die Reihenfolge der Tabelle. C-E-A heißt damit Am/C, nicht C6 ohne Quinte.
-- **`loop/GriffbildBild`** (neu): `griffbildFenster` (mindestens vier Bünde, am Sattel solange
-  der höchste gegriffene hineinpasst, sonst ab dem tiefsten), `GriffbildLage` (Saiten, Linien,
-  Punkte, × / ○, `trifft` für die Klicks des Dialogs), `zeichneGriffbild` klein und groß
+- **`loop/GriffbildBild`** (neu): `chordDiagramWindow` (mindestens vier Bünde, am Sattel solange
+  der höchste gegriffene hineinpasst, sonst ab dem tiefsten), `ChordDiagramPlacement` (Saiten, Linien,
+  Punkte, × / ○, `hits` für die Klicks des Dialogs), `drawChordDiagram` klein und groß
   (Farben aus der Palette; die Bundzahl links neben Punkt und Balken).
-- Belegt in `test_LoopGriffbild` (5 Fälle; `LUMIVIZ_GRIFFBILD_BILD` legt einen Bogen mit 20
+- Belegt in `test_LoopGriffbild` (5 Fälle; `LUMIVIZ_CHORD_DIAGRAM_IMAGE` legt einen Bogen mit 20
   Gitarrenlagen klein und groß ab). Gemessen an den Vorlagen: gerechnete Griffbilder 1314
   mit Grundton im Bass alle mit ihrer Art, davon 74 ohne Quinte als Slash gehört (ein C6 ohne
   Quinte ist Am/C — dieselben Töne); Voicings in Grundstellung 372 / 372, Dur- und
@@ -1998,9 +1998,9 @@ Dialog *Edit chord*.
   `7sg` (drei Lagen) wie ein Septakkord. Vorgelegt als S-T12 (b: bleiben, Zeichen *unusual*
   im Fenster — gebaut mit 26e-2).
 - **Nach S-T13 a:** die Arten in `asset/loop/chords/types.json` (Format `lumiviz-chord-types`,
-  Fassung 1; in `asset/Asset.cmake`); `ladeAkkordArten`, `akkordArten()` liest sie einmal (fehlt
-  sie, erkennt `erkenneAkkord` nichts); Dur und Moll für den Slash beim Namen gesucht.
-  `make_chords.py` liest `ABSTAENDE` aus derselben Datei — in einer Kopie gelaufen, alle 6373
+  Fassung 1; in `asset/Asset.cmake`); `loadChordKinds`, `chordKinds()` liest sie einmal (fehlt
+  sie, erkennt `detectChord` nichts); Dur und Moll für den Slash beim Namen gesucht.
+  `make_chords.py` liest `INTERVALS` aus derselben Datei — in einer Kopie gelaufen, alle 6373
   Dateien byte-gleich. Belegt im Fall „die Datei der Arten" (`test_LoopGriffbild`, zehn
   ungültige Dateien).
 
@@ -2009,73 +2009,73 @@ Dialog *Edit chord*.
 - **`loop/AkkordFenster`** (neu) nach S-T8 a A–G: Kopf *For:* (Instrument, Muster, Stimmung,
   Capo), *Search* (über alle Akkorde der Stimmung, gleich welcher Ordner) und *Type*; der Baum
   (★ *Favorites*, *Recently used*, die Grundtöne mit ihren Arten und Zahlen, *Your chords*);
-  die Galerie `AkkordGalerie` (je Lage ein kleines Griffbild, Köpfe „C major · 4", darunter
-  Symbol und Lage, Tooltip); die Leiste mit `GriffbildFeld` (groß), Titel und Lage, Tönen,
-  *computed* und *unusual: … not in …* (S-T12 b, `fremdeTonklassen`), *Move −1 / +1 fret*, den
+  die Galerie `ChordGallery` (je Lage ein kleines Griffbild, Köpfe „C major · 4", darunter
+  Symbol und Lage, Tooltip); die Leiste mit `ChordDiagramField` (groß), Titel und Lage, Tönen,
+  *computed* und *unusual: … not in …* (S-T12 b, `foreignPitchClasses`), *Move −1 / +1 fret*, den
   vier Symbolen ↓ ↑ ↓↑ = (S-T9 a; die gewählte bleibt, gemerkt unter `chordWindow/playAs`,
   S-T10 a; in der Test-Exe nicht), ★ und **Use**. Favoriten und Zuletzt (höchstens 12) als
   Nennung der Lage. Ein Klick auf ein anderes Bild wählt es (Verschiebung 0) und spielt an.
-- **Anhören:** `akkordZumAnhoeren` (Down, Up, Together; Down-up mit Up eine halbe Zählzeit
+- **Anhören:** `chordForListening` (Down, Up, Together; Down-up mit Up eine halbe Zählzeit
   später; zwei Schläge lang — von Claude gesetzt), Weg Editor → Panel über
-  `akkordVorhoerenVerlangt` / `spieleAkkordVor` — der Weg behält die Schritte der Noten (der
+  `chordPreviewRequested` / `previewChord` — der Weg behält die Schritte der Noten (der
   Weg des Creators legt bewusst alles auf Schritt 0 und bleibt so).
 - **Einfügen:** Knopf **Chords...** in der Zeile *Instrument* (nur mit Saiten);
-  `NotenRaster::setzeAkkord` setzt an der Einfügemarke (Use, Doppelklick) oder am Schritt unter
+  `NoteGrid::setChord` setzt an der Einfügemarke (Use, Doppelklick) oder am Schritt unter
   der Maus (Ziehen, Mime `application/x-lumiviz-chord` mit Nennung und Verschiebung) — je Note
   ihre Saite, ein Schritt lang wie eine getippte Zahl (26c); was am Schritt auf einer seiner
   Saiten liegt oder einen seiner Töne spielt, weicht; ein Schritt für Undo („Chord C").
 - Belegt in `test_LoopAkkordFenster` (3 Fälle: Anhören je Spielart, fremde Töne, Lage; das
   Fenster mit Baum, Galerie, Leiste, Klick, ★, Zuletzt, Suche, Type, *unusual*, *computed* bei
   Drop D; über den Editor *Chords...*, Use an die Einfügemarke, Ziehen ins Raster;
-  `LUMIVIZ_CHORD_WINDOW_BILD`) und in `test_LoopSpieler` (`spieleAkkordVor`). Bild angesehen.
+  `LUMIVIZ_CHORD_WINDOW_IMAGE`) und in `test_LoopSpieler` (`previewChord`). Bild angesehen.
 - Noch nicht: *New/Edit/Duplicate/Delete* (H) — mit 26e-3, dem Dialog *Edit chord*.
 
 ### 5za. Stufe 26e-3 — eigene Griffbilder: der Dialog *Edit chord* (gebaut S138)
 
-- **Regeln am Modell** (`Akkord.hpp`, von Claude gesetzt): `schaltePunkt` (je Saite ein
-  Punkt; derselbe Bund nimmt ihn weg, die Saite spielt dann nicht ×), `schalteLeer` (○ ↔ ×; ein
-  gegriffener Punkt wird ○), `setzeFinger` (nur an einem gegriffenen Bund), `setzeBarre` (jede
+- **Regeln am Modell** (`Chord.hpp`, von Claude gesetzt): `togglePoint` (je Saite ein
+  Punkt; derselbe Bund nimmt ihn weg, die Saite spielt dann nicht ×), `toggleOpenString` (○ ↔ ×; ein
+  gegriffener Punkt wird ○), `setFinger` (nur an einem gegriffenen Bund), `setBarre` (jede
   Saite dazwischen, die tiefer liegt, leer ist oder nicht spielt, kommt auf den Bund; der
   Finger des Barres für alle dort; ein Barre mit weniger als zwei Saiten fällt weg);
-  `freierAkkordName` (`eigenerName`, sonst `chord`; vergeben: `_2`, `_3`),
-  `loescheEigenenAkkord`.
-- **`loop/AkkordDialog`** (neu) nach S-T11 a I–P: `GriffbildEingabe` (das große Griffbild mit
-  Klick, Rechtsklick über `zeigeMenue` — *No finger*, *Finger 1–4* —, gezogenem Barre,
+  `freeChordName` (`ownName`, sonst `chord`; vergeben: `_2`, `_3`),
+  `deleteOwnChord`.
+- **`loop/AkkordDialog`** (neu) nach S-T11 a I–P: `ChordDiagramInput` (das große Griffbild mit
+  Klick, Rechtsklick über `showMenu` — *No finger*, *Finger 1–4* —, gezogenem Barre,
   gestricheltem Feld unter der Maus, Tooltip); *First fret* ‹ › mit fünf Bünden; *Title*,
   *Root*, *Type* (die Arten aus `types.json`, frei editierbar), *Description*; die Töne,
-  *sounds like: …* und **Use name** (`erkenneAkkord`); die vier Symbole (gemeinsame
-  `baueSpielartKnoepfe` mit dem Fenster, die Spielart meldet sich ans Fenster); eigenes Undo
+  *sounds like: …* und **Use name** (`detectChord`); die vier Symbole (gemeinsame
+  `buildPlayingStyleButtons` mit dem Fenster, die Spielart meldet sich ans Fenster); eigenes Undo
   (Ctrl+Z / Ctrl+Y); **Save** — ohne gespielte Saite ein Hinweis, ein eigenes ersetzt sich,
   sonst ein neues `user:<name>`; ohne Titel das Symbol; `origin` fällt weg.
 - **Fenster, H:** *New...* (leeres Griffbild der Stimmung), *Edit...* (die gewählte Lage mit
   Verschiebung; eine Vorlage wird eine eigene Kopie), *Duplicate* (ohne Dialog, Keep both),
-  *Delete* (nur eigene, Rückfrage `chordDeleteQuestion` über `fuehreDialogAus`; Favoriten
+  *Delete* (nur eigene, Rückfrage `chordDeleteQuestion` über `executeDialog`; Favoriten
   und Zuletzt verlieren es). Danach steht das eigene gewählt unter *Your chords*.
 - Belegt in `test_LoopAkkordDialog` (3 Fälle: Regeln und Namen ohne Qt-Anwendung; der Dialog
   mit der Maus, Fingermenü, Vorschlag, Spielart, Undo, Barre am 5. Bund, Save;
-  `LUMIVIZ_CHORD_EDIT_BILD`; im Fenster New, Edit an Vorlage und eigenem, Cancel, Duplicate,
+  `LUMIVIZ_CHORD_EDIT_IMAGE`; im Fenster New, Edit an Vorlage und eigenem, Cancel, Duplicate,
   Delete mit Nein und Ja). Bilder angesehen. **Damit ist 26e fertig;** als Nächstes 26f
   (Voicings im selben Fenster für Instrumente ohne Saiten).
 
 ### 5zb. Stufe 26f — Voicings im Fenster *Chords* (gebaut S138, S-T14 a)
 
-- **Modell** (`Akkord.hpp`): `lageText` auch für Voicings (aus der Beschreibung der Vorlagen —
+- **Modell** (`Chord.hpp`): `placementText` auch für Voicings (aus der Beschreibung der Vorlagen —
   *Root position*, *First/Second/Third inversion*, *Open position*, *Drop 2* —, sonst aus dem
-  tiefsten Ton und der Weite), `tiefsteTonklasse` (welcher Ton der Art unten liegt; die Datei
-  nennt nur Abstände), `vorgabeTiefster` (Oktave 3, ein Bass 2), `galerieSymbol` (`C/E`),
-  `akkordZumAnhoeren` mit dem tiefsten Ton (Voicing: alles zugleich, ohne Saiten und
-  Anschlag), `schalteVoicingTon` (Dialog; der tiefste folgt, Weite und Zahl wie
-  `richteAkkord`).
-- **Bild** (`GriffbildBild`): `KlaviaturLage` (Tasten, Punkte, `tonBei`), `klaviaturBereich`,
-  `zeichneKlaviatur` (Tasten in festen Farben — sonst kehrte das dunkle Design Weiß und
-  Schwarz um; groß mit den C beschriftet), `zeichneAkkordbild` (Griffbild oder Klaviatur);
-  `GriffbildFeld` zeigt ein Voicing mit seinem tiefsten Ton.
+  tiefsten Ton und der Weite), `lowestPitchClass` (welcher Ton der Art unten liegt; die Datei
+  nennt nur Abstände), `defaultLowest` (Oktave 3, ein Bass 2), `gallerySymbol` (`C/E`),
+  `chordForListening` mit dem tiefsten Ton (Voicing: alles zugleich, ohne Saiten und
+  Anschlag), `toggleVoicingTone` (Dialog; der tiefste folgt, Weite und Zahl wie
+  `sanitizeChord`).
+- **Bild** (`GriffbildBild`): `KeyboardPlacement` (Tasten, Punkte, `toneAt`), `keyboardRange`,
+  `drawKeyboard` (Tasten in festen Farben — sonst kehrte das dunkle Design Weiß und
+  Schwarz um; groß mit den C beschriftet), `drawChordImage` (Griffbild oder Klaviatur);
+  `ChordDiagramField` zeigt ein Voicing mit seinem tiefsten Ton.
 - **Fenster:** ohne Saiten die Voicings („voicings (no strings)"), Galerie mit Klaviaturen in
   der Folge root, 1st, 2nd, 3rd inv., open, drop 2; Leiste mit *Lowest note*, *−8va / +8va*,
-  einem Knopf *Play* statt der Spielarten; `verwenden(lage, bezug)` und Mime mit dem tiefsten
+  einem Knopf *Play* statt der Spielarten; `useRequested(lage, bezug)` und Mime mit dem tiefsten
   Ton. *New/Edit* öffnen den Dialog mit Klaviatur (*Keyboard from* ‹ ›, drei Oktaven; Klick
   setzt oder nimmt einen Ton; Undo mit dem tiefsten Ton).
-- **Editor:** *Chords...* bei jedem Instrument; `setzeAkkord(lage, schritt, bezug)` ohne
+- **Editor:** *Chords...* bei jedem Instrument; `setChord(lage, schritt, bezug)` ohne
   Saiten; was am Schritt einen Ton des Voicings spielt, weicht (Saiten zählen nur, wo es
   welche gibt); gezogen landet der tiefste Ton auf der Zeile unter der Maus (S-T6 a).
 - **Nebenbei behoben:** *Fit* im Instrument-Editor rundete die Schrittbreite — bei einem
@@ -2085,7 +2085,7 @@ Dialog *Edit chord*.
 - Belegt in `test_LoopAkkordVoicing` (4 Fälle: Lage, Symbol, tiefster Ton, Anhören, Töne
   setzen; Klaviatur mit Treffern und Bild; das Fenster mit Galerie, Oktave, Play, Use, Suche,
   *New* mit Tasten über die Maus; über den Editor Use und Ziehen auf eine Zeile;
-  `LUMIVIZ_VOICING_BILD`). Bilder angesehen.
+  `LUMIVIZ_VOICING_IMAGE`). Bilder angesehen.
 
 ### 5zc. Stufe 26g — *Play as* mit Hammer-on, Slide, Bend (gebaut S138)
 
@@ -2095,13 +2095,13 @@ Dialog *Edit chord*.
   Legato bzw. Slide; *Bend* schlägt den Ganzton darunter an und biegt ihn mit der Vorlage
   *Bend*, full, hinauf. Ganz unten (kein Ganzton darunter) spielt der Ton allein. Die
   Saite der Zielnote findet die Planung (Kette, 25b).
-- **Panel:** `spieleCreatorNoten` — Noten an einem Schritt wie bisher
-  (`spieleInstrumentNoten`, ein Schlag, *Repeat note*), an verschiedenen Schritten mit Schritt
-  und Länge (`spieleAkkordVor`); beide Creator-Wege (Instrument- und Drum-Editor) gehen
-  darüber. Der Vertrag von `spieleInstrumentNoten` bleibt (alles auf Schritt 0).
+- **Panel:** `playCreatorNotes` — Noten an einem Schritt wie bisher
+  (`playInstrumentNotes`, ein Schlag, *Repeat note*), an verschiedenen Schritten mit Schritt
+  und Länge (`previewChord`); beide Creator-Wege (Instrument- und Drum-Editor) gehen
+  darüber. Der Vertrag von `playInstrumentNotes` bleibt (alles auf Schritt 0).
 - *Playing* braucht keine Regler dafür (die Recherche zu 25 verlangte keine; S-L3 a Folge).
 - Belegt in `test_LoopCreatorSpielweise` (die drei Einträge, die Noten, ganz unten der Ton
-  allein; die Zahl der Einträge 9) und `test_LoopSpieler` (`spieleCreatorNoten`). Ein Bild
+  allein; die Zahl der Einträge 9) und `test_LoopSpieler` (`playCreatorNotes`). Ein Bild
   ist nicht abgelegt — die Auswahl ist eine Liste mit drei Zeilen mehr.
 
 ### 5zd. Stufe 26h — Mitgeliefertes (gebaut S138, ohne den vollen Lauf)
@@ -2112,13 +2112,13 @@ Dialog *Edit chord*.
   Hammer-on, Pull-off, zwei Slides, Bend full, Bend and release, einem halben Bend; Saiten
   gesetzt) und `voicings_demo` („Late Changes", Jazz 84 BPM — Dm7, G7 2. Umkehrung, Cmaj7 und
   Am7 1. Umkehrung aus `voicings/…`, der tiefste Ton nah am vorigen). Reihenfolge nach
-  `make_spielweisen_loops.py`, vor `make_saiten_instrumente.py`. Alles gerechnet, nicht nach
+  `make_articulation_loops.py`, vor `make_string_instruments.py`. Alles gerechnet, nicht nach
   Gehör.
-- `instrument_katalog.py` und `make_saiten_instrumente.py` in einer Kopie gelaufen: nur fünf
+- `instrument_catalog.py` und `make_string_instruments.py` in einer Kopie gelaufen: nur fünf
   Instrumente bekommen ein Genre dazu (Guitar, Overdrive Guitar, Finger Bass: Blues; Tine Piano,
   Round Bass: Jazz), sonst byte-gleich; übernommen.
 - `loop_werte.txt`: zwei Einträge dazu (Spitzen 0,489 und 0,508), sonst unverändert.
-- **Gefunden im Bereichslauf:** `saiten_muster` (aus `make_spielweisen_loops.py`) ließ einen
+- **Gefunden im Bereichslauf:** `string_pattern` (aus `make_articulation_loops.py`) ließ einen
   siebten Wert — den Bend — still fallen; `tabs_demo` hatte keinen Bend. Jetzt schreibt es ihn
   (mit Prüfung 0 … 4 Halbtöne); die vier Beispiele aus S136 bleiben byte-gleich. Der Test zählt
   die drei Bends.
@@ -2140,27 +2140,27 @@ Dialog *Edit chord*.
 
 - **Befund Patrik (S167):** *Chords...* hält die Oberfläche beim ersten Öffnen nach dem
   Programmstart lange an (Gitarre rund 22 s, beim Flügel ebenso; der Ton läuft weiter), danach
-  nicht mehr. **Ursache gemessen:** `mitgelieferteAkkorde()` las alle 6373 einzelnen `.lvchord`
+  nicht mehr. **Ursache gemessen:** `bundledChords()` las alle 6373 einzelnen `.lvchord`
   im Vordergrund; Windows prüft jede Datei beim ersten Öffnen — frisch kopiert 25,6 s für alle,
   wieder gelesen 0,25 s. Dieselben Daten in sechs Dateien: 34 ms. Der Messfall aus S158 (2–3 ms,
   „das erste Öffnen 0,5 s“) las die Dateien des Repos, die längst geprüft waren.
 - **AK1 a (Patrik S167):** je Ordner eine Sammlung `asset/loop/chords/<sammlung>.lvchords`
   (Format `lumiviz-chord-collection`, Fassung 1): `description`, die Stimmung `open` (fehlt bei
   `voicings`), unter `chords` je Akkord `name` und das Objekt einer `.lvchord` — derselbe Leser
-  `ausJson`. Ein Akkord, der nicht zur Stimmung passt, doppelt steht, keinen nennbaren Namen hat
+  `fromJson`. Ein Akkord, der nicht zur Stimmung passt, doppelt steht, keinen nennbaren Namen hat
   oder nicht gilt, fällt weg. Die Nennung bleibt `<sammlung>/<name>` (`guitar/c_major_1`) —
   Favoriten, *Recently used* und Loops gelten weiter. Eigene Akkorde bleiben einzelne `.lvchord`.
   Verworfen: b (lazy je Grundton aus einzelnen Dateien — rund 0,7 s je Grundton, die Suche über
   alle wieder 25 s).
-- **Lazy je Sammlung:** `MitgelieferteSammlungen` liest beim ersten Bedarf die Köpfe aller sechs
+- **Lazy je Sammlung:** `BundledCollections` liest beim ersten Bedarf die Köpfe aller sechs
   Dateien und die Akkorde einer Sammlung erst, wenn sie gebraucht wird;
-  `mitgelieferteAkkorde(saiten)` nur die Sammlungen dieser Stimmung (beim Flügel nur
-  `voicings`), `holeAkkord` nur die Sammlung der Nennung, `mitgelieferteAkkorde()` alle. Sicher
+  `bundledChords(saiten)` nur die Sammlungen dieser Stimmung (beim Flügel nur
+  `voicings`), `getChord` nur die Sammlung der Nennung, `bundledChords()` alle. Sicher
   von mehreren Threads aus (eine Sperre).
-- **`make_chords.py`** sammelt statt zu schreiben (`sammle`, `schreibe_sammlungen`): je Akkord
+- **`make_chords.py`** sammelt statt zu schreiben (`collect`, `write_collections`): je Akkord
   eine Zeile, nach Namen; löscht die Ordner von vorher. In einer Kopie gelaufen: 6373 Akkorde,
   jedes Objekt gleich der Datei von vorher. `make_tab_loops.py` liest die Vorlagen aus den
-  Sammlungen (`vorlage`), gegen HEAD geprüft. `asset/Asset.cmake`: `chords/*.lvchords`.
+  Sammlungen (`templateValue`), gegen HEAD geprüft. `asset/Asset.cmake`: `chords/*.lvchords`.
 - Tests: in `test_LoopAkkord` „26b“ über die Sammlungen (Zahl, Stimmung, keine Ordner mehr) und
   neu „AK1“ (Kopf, Stimmung, was wegfällt, Fassung von morgen); `test_LoopGriffbild` liest die
   Sammlungen.

@@ -5,8 +5,8 @@
 > wie liegen die Resonanzen der Bohrungen von Trompete und Alphorn zu den Zielen, wie viele Tasten kommen mit zwei
 > Schwingungen der Lippe auf ±10 Cent; Vorlage  
 > **Befund davor:** [2026-12-18_S286_herleitung_lippe_biegung.md](2026-12-18_S286_herleitung_lippe_biegung.md) §7a  
-> **Proben:** Messfall `LUMIVIZ_34M10G_MESSUNG` (in `tests/unit/UnitTests/test_InstrumentModelsBlech.cpp`) mit den neuen
-> Variablen `LUMIVIZ_34M10G_LUFT=<°C>`, `…_STIMMZUG=<m>`, `…_NURSPITZEN=1`; Ergebnisse `proben/2026-12-18_S287_luft_*.md`,
+> **Proben:** Messfall `LUMIVIZ_34M10G_MEASUREMENT` (in `tests/unit/UnitTests/test_InstrumentModelsBlech.cpp`) mit den neuen
+> Variablen `LUMIVIZ_34M10G_AIR=<°C>`, `…_STIMMZUG=<m>`, `…_NURSPITZEN=1`; Ergebnisse `proben/2026-12-18_S287_luft_*.md`,
 > Auswerter [proben/2026-12-18_S287_luft_messfall_auswertung.py](proben/2026-12-18_S287_luft_messfall_auswertung.py)  
 > **Quellen (PDFs unter `…\cmake\quellen\lippe-rohr\`; am Seitenbild gelesen, wo nicht anders vermerkt):** Boutin, Smith &
 > Wolfe 2013 (SMAC, S. 3), 2015 (JASA 137, S. 1198), 2020 (JASA 147, S. 4134); Velut 2016 (Dissertation, S. 117);
@@ -106,7 +106,7 @@ Petiot) und das Mittel aus Raum (20 – 22 °C) und Atem (rund 34 °C). **26,85 
 Spanne (±8 Cent), ist der Bezugspunkt der Konstanten nach Benade / Keefe und der Wert, mit dem Braden 2006 (Posaune,
 LR7 a) und Harrison-Harsley 2018 (Trompete, LR22 a) ihre Bohrungen rechnen:
 
-| Größe | 26,85 °C (Harrison-Harsley Tab. 2.4, ΔT = 0) | heute im Kern (`kern::Luft`, 20 °C) |
+| Größe | 26,85 °C (Harrison-Harsley Tab. 2.4, ΔT = 0) | heute im Kern (`core_models::Air`, 20 °C) |
 |---|---|---|
 | Schallgeschwindigkeit c | 347,23 m/s | 343,2 |
 | Dichte ρ | 1,1769 kg/m³ | 1,2041 |
@@ -124,23 +124,23 @@ am Stimmzug ausgleicht.
 
 ### 2.3 Wo der Kern die Luft setzt, und was eine andere Luft mitzieht
 
-`lumi::kern::Luft` (`InstrumentModels/gemeinsam/Rohr.hpp` Z. 49) trägt fünf Werte mit Vorgabe 20 °C. Alle Bausteine der
-Bohrung nehmen sie als Argument mit Vorgabe `{}` (`kettenmatrix`, `eingangsImpedanz`, `eingangsglied`,
-`schleifenFilterFestJe`, `Wellenschleife`, `poleAusUebertragung`, `AbstrahlungJeFluss`). Niemand übergibt heute eine
+`lumi::core_models::Air` (`InstrumentModels/common/Tube.hpp` Z. 49) trägt fünf Werte mit Vorgabe 20 °C. Alle Bausteine der
+Bohrung nehmen sie als Argument mit Vorgabe `{}` (`chainMatrix`, `inputImpedance`, `inputTerm`,
+`fixedLoopFiltersPerLength`, `WaveLoop`, `polesFromTransfer`, `RadiationPerFlow`). Niemand übergibt heute eine
 andere; fest eingebaut ist die Vorgabe an diesen Stellen:
 
 | Stelle | was |
 |---|---|
-| `blech/Blech.cpp` `simuliere` (Z. 131) | Schleife, Strömung am Spalt √(2Δp/ρ), Nachgiebigkeit des Mundraums V/(ρc²), Strahlrauschen |
-| `blech/Blech.cpp` `bereiteBei` (Z. 700) | Eingangsglied, Schleifenfilter, Pole und Ausgang des Alphorns |
-| `blech/Blech.cpp` `registerSpitzen` (Z. 663), `impedanzImKern` (über die Vorgabe von `schleifenImpedanz`) | Analyse |
-| `blech/Blech.cpp` `teiltonAn` (Z. 547) | Teilton aus Grundton und Zug (`Luft{}.schall`) |
-| `blech/Vorgaben.cpp` Z. 177 | Ventillängen der Trompete aus L = 343,2 / (2 · 116,54 Hz) |
-| `InstrumentMeasure/Anblasschwelle.cpp` Z. 151, 173, 270 | Raster der Impedanz, Schwelle (ρ), Schleife der Messung |
-| `InstrumentMeasure/BlechStimmen.cpp` Z. 426 | Nachstellen des Zugs aus der wirksamen Länge |
+| `brass/Brass.cpp` `simulate` (Z. 131) | Schleife, Strömung am Spalt √(2Δp/ρ), Nachgiebigkeit des Mundraums V/(ρc²), Strahlrauschen |
+| `brass/Brass.cpp` `prepareAt` (Z. 700) | Eingangsglied, Schleifenfilter, Pole und Ausgang des Alphorns |
+| `brass/Brass.cpp` `registerPeaks` (Z. 663), `impedanceInCore` (über die Vorgabe von `loopImpedance`) | Analyse |
+| `brass/Brass.cpp` `partialAt` (Z. 547) | Teilton aus Grundton und Zug (`Air{}.schall`) |
+| `brass/Defaults.cpp` Z. 177 | Ventillängen der Trompete aus L = 343,2 / (2 · 116,54 Hz) |
+| `InstrumentMeasure/BlowingThreshold.cpp` Z. 151, 173, 270 | Raster der Impedanz, Schwelle (ρ), Schleife der Messung |
+| `InstrumentMeasure/BrassTuning.cpp` Z. 426 | Nachstellen des Zugs aus der wirksamen Länge |
 
 Außerhalb der Klasse 7 benutzt kein Kern diese Bausteine (`gemeinsam/Rohr` hat heute nur das Blech als Nutzer); die
-Luft gehört deshalb an das Instrument (`BlechSpiel`), nicht in die Vorgabe der Struktur.
+Luft gehört deshalb an das Instrument (`BrassPerformance`), nicht in die Vorgabe der Struktur.
 
 Was eine wärmere Luft bewirkt (26,85 °C gegen 20 °C):
 
@@ -151,7 +151,7 @@ Was eine wärmere Luft bewirkt (26,85 °C gegen 20 °C):
   (§3) und müssen ohnehin neu. Die Posaune stimmt der Zug.
 - **Ventillängen der Trompete:** bleiben 2 / 1 / 3 Halbtöne der wirksamen Länge, gerechnet mit der Luft des
   Instruments (sonst wären die Ventile 20 Cent zu kurz gegen die offene Bohrung).
-- **`naturGrundHz` des Alphorns (LR10 a, Fis1 = 46,249 Hz)** ist ein Ziel, keine Eigenschaft der Luft, und bleibt.
+- **`naturalFundamentalHz` des Alphorns (LR10 a, Fis1 = 46,249 Hz)** ist ein Ziel, keine Eigenschaft der Luft, und bleibt.
 - Alle gestimmten Kurven, Abdrücke, Bezüge und Dateien der drei Instrumente (ohnehin Gegenstand von 34m-10g-3).
 
 ## 3. Die Resonanzen gegen die Ziele
@@ -223,7 +223,7 @@ Bohrungen länger werden als das Instrument. Mit zwei Schwingungen liegt der gem
 
 ## 4. Nachgerechnet: Tasten auf ±10 Cent
 
-Messfall wie in S286 (`blechStimmung` aus der Vorlage mit a₂ = 1,1, f₂/f₁ = 1,18, Q₂ = 1,2 · Q; dann je Taste der Ton
+Messfall wie in S286 (`brassTuning` aus der Vorlage mit a₂ = 1,1, f₂/f₁ = 1,18, Q₂ = 1,2 · Q; dann je Taste der Ton
 über den Weg der App). Zwei Zahlen je Lauf: **gestimmt** = Tasten, die der heutige Stimmer auf ±10 Cent bringt
 (pp / mf / ff); **erreichbar** = Tasten, deren Ziel im mf in der stetigen Reichweite der Linie *lip* liegt (von Versatz 0
 aus ohne Lücke und ohne Sprung über 60 Cent). Die zweite Zahl hängt nicht davon ab, ob der Stimmer die Stelle findet
@@ -250,7 +250,7 @@ Instrument dann hat.
 - Bei 21 mm sind nur 59 – 62 nicht gestimmt: ihr Ton steht 12 … 55 Cent über dem Ziel an der Resonanz, die Reichweite
   geht bis −320 Cent hinunter. Der Stimmer sucht das Kennfeld „vom Ort bis zum Tal“ ab; mit zwei Schwingungen liegt das
   Tal der Schwelle am Rand des Suchfensters (70 … 100 Cent über dem Ziel, unabhängig vom Stimmzug), und Stellen unter der
-  Resonanz kommen nicht vor. Dieselbe Ursache hat „Register“ in der Tafel: `naechstesTal` wählt nach dem Tal, das mit
+  Resonanz kommen nicht vor. Dieselbe Ursache hat „Register“ in der Tafel: `nearestValley` wählt nach dem Tal, das mit
   zwei Schwingungen nichts mehr über die Lage des Naturtons sagt (bei 37 mm an 71, 73 – 77 der Naturton darunter).
   Das gehört zu 2d; die Zahl „erreichbar“ zeigt, dass die Lippe selbst es kann.
 - Schwelle (mf-Lippe) an B♭3 / B♭4 / B♭5: eine Schwingung (heute) 956 / 2518 / 4604 Pa; zwei Schwingungen bei 20 °C und
@@ -322,13 +322,13 @@ Trompete bei 26,85 °C, Stimmzug 21 mm (f₂/f₁ = 1,18, Q₂ = 1,2 · Q):
   statt 14 dB(A) im mf über den Umfang, Alphorn 41 … 45 statt 35. a₂ stellt die Schwelle um den Faktor 1,7 über seinen
   Bereich. Die Trompete des Kerns trägt ein flaches Lead-Mundstück (Kelly Screamer), Doc misst mit Bach 1½C (S252).
 - **2c (Blasdruck):** Alphorn 82 / 83 mit Schwellen von 13 … 18 kPa.
-- **2d (Stimmer):** (1) `naechstesTal` und das Suchfenster „vom Ort bis zum Tal“ taugen mit zwei Schwingungen nicht:
+- **2d (Stimmer):** (1) `nearestValley` und das Suchfenster „vom Ort bis zum Tal“ taugen mit zwei Schwingungen nicht:
   das Tal liegt am Rand des Fensters. Das Register sollte aus der Resonanz der Taste folgen (Griff bzw. Naturton sind
   vorgegeben), das Feld um die Resonanz liegen und **beide Seiten** absuchen. (2) Ventilkombinationen am dritten
   Naturton (59 – 62) brauchen Stellen 12 … 55 Cent unter der Resonanz. (3) Posaune 44, Pedalton 34.
 - **Stimmzug der Posaune:** eine feste Länge von rund 36 mm Rohr (Boutin: 18 mm ausgezogen) brächte die erste Lage auf
   Zug 0 … 2,7 cm; ohne Wirkung auf den Klang, nur auf die Bedeutung der Zuglage. Nicht Teil dieser Vorlage.
-- **Nicht nachgerechnet:** die Luft als echte `Luft` im Kern (ρc, Verluste) statt als Länge — folgt mit dem Bau und
+- **Nicht nachgerechnet:** die Luft als echte `Air` im Kern (ρc, Verluste) statt als Länge — folgt mit dem Bau und
   wird am Messfall gegen die Probe verglichen; Temperaturverlauf längs der Bohrung; eine eigene Messung an Trompete oder
   Alphorn gibt es in den vorliegenden Quellen nicht (Gilbert, Ruiz & Gougeon 2006 liegt nicht vor).
 
@@ -342,13 +342,13 @@ Trompete bei 26,85 °C, Stimmzug 21 mm (f₂/f₁ = 1,18, Q₂ = 1,2 · Q):
   Posaune unverändert. Verworfen: b (am gespielten Ton stellen), c (Bohrungen bleiben).
 - Wortlaut, Zielgrößen und Kipppunkte: Konzept `docs/audio/Instrumente_IC_Konzept.md` §6 (34m-10g-2a).
 
-**Gebaut:** `gemeinsam/Rohr` `luftBei(celsius)`; `BlechSpiel::luft` (Vorgabe 20 °C) in Kern, Analyse und Stimmer statt
-der fest eingebauten Vorgabe (alle Stellen aus §2.3); `trompeteSmithWatkins(stimmzugM)`, `alphorn(kegel1M)`. Die Werte
+**Gebaut:** `gemeinsam/Rohr` `airAt(celsius)`; `BrassPerformance::air` (Vorgabe 20 °C) in Kern, Analyse und Stimmer statt
+der fest eingebauten Vorgabe (alle Stellen aus §2.3); `trumpetSmithWatkins(tuningSlideM)`, `alphorn(kegel1M)`. Die Werte
 26,85 °C und 21 mm stehen noch in keiner Vorgabe: die Lippe mit einer Schwingung erreicht an der berichtigten Bohrung
 ihre Ziele nicht, sie kommen deshalb zusammen mit der zweiten Schwingung (Rechenfassung 4, 34m-10g-3).
 
-**Gegenprobe echte Luft gegen die Längen-Probe** (Messfall mit `LUMIVIZ_34M10G_LUFT=26.85` als `BlechSpiel::luft`;
-Rohdaten `proben/2026-12-18_S287_luft_echt_*.md`; die Probe von vorher mit `LUMIVIZ_34M10G_LUFT_ALS_LAENGE=1`):
+**Gegenprobe echte Luft gegen die Längen-Probe** (Messfall mit `LUMIVIZ_34M10G_AIR=26.85` als `BrassPerformance::air`;
+Rohdaten `proben/2026-12-18_S287_luft_echt_*.md`; die Probe von vorher mit `LUMIVIZ_34M10G_AIR_AS_LENGTH=1`):
 
 | | Längen-Probe (§4) | echte Luft |
 |---|---|---|

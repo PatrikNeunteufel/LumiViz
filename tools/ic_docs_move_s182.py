@@ -168,7 +168,7 @@ def sanitize(text, source, target_rel, missing):
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--dry-run", action="store_true")
-    trocken = a.parse_args().dry_run
+    trocken = a.parse_args().trocken
     files = ic_files()
     plan, missing, sanitized = [], [], 0
     for d in files_to_take(files):

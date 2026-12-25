@@ -192,7 +192,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ### Eigen 3.4.1 — `externals/Eigen/`
 
 Lineare Algebra für Platte und Eigenlöser des Instrumentkörpers (Bibliothek `InstrumentBody`, Stufen 31c-3/31c-4).
-Der Ordner `Eigen/` liegt unverändert im Repository und wird **nicht in die App** gebunden, nur in die Unit-Tests
+Der Ordner `Own/` liegt unverändert im Repository und wird **nicht in die App** gebunden, nur in die Unit-Tests
 und das Werkzeug `InstrumentBodyTool`. Herkunft, Fassung, Prüfsumme und die Lizenzen im Einzelnen:
 `externals/Eigen/README.md`; die Lizenztexte im Original: `externals/Eigen/COPYING.*`.
 
@@ -201,9 +201,9 @@ und das Werkzeug `InstrumentBodyTool`. Herkunft, Fassung, Prüfsumme und die Liz
 Übersetzt wird mit `EIGEN_MPL2_ONLY`: Dateien mit LGPL-Code lassen sich nicht einbinden. Darin mitgeliefert und
 möglicherweise mitübersetzt:
 
-- `Eigen/src/Core/arch/Default/BFloat16.h` — Copyright 2017 The TensorFlow Authors, **Apache-2.0**
+- `Own/src/Core/arch/Default/BFloat16.h` — Copyright 2017 The TensorFlow Authors, **Apache-2.0**
   (`externals/Eigen/COPYING.APACHE`).
-- `Eigen/src/Core/arch/Default/Half.h` — die Umrechnungen Copyright (c) Fabian Giesen 2016, „Redistribution and use
+- `Own/src/Core/arch/Default/Half.h` — die Umrechnungen Copyright (c) Fabian Giesen 2016, „Redistribution and use
   in source and binary forms, with or without modification, are permitted."
 
 Die übrigen Teile unter BSD (Anbindungen an MKL, BLAS, LAPACKE; `Geometry/AlignedBox.h`) werden nicht eingebunden.
@@ -222,7 +222,7 @@ Prüfsumme: `externals/Spectra/README.md`; der Lizenztext im Original: `external
 ### pocketfft — `externals/pocketfft/`
 
 Schnelle Fourier-Transformation für die Faltung je Ton mit der Antwort des Resonanzbodens (Stufe 31c-7) und pYIN;
-hinter `lumi::kern::Fft` in der Bibliothek InstrumentCore (`projects/libs/InstrumentCore/src/Fft.cpp`, seit S175). Der
+hinter `lumi::core_models::Fft` in der Bibliothek InstrumentCore (`projects/libs/InstrumentCore/src/Fft.cpp`, seit S175). Der
 Header `pocketfft_hdronly.h` liegt unverändert im Repository und wird **über InstrumentCore in die App gebunden**.
 Herkunft, Fassung (Zweig `cpp`, Commit `4d865cb`, 2026-10-18; der Kopf mit den Rechten ist gegen `c90e55b` unverändert)
 und Prüfsumme:
@@ -254,8 +254,8 @@ und Prüfsumme:
 
 ### Signalsmith Stretch und Signalsmith Linear — `externals/signalsmith-stretch/`
 
-Dehnen und Tonhöhe ändern für das Wave-Muster im Loop (Stufe 15f; hinter `lumi::loop::Dehner` in
-`src/loop/Dehner.cpp`). Die Header `signalsmith-stretch.h` (Stretch 1.4.0, Commit `a670068`, 2026-09-25) sowie
+Dehnen und Tonhöhe ändern für das Wave-Muster im Loop (Stufe 15f; hinter `lumi::loop::TimeStretcher` in
+`src/loop/TimeStretcher.cpp`). Die Header `signalsmith-stretch.h` (Stretch 1.4.0, Commit `a670068`, 2026-09-25) sowie
 `signalsmith-linear/stft.h` und `signalsmith-linear/fft.h` (Linear 0.6.4, Commit `de55e6a`, 2026-09-25) liegen
 unverändert im Repository und werden **in die App gebunden**. Herkunft, Fassung und Prüfsummen:
 `externals/signalsmith-stretch/README.md`; die Lizenztexte im Original: `externals/signalsmith-stretch/LICENSE.txt`

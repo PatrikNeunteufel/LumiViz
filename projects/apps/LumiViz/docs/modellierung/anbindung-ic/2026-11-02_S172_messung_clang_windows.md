@@ -10,14 +10,14 @@
 
 | Größe | Wert |
 |---|---|
-| Umgebung | `vcvars64.bat` von Visual Studio 18 (wie `tools\bau_clang.bat` in LumiViz) |
+| Umgebung | `vcvars64.bat` von Visual Studio 18 (wie `tools\build_clang.bat` in LumiViz) |
 | Compiler | `C:\Program Files\LLVM\bin\clang++.exe`, **clang 20.1.7**, Ziel `x86_64-pc-windows-msvc` (Laufzeit UCRT) |
 | Generator / Art | Ninja, `CMAKE_BUILD_TYPE=Release` |
 | Schalter | die von IC `rechnung/CMakeLists.txt` Z. 19–23: `-Wall -Wextra -Wpedantic -ffp-contract=off -fno-fast-math` (der Nicht-MSVC-Zweig greift, weil clang nicht als `MSVC` zählt) |
 | Bauordner | `rechnung/out-clang` (im IC-Repo ignoriert, `.gitignore` Z. 378) |
 | Bau | 84 Schritte, 29 Warnungen, rund zwei Minuten mit 8 Aufträgen |
 | Rechner | Patriks Arbeitsrechner; kein Libre Hardware Monitor erreichbar (`localhost:8085` leer), Taktprobe deshalb mit einer festen Rechenlast auf einem Thread (`taktprobe.py` im Scratchpad: zwölf Durchläufe, Urteil „ruhig“ bei max/min < 1,15) |
-| Werkzeuge | `ic_tests.exe --no-colors` (voller Lauf), `-tc=*Rechenzeit*` (drei Läufe allein) |
+| Werkzeuge | `ic_tests.exe --no-colors` (voller Lauf), `-tc=*ComputeTime*` (drei Läufe allein) |
 
 ## 2. Voller Lauf: 125 Fälle, 115 grün, 10 rot — alle roten Prüfungen sind Abdrücke
 
@@ -59,7 +59,7 @@ unter seiner Toleranz liegt.
 
 ## 3. Rechenzeit: drei Läufe allein, je nach ruhiger Taktprobe
 
-Taktprobe vorher: max/min 1,062 (ruhig); nachher: 1,056 (ruhig). Je Lauf `ic_tests -tc=*Rechenzeit*` (zwölf Fälle; die
+Taktprobe vorher: max/min 1,062 (ruhig); nachher: 1,056 (ruhig). Je Lauf `ic_tests -tc=*ComputeTime*` (zwölf Fälle; die
 sieben roten darin sind dieselben Abdrücke wie in §2, keine Rechenzeit-Prüfung war rot). Die Grenze „hier“ rechnet IC
 als Flügel-Port × 5 / 4,6 (`echtzeitGrenzeHier`): im Lauf 1 3,41 %, Lauf 2 und 3 3,61 %.
 

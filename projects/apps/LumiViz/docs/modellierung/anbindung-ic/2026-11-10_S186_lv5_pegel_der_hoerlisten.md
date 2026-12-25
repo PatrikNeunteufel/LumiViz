@@ -10,9 +10,9 @@
 
 | | Blöcke | Gate | unter 0,4 s | Quelle |
 |---|---|---|---|---|
-| IC `lautheit` | 400 ms, Schritt 100 ms, ab Wert 0 | −70 absolut, −10 relativ | Mittel über den ganzen Klang ohne Gate | `harvest/instruments-calculation/rechnung/gemeinsam/Werkzeug.cpp:263–303` [gelesen] |
+| IC `loudness` | 400 ms, Schritt 100 ms, ab Wert 0 | −70 absolut, −10 relativ | Mittel über den ganzen Klang ohne Gate | `harvest/instruments-calculation/rechnung/gemeinsam/Werkzeug.cpp:263–303` [gelesen] |
 | HT `integrierteLautheit` | Stücke zu 100 ms, je vier zu einem Block (gleich); ein letztes Teilstück fällt weg | gleich | „zu kurz oder zu leise“ (kein Wert) | `HoerTest_Helper/projects/exec/Hoertest/src/Lautheit.cpp` [gelesen] |
-| LV `lumi::audio::messeLautheit` | gleich | gleich; relatives Gate nicht unter −70 | — (Hörlisten von LV halten 2 s) | `projects/libs/AudioCore/src/Lautheit.cpp:157–162` [gelesen] |
+| LV `lumi::audio::measureLoudness` | gleich | gleich; relatives Gate nicht unter −70 | — (Hörlisten von LV halten 2 s) | `projects/libs/AudioCore/src/Loudness.cpp:157–162` [gelesen] |
 
 Für Mono-Klänge ab 0,4 s rechnen alle drei dasselbe. Nachgemessen mit einem eigenen Skript (BS.1770-4, dieselben
 Konstanten des K-Filters; Scratchpad S186 `lv5_messen.py`) an den Dateien am Hörort
@@ -58,7 +58,7 @@ Gate) — beim Hören nicht zu hören.
 
 ## 4 Die Listen von LumiViz
 
-`test_LoopStab.cpp:324–341` (ebenso Klasse 1 und Trommel) **regelt nach**: verstärken, neu messen, bis 0,05 LU am Ziel —
+`test_LoopToneBar.cpp:324–341` (ebenso Klasse 1 und Trommel) **regelt nach**: verstärken, neu messen, bis 0,05 LU am Ziel —
 der Kommentar dort nennt genau diese Ursache. HT über die drei Listen am Hörort `…\Hoerproben\LumiViz\`: [gemessen]
 
 - `klasse1_34i` −35,3, `membran_34h` −30,9, `stab_34g` −26,6 LUFS, **0 außerhalb**.
@@ -69,7 +69,7 @@ der Kommentar dort nennt genau diese Ursache. HT über die drei Listen am Höror
 ## 5 Entscheide (Patrik S186: „alle a“)
 
 - **PN1 a — die IC-Listen nachregeln:** jeder Klang verstärken, neu messen, bis 0,05 LU vom Pegel; der Pegel sinkt, wenn sonst
-  eine Spitze über 0,99 käme. Werkzeug `tools/hoertest/ic_nachregeln.py` (numpy/scipy, `--trocken`, `--repo`); die Klänge
+  eine Spitze über 0,99 käme. Werkzeug `tools/hoertest/ic_readjust.py` (numpy/scipy, `--dry-run`, `--repo`); die Klänge
   waren ungehört (L5), kein Urteil wird entwertet.
 - **PN2 a — stille Klänge kommen nicht in eine Liste:** der Schreiber meldet sie, sie sind ein Befund am Modell
   (`Offene_Punkte.md` §6, Hörtest). Spricht das Modell an, sind sie beim nächsten Schreiben wieder dabei. Gegen b (ohne
@@ -95,7 +95,7 @@ Prüfung: `Hoertest --liste-pruefen` über alle 14 Listen gültig, **0 außerhal
 auf gleiche Abdrücke (LV-6). Zweiter Lauf des Werkzeugs: „nichts zu tun“ für alle elf. Unveränderte Klänge Byte für Byte
 gleich (Abdrücke verglichen). Wächter `Hoerlisten AU3-1 a` grün. Die fünf alten IC-Listen liegen gesichert unter
 `…\cmake\samples\Hoerproben\IC_vor_S186\` (darf weg, sobald die neuen abgenommen sind). Die Schreiber von LumiViz teilen
-seit S186 `tests/unit/UnitTests/HoerlistePegel.hpp` (`gleicheAn`, `ohneStille`, `schreibeKlaenge`) — vorher stand dieselbe
+seit S186 `tests/unit/UnitTests/HoerlistePegel.hpp` (`match`, `withoutSilence`, `writeSounds`) — vorher stand dieselbe
 Pegelregel dreimal da, bei Stab und Klasse 1 ohne die Runde, die den Pegel bei zu hoher Spitze senkt.
 
 ## 7 Nachtrag: welche Liste je Klasse gilt (Übergabe §4 Schritt 3, LG1 a, S186)
@@ -110,5 +110,5 @@ Antworten verweisen. Ergebnis: `klasse1_34i` 72 Klänge / 64 Punkte (−35,3 LUF
 alten Punkte und Klänge Byte für Byte gleich; `Hoertest --liste-pruefen` gültig, 0 außerhalb (in `klasse1_34i` die zwei
 Hinweise Upright = Honky-tonk, LV-6). Der Flügel Port von IC entfällt (IK2 c verworfen; der Flügel von LumiViz steht in der
 Liste). IC 01, 04, 05 sind **abgelöst**: aus dem Repo entfernt, am Hörort mit `abgeloest.txt` (ungehört),
-`tools/hoertest/ic_nachregeln.py` überspringt sie, der Wächter `Hoerlisten AU3-1 a` prüft, dass sie nicht zurückkommen.
+`tools/hoertest/ic_readjust.py` überspringt sie, der Wächter `Hoerlisten AU3-1 a` prüft, dass sie nicht zurückkommen.
 Eng 12 / 12 unter Release-clang und Testing-MSVC.

@@ -5,49 +5,49 @@
 > **Stand:** nur gelesen, nichts gerechnet
 
 Gelesen: die Vorlage `harvest/instruments-calculation/rechnung/klassen/09_luftstrahl_rohr/` (`Luftstrahl.hpp`,
-`Luftstrahl.cpp`, `Vorgaben.cpp`, `Stimmung.inc`, `test_luftstrahl.cpp`), die IC-Doku unter `ic/` (README, modell,
+`Luftstrahl.cpp`, `Defaults.cpp`, `Tuning.inc`, `test_luftstrahl.cpp`), die IC-Doku unter `ic/` (README, modell,
 modell-entwurf, offen, offene-fragen, quellen, aufnahmen, messplan, beide Recherchen), `../rohr/` (README, `ic/rohr.md`,
 Recherchen nur durchsucht), die Bausteine `projects/libs/InstrumentModels/include/InstrumentModels/gemeinsam/` (Köpfe),
-`InstrumentMeasure/BlechStimmen.hpp`, `BlechMessung.hpp` (Köpfe) und die Indizes unter `docs/archiv/`. **Nicht geprüft:**
-der Code von `RohrKern` im Einzelnen (`src/gemeinsam/Rohr.cpp` nur an `impedanzModen`), `Kurve`/`wertAn` in
+`InstrumentMeasure/BrassTuning.hpp`, `BrassMeasurement.hpp` (Köpfe) und die Indizes unter `docs/archiv/`. **Nicht geprüft:**
+der Code von `TubeCore` im Einzelnen (`src/common/Tube.cpp` nur an `impedanceModes`), `Curve`/`valueAtNote` in
 `InstrumentCore`, die IC-Werkzeuge `werkzeuge/stimme_luftstrahl.cpp`, `hoerproben.cpp`, `glaette_ziel.cpp`, die IC-Hörproben
-selbst. Kein Ton gerechnet; alle Zahlen zum Spiel stammen aus der IC-Doku oder aus `Stimmung.inc`. Pfade ohne Präfix
+selbst. Kein Ton gerechnet; alle Zahlen zum Spiel stammen aus der IC-Doku oder aus `Tuning.inc`. Pfade ohne Präfix
 beziehen sich auf `harvest/instruments-calculation/rechnung/klassen/09_luftstrahl_rohr/`.
 
 ## 1. Instrumente der Vorlage
 
 | Instrument | Umfang (MIDI) | Rohr | Mund, Strahl | spielbar | Stelle |
 |---|---|---|---|---|---|
-| Blockflöte (Sopran) | 72–96 (C5–C7, „offen“) | ein Zylinder r 9,5 mm, Länge je Note gestimmt | h 1 mm, W 4 mm, H 12 mm, S_m = H·W | ja, „ungemessen“ | `Vorgaben.cpp:57–81` |
-| Labialpfeife (Prinzipal 8′) | 36–96 (C2–C7, „offen“) | Zylinder, Radius nach Normmensur 155,5 mm an 8′ C, halbiert je 16 Halbtöne | Breite ¼ des Umfangs je Note, Aufschnitt W je Note gestimmt, h 1 mm | ja, „ungemessen“; Orgel (Schweller, Tremulant) | `Vorgaben.cpp:83–115` |
-| Shakuhachi | 62–86 (D4–D6, „offen“) | Zylinder r 10,5 mm | Abstand 6 mm, Lippenspalt 1 mm (beides „offen“), utaguchi 11,4 × 2,8 mm | ja, „ein freier Ton“ | `Vorgaben.cpp:117–141` |
-| Querflöte | 60–96 | keine Bohrung | — | **nein** (Gerüst, F-B2) | `Vorgaben.cpp:143–146` |
-| Altflöte | 55–86 | keine Geometrie | — | **nein** (Gerüst) | `Vorgaben.cpp:148–151` |
+| Blockflöte (Sopran) | 72–96 (C5–C7, „offen“) | ein Zylinder r 9,5 mm, Länge je Note gestimmt | h 1 mm, W 4 mm, H 12 mm, S_m = H·W | ja, „ungemessen“ | `Defaults.cpp:57–81` |
+| Labialpfeife (Prinzipal 8′) | 36–96 (C2–C7, „offen“) | Zylinder, Radius nach Normmensur 155,5 mm an 8′ C, halbiert je 16 Halbtöne | Breite ¼ des Umfangs je Note, Aufschnitt W je Note gestimmt, h 1 mm | ja, „ungemessen“; Orgel (Schweller, Tremulant) | `Defaults.cpp:83–115` |
+| Shakuhachi | 62–86 (D4–D6, „offen“) | Zylinder r 10,5 mm | Abstand 6 mm, Lippenspalt 1 mm (beides „offen“), utaguchi 11,4 × 2,8 mm | ja, „ein freier Ton“ | `Defaults.cpp:117–141` |
+| Querflöte | 60–96 | keine Bohrung | — | **nein** (Gerüst, F-B2) | `Defaults.cpp:143–146` |
+| Altflöte | 55–86 | keine Geometrie | — | **nein** (Gerüst) | `Defaults.cpp:148–151` |
 
 **Griffe und Tonlöcher:** keine. Jede Note ist ein beidseits offener Zylinder mit einer **wirksamen Länge je Note**
-(`Luftstrahl.hpp:47–51`, `Luftstrahl.cpp:28–35`), gestimmt durch das Modell (`stimme`, `Luftstrahl.cpp:206–360`) und als
-Kurve in `Stimmung.inc` abgelegt (erzeugt von `werkzeuge/stimme_luftstrahl.cpp`, nicht geprüft). Die IC-Doku bestätigt:
+(`Luftstrahl.hpp:47–51`, `Luftstrahl.cpp:28–35`), gestimmt durch das Modell (`voice`, `Luftstrahl.cpp:206–360`) und als
+Kurve in `Tuning.inc` abgelegt (erzeugt von `werkzeuge/stimme_luftstrahl.cpp`, nicht geprüft). Die IC-Doku bestätigt:
 „Tonlöcher **nicht gebaut**“ (`ic/offen.md:9`). Gabelgriffe, Daumenloch, Halblöcher, meri/kari: nicht gebaut.
 
-**Auffälligkeiten in `Stimmung.inc` (gelesen, nicht gerechnet):**
+**Auffälligkeiten in `Tuning.inc` (gelesen, nicht gerechnet):**
 
 - Blockflöte: Noten 84, 85 als Register 2 mit Länge 0,324 / 0,305 m (doppelt so lang wie die Nachbarn) und einem
-  Druckfenster von **2854–4036 Pa** (`Stimmung.inc:4–5`) — das Vier- bis Sechsfache der berichteten Schwelle 1.→2.
+  Druckfenster von **2854–4036 Pa** (`Tuning.inc:4–5`) — das Vier- bis Sechsfache der berichteten Schwelle 1.→2.
   Register 695 Pa (Auvray 2015, nur Bericht; `ic/recherche/2026-10-26_physik_spielweisen.md:114`) und weit über
-  `druckMaxPa` 600 (`Vorgaben.cpp:71`). Noten 86–88 ohne Fenster (keine Punkte in `druckUnten/ObenJeNote`), Länge
+  `druckMaxPa` 600 (`Defaults.cpp:71`). Noten 86–88 ohne Fenster (keine Punkte in `druckUnten/ObenJeNote`), Länge
   0,285–0,253 m (Register-2-Länge, aber `registerJeNote` = 1) — laut `ic/offen.md:11` spielen sie „falsch (+700 … +1636
   Cent)“. Noten 89–96 mit Fenstern von nur **89–300 Pa**, also unter dem Druck der tieferen Noten (424–1200 Pa) —
   physikalisch erwartet wäre P ∝ f² bei festem κ (`Luftstrahl.cpp:76–79`). Vermutung: dort spielt ein anderes Regime des
   Strahls (andere Laufzeit je Periode), nicht der Grundton im erwarteten Zustand.
-- Blockflöte 72–83: oberer Rand des Fensters 848–1200 Pa (`Stimmung.inc:5`), über der berichteten Überblasschwelle 695 Pa.
+- Blockflöte 72–83: oberer Rand des Fensters 848–1200 Pa (`Tuning.inc:5`), über der berichteten Überblasschwelle 695 Pa.
   Die Vorlage überbläst dort nicht — sie hat keine Schwelle mit Quelle, nur das Fenster des Modells.
-- Labialpfeife: Aufschnitt an Note 44 **0,145 m** gegen 0,027 / 0,022 m an den Nachbarn (`Stimmung.inc:12`); bei einem
-  Pfeifendurchmesser von rund 110 mm und Mundbreite rund 86 mm (Normmensur nach `Vorgaben.cpp:93–100`, gerechnet von Hand)
+- Labialpfeife: Aufschnitt an Note 44 **0,145 m** gegen 0,027 / 0,022 m an den Nachbarn (`Tuning.inc:12`); bei einem
+  Pfeifendurchmesser von rund 110 mm und Mundbreite rund 86 mm (Normmensur nach `Defaults.cpp:93–100`, gerechnet von Hand)
   wäre der Aufschnitt größer als die Mundbreite. Ab Note 85 springt der Aufschnitt von 2,5 mm auf **13,5 mm** und fällt
-  dann wieder (`Stimmung.inc:12`); bei rund 19 mm Durchmesser fast gleich der Mundbreite statt rund ⅓ (Castellengo 21 × 7,
+  dann wieder (`Tuning.inc:12`); bei rund 19 mm Durchmesser fast gleich der Mundbreite statt rund ⅓ (Castellengo 21 × 7,
   nur Bericht). Vermutung: auch hier ein anderes Regime; die Tonhöhe trifft trotzdem (Test unten prüft nur die Höhe).
 - Shakuhachi: ab Note 72 springt die Länge auf 0,645 m (länger als die tiefste Note), Noten 72–86 **ohne Fenster**
-  (`Stimmung.inc:17–19`) — 15 von 25 Noten ohne spielbaren Druck; die IC-Doku nennt 6 von 25 getroffen (`ic/modell.md:62`).
+  (`Tuning.inc:17–19`) — 15 von 25 Noten ohne spielbaren Druck; die IC-Doku nennt 6 von 25 getroffen (`ic/modell.md:62`).
 
 ## 2. Rechengesetz der Vorlage
 
@@ -73,21 +73,21 @@ Fenster wird die zweite Admittanzspitze auf die Note gelegt („überblasen“, 
 
 ### 2.2 Rohr, offene Enden, Abstrahlung
 
-- **Rohr:** `Bohrung` mit einem Zylinderabschnitt, Ende `Abschluss::Offen` (Levine–Schwinger, kleines ka), Wandverluste an
-  (`Luftstrahl.cpp:28–35`; Gesetz in `gemeinsam/Rohr.hpp:8–15`, dort selbst „aus dem Gedächtnis, offen“).
+- **Rohr:** `Bore` mit einem Zylinderabschnitt, Ende `Termination::Open` (Levine–Schwinger, kleines ka), Wandverluste an
+  (`Luftstrahl.cpp:28–35`; Gesetz in `common/Tube.hpp:8–15`, dort selbst „aus dem Gedächtnis, offen“).
 - **Moden:** Spitzen von |Y| = 1/|Z_in| von 0,3·f₁ bis 0,45·**48000** Hz, 10 Moden (`Luftstrahl.cpp:37–43`, `.hpp:51`),
-  im `RohrKern` mit Durchgriff (Eingang Druck, Ausgang Fluss: `u = kern.vorher() + kern.durchgriff()·dp`,
+  im `TubeCore` mit Durchgriff (Eingang Druck, Ausgang Fluss: `u = kern.vorher() + kern.durchgriff()·dp`,
   `Luftstrahl.cpp:165–166`). Die Obergrenze hängt an 48 kHz fest, nicht an `a.rate`.
 - **Mund als offenes Ende:** **nicht modelliert.** Der Eingang ist ideal offen (Y-Spitzen eines am Ende abstrahlenden
   Rohrs); die Mündungskorrektur des Fensters und dessen Abstrahlung fehlen und stecken in der gestimmten „wirksamen Länge“.
   Der Test erwartet f₁ = c/2(L + 2·0,61r) mit ±5 % (`test_luftstrahl.cpp:65`) — bei L = 0,3 m und r = 9,5 mm sind die
   beiden Korrekturen zusammen 2,5 %, der Test unterscheidet eine Mündung nicht von keiner (gerechnet von Hand).
-- **Griffwechsel:** `blendeAuf` über 10 ms (`Luftstrahl.cpp:126–130`).
+- **Griffwechsel:** `fadeTo` über 10 ms (`Luftstrahl.cpp:126–130`).
 - **Abstrahlung:** Monopol ρ/(4π)·dU/dt **nur am Mund**; das Ende „gleich gewichtet“ steht im Kopf (`.hpp:17–18`), gebaut
   ist nur der Mund (`Luftstrahl.cpp:169–171`; `ic/offen.md:21` „vereinfacht“). Vermutung: bei einem beidseits offenen Rohr
   strahlen Mund und Ende im Grundton gegenphasig; der Klang ohne Ende ist in Pegel und Spektrum nicht der des Instruments.
-- **Ausgang:** Tiefpass des Schwellers (nur Orgel; Flöten fc = 10⁹), Bezug `ausgangBezug` aus der Spitze der mittleren
-  Note bei e = 1 (`Vorgaben.cpp:28–41`), 5 ms Ausblende am Ende (`Luftstrahl.cpp:196–203`).
+- **Ausgang:** Tiefpass des Schwellers (nur Orgel; Flöten fc = 10⁹), Bezug `outputReference` aus der Spitze der mittleren
+  Note bei e = 1 (`Defaults.cpp:28–41`), 5 ms Ausblende am Ende (`Luftstrahl.cpp:196–203`).
 
 ### 2.3 Vorgaben mit Belegkraft (laut Code/Doku)
 
@@ -135,8 +135,8 @@ geprüft: „fest wellig (231 von 231)“, mit Suche glatt; der Druck setzt die 
 | Ketten | Moden werden je Note überblendet, aber Druck, Aufschnitt, W, Mundbreite und Periode kommen **nur aus der ersten Note** (`a.kette.front()`) | `Luftstrahl.cpp:80–106` |
 | Anblasen / Loslassen | lineare Rampe `anblasS` 30 ms, Abfall 30 ms; kein Zungenstoß, keine Anstiegsrate als Steuerung (Castellengo 2004: Anstieg bestimmt die Mundtöne, nur Bericht) | `Luftstrahl.cpp:131–132`, `Vorgaben`-Wert `.hpp:78` |
 
-Fazit: die Vorlage trägt laufende Anregung **nicht**. Gegen den Bestand der Klasse 7 (`BlechAnschlag::expressionVerlauf`,
-`pitchVerlauf`, `vibratoVerlauf`, `blech/Blech.hpp:201–204`; Stufe → Stärke `gemeinsam/Dynamik.hpp`) fehlt alles.
+Fazit: die Vorlage trägt laufende Anregung **nicht**. Gegen den Bestand der Klasse 7 (`BrassStroke::expressionContour`,
+`pitchContour`, `vibratoContour`, `brass/Brass.hpp:201–204`; Stufe → Stärke `common/Dynamics.hpp`) fehlt alles.
 
 Kleiner Befund im Ring (gelesen, nicht gerechnet): der Lesezeiger ist `pos + 16384 − τ·fs` als `double`, dann `size_t`
 (`Luftstrahl.cpp:111, 143–144`). Während der Anblasrampe ist U_j klein und τ groß; übersteigt τ·fs den Ring (0,34 s bei
@@ -147,19 +147,19 @@ W = 0,145 m (Note 44 der Pfeife) und U_j knapp über 0,1 m/s erreichbar.
 
 | Baustein | Pfad | Urteil | Begründung |
 |---|---|---|---|
-| `Bohrung`, `kettenmatrix`, `eingangsImpedanz`, `impedanzModen(…, admittanz = true)`, `modenAusBetrag`, `RohrKern` | `InstrumentModels/include/InstrumentModels/gemeinsam/Rohr.hpp:58–177`; `src/gemeinsam/Rohr.cpp:149–159` | **passt so** für die Vorlage 1 : 1 | wortgleich aus IC übernommen (`Rohr.hpp:31–32`); der Admittanzweg ist da. Gesetz der Wandverluste und Kegelmatrix weiter „aus dem Gedächtnis, offen“ (`Rohr.hpp:9–15`) |
-| `Abschluss::Unbeflanscht` | `Rohr.hpp:71–77` | **passt so** fürs ferne Ende | Silva u. a. 2009 an der Quelle nachgelesen (S253); ersetzt `Offen` über ka ≈ 1 (Flöte: ka bei 4 kHz und r 9,5 mm ≈ 0,7) |
-| Mund als Öffnung (Mündung, Abstrahlung am Fenster) | — | **braucht Erweiterung** | `Bohrung` kennt nur ein Ende; ein zweiter Abschluss am Eingang (Fensterimpedanz, Korrektur des Fensters, Strahl- und Schneidenvolumen) fehlt |
-| Tonlöcher | `Bohrung::gitterGrenzeHz` | **braucht Erweiterung** | nur Grenzfrequenz eines Gitters (Klasse 8), keine Löcher mit Lage, Radius, Kamin; für Gabelgriffe, Daumenloch nötig, wenn Griffe statt wirksamer Länge |
-| `Wellenschleife` (Eingangsglied + Zylinder als Verzögerung + Rest als FIR) | `gemeinsam/Wellenschleife.hpp:45–153` | **braucht Erweiterung** | Schnittstelle p = vorher + D·U ist für einen Anreger am **geschlossenen** Eingang (Lippe sieht Z); der Strahl braucht U = vorher + D·Δp (Y). Mit Tonlöchern und Wandverlusten mit Länge wäre die Wellenform der natürliche Ort des Strahls als Verzögerung (`ic/recherche/2026-10-26_moden_und_waveguides.md:15–18`). Die Mischung zweier Sätze (`setzeMischung`) taugt für Griffwechsel |
-| `SchleifenFilter`, `firFest`, `abstrahlFaktor` | `gemeinsam/Rohrschleife.hpp:28–83` | **passt** für das ferne Ende; **Erweiterung** für den Mund | Abstrahlung aus der Leistung (LR26 a) gilt am Ende; die zweite Quelle am Mund und ihre Summe mit dem Ende fehlen |
-| `ModalKern`, `poleAusUebertragung`, `passeResiduen`, `Ausgangsfilter`, `Rohrausgang` | `gemeinsam/Modalresonator.hpp:39–141` | **braucht Erweiterung** | Pole aus H = 1/(C·Z_L + D) sind die Pole von Z; für Y = (C·Z_L + D)/(A·Z_L + B) sind es die Nullstellen von A·Z_L + B. `passeResiduen` an ein Ziel Y statt Z und die Passivität (Re Y ≥ 0) sind übertragbar; Güten aus der Halbwertsbreite waren an der Klasse 7 ab 1 kHz falsch (`Modalresonator.hpp:10–11`) — dieselbe Halbwertsbreite nutzt `RohrKern` der Vorlage. Der Ausgang ohne Rückwirkung (`Rohrausgang`) passt für das ferne Ende |
-| `Polbank`, `Avx`, `Skalarprodukt` | `gemeinsam/Polbank.hpp`, `Avx.hpp`, `Skalarprodukt.hpp` | **passt so** | reine Rechenbausteine; die Vorlage rechnet heute 0,65 % (Labialpfeife C2), Rechenzeit ist kein Risiko (Vermutung, nicht gemessen) |
-| `dynamik::anStufe` (Stufe → Stärke, Rest als Pegel) | `gemeinsam/Dynamik.hpp:26–46` | **passt so** für Flöten; **passt nicht** für die Orgel | Flöte: Stärke = Druck wie Blech; Orgelpfeife: keine Stärke je Ton (F-3 a: Expression = Schweller) — dort Stufe nur als Pegel |
-| Stimmer `blechStimmung` | `InstrumentMeasure/include/InstrumentMeasure/BlechStimmen.hpp:12–36, 91–135` | **passt nicht** als Code, **passt** als Muster | Lippenfrequenz und Zug haben keine Entsprechung; das Muster (Register aus linearer Analyse, Kennfeld statt Sekante, Ende der Kennlinie `blowingEnd`, Bericht je Taste, pp/mf/ff gestimmt) ist auf Druck/W des Strahls übertragbar; heute sucht die Vorlage auf einem groben Raster 2^(1/4) |
-| `Anblasschwelle` (lineare Analyse der Schwelle) | `InstrumentMeasure/Anblasschwelle.hpp` (nicht gelesen) | **braucht Erweiterung** (Vermutung) | lineare Stabilität für den Strahl ist eine andere Gleichung (Laufzeit, e^(α_i W), Kennlinie), ergibt aber genau die Registerschwellen, die M3 fordert |
-| Messkette `grundtonAmEnde`, `blechSchall`, `messeLauf`, `schwelleAmTon` | `InstrumentMeasure/include/InstrumentMeasure/BlechMessung.hpp:40–66` | **passt** bis auf die inneren Größen | Grundton, Pegel in 1 m (A/K), Einschwingzeit, Stehen sind klassenfrei; `BlechInnen` (Kessel) muss durch Größen des Strahls ersetzt werden (η am Labium, Fluss am Mund) |
-| `messung::tonhoehe`, `einschwingen` (die Vorlage misst damit) | `InstrumentMeasure/include/InstrumentMeasure/Bausteine.hpp:84, 122` | **passt so** | dieselben Bausteine B1–B8 aus IC |
+| `Bore`, `chainMatrix`, `inputImpedance`, `impedanceModes(…, admittanz = true)`, `modesFromMagnitude`, `TubeCore` | `InstrumentModels/include/InstrumentModels/common/Tube.hpp:58–177`; `src/common/Tube.cpp:149–159` | **passt so** für die Vorlage 1 : 1 | wortgleich aus IC übernommen (`Tube.hpp:31–32`); der Admittanzweg ist da. Gesetz der Wandverluste und Kegelmatrix weiter „aus dem Gedächtnis, offen“ (`Tube.hpp:9–15`) |
+| `Termination::Unflanged` | `Tube.hpp:71–77` | **passt so** fürs ferne Ende | Silva u. a. 2009 an der Quelle nachgelesen (S253); ersetzt `Open` über ka ≈ 1 (Flöte: ka bei 4 kHz und r 9,5 mm ≈ 0,7) |
+| Mund als Öffnung (Mündung, Abstrahlung am Fenster) | — | **braucht Erweiterung** | `Bore` kennt nur ein Ende; ein zweiter Abschluss am Eingang (Fensterimpedanz, Korrektur des Fensters, Strahl- und Schneidenvolumen) fehlt |
+| Tonlöcher | `Bore::latticeLimitHz` | **braucht Erweiterung** | nur Grenzfrequenz eines Gitters (Klasse 8), keine Löcher mit Lage, Radius, Kamin; für Gabelgriffe, Daumenloch nötig, wenn Griffe statt wirksamer Länge |
+| `WaveLoop` (Eingangsglied + Zylinder als Verzögerung + Rest als FIR) | `common/WaveLoop.hpp:45–153` | **braucht Erweiterung** | Schnittstelle p = vorher + D·U ist für einen Anreger am **geschlossenen** Eingang (Lippe sieht Z); der Strahl braucht U = vorher + D·Δp (Y). Mit Tonlöchern und Wandverlusten mit Länge wäre die Wellenform der natürliche Ort des Strahls als Verzögerung (`ic/recherche/2026-10-26_moden_und_waveguides.md:15–18`). Die Mischung zweier Sätze (`setMix`) taugt für Griffwechsel |
+| `LoopFilter`, `fixedFir`, `radiationFactor` | `common/TubeLoop.hpp:28–83` | **passt** für das ferne Ende; **Erweiterung** für den Mund | Abstrahlung aus der Leistung (LR26 a) gilt am Ende; die zweite Quelle am Mund und ihre Summe mit dem Ende fehlen |
+| `ModalCore`, `polesFromTransfer`, `fitResiduals`, `OutputFilter`, `TubeOutput` | `common/ModalResonator.hpp:39–141` | **braucht Erweiterung** | Pole aus H = 1/(C·Z_L + D) sind die Pole von Z; für Y = (C·Z_L + D)/(A·Z_L + B) sind es die Nullstellen von A·Z_L + B. `fitResiduals` an ein Ziel Y statt Z und die Passivität (Re Y ≥ 0) sind übertragbar; Güten aus der Halbwertsbreite waren an der Klasse 7 ab 1 kHz falsch (`ModalResonator.hpp:10–11`) — dieselbe Halbwertsbreite nutzt `TubeCore` der Vorlage. Der Ausgang ohne Rückwirkung (`TubeOutput`) passt für das ferne Ende |
+| `PoleBank`, `Avx`, `Skalarprodukt` | `common/Polbank.hpp`, `Avx.hpp`, `DotProduct.hpp` | **passt so** | reine Rechenbausteine; die Vorlage rechnet heute 0,65 % (Labialpfeife C2), Rechenzeit ist kein Risiko (Vermutung, nicht gemessen) |
+| `dynamics::atLevel` (Stufe → Stärke, Rest als Pegel) | `common/Dynamics.hpp:26–46` | **passt so** für Flöten; **passt nicht** für die Orgel | Flöte: Stärke = Druck wie Blech; Orgelpfeife: keine Stärke je Ton (F-3 a: Expression = Schweller) — dort Stufe nur als Pegel |
+| Stimmer `brassTuning` | `InstrumentMeasure/include/InstrumentMeasure/BrassTuning.hpp:12–36, 91–135` | **passt nicht** als Code, **passt** als Muster | Lippenfrequenz und Zug haben keine Entsprechung; das Muster (Register aus linearer Analyse, Kennfeld statt Sekante, Ende der Kennlinie `blowingEnd`, Bericht je Taste, pp/mf/ff gestimmt) ist auf Druck/W des Strahls übertragbar; heute sucht die Vorlage auf einem groben Raster 2^(1/4) |
+| `Anblasschwelle` (lineare Analyse der Schwelle) | `InstrumentMeasure/BlowingThreshold.hpp` (nicht gelesen) | **braucht Erweiterung** (Vermutung) | lineare Stabilität für den Strahl ist eine andere Gleichung (Laufzeit, e^(α_i W), Kennlinie), ergibt aber genau die Registerschwellen, die M3 fordert |
+| Messkette `fundamentalAtEnd`, `brassSoundPressure`, `measureRun`, `thresholdAtTone` | `InstrumentMeasure/include/InstrumentMeasure/BrassMeasurement.hpp:40–66` | **passt** bis auf die inneren Größen | Grundton, Pegel in 1 m (A/K), Einschwingzeit, Stehen sind klassenfrei; `BrassInner` (Kessel) muss durch Größen des Strahls ersetzt werden (η am Labium, Fluss am Mund) |
+| `measure::pitch`, `attackTransient` (die Vorlage misst damit) | `InstrumentMeasure/include/InstrumentMeasure/BuildingBlocks.hpp:84, 122` | **passt so** | dieselben Bausteine B1–B8 aus IC |
 
 ## 6. Quellen
 
@@ -216,7 +216,7 @@ und PIV Zenodo 13919050** (CC BY, nur Bericht) — keiner geladen.
 2. **Lautheit und Pegel über Umfang und Stärke sind nie gemessen.** Die Expression bewegt den Druck höchstens um ×2
    (Vermutung: wenige dB), die Abstrahlung fehlt am Ende und ist nur ein Monopol am Mund; nach der Erfahrung 34g–34m
    (15–53 LU) ist hier mit Gefällen zu rechnen. **Zuerst messen:** LUFS je Note bei pp/mf/ff für alle drei spielbaren
-   Instrumente mit der Messkette aus `BlechMessung` (`blechSchall`), dazu stumme/NaN-Noten über den ganzen Umfang.
+   Instrumente mit der Messkette aus `BlechMessung` (`brassSoundPressure`), dazu stumme/NaN-Noten über den ganzen Umfang.
 3. **Rohr ohne Mund und ohne Griffe.** Die wirksame Länge verdeckt die Mündung des Fensters und alle Tonlöcher; Gabelgriffe,
    Daumenloch, die zweite Oktave der Blockflöte (die heute an 84–88 scheitert) und meri/kari hängen daran. Ohne freie
    Bohrungsdaten (Lücke 1) bleibt jedes Griffmodell geraten. Offene Frage: wirksame Länge behalten (wie Klasse 8 laut
@@ -243,5 +243,5 @@ und PIV Zenodo 13919050** (CC BY, nur Bericht) — keiner geladen.
 
 **Reihenfolge der Messung am Ton (Vorschlag, aus dem Obigen):** (a) Vorlage unverändert bauen und über den ganzen Umfang
 bei pp/mf/ff messen: Tonhöhe, schwingt/stumm/NaN, LUFS, Einschwingzeit in Perioden — Befund wie S245 für Klasse 7;
-(b) Blockflöte Druckrampe auf/ab gegen 695/534 Pa; (c) dieselben Größen mit `Abschluss::Unbeflanscht` und Polen nach
+(b) Blockflöte Druckrampe auf/ab gegen 695/534 Pa; (c) dieselben Größen mit `Termination::Unflanged` und Polen nach
 `Modalresonator` statt Halbwertsbreite, mit und ohne Strahl-Tiefpass; (d) erst danach Teilplan.

@@ -115,7 +115,7 @@ def plucked_strings_demo():
 def main():
     parts = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
-    target_path = Path(parts.parse_args().root) / "modelled_instruments"
+    target_path = Path(parts.parse_args().wurzel) / "modelled_instruments"
     target_path.mkdir(parents=True, exist_ok=True)
     (target_path / "plucked_strings_demo.lvloop").write_text(als_text(plucked_strings_demo()), encoding="utf-8", newline="\n")
     print("1 loop of the plucked instruments")

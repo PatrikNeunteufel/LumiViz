@@ -37,21 +37,21 @@ Zeichenkette im Skript.
 ## 2. Was es heute gibt
 
 Alles in diesem Abschnitt ist **aus dem Code gelesen** (`runLyrics`,
-`runLyricsTrail`, `zeichneLyricsZeilen`, `runParamScript`, `LyricsModel.hpp`),
+`runLyricsTrail`, `drawLyricsLines`, `runParamScript`, `LyricsModel.hpp`),
 nicht im laufenden Programm oder per Test nachgestellt — bis auf den
 Pause-Befund (Test, S90). Die mit *Hypothese* markierte Bitgleichheit prüft
 der erste Bildtest der Stufe LB1.
 
 | Baustein | Stand heute | Folge für den Block |
 |---|---|---|
-| Rastern | `zeichneLyricsZeilen` malt **alle Reihen** (laufende Zeile + Vorschau, ggf. Marke) in **eine** Textur in voller Bildgröße; bei getrennter Kontur zwei (Ring, Füllung). Neu gerastert wird nur, wenn sich der Zustandsschlüssel ändert | die laufende Zeile ist nicht einzeln greifbar |
-| Trail | `runLyricsTrail` zeichnet die alte Zeile **neu**: aus dem Text und den Feldern des Lyrics-Knotens (`lyricsEffektiv`, mit Line-Code `lyricsEffektivAlt`), ganz in einer Farbe, verschoben um den eigenen Versatz beim Rastern | Wort-Stand geht verloren; die Zeile wird für den Trail jedes Mal neu gerastert |
+| Rastern | `drawLyricsLines` malt **alle Reihen** (laufende Zeile + Vorschau, ggf. Marke) in **eine** Textur in voller Bildgröße; bei getrennter Kontur zwei (Ring, Füllung). Neu gerastert wird nur, wenn sich der Zustandsschlüssel ändert | die laufende Zeile ist nicht einzeln greifbar |
+| Trail | `runLyricsTrail` zeichnet die alte Zeile **neu**: aus dem Text und den Feldern des Lyrics-Knotens (`lyricsEffective`, mit Line-Code `lyricsOldEffective`), ganz in einer Farbe, verschoben um den eigenen Versatz beim Rastern | Wort-Stand geht verloren; die Zeile wird für den Trail jedes Mal neu gerastert |
 | Trail, synchron | den Zeitpunkt rechnet der Trail selbst aus den LRC-Zeiten; die alte Zeile ist „die letzte mit Text vor der laufenden" | **Befund S90 (per Zähltest belegt, behoben):** nach einer Pause-Zeile (leere Zeile mit Zeit) zeichnete der Trail dieselbe Zeile ein zweites Mal — beim Beginn der Pause und beim Beginn der nächsten Textzeile. Seit S90 gilt nur die Zeile unmittelbar vor der laufenden; Test „Lyrics Trail S90: Pause-Zeile" |
-| Trail, unsynchron | braucht den laufenden Lyrics-Knoten (`lyricsVorZeile`, `lyricsWechselZeit`) | bleibt so |
-| Wort-Zeiten | `Zeile::worte` (erweitertes LRC `<mm:ss.xx>`); `worteBei` zählt die gesungenen Worte; gezeichnet werden zwei Stücke: `vorn` (gesungen, Stimmfarbe) und `hinten` (Vorschau-Farbe) | ein dritter Zustand „gerade jetzt" fehlt |
+| Trail, unsynchron | braucht den laufenden Lyrics-Knoten (`lyricsPreviousLine`, `lyricsChangeTime`) | bleibt so |
+| Wort-Zeiten | `Row::words` (erweitertes LRC `<mm:ss.xx>`); `wordsAt` zählt die gesungenen Worte; gezeichnet werden zwei Stücke: `front` (gesungen, Stimmfarbe) und `hinten` (Vorschau-Farbe) | ein dritter Zustand „gerade jetzt" fehlt |
 | Skript | Slots Init, Frame, Beat, Song, Line; `line` / `linecount`; Felder, die neu rastern, folgen dem Skript aus Init, Song, Beat, Line | Slot Word nach demselben Muster |
 | Unsynchroner Block | rückt nur über *beats per line* | Auslöser fehlen |
-| Lyrics Sync | klopft Zeilen-Zeiten; `schreibeLrc` kann Wort-Zeiten schon schreiben | Bedienweg fürs Klopfen je Wort fehlt |
+| Lyrics Sync | klopft Zeilen-Zeiten; `writeLrc` kann Wort-Zeiten schon schreiben | Bedienweg fürs Klopfen je Wort fehlt |
 | Karaoke-Ebene | die Zeile rastert in **Fenstergröße**, die Trail-Liste rechnet in **Kettengröße** | ein übergebenes Zeilenbild wird im Trail verkleinert abgetastet |
 
 ## 3. Stufe LB1 — Zeilen-Puffer
@@ -64,7 +64,7 @@ dieses Bild auf, solange *Hold* läuft.
 
 Was sich ändert:
 
-- **`zeichneLyricsZeilen`** bekommt eine Auswahl, welche Reihen es malt (nur
+- **`drawLyricsLines`** bekommt eine Auswahl, welche Reihen es malt (nur
   die laufende / alle außer der laufenden). Die Lage rechnet es weiter über
   alle Reihen — die Zeile steht, wo sie heute steht. Der Knoten legt dann
   zwei Texturen nacheinander auf statt einer.
@@ -85,7 +85,7 @@ Was sich ändert:
 - **Der alte Weg bleibt** als Rückfall: läuft der Lyrics-Knoten nicht (Auge
   aus), gibt es kein Zeilenbild; der Trail zeichnet dann bei synchronem Text
   wie heute neu. Dazu Entscheid **L1** (*Own color*).
-- `lyricsEffektivAlt` (S89) wird im Puffer-Weg überflüssig und bleibt nur für
+- `lyricsOldEffective` (S89) wird im Puffer-Weg überflüssig und bleibt nur für
   den Rückfall.
 - **Streifen statt Vollbild** (Folge aus Entscheid L2): das Zeilenbild ist
   nur so hoch wie die Zeile (plus Kontur und Platz für das vergrößerte Wort)
@@ -98,20 +98,20 @@ Was sich ändert:
 
 ### Stand LB1 — ✅ gebaut (S90)
 
-- **Rastern:** `zeichneLyricsZeilen` kennt `LyricsReihen` (Alle · Rest ·
+- **Rastern:** `drawLyricsLines` kennt `LyricsRows` (Alle · Rest ·
   Laufende). Der Lyrics-Knoten rastert die übrigen Reihen wie bisher als
-  Vollbild und die laufende Zeile als **Streifen** (`GlyphBild`: Textur,
-  Zustandsschlüssel, Rechteck in Bildanteilen) nach `LeafRuntime::lyricsBild`
+  Vollbild und die laufende Zeile als **Streifen** (`GlyphImage`: Textur,
+  Zustandsschlüssel, Rechteck in Bildanteilen) nach `LeafRuntime::lyricsImage`
   — [0] Füllung bzw. alles, [1] Kontur-Ring.
 - **Auflegen:** der Text-Shader trägt den Platz der Textur (`uImgRect`, ganz =
   0,0,1,1 — Text- und AVI-Knoten setzen das ganze Bild); in der Ebene stellt
-  beim Present der Viewport das Rechteck (`m_karaokeLagen` statt der zwei
+  beim Present der Viewport das Rechteck (`m_karaokePlacements` statt der zwei
   festen Texturen).
 - **Übergabe:** in `runLyrics` — wechselt der Index der laufenden Zeile nach
-  vorn und stand ein Bild, tauschen `lyricsBild` und `lyricsBildAlt`
-  (`lyricsBildZeile`, `lyricsAltZeile`). Neuer Titel, Zurückspulen, Zeile
+  vorn und stand ein Bild, tauschen `lyricsImage` und `lyricsOldImage`
+  (`lyricsImageLine`, `lyricsOldLine`). Neuer Titel, Zurückspulen, Zeile
   ohne Text: keine Übergabe.
-- **Trail:** `legeZeilenbild` in `runLyricsTrail` legt das Bild der gesuchten
+- **Trail:** `placeLineImage` in `runLyricsTrail` legt das Bild der gesuchten
   Zeile auf, verschoben um den Versatz des Trails. Steht der Trail in der
   Kette vor dem Lyrics-Knoten, nimmt er im Frame des Wechsels das noch
   laufende Bild. Rückfall auf das Neu-Zeichnen: kein Bild der gesuchten Zeile
@@ -177,7 +177,7 @@ heutigen Stand laufen lassen — belegt oder widerlegt die Hypothese);
 ## 4. Stufe LB2 — das laufende Wort hervorheben
 
 Drei Zustände je Wort statt zwei: **gesungen** · **gerade jetzt** · **noch
-nicht**. Das laufende Wort ist das zuletzt begonnene (`worteBei` − 1).
+nicht**. Das laufende Wort ist das zuletzt begonnene (`wordsAt` − 1).
 
 Neue Felder am Lyrics-Knoten (und damit im Karaoke-Panel):
 
@@ -204,7 +204,7 @@ das Rastern. Die Rasterzeit wird in dieser Stufe **gemessen**, nicht
 angenommen.
 
 Angelegt wird das Rastern der laufenden Zeile als **Liste von Stücken**
-(Text, Farbe, Größe) statt `vorn` / `hinten` — das trägt die drei Zustände
+(Text, Farbe, Größe) statt `front` / `hinten` — das trägt die drei Zustände
 und ließe später auch einen Stimmwechsel mitten in der Zeile zu (L6).
 
 Zeilen **ohne** Wort-Zeiten — fast alle Texte des Dienstes — zeigen kein
@@ -214,11 +214,11 @@ laufendes Wort (Entscheid **L3 a**).
 
 - Fünf Felder an `LyricsParams` (`wordScale`, `useWordColor`, `colorWord`,
   `wordLayout`, `wordFlowMs`; Feldzahl 851 → 856). Mit den Vorgaben läuft der
-  alte Weg (`vorn` / `hinten`) — vorhandene Presets rechnen bitgleich.
-- Wort-Ebene an: `runLyrics` baut die laufende Zeile als `LyricsStueck`-Liste
+  alte Weg (`front` / `hinten`) — vorhandene Presets rechnen bitgleich.
+- Wort-Ebene an: `runLyrics` baut die laufende Zeile als `LyricsSegment`-Liste
   (Text, Farbe, Größe); die Größe je Wort gleitet in `LeafRuntime::
   lyricsWortSkala` (Annäherung mit Zeitkonstante *Word flow*, angekommen ab
-  0,4 % Abstand — dann ruht das Rastern). `zeichneLyricsZeilen` setzt jedes
+  0,4 % Abstand — dann ruht das Rastern). `drawLyricsLines` setzt jedes
   Wort in der Schrift der Zeile und skaliert den Pfad stufenlos; Overlay
   wächst um die Mitte der Buchstaben, das größte Wort liegt zuoberst. Eine zu
   lange Zeile wird nach ihrer **größten** Breite verkleinert, damit die
@@ -253,7 +253,7 @@ und sprang beim nächsten Beat zurück. Ursache: seit S89 gab der Zeilenwechsel
 die neu rasternden Felder für den **ganzen** Frame frei, also auch für das
 Frame-Feld. **Entscheid B1 a (Patrik):** beim Zeilenwechsel gilt nur, was das
 Feld Line gesetzt hat. Gebaut: `runParamScript` hält fest, welche Variablen
-Line verändert hat und auf welchen Wert; `feldBindungNach` gibt ein
+Line verändert hat und auf welchen Wert; `fieldBindingAfter` gibt ein
 Strukturfeld beim Zeilenwechsel nur damit frei. Test „Skript am
 Lyrics-Knoten — Kette und Karaoke-Ebene laufen gleich" (kein Sprung; Line
 gilt weiter, auch gegen ein Frame-Feld). Grenze: setzt Line einen Wert, der
@@ -292,22 +292,22 @@ wird. Drei Wege:
 **Entscheid Patrik: B2 a.** ✅ gebaut (S90):
 
 - **Wann:** der Lyrics-Knoten nimmt den Masken-Weg, wenn er auf einer
-  gesteuerten Kopie läuft (Skript oder Modulation — `m_gesteuerteKopie`) oder
+  gesteuerten Kopie läuft (Skript oder Modulation — `m_controlledCopy`) oder
   das laufende Wort hervorhebt. Sonst der CPU-Weg, bitgleich wie bisher.
-- **Masken** (`WortMaske`, Vorrat je Knoten in `LeafRuntime::lyricsMasken`):
+- **Masken** (`WordMask`, Vorrat je Knoten in `LeafRuntime::lyricsMasks`):
   je Wort bzw. Zeilenstück eine RG-Textur mit Mip-Stufen — R die Füllung, G
   der Kontur-Strich —, gerastert in einer Bezugsgröße. Die Bezugsgröße ist
   die größte gebrauchte Schrift in Rasterpixeln; sie wächst mit dem Bedarf
   (25 % Luft) und schrumpft erst, wenn sie viermal zu groß ist. Der Vorrat
   gilt für Schrift, Gewicht, kursiv, Bezugsgröße und Strichbreite und wird
   bei deren Änderung geleert.
-- **Satz** je Frame auf der CPU (`zeichneLyricsMasken`): dieselbe Rechnung
+- **Satz** je Frame auf der CPU (`drawLyricsMasks`): dieselbe Rechnung
   wie der CPU-Weg, mit den Maßen der Bezugsgröße, die mit der Schrift gehen.
-- **Zusammensetzen:** `m_maskenShader` zeichnet die Worte als Rechtecke in
-  eine Fläche je Teilbild (`GlyphBild::fbo`, so breit wie das Bild, Höhe in
+- **Zusammensetzen:** `m_maskShader` zeichnet die Worte als Rechtecke in
+  eine Fläche je Teilbild (`GlyphImage::fbo`, so breit wie das Bild, Höhe in
   64er-Schritten), vormultipliziert; Ring und Füllung getrennt wie beim
   CPU-Weg. Text-Shader und Overlay-Shader kennen `uVormult`. Übergabe an den
-  Trail und Karaoke-Ebene laufen über dieselben `GlyphBild`.
+  Trail und Karaoke-Ebene laufen über dieselben `GlyphImage`.
 - **Folge für die Skripte (B1 b):** Lage, Größe und Farben des Lyrics-Knotens
   sind in der Feldtabelle nicht mehr *Struktur* und folgen dem Skript aus
   jedem Feld. *Struktur* bleiben `fontWeight`, `italic`, `outlineSize`,
@@ -330,7 +330,7 @@ wird. Drei Wege:
   geprüft; Modulation ohne Skript.
 
 **Entscheid B3 a1 (Patrik): eine Schriftgröße je Song.** ✅ gebaut (S90):
-`lyricsSongFaktor` misst die längste Zeile des Songtexts einmal bei 100 px
+`lyricsSongFactor` misst die längste Zeile des Songtexts einmal bei 100 px
 (je Songtext-Stand und Schrift) und liefert den Faktor 0,5..1 für die Schrift
 aller Zeilen; Schrift und Zeilenabstand gehen zusammen, in beiden
 Zeichenwegen. Was bei 50 % noch nicht passt, wird wie bisher einzeln
@@ -358,7 +358,7 @@ Vergleichslauf.
   Wortwechsel, nach Line und vor Frame. Felder, die neu rastern, folgen dem
   Skript dann aus Init, Song, Beat, Line **und Word**.
 - Bauweg: die Merkregel „Neuer Skript-Slot" aus S89 (Slot, `kSlotCount`,
-  `kSlotNames`, `hatSkriptSchalter`, `leereSkriptSlots`, `slotScopeHtml`,
+  `kSlotNames`, `hasScriptSwitch`, `clearScriptSlots`, `slotScopeHtml`,
   Variablentabelle, Ernter).
 
 Ob ein Skript auch **andere** Zeilen und Worte als die laufenden stellen kann,
@@ -369,9 +369,9 @@ nicht je Frame; Gegenprobe ohne Wort-Zeiten = 0 Läufe), Werte von `word` /
 `wordcount` an bekannten Positionen, Hilfetext-Test, Script active aus.
 
 **Stand LB3 — ✅ gebaut (S90):** `Slot::Word` (`kSlotCount` 7, Name „word"),
-Feld `LyricsParams::wordCode` (Serializer, Panel, `hatSkriptSchalter`,
-`leereSkriptSlots`, `hatCode`, `slotScopeHtml`, Variablentabelle; Feldzahl
-857), `lyrics::wortAnzahl` im Modell. `runLyrics` bestimmt Wort und Wortzahl
+Feld `LyricsParams::wordCode` (Serializer, Panel, `hasScriptSwitch`,
+`clearScriptSlots`, `hasCode`, `slotScopeHtml`, Variablentabelle; Feldzahl
+857), `lyrics::wordCount` im Modell. `runLyrics` bestimmt Wort und Wortzahl
 vor dem Skript; Word läuft, wenn sich (Zeile, Wort) ändert und es ein
 laufendes Wort gibt. Das B1-Fenster umfasst Line und Word: beim Wechsel
 gelten für die neu rasternden Felder nur deren Werte. Geprüft (Zähler im
@@ -426,17 +426,17 @@ einmal gesetzt rückt nicht ewig — Gegenprobe wie beim Host Switcher), synchro
 Variablen vor jedem Lauf auf 0 und liest sie danach (`m_lineTrigger`,
 `m_wordTrigger`); `runLyrics` rückt im unsynchronen Zweig — Beats, 
 `linetrigger` und `wordtrigger` zusammen ergeben den Schritt, am Textrand
-geklemmt. Wort-Stand des Blocks in `LeafRuntime::lyricsWort` /
-`lyricsWortModus` (ein mit dem ersten `wordtrigger`, aus beim neuen Titel);
+geklemmt. Wort-Stand des Blocks in `LeafRuntime::lyricsWord` /
+`lyricsWordMode` (ein mit dem ersten `wordtrigger`, aus beim neuen Titel);
 ein Zeilenwechsel ohne `wordtrigger` setzt das Wort auf 0, mit `wordtrigger`
 über das Zeilenende auf 1, rückwärts auf das letzte Wort der Zeile davor.
 Gezeichnet wird über dieselbe Wort-Routine wie bei synchronem Text
-(`setzeWorte`, Stücke aus `lyrics::wortStuecke`). Geprüft: je Beat genau eine
+(`setWords`, Stücke aus `lyrics::wordPieces`). Geprüft: je Beat genau eine
 Zeile, Stillstand ohne Auslöser, einmal gesetzt rückt nicht weiter, zurück,
 Wort für Wort mit Übergang in die nächste Zeile, `word` / `wordcount` und
 Feld Word im Block, Wort-Stand im Bild (drei Farben), synchron ohne Wirkung;
 Unit-Tests 819/819. **Nicht geprüft:** im laufenden Programm; Trail beim
-Rücken per Auslöser nur über den vorhandenen Weg (`lyricsVorZeile`), nicht
+Rücken per Auslöser nur über den vorhandenen Weg (`lyricsPreviousLine`), nicht
 eigens im Bild.
 
 ## 7. Stufe LB5 — Lyrics Sync nachrüsten: Wort-Zeiten und Duett
@@ -445,12 +445,12 @@ Auftrag Patrik (S90): der Sync-Editor soll mit dem Block Schritt halten —
 **Zeitmarken je Wort** und **Duett** (mehrere Interpreten).
 
 **Wort-Zeiten.** Klopfen je Wort, Nachstellen je Wort, Speichern als
-erweitertes LRC (`schreibeLrc` schreibt `<mm:ss.xx>` schon, `leseLrc` liest
+erweitertes LRC (`writeLrc` schreibt `<mm:ss.xx>` schon, `readLrc` liest
 es). Zu klären: der Bedienweg (Wort-Modus in der Liste oder eigener Bereich
 je Zeile), die Regel für halb geklopfte Zeilen (das Modell kennt keine Worte
 ohne Zeit) und das Zusammenspiel mit Undo.
 
-**Duett.** Das Modell trägt die Stimme **je Zeile** (`Zeile::stimme`: Eins,
+**Duett.** Das Modell trägt die Stimme **je Zeile** (`Row::stimme`: Eins,
 Zwei, Beide), Leser und Schreiber kennen die Marken (`v1:`, `v2:`, `v1+v2:`,
 `M:`, `F:`, `D:`), der Knoten färbt danach (*Color*, *Color voice 2*, *Color
 both*). Das Panel Lyrics Sync zeigt und setzt die Stimme heute **nicht** (im
@@ -485,7 +485,7 @@ die Wort-Trennung aus LB3 und die Erfahrung aus LB4 den Bedienweg prägen.
 LB1–LB4 hängen nicht davon ab. Einzige Vorab-Frage, die LB2 berührt: sollte
 die Stimme je Wort wechseln können, müsste das Rastern der laufenden Zeile
 mehr als drei Farbstücke tragen — das lässt sich in LB2 gleich so anlegen
-(Stücke-Liste statt `vorn` / `hinten`), ohne den Entscheid vorwegzunehmen.
+(Stücke-Liste statt `front` / `hinten`), ohne den Entscheid vorwegzunehmen.
 
 ### Entscheide L6 (Patrik, 03.10.) — alle a
 
@@ -503,11 +503,11 @@ LB5 wird in drei Schritten gebaut, je einer zum Committen: **LB5-1** Stimmen,
 **LB5-2** Wort-Zeiten, **LB5-3** langsamer abspielen.
 
 **Stand LB5-1 — ✅ gebaut (03.10.):** Spalte *Voice* (logisch die vierte,
-angezeigt vor dem Text), `LyricsSyncPanel::setzeStimme` für die markierten
+angezeigt vor dem Text), `LyricsSyncPanel::setVoice` für die markierten
 Textzeilen (Knöpfe *Voice 1 / 2 / Both*, Tasten 1 / 2 / 3, mit Undo),
 Vorschau sofort am Knoten. Weil eine Stimm-Marke in der Datei bis zur
 nächsten gilt, zählen in einem Text mit Stimmen die Zeilen ohne Angabe als
-Stimme 1 (`alsSongtext`); ein Text ohne Stimmen bleibt ohne Marken. Geprüft
+Stimme 1 (`asLyrics`); ein Text ohne Stimmen bleibt ohne Marken. Geprüft
 (UI-Test): vorhandene Stimmen überstehen Klopfen und Speichern (der vorher
 nur gelesene Befund), Setzen für mehrere Zeilen, Leerzeile bleibt ohne,
 Taste, Undo/Redo, Vorschau, Speichern und Wiederlesen, Solo-Text ohne
@@ -516,11 +516,11 @@ laufenden Programm (Tasten 1 / 2 / 3 gegen fensterweite Kürzel).
 
 **Stand LB5-2 — ✅ gebaut (03.10.):** Schalter *Words* und Streifen
 `lyricsSyncWords` (waagrechte Liste, je Wort Text und Zeit). Die Arbeitskopie
-führt offene Worte mit Zeit −1 in `Zeile::worte`; angelegt werden sie erst
+führt offene Worte mit Zeit −1 in `Row::words`; angelegt werden sie erst
 beim ersten Tap der Zeile (das bloße Anzeigen ändert die Arbeitskopie nicht —
-sonst hielte das Panel jeden Text für verändert). `tippe` gilt mit *Words* dem
+sonst hielte das Panel jeden Text für verändert). `tap` gilt mit *Words* dem
 gewählten Wort (das erste setzt auch die Zeit der Zeile), danach dem
-nächsten, am Zeilenende der nächsten Textzeile. `alsSongtext` gibt
+nächsten, am Zeilenende der nächsten Textzeile. `asLyrics` gibt
 Wort-Zeiten nur für vollständige Zeilen hinaus (L6-2 a) — für Vorschau und
 Speichern gleich. Zeile verschieben, Zeit von Hand und Tap ohne *Words*
 nehmen die Wort-Zeiten mit; *Clear time* löscht sie (wie bisher), *Clear
@@ -532,7 +532,7 @@ Schnappschuss angesehen. Unit-Tests 822/822. **Nicht geprüft:** im laufenden
 Programm (Klopfen im Takt, Höhe des Streifens bei langen Zeilen).
 
 **Stand LB5-3 — ✅ gebaut (03.10., S91):** Schieber *Speed* (50–100 %,
-`lyricsSyncSpeed`) im Panel. Weg: `LyricsSyncPanel::setzeTempo` →
+`lyricsSyncSpeed`) im Panel. Weg: `LyricsSyncPanel::setTempo` →
 `IAudioPlayer::setTempo` → `IAudioEngine::setTempo` (`BASS_ATTRIB_FREQ` =
 Rate der Datei × Faktor); der Player setzt das Tempo auch einem neu geladenen
 Stream und meldet es als `PlaybackTempoEvent`, das Fenster reicht es an
@@ -544,7 +544,7 @@ spielt der Player mit 100 %, der Schieber behält seinen Wert; ein
 Titelwechsel ändert nichts. Geprüft: BASS-Probe ohne Tonausgabe (WAV und
 MP3: bei halber Rate rückt der Titel in 2,000 s Wanduhr um 1,000 s, Länge und
 Sprungziel bleiben Zeit im Titel — Taps brauchen keine Umrechnung); Test der
-Hochrechnung mit festgesetzter Wanduhr (`debugSetzeWanduhrMs`; volles Tempo
+Hochrechnung mit festgesetzter Wanduhr (`debugSetWallClockMs`; volles Tempo
 als Gegenprobe, Umschalten ohne Sprung, Pause); UI-Test Schieber gegen die
 Player-Attrappe (verborgen / gezeigt / wieder verborgen, Untergrenze).
 **Nicht geprüft:** der Ton und das Klopfen bei verlangsamtem Titel im
@@ -622,12 +622,12 @@ dort gar nicht zu sehen; a liefert also dasselbe Bild wie b ohne zweiten
 Rasterweg. Für b spricht, dass eine per Word-Skript verstellte Größe oder
 Lage auch mit eigener Farbe exakt erhalten bliebe und dass es nur noch einen
 Trail-Weg gäbe; das wiegt weniger, weil der alte Weg für „Lyrics-Knoten aus"
-bleiben muss und die Skriptwerte der Zeile über `lyricsEffektivAlt` schon
+bleiben muss und die Skriptwerte der Zeile über `lyricsOldEffective` schon
 mitkommen. Kippen würde es, wenn du *Own color* zusammen mit einem
 vergrößerten laufenden Wort im Trail sehen willst.
 
 **L2 — Wie sitzt das vergrößerte Wort in der Zeile?**
-*Ort:* Lyrics-Knoten, neues Feld *Word scale (%)*; `zeichneLyricsZeilen`.
+*Ort:* Lyrics-Knoten, neues Feld *Word scale (%)*; `drawLyricsLines`.
 *Heute:* alle Worte einer Zeile haben dieselbe Größe; die Zeile wird einmal
 gesetzt und ausgerichtet.
 *Problem:* ein größeres Wort ist breiter. Entweder rücken die Nachbarn, oder

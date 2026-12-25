@@ -101,7 +101,7 @@ Goldens in `test_MilkScriptContract.cpp`:
   i/o, Audio/Zeit-Inputs, wave_*/ob_*/ib_*/mv_*/echo_*/blur*-Regler, `monitor`
   persistent) · per_pixel (Warp-Params + `x y rad ang`, read-only Frame-Infos) ·
   Wave per_frame/per_point (`t1-t8`, `r g b a`, `samples`, `sample value1
-  value2`, `x y`) · Shape per_frame (`t1-t8`, Geometrie/Farben inkl. `r2 g2 b2
+  value2`, `x y`) · Shape per_frame (`t1-t8`, Geometry/Farben inkl. `r2 g2 b2
   a2`, `border_*`, `instance num_inst`). Alle Namen sind in der
   `symbolCategory`-Tabelle (MultiEffectPanel) kategorisiert — die künftige
   MilkdropPanel-Referenz zieht daraus.

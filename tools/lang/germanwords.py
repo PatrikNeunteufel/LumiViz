@@ -40,6 +40,18 @@ SHORT_GERMAN = frozenset("""
 """.split()) - frozenset("ende form name null plus pro links war wort man neun fast gem rein "
                          "was alle".split())
 
+# German words of this project that the generated list lacks, because the spell checker takes them
+# for English, too, or knows them only in compounds.
+PROJECT_GERMAN = frozenset("""
+    abstrahl acht anders ansatz arbeit atem aufgabe ausblend baue begleit bild bund bundlos cembalo chor davor
+    dekodierer eckrippe erbe ersatz erst farb fein feste fester formel fremd fund galerie geber gilt glatt griffe
+    gross haupt hell hoer holz huell kabel kam kamm karte kern kinder klassen kling knick kopf kreis lade lage
+    lauf lege leiter lese lies lineal loch maus mindest mischart modell modus mund netz oeffnungs ort orte papp
+    pfad quadrate quer quinte rausch richt rohr saat schon schutz schwarz seiten sicht spalt spektrum spiel
+    springe stab stahl steg stern stimm stoss streicher takt teil terz thema tonform tonkern traeger ventil
+    vierfuss violine wand weiss wieder wort wunsch zellen ziehbar ziffer zupf
+""".split())
+
 _WORD = re.compile(r"[A-Za-zÄÖÜäöüß]+")
 _CAMEL = re.compile(r"(?<=[a-zäöüß])(?=[A-ZÄÖÜ])|(?<=[A-ZÄÖÜ])(?=[A-ZÄÖÜ][a-zäöüß])")
 _UMLAUT = re.compile(r"[äöüß]")
@@ -59,7 +71,7 @@ def split_words(text: str) -> set[str]:
 @lru_cache(maxsize=1)
 def german_vocabulary() -> frozenset[str]:
     generated = {w for w in WORD_FILE.read_text("utf-8").split() if len(w) > SHORT_LENGTH}
-    return frozenset(generated | SHORT_GERMAN) - NOT_GERMAN
+    return frozenset(generated | SHORT_GERMAN | PROJECT_GERMAN) - NOT_GERMAN
 
 
 def german_words(text: str) -> set[str]:

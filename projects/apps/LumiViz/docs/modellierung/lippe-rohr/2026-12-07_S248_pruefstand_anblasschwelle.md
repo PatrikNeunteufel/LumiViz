@@ -5,11 +5,11 @@
 > Stabilitätsanalyse aus [proben/2026-12-06_S246_schwelle_linear.cpp](proben/2026-12-06_S246_schwelle_linear.cpp) als
 > Messhilfe in `InstrumentMeasure`, der Kern `lipReed` mit der Lippe der Vorlage gegen die Analyse, die offene Frage am
 > Alphorn (Spitzen 6–9) getrennt nach Filter, Kopplung und Schwellenmaß.  
-> **Code:** `projects/libs/InstrumentMeasure/include/InstrumentMeasure/Anblasschwelle.hpp` (Bibliothek 0.15.0), Tests
-> `test_InstrumentMeasureAnblasschwelle.cpp`.  
+> **Code:** `projects/libs/InstrumentMeasure/include/InstrumentMeasure/BlowingThreshold.hpp` (Bibliothek 0.15.0), Tests
+> `test_InstrumentMeasureBlowingThreshold.cpp`.  
 > **Rohausgaben:** [proben/2026-12-07_S248_anblasschwelle_zerlegung.md](proben/2026-12-07_S248_anblasschwelle_zerlegung.md)
-> (Messfall `LUMIVIZ_34M4_MESSUNG`), [proben/2026-12-07_S248_alphorn_kessel.png](proben/2026-12-07_S248_alphorn_kessel.png)
-> mit [Zahlen](proben/2026-12-07_S248_alphorn_kessel_zahlen.txt) (Messfall `LUMIVIZ_34M4_SPUR`, Skripte daneben).  
+> (Messfall `LUMIVIZ_34M4_MEASUREMENT`), [proben/2026-12-07_S248_alphorn_kessel.png](proben/2026-12-07_S248_alphorn_kessel.png)
+> mit [Zahlen](proben/2026-12-07_S248_alphorn_kessel_zahlen.txt) (Messfall `LUMIVIZ_34M4_LANE`, Skripte daneben).  
 > **Am Kern nichts geändert** (bis 34m-7 Bit für Bit wie die Belege).
 
 ## 1. Die Messhilfe
@@ -19,7 +19,7 @@
 | **A** Analyse | 1/Z + A·G + B = 0 um das Gleichgewicht, je Lippenfrequenz die kleinste Schwelle, je Spitze das Tal über f_L | Probe S246 (Mattéoli u. a. 2021 Gl. 1–3); erweitert um einen Gleichanteil Z(0): P = Δp₀ + Z(0)·U₀ |
 | **B / B0** Schleife | dieselbe Analyse an der Impedanz, die die Lippe im Kern sieht: die Schleife (Filter, Kessel, Zylinder) linear mit einem Flussimpuls angestoßen, der Kesseldruck durch die FFT; B mit dem einen Takt der Kopplung (der Kern liest den Kessel vor dem Fluss des Takts), B0 ohne | neu |
 | **C** Kern | der Kern mit fester Lippe und festem Druck; über der Schwelle wächst der Kessel zwischen 0,30–0,60 und 1,20–1,50 s (um die Ausgleichsgerade) oder steht über 10 % des Blasdrucks; Raster von 13 Punkten in ln P, dann Halbierung | neu |
-| **D** Stimmer | das Maß des Stimmers: Schwankung ≥ 0,3 nach 0,4 s | IC `stimme` (34m-3) |
+| **D** Stimmer | das Maß des Stimmers: Schwankung ≥ 0,3 nach 0,4 s | IC `voice` (34m-3) |
 
 **Prüfung der Messhilfe gegen außen:** A trifft die Probe S246 in allen 44 Zeilen (Posaune, Trompete, Alphorn mit Lippe V,
 Posaune mit Lippe M; Schwelle auf 0,5 % + 1 Pa, Ton auf 1 Cent). B und C sind zwei unabhängige Wege zur selben Zahl

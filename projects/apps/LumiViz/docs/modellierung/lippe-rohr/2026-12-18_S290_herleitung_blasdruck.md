@@ -9,7 +9,7 @@
 > **Befund davor:** [2026-12-18_S288_herleitung_lippenwerte.md](2026-12-18_S288_herleitung_lippenwerte.md) (LW1 a – LW3 a),
 > [2026-12-18_S287_herleitung_luft_resonanzen.md](2026-12-18_S287_herleitung_luft_resonanzen.md) (LF1 a, LF2 a),
 > [2026-12-07_S250_herleitung.md](2026-12-07_S250_herleitung.md) §8 (LR14 a)  
-> **Proben:** Messfall „34m-10g-2c Messfall: Blasdruck pp und ff …“ (`LUMIVIZ_34M10G2C_MESSUNG=<datei.md>`, in
+> **Proben:** Messfall „34m-10g-2c Messfall: Blasdruck pp und ff …“ (`LUMIVIZ_34M10G2C_MEASUREMENT=<datei.md>`, in
 > `tests/unit/UnitTests/test_InstrumentModelsBlech.cpp`; Variablen `…_NUR`, `…_FAKTOREN`, `…_LIPPE`, `…_SPALT`,
 > `…_DECKEL`, `…_QUER`, `…_BREITE`, `…_TASTEN`), Ergebnisse `proben/2026-12-18_S290_blasdruck_messfall_*.md`, Auswerter
 > [proben/2026-12-18_S290_blasdruck_auswertung.py](proben/2026-12-18_S290_blasdruck_auswertung.py), sein Bericht über
@@ -88,13 +88,13 @@
 | Fréour u. a. 2010, Trompete, Mittel aus drei Spielern | B♭3 0,134 … 0,477; D5 0,063 … 0,297; B♭5 0,028 … 0,187 |
 
 Der Fluss fällt mit der Tonhöhe und wächst von leise nach laut auf das Vier- bis Siebenfache. Im Kern ist der Fluss
-der Lippe eine innere Größe (`BlechInnen::fluss`); das Flussgesetz `airFlow` der Lunge (34m-10f-1) ist eine Tafel aus
+der Lippe eine innere Größe (`BrassInner::flow`); das Flussgesetz `airFlow` der Lunge (34m-10f-1) ist eine Tafel aus
 denselben Messungen und geht nicht in den Ton ein — der Fluss des Kerns war bisher mit keiner Messung verglichen.
 
 ### 2.3 Pegel: Dynamik je Taste und Verlauf über den Umfang
 
 TU Berlin (Weinzierl u. a.), reflexionsarm, 32 Mikrofone, je Ton „so leise wie möglich“ (pp) und „so laut wie möglich“
-(ff); gemessen in S276 K-bewertet am gehaltenen Teil (`L_dauer`, nah am Maß `dauertonPegel` des Stimmers).
+(ff); gemessen in S276 K-bewertet am gehaltenen Teil (`L_dauer`, nah am Maß `sustainedToneLevel` des Stimmers).
 
 | Größe | Posaune (Tasten 41–74) | Trompete (Tasten 54–82) |
 |---|---|---|
@@ -110,8 +110,8 @@ kleinsten Blasdruck; Quelle der Grenze 22 LU, LR21 a). Für das Alphorn ist nich
 
 | Zielgröße | Maß | Bezug |
 |---|---|---|
-| Lautheit über den Umfang | Einzelton 0,5 s bei Stufe −3 dB, Momentary-Maximum, Spanne über die Tasten; hier am Kern (48 kHz, über `stufeBei` und `rechneBlechTon`), der Wächter misst über die App an jeder dritten Taste | LP3 a, Klasse 7: 22 LU (LR21 a); Alphorn heute bekannte Abweichung 27,0 LU (LA1 a) |
-| Dynamik pp → ff am Dauerton | `dauertonPegel` bei Expression 0 und 1, dB(K) (BD2 a); der Rest bis zur Stufe ist Pegel (BD3 a) | heute (eine Schwingung, S272) Posaune 6,2 … 14,6 … 18,5 dB |
+| Lautheit über den Umfang | Einzelton 0,5 s bei Stufe −3 dB, Momentary-Maximum, Spanne über die Tasten; hier am Kern (48 kHz, über `levelAt` und `computeBrassTone`), der Wächter misst über die App an jeder dritten Taste | LP3 a, Klasse 7: 22 LU (LR21 a); Alphorn heute bekannte Abweichung 27,0 LU (LA1 a) |
+| Dynamik pp → ff am Dauerton | `sustainedToneLevel` bei Expression 0 und 1, dB(K) (BD2 a); der Rest bis zur Stufe ist Pegel (BD3 a) | heute (eine Schwingung, S272) Posaune 6,2 … 14,6 … 18,5 dB |
 | Tasten auf ±10 Cent | pp / mf / ff nach dem Stimmer | alle |
 | höchster Blasdruck | – | 25 kPa (LW2 a) |
 | Schwankung des Blasdrucks im pp | Standardabweichung, Vorgaben von *Breath* | Posaune 5 %, Trompete 6 %, Alphorn 7 % (AT1-1 a, S279) |
@@ -121,10 +121,10 @@ kleinsten Blasdruck; Quelle der Grenze 22 LU, LR21 a). Für das Alphorn ist nich
 
 Der Messfall baut je Instrument das Spiel der Vorlage mit der Lippe nach LW1 a (µ 16,7 kg/m² bei 210 Hz, Ruhespalt
 0,49 mm bei 210 Hz, beide ∝ f_L^(−0,6), Güte 9,5, Breite 12 mm, a₂ 1,1, f₂/f₁ 1,18, Q₂ = 1,2 · Q₁), der Luft nach LF1 a
-(26,85 °C) und an der Trompete dem Stimmzug nach LF2 a (21 mm), stimmt es mit `blechStimmung` und misst je Taste:
+(26,85 °C) und an der Trompete dem Stimmzug nach LF2 a (21 mm), stimmt es mit `brassTuning` und misst je Taste:
 
 - die Tafel des Stimmers (Register, S, Ende der Kennlinie, Blasdruck, Cent und dB(A) bei pp / mf / ff);
-- den Dauerton K-bewertet bei Expression 0 / 0,5 / 1 (`dauertonPegel`) und die gestimmte Dynamik (`dynamicRange`);
+- den Dauerton K-bewertet bei Expression 0 / 0,5 / 1 (`sustainedToneLevel`) und die gestimmte Dynamik (`dynamicRange`);
 - die Lautheit des Einzeltons bei Stufe −3 dB (0,5 s und 2 s gehalten);
 - **die Kennlinie** über dem Blasdruck bei 0,6 … 8 · S (17 Punkte) und am Deckel: A- und K-bewerteter Pegel in 1 m,
   Cent, Einschwingen, kleinster Kesseldruck, mittlerer Fluss, Schwerpunkt. Die Lippe und ihre Öffnung am Tonbeginn
@@ -332,7 +332,7 @@ Dieselbe Posaune mit beiden Lippen, alle Zielgrößen nebeneinander (Blasdruck 1
    der Messung.
 4. **Die zweite Schwingung schließt die Lippe statisch.** In der gebauten Form (S286 Stufe 1) treibt der Druck über
    der Lippe die zweite Schwingung; der Blasdruck schließt sie damit statisch um a₂ · P / (µ ω₂²), das sind mit a₂ 1,1
-   und f₂/f₁ 1,18 rund 79 % dessen, was die erste Schwingung öffnet (die Analyse rechnet das in `ruhe` mit). S286 §5.3
+   und f₂/f₁ 1,18 rund 79 % dessen, was die erste Schwingung öffnet (die Analyse rechnet das in `rest` mit). S286 §5.3
    hatte die andere Art — vom Druck im Kessel getrieben, derselbe Wechselanteil, kein statischer — nur an der Tonhöhe
    verglichen (1–4 Cent gleich). **Als Probe im Kern und in der Analyse gebaut** (`lippeQuerVomKessel`, abgeschaltet
    Bit für Bit: 10 / 10 Fälle der Abdrücke und der Analyse), gemessen, wieder entfernt: Posaune 34 / 34 / 34 Tasten,
@@ -373,7 +373,7 @@ Mit U und LR14 a (aus der Kennlinie; „Dynamik bis zum Deckel“ = Dauerton am 
 
 ### BF1 — Faktoren des Blasdrucks für pp und ff
 
-**Ort:** Konzept §6, LR14 a (S252) und LR16-1 a (S271); Kern `BlechSpiel::ppFaktor`, `ffFaktor`; Tafelwerte
+**Ort:** Konzept §6, LR14 a (S252) und LR16-1 a (S271); Kern `BrassPerformance::ppFactor`, `ffFactor`; Tafelwerte
 `pressurePp`, `pressureFf`.
 
 **Heutiger Wortlaut (LR14 a):** „Der Blasdruck einer Taste ist die Schwelle S des Modells am gestimmten Ton mal einem
@@ -411,7 +411,7 @@ kleiner angesetzt wird; zu d, wenn ein zweiter Posaunist oder eine Messung am Al
 ### BF2 — Deckel des Blasdrucks und Umfang nach oben
 
 **Ort:** Konzept §6, LW2 a (S289), LR14 a („der feste Deckel 14 kPa entfällt“), LR19 a (Alphorn Naturtöne 2–21),
-LR17 a (Posaune bis Taste 74); Stimmer `BlechStimmen.cpp` (`kHoechstPa` 32 kPa für das Ende der Kennlinie).
+LR17 a (Posaune bis Taste 74); Stimmer `BrassTuning.cpp` (`kMaxPa` 32 kPa für das Ende der Kennlinie).
 
 **Heutiger Wortlaut (LW2 a):** „Grenze: ein Naturton wird ausgeliefert, wenn sein Blasdruck unter dem höchsten
 gemessenen von 25 kPa bleibt (Fletcher & Tarnopolsky 1999 S. 875, stärkster von drei Trompetern); bis dahin gilt

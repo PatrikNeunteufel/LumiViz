@@ -22,7 +22,7 @@
   (1923)“, „Yoo-Jung Chang“, „May 11, 2012“; Kontrabass „Anton Krutz (2004)“, „Mike White“, „May 11, 2012“; alle
   „Anechoic Chamber“, „5 feet“, „Earthworks QTC40“, „Metric Halo“.
 - **Inhalt:** 264 AIFF in vier Ordnern `Violin/` 72, `Viola/` 66, `Cello/` 48, `Bass/` 78; je Datei ein chromatischer
-  Lauf auf einer Saite in einer Stärke (pp, mf, ff), arco und pizz (`<Instrument>.<arco|pizz>.<Stärke>.sul<Saite>.<von><bis>.mono.aif`;
+  Lauf auf einer Saite in einer Stärke (pp, mf, ff), arco und pizz (`<Instrument>.<arco|pizz>.<Stärke>.sul<String>.<von><bis>.mono.aif`;
   Reihenfolge von Saite und Stärke je Instrument verschieden); zusammen 3 764 056 512 B.
 - **Format geprüft — nicht überall wie der Name sagt:** Viola, Cello, Kontrabass alle mono, **24 bit, 96 kHz**. Die
   **Violine** ist trotz „2496“ **16 bit**: 61 Dateien 96 kHz, 11 Dateien **48 kHz** (`Violin.arco.<ff|mf>.sulA.*` — sechs
@@ -34,4 +34,4 @@
 
 ## Ablage (A-1 a, Patrik 2026-10-26)
 
-Die Dateien liegen **nicht im Repo**, sondern lokal unter `…\cmake\samples\Klasse 3 - Bogen-Saite\Iowa_MIS_Strings2012_mono2496\` (auch für LumiViz erreichbar). Im Repo bleiben diese Datei, `SHA256SUMS` und `LADELISTE.tsv` (Prüfsumme, Pfad, Quelle je Datei) — damit lässt sich jede Datei wiederbeschaffen und prüfen, auch in einer Cloud-Sitzung (Domain der Quelle in der Umgebung freischalten).
+Die Dateien liegen **nicht im Repo**, sondern lokal unter `…\cmake\samples\FieldClass 3 - Bogen-Saite\Iowa_MIS_Strings2012_mono2496\` (auch für LumiViz erreichbar). Im Repo bleiben diese Datei, `SHA256SUMS` und `LADELISTE.tsv` (Prüfsumme, Pfad, Quelle je Datei) — damit lässt sich jede Datei wiederbeschaffen und prüfen, auch in einer Cloud-Sitzung (Domain der Quelle in der Umgebung freischalten).

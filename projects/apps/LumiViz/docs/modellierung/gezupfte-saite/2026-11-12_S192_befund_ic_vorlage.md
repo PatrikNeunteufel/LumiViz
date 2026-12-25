@@ -16,7 +16,7 @@ Alle drei IC-Abdrücke gleich `werte/abdruck_msvc.txt`: `zupf_Gitarre_m52_mf`, `
 ## Was gemessen wurde
 
 Je Instrument jede dritte Taste bei Stärke 0 / 0,5 / 1, gezupft, 1 s gehalten, 2 s gerechnet: die Tonhöhe zweifach — die
-Spektralspitze der Vorlage (±60 Cent, dieselbe, mit der `stimme` die Laufzeiten stimmt) und unabhängig YIN (0,1–0,5 s) —,
+Spektralspitze der Vorlage (±60 Cent, dieselbe, mit der `voice` die Laufzeiten stimmt) und unabhängig YIN (0,1–0,5 s) —,
 die Lautheit nach BS.1770 über den Ton, die Spitze; bei 0,5 ohne Dämpfen (*laissez vibrer*, 8 s) die Zeit bis −20 und
 −60 dB unter dem lautesten 20-ms-Block. Dazu die Spielweisen und die Rechenzeit.
 
@@ -67,5 +67,5 @@ sprengt die Rechenzeit. Dazu kommen Fragen, die die Planzeile nicht stellt:
    Umfang braucht eine Herleitung je Taste mit Quellen (wie ZV1 a), nicht ein Nachregeln.
 3. **Mitschwingen im Clip** (K2 F-3 a, Harfe, Gitarre) braucht den Rechenweg *Clip* (31e) und eine Rechenzeit unter der
    Grenze — oder bleibt bis dahin aus.
-4. **Korpus:** die Planzeile nennt `korpusImpulsantwort` und den Vergleich mit dem IC-Luftraum (IK2-10 a); die Stegmoden
+4. **Korpus:** die Planzeile nennt `bodyImpulseResponse` und den Vergleich mit dem IC-Luftraum (IK2-10 a); die Stegmoden
    der Vorlage sind Annahmen, LumiViz rechnet Körper mit `InstrumentBody`.

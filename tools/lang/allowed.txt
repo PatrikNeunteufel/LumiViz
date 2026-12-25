@@ -1,0 +1,17 @@
+# What the audit (R1) may leave: see audit.py. Each rule has its reason after " # ".
+
+# --- names of documents, probes and studies: the documentation stays German (EN3 c) ---
+* comment text:[\w./-]*(?:_Konzept|_Plan|_Punkte|_Journal|_Bericht|_Anleitung|_Wegleitung|_Protokoll|_Steuerung|_Standard|Benutzerhandbuch|Datenablage|Werkbank)[\w-]*(?:\.md)? # name of a document
+* comment text:[\w./-]*(?:docs|proben|recherche|modellierung|archiv|sessions)/[\w./*-]* # path into the documentation
+* comment text:\b20\d\d-\d\d-\d\d_S?\w[\w.-]* # name of a probe or study
+* comment text:[\w./-]+\.(?:md|txt|wav|csv|tsv|json|png|pdf|lv\w+|milk|avs|mp3|mid)\b # name of a data file
+* comment text:(?:[A-ZÄÖÜ][\wäöüß]*[-/])*(?:Konzept|Plan|Journal|Coding-Standard)(?=\b) # name of a document in words, as in Loop-Konzept
+* comment text:\b(?:rechnung|validierung|pruefungen|modelle|werkzeuge)/[\w./*-]+ # path in the repository instruments-calculation, whose files keep their names
+* comment text:\btest_[a-z0-9_]+(?:::\w+)?\b # test of instruments-calculation or lower-case script, a name
+
+# --- English words that German has, too ---
+* * words:lies|stand|stands|such|hat|links|listen|option|gut|alt|rot|den|lang|liters|eng # English words or usual short forms (rot = rotation, alt = the key, eng = engine)
+* * words:rand|transpile|transpiles|multipass|epilog|prolog|binom|popen|bytearray|passindex|behavioral|lastspeed|lastgroup|extrasize|endmarker|codehandle|smartbeat|hostgroup # terms and identifiers of programming
+* * words:raster|metaballs|colorfade|colorphase|colorstart|colorfilter|colorwall|buffern|pixelfilter|multibrot|synthwave|hiphop|tomtom|gliss|wordtrigger|kill|hessenberg # terms of graphics and music, names of AVS effects and their fields
+* * words:eigen|modeltest|looptest # the library Eigen, namespaces of the tests
+* * words:winamp|sichttest|sichttests|kramers|kronig|zollner|peucker|mauch|hergert|weinzierl|pfeifle|reissner|rosenbrock|zambon|breitkopf|haertel # proper names
