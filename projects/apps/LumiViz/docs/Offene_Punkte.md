@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.572.0  
-> **Datum:** 2026-12-23 (Sessions 164 bis 307)  
+> **Version:** 1.573.0  
+> **Datum:** 2026-12-25 (Sessions 164 bis 308)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -4505,13 +4505,13 @@ Drum-Anker −21,89 LUFS, Fader je Kanal, Limiter im Loop-Panel, *Match* im Crea
 - Handbuch-Screenshots mit alter Oberfläche neu aufnehmen
   (`milkdrop_puffer_wechsel.png`, `settings_milkdrop_wechsel.png`).
 
-### ✅ Code englisch, Oberfläche Deutsch und Englisch (Plan S308)
+### 🟡 Code englisch, Oberfläche Deutsch und Englisch (Plan S308) — gemergt 2026-12-25, Abnahme offen
 
-Umgesetzt auf dem Branch `english/codebase`; was geprüft ist und was nicht, steht im
-[Bericht](core-services/Englische_Codebasis_Bericht.md). Offen für Patrik:
+Auf `master`; was geprüft ist und was nicht, steht im [Bericht](core-services/Englische_Codebasis_Bericht.md). Offen:
 
-- lokale Prüfungen nach Plan §7 und die [Sichttest-Liste zur Sprachwahl](ui/Sichttest_Sprachwahl.md)
-- `CLAUDE.md`, lokale Skripte und Notizen: neue [Namen der Umgebungsvariablen](core-services/Englische_Codebasis_Variablen.md)
+- Abnahme auf Patriks Rechner nach Plan §7: beide Compiler, lokale Referenz mit ganzen Stücken, Bilder auf der RTX
+- `tools/AvsRef` und `tools/MilkdropRef` bauen; die Startmenüs der Standalones unter Windows ausprobieren
+- [Sichttest-Liste zur Sprachwahl](ui/Sichttest_Sprachwahl.md) (Patrik), dazu der Neustart nach dem Sprachwechsel
 - Bilder im Handbuch zeigen die englische Oberfläche; bei Gelegenheit deutsch neu aufnehmen
 
 ### ⚪ Idee: Video Source — nur die Felder der gewählten Quelle zeigen (Befund S83)
@@ -6645,6 +6645,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.573.0 | 2026-12-25 | Session 308 (Opus 5.6). §7: Code englisch und Sprachwahl gemergt, Abnahme offen. |
 | 1.572.0 | 2026-12-23 | Session 307 (Opus 5.6). §7: 31i-8 gebaut (LT2 a, LT3 a). |
 | 1.571.0 | 2026-12-23 | Session 307 (Opus 5.6). §7: 31i geplant (FW1 a bis FW5 a); neu HS-4 und Direktschall als eigene Punkte. |
 | 1.570.0 | 2026-12-23 | Session 306 (Opus 5.6). §8: `Balken.hpp` unter MSVC behoben. |

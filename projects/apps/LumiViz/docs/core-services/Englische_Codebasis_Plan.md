@@ -1,9 +1,9 @@
 # Englische Codebasis und Sprachwahl der Oberfläche — Plan
 
-> **Version:** 0.9.0  
-> **Datum:** 2026-12-24 (Session 308)  
+> **Version:** 1.0.0  
+> **Datum:** 2026-12-25 (Session 308)  
 > **Typ:** Plan  
-> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B11 2026-12-25 (Teil B fertig, Lauf `13a29392a`), C1 bis C8 2026-12-25 (Teil C fertig, Lauf `6abc69ce2`); Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
+> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B11 2026-12-25 (Teil B fertig, Lauf `13a29392a`), C1 bis C8 2026-12-25 (Teil C fertig, Lauf `6abc69ce2`); gemergt 2026-12-25 (`847e24dd`), Abnahme nach §7 offen; Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
 > **Sprache:** Deutsch
 
 **Ziel:** (1) Bezeichner, Dateinamen, Kommentare und Testnamen im Code sind englisch. (2) Die Oberfläche ist umschaltbar, Deutsch als
@@ -214,7 +214,7 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
 | **A3** | Workflow `lumiviz-windows.yml` nach dem Muster von UART: Bau `windows-ninja-testing-msvc`, Testprogramme auf Jobs verteilt, Ergebnis als Text auf einen eigenen Branch; Software-GL erproben | ein Lauf auf GitHub ist durch, die Dauer je Job gemessen |
 | **A4** | Referenz auf dem Runner aufnehmen, dazu lokal unter Release-clang mit ganzen Stücken | zweiter Lauf ohne Abweichung |
 | **A5** | Auftrag für die Cloud schreiben: [Englische_Codebasis_Auftrag](Englische_Codebasis_Auftrag.md). **Erledigt 2026-12-24** | aus sich heraus verständlich |
-| **A6** | Patrik: committen, Branch `english/codebase` pushen, `un4seen.com` in der Umgebung erlauben, `master` auf GitHub schützen. **`master` geschützt 2026-12-24** (Regel `protect master`, ohne Ausnahme: nur über einen Pull Request, kein Löschen, kein Force-Push); die Freigabe trägt Patrik ein | der Branch steht auf GitHub |
+| **A6** | Patrik: committen, Branch `english/codebase` pushen, `un4seen.com` in der Umgebung erlauben, `master` auf GitHub schützen. **`master` geschützt 2026-12-24** (Regel `protect master`, ohne Ausnahme: nur über einen Pull Request, kein Löschen, kein Force-Push). **Erledigt 2026-12-24** | der Branch steht auf GitHub |
 
 A2 bis A4 gehören bewusst nicht in die Cloud: Hängt die Prüfung am Runner, soll das auffallen, solange Patrik da ist.
 
@@ -276,7 +276,9 @@ Die Vorgabe wechselt erst in C7, damit bis dahin jeder Stand mit der Referenz ve
 3. Sichttest-Liste auf Deutsch und Englisch: abgeschnittene Texte, Begriffe, Umschalten.
 4. Merge über einen Pull Request (Regel `protect master`), **mit Merge-Commit**, nicht zusammengefasst; sonst verliert Git die Umbenennungen. Die reinen Umbenennungen kommen in
    `.git-blame-ignore-revs`.
-5. Danach lokal nachziehen, weil nicht im Repo: `CLAUDE.md`, Handover-Skripte und Memory (Testnamen, Filter, Pfade, Variablen).
+   **Gemergt 2026-12-25, vor den Punkten 1 bis 3**; diese sind noch offen.
+5. Danach lokal nachziehen, weil nicht im Repo: `CLAUDE.md`, Handover-Skripte und Memory (Testnamen, Filter, Pfade, Variablen). Variablen und
+   Dateinamen sind seit S308 nachgezogen, Bezeichner und Testfilter bei Gebrauch.
 
 ## 8. Glossar
 
