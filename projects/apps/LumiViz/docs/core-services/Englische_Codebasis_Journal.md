@@ -64,6 +64,16 @@ Nichts.
     geschriebene Datei weicht ab.
 18. **Optionen der Skripte (B10):** Der erste Lauf zu B10 fand vier Skripte, die eine Option noch unter dem alten Namen lasen. Berichtigt, dazu
     zwei, die der Runner nicht startet; ein Abgleich aller 42 Skripte mit Optionen findet nichts mehr.
+19. **Texte, die ein Test in anderem Code sucht (B9):** Der erste Lauf zu B9 fand zwei Tests, die noch `BEZUG_LUFS` und „Zeile 2“ suchten, während
+    Skript und Fehlertext schon englisch waren. Berichtigt, dazu Codezeilen zum Einfügen, die zwei Tests noch mit alten Feldnamen ausgaben. Ein
+    Abgleich aller 1 216 Suchtexte der Tests mit dem übrigen Code findet nichts Weiteres.
+20. **Zwei Vergleiche genauer, nicht weiter:** `tests_diff.py` setzt den neuen Namen eines Tests zusammen, dessen Name im Quelltext aus zwei
+    Zeichenketten besteht (sieben Fälle, fielen in B8 auf). `snapshot_diff.py` hält Dateinamen nicht mehr für Klassennamen: `Fall Back.lvtrail`
+    galt nach der Umbenennung der Testklasse `Fall` als umbenannt. Beides steht mit Gegenprobe in `selftest.py`.
+21. **Zuordnung ab B10 vollständig:** `map.txt` führt jetzt auch die Umgebungsvariablen, Optionen und die Namen aus B11. Der Quelltext von Teil B
+    gleicht damit der Referenz bis auf: die Übernahme alter Einstellungen (`SettingNames`), die Prüfwerkzeuge selbst, `LangSnapshot.hpp`
+    (Entscheid 16), drei Suchmuster, die alte und neue Schreibweise lesen, und einzelne Python-Zeichenketten, die die Zuordnung nicht
+    aufnimmt (`'takte'` → `'bars'` in zwei Dateien, `'unsicher'`, vier Teile zusammengesetzter Meldungen).
 
 ## 5. Befunde am Bestand
 
