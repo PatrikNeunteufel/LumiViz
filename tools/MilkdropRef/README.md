@@ -42,7 +42,7 @@ cmake --build tools/MilkdropRef/build --config Release
 ## Nutzung
 
 ```bash
-tools/MilkdropRef/build/Release/MilkdropRef.exe <preset.milk|ordner> [--frames N] [--out DIR] [--size WxH] [--silence] [--show] [--audio-pattern classic|musik] [--seed N] [--random-lumiviz] [--mesh WxH]
+tools/MilkdropRef/build/Release/MilkdropRef.exe <preset.milk|ordner> [--frames N] [--out DIR] [--size WxH] [--silence] [--show] [--audio-pattern classic|music] [--seed N] [--random-lumiviz] [--mesh WxH]
 ```
 
 Ohne Preset-Argument gibt die Exe die Kurzform dieser Liste aus.
@@ -57,7 +57,7 @@ Ohne Preset-Argument gibt die Exe die Kurzform dieser Liste aus.
 | `--size WxH` | 640x480 | Client-Größe = Rendergröße (min. 64) |
 | `--silence` | aus | Null-Signal statt synthetischem Audio (Hunger-Test) |
 | `--show` | aus | Fenster sichtbar (sonst unsichtbar) |
-| `--audio-pattern classic\|musik` | klassisch | Muster des synthetischen Signals (`SynthAudio.hpp`, gemeinsam mit MilkdropStandalone) |
+| `--audio-pattern classic\|music` | `classic` | Muster des synthetischen Signals (`SynthAudio.hpp`, gemeinsam mit MilkdropStandalone) |
 | `--seed N` | 0 = aus | Startwert des Feedback-Puffers (`0x…` = hex); gleicher Wert wie `LUMIVIZ_MILKDROP_SEED` auf unserer Seite. Seit S81 **vor** dem ersten Frame eingespeist, die Erstlöschung des Kerns (`milkdropfs.cpp:971`) wird dafür übersprungen — der erste Warp liest die Saat wie bei LumiViz (vorher nach Frame 0, einen Frame zu spät) |
 | `--random-lumiviz` | aus | Zufallsdaten wie LumiViz (S80, Abschnitt unten) |
 | `--mesh WxH` | 64×64 (Kern) | Warp-Mesh; `32x24` = Winamp-Original und LumiViz |

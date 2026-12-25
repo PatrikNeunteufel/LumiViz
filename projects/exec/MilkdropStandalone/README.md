@@ -25,6 +25,26 @@ vom Exe-Pfad aufwärts gesucht). `--help` listet alle Optionen mit Kurztext.
 **Interaktiv** (ohne `--auto`/`--ab`): ←/→ Preset wechseln · R neu laden ·
 S Screenshot · G Kalibrier-Raster · Esc beenden.
 
+## Startmenü
+
+`Start_MilkdropStandalone.bat` neben der Exe fragt nach Presets, Laufart, Audio und Fenstergröße, zeigt den fertigen Aufruf und startet ihn. Enter nimmt
+jeweils die erste Wahl. Bilder eines Stapellaufs landen im Ordner `screenshots` neben der Exe. Der Build legt die `.bat` und diese Anleitung
+(als `MilkdropStandalone.md`) dort ab; geändert wird beides nur unter `projects/exec/MilkdropStandalone/`.
+
+## Varianten
+
+| Ziel | Aufruf |
+|---|---|
+| Kalibrier-Satz c1 ansehen | `MilkdropStandalone` |
+| Einen Ordner ansehen | `MilkdropStandalone asset/calibration/milkdrop/m3` |
+| Start wie in der App | `MilkdropStandalone datei.milk --seed --blend` |
+| Mit eigener Musik | `MilkdropStandalone datei.milk --audio-file lied.mp3 --audio-start 30 --audio-gain 3` |
+| Alle Presets eines Ordners als Bild | `MilkdropStandalone ordner --auto --frames 120 --out bilder` |
+| Vergleich mit MilkdropRef | `MilkdropStandalone datei.milk --auto --audio-pattern music --fps-limit 60` |
+| Übersetzte Shader ansehen | `MilkdropStandalone datei.milk --auto --frames 1 --dump-shaders --out bilder` |
+| Preset-Wechsel prüfen | `MilkdropStandalone a.milk b.milk --ab --swap keep` |
+| Ohne Ton | `MilkdropStandalone datei.milk --silence` |
+
 ## Argumente
 
 ### Lauf und Ausgabe
@@ -52,14 +72,14 @@ S Screenshot · G Kalibrier-Raster · Esc beenden.
 |---|---|---|
 | `--ab` | aus | erstes Preset `--frames` Frames, dann Wechsel aufs letzte, danach Frame-Hashes (FNV-1a) + Mittel-RGB loggen |
 | `--ab-frames N` | 300 | Mess-Frames nach dem Wechsel |
-| `--swap delete\|behalten` | loeschen | `loeschen` = App-Lösch-Pfad (`requestInheritedFeedback(0)`) |
+| `--swap delete\|keep` | `delete` | `delete` = App-Lösch-Pfad (`requestInheritedFeedback(0)`) |
 | `--audio-restart` | aus | Audio-Uhr beim Wechsel auf 0 (Kaltstart-Vergleich) |
 
 ### Audio
 
 | Argument | Vorgabe | Wirkung |
 |---|---|---|
-| `--audio-pattern classic\|musik` | klassisch | synthetisches Signal; **beide** Muster erzeugt MilkdropRef identisch |
+| `--audio-pattern classic\|music` | `classic` | synthetisches Signal; **beide** Muster erzeugt MilkdropRef identisch |
 | `--silence` | aus | Stille (Hunger-Test) |
 | `--audio-beat` | aus | korrelierte Band-Hüllkurven mit Jitter (Beat-Detektor-Presets) |
 | `--beat-hz HZ` | 2 | Schlagfolge (2 = 120 BPM) |

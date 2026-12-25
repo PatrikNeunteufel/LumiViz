@@ -54,7 +54,7 @@ Ein Prozess je Preset und Seite, mehrere Frame-Marken, Montage
 | `--frames 10,30,120` | 10,30,120 | Frame-Marken (Komma); früh wiegt schwerer |
 | `--size WxH` | 640x480 | Rendergröße beider Seiten |
 | `--formats LIST` | — (ein Format, `--size`) | derselbe Vergleich in mehreren Formaten, Abschnitt unten; ersetzt `--size` |
-| `--audio-pattern classic\|musik` | klassisch | synthetisches Signal (beide Seiten gleich) |
+| `--audio-pattern classic\|music` | `classic` | synthetisches Signal (beide Seiten gleich) |
 | `--silence` | aus | Null-Signal |
 | `--seeds LIST` | 0,0x5EED63 | Startwerte des Feedback-Puffers, auf beiden Seiten gesetzt; 0 = saatlos. Seit S81 speist MilkdropRef die Saat vor dem ersten Warp ein (vorher einen Frame zu spät). Vorbehalt: die Anzeige der Referenz zeichnet ihren Puffer leicht weich (1 px gestreckt, bilinear) — gesätes Rauschen früher Marken an der Montage beurteilen |
 | `--random-lumiviz` | aus | Referenz würfelt wie LumiViz — für Presets mit Zufall Pflicht |

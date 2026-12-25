@@ -1,0 +1,44 @@
+# Commits that only rename (English code base, December 2026). git blame skips them:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub reads this file by itself.
+
+# refactor(core): rename files (B1)
+02dd838f387ee22a6803f70a8247c57d8cd6ae73
+# refactor(core): rename identifiers (B1)
+0877c43e57e6520953cc3d120d1c77538ae39822
+# refactor(instruments): rename files (B2)
+61b7d9b1211479447a47794783c2ef054db3e2cb
+# refactor(instruments): rename identifiers (B2)
+7aba2a50b4ffbdbacf374f3d832081e1bc55a7fc
+# refactor(tools): rename files (B3)
+9de66216d07c62b83bb4cf1fdedfbf6766a5e036
+# refactor(tools): rename identifiers (B3)
+777af8ee52473a16247de27589e1c08706133869
+# refactor(app): rename files (B4)
+3f00445bd694fad710569b32ebe8e6aeda5d1ba8
+# refactor(app): rename identifiers (B4)
+461c97dba90af0c3d5fc824a4a946ad980be23ab
+# refactor(loop): rename files (B5)
+fe91a51c1082a46fc38a0b22a3a31ac3aec73516
+# refactor(loop): rename identifiers (B5)
+1a00a285fb06f3576b8573bf974aa2be311b7e3d
+# refactor(ui): rename files (B6)
+326c5ffcf24a0cc1c1a99d80d02a86c0b10444b1
+# refactor(ui): rename identifiers (B6)
+25c18d724447fe4c227dda36ada13d6ed3960664
+# refactor(visualizers): rename files (B7)
+dd422666283824f6a38f180d0db0c46a02da18af
+# refactor(visualizers): rename identifiers (B7)
+d5958ad898a25d2cd69da9b38902880dd7264107
+# refactor(tests): rename files (B8)
+5ab6675342d4a13a148b1d58711dfe28ebe743f0
+# refactor(tests): rename identifiers (B8)
+36952e8ae522ed34d4d66c4811d2c03965098358
+# refactor(scripts): rename files (B9)
+769257719e00e2f381526861be68d27f44c08564
+# refactor(scripts): rename identifiers (B9)
+b084b9c8722c38a2397dec8c23919b31fd5a7c73
+# refactor(lang): short German parts of names (B9)
+b8074598bda750c5ffd6c903a02bce44454fb969
+# refactor(lang): German names that look English (B9)
+c4be98c52e5e8857792754d68c720e2accbe2cd6
