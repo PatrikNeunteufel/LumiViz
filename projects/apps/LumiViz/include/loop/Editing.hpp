@@ -84,7 +84,7 @@ struct ClipPlace
 [[nodiscard]] int findClip(const Loop& loop, ClipPlace place);
 
 /// Create a wave clip (stage 15e, WV2 a, WV3 a): a new basis, named after the
-/// file (`title`; if it is taken: "titel 1", "titel 2" …), that plays `soundRef` — as many
+/// file (`title`; if it is taken: "title 1", "title 2" …), that plays `soundRef` — as many
 /// bars as `seconds` need at the tempo of the loop, rounded up (unknown, that is 0:
 /// `kBarsNew`); reference tempo = the tempo of the loop. If there is no room for it in the
 /// channel from `startBar`, the clip goes into a new channel at the end, named after the basis

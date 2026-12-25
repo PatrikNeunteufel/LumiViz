@@ -174,7 +174,7 @@ struct Pickup
 };
 
 /// The limits of the controls of the new string (stage 23c).
-inline constexpr double kPluckPositionMin = 0.02;  ///< Pluck position: nah am Steg
+inline constexpr double kPluckPositionMin = 0.02;  ///< Pluck position: close to the bridge
 inline constexpr double kPluckPositionMax = 0.5;   ///< the middle of the string
 inline constexpr double kRingSecondsMin = 0.1;
 inline constexpr double kRingSecondsMax = 30.0;
@@ -248,7 +248,7 @@ inline constexpr double kGlideMsMin = core_models::kGlideMsMin;  // ZG3 b: from 
 inline constexpr double kGlideMsMax = core_models::kGlideMsMax;
 /// Legato level (stage 25c, S-L11 a): dimensioned on the measurement case (eighths at 100 BPM,
 /// Hammer-on and Pull-off over 1 to 3 semitones on A3): jump of +3 dB in the median —
-/// 0.375 for Extended KS, 0.374 for Waveguide (test_LoopSpielweiseKlang "25c Legato").
+/// 0.375 for Extended KS, 0.374 for Waveguide (test_LoopArticulationSound "25c: Legato").
 inline constexpr double kLegatoLevelDefault = 0.38;
 
 /// A layer of an instrument: a full set of settings for the
@@ -501,7 +501,7 @@ inline constexpr double kTappingFactorMax = 1.5;
 /// The maximum number of layers an instrument carries: each is computed separately
 /// per tone. Four up to stage 17; eight since stage 18 (decision
 /// Patrik S120, measured beforehand: the compute time grows linearly with the number,
-/// test_LoopEffectBlocks.cpp "Loop Instrument Messung") — with version 8 of the
+/// test_LoopEffectBlocks.cpp "Loop instrument measurement") — with version 8 of the
 /// file, because an older program silently shortened a longer list.
 inline constexpr int kLayersMax = 8;
 

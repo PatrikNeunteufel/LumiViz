@@ -20,7 +20,7 @@
  *   working directory (start the test exe from the project root).
  * - 31d-7 B (7.5.2): `werte/salamander_kurven.txt` — per key, layer v6–v16, partial 1–3 the curve after
  *   Schroeder and the autocovariance (K1 a, K2 a, K5 a); the channel mean and the file on numbers by hand.
- * - `LUMIVIZ_SALAMANDER=<Ordner>` measures all 480 tones of both channels and writes the file anew (since 7.5.2
+ * - `LUMIVIZ_SALAMANDER=<folder>` measures all 480 tones of both channels and writes the file anew (since 7.5.2
  *   also `salamander_kurven.txt`);
  *   the folder is `…\Salamander\SalamanderGrandPianoV3_48khz24bit` (README there). Without the
  *   variable the case reports that and checks nothing.
@@ -29,13 +29,13 @@
  * - 7.5.8 (ZF3 a): `LUMIVIZ_SALAMANDER` also writes `werte/salamander_struktur.txt` (range, kink, beating per
  *   key and partial) and `werte/salamander_ziel.txt` (target and tolerance per quantity, measured on this structure,
  *   `StructureMeasurement.hpp`); the cases for it in `test_LoopSalamanderStructure.cpp`.
- * - Part 2: the soundboard in comparison (UF6 a) on numbers by hand; `LUMIVIZ_31D3_MODEL=<Ordner>` measures the
+ * - Part 2: the soundboard in comparison (UF6 a) on numbers by hand; `LUMIVIZ_31D3_MODEL=<folder>` measures the
  *   computed Steinway D as in the program (velocity levels −30 … 0 dB in place of the layers, V1 a) and the
  *   glass soundboard, compares with `werte/salamander_c5.txt` and stores `modell_steinway.txt` and
  *   `vergleich.txt` in the folder.
- * - 31d-7 (P8 a 7): `LUMIVIZ_31D7_IMAGE=<Ordner>` with `LUMIVIZ_SALAMANDER` stores per key an image of the
+ * - 31d-7 (P8 a 7): `LUMIVIZ_31D7_IMAGE=<folder>` with `LUMIVIZ_SALAMANDER` stores per key an image of the
  *   envelopes of partials 1–3 — *Salamander* v12 against the model at velocity level −8 with γ and δ by hand.
- * - 31d-7 (SZ1 a): `LUMIVIZ_31D7_DEPTH=<Ordner>` with `LUMIVIZ_SALAMANDER` changes one quantity each at MIDI 60, 66, 81
+ * - 31d-7 (SZ1 a): `LUMIVIZ_31D7_DEPTH=<folder>` with `LUMIVIZ_SALAMANDER` changes one quantity each at MIDI 60, 66, 81
  *   (second plane, detune, impulse of the hammer per string) and stores the depth of the dips
  *   (`tiefe.txt`) and images.
  ****************************************************************************************
@@ -1520,8 +1520,8 @@ TEST_CASE("Loop Salamander HS-2 extent at the partials (LUMIVIZ_HS2_SAL_RANGE)")
     // HS-2 a (S187): `levelRange` measures the whole signal of the first 0.3 s (v16 against v1) — at v1 in the high treble
     // strike noise, room and noise count along. Here per key and layer, per channel: the level of the whole signal (like
     // `levelRange`), the sum of the partials 1 … 8 at the beginning (`startDb`, only the string), partial 1 alone, the
-    // number of partials found and the noise before the onset. Writes the table to `LUMIVIZ_HS2_SAL_RANGE=<datei.md>`
-    // and the ranges per key to `<datei>.txt` (key, whole, partials, partial 1 — mean of the channels).
+    // number of partials found and the noise before the onset. Writes the table to `LUMIVIZ_HS2_SAL_RANGE=<file.md>`
+    // and the ranges per key to `<file>.txt` (key, whole, partials, partial 1 — mean of the channels).
     const QString variable = qEnvironmentVariable("LUMIVIZ_HS2_SAL_RANGE");
     const QString folderText = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || folderText.isEmpty())
@@ -1650,7 +1650,7 @@ TEST_CASE("Loop Salamander HS4-1 brightness rechecked (LUMIVIZ_HS4_SAL_BRIGHT)")
     // partial 1 over the layers in which both are found, median of the channels) in four versions: (A) like V1 a, (B)
     // per dB of the sum of the partials 1 … 8, (C) like A, only partials in all 16 layers of both channels, (D) like A
     // only over v6 … v16. In addition per layer the levels of the partials against partial 1 (mean of the channels) and
-    // the number of those found. Writes `<datei.md>` and `<datei>.txt` (key, version, slopes n = 2 … 8).
+    // the number of those found. Writes `<file.md>` and `<file>.txt` (key, version, slopes n = 2 … 8).
     const QString variable = qEnvironmentVariable("LUMIVIZ_HS4_SAL_BRIGHT");
     const QString folderText = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || folderText.isEmpty())

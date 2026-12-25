@@ -14,7 +14,7 @@
  * like a point damper 40 mm in front of the bridge (the formula from the research report S134, §1.4)
  * and the highs more than the fundamental; a flageolet lets only the multiples of n
  * sound, n = 5 about 14 cents below the equal-tempered note; Tapping is softer and takes
- * *Tap level*. Other layers stay as they are. `LUMIVIZ_24C_WAV=<Ordner>` stores
+ * *Tap level*. Other layers stay as they are. `LUMIVIZ_24C_WAV=<folder>` stores
  * listening samples.
  ****************************************************************************************
  */

@@ -1,5 +1,5 @@
 # ==============================================================================
-# Source.cmake for projects/libs/InstrumentModels/src/blech/
+# Source.cmake for projects/libs/InstrumentModels/src/brass/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
 # The core `lipReed` (family 7, lip and tube; stage 34m): tone from IC,

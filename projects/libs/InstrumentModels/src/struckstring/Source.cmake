@@ -1,5 +1,5 @@
 # ==============================================================================
-# Source.cmake for projects/libs/InstrumentModels/src/saite/
+# Source.cmake for projects/libs/InstrumentModels/src/struckstring/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
 # The core `struckString` (family 1 rest, struck string; stage 34i):

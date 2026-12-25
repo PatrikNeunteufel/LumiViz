@@ -1,7 +1,7 @@
 /**
  * @file Drum.hpp
  * @brief InstrumentModels, class 5 membrane: a strike on a drum — modal membranes with air load and kettle
- *        (`gemeinsam/Membran`), mallet or stick with Hertz contact (`applyImpulse`), pitch glide from the energy,
+ *        (`common/Membrane`), mallet or stick with Hertz contact (`applyImpulse`), pitch glide from the energy,
  *        snares as a hybrid, articulations per step, roll over the duration (`klassen/Klasse 5 -
  *        Membran/modell-entwurf.md`; decisions Patrik 2026-10-29: F-1 … F-8 a via FRAGEN_KONSOLIDIERT T6, T7, T8)
  *

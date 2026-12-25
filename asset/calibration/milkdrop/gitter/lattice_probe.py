@@ -4,7 +4,7 @@ per_pixel code — in the original and in ours?
 
 Cause: presets that roll the dice PER LATTICE POINT (`Rock The House`:
 `zoom=1+0.1*sin(…)*(rand(3)-1)`) match worse with the original rand(),
-although the generator is demonstrably exact (`test_NseelZufall`). Suspicion:
+although the generator is demonstrably exact (`test_NseelRandom`). Suspicion:
 the points draw in a different order, each one gets the number of another.
 
 Setup per probe (`Gitter_K<k>.milk`, created by this script):

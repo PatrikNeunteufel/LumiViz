@@ -6,8 +6,8 @@
  *        K1 a, K2 a, S120, and R1 a, R2 a, S122)
  *
  * The test paints the images itself. Without sound and without a shown window.
- * `LUMIVIZ_SHAPE_IMAGE_WINDOW=<datei.png>` stores an image of the window with
- * an image in it; `LUMIVIZ_SHAPE_IMAGE_PROBE=<bilddatei>` additionally detects
+ * `LUMIVIZ_SHAPE_IMAGE_WINDOW=<file.png>` stores an image of the window with
+ * an image in it; `LUMIVIZ_SHAPE_IMAGE_PROBE=<image file>` additionally detects
  * an image of your own and stores it next to it as `_probe.png` (the controls at
  * their defaults).
  */

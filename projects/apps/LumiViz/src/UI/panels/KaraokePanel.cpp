@@ -41,7 +41,7 @@ using lumi::ui::PresetLists;
 namespace
 {
 /// Folder in which the file dialogs start: the most recently used one, otherwise the
-/// folder of the store (`<Benutzerdaten>/karaoke`).
+/// folder of the store (`<user data>/karaoke`).
 QString startFolder()
 {
     const QString remembered = QSettings().value(QStringLiteral("karaoke/lastDir")).toString();

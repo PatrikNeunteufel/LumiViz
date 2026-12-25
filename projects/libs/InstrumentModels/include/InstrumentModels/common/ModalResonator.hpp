@@ -103,7 +103,7 @@ public:
     void after(double flow);
 
 private:
-    PoleBank m_bank;  ///< Weight = residue · pole (34m-7c: `gemeinsam/Polbank`)
+    PoleBank m_bank;  ///< Weight = residue · pole (34m-7c: `common/Polbank`)
     double m_dt = 1.0 / 48000.0;
     double m_passThrough = 0.0;
     double m_before = 0.0;
@@ -151,7 +151,7 @@ public:
     double step(double flow);
 
 private:
-    PoleBank m_bank;  ///< 34m-7c: `gemeinsam/Polbank`
+    PoleBank m_bank;  ///< 34m-7c: `common/Polbank`
     std::vector<double> m_fir;
     History m_flow;
     double m_dt = 1.0 / 48000.0;

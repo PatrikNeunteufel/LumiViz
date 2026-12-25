@@ -3,7 +3,7 @@
  * @brief Loop: the marker *Deluxe* (docs/audio/Spielweisen_Konzept.md UF16 a, stage 31h-2) and the two imagined
  *        glass grand pianos (UF14 a, 31h-1) — without sound, without a shown window.
  *
- * The first case reads the files from the working folder (project root). `LUMIVIZ_DELUXE_IMAGE=<datei.png>` stores an image
+ * The first case reads the files from the working folder (project root). `LUMIVIZ_DELUXE_IMAGE=<file.png>` stores an image
  * of the window *Instruments*.
  *
  * Also the writer of the listening list of stage 31 (UF17 a): `LUMIVIZ_31H_WAV=<…\cmake\hoerproben\LumiViz\stufe_31h>`.
@@ -176,7 +176,7 @@ TEST_CASE("Loop deluxe 31h-2 the marker in the window Instruments")
 
 TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTest_Helper: grand piano; glass grand piano; una corda; noises; stops of the harpsichord")
 {
-    // Tool (UF17 a, modeled on `Loop Zupf 34k-10 Hoerproben`): writes the list to the listening folder
+    // Tool (UF17 a, modeled on `Loop pluck 34k-10 listening samples`): writes the list to the listening folder
     // `…\cmake\hoerproben\LumiViz\stufe_31h` and places it in the repo (AU3-1 a). Each sound through planning and tone
     // core as in the program, at a common level (at most −23 LUFS, peak at most 0.89). Without the variable only a message.
     const QString folder = qEnvironmentVariable("LUMIVIZ_31H_WAV");

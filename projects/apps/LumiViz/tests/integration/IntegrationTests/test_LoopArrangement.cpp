@@ -1,7 +1,7 @@
 /**
  * @file test_LoopArrangement.cpp
  * @brief Loop, stage 6a: editing the arrangement — the functions on the
- *        model (`loop/Bearbeiten`), the axis of the panel (`loop/Taktachse`)
+ *        model (`loop/Editing`), the axis of the panel (`loop/BarRuler`)
  *        and the panel with file row and undo
  *        (docs/audio/Loop_Konzept.md §4c)
  *
@@ -659,7 +659,7 @@ TEST_SUITE("LoopArrangement")
             CHECK(axis.loop().channels[2].name == QStringLiteral("Bass"));
             const int previous = changes;
             axis.renameChannel(2, QStringLiteral("Bass"));  // the same name: no step for undo
-            axis.setChannelOn(2, true);                       // schon an
+            axis.setChannelOn(2, true);                       // already on
             CHECK(changes == previous);
             axis.setChannelOn(0, false);
             CHECK(mostRecent == QStringLiteral("Channel off"));

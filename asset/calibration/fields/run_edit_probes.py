@@ -16,8 +16,8 @@ The mechanism behind it is proven, not assumed:
 
 So the same field is measured in two ways, with identical run length:
 
-  GELADEN   `<feld>.lvfx`                       — the value is in there from the start
-  EDITIERT  `_default.lvfx --edit-after <feld>`  — the value is set after half
+  GELADEN   `<field>.lvfx`                      — the value is in there from the start
+  EDITIERT  `_default.lvfx --edit-after <field>`  — the value is set after half
                                                   the run length
 
 If the two differ, that ALONE is not a finding yet: an effect with

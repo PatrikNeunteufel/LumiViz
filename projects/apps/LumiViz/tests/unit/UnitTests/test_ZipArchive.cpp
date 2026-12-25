@@ -3,7 +3,7 @@
  * @brief Writing a zip and reading it again (docs/core-services/
  *        Datenablage_Konzept.md, stage A4) — without the app, in a throwaway folder.
  *
- * `LUMIVIZ_ZIP_PROBE=<datei.zip>` stores the archive of the first case so that
+ * `LUMIVIZ_ZIP_PROBE=<file.zip>` stores the archive of the first case so that
  * a foreign tool can unpack it (the evidence that it is a zip and
  * not just something that only we can read back).
  */

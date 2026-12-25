@@ -1,7 +1,7 @@
 """Touchiat Remel Maïa (Ouverture de la Nouba de Grenade, Mode Remel Maïa) for the oud as data (subplan GS,
 Spielweisen_Konzept §5, GS7-2 a). Source: Edmond-Nathan Yafil, Jules Rouanet, *Répertoire de musique arabe et maure*,
 No. 23, Alger: Yafil (undated), setting for piano with "Rythme d'accompagnement"; scan at
-`…\\cmake\\sources\\ganze-stuecke\\Yafil_Rouanet_Repertoire_Nr23_Touchiat_Remel_Maia.pdf` (SHA256SUMS). Public domain.
+`…\\cmake\\quellen\\ganze-stuecke\\Yafil_Rouanet_Repertoire_Nr23_Touchiat_Remel_Maia.pdf` (SHA256SUMS). Public domain.
 
 Read on the scan (400 dpi, per system), the recognition with Audiveris 5.11.0 only as a second reading (it separates the
 systems with the accompaniment line wrongly and loses about half of the bars in the export). According to GS7-2 a only the

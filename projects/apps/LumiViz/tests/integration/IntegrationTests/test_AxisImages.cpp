@@ -5,7 +5,7 @@
  *        `Axis` is extracted from the `Timeline`).
  *
  * The case draws the axis without a window (`grab`) and itself only checks that
- * every image is produced. With `LUMIVIZ_AXIS_IMAGES=<Ordner>` it stores per state
+ * every image is produced. With `LUMIVIZ_AXIS_IMAGES=<folder>` it stores per state
  * a PNG and the numbers of the geometry in `zustand.txt`. The comparison is done
  * outside: one run before the refactoring, one after, the files must be
  * byte-identical. Fixed comparison images are not in the repo — they depend on the

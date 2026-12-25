@@ -51,7 +51,7 @@ namespace lumi::services {
 /// — GUI and render thread never touch a QVideoFrame.
 struct LiveVideoFeed::Feed
 {
-    QString source;  ///< "datei:<pfad>|<loop>" or "kamera:<id>" (change detection)
+    QString source;  ///< "datei:<path>|<loop>" or "kamera:<id>" (change detection)
     double tempo = 1.0;  ///< playback rate set most recently (file only)
     std::unique_ptr<QVideoSink> sink;
     std::unique_ptr<QMediaPlayer> mediaPlayer;

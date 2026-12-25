@@ -4,9 +4,9 @@ system drive and in the archive on the removable drive — even when the archive
     python tools/archive_index.py [--archive <drive>]     e.g.  --archive E
 
 Two sections per store: **system drive** (`…\\Visuals_Project\\cmake\\<store>`) and **removable drive**
-(since S224 `<drive>:\\archive\\LumiViz\\samples` and `<drive>:\\archive\\LumiViz\\sources`; the earlier places
-`<drive>:\\samples` and `<drive>:\\samples\\sources` (S189) or `<drive>:\\sources` are searched as well, in
-this order; without the option D: to Z: is searched). A folder `sources` directly in the store of the samples is the
+(since S224 `<drive>:\\archive\\LumiViz\\samples` and `<drive>:\\archive\\LumiViz\\quellen`; the earlier places
+`<drive>:\\samples` and `<drive>:\\samples\\quellen` (S189) or `<drive>:\\quellen` are searched as well, in
+this order; without the option D: to Z: is searched). A folder `quellen` directly in the store of the samples is the
 archive of the sources (until S224) and does not count as samples. If a place is not there, its section from the
 previous index stays (with the date on which it was written). Writes
 `projects/apps/LumiViz/docs/archiv/Index_samples.md`, `Index_quellen.md` and `Index_hoerproben.md`.

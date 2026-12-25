@@ -5,7 +5,7 @@
  *
  * @details
  * Session 86. Pure string work (`TextTags.hpp`) — the wiring from the
- * title change to the image is checked by `test_FeldSteuerungGl` ("Text S86: Tags").
+ * title change to the image is checked by `test_FieldControlGl` ("Text S86: tags").
  ****************************************************************************************
  */
 

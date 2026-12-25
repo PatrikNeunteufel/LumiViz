@@ -2,7 +2,7 @@
 
 Pitches and durations from the Mutopia typeset (piece-info 23, "Public Domain", source "Reproduction of original edition
 (1899)", Chris Sawer 2011), read from its MIDI with `midi_bars.py <maple.mid> 4 0.5` (repeats written out:
-A A B B A C C D D). Stored at `…\\cmake\\sources\\ganze-stuecke\\` (SHA256SUMS). Checked bar by bar against the
+A A B B A C C D D). Stored at `…\\cmake\\quellen\\ganze-stuecke\\` (SHA256SUMS). Checked bar by bar against the
 first edition (John Stark & Son, Sedalia 1899, IMSLP #270188, same place) in S261: pitches and durations agree,
 only the spelling differs (Cb, Fb in the print; finding GS-3 in the concept). Dynamics (`dyn`) from the first edition:
 f at the start of A, p bar 7, mf with hairpin bar 9, B *f stacc.*, trio and D without marks; *stacc.* is not implemented.

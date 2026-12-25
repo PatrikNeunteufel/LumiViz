@@ -514,7 +514,7 @@ struct Loop::State
     struct Source
     {
         std::vector<double> g;
-        long long start = 0;  ///< Takt
+        long long start = 0;  ///< sample
         double cz = 1.0, sz = 0.0;
 
         [[nodiscard]] double at(long long tick) const
@@ -780,7 +780,7 @@ LoopForce Loop::State::advance(std::size_t frames)
         out.points[k].parallel.assign(frames, 0.0);
         out.points[k].damper = damper[k];
     }
-    // RK2 a: the modes via `ModenSchritt` (scalar or AVX, selected once per call, identical bit for bit); the arrays
+    // RK2 a: the modes via `ModeStep` (scalar or AVX, selected once per call, identical bit for bit); the arrays
     // do not change their size in `advance`
     const ModePath& modes = modePath();
     const ModeFields fields{zR.data(), zI.data(), ef.data(), polR.data(), polI.data(), b0R.data(), b0I.data(), b1R.data(), b1I.data(), e.data(), N, D, rowLength.data()};
@@ -877,7 +877,7 @@ LoopForce Loop::State::advance(std::size_t frames)
             }
         }
         // the modes one tick further (`ef` is their force from the last tick), the motion per direction — summed in
-        // four fixed lanes: the result does not depend on how it is vectorized (RK1 a, RK2 a: `ModenSchritt`)
+        // four fixed lanes: the result does not depend on how it is vectorized (RK1 a, RK2 a: `ModeStep`)
         modes.before(fields, uf.data());
         for (DamperMode& m : width)
         {

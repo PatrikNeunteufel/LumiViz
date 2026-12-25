@@ -29,7 +29,7 @@
  * Taken from IC `rechnung/klassen/10_zunge/` (`4409088`, original under `harvest/`), the calculation verbatim except for
  * the quantities per key; changed (Instrumente_IC_Konzept.md 34j-2, 34j-6, port journal J67, J70): namespace and
  * includes; measuring moves out of the core (IK2-2 a) — `ReedMeasurement` carries the internal quantity `reedTip` and, on
- * request, the displacement, pitch and speaking are measured by `InstrumentMeasure/ZungeStimmen`; `reedOfCourse` names f₀,
+ * request, the displacement, pitch and speaking are measured by `InstrumentMeasure/ReedTuning`; `reedOfCourse` names f₀,
  * target and pitch of the reed of a course; the course without a name and the performance without `label` (IK2-9).
  *
  * Pure C++ without Qt.
@@ -89,7 +89,7 @@ struct ReedPerformance
     /// ZV10 a: the strength (expression 0 … 1) at which the key sounds 2, 4 … 20 dB softer than at full strength
     /// (`kStrengthLevels`); it cannot be softer than at strength 0, there 0
     std::vector<Curve> strengthPerLevel = std::vector<Curve>(10);  // kStrengthLevels
-    Curve dynamicsDb;  ///< BD3 a (S272): how much softer the key sounds at strength 0 than at 1, dB (`gemeinsam/Dynamik`)
+    Curve dynamicsDb;  ///< BD3 a (S272): how much softer the key sounds at strength 0 than at 1, dB (`common/Dynamics`)
     Curve tailS;  ///< ZV11 a, ZV13 a: the longest release tail after the wind until −60 dB below the loudest position
                   ///< of the note
     double outputReference = 1.0;

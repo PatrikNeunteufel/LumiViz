@@ -1,5 +1,5 @@
 # ==============================================================================
-# Source.cmake for projects/libs/InstrumentModels/src/gemeinsam/
+# Source.cmake for projects/libs/InstrumentModels/src/common/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
 # Building blocks shared by several cores (stage 34g-1): the beam from finite

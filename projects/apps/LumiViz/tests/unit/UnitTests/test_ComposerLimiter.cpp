@@ -2,7 +2,7 @@
  ****************************************************************************************
  * @file   test_ComposerLimiter.cpp
  * @brief  Composer, volume matching G4: the limiter as a building block
- *         (audio/Begrenzer, docs/ui/Composer_Konzept.md §9g, L4 a)
+ *         (audio/Limiter, docs/ui/Composer_Konzept.md §9g, L4 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026

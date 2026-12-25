@@ -1,7 +1,7 @@
 /**
  * @file test_LoopDrumEditor.cpp
  * @brief Loop, stage 6b: the drum editor — the functions on the pattern
- *        (`loop/Bearbeiten`), the step grid and the window of the editor,
+ *        (`loop/Editing`), the step grid and the window of the editor,
  *        plus the way through the panel with undo
  *        (docs/audio/Loop_Konzept.md §4d)
  *
@@ -201,7 +201,7 @@ TEST_SUITE("LoopDrumEditor")
     TEST_CASE("Loop editing: the grid — every step stays at its position in the bar where it still exists")
     {
         Loop loop = probe();
-        CHECK_FALSE(setGrid(loop, 4, 4));  // schon so
+        CHECK_FALSE(setGrid(loop, 4, 4));  // already so
         // coarser: two steps per beat — the eighths stay, the sixteenths in between go
         REQUIRE(setGrid(loop, 4, 2));
         CHECK(loop.stepsPerBar() == 8);

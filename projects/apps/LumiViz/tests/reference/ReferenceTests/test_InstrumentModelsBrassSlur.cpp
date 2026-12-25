@@ -12,7 +12,7 @@
  *
  * - **34m-10h-1:** strength and rest per link (`ChainNote::velocityLevel`), a boost and a running Expression over the
  *   chain, a trill; and the thresholds of the derivation at its 87 pairs at three strengths (measurement chain
- *   `InstrumentMeasure/Bindung`), every second note against the same note alone. `LUMIVIZ_34M10H_MEASUREMENT=<datei.md>`
+ *   `InstrumentMeasure/Slur`), every second note against the same note alone. `LUMIVIZ_34M10H_MEASUREMENT=<file.md>`
  *   appends every run to the file.
  * - **34m-10h-2:** the slur per note (BH1 a, BH3 a) — *Soft tongue* against the dips of the derivation, the light
  *   tonguing of the trombone in *Legato*, *Slide* through the slide and through the lip; the break-off of the lip

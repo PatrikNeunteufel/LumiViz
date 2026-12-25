@@ -126,7 +126,7 @@ def main():
     d = ImageDraw.Draw(image)
     bar = int(first)
     limits = []
-    loaded = []  # (takt, staff-id, lage, x, ton)
+    loaded = []  # (bar, staff id, position, x, tone)
     staff_basis = 0
     for stack_list, staves in systems:
         staff_ids = (staff_basis + 1, staff_basis + 2)

@@ -9,9 +9,9 @@
  * @date   October 2026
  *
  * @details
- * `LUMIVIZ_75_NULL_PROBE=<Ordner>` evaluates today's model once — the pure default, starting point 1 and
+ * `LUMIVIZ_75_NULL_PROBE=<folder>` evaluates today's model once — the pure default, starting point 1 and
  * starting point 2 of the search — and stores `nullprobe.txt` in the folder; without the variable the case reports that
- * and checks nothing. The case "Salamander gegen sich selbst" measures *Salamander* at key 60 and needs
+ * and checks nothing. The case "Salamander against itself" measures *Salamander* at key 60 and needs
  * `LUMIVIZ_SALAMANDER`. ****************************************************************************************
  */
 

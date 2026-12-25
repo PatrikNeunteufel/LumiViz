@@ -12,7 +12,7 @@
  * mean pressure (ZV5 a), the bend via the valve per key (ZV8 a: `bendStep1` … `bendStep7` at the openings 2^(−k/4), plus
  * `bendLimitOpening`, `bendLimitCent`), velocity level → strength per key (ZV10 a: `strengthAtLevel2` …
  * `strengthAtLevel20`) and the release tail per key (ZV11 a: `releaseTime`) — the tuner
- * `InstrumentMeasure/ZungeStimmen`. Up to algorithm version 1 it also tuned a pressure window per note in which the
+ * `InstrumentMeasure/ReedTuning`. Up to algorithm version 1 it also tuned a pressure window per note in which the
  * expression selected (IC); the window is now a check quantity ("every key covers the wind range"). The reference
  * `outputReference` is set by `core::normalizeByTable` with the probe of LumiViz (middle of the key range, 1 s).
  *

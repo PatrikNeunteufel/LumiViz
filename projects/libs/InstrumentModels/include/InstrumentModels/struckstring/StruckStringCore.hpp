@@ -4,7 +4,7 @@
  *        presets of the instruments (Instrumente_IC_Konzept.md 34i-3, KL1 a, KL2 a, KL4 a, KL4-1 a)
  *
  * **One core, three instruments** (KL1 a): the clavinet (tangent: impulse and clamp, two pickups, amplifier) is
- * shipped; hackbrett and cimbalom (mallets, middle bridge, sympathetic resonance per clip) come along as presets, without a
+ * shipped; dulcimer and cimbalom (mallets, middle bridge, sympathetic resonance per clip) come along as presets, without a
  * file (Deluxe, like the steel drum in KS4 a). The table carries the possible key range A0–C8, each instrument its own in
  * `noteMin`/`noteMax` (group *Keys*, KS1 a); the curves span the whole table (KL4-1 a). The groups follow
  * `StringPerformance`: *Keys*, *String*, *Decay*, *Course*, *Excitation*, *Tangent*, *Damper*, *Pickups*, *Amp*, *Output*.
@@ -68,7 +68,7 @@ struct Preset
     /// theirs in `performance`); the table carries those of the first preset
     SourcesPerValue sources;
 };
-/// The presets in the order of IC `test_hammer_rest.cpp`: clavinet, hackbrett, cimbalom (only the clavinet is
+/// The presets in the order of IC `test_hammer_rest.cpp`: clavinet, hammered dulcimer, cimbalom (only the clavinet is
 /// shipped, KL1 a).
 [[nodiscard]] const std::vector<Preset>& templates();
 /// The values of a preset with their sources (QM1 a).

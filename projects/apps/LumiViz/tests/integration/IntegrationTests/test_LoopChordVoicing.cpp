@@ -11,7 +11,7 @@
  * @details
  * The rules without a Qt application; the rest without a shown window, own settings
  * (`LumiVizTest` / `LoopAkkordVoicing`), own chords in a throwaway folder.
- * `LUMIVIZ_VOICING_IMAGE=<datei.png>` stores images of the window and the dialog.
+ * `LUMIVIZ_VOICING_IMAGE=<file.png>` stores images of the window and the dialog.
  ****************************************************************************************
  */
 

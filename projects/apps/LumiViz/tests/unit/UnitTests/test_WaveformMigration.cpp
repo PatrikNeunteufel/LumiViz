@@ -78,7 +78,7 @@ TEST_CASE("Waveform 5.3: alias map is registered on instantiation")
           == "post.mirror.enabled");
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.maxHoldFrames")
           == "post.hold.maxFrames");
-    // Farb-Handles + Legacy-Alias waveform.color.* (§7.4)
+    // Colour handles + legacy alias waveform.color.* (§7.4)
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.monoColor.angle")
           == "color.mono.angle");
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.rightColor.gradientData")

@@ -127,7 +127,7 @@ class Build:
         self.channels = []
 
     def drums(self, name, lane_list):
-        """spuren: (name, sound, volume, pan, bars) — bars is one string for each of the four
+        """lane_list: (name, sound, volume, pan, bars) — bars is one string for each of the four
         bars or a list of four; x loud, o medium, - soft, anything else nothing."""
         tracks, rows = [], []
         for title, sound, loudness, pan, bars in lane_list:

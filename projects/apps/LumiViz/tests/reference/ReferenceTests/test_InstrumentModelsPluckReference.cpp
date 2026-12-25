@@ -11,19 +11,19 @@
  * @details
  * Without a Qt application, without sound.
  *
- * - 34k-7d-3: the strings of the defaults (`InstrumentModels/zupf/Saiten`) — per case of the reference file the values
- *   of every string and its vibrating length, to 1e-12 relative.
- * - 34k-7d-3: the table of the round-trip filter as a list (`InstrumentModels/zupf/UmlaufTafel`) there and back,
+ * - 34k-7d-3: the strings of the defaults (`InstrumentModels/pluck/Strings`) — per case of the reference file the
+ *   values of every string and its vibrating length, to 1e-12 relative.
+ * - 34k-7d-3: the table of the round-trip filter as a list (`InstrumentModels/pluck/RoundTripTable`) there and back,
  *   sanitized as a tuned value and through `coreParams`; the filter from it equal to that of the design.
  * - Writer `LUMIVIZ_PLUCK_ROUND_TRIP_WRITE=alle` or `<instrument>[:<from>-<to>],…` (`harpsichord`, `concert_harp`:
  *   keys; `classical_guitar`, `lute`, `oud`: courses from 1, counted from the lowest): designs the table and writes
  *   `werte/zupf_umlauf.json` (per instrument the list as in `coreParams`) after every key or course, one line per
  *   position unbuffered to stderr (S222: a crash of the computer in the middle of the run left nothing behind). All
- *   five about 2 h. The case "Tafel aus werte/zupf_umlauf.json" measures every position from it after UL2 a.
- * - 34k-7d-4 (b): the body at the bridge (`InstrumentBody/KoerperAmSteg`, `bridgeFrom`) for all five plucked bodies —
+ *   five about 2 h. The case "table from werte/zupf_umlauf.json" measures every position from it after UL2 a.
+ * - 34k-7d-4 (b): the body at the bridge (`InstrumentBody/BodyAtBridge`, `bridgeFrom`) for all five plucked bodies —
  *   vertical as in the file, the assumption after Scherrer (SR1 a) at sample modes against the test bench.
- * - 34k-7d-4 (a), (c): the string loop (`InstrumentModels/zupf/Schleife`) on all 22 cases of the reference file including
- *   courses — the body from `asset/loop/instrument_bodies/<koerper>.lvinstbody` through `bridgeFrom`, the note as the core
+ * - 34k-7d-4 (a), (c): the string loop (`InstrumentModels/pluck/Loop`) on all 22 cases of the reference file including
+ *   courses — the body from `asset/loop/instrument_bodies/<body>.lvinstbody` through `bridgeFrom`, the note as the core
  *   builds it (`pluckNote` from the preset with the table from `werte/zupf_umlauf.json`; strings, bridge point and
  *   pluck equal to the lines `stringIndex` and `pluck` of the reference); checked are the weights of the damper, the
  *   partials of the vertical bridge force (measured like `partials` of the candidate S200; position, early level, decay
@@ -42,8 +42,8 @@
  *   6.5 s per 100 ms.
  * - 34k-7e (S229): block by block bit for bit (NK1 a), linearity of the clip (BZ1 a), capo, the tone at the bridge in
  *   the app (convolution per bridge point, end at the pressure, fixed rate RU1 a, fingerprint of the body).
- * - HM2 a (S229): measurement case `LUMIVIZ_HM2_MEASUREMENT=<ordner>` — tones of the harp in the bass, tail, compute time.
- * - 34k-7f (S230): measurement case `LUMIVIZ_34K_MEASUREMENT=<datei.md>` — the target quantities per key on the built core.
+ * - HM2 a (S229): measurement case `LUMIVIZ_HM2_MEASUREMENT=<folder>` — tones of the harp in the bass, tail, compute time.
+ * - 34k-7f (S230): measurement case `LUMIVIZ_34K_MEASUREMENT=<file.md>` — the target quantities per key on the built core.
  * - VL3 a (S224): a note longer than the source (12 s) decays without a jump (level in the band per 100 ms from 1 s ≤
  * +3 dB). ****************************************************************************************
  */
@@ -75,7 +75,7 @@
 #include "loop/BridgeTone.hpp"
 #include "loop/ToneCache.hpp"
 #include "PluckInstrument.hpp"  // since 34k-8e: table, performance and instrument of the presets, shared with
-                                // test_LoopZupfKern
+                                // test_LoopPluckCore
 
 #include <QFile>
 #include <QJsonArray>
@@ -798,7 +798,7 @@ using plucktest::performanceWithTable;
 
 /// The momentary maximum like `momentary_max` of the test bench S199: K filter after BS.1770 with the fixed values for
 /// 48 kHz (two sections like `scipy.signal.sosfilt`), the squares of all channels summed, window 0.4 s in steps
-/// of 0.1 s from the first value on. Not `AudioCore/Lautheit`: that measures stereo and slides per value (Tech 3341) —
+/// of 0.1 s from the first value on. Not `AudioCore/Loudness`: that measures stereo and slides per value (Tech 3341) —
 /// the reference measures differently, and the comparison uses the same measurement chain.
 double momentaryMaxLikeReference(const std::vector<std::vector<double>>& channels)
 {
@@ -2756,7 +2756,7 @@ TEST_CASE("Loop 34k-7e an instrument with pluckedString sounds at every rate (RU
 TEST_CASE("InstrumentModels HM2 a measurement case harp: decay at the tone; tail; compute time (LUMIVIZ_HM2_MEASUREMENT)")
 {
     // Writes per key the tone at the first listening point (held for 12 s, all bridge points through the response of
-    // the soundboard) as float32 at 48 kHz to <ordner>/harfe_<taste>.f32 — read by
+    // the soundboard) as float32 at 48 kHz to <folder>/harfe_<key>.f32 — read by
     // `proben/2026-12-01_S229_harfe_metallsaiten/edc.py` like the recordings — and reports per key the tail (NF1 a) and
     // the compute time per second of tone.
     const char* folder = std::getenv("LUMIVIZ_HM2_MEASUREMENT");
@@ -2884,8 +2884,8 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
     //   counter-check.
     // - Decay: level 1–2 s against 0–0.4 s from the onset, over the same points.
     // - Compute time: at five keys alone on one thread: held for 3.75 s, and held for 0.5 s until −60 dB at the
-    // pressure (app, NK1 a). `LUMIVIZ_34K_ONLY=<koerper,…>`, `LUMIVIZ_34K_BODY=<ordner>` (test bodies
-    // `<name>.lvinstbody`; if one is missing, the bundled one), `LUMIVIZ_POOL_THREADS`. Next to `<datei.md>` per
+    // pressure (app, NK1 a). `LUMIVIZ_34K_ONLY=<body,…>`, `LUMIVIZ_34K_BODY=<folder>` (test bodies
+    // `<name>.lvinstbody`; if one is missing, the bundled one), `LUMIVIZ_POOL_THREADS`. Next to `<file.md>` per
     // instrument `<file>_<body>.tsv` (key, mean, points …) as `proben/2026-11-19_S207_tu_auswerten.py` reads it (there
     // without the third column, the first point).
     const char* target = std::getenv("LUMIVIZ_34K_MEASUREMENT");
@@ -3133,7 +3133,7 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
 
 TEST_CASE("InstrumentModels RK2 a: the modes scalar and with AVX the same bit for bit")
 {
-    // RK2 a (S232): `ModenSchritt` computes the modes of the loop in scalar code or with AVX. Both paths must compute
+    // RK2 a (S232): `ModeStep` computes the modes of the loop in scalar code or with AVX. Both paths must compute
     // bit for bit the same, otherwise the sound would depend on the processor. Per instrument the loop of one note with
     // the body (one point, D = 2; the number of modes is a multiple of 4 on no body — the remainder runs along) and the
     // note as in the program (sympathetic resonance: several points), each time the force as double or as the output of

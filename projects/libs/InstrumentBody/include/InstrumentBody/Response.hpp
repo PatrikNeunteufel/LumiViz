@@ -100,7 +100,7 @@ struct GridResponse
 /// `step` frequency points, interpolated cubically in between (Lagrange, four nodes). A resonance
 /// that is too narrow for the grid is split with a smooth weight w: w·H exactly at the fine
 /// points of its core, (1 − w)·H onto the grid — there it is smooth. Wide resonances (the high modes)
-/// go onto the grid entirely. Checked against the exact calculation (`test_LoopKoerperKlang`).
+/// go onto the grid entirely. Checked against the exact calculation (`test_LoopBodySound`).
 [[nodiscard]] inline std::vector<std::complex<double>> responseSpectrum(const std::vector<ModeInBody>& modes,
                                                                        std::size_t bridgePoint, std::size_t listeningPoint,
                                                                        double rate, std::size_t n,

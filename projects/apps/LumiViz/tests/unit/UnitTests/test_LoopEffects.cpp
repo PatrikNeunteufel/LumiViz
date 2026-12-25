@@ -11,7 +11,7 @@
  * Without sound and without a window: the building blocks convert blocks, the cases
  * recount the values. The last case measures how long the computing takes
  * — it reports numbers and only checks that the chain computes faster than the
- * audio runs. `LUMIVIZ_EFFECT_MEASUREMENT_S=<Sekunden>` measures on more audio.
+ * audio runs. `LUMIVIZ_EFFECT_MEASUREMENT_S=<seconds>` measures on more audio.
  ****************************************************************************************
  */
 

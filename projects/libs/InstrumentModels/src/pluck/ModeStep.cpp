@@ -6,7 +6,7 @@
  * The AVX path is written as intrinsics, not as a switch for the whole file: this way only this code carries AVX
  * instructions, no inline function that the linker could use elsewhere, and every calculation stands in its order (no
  * FMA). Under clang and gcc the functions carry `target("avx")`, MSVC allows the intrinsics without a switch. The check
- * for AVX and `LUMI_AVX` have been in `gemeinsam/Avx` since S270 (shared with `gemeinsam/Skalarprodukt`).
+ * for AVX and `LUMI_AVX` have been in `common/Avx` since S270 (shared with `common/DotProduct`).
  */
 #include "InstrumentModels/pluck/ModeStep.hpp"
 

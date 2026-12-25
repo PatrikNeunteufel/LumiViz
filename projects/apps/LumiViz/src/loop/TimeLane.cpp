@@ -184,7 +184,7 @@ double curveAt(const std::vector<LanePoint>& points, double position, double def
     while (i + 1 < points.size() && points[i + 1].position <= position) ++i;
     if (i + 1 == points.size()) return points.back().value;
     const LanePoint& a = points[i];
-    const LanePoint& b = points[i + 1];  // b.stelle > stelle >= a.stelle
+    const LanePoint& b = points[i + 1];  // b.position > position >= a.position
     return a.value + (b.value - a.value) * (position - a.position) / (b.position - a.position);
 }
 

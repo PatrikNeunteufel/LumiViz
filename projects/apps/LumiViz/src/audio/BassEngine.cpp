@@ -554,7 +554,7 @@ bool BassEngine::setVolume(AudioStreamHandle stream, float volume)
     
     // above 1 BASS amplifies (S126: the gain of an audio clip in the Composer, up to
     // +24 dB = factor 16); before, this stopped at 1, and a gain above
-    // 0 dB never arrived (evidenced in the case "Evidence G4" in test_ComposerNahtMixer)
+    // 0 dB never arrived (evidenced in the case "Evidence G4" in test_ComposerSeamMixer)
     volume = std::clamp(volume, 0.0f, kMaxVolume);
     return BASS_ChannelSetAttribute(static_cast<HSTREAM>(stream), BASS_ATTRIB_VOL, volume) != 0;
 }

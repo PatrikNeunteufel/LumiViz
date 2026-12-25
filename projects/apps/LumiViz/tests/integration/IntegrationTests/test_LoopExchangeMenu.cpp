@@ -85,7 +85,7 @@ void right(QWidget& target, QPoint place)
     QCoreApplication::sendEvent(&target, &event);
 }
 
-/// A (4 bars) and B (8), Drums: A 0–8, B 8–16; Perc: A 4–8 — as in test_LoopMenues.
+/// A (4 bars) and B (8), Drums: A 0–8, B 8–16; Perc: A 4–8 — as in test_LoopMenus.
 Loop arrangement()
 {
     Loop loop;

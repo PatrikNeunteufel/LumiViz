@@ -41,7 +41,7 @@ namespace lumi::measure
 struct RoundTripTableDesign
 {
     std::vector<core_models::pluck::RoundTripEntry> entries;
-    /// per position a name (`T60`, `Course 1.2 Buende` …) and its rating; per string four: at the frets, halfway,
+    /// per position a name (`T60`, `Chor 1.2 frets` …) and its rating; per string four: at the frets, halfway,
     /// at eighths, at foreign positions
     std::vector<std::pair<std::string, roundtrip::Rating>> ratings;
     std::vector<std::string> errorText;  ///< positions for which the design found nothing

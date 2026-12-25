@@ -15,9 +15,9 @@
  *   note within the key range from the table of the instrument.
  * - **Articulations (IL2 a):** the articulations of the instruments are drum tracks with fixed `coreTracks` (TM2 a).
  *   For `bar`, `hammerString`, `struckString` and `freeReed` this path is otherwise unchecked — a name that the core
- *   does not read changes nothing (case "34h-5 Spielweise im Klang"). Hence here per track the tone with and without
- *   its values, and the difference must be audible: the energy of the difference at least −40 dB below that of the tone
- *   without. The numbers per track are in the output.
+ *   does not read changes nothing (case "34h-5 articulation in the sound"). Hence here per track the tone with and
+ *   without its values, and the difference must be audible: the energy of the difference at least −40 dB below that of
+ *   the tone without. The numbers per track are in the output.
  ****************************************************************************************
  */
 

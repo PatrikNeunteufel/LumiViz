@@ -17,7 +17,7 @@
  *   file `InstrumentTuneTool <file> --all --reference` and `python asset/loop/instrument_catalog.py`.
  * - **Guard** (without tuning): every file readable, core `freeReed`, without pedals, its values those of the preset
  *   (except for the tuned ones and the reference), the tuned curves and the reference bit for bit like
- *   `werte/zunge_ic.txt` (written by the tuner, `test_InstrumentModelsZunge`), the tone through the core bit for bit
+ *   `werte/zunge_ic.txt` (written by the tuner, `test_InstrumentModelsReed`), the tone through the core bit for bit
  *   like the fingerprint there.
  * - The cases of the app play the bundled files, like the program.
  *
@@ -25,7 +25,7 @@
  *   expression does not act as a level behind the tone: an expression of the pattern equals a fixed value of the core's
  *   lane, bit for bit.
  * - A crescendo on the held tone makes it louder and brighter; the lane Pitch lowers the pitch through the valve.
- * - 34j-9: the listening list `zunge_34j` (`LUMIVIZ_34J_WAV=<Hoerort>`) and the compute time (numbers only).
+ * - 34j-9: the listening list `zunge_34j` (`LUMIVIZ_34J_WAV=<listening location>`) and the compute time (numbers only).
  ****************************************************************************************
  */
 
@@ -398,8 +398,8 @@ TEST_CASE("Loop reed 34j-7: the lane Pitch lowers the pitch through the valve an
 
 TEST_CASE("Loop reed 34j-9 listening samples (LUMIVIZ_34J_WAV) — list for HoerTest_Helper: per instrument three placements and three strengths; wind; musette")
 {
-    // Tool (partial plan 34j-9, pattern `Loop Klasse1 34i Hoerproben`): writes the list in the format of HoerTest_Helper
-    // (its concept §11, §12, schema 1) into the folder of the variable — the listening place
+    // Tool (partial plan 34j-9, pattern `Loop family 1 34i listening samples`): writes the list in the format of
+    // HoerTest_Helper (its concept §11, §12, schema 1) into the folder of the variable — the listening place
     // `…\cmake\hoerproben\LumiViz\zunge_34j` (AU3), list and fingerprints afterwards also under `hoertest/listen/zunge_34j`
     // (AU3-1 a). It replaces IC `10_zunge` (LG1 a). Computed as in the program (renderTone from the file), every sound at
     // a common level (at most −23 LUFS, no peak above 0.89). Per instrument low / middle / high at the
@@ -407,7 +407,7 @@ TEST_CASE("Loop reed 34j-9 listening samples (LUMIVIZ_34J_WAV) — list for Hoer
     // Hz); in addition the two open findings from ZV14 a (crescendo on G3 for accordion and melodica), the bellows
     // change on the accordion (through the core, the lane `bellows` comes into the loop with 31g), the bass side, and
     // musette against one rank. Without the variable it reports that and checks nothing. Check: `Hoertest.exe
-    // --liste-pruefen <ordner>/liste.json`.
+    // --liste-pruefen <folder>/liste.json`.
     const QString folder = qEnvironmentVariable("LUMIVIZ_34J_WAV");
     if (folder.isEmpty())
     {

@@ -882,7 +882,7 @@ std::vector<PluckEvent> leftHand(const PluckPerformance& performance, const Tone
         {
             const double l0 = note.strings[i].length;
             PluckEvent closed{i, z, k.start - header.start, l0 * std::exp2(-(placement - headPlacement) / 12.0)};
-            if (placement < previousPlacement) closed.pluck.place = l0 * std::exp2(-(previousPlacement - headPlacement) / 12.0);  // Pull-off: am alten Bund
+            if (placement < previousPlacement) closed.pluck.place = l0 * std::exp2(-(previousPlacement - headPlacement) / 12.0);  // pull-off: at the old fret
             later.push_back(closed);
         }
         isSpecial = true;

@@ -13,7 +13,7 @@
  * - Fft: pocketfft against the direct DFT (check implementation from IC), name of the version.
  * - Eigendecomposition: the IC version reports degeneracy and computes up to 32 × 32.
  * - Velocity level, SHA-256 (check values from FIPS 180-2 appendix B), pool (every task once, exception).
- * - Curve: limits, fallback, deviation (up to 34d also bit for bit against `Tastenkurve` of the app).
+ * - Curve: limits, fallback, deviation (up to 34d also bit for bit against the key curve of the app).
  * - Modal: one mode against the closed-form impulse response, tail.
  * - Tone job: lane values, check.
  * - Parameter table: check of the table, defaults, sanitizing with errors, fingerprint of the tuned values, unmeasured.
@@ -400,8 +400,8 @@ TEST_CASE("InstrumentCore 34c Pool")
 
 TEST_CASE("InstrumentCore 34c Curve: limits and fallback")
 {
-    // up to 34d a comparison bit for bit against `Tastenkurve` of the app ran here; since 34d the grand piano computes with
-    // `Curve` itself, the equality is evidenced by the reference of the hammer tones (test_LoopHammerTon, all tones bit
+    // up to 34d a comparison bit for bit against the key curve of the app ran here; since 34d the grand piano computes with
+    // `Curve` itself, the equality is evidenced by the reference of the hammer tones (test_LoopHammerTone, all tones bit
     // for bit) limits and fallback
     Curve empty;
     sanitizeCurve(empty, 0.0, 1.0, constantCurve(0.5, EvidenceLevel::Source, "Ersatz"), 36, 96);
@@ -1001,7 +1001,7 @@ TEST_CASE("InstrumentCore 34k-7b The body at the bridge")
     two.points.push_back({45, {0.1, 0.2, 0.3}, 0.2, 1});
     CHECK(checkBridge(two).size() == 1);
 
-    // in the job with "steg: " in front
+    // in the job with "bridge: " in front
     ToneJob a = singleNote(40, 82.4, 0, 4800, 9600, 48000.0);
     a.bridge = std::make_shared<const Bridge>(s);
     CHECK(checkJob(a).empty());

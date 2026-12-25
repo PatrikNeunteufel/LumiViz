@@ -10,7 +10,7 @@
  *
  * @details
  * Without sound, without a window, without an audio engine: the tones are computed and
- * counted. `LUMIVIZ_INSTRUMENT_WAV=<Ordner>` stores listening samples — per
+ * counted. `LUMIVIZ_INSTRUMENT_WAV=<folder>` stores listening samples — per
  * instrument a scale with a chord and one pass of the example
  * `asset/loop/instrument_demo.lvloop`.
  ****************************************************************************************
@@ -1338,7 +1338,7 @@ TEST_SUITE("LoopInstrument")
                 return number;
             };
             const int white = changes(renderTone(noise, 81, 200.0, kRate));
-            noise.layers[0].fetchFilter().partial = 8.0;  // A5 mal acht: 7040 Hz
+            noise.layers[0].fetchFilter().partial = 8.0;  // A5 times eight: 7040 Hz
             noise.layers[0].fetchFilter().kind = FilterKind::HighPass;
             const Sound bright = renderTone(noise, 81, 200.0, kRate);
             CHECK(changes(bright) > white + 300);  // measured: 2449 against 1953
@@ -1399,7 +1399,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(loaded.layers[0].filter().resonance == 0.0);
         CHECK(loaded.layers[0].filter().partial == doctest::Approx(4.6));
 
-        // --- `LUMIVIZ_11E_WAV=<Ordner>` stores listening samples: snare, clap and hi-hat from noise with a filter,
+        // --- `LUMIVIZ_11E_WAV=<folder>` stores listening samples: snare, clap and hi-hat from noise with a filter,
         //     a bass with resonance and a filter envelope
         if (const QString folder = qEnvironmentVariable("LUMIVIZ_11E_WAV"); !folder.isEmpty())
         {
@@ -1623,7 +1623,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(loaded.layers[0].pitchStartHt == 0.0);
         CHECK(loaded.layers[0] == Layer{});
 
-        // --- `LUMIVIZ_11D_WAV=<Ordner>` stores listening samples: a kick and a tom from the new building blocks
+        // --- `LUMIVIZ_11D_WAV=<folder>` stores listening samples: a kick and a tom from the new building blocks
         //     (values as in the computing experiment on the kit, Loop_Konzept §4h; Decay of the click 10 ms, the
         //     control does not go any shorter), plus a rising tone
         if (const QString folder = qEnvironmentVariable("LUMIVIZ_11D_WAV"); !folder.isEmpty())
@@ -1675,7 +1675,7 @@ TEST_SUITE("LoopInstrument")
 
     // Stage 11f (decision K1 a, Patrik S115): six computed drum instruments beside the kit
     // (`asset/loop/make_drums.py`). Computed as a drum track plays them: note C2, Length 250 ms.
-    // `LUMIVIZ_11F_WAV=<Ordner>` stores one strike per instrument (`<name>.wav`) — which
+    // `LUMIVIZ_11F_WAV=<folder>` stores one strike per instrument (`<name>.wav`) — which
     // `.claude/handover/hoerproben_11f/vergleich.py` compares with the sound of the kit.
     TEST_CASE("Loop Instrument 11f: six computed drum instruments — kind Drums; built for the note C2")
     {
@@ -1698,7 +1698,7 @@ TEST_SUITE("LoopInstrument")
             return static_cast<double>(last) * 1000.0 / kRate;
         };
         const int note = 36;  // C2: what a drum track presets for an instrument of the kind Drums
-        // `LUMIVIZ_DRUM_CANDIDATES=<Ordner>`: compute each `.lvinst` there like a drum track and store it as
+        // `LUMIVIZ_DRUM_CANDIDATES=<folder>`: compute each `.lvinst` there like a drum track and store it as
         // `<name>.wav` beside it — this way series of variants can be measured against the kit
         // before one of them goes to `asset/loop/instruments` (stage 16e)
         if (const QString folder = qEnvironmentVariable("LUMIVIZ_DRUM_CANDIDATES"); !folder.isEmpty())

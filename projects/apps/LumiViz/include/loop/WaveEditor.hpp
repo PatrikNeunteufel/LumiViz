@@ -28,7 +28,7 @@
 #include "loop/Editing.hpp"  // ClipPlace
 #include "loop/Loop.hpp"
 #include "loop/PYin.hpp"        // Pitch contour
-#include "loop/ToneJob.hpp"  // Dekodierer
+#include "loop/ToneJob.hpp"  // Decoder
 
 #include <QPointer>
 #include <QRectF>

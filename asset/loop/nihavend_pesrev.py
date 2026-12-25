@@ -3,7 +3,7 @@ Spielweisen_Konzept §5, GS7 a, GS-6).
 
 Source: Corpus Musicae Ottomanicae, CMO1-I/11.54, "Nihâvend ʿOsmān Beğ devr-i kebīr", transcription and critical
 report by Semih Pelen, DOI 10.60670/CMO.00000851 (manuscript TR-Iüne 214-12, Hampartsum notation; work no. CMOi0561).
-Files at `…\\cmake\\sources\\ganze-stuecke\\CMO1-I_11.54_Nihavend_OsmanBey_Pesrev_*.pdf` (SHA256SUMS).
+Files at `…\\cmake\\quellen\\ganze-stuecke\\CMO1-I_11.54_Nihavend_OsmanBey_Pesrev_*.pdf` (SHA256SUMS).
 
 Licence: the edition is under Creative Commons Attribution-ShareAlike 4.0 International
 (https://creativecommons.org/licenses/by-sa/4.0/). This file and the loop written from it,

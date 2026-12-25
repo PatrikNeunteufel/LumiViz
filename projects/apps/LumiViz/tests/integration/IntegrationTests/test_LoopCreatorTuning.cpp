@@ -8,7 +8,7 @@
  * @date   October 2026
  *
  * @details
- * Without sound and without a shown window. `LUMIVIZ_CREATOR_TUNING_IMAGE=<datei.png>` stores
+ * Without sound and without a shown window. `LUMIVIZ_CREATOR_TUNING_IMAGE=<file.png>` stores
  * two images: the Creator with Guitar standard, and (with `_schmal` in the name) the
  * row at a narrow width, wrapped.
  ****************************************************************************************

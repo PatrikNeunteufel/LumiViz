@@ -4,7 +4,7 @@ score (G1 a, S276) for `grand_piano`.
 
 Source: Paris, A. Durand & Fils, [1902], plate A.G. 132 ("Concours du Conservatoire National de Musique de Paris,
 Année 1902"). Trombone part IMSLP #944994 (3 pp.), score IMSLP #486161 (9 pp.), both under
-`…\\cmake\\sources\\ganze-stuecke\\Guilmant_1902_Morceau_symphonique_op88_Durand_{Posaune,Partitur}_*.pdf` (SHA256SUMS).
+`…\\cmake\\quellen\\ganze-stuecke\\Guilmant_1902_Morceau_symphonique_op88_Durand_{Posaune,Partitur}_*.pdf` (SHA256SUMS).
 Public domain (Guilmant † 1911; IMSLP "Public Domain"). Transcribed by LumiViz (S276).
 
 Read (S276) from the part at 600 dpi with guide lines per position along the measured staff lines; Audiveris 5.11.0 only

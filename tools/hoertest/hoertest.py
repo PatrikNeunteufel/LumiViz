@@ -1,4 +1,4 @@
-"""Hoertest: blind A/B comparisons in the browser (LumiViz, S166, Patrik's request).
+"""Listening test: blind A/B comparisons in the browser (LumiViz, S166, Patrik's request).
 
 Usage from the project root:
 

@@ -12,7 +12,7 @@
  * (freezing happens at 44100 Hz; the tones of the piano are computed). The files
  * are in a throwaway folder (`setFrozenFolderForTests`), the settings under
  * `LumiVizTest` / `LoopFreezeBedienung`; menus are caught by `setMenuObserverForTests`.
- * `LUMIVIZ_FREEZE_IMAGE=<datei.png>` stores an image of the axis with the markers.
+ * `LUMIVIZ_FREEZE_IMAGE=<file.png>` stores an image of the axis with the markers.
  ****************************************************************************************
  */
 
@@ -474,7 +474,7 @@ TEST_CASE("Loop Freeze FZ8 a: every clip alone names the sounds of the loop play
 // S259 (reported by Patrik: no hourglass on the Faure, on guitar, lute, oud): computes the sounds of a loop like the player
 // (sanitized, whole loop) into a cache without a limit and then looks up per clip what the hourglass asks
 // (`clipComputeTimeMs` with the loop of the panel, not sanitized) — which names it lacks, and how much memory the loop
-// occupies. `LUMIVIZ_FZ_HOURGLASS_MEASUREMENT=1`, `LUMIVIZ_FZ_LOOPS=<pfad,...>` (below asset/loop/modelled_instruments).
+// occupies. `LUMIVIZ_FZ_HOURGLASS_MEASUREMENT=1`, `LUMIVIZ_FZ_LOOPS=<path,...>` (below asset/loop/modelled_instruments).
 TEST_CASE("Loop Freeze S259: hourglass asks for other sounds than the loop player (measurement case)")
 {
     if (qgetenv("LUMIVIZ_FZ_HOURGLASS_MEASUREMENT").isEmpty())

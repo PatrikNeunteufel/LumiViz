@@ -142,7 +142,7 @@ SPREAD_MS = {
     "finger_bass": 12.5, "slap_bass": 12.5,                 # E-Bass
     "upright_bass": 17.5,                                   # Double bass (blog, S-W19 a)
     "ukulele": 9.5,                                         # Concert
-    "pizzicato_violin": 7.0,                                # Violine (Forum, S-W19 a)
+    "pizzicato_violin": 7.0,                                # Violin (forum, S-W19 a)
 }
 # Mute: the basses after IDMT-SMT-Bass (S-W17 a; transferred for the Upright), otherwise the default
 MUTE = {"finger_bass": 0.37, "slap_bass": 0.37, "upright_bass": 0.37}

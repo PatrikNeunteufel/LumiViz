@@ -142,10 +142,10 @@ inline QStringList bundledLoops()
     return loops;
 }
 
-/// GS19-1 a (Patrik S259): the cases that compute every bundled loop in full (*Loop Werte*, LV1 a, evidence L3b)
+/// GS19-1 a (Patrik S259): the cases that compute every bundled loop in full (*Loop values*, LV1 a, evidence L3b)
 /// compute the whole pieces under `modelled_instruments/full/` only with
 /// `LUMIVIZ_WHOLE_PIECES=1`. They are run after a change to a core that a whole piece plays —
-/// Loop Werte and LV1 a, only the affected pieces, only Release-clang — and before a release; not in the run at the
+/// Loop values and LV1 a, only the affected pieces, only Release-clang — and before a release; not in the run at the
 /// end of a stage (Patrik S304: the effort was out of all proportion to what it found).
 inline bool computeWholePieces()
 {
@@ -275,8 +275,8 @@ inline constexpr std::size_t kSoundMemoLimit = std::size_t{8} << 30;
 /// Since S259 (GS19 a): every name once, the tones with `renderTone` on as many threads as the app
 /// (`ToneJob::computeThreads`) — the same calculation per tone, bit for bit as one after the other. Fetching
 /// instruments and remembering samples stays on the calling thread (not thread-safe). `remember` keeps the sounds for
-/// later calls in the same run (up to 8 GB) — only where bundled instruments do not change (`test_LoopWerte`: *Loop
-/// Werte* and LV1 a compute the same loops; otherwise a whole piece costs hours per case).
+/// later calls in the same run (up to 8 GB) — only where bundled instruments do not change (`test_LoopValues`: *Loop
+/// values* and LV1 a compute the same loops; otherwise a whole piece costs hours per case).
 inline lumi::loop::Sounds soundsWithoutEngine(const lumi::loop::Procedure& procedure, bool remember = false)
 {
     using namespace lumi::loop;

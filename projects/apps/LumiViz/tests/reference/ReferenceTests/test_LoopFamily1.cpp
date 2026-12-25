@@ -256,8 +256,8 @@ TEST_CASE("Loop family 1 34i the bundled instruments of family 1 carry their pre
 
 TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for HoerTest_Helper: per instrument three placements and three strengths; pairs")
 {
-    // Tool (sub-plan 34i-6, pattern `Loop Stab 34g Hoerproben`): writes the list in the format of HoerTest_Helper
-    // (its concept §11, §12, schema 1) into the folder of the variable — the listening location
+    // Tool (sub-plan 34i-6, pattern `Loop tone bar 34g listening samples`): writes the list in the format of
+    // HoerTest_Helper (its concept §11, §12, schema 1) into the folder of the variable — the listening location
     // `…\cmake\hoerproben\LumiViz\klasse1_34i` (AU3, S182; list and fingerprints afterwards also versioned under
     // `hoertest/listen/klasse1_34i`, AU3-1 a): `liste.json`, `klaenge/` (gitignored) and `sounds.sha256`. Computed as
     // in the program (renderTone from the file), held 2 s, every sound at one common level (at most −23 LUFS, without a
@@ -265,7 +265,7 @@ TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for Ho
     // upright against `grand_piano`, Practice on the upright (lane `practice`), the pickups of the clavinet (bridge
     // against middle). Plus hammered dulcimer and cimbalom without a file (Deluxe, LG1 a: the list of LumiViz replaces
     // IC 01). Without the variable it reports that and checks nothing. Checking: `Hoertest.exe --liste-pruefen
-    // <ordner>/liste.json`.
+    // <folder>/liste.json`.
     const QString folder = qEnvironmentVariable("LUMIVIZ_34I_WAV");
     if (folder.isEmpty())
     {
@@ -488,7 +488,7 @@ TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for Ho
     for (const QString& z : sums) text += z.toUtf8() + '\n';
     REQUIRE(checksumFile.write(text) > 0);
     checksumFile.close();
-    hoerliste::storeInRepo(dir);  // AU3-1 a: list and fingerprints also versioned under hoertest/listen/<liste>
+    hoerliste::storeInRepo(dir);  // AU3-1 a: list and fingerprints also versioned under hoertest/listen/<list>
     MESSAGE(sounds.size() << " sounds, " << points.size() << " points (of these " << pairs << " pairs) under " << folder.toStdString());
     MESSAGE("Level " << target << " LUFS; " << silence.size() << " silent (below −70 LUFS, not in the list, PN2 a): "
                      << silence.join(QStringLiteral(", ")).toStdString());

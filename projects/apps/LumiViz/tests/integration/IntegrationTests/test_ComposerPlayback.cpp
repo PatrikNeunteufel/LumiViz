@@ -465,7 +465,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(names() == QStringLiteral("CH3 CH2 CH1 A1 A2"));
         CHECK(imageFirst == std::vector<int>{0, 3, 1, 2, 4});  // per old slot the new one
         CHECK(isSortedByKind(k, true));
-        CHECK(sortByKind(k, true).empty());  // lag schon so
+        CHECK(sortByKind(k, true).empty());  // was so already
         const std::vector<int> audioFirst = sortByKind(k, false);
         CHECK(names() == QStringLiteral("A1 A2 CH3 CH2 CH1"));
         CHECK(audioFirst == std::vector<int>{2, 3, 4, 0, 1});

@@ -11,7 +11,7 @@ material is created, so that the effect is clearly visible:
 - **.lvfx** otherwise (host-specific types such as fractals/bloom or templates
   that set exposed host constants).
 
-File name: `<typkey> - <Vorlagenname>.avs|.lvfx` — type and name of the
+File name: `<typkey> - <template name>.avs|.lvfx` — type and name of the
 preset are in the name, no subfolders (instruction from Patrik S61).
 
 Material as in the module matrix (deterministic, without rand): color gradient
@@ -100,7 +100,7 @@ def m_simple_scope(n):
     if _extra(n, {"mode", "channel", "position", "colors"}):
         return None
     mode, ch, pos = n.get("mode", 3), n.get("channel", 2), n.get("position", 2)
-    if mode >= 4:                       # Dot-Modus: Bit 6, Bit 1 = Scope
+    if mode >= 4:                       # dot mode: bit 6, bit 1 = Scope
         effect = (1 << 6) | (2 if mode == 5 else 0)
     else:
         effect = mode & 3

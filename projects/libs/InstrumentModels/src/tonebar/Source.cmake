@@ -1,5 +1,5 @@
 # ==============================================================================
-# Source.cmake for projects/libs/InstrumentModels/src/stab/
+# Source.cmake for projects/libs/InstrumentModels/src/tonebar/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
 # The core `bar` (family 4, plate and bar; stage 34g): performance and tone from IC,

@@ -25,8 +25,8 @@ The measurement is BS.1770-4 like `lumi::audio::measureLoudness` and HoerTest_He
 
 Usage (from the repo root folder):
     python -I tools/hoertest/ic_readjust.py <listening place>\\IC [--repo hoertest/listen/ic] [--dry-run]
-With `--repo`, `liste.json` and `sounds.sha256` then also go into the folder of the versioned lists (AU3-1 a).
-Then check: `Hoertest.exe --liste-pruefen <Hoerort>\\IC\\<liste>\\liste.json` (0 errors, 0 outside).
+With `--repo`, `liste.json` and `klaenge.sha256` then also go into the folder of the versioned lists (AU3-1 a).
+Then check: `Hoertest.exe --liste-pruefen <listening place>\\IC\\<list>\\liste.json` (0 errors, 0 outside).
 """
 import argparse
 import hashlib

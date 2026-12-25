@@ -8,7 +8,7 @@ The source are the Markdown files versioned in IC (revision `4409088`) without `
 (U4 brings those). Targets according to AU1 a and AU1-1 a, each in a subfolder `ic/`. The wording stays; only
 relative links are changed: to a document that comes along or comes in a later step (U4 accompanying files, U5 code to
 `harvest/`, U6 listening lists), the link points to the new place; to a file outside the repo (PDF under
-`cmake\\sources`, sounds under `cmake\\samples`) the link becomes text with the place in backticks; to something that
+`cmake\\quellen`, sounds under `cmake\\samples`) the link becomes text with the place in backticks; to something that
 is dropped, text with a remark. Nothing is changed in IC. A target that already exists aborts.
 """
 

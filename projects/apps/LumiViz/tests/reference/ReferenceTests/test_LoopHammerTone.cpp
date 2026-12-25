@@ -19,11 +19,11 @@
  * - The damper on release; above `undampedFrom` the tone keeps sounding.
  * - The same call gives the same values; the sound ends at zero, both sides equal.
  *
- * `LUMIVIZ_31B_WAV=<Ordner>` stores listening samples (Patrik listens to them together later).
+ * `LUMIVIZ_31B_WAV=<folder>` stores listening samples (Patrik listens to them together later).
  *
  * The reference (31d-7, P8 a): some tones, computed with the hammer string from
  * `werte/hammer_bezug_saite.json` (state before 31d-7, independent of the default; format up to version 20,
- * no longer written), against their checksums in `werte/hammer_bezug_<plattform>.txt` (IK2-5 a),
+ * no longer written), against their checksums in `werte/hammer_bezug_<platform>.txt` (IK2-5 a),
  * every tone bit for bit — anew with `LUMIVIZ_HAMMER_REFERENCE_WRITE=1`.
  *
  * 31d-7 B (US5 a): the impulse per string — the modes, shallower dips in the course, unchanged with one string,

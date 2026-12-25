@@ -5,7 +5,7 @@
  *       (`levenbergMarquardtJeBlock`, 7.5.12 A2/A3) instead of its own LM per group; plus step and end per
  *       parameter, an observer per iteration and a start state for resuming (ME3 a).
  * @brief The fitting tool (AUFTRAG_BAU §6, step 5): Levenberg–Marquardt with limits, modelled on
- *        `messung/LevenbergMarquardt.hpp`, but **with the lessons L8–L15** (`VORBILD_FLUEGEL.md`)
+ *        `InstrumentMeasure/LevenbergMarquardt.hpp`, but **with the lessons L8–L15** (`VORBILD_FLUEGEL.md`)
  *
  * - **L8** — independent groups (per note): each group has its own λ, its own acceptance, its own end; the evaluation
  *   of all groups (Jacobian columns, trial steps) in **one** pool call each. In LumiViz the LM per block does the work
@@ -23,13 +23,13 @@
  * - **L7, L14** — report with matches **and** residual, diagonal, limit finding; one file per iteration, resuming
  *   reads the last one; the cut per parameter and the LM per group alone as tools.
  * - **L13 with HW1 a/HW2 a** (IC-A2) — the hearing thresholds are listed per quantity name in `werte/hoerschwellen.txt`
- *   (`messung/HearingThresholds.hpp`, scales factor, dB, Ewert, asymmetric); "audibly matched" means |d| ≤ max(τ, S).
+ *   (`HearingThresholds.hpp`, scales factor, dB, Ewert, asymmetric); "audibly matched" means |d| ≤ max(τ, S).
  * - **HW2 a to HW4 a** (IC-A3) — several starting points, the best one per group (A5), uniqueness over the starting points,
- *   the smoothness per parameter (ZF8 a (2)), the probe (HW3 a) and systematic quantities (`messung/Probe.hpp`).
+ *   the smoothness per parameter (ZF8 a (2)), the probe (HW3 a) and systematic quantities (`Probe.hpp`).
  *
  * The search runs in normalized space u ∈ [0, 1] per parameter (linear or logarithmic between the limits); the residual
  * is r_i = (measurement_i − target_i)/tolerance_i, on the factor scale ln(measurement_i/target_i)/tolerance_i (like
- * `Zielsumme`). Deterministic: the order of groups and columns is fixed, the pool only changes the distribution
+ * `TargetSum`). Deterministic: the order of groups and columns is fixed, the pool only changes the distribution
  * (`parallelJe`).
  */
 #pragma once
@@ -175,13 +175,13 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e = {
 /// search.
 [[nodiscard]] std::vector<int> waviness(const Group& g, std::size_t group, std::size_t parameter, const Model& model, int points = 41);
 
-/// Per measured quantity of the group: model, target and r at the values `values` (parameter units) — like `Zielsumme`.
+/// Per measured quantity of the group: model, target and r at the values `values` (parameter units) — like `TargetSum`.
 [[nodiscard]] std::vector<measure::Deviation> deviations(const Group& g, std::size_t group, const Model& model,
                                                             const std::vector<double>& values);
 
 /// ZF8 a (2), HW3 a (2): the smoothness of Σ r² in one parameter — a cut with `points` values over its range, the
 /// others at their values in `g`. Smooth: at most one minimum (the edges count too) and no step above
-/// three times the mean one (like LumiViz `test_LoopSalamanderSearch.cpp`, tool `…_SCHNITT_X`).
+/// three times the mean one (like LumiViz `test_LoopSalamanderSearch.cpp`, tool `…_SECTION_X`).
 struct Smoothness
 {
     int minima = 0;

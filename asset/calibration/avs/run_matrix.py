@@ -105,7 +105,7 @@ def main() -> int:
             failures += 1
             rows.append((rel, per_size, "FEHLER", "–"))
             continue
-        # Format verdict (S81), same logic as compare_avsref.formatbericht
+        # Format verdict (S81), same logic as compare_avsref.format_report
         maes = [v["mae"] for v in per_size.values()]
         if min(maes) <= ca.OK_MAE and max(maes) > ca.FINDING_MAE:
             format_verdict = "FORMATABHAENGIG"

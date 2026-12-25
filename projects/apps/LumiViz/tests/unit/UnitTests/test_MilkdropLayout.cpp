@@ -7,7 +7,7 @@
  * @author Patrik Neunteufel
  * @date   September 2026
  *
- * Proven on the image (probe `asset/calibration/milkdrop/drift/`): "Weicher Sog ↖"
+ * Proven on the image (probe `asset/calibration/milkdrop/drift/`): "Soft pull ↖"
  * reproduces the images from before the S80 fix bit-identically. This records the rule
  * behind it.
  ****************************************************************************************

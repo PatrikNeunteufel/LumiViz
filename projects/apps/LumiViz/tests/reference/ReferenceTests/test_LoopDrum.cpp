@@ -511,7 +511,7 @@ TEST_CASE("Loop drum 34h-6 listening samples (LUMIVIZ_34H_WAV) — list for Hoer
     for (const QString& z : sums) text += z.toUtf8() + '\n';
     REQUIRE(checksumFile.write(text) > 0);
     checksumFile.close();
-    hoerliste::storeInRepo(dir);  // AU3-1 a: list and fingerprints also versioned under hoertest/listen/<liste>
+    hoerliste::storeInRepo(dir);  // AU3-1 a: list and fingerprints also versioned under hoertest/listen/<list>
     MESSAGE(sounds.size() << " sounds, " << points.size() << " points (of these " << pairs << " pairs IC against synth) under " << folder.toStdString());
     MESSAGE("Level " << target << " LUFS; " << silence.size() << " silent (below −70 LUFS, not in the list, PN2 a): "
                      << silence.join(QStringLiteral(", ")).toStdString());
@@ -522,9 +522,10 @@ TEST_CASE("Loop drum 34h-6 listening samples (LUMIVIZ_34H_WAV) — list for Hoer
 
 TEST_CASE("Loop drum 34h-6 compute time: per drum the share of real time and the ratio to the grand piano")
 {
-    // Reports only numbers (like `*34g*` in test_InstrumentModelsStab): per drum ff at the middle, 2 s, the best of three
+    // Reports only numbers (like `*34g*` in test_InstrumentModelsToneBar): per drum ff at the middle, 2 s, the best of three
     // runs; the key figure is the ratio to the grand piano core (A0, velocity level 0, held 4 s, 4.8 s tone, scaled to
-    // 2 s). Claude checks the limit of 4.6 % by hand (RZ1-1 a: three times alone after the clock probe, Release-clang).
+    // 2 s). Claude checks the limit of 4.6 % by hand (RZ1-1 a: three times alone after the clock probe,
+    // Release-clang).
     const auto share = [](const core_models::ToneCore& k, const core_models::ToneJob& a) {
         std::vector<float> tone;
         double best = 1e9;

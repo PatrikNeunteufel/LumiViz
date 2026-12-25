@@ -15,7 +15,7 @@
  * - A song via the real BassEngine: a computed WAV with silence and
  *   a sine of −23 dBFS; the excerpt decides what is measured.
  *   Without an output device the case reports that and checks nothing. Plays no audio.
- * - Measurement: with `LUMIVIZ_EVIDENCE_SONG=<Datei>` the last case decodes and measures
+ * - Measurement: with `LUMIVIZ_EVIDENCE_SONG=<file>` the last case decodes and measures
  *   a real song and reports the time (checks nothing).
  ****************************************************************************************
  */

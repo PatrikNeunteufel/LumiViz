@@ -10,7 +10,7 @@
  *
  * - **Strings** (GZ1-1 a): harp and harpsichord per key as curves (length, tension, mass per length, bending stiffness,
  *   losses; monofilament with diameter and density, otherwise after Valette) — a sample point at every key, the curves
- *   hit the strings of the defaults (`zupf/Saiten`) exactly; guitar, lute and oud a string set (`StringSet`: scale
+ *   hit the strings of the defaults (`pluck/Strings`) exactly; guitar, lute and oud a string set (`StringSet`: scale
  *   length, frets, courses with open string, octave and length factor). A set with courses takes precedence over the
  *   curves.
  * - **Pluck**: the place per key (m from the bridge; ZW1 a on guitar, lute, oud 16 cm fixed), the displacement (guitar
@@ -35,10 +35,10 @@
  *   to hit.
  * - **Buff stop** (34k-7d-6; GZ11 a; harpsichord only, off): a damper at the nut, 40 N s/m at a distance of 0.5 mm on
  *   every key.
- * - **Round-trip filter** (ZK1 a): the table `loopFilterTable`, tuned (`zupf/UmlaufTafel`).
+ * - **Round-trip filter** (ZK1 a): the table `loopFilterTable`, tuned (`pluck/RoundTripTable`).
  * - **Reference** of the output.
  *
- * The note in the loop (`schleifeFuer`): the string(s) of the key or of the course (string and fret from `ChainNote`,
+ * The note in the loop (`pluckNote`): the string(s) of the key or of the course (string and fret from `ChainNote`,
  * ZK2 a; if not given, the highest string whose open key is not above the note — as on the test bench), the round-trip
  * filter from the table (per key the term tuned to the fundamental; per string `filterAn` at the placement, a course
  * detuned in unison shifted by −12 lb(factor) frets), the pluck and the key impulse according to the velocity level,
@@ -92,7 +92,7 @@ struct PluckPerformance
     Curve length, tension, mass, bendingStiffness, lossBending, lossInner, lossAir, diameter, density;
     // --- or a string set (guitar, lute, oud) ---
     StringSet stringSet;
-    // --- Zupf ---
+    // --- pluck ---
     Curve pluckPoint;                 ///< m from the bridge, per key
     bool forceGiven = false;     ///< harpsichord: the force at release instead of the displacement
     double displacement = 0.004;     ///< m at velocity level 0
@@ -139,8 +139,8 @@ struct PluckPerformance
     /// LS3-2 a, LS3-2-1 a, LS3-2-2 a (S254): the sympathetic strings couple only to the modes of the body up to here, Hz
     /// (core value *Sympathetic strings: body modes up to*); per instrument the smallest of 2, 3, 4 kHz that at all
     /// measured keys holds distance ≤ −40 dB, loudness ≤ 0.02 LU, tail ≤ 0.1 dB against all modes (measurement case
-    /// `InstrumentModels LS3 Messfall`) and by measurement saves at least 20 % of the loop (LS3-2-3 a: only the harp, 2
-    /// kHz); 20 000 = all (the bodies have modes up to 5 kHz)
+    /// `InstrumentModels LS3 measurement case`) and by measurement saves at least 20 % of the loop (LS3-2-3 a:
+    /// only the harp, 2 kHz); 20 000 = all (the bodies have modes up to 5 kHz)
     double sympatheticToHz = kSympatheticAllHz;
     // --- pedals (PD1 a) ---
     bool hasPedals = false;              ///< the harp

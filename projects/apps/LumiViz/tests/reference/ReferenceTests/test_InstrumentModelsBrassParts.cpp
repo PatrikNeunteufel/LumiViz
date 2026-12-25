@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   test_InstrumentModelsBrassParts.cpp
- * @brief  InstrumentModels, stage 34m-7a: the building blocks of algorithm version 2 of class 7 under `gemeinsam/`
+ * @brief  InstrumentModels, stage 34m-7a: the building blocks of algorithm version 2 of class 7 under `common/`
  *         (docs/audio/Instrumente_IC_Konzept.md §6, sub-plan 34m-7)
  *
  * @author Patrik Neunteufel
@@ -22,7 +22,7 @@
  *   time step equals the sampled form; the output after LR27 a (113 poles up to 6 kHz and FIR 1024) at the
  *   partials up to 12 kHz and from 12–20 kHz to 0.5 dB, in the time step equal to the sampled form.
  * - Radiation filter after LR26 a: the factor of the power, the FIR 512 against its target to 0.5 dB.
- * - Measurement case `LUMIVIZ_34M7A_MEASUREMENT=<datei.md>`: both terminations on the alphorn, versions of the bank,
+ * - Measurement case `LUMIVIZ_34M7A_MEASUREMENT=<file.md>`: both terminations on the alphorn, versions of the bank,
  *   monopole against power, bank plus FIR 256 / 512 / 1024 (basis of LR26 a, LR27 a; about 1 min).
  * - For every case the measured values are in the output (MESSAGE).
  ****************************************************************************************

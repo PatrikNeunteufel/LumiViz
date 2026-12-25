@@ -6,7 +6,7 @@ curves of a core layer name in `sources` and the values without a curve in `core
 S180). From the marker on it writes the credit of every used source that
 requires attribution, plus the used ones that do not; what stands before the marker stays (written by hand). Aborts when a
 key is not in the register or comes from a source whose values must not be shipped — like
-the guard `*Instrument Quellen*` in the unit tests.
+the guard `*Instrument sources*` in the unit tests.
 
 Usage (from the folder `asset/loop` or with a path): python make_instrument_credits.py [--pruefe]
 `--pruefe` writes nothing and only reports whether the file is right as it is (return value 1 if not).

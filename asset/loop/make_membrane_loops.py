@@ -42,7 +42,7 @@ def lane(name, role, kit, **different):
 
 
 def row(beats, bars):
-    """schlaege: {step in the bar: strength} or {(bar, step): strength}."""
+    """beats: {step in the bar: strength} or {(bar, step): strength}."""
     z = [0] * (BAR * bars)
     for bar in range(bars):
         for s, w in beats.items():

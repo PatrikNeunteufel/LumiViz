@@ -10,10 +10,10 @@
  * `klassen/Klasse 4 - Platte und Stab/modell-entwurf.md`, decisions Patrik 2026-10-29: F-1 a … F-6 a, F-7 c) — the
  * calculation verbatim, changed only (Instrumente_IC_Konzept.md 34g-3, port journal):
  * - Namespace `lumi::core::toneBar`, building blocks from `InstrumentCore` (`Curve`, `Modal`) and
- *   `InstrumentModels/gemeinsam` (`Beam`, `Reibung`).
+ *   `InstrumentModels/common` (`Beam`, `Friction`).
  * - **No measuring code in the core** (IK2-2 a): for the bowed tone IC measured the pitch itself (`measurement::pitch`,
  *   `ToneBarMeasurement::playingHz`); here the core hands over the held part (`ToneBarMeasurement::held`), measuring is
- *   done in the tuner (`InstrumentMeasure/StabStimmen`).
+ *   done in the tuner (`InstrumentMeasure/ToneBarTuning`).
  * - `stimmeBogen` (window of the bow force on the model) and setting the level of the partner (`setzePartnerAbstrahl`)
  *   move into the measurement as tuners (IK2-11 a, KS2 a, KS3 a); `normalize` is `core::normalizeByTable` (IK2-10 a);
  *   `stufeAus` is `core::velocityLevel` (IK2-2 a, "once each"). `Tuning.inc` is dropped — the windows are data.
@@ -21,7 +21,7 @@
  * **Core** (design §2): per mode q̈ + 2σq̇ + ω²q = φ(x_s)·F/m; the mallet a mass with F = Q0·δ^p (Hertz,
  * Rucz & Ulveczki 2021 Eq. 6) or Hunt–Crossley (felt/neoprene), 8 to 200 times finer during the contact
  * (`InstrumentCore/Modal` `applyImpulse`). The shapes φ_n(x) of the bending modes are those of the uniform free–free beam
- * (`gemeinsam/Balken`) — **deviation from the design:** the undercut changes the shapes; without a profile with a source
+ * (`common/Beam`) — **deviation from the design:** the undercut changes the shapes; without a profile with a source
  * they stay uniform (IC offen.md). The frequencies are given as curves of the ratios f_n/f_1 (literature).
  * Torsional modes (design §2 item 1: "draws off energy") with shape φ_t = √24·(e/b)·cos(kπx/L) for the rigid
  * cross-section (calculation: displacement θ·y, J = m·b²/12, normalized to the modal mass m), excited only off the
@@ -186,7 +186,7 @@ struct ToneBarPerformance
     /// (Thomas, Monteil & Touzé 2014, p. 2: "quadratic terms for 1:2:2 and 1:2:4" — report only): potential
     /// V = c·m·ω_j²·q_i²·q_j/L0 with L0 = 1 mm; c = 0 switches it off (limit 0 until there is a measurement, T8 a) ---
     double quadraticCoupling = 0.0;
-    /// --- bow × tone bar (FRAGEN_KONSOLIDIERT T1 a, K4 F-4 a): the friction of class 3 (`gemeinsam/Reibung`) at the
+    /// --- bow × tone bar (FRAGEN_KONSOLIDIERT T1 a, K4 F-4 a): the friction of class 3 (`common/Friction`) at the
     /// position `bowPosition` (end of the tone bar), expression as a path as there: v_B geometric from `bowVbPp` to
     /// `bowVbFf`; F_B in the geometric middle of the window that the tuner searches on the model per note at pp, mf and ff
     /// (piecewise geometric in between; if a window is missing, the nearest one of the note applies) ---
@@ -288,7 +288,7 @@ void sanitizeToneBarPerformance(ToneBarPerformance& s, const ToneBarPerformance&
 
 // --- the instruments of the class (defaults, `Defaults.cpp`) ---------------------------------------------------
 // Without the tuned values (level of the partner, windows of the bow) and without reference: those are computed by the
-// tuner (`InstrumentMeasure/StabStimmen`, KS2 a, KS3 a), the reference by `core::normalizeByTable` (IK2-10 a).
+// tuner (`InstrumentMeasure/ToneBarTuning`, KS2 a, KS3 a), the reference by `core::normalizeByTable` (IK2-10 a).
 [[nodiscard]] ToneBarPerformance buildDefaultMarimba();
 [[nodiscard]] ToneBarPerformance buildDefaultXylophone();
 [[nodiscard]] ToneBarPerformance buildDefaultVibraphone();

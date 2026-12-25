@@ -22,8 +22,8 @@
  * 0 = perpendicular (every body from a build plan), ±90 = only parallel to the top plate (KQ35-2 a). The shape value is
  * given along this direction: perpendicular φ · cos, parallel φ · sin — like `bridge` / `bridgeAngle` of the body file.
  *
- * The parts are in `Bridge` (`Bridge::Mode`, `Bridge::Point`, `Bridge::Density`): `pluck::StegMode` (the bridge modes
- * of the template from IC) and `body::BridgePoint` (the place in the build plan) carry the same names.
+ * The parts are in `Bridge` (`Bridge::Mode`, `Bridge::Point`, `Bridge::Density`): the bridge modes of the
+ * template from IC and `body::BridgePoint` (the place in the build plan) carry the same names.
  *
  * Pure C++ without Qt.
  */

@@ -293,7 +293,7 @@ def complete(name, data, genres=None):
     else:
         # Version 1 is flat: one layer, `level` is its volume
         level, layers = 1.0, [{k: v for k, v in data.items() if k not in _HEADER or k == "level"}]
-    # the level to the reference (S139, stage 27c): from instrument_levels.PEGEL, above 1 in version 13
+    # the level to the reference (S139, stage 27c): from instrument_levels.LEVELS, above 1 in version 13
     level = level_of(name, level)
     fresh = {
         # at least 3; a file with fields of a later version (Drums: 6) keeps its number

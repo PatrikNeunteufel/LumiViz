@@ -4,9 +4,9 @@
  *       34e-3, journal J21): only the namespace (lumi::measurement), the Fft type (lumi::core::Fft) and the includes
  *       changed.
  * @brief Measurement chain: the new building blocks for the families other than the grand piano
- *        (`gemeinsam/messkette.md` §3, B1–B8) — pure C++ against `gemeinsam/Fft`, checked on synthetic signals with
- *        known values (AUFTRAG_BAU §5; accuracy as in 31d-1: times 3 %, levels 0.5 dB, beating 2 % — shown in the test
- *        for each building block)
+ *        (`gemeinsam/messkette.md` §3, B1–B8) — pure C++ against `InstrumentCore/Fft`, checked on synthetic signals
+ *        with known values (AUFTRAG_BAU §5; accuracy as in 31d-1: times 3 %, levels 0.5 dB, beating 2 % —
+ *        shown in the test for each building block)
  *
  * | Block | measures | Method (as built here) |
  * |---|---|---|

@@ -224,7 +224,7 @@ TEST_CASE("LuaEngine: app-global atomic register set (decision §10.3)")
 }
 
 // =============================================================================
-// Slot-Modell
+// Slot model
 // =============================================================================
 
 TEST_CASE("LuaEngine: slots — Init once; Frame accumulates; env shared")

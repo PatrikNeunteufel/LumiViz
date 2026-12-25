@@ -207,7 +207,7 @@ kp::SparseMatrix twice(const kp::SparseMatrix& a)
     return b;
 }
 
-/// The simply supported test plate from test_LoopKoerperPlatte: 0.3 × 0.2 m, 8 mm spruce, k = 3.
+/// The simply supported test plate from test_LoopBodyPlate: 0.3 × 0.2 m, 8 mm spruce, k = 3.
 kp::PlateSystem testPlate()
 {
     kp::MeshJob job;

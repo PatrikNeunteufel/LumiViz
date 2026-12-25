@@ -260,7 +260,7 @@ inline bool setDetuneFrom(const std::filesystem::path& filePath, SearchSpace& sp
     return setFixedFrom(filePath, space, "detune");
 }
 
-/// The options of the search space as a line `options<Tab>…` (S165: SCHNITT_X and PROBE12 build the same space with it).
+/// The options of the search space as a line `optionen<Tab>…` (S165: SECTION_X and PROBE12 build the same space).
 inline std::string optionsLine(const SearchOptions& o)
 {
     std::ostringstream s;

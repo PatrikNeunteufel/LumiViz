@@ -1,7 +1,7 @@
 /**
  * @file Defaults.cpp
  * @brief InstrumentModels, core `pluckedString` algorithm version 2: the defaults of the five instruments (34k-7d-4
- *        (c); the strings from `zupf/Saiten`, the pluck after GZ6 a, GZ10 a, GZ13 a, KQ30 a, ZW1 a, ZD1 a, ZD1-1 a, ZD2
+ *        (c); the strings from `pluck/Strings`, the pluck after GZ6 a, GZ10 a, GZ13 a, KQ30 a, ZW1 a, ZD1 a, ZD1-1 a, ZD2
  *        a, the end of the note after ZN1 a)
  *
  * The same numbers as the reference `werte/zupf_pruefstand.txt` (`proben/2026-11-26_S222_bezug_zupf.py`, `inputs`). The

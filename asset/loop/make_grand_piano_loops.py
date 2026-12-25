@@ -128,7 +128,7 @@ NOCTURNE_GABEL_DB = 4  # a hairpin without letters at its end leads this far (DY
 NOCTURNE_DEFAULT = "p"  # before the first mark (the edition: espress. dolce, without letters)
 # Fader of the channel (9.5, S158, NP1 a): the peak of the computed nocturne (the cadenza in ff) at −1 dBFS; with +10 dB
 # it was at 2.40 (+7.6 dB) and the soft passages as loud as grand_piano_demo. S160: with +1.4 dB it was at 0.866
-# (−1.25 dBFS), hence +1.65 dB (LUMIVIZ_LOOP_WAV measures it: "groesster Betrag"); with the soundboard according to
+# (−1.25 dBFS), hence +1.65 dB (LUMIVIZ_LOOP_WAV measures it: "largest magnitude"); with the soundboard according to
 # HU4-1 a and the new level of the grand piano (4.2418) it was at 0.938 (−0.55 dBFS), hence +1.2 dB. NP2 a (S161,
 # Patrik's listening verdict: +5 dB with limiter still a little soft): +7 dB, the limiter of the loop catches the
 # cadenza (around 0.7 s above 0 dBFS, up to 4 dB).

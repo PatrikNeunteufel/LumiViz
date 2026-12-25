@@ -102,7 +102,7 @@ private:
     ///        time at zero (Composer seam N5, display).
     void showIdleState();
     /// @brief A switched-off clip of the Composer at the position (S130,
-    ///        Patrik's decision C1 c): "Composer - <Titel> (off)", the bar
+    ///        Patrik's decision C1 c): "Composer - <title> (off)", the bar
     ///        runs through it. Empty file = over: the running song again.
     void showSwitchedOff(const TrackInfo& clip, int positionMs);
     /// @brief Bar and time at `positionMs` of `durationMs`.

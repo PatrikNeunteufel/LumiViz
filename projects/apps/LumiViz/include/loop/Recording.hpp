@@ -65,7 +65,7 @@ struct Fades
 [[nodiscard]] std::vector<float> cutOut(const std::vector<float>& stereo, int rate, Excerpt excerpt,
                                              bool normalize, Fades fades = {});
 
-/// Write as WAV: stereo, 16 bit — every program reads that (through `audio/WavDatei`, without
+/// Write as WAV: stereo, 16 bit — every program reads that (through `audio/WavFile`, without
 /// dither, since stage 30b). Values above 1 are clamped.
 /// false = empty, `rate` not greater than 0, or cannot be written.
 bool writeWav(const QString& filePath, const std::vector<float>& stereo, int rate);

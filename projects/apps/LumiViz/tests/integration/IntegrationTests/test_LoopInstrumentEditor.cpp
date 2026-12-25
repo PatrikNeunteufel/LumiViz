@@ -2433,7 +2433,7 @@ TEST_SUITE("LoopInstrumentEditor")
         // The string set (eight courses, seven double: 15 strings) appears as the list `stringSet` in the table, the tuned
         // table of the round-trip filter (UT1 a) as the list `loopFilterTable` with one entry per course and string
         // (the strings of a unison share it: 11). The Tuning row shows the set of the core (8f-3, approved sketch;
-        // checked in test_LoopZupfKern). `LUMIVIZ_CREATOR_CORE_IMAGE=<datei.png>` also stores an image with `_lute`.
+        // checked in test_LoopPluckCore). `LUMIVIZ_CREATOR_CORE_IMAGE=<file.png>` also stores an image with `_lute`.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};

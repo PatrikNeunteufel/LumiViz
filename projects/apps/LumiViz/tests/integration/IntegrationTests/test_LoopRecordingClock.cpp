@@ -467,7 +467,7 @@ TEST_SUITE("LoopRecordingClock")
         RecordingWindow window;
         window.setEngine(&engine);
         RecordingWindow::WaveRecording job;
-        job.loop = fourBars();  // 2 s je Takt
+        job.loop = fourBars();  // 2 s per bar
         job.plan = {4, 1, 0};
         job.rate = kRate;
         job.play = [&](const Loop&, int) {

@@ -141,7 +141,7 @@ enum class ChannelKind : int
 /// The color series of the channels (decision Patrik S100, K1 b): image channels
 /// get cool hues, audio channels warm ones — the kind stays recognizable by the
 /// color. `nr` counts within the series and wraps around. The value is 0xRRGGBB.
-/// Since S128 the colors themselves are in `UI/widgets/Farbreihen` (N1 b).
+/// Since S128 the colors themselves are in `UI/widgets/ColorSeries` (N1 b).
 [[nodiscard]] std::int32_t seriesColor(ChannelKind kind, int nr);
 /// A series has this many colors.
 inline constexpr int kSeriesColors = ui::kSeriesColors;

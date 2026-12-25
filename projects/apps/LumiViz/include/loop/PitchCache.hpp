@@ -39,7 +39,7 @@ void setPitchFolderForTests(const QString& folder);
 /// Empty = not readable.
 [[nodiscard]] QByteArray pitchFingerprint(const QString& filePath);
 
-/// Get the contour of a file: from memory, from `pitch/<abdruck>.lvpitch` or measured
+/// Get the contour of a file: from memory, from `pitch/<fingerprint>.lvpitch` or measured
 /// anew (with `decoder` at `rate`, then remembered). Empty if the file is not readable.
 [[nodiscard]] std::optional<PitchContour> pitchContourOf(const QString& filePath, const Decoder& decoder, int rate);
 

@@ -459,7 +459,7 @@ TEST_CASE("HlslTranspiler: unknown identifier -> error with line")
 
 TEST_CASE("HlslTranspiler: rot_* matrices are known")
 {
-    // The finding from the error log: "unbekannter Bezeichner 'rot_f3'" — the
+    // The finding from the error log: "unknown identifier 'rot_f3'" — the
     // 24 matrices (plugin.cpp:3241-3264) were not declared at all, which is why the
     // whole preset fell back to MD1.
     for (const char* group : {"s", "d", "f", "vf", "uf", "rand"})
@@ -482,7 +482,7 @@ TEST_CASE("HlslTranspiler: rot_* matrices are known")
 TEST_CASE("HlslTranspiler: M[i] is the HLSL ROW and not the GLSL column")
 {
     // This is how all nine rot_* presets of the pack use the matrices — none
-    // via mul(). Without this branch it stayed at "Index auf Nicht-Array".
+    // via mul(). Without this branch it stayed at "index on a non-array".
     const HlslResult r =
         transpile(body("float3 v = rot_f3[0] * .1;\nret = v;"), ShaderKind::Warp);
     REQUIRE_MESSAGE(r.ok, r.error);

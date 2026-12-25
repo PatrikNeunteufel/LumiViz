@@ -6,7 +6,7 @@
  * Taken over from IC `rechnung/klassen/04_platte_stab/Defaults.cpp` (`bb7e6d6`), the values verbatim; changed
  * (Instrumente_IC_Konzept.md 34g-3, adoption journal): the level of the partner is not searched here through the model
  * but is a tuned value with a target (`partnerTargetNote`, `partnerTargetDb`; KS2 a, tuner in
- * `InstrumentMeasure/StabStimmen`); `normalize` is `core::normalizeByTable` (IK2-10 a); the windows of the bow are tuned by
+ * `InstrumentMeasure/ToneBarTuning`); `normalize` is `core::normalizeByTable` (IK2-10 a); the windows of the bow are tuned by
  * the tuner (KS3 a, instead of `Tuning.inc`); the label "unmeasured" follows from the origin (IK2-9). The sources
  * per value (WZ1 a) are set by `withSources` at the end of each default.
  *
@@ -56,7 +56,7 @@ const std::string kRucz = "Rucz & Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelese
 
 /// The keys of the sources per curve (WZ1 a) from the origin that IC keeps per quantity: a table from names in the text
 /// to keys of the register (`asset/loop/instrument_quellen.json`); a curve without a named source (calculation,
-/// estimate, open) carries `lumiviz`. The guard `*Instrument Quellen*` checks every key.
+/// estimate, open) carries `lumiviz`. The guard `*Instrument sources*` checks every key.
 void withSources(Curve& k)
 {
     static const std::pair<const char*, const char*> kTable[] = {

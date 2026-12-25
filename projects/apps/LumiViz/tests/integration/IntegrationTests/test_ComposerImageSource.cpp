@@ -829,7 +829,7 @@ TEST_SUITE("ComposerImageSource")
 
     TEST_CASE("C5b Image source: the position NOW — the mirrored state extrapolated")
     {
-        // Finding in the Hoertest S98: the mirrored status is as old as the last frame; while
+        // Finding in the listening test S98: the mirrored status is as old as the last frame; while
         // the render thread computed a long one, the audio got a stale position. No GL needed.
         ImageSource q;
         q.clock().jumpTo(1000);

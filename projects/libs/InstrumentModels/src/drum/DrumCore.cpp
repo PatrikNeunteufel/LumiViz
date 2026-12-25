@@ -188,7 +188,7 @@ const std::vector<Field<DrumPerformance>>& fields()
 }
 
 /// Evidence level and origin of the defaults (table-wide, the text names all instruments); the sources are given per preset
-/// (QM1 a, `quellenDer…` below), the table carries those of the first preset.
+/// (QM1 a, `sourcesOfDrum` below), the table carries those of the first preset.
 void evidence(ParameterSpec& a)
 {
     const auto set = [&](EvidenceLevel b, std::string h) {

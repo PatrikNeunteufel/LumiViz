@@ -1,8 +1,8 @@
 /**
  ****************************************************************************************
  * @file   test_InstrumentMeasureRoundTrip.cpp
- * @brief  Stage 34k-7c: the round-trip filter of the plucked string — the terms (`InstrumentModels/gemeinsam/Umlauf`)
- *         and the design (`InstrumentMeasure/UmlaufEntwurf`); docs/audio/Instrumente_IC_Konzept.md UL1 a–UL3-1 a, ZK1 a
+ * @brief  Stage 34k-7c: the round-trip filter of the plucked string — the terms (`InstrumentModels/common/RoundTrip`)
+ *         and the design (`InstrumentMeasure/RoundTripDesign`); docs/audio/Instrumente_IC_Konzept.md UL1 a–UL3-1 a, ZK1 a
  *
  * @author Patrik Neunteufel
  * @date   November 2026
@@ -17,7 +17,7 @@
  *   number of partials, Abel-Smith number as in the probe, UL2 a holds (3 cents, decay within the threshold).
  * - The slurred table per string on lute course 1.1 and oud course 5.1
  *   (`…_gebunden_stuetzstellen_*_rand_verlust_halb.txt`): UL2 a at frets, halves, eighths and at the foreign positions.
- * - Measurement case `LUMIVIZ_34K7C_MEASUREMENT=<datei.md>` (`LUMIVIZ_34K7C_ONLY=Harfe,Cembalo` selects instruments): every
+ * - Measurement case `LUMIVIZ_34K7C_MEASUREMENT=<file.md>` (`LUMIVIZ_34K7C_ONLY=Harfe,Cembalo` selects instruments): every
  *   key of harp and harpsichord, every string of guitar, lute and oud with result and compute time (tipping point ZK1
  *   a). RZ2 a (S221): `LUMIVIZ_34K7C_KEYS=<T32,Saite 5,…>` selects keys or
  *   strings, `LUMIVIZ_34K7C_RANK_LOSS=norm|scipy|beide` the version (with TK2 a, like scipy, both); the file additionally
@@ -26,7 +26,7 @@
  *   compute the same.
  *
  * The strings are those of the test bench S199 (`proben/2026-11-15_S199_pruefstand_zupf.py`: `GUITAR`, `harfe_taste`,
- * `cembalo_taste`, `courses`); since 34k-7d-3 they come from the defaults of the core (`InstrumentModels/zupf/Saiten`).
+ * `cembalo_taste`, `courses`); since 34k-7d-3 they come from the defaults of the core (`InstrumentModels/pluck/Strings`).
  ****************************************************************************************
  */
 
@@ -69,7 +69,7 @@ using ku::StringValues;
 constexpr double kPi = std::numbers::pi;
 
 // ---------------------------------------------------------------- the strings (since 34k-7d-3 from the defaults of the core)
-// `InstrumentModels/zupf/Saiten` — the same numbers as the test bench S199; here only the wrappers that the cases read
+// `InstrumentModels/pluck/Strings` — the same numbers as the test bench S199; here only the wrappers that the cases read
 const kz::StringSet& guitarSet()
 {
     static const kz::StringSet s = kz::guitarStringSet();

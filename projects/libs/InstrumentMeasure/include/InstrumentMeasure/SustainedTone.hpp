@@ -86,7 +86,7 @@ struct SustainedTone
 };
 
 /// Measures the segment [from, to) (samples): `channel` for pitch and noise, `meanPower` per sample for the
-/// level over all channels (mono: `kanal²`). `expectedHz` limits the pitch search to one octave below and above.
+/// level over all channels (mono: `channel²`). `expectedHz` limits the pitch search to one octave below and above.
 [[nodiscard]] SustainedTone measureSustainedTone(const std::vector<double>& channel, const std::vector<double>& meanPower, std::size_t from,
                                      std::size_t to, int rate, double expectedHz, const SustainedToneFloor* noiseFloor = nullptr);
 

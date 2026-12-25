@@ -15,7 +15,7 @@
  * (LR20 a). **Tuned** (IK2-11 a) are the lip per note at pp, mf, ff (`lipRatioPp`, `lipRatio`, `lipRatioFf`:
  * f_L/target tone), the extra length of the cylinder per note (`slideExtension`: slide position or fingering), the
  * threshold per note (`blowingThreshold`) and the end of the characteristic curve (`blowingEnd`) — the tuner
- * `InstrumentMeasure/BlechStimmen` (new in 34m-7d). The reference `outputReference` is set by `core::normalizeByTable`
+ * `InstrumentMeasure/BrassTuning` (new in 34m-7d). The reference `outputReference` is set by `core::normalizeByTable`
  * with the probe of LumiViz (middle of the key range, 1 s).
  *
  * **Adapter** (in 34m-2 as in IC: fixed values at the start of the first note): the notes of the job are the chain (T2 a: a

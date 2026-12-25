@@ -8,7 +8,7 @@
  * @date   December 2026
  *
  * @details
- * Without sound and without a shown window. `LUMIVIZ_EDITOR_VOICES_IMAGE=<datei.png>` stores three
+ * Without sound and without a shown window. `LUMIVIZ_EDITOR_VOICES_IMAGE=<file.png>` stores three
  * images: four voices with one hidden, ten voices (`_viele`), a pattern without
  * voices (`_ohne`).
  *

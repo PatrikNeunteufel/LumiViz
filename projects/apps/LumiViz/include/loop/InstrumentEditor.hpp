@@ -345,7 +345,7 @@ public:
     };
     /// Which control lanes the instrument carries (`carriesLane`), how far Pitch
     /// reaches (`instrumentPitchRangeHt`; the lane shows ± that much, 0 = 2) and the depth of the layer's
-    /// vibrato (the default of the Vibrato lane, SV1 a; `vibratoVorgabeCent`).
+    /// vibrato (the default of the Vibrato lane, SV1 a; `vibratoCent`).
     void setCarriedLanes(const std::array<bool, kControlLanes>& carries, double instrumentPitchRangeHt, double vibratoCent = 0.0);
     /// The default of a lane (SV1 a): it applies up to the first point and is shown dashed at its height.
     [[nodiscard]] double defaultOfLane(const StripLane& lane) const;
@@ -921,7 +921,7 @@ public:
     /// After an import (S125): read the Instruments window again.
     void rereadOwn();
     /// How the instrument of a base is shown in the row: the title; for an
-    /// own one "Titel (My files)", for a file "Titel (datei.lvinst)",
+    /// own one "Title (My files)", for a file "Title (file.lvinst)",
     /// otherwise "name (not found)".
     [[nodiscard]] static QString instrumentDisplay(const QString& soundRef);
 

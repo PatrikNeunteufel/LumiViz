@@ -4,13 +4,14 @@
  *        `rechnung/klassen/01_hammer_saite/StruckString.hpp`, `bb7e6d6`, verbatim except for includes, namespace and
  *        the key range when sanitizing, KL4-1 a): a second string core for the instruments that the core of the grand
  *        piano does not support —
- *        **clavinet** (tangent: impulse and clamp, release to the whole string), **hackbrett** and **cimbalom**
+ *        **clavinet** (tangent: impulse and clamp, release to the whole string), **hammered dulcimer** and **cimbalom**
  *        (course of up to five strings, string divided 3 : 2 by the middle bridge, mallets)
  *        (`klassen/Klasse 1 - Hammer-Saite/modell-entwurf.md` §2.4, §2.5; decisions F-1 a, F-3 a, F-4-1 a, F-6 b)
  *
- * **String** as in the model it follows (`HammerTon`): per partial k the modes of the course in two planes from
- * `planeModes` (Bank 2010, eigensolver `gemeinsam/Eigenzerlegung`), f_k = k·f0·√(1 + B·k²), two stages σ_early/σ_late,
- * losses σ_k = σ_1·(1 + high·((f_k/f_1)² − 1)) (`decayHigh` as there: T60 at 10·f_1 against T60 at f_1).
+ * **String** as in the model it follows (`HammerTone`): per partial k the modes of the course in two planes from
+ * `planeModes` (Bank 2010, eigensolver `InstrumentCore/EigenDecomposition`), f_k = k·f0·√(1 + B·k²),
+ * two stages σ_early/σ_late, losses σ_k = σ_1·(1 + high·((f_k/f_1)² − 1)) (`decayHigh` as there:
+ * T60 at 10·f_1 against T60 at f_1).
  *
  * **Tangent** (F-3 a, own excitation in SF10 a): the tangent strikes the string and holds it against the anvil
  * ("strikes the string and traps it against a metal stud … for the duration of the note, splitting the string into
@@ -30,12 +31,12 @@
  * `docs/modellierung/anbindung-ic/2026-11-09_S183_vorgaben_je_taste.md` §4). For this the string carries its diameter
  * (`diameterMm`) instead of the mass per meter.
  *
- * **Middle bridge** (hackbrett, cimbalom): the bridge divides the course 3 : 2 ("the middle bridge splits string
+ * **Middle bridge** (dulcimer, cimbalom): the bridge divides the course 3 : 2 ("the middle bridge splits string
  * courses into a length ratio of 3:2", Peterson 1994, report only) — the struck section and the other one with the
  * frequency ratio L_a/L_b; where a partial of one falls on one of the other (at 3 : 2 every third of the long one
- * on every second of the short one), both couple through the bridge (pair as in `gemeinsam/Modal` `pairStep`, the coupling
- * as a loss at the bridge −σ_V as in the course of the model it follows). **Sympathetic resonance of the other
- * courses** (permanent without dampers, Deluxe, per clip after T2 a / K2 F-3 a): with
+ * on every second of the short one), both couple through the bridge (pair as in `InstrumentCore/Modal` `pairStep`,
+ * the coupling as a loss at the bridge −σ_V as in the course of the model it follows). **Sympathetic resonance
+ * of the other courses** (permanent without dampers, Deluxe, per clip after T2 a / K2 F-3 a): with
  * `StringStroke::sympatheticResonance` the strongest mode of every partial couples to the nearest mode of another
  * course (all notes of the key range, one section each) if it lies equal within 0.5 % — as at the middle bridge,
  * coupling `sympatheticCoupling`·σ_early. If the mode already has a partner at the middle bridge, the step is split per
@@ -64,7 +65,7 @@ inline constexpr int kStringKeyRangeMax = 108;
 
 enum class Excitation
 {
-    Mallet,  ///< Impulse (hackbrett, cimbalom)
+    Mallet,  ///< Impulse (dulcimer, cimbalom)
     Tangent,   ///< Impulse and clamp (clavinet)
 };
 

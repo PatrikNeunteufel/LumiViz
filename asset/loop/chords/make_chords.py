@@ -6,7 +6,7 @@ docs/audio/Saiten_Konzept.md §1).
 The folder is the npm package `@tombatossals/chords-db` 0.5.1 (`lib/guitar.json`, `lib/ukulele.json`,
 `LICENSE`), downloaded S137 to `...\\cmake\\ChordsDb\\0.5.1`, since S155 on the removable disk under
 `E:\\samples\\ChordsDb\\0.5.1` — outside the repo, like the originals of the
-samples. Writes one file `<sammlung>.lvchords` per collection next to this script (format
+samples. Writes one file `<collection>.lvchords` per collection next to this script (format
 `lumiviz-chord-collection` version 1, `loop/Chord.hpp`; since S167, AK1 a): in the header the tuning
 `open` of the chord diagrams (missing for `voicings`), under `chords` one line per chord — `name` and
 the object of an `.lvchord` (version 1). One file instead of thousands: Windows checks every file when it is
@@ -56,7 +56,7 @@ COMPUTED_TUNINGS = {
     "bass": [28, 33, 38, 43],
     "violin": [55, 62, 69, 76],
     # since S240 (34k-8f, GR1 a): lute and oud as the core `pluckedString` tunes them
-    # (InstrumentModels/src/zupf/StringSets.cpp: lute after Woodhouse & Lynch-Aird 2019, oud D'Addario EJ95A)
+    # (InstrumentModels/src/pluck/Strings.cpp: lute after Woodhouse & Lynch-Aird 2019, oud D'Addario EJ95A)
     "lute": [38, 41, 43, 48, 53, 57, 62, 67],
     "oud": [36, 41, 45, 50, 55, 60],
 }

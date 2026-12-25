@@ -1,6 +1,6 @@
 // Expected values for test_MilkdropFft.cpp — GENERATED, do not change by hand.
 // Source: MilkdropRef (original core), preset Spektrum_spektrum.milk,
-// synthetic signal "klassisch", frame 59, MILKDROPREF_AUDIO_DUMP=59,
+// synthetic signal "classic", frame 59, MILKDROPREF_AUDIO_DUMP=59,
 // PCM in two's complement (host fix S80). m_sound.fWaveform[0] / fSpectrum[0].
 static const float kExpectedWave[576] = {
     30, 28, 26, 24, 21, 18, 15, 12, 9, 6, 2, -1, -5, -8, -11, -14,

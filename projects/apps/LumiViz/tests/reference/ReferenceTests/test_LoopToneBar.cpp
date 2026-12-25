@@ -18,10 +18,10 @@
  * - **Guard** (without tuning): every file readable, core `bar`, its values those of the preset (except for the tuned
  *   ones and the reference), the keyboard after the key range; the windows of the vibraphone equal to those from IC
  *   (`werte/stab_ic.txt`) and the tone from the values of the file bit for bit equal to the IC fingerprint. Whether the
- *   tuned values and the reference fit the values is checked by `*Instrument Stimmen*` (fingerprint) and the reference
+ *   tuned values and the reference fit the values is checked by `*Instrument tuning*` (fingerprint) and the reference
  *   there.
  * - **Listening samples** for HoerTest_Helper: `LUMIVIZ_34G_WAV=hoertest/listen/stab_34g` writes there `liste.json`,
- *   `klaenge/` and `sounds.sha256` (concept of the helper §11, §12).
+ *   `klaenge/` and `klaenge.sha256` (concept of the helper §11, §12).
  ****************************************************************************************
  */
 
@@ -195,7 +195,7 @@ TEST_CASE("Loop tone bar 34g the bundled bar instruments carry their preset")
                 CHECK(s.coreValues.curve(name).points == points);
             }
 
-        // the tone from the values of the file bit for bit like IC (like test_InstrumentModelsStab: middle, velocity
+        // the tone from the values of the file bit for bit like IC (like test_InstrumentModelsToneBar: middle, velocity
         // level −12)
         tonebar::ToneBarStroke n;
         n.note = (performance.noteMin + performance.noteMax) / 2;
@@ -213,12 +213,12 @@ TEST_CASE("Loop tone bar 34g listening samples (LUMIVIZ_34G_WAV) — list for Ho
 {
     // Tool (sub-plan 34g-6): writes the list of the bar instruments in the format of HoerTest_Helper (its concept §11,
     // §12, schema 1; pattern of the IC list `hoertest/listen/ic/04_platte_stab`) into the folder of the variable — the
-    // listening location `…\cmake\hoerproben\LumiViz\stab_34g` (AU3, S182): `liste.json`, `klaenge/` and `sounds.sha256`;
+    // listening location `…\cmake\hoerproben\LumiViz\stab_34g` (AU3, S182): `liste.json`, `klaenge/` and `klaenge.sha256`;
     // the list and the fingerprints afterwards also go versioned to `hoertest/listen/stab_34g` (AU3-1 a). Computed as
     // in the program (renderTone from the file), held 2 s, every sound at one common level (at most −23 LUFS, without a
-    // peak above 0.89; BS.1770-4, `AudioCore/Lautheit`;
+    // peak above 0.89; BS.1770-4, `AudioCore/Loudness`;
     // the loudness before that is given as the measured value `lufs_before`). Without the variable it reports that and
-    // checks nothing. Checking: `Hoertest.exe --liste-pruefen <ordner>/liste.json`.
+    // checks nothing. Checking: `Hoertest.exe --liste-pruefen <folder>/liste.json`.
     const QString folder = qEnvironmentVariable("LUMIVIZ_34G_WAV");
     if (folder.isEmpty())
     {
@@ -362,7 +362,7 @@ TEST_CASE("Loop tone bar 34g listening samples (LUMIVIZ_34G_WAV) — list for Ho
     for (const QString& z : sums) text += z.toUtf8() + '\n';
     REQUIRE(checksumFile.write(text) > 0);
     checksumFile.close();
-    hoerliste::storeInRepo(dir);  // AU3-1 a: list and fingerprints also versioned under hoertest/listen/<liste>
+    hoerliste::storeInRepo(dir);  // AU3-1 a: list and fingerprints also versioned under hoertest/listen/<list>
     MESSAGE(sounds.size() << " sounds, " << points.size() << " points (of these " << pairs << " pairs IC against synth) under " << folder.toStdString());
     MESSAGE("Level " << target << " LUFS; " << silence.size() << " silent (below −70 LUFS, not in the list, PN2 a): "
                      << silence.join(QStringLiteral(", ")).toStdString());

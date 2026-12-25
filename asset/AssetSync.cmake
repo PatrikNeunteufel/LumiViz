@@ -2,7 +2,7 @@
 # AssetSync.cmake — executes asset/Asset.cmake (cmake -P, on every build)
 # ==============================================================================
 #
-#   cmake -DLUMI_ASSET_QUELLE=<repo>/asset -DLUMI_ASSET_ZIEL=<folder of the exe>
+#   cmake -DLUMI_ASSET_SOURCE=<repo>/asset -DLUMI_ASSET_TARGET=<folder of the exe>
 #         -P asset/AssetSync.cmake
 #
 # Per entry of the list: copy what is missing or has changed; remove from the

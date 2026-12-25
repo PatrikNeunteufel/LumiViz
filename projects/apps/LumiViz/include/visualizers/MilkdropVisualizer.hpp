@@ -280,7 +280,7 @@ private:
     void runBlurPasses(const FrameVars& fv);
     void computeWarpMesh(const FrameVars& fv);
     void drawWarpPass(const FrameVars& fv);
-    /// erzwungen = debug overlay (S76): draws even at mv_a=0, alpha 1 —
+    /// forced = debug overlay (S76): draws even at mv_a=0, alpha 1 —
     /// called as a post-composite overlay, not in the feedback loop
     void drawMotionVectors(const FrameVars& fv, bool forced = false);
     void drawCustomShapes();
@@ -450,7 +450,7 @@ private:
     /// Sampler uniforms declared by the preset (including those without a file found) —
     /// only these are bound, so that the placeholder does not hit a foreign uniform
     std::set<std::string> m_customSamplerNames;
-    std::map<std::string, QImage> m_customImages;           ///< sampler-Uniform-Name -> Bild
+    std::map<std::string, QImage> m_customImages;           ///< sampler uniform name -> image
     std::map<std::string, std::array<int, 2>> m_texSizes;   ///< Base name -> (w,h)
     std::map<std::string, unsigned int> m_customTexIds;     ///< Uploads (render thread)
     int m_texUploadRev = -1;                                ///< Upload revision (= m_customRev)

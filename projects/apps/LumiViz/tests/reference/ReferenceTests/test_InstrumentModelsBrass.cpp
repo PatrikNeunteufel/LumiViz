@@ -11,7 +11,7 @@
  * Without a Qt application, without sound, without an engine.
  *
  * - Table, factory, presets, values there and back.
- * - The tube core under `gemeinsam/Rohr` on closed-form cases (from IC `test_gemeinsam`).
+ * - The tube core under `common/Tube` on closed-form cases (from IC `test_gemeinsam`).
  * - The performance: playable keys and target tone (LR17 a, LR22 a, LR19 a, LR10 a), rest gap as a law (LR25 a), β_eff
  *   from the brassiness potential against the derivation §7.3 (LR13 a), blowing pressure (LR14 a).
  * - **The core against the analysis at three tones each** (done when of 34m-7b): at the lip frequency of the valley of the
@@ -23,7 +23,7 @@
  *
  * Removed with 34m-7b (LR28 a): the fingerprints bit for bit against IC (`werte/blech_ic.txt`) and the tuner bit for bit
  * (BS1 a, `werte/blech_stimmung_ic.txt`) — they evidenced the takeover of algorithm version 1 (S247, journal J91–J93); the
- * loop with a cup (`Rohrschleife`); the IC cases that depended on the IC tuning (trombone and trumpet to ±10 cents per
+ * loop with a cup (`TubeLoop`); the IC cases that depended on the IC tuning (trombone and trumpet to ±10 cents per
  * note, alphorn against Marcinnò with the bore of the preset) — the guard "every key speaks" came with 34m-7e.
  *
  * Since 34m-7c the compute time (scalar against AVX), since 34m-7d the tuner, since 34m-7e **the guard "every key of the
@@ -32,7 +32,7 @@
  * deviations with their value; red with deliberately detuned values. Since 34m-7f **the reference file
  * `werte/blech_ic.txt` of algorithm version 2** (written by the core with `LUMIVIZ_BRASS_REFERENCE_WRITE=1`, journal
  * J95): 49 fingerprints bit for bit with the tuning of the file, the tuning itself is compared by the guard; and **the
- * measurement case of the target quantities from 34m-6** (`LUMIVIZ_34M_MEASUREMENT=<datei.md>`). Since S275 (K1) **the
+ * measurement case of the target quantities from 34m-6** (`LUMIVIZ_34M_MEASUREMENT=<file.md>`). Since S275 (K1) **the
  * guard of periodicity**: every key at pp, mf, ff, the energy beside the partials; whatever lies above −40 dB is listed
  * with its value in `werte/blech_periodisch.txt` (known deviation until K1-1, rewritten with
  * `LUMIVIZ_BRASS_PERIODIC_WRITE=1`).
@@ -1273,7 +1273,7 @@ Values tuned(const Preset& v)
 
 /// Every playable key at pp, mf, ff through the core (blowing pressure after LR14 a from the tuned curves), measured
 /// like the tuner: the tone is stable (swing in the cup above half the blowing pressure, the last window of 0.6 s
-/// against the 1.2 s before it to 3 %), fundamental and level at 1 m from `BlechMessung`.
+/// against the 1.2 s before it to 3 %), fundamental and level at 1 m from `BrassMeasurement`.
 std::vector<Heard> hearKeyRange(const BrassPerformance& s)
 {
     std::vector<Heard> h;
@@ -2916,7 +2916,7 @@ TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core 
     };
     std::vector<ParameterSet> parameterSets;
     char t[96];
-    // the lists of the grid can be overridden (LUMIVIZ_34M10D_CORNER / _LIPPE / _DRUCK, separated by commas; lip and
+    // the lists of the grid can be overridden (LUMIVIZ_34M10D_CORNER / _LIP / _PRESSURE, separated by commas; lip and
     // pressure in %)
     const auto list = [](const char* name, std::vector<double> defaultValue, double factor) {
         const char* text = std::getenv(name);
@@ -3033,7 +3033,7 @@ TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core 
 // ---------------------------------------------------------------------------------------------------------------------
 // 34m-10d-3: guard for fluctuation and noise per instrument against the measurement report
 // (docs/modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md) — with the measurement chain of the report
-// (`InstrumentMeasure/Dauerton`)
+// (`InstrumentMeasure/SustainedTone`)
 // ---------------------------------------------------------------------------------------------------------------------
 
 namespace
@@ -3188,7 +3188,7 @@ std::vector<BreathCase> breathKeyRange()
 
 TEST_CASE("InstrumentModels 34m-10d-3 guard: fluctuation and noise per instrument against the measurement report (werte/blech_atem.txt)")
 {
-    // The defaults from 34m-10d-2 through the chain of the measurement report (`InstrumentMeasure/Dauerton`), per
+    // The defaults from 34m-10d-2 through the chain of the measurement report (`InstrumentMeasure/SustainedTone`), per
     // instrument and strength the median over four keys and four seeds. Two checks:
     // (1) against the recordings (`kBreathTargets`): fluctuation of pitch and level within factor 2, noise 0.1–2 kHz
     //     within 8 dB;

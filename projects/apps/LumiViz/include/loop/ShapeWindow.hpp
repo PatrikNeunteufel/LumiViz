@@ -161,7 +161,7 @@ private:
     Tool m_tool = Tool::Pen;
     int m_highlighted = 0;
     QPainterPath m_started;
-    // die Maus
+    // the mouse
     bool m_pressed = false;
     QPointF m_pressPlace;              ///< pixels
     std::vector<QPointF> m_drag;      ///< drawing: the drag while the button is pressed

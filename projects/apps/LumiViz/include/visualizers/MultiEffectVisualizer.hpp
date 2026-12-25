@@ -363,7 +363,7 @@ public:
     static void notifySongChanged(const lumi::multieffect::texttags::SongTags& tags);
 
     /// S86 (lyrics node): the lyrics of the running title. Set on a
-    /// song change (after the search, `audio/SongtextQuelle`), later also
+    /// song change (after the search, `audio/LyricsSource`), later also
     /// by tools (online fetch, later synchronization). Thread-safe.
     static void setLyrics(const lumi::multieffect::lyrics::Lyrics& text);
     /// Info on the lyrics that are set, for the interface (S87: as a table
@@ -469,7 +469,7 @@ public:
     /// Copy of the lyrics that are set (S87: comparison in the alternatives dialog).
     [[nodiscard]] static lumi::multieffect::lyrics::Lyrics lyrics();
     /// Status of the online fetch for the running title (S87) — the window
-    /// passes it through from `audio/SongtextOnline`. Thread-safe.
+    /// passes it through from `audio/LyricsOnline`. Thread-safe.
     static void setLyricsFetch(lumi::multieffect::lyrics::Fetch status);
     /// Absolute path of the file of the lyrics that are set; empty = embedded,
     /// not saved or no text.

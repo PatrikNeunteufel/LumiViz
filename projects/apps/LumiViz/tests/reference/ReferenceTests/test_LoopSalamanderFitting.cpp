@@ -9,7 +9,7 @@
  * @date   October 2026
  *
  * @details
- * `LUMIVIZ_31D4_SETTLE=<Ordner>`: the starting value per key is the measurement on Salamander
+ * `LUMIVIZ_31D4_SETTLE=<folder>`: the starting value per key is the measurement on Salamander
  * (`werte/salamander_c5.txt`); the model is computed and measured at the 30 keys
  * (`ModelMeasurement.hpp`), every parameter corrected per key (S1 a, with the half step after
  * S3 a: logarithmic ones by √(target / model), linear ones by half the difference), at most eight

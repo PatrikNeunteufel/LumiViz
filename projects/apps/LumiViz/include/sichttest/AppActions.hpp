@@ -26,7 +26,7 @@ namespace lumi::sichttest
 namespace appaction
 {
 
-/// `panel_zeigen name=<Kennung orDash Titel>` — open a panel and bring it to the
+/// `panel_zeigen name=<id or title>` — open a panel and bring it to the
 /// front (`composer`, `karaoke`, `player`, `playlist` … or the title as it appears
 /// in the program, for example "Effect Chain"). Case does not matter.
 [[nodiscard]] Result showPanel(const QJsonObject& arguments);

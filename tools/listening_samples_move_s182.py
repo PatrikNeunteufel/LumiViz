@@ -3,10 +3,10 @@
     python tools/listening_samples_move_s182.py kopiere     # copy, check SHA-256 per file
     python tools/listening_samples_move_s182.py loesche     # delete the sources in LumiViz (only if the target is identical)
 
-a) IC `hoertest/listen/<classIndex>/` as a whole -> `Hoerproben\\IC\\<classIndex>\\`; `liste.json`, `sounds.sha256` additionally to
+a) IC `hoertest/listen/<classIndex>/` as a whole -> `Hoerproben\\IC\\<classIndex>\\`; `liste.json`, `klaenge.sha256` additionally to
    LumiViz `hoertest/listen/ic/<classIndex>/` (versioned, AU3-1 a). Nothing is deleted in IC.
 b) LumiViz `hoertest/listen/<list_>/` with `klaenge/` -> `Hoerproben\\LumiViz\\<list_>\\` (list, fingerprints, sounds); in the
-   repo `liste.json`, `sounds.sha256` stay; `delete_files` removes only `klaenge/` there (not versioned).
+   repo `liste.json`, `klaenge.sha256` stay; `delete_files` removes only `klaenge/` there (not versioned).
 c) LumiViz `.claude/handover/hoerproben_*` and `salamander_31d3`, `salamander_31d6` unchanged ->
    `Hoerproben\\LumiViz\\<folder>\\`; `delete_files` removes the source.
 d) HoerTest_Helper `out/build/windows-ninja-release-clang/exec/Hoertest/bin/Release/` -> `Hoerproben\\_werkzeug\\Hoertest\\`

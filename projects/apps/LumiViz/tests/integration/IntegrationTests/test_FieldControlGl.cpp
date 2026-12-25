@@ -422,7 +422,7 @@ TEST_CASE("Modulation F4c: SuperScope and Effect List without script carrier; ot
     out.modsActive = false;
     CHECK(!runNode(out).has_value());
 
-    // Teil 2: Text, AVI, Dynamic Movement, Debug Bars
+    // Part 2: Text, AVI, Dynamic Movement, Debug Bars
     ChainNode text;
     text.params = TextParams{};
     text.mods = {mod("normSpeed", ModSource::LfoSquare, 0.1),      // 1..600
@@ -1983,7 +1983,7 @@ TEST_CASE("Lyrics S90 LB4: linetrigger / wordtrigger advance the unsynced text")
         CHECK(seen["Zeile"].xShift == 3);
     }
     {
-        // S92 (checker test_HandbuchBeispiele): two examples from the
+        // S92 (checker test_ManualExamples): two examples from the
         // user manual that have not run in any test so far. Field Line:
         // the alignment changes with the line (1 -> 1, 2 -> 2, 3 -> 0).
         LyricsParams lp;
@@ -2291,7 +2291,7 @@ TEST_CASE("Lyrics S92: word spacing — wider and narrower on all drawing paths;
 }
 
 // S90, LB1: images of the Lyrics node for the before/after comparison. With
-// `LUMIVIZ_LB1_SNAP=<ordner>` the test writes one PNG per scene — the same
+// `LUMIVIZ_LB1_SNAP=<folder>` the test writes one PNG per scene — the same
 // run before and after a rebuild of the rasterizing, then compare the folders
 // bit by bit. Without the variable it only checks that every scene draws something.
 TEST_CASE("Lyrics S90 LB1: scenes of the Lyrics node (snapshots for the comparison)")
@@ -2605,7 +2605,7 @@ TEST_CASE("Karaoke layer S91: the trail lasts across the change of the chain")
 
 // S92 (Patrik's request): trail presets — the trail list of the layer as a file.
 // Every bundled preset is loaded, put into the layer and rendered across a
-// line change. With `LUMIVIZ_TRAIL_PRESET_SNAP=<ordner>` the
+// line change. With `LUMIVIZ_TRAIL_PRESET_SNAP=<folder>` the
 // test writes five images per preset (contact sheet); with
 // `LUMIVIZ_TRAIL_PRESET_REWRITE=1` it writes every file back the way the
 // app saves it (after creating it by hand).

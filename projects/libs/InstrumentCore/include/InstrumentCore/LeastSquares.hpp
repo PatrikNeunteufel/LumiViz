@@ -6,7 +6,7 @@
  *        bit)
  *
  * The core `pluckedString` fits the weights of its damper above 5 kHz with `nnls` at runtime (GZ5-1 a: seven
- * wide modes, φ² ≥ 0); the design of the round-trip filter (`InstrumentMeasure/UmlaufEntwurf`) computes with the same
+ * wide modes, φ² ≥ 0); the design of the round-trip filter (`InstrumentMeasure/RoundTripDesign`) computes with the same
  * functions, `InstrumentMeasure` takes `Matrix` and `solve` into its namespace via `using`.
  *
  * Pure C++ without Qt, without Eigen — the systems are small (up to a few hundred unknowns).

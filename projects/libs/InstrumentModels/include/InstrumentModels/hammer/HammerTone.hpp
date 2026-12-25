@@ -217,7 +217,7 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
 inline constexpr double kHammerForceReference = 200.0;
 
 /// The sound pressure that is output as 1 with a soundboard, in Pa (PG1 a, the same for all
-/// bodies). Measured in the measuring part of 31c-7 (S150, `test_LoopKoerperKlang`): the loudest tone of the
+/// bodies). Measured in the measuring part of 31c-7 (S150, `test_LoopBodySound`): the loudest tone of the
 /// Steinway D at velocity level 0 (key 90, held for one second) reaches a peak of 48.8 Pa at the listening
 /// point; so it lies at −6 dBFS.
 inline constexpr double kSoundPressureReference = 97.3;

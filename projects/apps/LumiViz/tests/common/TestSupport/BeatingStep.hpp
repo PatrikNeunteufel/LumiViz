@@ -8,7 +8,7 @@
  * Probe 7.5.11 (S163): the target over `detune` is wavy (2–4 minima, edges) — Levenberg–Marquardt does not find
  * the global minimum there. `detune` is therefore set one-dimensionally per key beforehand. The measured quantity is the
  * beating frequency of the model per partial k = 1…3, measured with the same chain as the target (`structureFrom` per layer
- * of the search at the channel mean, `condenseStructure` over the layers). Target (reading S164): g = Σ_k (ln f_Modell,k /
+ * of the search at the channel mean, `condenseStructure` over the layers). Target (reading S164): g = Σ_k (ln f_model,k /
  * f_Salamander,k)² over the partials with beating in the target; a partial that beats in the target but not in the
  * model counts (ln 3)². Method: 15 grid points over the range, then golden section in the interval of the neighbors of
  * the best grid point, until the half width is below 0.01 cents or after at most 8 steps; finally the center of the
@@ -57,7 +57,7 @@ struct Minimum1D
     int evaluations = 0;
 };
 
-/// Per task i the minimum of g over [unten[i], oben[i]] (see file header). `callCount` (if given) counts the
+/// Per task i the minimum of g over [bottom[i], top[i]] (see file header). `callCount` (if given) counts the
 /// calls of `target`.
 inline std::vector<Minimum1D> minimize1D(const std::vector<double>& bottom, const std::vector<double>& top, const Target1DColumns& target,
                                           int gridPoints = 15, double precision = 0.01, int maxSteps = 8, int* callCount = nullptr)
@@ -210,7 +210,7 @@ inline bool beatsInTarget(const lumi::measure::ToneStructure& target)
 /// The penalty of a partial that beats in the target and not in the model (reading S164, like r = 10 in 7.5.9).
 inline const double kBeatingMissing = std::log(3.0) * std::log(3.0);
 
-/// g = Σ_k (ln f_Modell,k / f_Ziel,k)² over the partials with beating in the target (see file header).
+/// g = Σ_k (ln f_model,k / f_target,k)² over the partials with beating in the target (see file header).
 inline double beatingDistance(const lumi::measure::ToneStructure& model, const lumi::measure::ToneStructure& target)
 {
     double g = 0.0;

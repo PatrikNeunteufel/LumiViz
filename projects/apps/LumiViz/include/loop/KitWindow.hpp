@@ -75,7 +75,7 @@ public:
     /// The list from top to bottom: `[Built-in kits]`, `[My kits]`, per kit
     /// its reference, the open one with `*` before it.
     [[nodiscard]] QStringList listRows() const;
-    /// **Duplicate:** write the open kit as it is, as an own kit "<Titel>
+    /// **Duplicate:** write the open kit as it is, as an own kit "<title>
     /// copy", and open it. Empty = not written; otherwise the reference.
     QString duplicate();
     /// **Rename:** change the title of an own kit and write it at once.

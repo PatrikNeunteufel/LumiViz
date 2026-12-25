@@ -1,6 +1,6 @@
 /**
  * @file Curve.cpp
- * @brief InstrumentCore: curves over the key range (interpolation like `Tastenkurve`, HK1 a; from IC
+ * @brief InstrumentCore: curves over the key range (interpolation like the key curve of the app, HK1 a; from IC
  *        `rechnung/gemeinsam/Curve.cpp` `bb7e6d6`, only the namespace changed)
  */
 #include "InstrumentCore/Curve.hpp"

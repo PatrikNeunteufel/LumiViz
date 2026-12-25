@@ -382,7 +382,7 @@ public:
     [[nodiscard]] QStringList soundLines(int track) const;
 
     // --- Kits (stage 21b; decisions K1 a to K5 a, sketch shown S123) ---------
-    // In the header the button **Kit: <Titel> ▾** (after a manual change with
+    // In the header the button **Kit: <title> ▾** (after a manual change with
     // "(changed)", K4 a); its menu: Built-in kits, My kits, Save as kit...,
     // Edit kits... (the window Kits, stage 21c). Below them two check boxes (K10 a, S124)
     // that the program remembers: Add all roles of the kit, Remove empty tracks the

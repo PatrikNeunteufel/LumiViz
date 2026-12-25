@@ -8,11 +8,11 @@
  * @date   December 2026
  *
  * @details
- * Without sound and without a shown window. First the logic without a widget (`loop/TempoZeile`):
+ * Without sound and without a shown window. First the logic without a widget (`loop/TempoRow`):
  * the value range according to TP1-3 a, points, jumps and q. Then the row in the bar ruler,
  * operated as in the program by mouse, menu and double click (the test answers menu and
  * dialog through `setMenuObserverForTests` / `setDialogObserverForTests`).
- * `LUMIVIZ_TEMPO_ROW_IMAGE=<datei.png>` stores an image of the ruler with a lane
+ * `LUMIVIZ_TEMPO_ROW_IMAGE=<file.png>` stores an image of the ruler with a lane
  * (*rit.* with q = 3, a jump as a fermata, *a tempo*).
  ****************************************************************************************
  */

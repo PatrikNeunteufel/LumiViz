@@ -9,10 +9,10 @@
  *
  * - **today:** end of the last sound with the list in the order of the names (the start waits for it);
  * - **by onset:** the sounds ordered by their first onset; start as soon as every sound is finished before its
- *   onset: waiting time = max(0, max_i(Ende_i − Einsatz_i));
+ *   onset: waiting time = max(0, max_i(end_i − onset_i));
  * - the lower limits: work / T and the longest sound (with a sound right at the start every path waits for it).
  *
- * `LUMIVIZ_START_MEASUREMENT=<datei.md>` writes the report, `LUMIVIZ_START_LOOPS=<pfad,...>` chooses the loops (relative
+ * `LUMIVIZ_START_MEASUREMENT=<file.md>` writes the report, `LUMIVIZ_START_LOOPS=<path,...>` chooses the loops (relative
  * to `asset/loop/modelled_instruments/`, default: the six loops of the plucked strings and `full/nocturne_demo`).
  * Without the variable only a message. Starts from the project root.
  */

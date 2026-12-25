@@ -3,7 +3,7 @@
  * @brief Loop: the actions that the tester `Sichttest.exe` triggers in the Loop
  *        panel (docs/Sichttest_Steuerung.md §3; docs/audio/Loop_Konzept.md §4c)
  *
- * The sections of the Sichttest list for the loop start with "Vorbereiten" (prepare): load a
+ * The sections of the Sichttest list for the loop start with "Prepare": load a
  * loop, open the drum editor of a base. These steps are available
  * here as actions — each a function that can also be called without the
  * tester (this is how `test_LoopLoopPlayer.cpp` checks them).

@@ -1029,7 +1029,7 @@ TEST_SUITE("AvsChainTranslator")
         }
         {
             EffectNode sc = builtin(36);
-            sc.fields = {{"which_ch", 6}};  // Spektrum + Center
+            sc.fields = {{"which_ch", 6}};  // Spectrum + Center
             const TranslationResult t = translateAvsTree(makeParsed({sc}));
             const auto& p = std::get<SuperScopeParams>(t.root.children[0].params);
             CHECK(p.audioChannel == 2);

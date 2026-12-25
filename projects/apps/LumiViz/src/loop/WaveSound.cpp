@@ -233,7 +233,7 @@ WaveSound waveSoundOf(const Loop& loop, const Pattern& pattern, int startBar, in
 
 double waveNeededSeconds(const WaveSound& k)
 {
-    // up to the end of the last audible position: the start of the pattern is at start − versatz in the file
+    // up to the end of the last audible position: the start of the pattern is at start − offset in the file
     // with Follow tempo (stage 15j) one second of the pattern needs `tempo` seconds of the file
     double to = k.startS + (k.lengthMs - k.offsetMs) / 1000.0 * (k.tempo > 0.0 ? k.tempo : 1.0);
     if (k.laneBpm > 0.0 && k.laneGrid > 0 && k.referenceBpm > 0.0)

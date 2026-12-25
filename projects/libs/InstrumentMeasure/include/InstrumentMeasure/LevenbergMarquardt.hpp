@@ -44,7 +44,7 @@ namespace lumi::measure
 {
 
 /// A dense matrix, row-major; and a·x = b by Gauss with column pivoting (a column without a pivot gets x = 0) —
-/// since 0.8.0 in `InstrumentCore/Ausgleich` (Core 0.10.0; the `pluckedString` core uses it at runtime, 34k-7d-4).
+/// since 0.8.0 in `InstrumentCore/LeastSquares` (Core 0.10.0; the `pluckedString` core uses it at runtime, 34k-7d-4).
 using core_models::Matrix;
 using core_models::solve;
 
@@ -157,7 +157,7 @@ Matrix jacobiPerGroup(const LmResidualsMany& many, const std::vector<double>& x,
 /// The Jacobian one by one: one evaluation per parameter, all rows (for comparison with `jacobiPerGroup`).
 Matrix jacobiSingly(const LmResidualsMany& many, const std::vector<double>& x, const std::vector<double>& r, const std::vector<double>& h);
 
-// ---- 7.5.12 (A2, A3): je Block ----------------------------------------------------------------------------------
+// ---- 7.5.12 (A2, A3): per block ----------------------------------------------------------------------------------
 
 /// A block: the parameters of one key (indices into x, in the order of the columns of its Jacobian).
 struct LmBlock
@@ -165,7 +165,7 @@ struct LmBlock
     std::vector<std::size_t> parameter;
 };
 
-/// The residuals of the blocks `blocks` at each of the `points`, flat: entry p · bloecke.size() + k belongs to
+/// The residuals of the blocks `blocks` at each of the `points`, flat: entry p · blocks.size() + k belongs to
 /// `points[p]` and `blocks[k]`.
 using LmResidualsBlocks =
     std::function<std::vector<std::vector<double>>(const std::vector<std::vector<double>>& points, const std::vector<std::size_t>& blocks)>;

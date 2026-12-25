@@ -14,7 +14,7 @@
  * `umfang_alphorn`, derivation `docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md` §8–§10), per playable key
  * on the pool, from the untuned performance (the tuned curves have no effect here):
  *
- * 1. **Register and slide or fingering** from the linear analysis (`Anblasschwelle`) on the impedance the lip sees in the
+ * 1. **Register and slide or fingering** from the linear analysis (`BlowingThreshold`) on the impedance the lip sees in the
  *    core (`impedanceInCore`), lip frequency in steps of 0.2 %: with a slide, a grid of 22 slide positions, per peak the
  *    position at which its valley (smallest threshold) lies on the key, the shortest wins, readjusted once; if no valley
  *    carries the key, the slide at its stop (§9.2). With valves, the fingering of the key (`Key::grip`, LR22 a

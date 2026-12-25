@@ -59,7 +59,7 @@ using core_models::roundtrip::RoundTripFilter;
 using core_models::roundtrip::StringTable;
 
 /// The sample rate (the default of the design) and the limit of the pole radius have been in
-/// `InstrumentModels/gemeinsam/Umlauf` since 0.7.0 (the core needs them).
+/// `InstrumentModels/common/RoundTrip` since 0.7.0 (the core needs them).
 /// UL1 a: a partial counts up to this decay rate at the rigid bridge, 1/s.
 inline constexpr double kLimitDecay = 100.0;
 /// UL3-1 a refined (a): the fit goes up to this multiple of the limit.

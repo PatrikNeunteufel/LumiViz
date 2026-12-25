@@ -9,9 +9,9 @@
  *
  * @details
  * Without audio and without a window; the test builds `MidiFile` by hand (reading is checked by
- * test_LoopMidiDatei). It reads the kits and instruments from the working folder. With
- * `LUMIVIZ_MIDI_FOLDER=<ordner>` the last case converts every `.mid` below it and checks the
- * time of every note against the ticks; `LUMIVIZ_MIDI_LOOPS=<ordner>` writes the `.lvloop` files there.
+ * test_LoopMidiFile). It reads the kits and instruments from the working folder. With
+ * `LUMIVIZ_MIDI_FOLDER=<folder>` the last case converts every `.mid` below it and checks the
+ * time of every note against the ticks; `LUMIVIZ_MIDI_LOOPS=<folder>` writes the `.lvloop` files there.
  ****************************************************************************************
  */
 
@@ -325,7 +325,7 @@ TEST_SUITE("Loop MIDI conversion")
         }
         MidiFile d = file(notes);
         MidiChannel k;
-        k.controllers = {{0, 11, 127}, {90000, 11, 60}};  // im 47. Takt
+        k.controllers = {{0, 11, 127}, {90000, 11, 60}};  // in bar 47
         d.channels = {k};
         const auto [loop, m] = asLoop(d, all(d));
         CHECK(m.shortened == 0);

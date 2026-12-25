@@ -9,34 +9,35 @@
  *
  * @details
  * Tools (without the variable the case reports that and checks nothing):
- * - `LUMIVIZ_75_SEARCH=<Ordner>` searches at all 30 keys from both starting points (`LUMIVIZ_75_SEARCH_START=1|2` only
+ * - `LUMIVIZ_75_SEARCH=<folder>` searches at all 30 keys from both starting points (`LUMIVIZ_75_SEARCH_START=1|2` only
  *   one); per iteration `iteration_<start>_<n>.txt`, plus `fortschritt.txt`; a new run with the same folder resumes
  *   the last iteration. At the end `ergebnis_<start>.txt` and, when both starting points are done, `vergleich.txt`
  *   and `kurzfassung.txt`. Runs for hours — only after consulting Patrik.
- * - `LUMIVIZ_75_NM=<Ordner>` compares Nelder–Mead (at most 150 evaluations) with Levenberg–Marquardt at the keys
+ * - `LUMIVIZ_75_NM=<folder>` compares Nelder–Mead (at most 150 evaluations) with Levenberg–Marquardt at the keys
  *   33, 60, 84 each alone (only the support points of this key free) and stores `nm.txt`.
- * - `LUMIVIZ_75_JACOBI=1` compares in the case "Jacobi je Kurve" the derivatives on the tone at 33 and 60.
- * Probe 7.5.11 (S163):
- * - `LUMIVIZ_75_SECTION=<Ordner>` puts one cut with 15 points per parameter through its range (ZF8 a (2)) at the
+ * - `LUMIVIZ_75_JACOBI=1` compares in the case "Jacobian per curve against single" the derivatives on the tone at 33
+ * and 60. Probe 7.5.11 (S163):
+ * - `LUMIVIZ_75_SECTION=<folder>` puts one cut with 15 points per parameter through its range (ZF8 a (2)) at the
  *   keys 33, 48, 60, 66, 81, 84 (`LUMIVIZ_75_SECTION_KEYS=33,60`) — at starting point 1 or, with
- *   `LUMIVIZ_75_SECTION_FROM=<Suchordner>`, at the last iteration of starting point 1 there; writes `schnitt.txt`.
- * - `LUMIVIZ_75_KEY=<Ordner>` searches with Levenberg–Marquardt per key alone (only its support points free) at the same
+ *   `LUMIVIZ_75_SECTION_FROM=<search folder>`, at the last iteration of starting point 1 there; writes `schnitt.txt`.
+ * - `LUMIVIZ_75_KEY=<folder>` searches with Levenberg–Marquardt per key alone (only its support points free) at the same
  *   keys (`LUMIVIZ_75_KEY_KEYS`), from starting point 1 (`LUMIVIZ_75_KEY_START=2`); writes `taste.txt`.
  * - `LUMIVIZ_75_DELTA_CHOIR=1` in these two tools also frees δ in the course (`SearchOptions::deltaInCourse`).
  * 7.5.12 (V2 a, build brief `.claude/handover/auftrag_7.5.12.md`):
- * - `LUMIVIZ_75_SEARCH2=<Ordner>` searches per key (A1–A5): per starting point 1, 2, 3 (`LUMIVIZ_75_SEARCH2_START=1|2|3` only one)
+ * - `LUMIVIZ_75_SEARCH2=<folder>` searches per key (A1–A5): per starting point 1, 2, 3 (`LUMIVIZ_75_SEARCH2_START=1|2|3` only one)
  *   first A4 (`a4_<start>.txt`), then Levenberg–Marquardt per key (`iteration_<start>_<n>.txt`, `fortschritt.txt`), at the
  *   end `a4_ende_<start>.txt` and `ergebnis_<start>.txt`; after all requested ones `ergebnis_bester.txt`, `vergleich.txt`
  *   (from two starting points on) and `kurzfassung.txt`. `LUMIVIZ_75_SEARCH2_KEYS=33,60` for subsets. Resumes like the
  *   search 7.5.10. Runs for hours — only after consulting Patrik. `LUMIVIZ_75_SEARCH2_WITHOUT_A4=1` (cross-check S165):
  *   detune free in the search instead of fixed after A4.
- * - `LUMIVIZ_75_A4=1` fits detune on the tone in the case "detune an Taste 60" (about 30 s).
- * - `LUMIVIZ_75_SECTION_X=<Datei>` in the cut tool: the point from the line `x` of a result file 7.5.12 with its
+ * - `LUMIVIZ_75_A4=1` fits detune on the tone in the case "detune: at key 60 on the tone" (about 30 s).
+ * - `LUMIVIZ_75_SECTION_X=<file>` in the cut tool: the point from the line `x` of a result file 7.5.12 with its
  *   `detune_fest`, search space 7.5.12 (detune is not cut).
  * - `LUMIVIZ_31I_BETWEEN=<ergebnis_*.txt>` (S307, FW1 a) checks the keys between the measured ones: every second
  *   support key drops out and is interpolated from its neighbors, measured against Salamander — with the values of the
  *   file and with the default; writes `zwischentasten.txt` beside it (about 2 min).
- * - `LUMIVIZ_75_PROBE12=<Suchordner>` judges after HW3 a (with `schnitt.txt` in the same folder) and writes `probe.txt`.
+ * - `LUMIVIZ_75_PROBE12=<search folder>` judges after HW3 a (with `schnitt.txt` in the same folder) and
+ *   writes `probe.txt`.
  ****************************************************************************************
  */
 
@@ -1011,7 +1012,7 @@ TEST_CASE("Loop Salamander 7.5.12 search space: delta free at all keys; detune f
     const modeltest::SearchTask fresh = task(keys, modeltest::searchOptions7512());
     const lumi::core_models::hammer::HammerString& defaultValue = lumi::core_models::hammer::defaultHammerString();
 
-    // the default {} is the space of 7.5.9 (checked in detail by "7.5.9 Ziel: Kurven der Suche")
+    // the default {} is the space of 7.5.9 (checked in detail by "7.5.9 target: curves of the search")
     CHECK(old.space.number() == 5 * 30 + 3 * 26 + 4);
     CHECK(curveNamed(old.space, "delta").bottom == std::vector<double>(4, 0.0));
     // A1: δ free at all 30 keys, 0.01 cents at the bottom, the start within the limits; A4: detune not free
@@ -1712,7 +1713,7 @@ std::string beatingTable(const std::vector<modeltest::DetuneKey>& afterA4, const
 TEST_CASE("Loop Salamander 7.5.12 search per block: file of the iteration and resume")
 {
     // one iteration by hand at 33 and 60: the file carries λ, end and iterations per key and detune_fest; the
-    // resume reads them back (old files without these lines stay readable: case "eine Iteration an 60")
+    // resume reads them back (old files without these lines stay readable: case "one iteration on the tone at key 60")
     modeltest::SearchTask a = task({33, 60}, modeltest::searchOptions7512());
     REQUIRE(modeltest::setFixed(a.space, "detune", 33, 0.123456789012345));
     std::vector<LmBlock> blocks;

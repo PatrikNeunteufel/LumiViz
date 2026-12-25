@@ -78,7 +78,7 @@ struct SearchCurve
     }
     [[nodiscard]] double coordinate(double value) const { return log ? std::log(value) : value; }
     [[nodiscard]] double value(double coordinate) const { return log ? std::exp(coordinate) : coordinate; }
-    /// The width of the range of a free key in the coordinate (log: ln(oben/unten)).
+    /// The width of the range of a free key in the coordinate (log: ln(top/bottom)).
     [[nodiscard]] double range(std::size_t i) const { return coordinate(top[i]) - coordinate(bottom[i]); }
 };
 
@@ -104,7 +104,7 @@ struct SearchSpace
 };
 
 /// The beating of *Salamander* at a key in cents (SG3 a): the median over the partials k with beating of
-/// 1200·log₂(1 + f_Hz / (k·f_Taste)); `std::nullopt` without beating. Median as in the whole measurement
+/// 1200·log₂(1 + f_Hz / (k·f_key)); `std::nullopt` without beating. Median as in the whole measurement
 /// (`detail::median`: for an even count the upper of the two middle values).
 inline std::optional<double> beatingCentAt(const lumi::measure::ToneStructure& structure, int midi)
 {

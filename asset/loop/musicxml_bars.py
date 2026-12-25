@@ -4,7 +4,7 @@ standard library.
 
     python asset/loop/musicxml_bars.py <file> <steps per quarter> [<voice per staff: rh,lh>]
 
-Writes like `midi_bars.py` a module `TAKTE = {takt: dict(<stimme>=[(anfang, dauer, [toene]), ...], ped=[],
+Writes like `midi_bars.py` a module `BARS = {bar: dict(<voice>=[(start, duration, [tones]), ...], ped=[],
 dyn=[])}`. The voice is the staff (`staff` 1, 2, ... -> the names from the third argument). Bars by their
 number in the file; a pickup (`implicit="yes"`) becomes bar 0. Simultaneous tones of equal duration in one staff
 become a chord; tied notes (`tie`) are merged into one, also across the bar line (the note stays

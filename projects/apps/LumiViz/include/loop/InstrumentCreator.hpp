@@ -433,7 +433,7 @@ public:
     void setReferenceTone(bool on);
     [[nodiscard]] bool referenceTone() const { return m_referenceTone; }
 
-    // --- Repeat note (Wunsch Patrik S116) ----------------------------------------
+    // --- Repeat note (request by Patrik S116) ----------------------------------------
     /// **Repeat note:** on = the most recently clicked tone (initially C4) plays again and again, with
     /// the settings as they are right now — so every change is heard at the next beat. A click on a
     /// key changes the pitch; it is highlighted on the keyboard as long as this runs. Ends when the

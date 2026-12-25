@@ -491,7 +491,7 @@ QWidget* SettingsPanel::createAudioTab()
 
     // Lyrics (S86, Patrik's decisions 3a/4a): online search as opt-in and
     // the storage location of a find. Both take effect immediately (QSettings), they
-    // are read at the next title change (audio/SongtextOnline).
+    // are read at the next title change (audio/LyricsOnline).
     {
         auto* online = new QCheckBox(tr("Enable"), widget);
         online->setObjectName(QStringLiteral("lyricsOnlineSearch"));

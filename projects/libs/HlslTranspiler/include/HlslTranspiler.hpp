@@ -116,7 +116,7 @@ struct HlslResult
     std::vector<std::string> customSamplers;  ///< user sampler_XXX (the host makes the uniform)
     std::vector<std::string> customTexsizes;  ///< user texsize_XXX (the host makes the uniform)
     bool usesTex3d = false;   ///< referenced a 3D sampler / tex3D (C3)
-    std::string error;        ///< first parse/typing error ("Zeile N: ...")
+    std::string error;        ///< first parse/typing error ("Line N: ...")
 };
 
 namespace detail {

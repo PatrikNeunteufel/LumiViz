@@ -1180,7 +1180,7 @@ void WaveEditor::setupUI()
 {
     auto* outer = new QVBoxLayout(this);
 
-    // --- Kopf
+    // --- Header
     auto* header = new QHBoxLayout;
     m_basisName = new QLabel(this);
     m_basisName->setObjectName(QStringLiteral("waveBase"));

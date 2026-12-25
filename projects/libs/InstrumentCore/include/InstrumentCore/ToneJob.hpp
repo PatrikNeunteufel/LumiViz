@@ -171,7 +171,7 @@ struct ToneJob
 /// What is wrong with a job (empty = good): rate ≤ 0, velocity level outside, `frames` < 0, a note with
 /// `end` ≤ `start` or outside 0 … 127, notes not ordered by `start`, lane points not ordered by
 /// frame, a lane name twice; since 0.7.0 string or fret below −1, a fret without a string, and what `checkBridge` finds
-/// at the bridge (preceded by "steg: "); since 0.12.0 a partial outside 1 … `kFlageoletPartialMax` and a
+/// at the bridge (preceded by "bridge: "); since 0.12.0 a partial outside 1 … `kFlageoletPartialMax` and a
 /// direction other than down and up; since 0.13.0 an unknown slur and a slurred first note; since 0.22.0 a
 /// velocity level of the note outside `kVelocityLevelMin` … 0.
 [[nodiscard]] std::vector<std::string> checkJob(const ToneJob& job);

@@ -12,7 +12,7 @@
  * Γ = (iω/c)·[1 + (1 − i)/(√2·r_v)·(1 + (γ − 1)/√Pr)], r_v = a·√(ωρ/η) (first-order approximation for large r_v,
  * Keefe 1984 / Chaigne & Kergomard 2016 — **from memory only, open**), for the cone with the mean radius;
  * at the open end the unflanged radiation after Levine–Schwinger in the small-ka approximation:
- * Z_r = Z_c·[(ka)²/4 + i·0.6133·ka] (open as above; valid for ka < 1 — `gueltigBisHz` holds that limit).
+ * Z_r = Z_c·[(ka)²/4 + i·0.6133·ka] (open as above; valid for ka < 1).
  *
  * **Impedance → modes** (F-R1 a: "modes of the input impedance per fingering"): per peak of |Z| (reed, lip:
  * closed input) or of |Y| (jet: open input) a second-order resonance

@@ -8,32 +8,32 @@
  * @date   October 2026
  *
  * @details
- * `LUMIVIZ_31D_WAV=<Ordner>` together with `LUMIVIZ_SALAMANDER=<Ordner>` stores the samples
+ * `LUMIVIZ_31D_WAV=<folder>` together with `LUMIVIZ_SALAMANDER=<folder>` stores the samples
  * (Patrik listens to them together later); without the two the case reports that and checks nothing.
  *
  * UF7 a: A0, C2, C4, C6, C8 at mf and C4 at pp and ff; per tone one after the other Salamander, the
  * model before 31d (the default before 31d-4, written out here) and the model after 31d (the
- * default); every version at −23 LUFS integrated (`audio/Lautheit`); the layer of Salamander
+ * default); every version at −23 LUFS integrated (`AudioCore/Loudness`); the layer of Salamander
  * is assigned by the measurement (level at the beginning against v16 like the velocity level against 0 dB in the
  * model); held as long as the recording before its fade, then cut (50 ms fade-out). UF4 a: at C4
  * adjacent layers of Salamander and velocity levels of the model 1, 2, 3 and 6 dB apart, equally
  * loud per pair — for the step of the velocity levels by Patrik's verdict. `liste.txt` with attribution CC BY 3.0.
  *
- * 31d-8 (S157, SP1 a, step 8.5): `LUMIVIZ_31D8_WAV=<Ordner>` with `LUMIVIZ_SALAMANDER` stores the
+ * 31d-8 (S157, SP1 a, step 8.5): `LUMIVIZ_31D8_WAV=<folder>` with `LUMIVIZ_SALAMANDER` stores the
  * samples for u (impulse per string) at 33, 60, 84 at mf and ff, γ and δ at 24 and 27 (Salamander
  * has only minor thirds; γ acts only with δ, δ only at keys with one string) — per file Salamander
  * and four values within SQ2 a; Patrik chooses by ear (8.6).
  *
- * PV1 a (S164, ZZ1 a; built S166): `LUMIVIZ_PV1_WAV=<Ordner>` with `LUMIVIZ_SALAMANDER` stores per key 33, 60, 84 and
- * layer of the search (v6, v10, v16) Salamander | default | search 7.5.12 "ohne A4" (the point from
+ * PV1 a (S164, ZZ1 a; built S166): `LUMIVIZ_PV1_WAV=<folder>` with `LUMIVIZ_SALAMANDER` stores per key 33, 60, 84 and
+ * layer of the search (v6, v10, v16) Salamander | default | search 7.5.12 "without A4" (the point from
  * `proben/S165_suche2_probe_ohne_a4/ergebnis_1.txt`, only a suggestion for the ear), plus in `liste.txt` per key the
  * quantities of the target against both versions, by length, tail and beating — Patrik sets u, γ, δ by ear.
  *
  * 31i-5 (S307, FW1 a): `LUMIVIZ_31I_WAV=<…\cmake\hoerproben\LumiViz\fluegel_31i>` with
  * `LUMIVIZ_31I_NEW=<grand_piano_31i.lvinst>` and `LUMIVIZ_SALAMANDER` writes the blind list for HoerTest_Helper:
  * default against the set of the search at measured keys, at keys in between, in scales and in music, plus both against
- * the recording. `LUMIVIZ_31I_JUMPS=<datei.tsv>` measures the same versions chromatically (level, length, loudness
- * per key), with `LUMIVIZ_31I_WITHOUT_SOUNDBOARD=1` without the soundboard, with `LUMIVIZ_31I_SOUNDS=<ordner>` per key also 3
+ * the recording. `LUMIVIZ_31I_JUMPS=<file.tsv>` measures the same versions chromatically (level, length, loudness
+ * per key), with `LUMIVIZ_31I_WITHOUT_SOUNDBOARD=1` without the soundboard, with `LUMIVIZ_31I_SOUNDS=<folder>` per key also 3
  * s as WAV; evaluation `proben/S307_suche30/spruenge.py`.
  ****************************************************************************************
  */
@@ -237,7 +237,7 @@ std::string number(int nr)
 const std::filesystem::path kStructureFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_struktur.txt";
 const std::filesystem::path kTargetFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_ziel.txt";
 const std::filesystem::path kHearingThresholdsFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/hoerschwellen.txt";
-/// The way "ohne A4" of the search 7.5.12 (S165): audibly hit 60 of 104 at the six keys (PV1 a).
+/// The way "without A4" of the search 7.5.12 (S165): audibly hit 60 of 104 at the six keys (PV1 a).
 const std::filesystem::path kSearchWithoutA4 = "projects/apps/LumiViz/docs/modellierung/hammer-saite/proben/S165_suche2_probe_ohne_a4";
 
 std::string decimal(double value, int positions)
@@ -641,7 +641,7 @@ TEST_CASE("Loop Salamander PV1 listening samples default and search (LUMIVIZ_PV1
 {
     // PV1 a (S164): the probe 7.5.12 has missed, ZZ1 a applies — Patrik sets u, γ and δ by ear at 33, 60, 84. Per
     // key and layer of the search (v6, v10, v16 at velocity levels −20, −12, 0; SG1 a, V1 a) one after the other
-    // Salamander, the default and the point of the search "ohne A4" (suggestion for the ear, not a set value), as in
+    // Salamander, the default and the point of the search "without A4" (suggestion for the ear, not a set value), as in
     // the search in the grand piano `grandPianoWith`; every version at −23 LUFS, together below −1 dBFS, held like
     // Salamander before the fade, at most 30 s. The list compares per key the quantities of the target against both
     // versions, measured as in the search; Σ r² of the search must reproduce the result file, otherwise the space is

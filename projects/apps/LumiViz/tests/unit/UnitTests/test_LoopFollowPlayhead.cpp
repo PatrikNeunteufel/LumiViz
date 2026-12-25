@@ -75,7 +75,7 @@ TEST_SUITE("LoopFollowPlayhead")
         // S130, W8-2 a: the same pattern in two switched-on channels at the same time — both positions,
         // the one started last first (as in the sichttest: Drums Grund from bar 0, Percussion Grund from bar 1)
         Loop doubled = loop;
-        doubled.channels.push_back({QStringLiteral("K4"), true, {{QStringLiteral("A"), 1, 1}}});  // A in K4 ab Takt 1
+        doubled.channels.push_back({QStringLiteral("K4"), true, {{QStringLiteral("A"), 1, 1}}});  // A in K4 from bar 1
         doubled.sanitize();
         const std::vector<double> two = doubled.positionsInPattern(16.0 + 5.0, QStringLiteral("A"));
         REQUIRE(two.size() == 2);

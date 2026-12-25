@@ -91,7 +91,7 @@ HANDCRAFTED: dict[str, object] = {
     # explanation. The deserializer carries its OWN default for this field,
     # namely 0; so a loaded probe gets 0 directly. One of
     # 20 such cases of double maintenance, guarded since S56 (`test_FieldInventory.cpp`,
-    # "die Vorgaben sind nur EINMAL gepflegt") and kept as a work list in
+    # "the defaults are maintained only ONCE") and kept as a work list in
     # `Offene_Punkte.md §1d`.
     #
     # 2 (50/50) is used because it is the only one that does not coincide with the
@@ -110,7 +110,7 @@ HANDCRAFTED: dict[str, object] = {
     # strength and delivers a switch is recorded as an observation in
     # `Offene_Punkte.md` — here it is only about an effective counter value.
     "fractalZoomer.feedback": 0.0,
-    # Kleinian colors via `fract(Spiegelungszahl * colorScale)`, and the
+    # Kleinian colors via `fract(number of reflections * colorScale)`, and the
     # number of reflections is an INTEGER: every integer value gives exactly
     # 0, i.e. a single-color disc. In the range 0.01..8.0 the rule picks the
     # largest distance from the default — and thus ended up at 8.0, the next
@@ -609,7 +609,7 @@ BASE_CONFIG: dict[str, dict] = {
     # Fractal node into the unknown type "1": the deserializer deliberately builds
     # a passthrough from it, both images of the pair stayed empty, and eight
     # probes reported STUMM. Exactly the pitfall the comment at
-    # SUCCESSORS warns of — now guarded (see pruefe_tabellen below).
+    # SUCCESSORS warns of — now guarded (see the check of BASE_CONFIG in main()).
     "fractal2D.juliaX": {"ftype": 1},     # 1 = Julia
     "fractal2D.juliaY": {"ftype": 1},
     "fractal2D.power": {"ftype": 4},      # 4 = Multibrot (exponent)
@@ -823,7 +823,7 @@ SUCCESSORS: dict[str, list[dict]] = {
     # The 3D camera acts on 3D modules, not on the image — it draws
     # nothing itself, that is its job. It only becomes visible with a
     # 3D module after it. (The key is called `superScope3d` with a small d;
-    # with `superScope3D` it silently became a passthrough — see pruefe_typen.)
+    # with `superScope3D` it silently became a passthrough — see the check of SUCCESSORS in main().)
     "camera3d": [L.node("superScope3d", "Zeuge",
                         pointCode="x=cos(i*6.28)*0.6; y=sin(i*6.28)*0.6; z=i*2-1; "
                                   "red=1; green=1; blue=1",
@@ -1140,7 +1140,7 @@ def main() -> int:
             filled = f"{typkey}.{f['name']}"
             # Ask FIRST whether the field is checkable at all — otherwise
             # a field that has no effect by design ends up in the
-            # remainder list "HANDWERK ergaenzen" and looks like open work
+            # remainder list "complete HANDCRAFTED" and looks like open work
             # there. Nine fields had been there for exactly this reason for years… well,
             # since S54 (S55).
             if filled in NOT_CHECKABLE:

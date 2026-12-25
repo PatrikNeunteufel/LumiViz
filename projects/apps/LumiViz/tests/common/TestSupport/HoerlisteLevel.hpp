@@ -7,7 +7,7 @@
  * @date   November 2026
  *
  * @details
- * Shared by the writers of the listening lists (`test_LoopStab`, `test_LoopKlasse1`, `test_LoopTrommel`):
+ * Shared by the writers of the listening lists (`test_LoopToneBar`, `test_LoopFamily1`, `test_LoopDrum`):
  * - **KZ1 a:** a sound shorter than 0.4 s is padded with silence at the end to 0.4 s — BS.1770-4 then measures it like
  *   any other.
  * - **PN2 a:** a silent sound (all blocks below the absolute gate, −70 LUFS) does not enter the list; it is
@@ -303,7 +303,7 @@ inline Cleaned clean(QJsonArray& sounds, QJsonArray& measuredValues, QJsonArray&
 }
 
 /// Writes the sounds as WAV under `place` and returns the line for `sounds.sha256` per sound. A WAV under
-/// `ort/klaenge` that is no longer in the list (for instance a sound that became silent) is removed.
+/// `place/klaenge` that is no longer in the list (for instance a sound that became silent) is removed.
 inline QStringList writeSounds(const QDir& place, const std::vector<Sound>& sounds, int rate)
 {
     QStringList files;

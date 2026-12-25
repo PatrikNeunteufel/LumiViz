@@ -18,7 +18,7 @@
  *    — for each same name the user's own and the imported file with
  *    checkbox, date and size.
  *
- * The rules themselves are in `core/Datensicherung`; only the UI is
+ * The rules themselves are in `core/DataBackup`; only the UI is
  * here. Every dialog can be operated without a shown window
  * (`execute`) — the button calls the same and then shows the message.
  ****************************************************************************************

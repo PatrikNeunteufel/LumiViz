@@ -1767,7 +1767,7 @@ void Timeline::sortChannels(bool visualFirst)
     if (!m_edit || !m_loaded) return;
     Composition fresh = m_composition;
     const std::vector<int> slot = sortByKind(fresh, visualFirst);
-    if (slot.empty()) return;  // lag schon so
+    if (slot.empty()) return;  // already in this order
     const auto newSlot = [&slot](int channel) {
         return channel >= 0 && channel < static_cast<int>(slot.size()) ? slot[static_cast<std::size_t>(channel)]
                                                                     : channel;
@@ -2165,7 +2165,7 @@ void ComposerPanel::setupUI()
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(6, 6, 6, 6);
 
-    // --- Kopf
+    // --- header
     auto* header = new QHBoxLayout();
     m_on = new QCheckBox(tr("Composer on"), this);
     m_on->setObjectName(QStringLiteral("composerAn"));

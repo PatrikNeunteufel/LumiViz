@@ -46,7 +46,7 @@ namespace lumi::multieffect::nodepresets {
 struct Entry
 {
     QString name;        ///< Display name (= file name without .json)
-    QString path;        ///< absoluter Pfad
+    QString path;        ///< absolute path
     bool builtin{false}; ///< true = bundled (asset/), cannot be overwritten
 };
 

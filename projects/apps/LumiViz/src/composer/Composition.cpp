@@ -324,7 +324,7 @@ void Composition::setCurveFromClip(const Clip& clip, MasterKind kind)
 
 std::int32_t seriesColor(ChannelKind kind, int nr)
 {
-    // image: cool, audio: warm (the colors in UI/widgets/Farbreihen, S128 N1 b)
+    // image: cool, audio: warm (the colors in UI/widgets/ColorSeries, S128 N1 b)
     return ui::seriesColor(kind == ChannelKind::Audio ? ui::ColorSeries::Warm : ui::ColorSeries::Cool, nr);
 }
 

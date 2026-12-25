@@ -94,7 +94,7 @@ namespace
 
 /// Pass the buffer change default (S66) from the app setting to the host —
 /// under renderMutex(), BEFORE every loadMilk* call (pattern: render scale S47).
-/// Nodes with a switch of their own ("Behalten"/"Löschen"/"Fading") ignore it.
+/// Nodes with a switch of their own ("Keep"/"Clear"/"Fading") ignore it.
 void applyMilkdropBufferSwapDefault(MultiEffectVisualizer& host)
 {
     using lumi::multieffect::BufferSwap;
@@ -186,7 +186,7 @@ MainWindow::MainWindow(QWidget* parent)
     m_pScreenshotManager =
         std::make_unique<ScreenshotManager>(QDateTime::currentDateTime());
 
-    // The loop queries the Composer via loop/ComposerAbfragen (S128, N1 b) —
+    // The loop queries the Composer via loop/ComposerQueries (S128, N1 b) —
     // before setupUi(): the Loop panel is created there and queries periodically.
     lumi::composer::registerLoopQueries();
 
@@ -877,7 +877,7 @@ void MainWindow::setupEventHandlers()
             {
                 QMutexLocker lock(&widget->renderMutex());
                 // Buffer change default (S66) from the app setting — applies
-                // to nodes set to "App-Einstellung" (pattern: render scale S47).
+                // to nodes set to "App setting" (pattern: render scale S47).
                 applyMilkdropBufferSwapDefault(*host);
                 ok = host->loadMilkFile(path, &report);
                 if (ok) host->rememberChainRevision();  // freshly loaded = unchanged (S89)
@@ -1174,7 +1174,7 @@ void MainWindow::setupEventHandlers()
     });
 
     // Composer seam N8 (docs/ui/Composer_Konzept.md §12.2): menu File →
-    // Open / Close Composition; everything else in composer/AppAnbindung
+    // Open / Close Composition; everything else in composer/AppConnection
     pEventBus->subscribe<lumi::composer::OpenCompositionEvent>(
         [this](const lumi::composer::OpenCompositionEvent& ev) {
             if (VisualizerWidget* widget = primaryVisualizer())
@@ -1838,7 +1838,7 @@ void MainWindow::closeEvent(QCloseEvent* event)
 }
 
 // =============================================================================
-// A file from another start (S101, core/EinzelInstanz)
+// A file from another start (S101, core/SingleInstance)
 // =============================================================================
 
 void MainWindow::openHandedOverFile(const QString& file)

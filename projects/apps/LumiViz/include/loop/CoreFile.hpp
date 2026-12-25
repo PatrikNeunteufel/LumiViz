@@ -5,15 +5,15 @@
  *
  * No code per core: what a parameter table names is written and read like this —
  * - number → number, integer → whole number, switch → `true`/`false`, choice → text;
- * - curve → `{"points": [[note, wert], …], "overrides": [[note, wert], …], "evidence": "measured" | "source" |
- *   "computed" | "open", "source": "<Herkunft>"}` (up to version 20 without `evidence` and `source` in the block
+ * - curve → `{"points": [[note, value], …], "overrides": [[note, value], …], "evidence": "measured" | "source" |
+ *   "computed" | "open", "source": "<origin>"}` (up to version 20 without `evidence` and `source` in the block
  *   `hammerString`);
  * - list → `[{…}, …]` per entry with the fields of its spec.
  * All values are always written, in the order of the parameter table. The fingerprints of tuned values are next to them
  * under `tuned` (`{"<name>": "<sha256>"}`), only if there are any.
  *
  * Since version 23 (QM1 a, S180) the block `coreSources` is next to `coreParams`: per value without a curve the keys
- * of its sources in the register (`{"<name>": ["<schluessel>", …]}`), always written, in the order of the parameter
+ * of its sources in the register (`{"<name>": ["<key>", …]}`), always written, in the order of the parameter
  * table, even if empty; a curve carries its own in `sources`.
  *
  * Reading does not sanitize: whatever the file does not carry as the kind in the parameter table is missing afterwards —

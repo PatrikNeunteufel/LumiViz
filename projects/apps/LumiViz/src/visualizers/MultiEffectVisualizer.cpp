@@ -1035,7 +1035,7 @@ void main()
 // them SEPARABLY with integer arithmetic to the full image size: per grid band
 // one truncating division (`/yseek`, `/seek`) and then pure additions.
 // This can be computed in closed form per pixel — band index, remaining distance and
-// band width are fixed, the rest is `start + rest * ((ende-start)/breite)`. Our old
+// band width are fixed, the rest is `start + rest * ((end-start)/width)`. Our old
 // triangle mesh, in contrast, interpolated barycentrically in float: a different curve (mesh
 // instead of bilinear) AND no truncation loss, which adds up over feedback
 // chains (same family as the Roto finding S48).
@@ -2171,7 +2171,7 @@ void main()
 //
 // SineBlob (r_waterbump.cpp:128-165): inside the rectangle (clipped to the edge on the
 // CPU side, END-EXCLUSIVE) and the radius it adds
-//   (int)((cos(dist)+0xffff)*hoehe) >> 19   [hoehe = -depth, arithm. shift]
+//   (int)((cos(dist)+0xffff)*height) >> 19   [height = -depth, arithm. shift]
 // with dist = sqrt(square*(1024/radius)^2).
 #define WB_BLOB_GLSL \
     "uniform int uDrop;\n" \
@@ -5300,7 +5300,7 @@ void MultiEffectVisualizer::renderNode(const ChainNode& node)
                 node.params);
         };
         // F2b (S85): modules with their own script host (fractals, 3D …) also
-        // compute on the copy — feldHostVor/-Nach write into it.
+        // compute on the copy — fieldHostBefore/-After write into it.
         const auto* type = lumi::multieffect::fieldtable::type(node.params);
         using lumi::multieffect::fieldtable::Carrier;
         // F4c (S86): types without a script carrier (SuperScope, Effect List)

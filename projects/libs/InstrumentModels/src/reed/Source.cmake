@@ -1,5 +1,5 @@
 # ==============================================================================
-# Source.cmake for projects/libs/InstrumentModels/src/zunge/
+# Source.cmake for projects/libs/InstrumentModels/src/reed/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
 # The core `freeReed` (family 10, free reed; stage 34j): tone from IC,

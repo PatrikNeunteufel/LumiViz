@@ -1203,7 +1203,7 @@ TEST_CASE("S127 7a Loop panel: Play of the whole loop reports it as the current 
     CHECK(songs[0].durationMs == static_cast<int>(std::lround(panel.loop().passMs())));
     REQUIRE(runningLoop() != nullptr);
     CHECK(runningLoop()->title == QStringLiteral("Mein Beat"));
-    // the player panel, visible only now, shows it as "Loop - <Titel>"
+    // the player panel, visible only now, shows it as "Loop - <title>"
     PlayerPanel playerPanel(services);
     testwindow::placeWindow(playerPanel);
     playerPanel.show();

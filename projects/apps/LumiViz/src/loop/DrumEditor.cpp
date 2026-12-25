@@ -795,7 +795,7 @@ void StepGrid::keyPressEvent(QKeyEvent* event)
             if (m_markers.empty()) break;
             const int direction = event->key() == Qt::Key_Left ? -1 : 1;
             if (keys == Qt::AltModifier)
-                (void)rotate(direction);  // im Kreis (Wunsch Patrik S113)
+                (void)rotate(direction);  // in a circle (request Patrik S113)
             else if (keys == Qt::NoModifier)
                 (void)shift(0, direction);
             else

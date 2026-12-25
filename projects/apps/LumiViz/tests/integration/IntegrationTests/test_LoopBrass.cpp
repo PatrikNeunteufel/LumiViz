@@ -1040,7 +1040,7 @@ std::vector<float> brassAsInProgram(const Pattern& m, double bpm)
 
 TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for HoerTest_Helper: trombone; trumpet and alphorn; placement; strength; articulations")
 {
-    // Tool (sub-plan 34m-10, AL1 a, modeled on `Loop Zunge 34j-9 Hoerproben`): writes the list in the format of
+    // Tool (sub-plan 34m-10, AL1 a, modeled on `Loop reed 34j-9 listening samples`): writes the list in the format of
     // HoerTest_Helper (schema 1) to the folder of the variable — the listening folder
     // `…\cmake\hoerproben\LumiViz\blech_34m` (AU3), list and fingerprints afterwards also under
     // `hoertest/listen/blech_34m` (AU3-1 a). It replaces IC `07_lippe_rohr` (LG1 a). Computed as in the program
@@ -1048,7 +1048,7 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
     // low / middle / high on playable keys (NT1 a) at −18 / −9 / 0 (2 s), crescendo through the expression (the blowing
     // pressure, 0 → 1 in 2.5 s), vibrato (20 cents), fall, doit, growl, legato; on the trombone the mutes and the wah.
     // The alphorn since S274 (LR11-2 a), plus its 2nd natural tone soft and loud. Check: `Hoertest.exe --liste-pruefen
-    // <ordner>/liste.json`.
+    // <folder>/liste.json`.
     const QString folder = qEnvironmentVariable("LUMIVIZ_34M_WAV");
     if (folder.isEmpty())
     {
@@ -1287,7 +1287,7 @@ TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (
 {
     // Tool (S293; reason: an alphorn player called algorithm version 3 "still rather synthetic", Offene_Punkte §7).
     // LUMIVIZ_LIP_COMPARE_SOUNDS=<folder> computes tones and loops with the built core and the file in the repo.
-    // LUMIVIZ_LIP_COMPARE_LIST=<listening folder> assembles the list of pairs from two such folders (…_ALT, …_NEU).
+    // LUMIVIZ_LIP_COMPARE_LIST=<listening folder> assembles the list of pairs from two such folders (…_OLD, …_NEW).
     const QString folder = qEnvironmentVariable("LUMIVIZ_LIP_COMPARE_SOUNDS");
     const QString list = qEnvironmentVariable("LUMIVIZ_LIP_COMPARE_LIST");
     if (folder.isEmpty() && list.isEmpty())
@@ -1754,7 +1754,7 @@ TEST_CASE("Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces 
         out << "| " << file << " | " << gaps << " | " << phrases << " | " << without << " | " << emptyEnd << " | " << muted << " | " << s
             << " |\n";
     }
-    // the strength e of the core at the step of the table (Iowa / TU, `make_whole_pieces.py` STUFEN_*) and the flow
+    // the strength e of the core at the step of the table (Iowa / TU, `make_whole_pieces.py` STEPS_*) and the flow
     // there against the flow at pp / mf / ff of the law
     out << "\n| Instrument | Taste | Dynamik | Stufe dB | e des Kerns | Fluss ueber e l/s | Fluss ueber den Pegel (FS1 a) l/s | Fluss der "
            "Dynamik l/s |\n|---|---|---|---|---|---|---|---|\n";

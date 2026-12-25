@@ -193,7 +193,7 @@ def colorfade(r: int = 8, g: int = -8, b: int = -8) -> bytes:
 
 def color_clip(clip: int = 0x202020, clip_out: int = 0x4080FF,
                dist: int = 10) -> bytes:
-    """id 12 — enabled(=Modus 1 below), color_clip, color_clip_out, color_dist."""
+    """id 12 — enabled(=mode 1 below), color_clip, color_clip_out, color_dist."""
     return entry(12, ints(1, clip, clip_out, dist))
 
 

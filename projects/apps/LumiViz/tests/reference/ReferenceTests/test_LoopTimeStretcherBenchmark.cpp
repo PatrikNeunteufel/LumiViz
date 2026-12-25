@@ -30,9 +30,9 @@
  *
  * The permanent case checks PSOLA on two voices and ±5 semitones, and that the benchmark
  * recognizes Signalsmith without formant preservation as such. **The full benchmark** with
- * `LUMIVIZ_TOUCHSTONE_15H=<Ordner>`: eight voices, six pitches and one stretch, every
+ * `LUMIVIZ_TOUCHSTONE_15H=<folder>`: eight voices, six pitches and one stretch, every
  * conversion, plus Signalsmith with formant preservation (`timeStretcherSignalsmithFormants`); writes `pruefstein.md`
- * and the listening samples there; with `LUMIVIZ_VOCADITO=<Ordner von vocadito>` two real voices as listening samples
+ * and the listening samples there; with `LUMIVIZ_VOCADITO=<vocadito folder>` two real voices as listening samples
  * in addition. ****************************************************************************************
  */
 

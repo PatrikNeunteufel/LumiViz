@@ -3,7 +3,7 @@
  * @brief InstrumentModels, core `pluckedString` algorithm version 2: the table of the round-trip filter as a list of the
  *        parameter table (Instrumente_IC_Konzept.md ZK1 a — a tuned value; UL3 a, UL3-1 a; partial plan 34k-7d-3)
  *
- * The tuner (`InstrumentMeasure/ZupfStimmen`) designs the table from the strings, `InstrumentTuneTool` writes it to
+ * The tuner (`InstrumentMeasure/PluckTuning`) designs the table from the strings, `InstrumentTuneTool` writes it to
  * the `.lvinst`, the core reads it. One list, one entry per position of the design:
  *
  * - **per key** (harp, harpsichord; `key` ≥ 0): the chain as biquads (r, θ), the loss (one position, b and a) and the

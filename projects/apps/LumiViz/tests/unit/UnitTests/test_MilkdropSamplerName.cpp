@@ -75,7 +75,7 @@ TEST_SUITE("MilkdropSamplerName")
     TEST_CASE("A foreign pair of two letters stays part of the name")
     {
         // Only FW/FC/PW/PC (+ reversals) are prefixes — everything else belongs
-        // to the file name, otherwise `sampler_ab_bild` would look for the file `image`.
+        // to the file name, otherwise `sampler_ab_bild` would look for the file `bild`.
         const auto parsed = parseSamplerName("sampler_ab_bild");
         CHECK(parsed.root == "ab_bild");
         CHECK(parsed.bilinear);  // Preset values: bilinear + wrap

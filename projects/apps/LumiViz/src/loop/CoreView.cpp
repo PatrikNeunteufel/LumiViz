@@ -146,7 +146,7 @@ protected:
         const qsizetype bracket = text.indexOf(QLatin1Char('('));
         return (bracket < 0 ? text : text.mid(bracket + 1).chopped(text.endsWith(QLatin1Char(')')) ? 1 : 0)).trimmed().toInt();
     }
-    QValidator::State validate(QString& /*text*/, int& /*ort*/) const override { return QValidator::Acceptable; }
+    QValidator::State validate(QString& /*text*/, int& /*position*/) const override { return QValidator::Acceptable; }
 };
 
 /// Is this value set by a human? Not the tuned ones and the reference (both are set by *Retune*).

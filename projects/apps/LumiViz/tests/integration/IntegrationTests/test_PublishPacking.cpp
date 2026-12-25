@@ -3,7 +3,7 @@
  * @brief Publish, stage P-A: a found item as a package `.lvdata` version 2
  *        (docs/core-services/Publish_Konzept.md §3; decisions P3 a, P5 a)
  *
- * Without sound, without a window; inventory as in `test_PublishSammler`. The test
+ * Without sound, without a window; inventory as in `test_PublishCollector`. The test
  * reads the package back as a zip and checks that every reference to a
  * dependency already reads `user:<name>`.
  */

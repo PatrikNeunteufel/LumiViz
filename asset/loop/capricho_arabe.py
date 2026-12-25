@@ -59,7 +59,7 @@ BARS = {
                  "1 2 4 2 1, ④ gestrichelt bis zum ersten Drittel; C5 der zweiten Gruppe mit ♮"),
     12: dict(o=[(0, 8, ["Bb3"], "s6 G"), (8, 4, ["A3"], "s6")], dyn=[],
              anm="Strich von E3 zum Vorschlag B3 (Finger 2, ⑥): Glissando auf der 6. Saite; B3 halbe mit Fermate"),
-    # --- System 4: Thema, C -------------------------------------------------------------------------------------------
+    # --- System 4: theme, C -------------------------------------------------------------------------------------------
     13: dict(u=[(0, 4, ["D3"]), (4, 4, ["F4"]), (8, 4, ["E4"]), (12, 4, ["A3"])],
              m=[(2, 2, ["F4", "A4", "D5"]), (6, 2, ["A4", "D5"]), (10, 2, ["A4", "C#5"]), (14, 2, ["G4", "C#5"], "s4")],
              dyn=[], anm="Bass in Vierteln, die Akkorde je auf der zweiten Achtel; G4 auf ④"),

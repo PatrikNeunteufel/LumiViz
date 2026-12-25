@@ -164,7 +164,7 @@ TEST_SUITE("Loop tone cache")
         CHECK(status.matches == 8);
         CHECK(status.discarded == 5);
 
-        // a smaller limit applies at once; leere forgets everything
+        // a smaller limit applies at once; clear forgets everything
         cache.setLimit(0);
         CHECK(cache.status().tones == 0);
         CHECK(cache.status().bytes == 0);

@@ -3,7 +3,7 @@
  * @brief The fundamental from the partials — a second, independent pitch measurement (Instrumente_IC_Konzept.md 34k-3)
  *
  * **What for:** with a weak fundamental YIN (B2) jumps to ratios of the partials (finding S192 on the original of
- * family 2), and the tuner's measurement (`ZupfStimmen`, IC) only looks for the strongest peak within ±60 cents around the
+ * family 2), and the tuner's measurement (`PluckTuning`, IC) only looks for the strongest peak within ±60 cents around the
  * note — if the fundamental is missing, it measures noise. This measurement reads the fundamental from the **partials
  * at the measured pitch** (ZV12 a / ZV14 a: never at the nominal frequency): it does not need the fundamental in the
  * signal.

@@ -8,7 +8,7 @@
  *
  * @details
  * Without audio, without a window, without Qt; the test builds the files byte by byte. With
- * `LUMIVIZ_MIDI_FOLDER=<ordner>` one case reads every `.mid` below it and writes numbers per file
+ * `LUMIVIZ_MIDI_FOLDER=<folder>` one case reads every `.mid` below it and writes numbers per file
  * to `LUMIVIZ_MIDI_REPORT=<datei.tsv>` — for comparison with a second reader.
  ****************************************************************************************
  */

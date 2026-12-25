@@ -8,14 +8,14 @@
 # Governing document: projects/apps/LumiViz/docs/core-services/Datenablage_Konzept.md
 # (decisions Patrik S114: D2 a, D3 a, D4 a, D10 c).
 #
-#   lumi_asset(<area> [NACH <target>] [NUR <pattern>...] [OHNE <file name>...])
+#   lumi_asset(<area> [TO <target>] [ONLY <pattern>...] [WITHOUT <file name>...])
 #
 #   <area>     folder under asset/ (nested ones too: img/logo/icons)
-#   NACH       target relative to the folder of the exe; asset/<area> if omitted
-#   NUR        only these patterns, relative to the area, ONE folder per pattern
-#              (kit/*.wav does not match subfolders of kit). Without NUR:
+#   TO         target relative to the folder of the exe; asset/<area> if omitted
+#   ONLY       only these patterns, relative to the area, ONE folder per pattern
+#              (kit/*.wav does not match subfolders of kit). Without ONLY:
 #              everything, with all subfolders.
-#   OHNE       file names that are not taken along from any folder of the area
+#   WITHOUT    file names that are not taken along from any folder of the area
 #
 # The sync copies what has changed and REMOVES from the target what does not (or
 # no longer) belong here. So never put anything into the target by hand.
@@ -39,7 +39,7 @@
 # Presets of the effect modules (NodePresetStore)
 lumi_asset(nodepresets      WITHOUT "README.md")
 
-# Shader templates (ShaderVorlagen)
+# Shader templates (ShaderTemplates)
 lumi_asset(shadertemplates  WITHOUT "README.md")
 
 # Karaoke: trail presets (TrailPresetStore) and the karaoke presets beside them

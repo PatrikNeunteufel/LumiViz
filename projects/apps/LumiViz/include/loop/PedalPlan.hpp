@@ -150,7 +150,7 @@ struct SustainStretch
 /// string plan, S-W6 a). −1 without *Let ring*.
 [[nodiscard]] double harpPlaysUntil(const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note,
                                     const HarpInfo& harp);
-/// S259: the same for all notes of a clip in one pass (index `round · Noten + note`; −1 without *Let ring*) — the string of
+/// S259: the same for all notes of a clip in one pass (index `round · notes + note`; −1 without *Let ring*) — the string of
 /// each note once, sorted lists per string and pedal; O(n log n) instead of quadratic.
 [[nodiscard]] std::vector<double> harpPlaysUntilAll(const Loop& loop, const Pattern& pattern, int repeats,
                                                      const HarpInfo& harp);
@@ -215,7 +215,7 @@ inline constexpr double kChainMaxS = 26.0;
 [[nodiscard]] bool expressionInTone(const InstrumentInfo& info);
 /// … and does this pattern have one (lane or curve) in any clip? Then its tones are named per occurrence.
 [[nodiscard]] bool playsExpressionInTone(const Loop& loop, const Pattern& pattern, const InstrumentInfo& info);
-/// 34m-10f-3 (LV1 a): the lungs of a clip — per occurrence (index `round · Noten + note`) −1 (sounds as planned), 0
+/// 34m-10f-3 (LV1 a): the lungs of a clip — per occurrence (index `round · notes + note`) −1 (sounds as planned), 0
 /// (silent: no air supply) or the time in ms after which the supply is empty and the tone ends. Empty if the pattern
 /// has no lungs switched on or the instrument does not breathe (`InstrumentInfo::flow`). The supply starts full with
 /// the clip, drops per note with the flow (key, level of the note, expression factor of pattern and clip × breath line,

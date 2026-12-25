@@ -42,7 +42,7 @@ def layer(name, waveform, **value_list):
 
 def instrument(title, level, *layers):
     # Kind, genres and description (version 3, S114) are added when writing:
-    # instrument_catalog.ergaenze
+    # instrument_catalog.complete
     return {"format": "lumiviz-instrument", "version": 2, "title": title, "level": level, "layers": list(layers)}
 
 
@@ -153,7 +153,7 @@ BAR = 16  # Steps per bar: 4 beats, 4 steps per beat
 
 
 def drums(name, lane_list, bars=4):
-    """spuren: list (name, sound, volume, pan, {step in the bar: volume}) — the same in every bar."""
+    """lane_list: list (name, sound, volume, pan, {step in the bar: volume}) — the same in every bar."""
     tracks, rows = [], []
     for title, sound, loudness, pan, beats in lane_list:
         tracks.append({"name": title, "sound": sound, "volume": loudness, "pan": pan, "mute": False})

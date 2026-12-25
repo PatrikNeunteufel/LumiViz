@@ -389,7 +389,7 @@ TEST_CASE("Loop playback: the sound generator plays the example in the mixer of 
 // composer is the wall clock, the sound generator runs with the clock of the
 // output. How far are the two apart, how unsteady is the distance
 // from one timer tick to the next, and do they drift apart? The case reports numbers and
-// only checks roughly. `LUMIVIZ_LOOP_MEASUREMENT_S=<Sekunden>` measures longer (default 6).
+// only checks roughly. `LUMIVIZ_LOOP_MEASUREMENT_S=<seconds>` measures longer (default 6).
 TEST_CASE("Loop measurement: the sound generator against the wall clock — distance; jitter; drift")
 {
     PlaybackApp app;
@@ -486,7 +486,7 @@ TEST_CASE("Loop measurement: the sound generator against the wall clock — dist
 
 // Stage 7: the loop as a clip in the composer, with sound: the audio routing ticks like
 // the session (33 ms, the wall clock as the clock) through the BassEngine. The clip
-// starts after half a second. `LUMIVIZ_LOOP_MEASUREMENT_S=<Sekunden>` runs
+// starts after half a second. `LUMIVIZ_LOOP_MEASUREMENT_S=<seconds>` runs
 // longer (default 3).
 TEST_CASE("Loop in the Composer with audio: the clip plays in the mixer of the BassEngine and stays on the clock")
 {

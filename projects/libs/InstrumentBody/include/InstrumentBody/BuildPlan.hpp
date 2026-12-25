@@ -9,7 +9,7 @@
  * in the file `.lvinstbodyplan`. The tool `InstrumentBodyTool`
  * computes the **body** from it (`.lvinstbody`, the modes); the app reads only
  * bodies (BM5 a). Reading and writing the file is done in the app
- * (`loop/KoerperBauplan`); here is only what a build plan is.
+ * (`loop/BodyBuildPlan`); here is only what a build plan is.
  *
  * **Units SI:** metres, kilograms per cubic metre, pascals. **Position:** x to
  * the right, y up, the origin as defined in the build plan — for the Steinway D

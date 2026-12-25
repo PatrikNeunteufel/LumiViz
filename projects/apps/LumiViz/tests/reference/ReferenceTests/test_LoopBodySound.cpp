@@ -23,7 +23,7 @@
  *   missing body changes nothing. Empties the tone cache before and after.
  * - "Body not found" (SB1 a): an instrument in a throwaway folder whose body does not exist —
  *   the report of the tone job says so once, the tone sounds without the soundboard.
- * - `LUMIVIZ_31C_WAV=<Ordner>` stores listening samples (ZA1 a, VA1 a: A0, C2, C4, C6, C8 at mf, C4 at pp/mf/ff;
+ * - `LUMIVIZ_31C_WAV=<folder>` stores listening samples (ZA1 a, VA1 a: A0, C2, C4, C6, C8 at mf, C4 at pp/mf/ff;
  *   family Steinway without soundboard, with soundboard and with the two glass soundboards through the instrument;
  *   family MAESSTRO RP against MP1–MP3 via the building blocks) with a list `liste.txt` — Patrik listens to them
  *   together later.

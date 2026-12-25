@@ -211,7 +211,7 @@ bool tuneTerm(RoundTripFilter& filter, double omega1, double targetDelay);
 
 // ---------------------------------------------------------------- at runtime (since 0.9.0, 34k-7d-3)
 // What the core needs to form a filter from the tuned table: tune the term at the fundamental and read the bound
-// table of a string at a placement. The design (`InstrumentMeasure/UmlaufEntwurf`) computes with the same functions.
+// table of a string at a placement. The design (`InstrumentMeasure/RoundTripDesign`) computes with the same functions.
 
 /// The grid of the design: 1 … 20 000 Hz in 0.5 Hz (the same at every sample rate).
 inline constexpr std::size_t kGrid = 39999;

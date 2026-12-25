@@ -31,12 +31,12 @@
 // values) stays unchanged — the copy only makes the stream VISIBLE, so that
 // LumiViz can match its stream position (Offene_Punkte §3).
 // Only intervention: lumi_rand_reset() — called by the host ONLY with
-// --zufall-lumiviz, and directly before LoadPreset.
+// --random-lumiviz, and directly before LoadPreset.
 // ===========================================================================
 #include <stdlib.h>
 unsigned int lumi_rand_zaehler = 0;
 static int lumi_rand_log = -1;
-// Reset to the process start (only with --zufall-lumiviz): during start-up the
+// Reset to the process start (only with --random-lumiviz): during start-up the
 // core already loads a start preset and uses up draws in the process — how
 // many depends on the folder content. Resetting before LoadPreset = "fresh
 // process, this preset first", as LumiViz does per preset.

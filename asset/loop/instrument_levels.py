@@ -18,7 +18,7 @@ Procedure — whoever changes the sound of an instrument measures anew:
 1. measure (from the project root, Release clang):
        LUMIVIZ_LEVEL_FILE=<file.tsv> LumiViz.ReferenceTests --test-case="Loop level: measurement*"
 2. ``python asset/loop/instrument_levels.py --measurement <file.tsv>``
-   computes ``new = level today * 10^((BEZUG - measured) / 20)``, writes `LEVELS` in here
+   computes ``new = level today * 10^((REFERENCE_LUFS - measured) / 20)``, writes `LEVELS` in here
    and all instruments anew (through `instrument_catalog.main`).
 3. ``python asset/loop/instrument_levels.py --loops``
    adjusts every bundled loop that is not adjusted yet (version below 11): per
@@ -46,7 +46,7 @@ HERE = Path(__file__).resolve().parent
 REFERENCE_LUFS = -13.4
 LEVEL_MAX = 10 ** (24 / 20)  # +24 dB, `kInstrumentLoudnessMax`
 
-# --- PEGEL: written by --measurement; name: (old, new) ---
+# --- LEVELS: written by --measurement; name: (old, new) ---
 LEVELS = {
     "accordion": (0.8904, 0.8904),  # S192 (34j-8): new, -12.392 LUFS at 1.0 -> 0.8904 (old = new, the loops written for
                                     # the reference)
@@ -208,7 +208,7 @@ LEVELS = {
     "wind_voices": (0.8, 0.526),
     "xylophone": (1.3981, 1.3981),  # S178 (34g): new, the loops written for the reference (old = new)
 }
-# --- End of PEGEL ---
+# --- End of LEVELS ---
 
 
 def level(name, built):
@@ -255,7 +255,7 @@ def messung(tsv):
     LEVELS.clear()
     LEVELS.update(loudness_level)
     print(len(measured), "instruments measured;", sum(1 for _, n in loudness_level.values() if n > 1.0), "above 1")
-    # write all instruments anew: `complete` reads PEGEL fresh from this file
+    # write all instruments anew: `complete` reads LEVELS fresh from this file
     sys.path.insert(0, str(HERE))
     from instrument_catalog import main as catalog
     catalog()

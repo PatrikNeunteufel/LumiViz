@@ -2,7 +2,7 @@
  * @file Samples.hpp
  * @note Taken over from IC `rechnung/messung/Samples.hpp` (bb7e6d6, IC session 5; Instrumente_IC_Konzept.md 34e-3,
  *       journal J22): the general part. Changed: the name of the environment variable comes from the caller (IC
- *       `IC_SAMPLES`, LumiViz e.g. `LUMIVIZ_SALAMANDER`), SHA-256 from `InstrumentCore/Pruefsumme`.
+ *       `IC_SAMPLES`, LumiViz e.g. `LUMIVIZ_SALAMANDER`), SHA-256 from `InstrumentCore/Checksum`.
  * @brief Measurement chain: access to recordings that exist **only locally** — the root from an environment variable, the
  *        checksums of a data set (`SHA256SUMS`)
  *

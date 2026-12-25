@@ -2,7 +2,7 @@
 
 Pitches and durations from the Mutopia typeset (piece-info 263, "Public Domain", source "Reproduction of original edition
 (1902)"), read from its MIDI with `midi_bars.py <entertainer.mid> 4` (repeats written out). Stored
-at `…\\cmake\\sources\\ganze-stuecke\\` (SHA256SUMS). The first print (John Stark & Son 1902, IMSLP #02607, same place)
+at `…\\cmake\\quellen\\ganze-stuecke\\` (SHA256SUMS). The first print (John Stark & Son 1902, IMSLP #02607, same place)
 has **no pickup**: the intro starts with a full 2/4 bar (S261, finding GS-3; until S260 the MIDI was read with
 a pickup of one quarter, all bar lines were one quarter off — the same 2621 notes, divided
 anew). Checked bar by bar against the first print in S261: pitches and durations agree, only the

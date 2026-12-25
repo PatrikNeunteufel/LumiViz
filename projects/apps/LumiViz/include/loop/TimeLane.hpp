@@ -14,7 +14,7 @@
  * Vibrato and Pitch from the layer. Only the model is here — how it sounds
  * is computed by stages 28b and 28c. No Qt widget, no audio engine.
  *
- * `Lane` is already the name of the track of a drum kit in the loop; hence `Zeitspur`.
+ * `Lane` is already the name of the track of a drum kit in the loop; hence `TimeLane`.
  */
 #pragma once
 
@@ -130,7 +130,7 @@ inline constexpr int kBreathNoteMinMs = 30;
 inline constexpr double kBreathAmountMin = 0.05;
 
 /// Since version 22 (34m-10f-2, AZ1 a), with an amount since version 23 (34m-10f-8, EA1 a): a breath mark. In the file
-/// a triple `[Step, Dauer, Menge]`, always written; a pair (version 22) breathes in fully.
+/// a triple `[step, duration, amount]`, always written; a pair (version 22) breathes in fully.
 struct BreathMark
 {
     double position = 0.0;                ///< in steps of the pattern

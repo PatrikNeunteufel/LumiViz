@@ -243,7 +243,7 @@ TEST_CASE("Loop MIDI 35d: the excerpt for auditioning begins where the voice beg
 
     const midi::MidiPreview lead = midi::preview(*file, o, 0, 4);
     CHECK(lead.startStep == 2 * 16);
-    CHECK(lead.durationMs == doctest::Approx(16 * 60000.0 / 90.0 + 600.0));  // im Tempo ab Takt 3
+    CHECK(lead.durationMs == doctest::Approx(16 * 60000.0 / 90.0 + 600.0));  // in the tempo from bar 3 on
     REQUIRE(lead.loop.channels.size() == 2);
     const Pattern* pattern = lead.loop.findPattern(QStringLiteral("Lead"));
     REQUIRE(pattern != nullptr);

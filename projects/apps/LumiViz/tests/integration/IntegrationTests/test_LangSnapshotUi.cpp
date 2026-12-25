@@ -7,7 +7,7 @@
  * every node of the effect chain, the editors of the loop with content, and the
  * dialogs. For each widget the texts, tool tips, shortcuts, lists and menus are
  * written to `LUMIVIZ_LANG_SNAPSHOT`; context menus and small dialogs come
- * through `UI/widgets/Bedienhilfe`. No window and no menu appears on the
+ * through `UI/widgets/OperationHelp`. No window and no menu appears on the
  * screen. Not covered: text a widget paints itself (literals are compared in
  * the source, K3) and windows that only open by a click on a button (listed in
  * the plan).

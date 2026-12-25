@@ -83,7 +83,7 @@ bool lyricsFit(const Lyrics& text, const TrackInfo& track)
 
 namespace
 {
-/// Name of the version: `<Interpret> - <Titel> [m-ss]`.
+/// Name of the version: `<artist> - <title> [m-ss]`.
 QString versionName(const QString& name, const TrackInfo& track)
 {
     const int seconds = (track.durationMs + 500) / 1000;
@@ -143,7 +143,7 @@ Lyrics findLyrics(const TrackInfo& track, const QString& userFolder)
     Lyrics lrcBeside =
         readFile(beside + QStringLiteral(".lrc"), song.completeBaseName() + QStringLiteral(".lrc"));
     if (lrcBeside.synced) return lrcBeside;
-    // User folder (S87): the shared name `<Interpret> - <Titel>` applies
+    // User folder (S87): the shared name `<artist> - <title>` applies
     // only if its duration matches this title (or is missing); otherwise
     // the file of this version `… [m-ss]`. Two versions of a song would
     // otherwise overwrite each other (finding by Patrik: "Gettin' Over"

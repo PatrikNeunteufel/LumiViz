@@ -7,7 +7,7 @@ Counterpart of `compare_avsref.py` for the MilkDrop branch.
 Why a tool of its own — two mistakes turned all batch numbers so far
 into mere guide values:
 
-1. **One process per preset.** `--auto <ordner>` renders all presets in ONE
+1. **One process per preset.** `--auto <folder>` renders all presets in ONE
    process, and MilkDrop presets inherit the image of their predecessor (original
    behaviour, not an error). In the batch `Helix` showed a heart from
    `Dancing Hearts`, which runs before it alphabetically (Patrik's finding, S73). This
@@ -35,7 +35,7 @@ Notes:
 - The standalones render in the GUI thread — windows flash up and must
   be left open (guide 2.6).
 - `--audio-file` is blocked: the reference generates its audio itself
-  (guide 2.7). More dynamics are available through `--audio-pattern musik`.
+  (guide 2.7). More dynamics are available through `--audio-pattern music`.
 - **Pixel equality is not attainable here** (D3D9 against GL, and the
   original core is timed by the WALL CLOCK). The verdict is given on the montage; the
   numbers put it into context.
@@ -130,7 +130,7 @@ def build_ref_root(target_path: Path) -> Path:
 
 # --- Graphics card and shader levels (S81) -----------------------------------------------
 # Reference and program under test run on the SAME card; every start checks that by
-# its log line. The expected value is the id from messlauf.KARTEN — default
+# its log line. The expected value is the id from measurement_run.CARDS — default
 # 4090 (entry set permanently), `--card 610m` switches both exes for the
 # run. The probes start the reference through start_ref() and are thereby
 # covered as well.

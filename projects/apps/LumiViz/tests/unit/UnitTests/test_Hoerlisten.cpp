@@ -7,7 +7,7 @@
  * @date   November 2026
  *
  * @details
- * Per list in the repo (`hoertest/listen/<liste>/liste.json`, IC under `hoertest/listen/ic/<list>/`) the list and the
+ * Per list in the repo (`hoertest/listen/<list>/liste.json`, IC under `hoertest/listen/ic/<list>/`) the list and the
  * fingerprints at the listening place (`…\cmake\hoerproben\<LumiViz|IC>\<list>\`, HoerlisteStore.hpp) byte for byte.
  * If the listening place is missing (finished and archived, or not on this computer), the case only reports that. Lists
  * in the format of the makeshift (without `liste.json`, such as `pv1`) do not count.

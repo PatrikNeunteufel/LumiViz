@@ -81,7 +81,7 @@ TEST_CASE("Oscilloscope 5.4: alias map is registered on instantiation")
           == "map.m2.operation");
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.m2.offset")
           == "render.m2.offset");
-    // 6 Farb-Handles
+    // 6 colour handles
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.ch4Color.gradientData")
           == "color.ch4.gradientData");
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.m1Color.preset")

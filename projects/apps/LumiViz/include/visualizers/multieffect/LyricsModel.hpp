@@ -97,7 +97,7 @@ struct Lyrics
     /// Duration of the title that the text applies to (LRC header line `[length:mm:ss]`),
     /// 0 = not given. S87: two versions of a song carry the same
     /// name `<artist> - <title>` in the user folder — the duration
-    /// keeps them apart (`audio/SongtextQuelle`).
+    /// keeps them apart (`audio/LyricsSource`).
     std::int64_t lengthMs = 0;
     /// Absolute path of the file that the text comes from; empty = embedded
     /// or without a file. For "Open folder" in the editor of the Lyrics node.
@@ -108,7 +108,7 @@ struct Lyrics
 };
 
 /// State of an online fetch for the current title (S87). It is part of the
-/// model because the fetch (`audio/SongtextOnline`) sets it and the
+/// model because the fetch (`audio/LyricsOnline`) sets it and the
 /// interface shows it — apart from that both know only this model.
 enum class Fetch : std::uint8_t
 {

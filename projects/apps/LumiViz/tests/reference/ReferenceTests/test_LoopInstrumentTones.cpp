@@ -214,7 +214,7 @@ TEST_SUITE("LoopInstrumentTones")
             // the strike belongs as Transpose — their pitch is checked by the case "Loop Instrument 11f")
             // (S128, decisions Patrik C2 a and C2-G a: Cowbell and Clave are recordings, their fundamental lies on the
             // note of the loops — 81 and 84 —, not on the pitch of the strike; the values are pinned down by
-            // test_LoopWerte)
+            // test_LoopValues)
             const bool strike = instrument.kind == QStringLiteral("drums") || instrument.name == QStringLiteral("cowbell") ||
                                 instrument.name == QStringLiteral("clave");
             if (!strike) CHECK(instrument.layers[0].offsetSemitones == 0);
@@ -232,7 +232,7 @@ TEST_SUITE("LoopInstrumentTones")
             looptest::rememberSamplesWithoutEngine(instrument);
             // S274 (NT1 a): if A4 does not sound on the instrument (the alphorn plays only its natural tones), the key
             // is silent, and the next playable one is computed; its pitch (n · F♯1) is checked by
-            // test_InstrumentModelsBlech
+            // test_InstrumentModelsBrass
             const auto playable = corePlayableKeys(instrument);
             const bool naturalTonesOnly = !keyIsSounding(playable, 69);
             int probe = 69;
@@ -323,7 +323,7 @@ TEST_SUITE("LoopInstrumentTones")
             }
             // S179 (34h): the drums of the core `membrane` play one tone for the whole role (the note selects nothing) —
             // the timpani puts its (1,1) on the note within its key range C3–G3; both are checked by
-            // test_InstrumentModelsMembran at the core (A4 and A3 lie outside, the period does not fit there)
+            // test_InstrumentModelsMembrane at the core (A4 and A3 lie outside, the period does not fit there)
             const bool isDrumCore = isCoreLayer(instrument.layers[0]) && instrument.layers[0].coreName == QStringLiteral("membrane");
             if (!strike && !isDrumCore && !naturalTonesOnly &&
                 !(isToneBar && (instrument.name == QStringLiteral("glockenspiel") || instrument.name == QStringLiteral("celesta") ||

@@ -99,9 +99,9 @@ TEST_CASE("IsfImport: filter — one image input and the code unchanged")
     CHECK(r.parameter.first().max == doctest::Approx(30.0));
     CHECK(r.origin.name == "posterize");
     // A leading "by " from CREDIT is dropped — the panel itself puts
-    // a "von" in front, otherwise it would read "von by zoidberg" (visual test S72).
+    // a "by" in front, otherwise it would read "by by zoidberg" (visual test S72).
     CHECK(r.origin.author == "zoidberg");
-    // No license in the header — the panel shows "Lizenz: unbekannt" for it;
+    // No license in the header — the panel shows "licence: unknown" for it;
     // there is deliberately NO additional dialog message.
     CHECK(r.origin.license.empty());
     CHECK(r.report.isEmpty());

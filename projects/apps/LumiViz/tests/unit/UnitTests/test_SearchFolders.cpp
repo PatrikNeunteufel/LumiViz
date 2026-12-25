@@ -5,7 +5,7 @@
  *        settings, the search for a file, and what MilkDrop makes of it
  *
  * Without a window and without the app: own settings (`LumiVizTest` /
- * `Suchordner`), throwaway folder.
+ * `SearchFolders`), throwaway folder.
  */
 
 #include <doctest.h>

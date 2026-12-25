@@ -63,7 +63,7 @@ Curve toneBarPartnerLevel(const ToneBarPerformance& performance)
 {
     if (performance.partner == PartnerKind::None || (performance.pickupPoint != PickupPoint::Acoustic && performance.pickupPoint != PickupPoint::Bridge))
         return constant(1.0, "without effect: no acoustic partner", {"lumiviz"}, performance);
-    // IC setzePartnerAbstrahl (before normiere: reference 1)
+    // IC setzePartnerAbstrahl (before normalizing: reference 1)
     ToneBarPerformance s = performance;
     s.outputReference = 1.0;
     char target[96];
@@ -212,7 +212,7 @@ Tuner toneBarTuner()
                        bool windowRenewed = false;
                        for (int i = 0; i < 3; ++i) windowRenewed = windowRenewed || contains(names, kBowLow[i]) || contains(names, kBowHigh[i]);
                        if (!windowRenewed) return out;
-                       // IC: the windows after normiere — with the performance's reference that belongs to this level
+                       // IC: the windows after `normalize` — with the performance's reference that belongs to this level
                        if (s.bow)
                        {
                            core_models::Values w = values;

@@ -95,9 +95,9 @@ bool parseWaveSound(const QString& name, WaveSound& sound);
 
 /// Compute the sound from the decoded file (`file`: stereo at `rate`, left and
 /// right alternating). Sample k of the sound (from the start of the pattern) is sample
-/// k + d of the file, d = round((start − versatz) · rate). It is audible from a to b
+/// k + d of the file, d = round((start − offset) · rate). It is audible from a to b
 /// (exclusive): a = max(0, round(start · rate) − d), b = min(n, E − d) with n =
-/// ceil(laenge · rate) and E = the end of the excerpt in samples of the file (with
+/// ceil(length · rate) and E = the end of the excerpt in samples of the file (with
 /// `endS` 0 the end of the file). Per sample times gain, times min(1, (k − a) / fadeIn) and
 /// min(1, (b − k) / fadeOut) — both linear, in samples, without a fade 1. The sound
 /// is b samples long (silent before a); if nothing is audible, it is empty.

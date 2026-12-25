@@ -10,7 +10,7 @@
  * fingerprint of the build plan and the version of the calculation — a test reports a body that no
  * longer matches its build plan or the calculation (BM3 a, modelled on the guard of the sound revision).
  *
- * Reading and writing with Qt JSON in the app (`loop/Koerper`); here only the data.
+ * Reading and writing with Qt JSON in the app (`loop/Body`); here only the data.
  */
 #pragma once
 
@@ -94,10 +94,10 @@ struct Body
     std::string title;
     std::string description;
     std::string buildPlan;           ///< the name of the build plan file, without folder
-    std::string buildPlanFingerprint;    ///< SHA-256 of the build plan (as `loop/Koerper` forms it)
+    std::string buildPlanFingerprint;    ///< SHA-256 of the build plan (as `loop/Body` forms it)
     Origin origin = Origin::BuildPlan;
     std::string measurement;           ///< origin measurement: the name of the description `.lvinstbodyfit`, without folder
-    std::string measurementFingerprint;    ///< SHA-256 of the description (`loop/Koerper`: `measurementFingerprint`)
+    std::string measurementFingerprint;    ///< SHA-256 of the description (`loop/Body`: `measurementFingerprint`)
     int fitVersion = 0;            ///< kFitVersion at the time of the fit; 0 for origin build plan
     Calculation calculation;
     std::vector<int> bridgeKeys;   ///< the bridge points in the order of the values per mode (MIDI)

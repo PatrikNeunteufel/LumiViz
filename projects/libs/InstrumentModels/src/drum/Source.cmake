@@ -1,5 +1,5 @@
 # ==============================================================================
-# Source.cmake for projects/libs/InstrumentModels/src/trommel/
+# Source.cmake for projects/libs/InstrumentModels/src/drum/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
 # The core `membrane` (family 5, membrane; stage 34h): performance and tone from IC,

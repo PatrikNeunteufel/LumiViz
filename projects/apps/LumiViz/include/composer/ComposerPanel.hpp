@@ -9,7 +9,7 @@
  * clicked clip.
  *
  * Nothing is edited here yet (C3). The panel only operates the
- * `composer/Sitzung` of the window — the same one that menu and startup go through.
+ * `composer/Session` of the window — the same one that menu and startup go through.
  *
  * Removal (concept §12): part of `include/composer` / `src/composer`; the
  * registration in `PanelAutoReg.cpp` is seam N8.

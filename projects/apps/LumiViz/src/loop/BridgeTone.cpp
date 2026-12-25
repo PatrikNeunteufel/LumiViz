@@ -127,7 +127,7 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
         // LS1 a: the progress against the upper limit of the tone; if the job is cancelled, the tone is no longer valid
         reportToneShare(static_cast<double>(computed) / static_cast<double>(maximum + before));
         if (toneCancelled()) return BridgeTone{};
-        // The pressure of frame t is at t + vor; it is final once all force up to there is computed
+        // The pressure of frame t is at t + before; it is final once all force up to there is computed
         done = std::min(maximum, computed - before);
         while (!upToLimit && next + window <= done)
         {

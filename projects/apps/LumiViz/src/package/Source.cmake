@@ -1,5 +1,5 @@
 # ==============================================================================
-# Source.cmake for src/paket/
+# Source.cmake for src/package/
 # CMake Architecture V2 - App-Container Template
 # ==============================================================================
 # Publish (docs/core-services/Publish_Konzept.md): pass an item on as a package with everything it

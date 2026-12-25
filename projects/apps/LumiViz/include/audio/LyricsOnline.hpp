@@ -65,7 +65,7 @@ namespace lumi::audio
 /// Where an online find is saved (decision 4a). Values = QSettings.
 enum class LyricsStore
 {
-    UserFolder = 0,  ///< `lyricsFolder()/<Interpret> - <Titel>` (default)
+    UserFolder = 0,  ///< `lyricsFolder()/<artist> - <title>` (default)
     BesideSong = 1     ///< `<Song>` with `.lrc`/`.txt`
 };
 
@@ -151,7 +151,7 @@ struct LyricsCandidate
 struct LyricsBlock
 {
     qint64 id = 0;
-    QString title;  ///< `<Interpret> - <Titel>` for display
+    QString title;  ///< `<artist> - <title>` for display
 };
 
 /// Block list (`blocked.json` in the user folder of the lyrics).

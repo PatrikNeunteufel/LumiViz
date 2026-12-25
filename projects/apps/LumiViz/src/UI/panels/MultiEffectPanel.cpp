@@ -1593,7 +1593,7 @@ void applyCollapsed(QTreeWidgetItem* item, const QSet<QString>& collapsed)
 void MultiEffectPanel::rebuildTree(bool keepExpansionState)
 {
     // Preserve collapsed containers across the rebuild (finding Patrik S82:
-    // "Zu dieser Gruppe wechseln" expanded the whole chain again). New
+    // "Switch to this group" expanded the whole chain again). New
     // nodes and a freshly loaded chain still come expanded.
     QSet<QString> collapsed;
     if (keepExpansionState)
@@ -1830,7 +1830,7 @@ void MultiEffectPanel::addTreeItem(QTreeWidgetItem* parentItem, const ChainNode&
                             else if (sectionIdx == 4) apply(m->preset.sprites);
                         });
                         syncMilkEyes(path);
-                        // update the editor checkbox "... aktiv" if it is visible
+                        // update the editor checkbox "... active" if it is visible
                         if (m_tree->currentItem() == el)
                             buildPropertyEditor(currentPath());
                     });

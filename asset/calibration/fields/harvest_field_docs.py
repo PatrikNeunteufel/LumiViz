@@ -176,7 +176,7 @@ def harvest_panel() -> dict[tuple[str, str], dict]:
         body = balanced(src, m.end() - 1)
         if not body:
             continue
-        # The target is in the setter: std::get<XParams>(n.params).feld
+        # The target is in the setter: std::get<XParams>(n.params).field
         tgt = re.search(r"std::get<\s*(\w+Params)\s*>\s*\(\s*\w+\.params\s*\)\s*\.\s*(\w+)", body)
         if not tgt:
             continue

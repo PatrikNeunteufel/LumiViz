@@ -2,7 +2,7 @@
  ****************************************************************************************
  * @file   test_LoopComposerQueries.cpp
  * @brief  Loop, S128: the loop does not depend on the composer — the three questions through
- *         `loop/ComposerAbfragen`, the color series in `UI/widgets/Farbreihen`
+ *         `loop/ComposerQueries`, the color series in `UI/widgets/ColorSeries`
  *         (decision Patrik N1 b)
  *
  * @author Patrik Neunteufel

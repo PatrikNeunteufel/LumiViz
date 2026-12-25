@@ -90,7 +90,7 @@ Loop drumLoop()
     return loop;
 }
 
-/// The loop from the file in the case "wird so gelesen, wie es dort steht".
+/// The loop from the file in the case "a file is read as it stands".
 Loop fileLoop(const QString& clapFile)
 {
     Loop loop;

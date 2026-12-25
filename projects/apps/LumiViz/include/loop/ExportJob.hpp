@@ -5,7 +5,7 @@
  *
  * A job runs on a thread of its own, in three steps: the tones through
  * a `ToneJob` (from the tone cache or computed, on several CPU cores),
- * the waveform (`loop/Wellenform`), the file (`audio::writeWav`). Whoever holds
+ * the waveform (`loop/Waveform`), the file (`audio::writeWav`). Whoever holds
  * it polls `status` (for example on each tick of a timer) and can cancel it; afterwards
  * the `result` is available.
  *

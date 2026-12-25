@@ -138,7 +138,7 @@ def run_lumi_dir(folder: Path, frames: int, size: str, out: Path,
     Starting the process costs about 800 ms, rendering 40 frames only about 160 ms
     (measured in S54) — whoever starts one process per preset wastes the
     bulk of the runtime on Qt and GL initialization. The images are named
-    as in the single call: `<datei_mit_unterstrich>_auto.png`.
+    as in the single call: `<file_with_underscore>_auto.png`.
     """
     import os
     env = dict(os.environ)
@@ -376,8 +376,8 @@ def check_size(img: np.ndarray, size: str, who: str) -> None:
 def run_name(presets: list, size: str, args, out: Path) -> tuple[list, int]:
     """ONE comparison run in ONE format; writes report.md.
 
-    @return (rows, failures) — rows = [(name, dMean, dMaxLuma, MAE, urteil,
-            grund)]; metrics None on FEHLER, grund = error text (short).
+    @return (rows, failures) — rows = [(name, dMean, dMaxLuma, MAE, verdict,
+            reason)]; metrics None on FEHLER, reason = error text (short).
     """
     (out / "ref").mkdir(parents=True, exist_ok=True)
     (out / "lumi").mkdir(exist_ok=True)

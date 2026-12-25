@@ -9,7 +9,7 @@
  * @date   October 2026
  *
  * @details
- * Reads the example from the repo (from the working directory, like test_LoopSaiten); without sound,
+ * Reads the example from the repo (from the working directory, like test_LoopStringSets); without sound,
  * without a window, without an engine.
  *
  * - The file: version 12 with all fields of that version (since S144 the program writes 13;

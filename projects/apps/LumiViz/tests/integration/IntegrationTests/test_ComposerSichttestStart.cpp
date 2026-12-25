@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   test_ComposerSichttestStart.cpp
- * @brief  Composer: the actions under "Vorbereiten" of the Sichttests reach the same status from every
+ * @brief  Composer: the actions under "Prepare" of the Sichttests reach the same status from every
  *         restored start state (S105, evidence before building the
  *         Sichttest controller)
  *
@@ -17,7 +17,7 @@
  * actions `komposition_laden`, `composer`, `edit`, `fit`.
  *
  * Two paths stand side by side: the actions of the Sichttest controller itself
- * (`composer/SichttestAktionen`; `komposition_laden` stops at the start — decision Patrik
+ * (`composer/SichttestActions`; `komposition_laden` stops at the start — decision Patrik
  * L1: a) and, for comparison, `startComposition` (the path of File → Open Composition, which
  * plays at once). In addition: arguments and errors of the actions, the setting for
  * playing, the switch `--testing`, root and files. The probe of the DLL (load, register,
@@ -322,8 +322,8 @@ TEST_SUITE("ComposerSichttestStart")
         {
             const bool withPlayback = path == Path::Load;
             CAPTURE(withPlayback);
-            QStringList first;       // the status after Vorbereiten in the first case
-            QSet<QString> starts;   // the restored statuses, before Vorbereiten
+            QStringList first;       // the status after Prepare in the first case
+            QSet<QString> starts;   // the restored statuses, before Prepare
 
             for (const Case& testCase : cases)
             {
@@ -363,7 +363,7 @@ TEST_SUITE("ComposerSichttestStart")
                      << QStringLiteral("loop=%1").arg(run.session().loop()))
                         .join(QLatin1Char('|')));
 
-                // --- Vorbereiten
+                // --- Prepare
                 REQUIRE(prepare(run, templateB, path, /*edit=*/false));
                 const QStringList status = core(run, target, withPlayback);
                 if (first.isEmpty()) first = status;

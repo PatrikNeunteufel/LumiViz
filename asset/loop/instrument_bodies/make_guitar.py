@@ -262,7 +262,7 @@ def merge_pairs(hz, mob, f, s, sel, report_text):
     return f[sort_order], s[sort_order]
 
 
-# ---------------------------------------------------------------- 4 Steg
+# ---------------------------------------------------------------- 4 bridge
 def bridge_fit(hz, mob, f, s, sel, R, rest):
     J = len(f)
     B = basis(hz[sel], f, s)
@@ -892,7 +892,7 @@ def body(modes, st, fit_file, fingerprint, seconds):
 
 
 def fingerprint_of(content: bytes) -> str:
-    """Like `measurementFingerprint` in `loop/Koerper`: SHA-256 over the bytes without carriage returns."""
+    """Like `measurementFingerprint` in `loop/Body`: SHA-256 over the bytes without carriage returns."""
     return hashlib.sha256(content.replace(b"\r", b"")).hexdigest()
 
 

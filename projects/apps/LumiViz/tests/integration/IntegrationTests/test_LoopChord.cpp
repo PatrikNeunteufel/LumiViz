@@ -318,7 +318,7 @@ TEST_SUITE("LoopChord")
             // since S240 (34k-8f, GR1 a): lute and oud of the core, computed up to the 12th fret
             {"lute", 468, {38, 41, 43, 48, 53, 57, 62, 67}, true}, {"oud", 468, {36, 41, 45, 50, 55, 60}, true},
         };
-        // the kinds of the computed chord diagrams (like ABSTAENDE in the script; textbook knowledge)
+        // the kinds of the computed chord diagrams (like INTERVALS in the script; textbook knowledge)
         const std::map<QString, std::vector<int>> intervals = {
             {QStringLiteral("major"), {0, 4, 7}},  {QStringLiteral("minor"), {0, 3, 7}},    {QStringLiteral("7"), {0, 4, 7, 10}},
             {QStringLiteral("maj7"), {0, 4, 7, 11}}, {QStringLiteral("m7"), {0, 3, 7, 10}}, {QStringLiteral("sus2"), {0, 2, 7}},

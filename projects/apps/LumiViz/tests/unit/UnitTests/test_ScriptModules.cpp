@@ -268,7 +268,7 @@ TEST_CASE("ScriptGridModule: visdata BEFORE the first compile reaches the frame 
     // script host) — beat/init of the very first frame saw zero audio and
     // getspec returned 0 (that is how the Wormhole missed its frame 0 beat).
     std::array<unsigned char, 576 * 4> vis{};
-    for (int i = 0; i < 576 * 2; ++i) vis[i] = 200;   // Spektrum L/R
+    for (int i = 0; i < 576 * 2; ++i) vis[i] = 200;   // Spectrum L/R
     ScriptGridModule grid;
     grid.setGridSize(3, 3);
     grid.setRectCoords(true);
@@ -375,7 +375,7 @@ TEST_CASE("SuperscopeModule: Frame BEFORE Beat + visdata at the first compile (S
     // set BEFORE the first execute() must reach the frame 0 beat
     // (getspec > 0) — both together are the Wormhole gate.
     std::array<unsigned char, 576 * 4> vis{};
-    for (int i = 0; i < 576 * 2; ++i) vis[i] = 200;   // Spektrum L/R
+    for (int i = 0; i < 576 * 2; ++i) vis[i] = 200;   // Spectrum L/R
     const std::vector<float> silence(576, 0.0f);
     SuperscopeModule ss;
     ss.setLuaMode(true);

@@ -1,9 +1,9 @@
-"""Move U1 (S182, Aufloesung_IC_Plan.md): third-party documents from LumiViz and IC to `…\\cmake\\sources\\<thema>\\`.
+"""Move U1 (S182, Aufloesung_IC_Plan.md): third-party documents from LumiViz and IC to `…\\cmake\\quellen\\<topic>\\`.
 
     python tools/sources_move_s182.py kopiere     # copy, check SHA-256 per file, write the list
     python tools/sources_move_s182.py loesche     # delete the sources in LumiViz (only if the target is identical)
 
-`copy` writes `…\\cmake\\sources\\UMZUG_S182.tsv` (sha256, target relative to `sources`, source, remark) — the
+`copy` writes `…\\cmake\\quellen\\UMZUG_S182.tsv` (sha256, target relative to `quellen`, source, remark) — the
 basis for U2 (fixing links). Duplicates (same bytes) arrive once, the further sources are listed with the remark
 `doubled`. A target that already exists with other content aborts. Nothing is ever deleted in IC (read only until
 it is archived). Names stay as they are.

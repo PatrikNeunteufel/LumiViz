@@ -288,12 +288,12 @@ TEST_CASE("Loop pluck 34k-9 the bundled plucked instruments carry their preset a
 
 TEST_CASE("Loop pluck 34k-10 listening samples (LUMIVIZ_34K_WAV) — list for HoerTest_Helper: per instrument three placements and three strengths; articulations; sympathetic resonance")
 {
-    // Tool (partial plan 34k-10-4, pattern `Loop Zunge 34j-9 Hoerproben`): writes the list in the format of HoerTest_Helper
-    // into the folder of the variable — the listening place `…\cmake\hoerproben\LumiViz\zupf_34k` (AU3), list and
-    // fingerprints afterwards also under `hoertest/listen/zupf_34k` (AU3-1 a). It replaces IC `02_zupf_saite` (LG1 a).
-    // Computed as in the program (single tones with `renderTone` from the file, chords through planning and compute
-    // core), every sound at a common level (at most −23 LUFS, no peak above 0.89). Without the variable it reports that
-    // and checks nothing. Check: `Hoertest.exe --liste-pruefen <ordner>/liste.json`.
+    // Tool (partial plan 34k-10-4, pattern `Loop reed 34j-9 listening samples`): writes the list in the format of
+    // HoerTest_Helper into the folder of the variable — the listening place `…\cmake\hoerproben\LumiViz\zupf_34k`
+    // (AU3), list and fingerprints afterwards also under `hoertest/listen/zupf_34k` (AU3-1 a). It replaces IC
+    // `02_zupf_saite` (LG1 a). Computed as in the program (single tones with `renderTone` from the file, chords through
+    // planning and compute core), every sound at a common level (at most −23 LUFS, no peak above 0.89). Without the
+    // variable it reports that and checks nothing. Check: `Hoertest.exe --liste-pruefen <folder>/liste.json`.
     const QString folder = qEnvironmentVariable("LUMIVIZ_34K_WAV");
     if (folder.isEmpty())
     {

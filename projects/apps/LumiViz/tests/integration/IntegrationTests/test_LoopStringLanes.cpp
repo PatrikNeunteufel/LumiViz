@@ -68,7 +68,7 @@ StringSet guitar(double down = 0.0, double high = 0.0)
     return set;
 }
 
-/// A guitar with one *Extended KS* string, as in test_LoopSpielweiseKlang.
+/// A guitar with one *Extended KS* string, as in test_LoopArticulationSound.
 Instrument stringIndex(double down = 0.0, double high = 0.0)
 {
     Instrument instrument;

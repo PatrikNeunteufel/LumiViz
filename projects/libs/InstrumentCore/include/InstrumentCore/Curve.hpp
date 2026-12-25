@@ -6,10 +6,10 @@
  *
  * Adopted from IC `rechnung/gemeinsam/Curve.hpp` (`bb7e6d6`); only namespace, this header and the missing
  * `<initializer_list>` changed (Instrumente_IC_Konzept.md IK2-2 a, KN2 a; adoption journal). The parameter table of a core
- * names its curves in this form (IK2-4 a); the `Tastenkurve` of the grand piano (`loop/HammerString.hpp`, Qt JSON)
+ * names its curves in this form (IK2-4 a); the key curve of the grand piano (`loop/HammerString.hpp`, Qt JSON)
  * gives way to it in 34d.
  *
- * Modelled on `Tastenkurve` in LumiViz (`loop/HammerString.hpp`, HK1 a; in IC "the original"): between the
+ * Modelled on the key curve in LumiViz (`loop/HammerString.hpp`, HK1 a; in IC "the original"): between the
  * points, interpolation is monotone cubic in the scale of the quantity (Fritsch–Butland like PCHIP), before the first
  * and after the last point the boundary value applies; a note can carry a deviation that replaces the value of the curve
  * there. The calculation is bit for bit that of the original (checked in the test of the hammer string).

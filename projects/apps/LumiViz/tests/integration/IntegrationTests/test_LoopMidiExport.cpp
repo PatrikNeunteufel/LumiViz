@@ -58,7 +58,7 @@ using namespace lumi::loop::midi;
 namespace
 {
 
-/// As in test_LoopMidiFenster: fake generators and fake decoding.
+/// As in test_LoopMidiWindow: fake generators and fake decoding.
 class FakeExportEngine : public fake::FakeMixEngine
 {
 public:

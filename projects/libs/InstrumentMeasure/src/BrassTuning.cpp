@@ -193,7 +193,7 @@ std::size_t nearestValley(const Analyse& a, double target)
     return choice;
 }
 
-// --- Measuring on the run: `BlechMessung::measureRun` --------------------------------------------------------------------
+// --- Measuring on the run: `measureRun` (BrassMeasurement) ---------------------------------------------------------------
 
 /// One point in the map: one run of the core with a fixed lip and fixed blowing pressure, measured.
 struct Measured

@@ -117,7 +117,7 @@ QString toneList(const std::vector<int>& pitchClasses)
 
 }  // namespace
 
-// --- die Galerie (D) ---------------------------------------------------------
+// --- the gallery (D) ---------------------------------------------------------
 
 ChordGallery::ChordGallery(QWidget* parent) : QWidget(parent)
 {

@@ -16,7 +16,7 @@ namespace lumi::loop
 namespace
 {
 
-/// "<vorsatz>", otherwise "<vorsatz> 2", "<vorsatz> 3" … — the first name the loop does not have.
+/// "<prefix>", otherwise "<prefix> 2", "<prefix> 3" … — the first name the loop does not have.
 QString freePatternName(const Loop& loop, const QString& prefix)
 {
     if (loop.findPattern(prefix) == nullptr) return prefix;

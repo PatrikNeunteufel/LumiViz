@@ -7,7 +7,7 @@
  * The **performance** of the grand piano core (IK2-3 a: the adapter holds the performance of its class). A quantity of
  * the grand piano — inharmonicity, decay time, hammer, damper — is a `Curve` of control points at keys (HA1 a),
  * monotone cubic in between on the scale of the quantity (HK1 a). Until S175 this was in `loop/HammerString.hpp` of the
- * app with a Qt file (`Tastenkurve`); the curve is now that of the library (`Curve.hpp`, the same calculation bit for bit).
+ * app with a Qt file; the curve is now that of the library (`Curve.hpp`, the same calculation bit for bit).
  *
  * `curveSpecs()` is the one list of the 22 curves: field, name in the file, title, group, unit, scale,
  * limits. Sanitizing, table and file read it; no quantity is written twice.

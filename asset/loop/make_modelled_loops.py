@@ -135,7 +135,7 @@ WITHOUT_EXPRESSION = set(PLUCK)
 # 34k-10 (ZL1 a): on guitar, lute, oud *Techniques* is a note pattern — the articulations belong to the note,
 # the core has no lanes except bend and vibrato. Half a bar per articulation on the same string: the open string and
 # its index (from the lowest, like `Note::stringIndex`) from the string set of the core
-# (`InstrumentModels/src/zupf/StringSets.cpp`). Harp and harpsichord without *Techniques*: articulations act only on an
+# (`InstrumentModels/src/pluck/Strings.cpp`). Harp and harpsichord without *Techniques*: articulations act only on an
 # instrument with a string set (`Note::articulations`), their *laissez vibrer* is shown by Sustain in bar 4.
 STRING_OF_ARTICULATIONS = {"classical_guitar": (3, 55), "lute": (5, 57), "oud": (4, 55)}  # G3, A3, G3
 PALM_MUTE, LET_RING, TAPPING, HARMONIC, LEGATO, SLIDE = 1, 2, 4, 8, 16, 32  # `Articulation` (Articulation.hpp)
@@ -217,7 +217,7 @@ def note_pattern(name):
     allowed = playable(name)
     center = to_major((lo + hi) // 2, lo, hi, allowed)
     notes = []
-    # Takt 1: Lage
+    # bar 1: position
     for i in range(8):
         notes.append((2 * i, 2, to_major(lo + round(i * (hi - lo) / 7), lo, hi, allowed), 0.7))
     # bar 2: strength

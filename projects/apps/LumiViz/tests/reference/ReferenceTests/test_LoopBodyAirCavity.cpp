@@ -948,7 +948,7 @@ TEST_CASE("Loop body 34k-5 air cavity the bundled harp (KQ19 a; KQ21 a; KQ46 a; 
     CHECK(plan.plate.outline[2].x == doctest::Approx(-plan.plate.outline[5].x));
     // the cavity with six openings in the back of the shell (KQ17 a), lengthwise as a tube (KQ59 a, KQ61 a); the
     // openings from their geometry as pistons in the wall with the inner loss from Bell (KQ71 a; guard in
-    // test_LoopKoerperRohr)
+    // test_LoopBodyTube)
     REQUIRE(plan.cavity.on());
     REQUIRE(plan.cavity.asTube());
     CHECK(plan.cavity.volumeM3 == doctest::Approx(0.027));

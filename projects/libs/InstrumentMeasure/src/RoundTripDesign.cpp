@@ -48,7 +48,7 @@ const Vec& gridF()
     return f;
 }
 
-// since 0.7.0 in `InstrumentModels/gemeinsam/Umlauf` (the core uses it at runtime)
+// since 0.7.0 in `InstrumentModels/common/RoundTrip` (the core uses it at runtime)
 using ku::omegaOf;
 using ku::sigmoid;
 using ku::delayOf;
@@ -89,7 +89,7 @@ Vec gradient(const Vec& y, double h)
 }
 
 // `delayOf` (−unwrap(angle(h))) and `sigmoid` with the limit ±40 (like np.clip in the original; the logit parameters of the
-// chain are held at it during the fit, TK2 a) are in `InstrumentModels/gemeinsam/Umlauf`.
+// chain are held at it during the fit, TK2 a) are in `InstrumentModels/common/RoundTrip`.
 
 // ------------------------------------------------------------------ pchip (scipy PchipInterpolator)
 struct Pchip
@@ -139,7 +139,7 @@ struct Pchip
 };
 
 // ------------------------------------------------------------------ linear algebra (small)
-// since InstrumentMeasure 0.8.0 in `InstrumentCore/Ausgleich` 0.10.0 (Householder QR, least squares, NNLS; the core
+// since InstrumentMeasure 0.8.0 in `InstrumentCore/LeastSquares` 0.10.0 (Householder QR, least squares, NNLS; the core
 // uses it at runtime)
 using core_models::Qr;
 using core_models::leastSquares;

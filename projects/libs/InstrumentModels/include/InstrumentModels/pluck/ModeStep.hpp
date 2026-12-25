@@ -3,7 +3,7 @@
  * @brief InstrumentModels, core `pluckedString`: the modes of the bridge one sample further — scalar or with AVX, selected
  *        at runtime (RK2 a, S232)
  *
- * For each sample the loop (`zupf/Schleife`) computes all modes of the body file: recursion, projection onto the
+ * For each sample the loop (`pluck/Loop`) computes all modes of the body file: recursion, projection onto the
  * directions at the bridge points, and after the force the way back to the modes. This makes up almost the whole
  * compute time of a string on the body (RK1, report S230 §5). Here are two paths for the same calculation:
  *
@@ -55,7 +55,7 @@ struct ModePath
     const char* name = "";
 };
 
-/// The selection of the path (since S270 the shared selection from `gemeinsam/Avx`).
+/// The selection of the path (since S270 the shared selection from `common/Avx`).
 using ModeSelection = SimdSelection;
 
 /// The path according to the selection (default: automatic).

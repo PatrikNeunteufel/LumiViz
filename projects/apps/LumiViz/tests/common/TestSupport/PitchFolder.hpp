@@ -1,6 +1,6 @@
 /**
  * @file PitchFolder.hpp
- * @brief Tests: the store of the pitch contours (`loop/Tonhoehenspeicher`) in a
+ * @brief Tests: the store of the pitch contours (`loop/PitchCache`) in a
  *        throwaway folder, for the duration of a case (stage 15i)
  *
  * A Wave editor measures the pitch of its file in the background and remembers it under the

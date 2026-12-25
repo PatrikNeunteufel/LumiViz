@@ -71,11 +71,11 @@ TEST_CASE("Playlist: removeTrack/insertTrack/moveTrack/swapTracks")
     Playlist pl(fx.bus);
     pl.addTracks(fx.paths);
 
-    CHECK(pl.removeTrack(1)); // b raus
+    CHECK(pl.removeTrack(1)); // b out
     CHECK(pl.count() == 2);
     CHECK(pl.filePathAt(1) == fx.paths[2]);
 
-    CHECK(pl.insertTrack(1, fx.paths[1])); // b wieder an Position 1
+    CHECK(pl.insertTrack(1, fx.paths[1])); // b back at position 1
     CHECK(pl.count() == 3);
     CHECK(pl.filePathAt(1) == fx.paths[1]);
 

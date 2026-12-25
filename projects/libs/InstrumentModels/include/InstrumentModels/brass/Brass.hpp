@@ -10,9 +10,9 @@
  *
  * **Tube** (`Resonator`): *loop* (LR2 a for trombone and trumpet) — mouthpiece and leadpipe as the input term, the
  * cylinder as a delay (slide, valves, brassiness), the rest as reflection and radiation of fixed length, two sets
- * mixed by slide or fingering (`gemeinsam/Wellenschleife`, §2, LR20 a, LR26 a); *modal* (LR2 a, LR23 a, LR24 a, LR27 a
+ * mixed by slide or fingering (`common/WaveLoop`, §2, LR20 a, LR26 a); *modal* (LR2 a, LR23 a, LR24 a, LR27 a
  * for the alphorn) — poles from the transfer, complex residues of the input impedance, output from the bank and a FIR 1024
- * (`gemeinsam/Modalresonator`), computed from the bore during preparation. The termination is unflanged over the whole
+ * (`common/ModalResonator`), computed from the bore during preparation. The termination is unflanged over the whole
  * range (LR20 a). The lip solves its equation in the same sample: p_lip = before + D·U.
  *
  * **Lip** (§3; since algorithm version 4 with two oscillations, LB1-1 a after Cullen, Gilbert & Campbell 2000):
@@ -35,7 +35,7 @@
  * otherwise the key sounds at n · `naturalFundamentalHz`, LR10 a); empty = every key from `noteMin` to `noteMax` in
  * equal temperament. A key outside the list does not sound.
  *
- * **Tuned per note** (since 34m-7d by the tuner of algorithm version 2, `InstrumentMeasure/BlechStimmen`): the lip
+ * **Tuned per note** (since 34m-7d by the tuner of algorithm version 2, `InstrumentMeasure/BrassTuning`): the lip
  * per note at pp, mf, ff, the extra length (slide position or fingering; with valves the fingering of the key), the
  * threshold (at the tuned mf lip, BS2 a) and the end of the characteristic curve.
  *
@@ -66,7 +66,7 @@
  * **Fluctuation and noise** (34m-10d-1; AT1-1 a, AT1-2 a, AT2-1 a, SA1 a): with a seed (`BrassStroke::seed`) two
  * slow random processes on blowing pressure and lip frequency, strength and corner over the expression like the lip, and
  * the turbulence noise in the cup as a pressure jump ε · ½ρU² · ξ beside the flow at the gap (AT2-3 a; ξ through a
- * band-pass centered at K · U, `gemeinsam/Schwankung`; ε over the expression). Without a seed or with all values 0,
+ * band-pass centered at K · U, `common/Fluctuation`; ε over the expression). Without a seed or with all values 0,
  * bit for bit as before. Measured in `docs/modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md`.
  *
  * Pure C++ without Qt, deterministic.
@@ -172,7 +172,7 @@ struct BrassPerformance
     int noteMax = 77;
     std::vector<Key> keys;           ///< empty = noteMin … noteMax in equal temperament
     double naturalFundamentalHz = 46.249302838954; ///< fundamental of the natural tones (alphorn: F#1)
-    // --- Rohr ---
+    // --- tube ---
     Resonator resonator = Resonator::Loop;
     SplitBore bore;
     double mouthpieceM = 0.08;           ///< length of the mouthpiece in the input term (the brassiness potential
@@ -266,7 +266,7 @@ struct BrassPerformance
     /// the common corner of both processes at pp, mf, ff, Hz
     double spreadCornerPp = 1.0, spreadCornerMf = 1.0, spreadCornerFf = 1.0;
     /// Turbulence in the cup (AT2-3 a): a pressure jump ε · ½ρU² · ξ with the smoothed jet velocity U, ξ noise
-    /// through a band-pass centered at K · U (`gemeinsam/Schwankung`), as a flow Δp / d beside the flow at the gap into the
+    /// through a band-pass centered at K · U (`common/Fluctuation`), as a flow Δp / d beside the flow at the gap into the
     /// bore; ε at pp, mf, ff, in between like the lip; 0 = none
     double jetNoisePp = 0.0, jetNoiseMf = 0.0, jetNoiseFf = 0.0;
     double jetNoiseQ = 1.4;
@@ -274,8 +274,8 @@ struct BrassPerformance
     /// 34m-10f-1 (AT4 a, FG1 a): the measured air flow per tone and strength (`flowAtHz`); it does not enter the tone, the
     /// planning uses it to manage the lungs. Empty = without lungs
     std::vector<FlowPoint> flow;
-    /// 34m-10f-3 (FS1 a): the played dynamics per key from which the flow reads its strength (`flussBeiPegel`); empty = the
-    /// strength of the core (as in 34m-10f-1)
+    /// 34m-10f-3 (FS1 a): the played dynamics per key from which the flow reads its strength (`flowStrengthAtLevel`);
+    /// empty = the strength of the core (as in 34m-10f-1)
     std::vector<DynamicsPoint> dynamicsTable;
     /// 34m-10f-5 (ST1-1 a): the fundamental of the open tube without slide and valves, Hz — together with the tuned
     /// extra length (`slidePerNote`) it gives the partial of a key (`partialAt`). 0 = none (then only the natural tone

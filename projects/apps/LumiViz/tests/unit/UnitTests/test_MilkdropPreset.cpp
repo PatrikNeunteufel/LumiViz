@@ -213,7 +213,7 @@ TEST_CASE("MilkdropTranslator: corpus translated + Milk code transpiled")
                     {
                         firstError = entry.path().filename().string() + ": " + t.error;
                     }
-                    // Bundle the kind of error without its position (cut off "Zeile N: ")
+                    // Bundle the kind of error without its position (cut off "Line N: ")
                     std::string kind = t.error;
                     if (const auto pos = kind.find(": "); pos != std::string::npos)
                     {

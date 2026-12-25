@@ -3,8 +3,8 @@
  * @brief Common: the dot product of the fixed-length filters (class 7) — scalar or with AVX, selected at runtime
  *        (34m-7c, S270, like RK2 a)
  *
- * The loop of class 7 (`gemeinsam/Wellenschleife`) and the output of the modal resonator (`gemeinsam/
- * Modalresonator`, `TubeOutput`) compute fixed-length FIR against a history (`History`) for each sample: reflection 2048,
+ * The loop of class 7 (`common/WaveLoop`) and the output of the modal resonator (`common/
+ * ModalResonator`, `TubeOutput`) compute fixed-length FIR against a history (`History`) for each sample: reflection 2048,
  * radiation 512, the input term four times 512, the output of the alphorn 1024 samples. This makes up the largest part
  * of the compute time of a tone. Two paths for the same calculation:
  *
@@ -18,7 +18,7 @@
  * step) and was only 1.13 times faster than scalar; four independent chains remove this limit. This changes the rounding
  * against S269 at the level of single bits (a different fixed order, not a different model).
  *
- * Selected by `tickWithAvx()` (`gemeinsam/Avx`); tests force a path with `setTickPath`.
+ * Selected by `tickWithAvx()` (`common/Avx`); tests force a path with `setTickPath`.
  */
 #pragma once
 

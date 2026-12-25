@@ -314,7 +314,7 @@ namespace
 struct Memo
 {
     QString key;
-    QString title;  ///< `<Interpret> - <Titel>`, only for reading in the file
+    QString title;  ///< `<artist> - <title>`, only for reading in the file
     bool instrumental = false;
     QDate date;
 };

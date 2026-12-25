@@ -12,7 +12,7 @@
  * Own chords in a throwaway folder (`setOwnChordFolderForTests`), own
  * settings (`LumiVizTest` / `LoopAkkordDialog`); menus and dialogs intercepted by the
  * operation helper, no window appears. The rules without a Qt application.
- * `LUMIVIZ_CHORD_EDIT_IMAGE=<datei.png>` stores an image of the dialog.
+ * `LUMIVIZ_CHORD_EDIT_IMAGE=<file.png>` stores an image of the dialog.
  ****************************************************************************************
  */
 

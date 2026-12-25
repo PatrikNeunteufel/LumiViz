@@ -3,7 +3,7 @@ piano as data (substage 34m-10b, GSB2 a; docs/audio/Instrumente_IC_Konzept.md §
 `trumpet` and `grand_piano` (rule "Whole pieces with accompaniment", S276).
 
 Source: Paris, Richault, [1861], plate 3775.R. (IMSLP #859720, 12 pp.: pp. 2–10 score, pp. 11–12 part "Piston en
-Si♭"), under `…\\cmake\\sources\\ganze-stuecke\\Arban_1861_Fantaisie_brillante_Richault_IMSLP859720.pdf` (SHA256SUMS).
+Si♭"), under `…\\cmake\\quellen\\ganze-stuecke\\Arban_1861_Fantaisie_brillante_Richault_IMSLP859720.pdf` (SHA256SUMS).
 Public domain (Arban † 1889). Transcribed by LumiViz (S276).
 
 Read (S276): the part from the part (pp. 11–12, 130 dpi) with a note head detection that names every head from the
@@ -15,7 +15,7 @@ independently: every voice adds up in every bar, the bar lengths equal those of 
 neighbor notes and suspensions, the sixteenth figures of the variations).
 
 Units: steps of one sixteenth each, a C bar has 16; triplets in thirds, sextuplets at 2/3. Bars counted by the
-printed music (1–162), short bars at a double bar line, *Fin* and pickup with `bars` < 1. `TAKTE[t]["tb"]` =
+printed music (1–162), short bars at a double bar line, *Fin* and pickup with `bars` < 1. `BARS[t]["tb"]` =
 (start, duration, [tone name SOUNDING]) — the part is in B-flat and sounds a major second lower (written C minor /
 C major, sounding B-flat minor / B-flat major); in `anm` places are given as written. `FORM` = playing order of the
 written bars with all *Fin* / *D.C.* / *al Coda* (theme and three variations, each A to *Fin*, B, *D.C.* to A, then the
@@ -1442,7 +1442,7 @@ SLURS = {
     34: [(10, 11), (12, 15)], 35: [(10, 11), (13, 15)], 36: [(9, 11)], 37: [(9, 11), (12, 15)], 38: [(10, 15)],
     39: [(4, 5)], 41: [(0, 6), (8, 14)], 42: [(0, 6), (8, 14)], 43: [(0, 12)], 44: [(0, 8)], 45: [(0, 8)],
     46: [(0, 7), (8, 12)], 47: [(8, 13), (18, 25), (30, 33), (34, 38), (42, 47)],
-    # Thema
+    # Theme
     59: [(0, 2)], 60: [(0, 4), (8, 14)], 61: [(0, 4), (4, 14)], 62: [(0, 8), (12, 0, 1)], 64: [(0, 4), (8, 14)],
     65: [(0, 4), (8, 14)], 66: [(0, 6), (8, 10)], 69: [(0, 6), (8, 14)], 70: [(0, 8), (8, 14)], 71: [(0, 6), (8, 14)],
     72: [(0, 8)], 73: [(0, 6)], 74: [(0, 4), (8, 15)],

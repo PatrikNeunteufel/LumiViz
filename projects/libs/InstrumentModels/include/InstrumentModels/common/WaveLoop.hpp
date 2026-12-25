@@ -6,7 +6,7 @@
  *        sets each, mixed by slide length or fingering (LR20 a)
  *
  * **Derivation** (`docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md` §2.1): the input term is a
- * two-port with the chain matrix [p₁; U₁] = [[A, B], [C, D]]·[p₂; U₂] from `gemeinsam/Rohr` — port 1 at the lip, port 2
+ * two-port with the chain matrix [p₁; U₁] = [[A, B], [C, D]]·[p₂; U₂] from `common/Tube` — port 1 at the lip, port 2
  * at the start of the cylinder with the wave impedance Z_c, there p₂ = p⁺ + p⁻, U₂ = (p⁺ − p⁻)/Z_c. Hence (det = 1)
  *
  * - p⁺ = H_tu·U + H_rr·p⁻ with H_tu = Z_c/(Z_c·C + D), H_rr = (D − Z_c·C)/(D + Z_c·C)
@@ -19,8 +19,8 @@
  *
  * **Per sample n:** before = Σ_{k≥1} h_zz[k]·U[n−k] + Σ_{k≥0} h_zr[k]·p⁻[n−k]; the lip gives U[n];
  * p⁺[n] = Σ h_tu[k]·U[n−k] + Σ h_rr[k]·p⁻[n−k] runs into the cylinder (velocity c + β·p⁺/(ρc) as in
- * `Rohrschleife`, β = 0 linear); at the end of the cylinder reflection and radiation as FIR over the history at the end;
- * the reflected wave arrives at the input as p⁻ after L/c (read fractionally).
+ * algorithm version 1, β = 0 linear); at the end of the cylinder reflection and radiation as FIR over the history
+ * at the end; the reflected wave arrives at the input as p⁻ after L/c (read fractionally).
  *
  * **Propagation stretch in the cylinder (algorithm version 3, SS1 a, S277; derivation
  * `docs/modellierung/lippe-rohr/2026-12-14_S275_herleitung_ff_periodisch.md` §3, path C):** lossless propagation
@@ -42,7 +42,7 @@
  *
  * **Mixing** (§2.2 item 3, §9.6): the losses of the cylinder follow the slide. Two sets (slide closed / fully out,
  * fingering open / all valves) are mixed linearly — the mix of the impulse responses is the impulse response of the mixed
- * transfer (like `Rohrschleife::setzeZweitFilter`).
+ * transfer (like the second filter of algorithm version 1).
  *
  * Pure C++ without Qt, deterministic.
  */
@@ -194,7 +194,7 @@ private:
     bool m_hasNode = false;
     std::int64_t m_fillIndex = 0;  // the first sample not yet filled
     std::size_t m_discarded = 0, m_shocks = 0;
-    std::vector<double> m_returnRing;  // Ring: Reflexion am Ende, je Takt
+    std::vector<double> m_returnRing;  // ring: reflection at the end, per sample
     std::size_t m_pos = 0;
 };
 

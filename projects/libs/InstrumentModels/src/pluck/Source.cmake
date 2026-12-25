@@ -1,5 +1,5 @@
 # ==============================================================================
-# Source.cmake for projects/libs/InstrumentModels/src/zupf/
+# Source.cmake for projects/libs/InstrumentModels/src/pluck/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
 # The core `pluckedString` (family 2, plucked string; stage 34k): tone, clip and

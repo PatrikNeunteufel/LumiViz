@@ -9,10 +9,10 @@
  * @date   October 2026
  *
  * @details
- * `LUMIVIZ_75_PROBE=<Ordner>` runs the probe after SW1 a at the keys 33, 48, 60, 66, 81, 84 and stores
+ * `LUMIVIZ_75_PROBE=<folder>` runs the probe after SW1 a at the keys 33, 48, 60, 66, 81, 84 and stores
  * `probe75.txt` in the folder; without the variable the case reports that and checks nothing. With
  * `LUMIVIZ_75_PROBE_PART=1` only part (1), the compute time (SW1 a: the duration is announced beforehand).
- * Parts (5)–(7) measure *Salamander* itself and need `LUMIVIZ_SALAMANDER=<Ordner>`; without it they are
+ * Parts (5)–(7) measure *Salamander* itself and need `LUMIVIZ_SALAMANDER=<folder>`; without it they are
  * in the report as "nicht gemessen".
  *
  * The quantities per key and their limits after SQ2 a: `decay`, `lateDecay` factor 3 around the measured value (without a

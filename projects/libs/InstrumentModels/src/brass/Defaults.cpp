@@ -4,7 +4,7 @@
  *
  * Derivation and decisions: `docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md`, concept §6 (partial plan 34m-7).
  * Lip and air the same for all three (LW1 a, NG1 a, LF1 a; derivations S287 – S292 in the same place).
- * Bores in `blech/Bohrungen` (LR7 a, LR22 a, LF2 a). The mutes of the trombone and the vocal tract as in algorithm version
+ * Bores in `brass/Bores` (LR7 a, LR22 a, LF2 a). The mutes of the trombone and the vocal tract as in algorithm version
  * 1 (IC, values open).
  */
 #include "InstrumentModels/brass/Brass.hpp"

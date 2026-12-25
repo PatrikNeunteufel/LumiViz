@@ -29,7 +29,7 @@
  *   directions of MAESSTRO — number of modes MP1 < RP < MP2 < MP3 per band up to 3 kHz and up to 5 kHz (Fig. 5),
  *   mean mobility highest for MP3 and lowest for MP1, for MP1 a smaller distance bass/treble
  *   (p. 8); the numbers against the curves only reported.
- * - **KV1 a** only with `LUMIVIZ_BODY_K4=<datei.lvinstbody>` (the Steinway with k = 4, not in the
+ * - **KV1 a** only with `LUMIVIZ_BODY_K4=<file.lvinstbody>` (the Steinway with k = 4, not in the
  *   repo, 44 min to compute): per third-octave band 100 Hz – 5 kHz the number of modes up to the upper limit to
  *   ±3 % and the mobility to ±0.5 dB, the first 20 modes each to η/4 (KV2 a), Eq. 2 at the five
  *   highest modes reported.

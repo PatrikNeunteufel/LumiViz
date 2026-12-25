@@ -207,7 +207,7 @@ TEST_CASE("Shape node measurement: Per point and the shape per frame")
         measure("Per point, " + std::to_string(points) + " Punkte", [&] { support += perPoint(points); });
     CHECK(std::isfinite(support));
 
-    // --- the shape: umriss computes every harmonic per point
+    // --- the shape: outline computes every harmonic per point
     const Series r = series(normalized(sample(square())));
     REQUIRE(r.harmonics() == kHarmonicsMax);
     std::size_t pointsTotal = 0;

@@ -15,7 +15,7 @@
  * QSettings run under their own organization/program name and are cleared before and
  * after every case: the user's favorites and "Recent" stay untouched.
  *
- * Screenshots: `LUMIVIZ_UI_SNAPSHOT=<ordner>` stores PNGs of the widgets there
+ * Screenshots: `LUMIVIZ_UI_SNAPSHOT=<folder>` stores PNGs of the widgets there
  * (palette filtered, detail row, editor with shape code), for looking at, not
  * for comparing. Without the variable nothing is created.
  ****************************************************************************************
@@ -329,7 +329,7 @@ struct ChainTree
 }  // namespace
 
 // =============================================================================
-// Teil A — Palette
+// Part A — Palette
 // =============================================================================
 
 TEST_CASE("PaletteUi A2: search word + Enter inserts the first match")
@@ -1138,7 +1138,7 @@ TEST_CASE("PresetLists S89: favorites and the ten most recently used; separate p
     CHECK(L::mostRecent(PresetKind::Karaoke).size() == 1);
     CHECK(L::favorites(PresetKind::Chain).size() == 1);
 
-    // vergiss: from both lists of the kind
+    // forget: from both lists of the kind
     L::forget(PresetKind::Chain, filePath(1));
     CHECK_FALSE(L::isFavorite(PresetKind::Chain, filePath(1)));
     CHECK(L::position(L::mostRecent(PresetKind::Chain), filePath(1)) < 0);
@@ -3032,7 +3032,7 @@ TEST_CASE("PaletteUi S101: the Mute button — two buttons; one state; the profi
 
 // S101 (decisions Patrik X1: a, X1b: a): one running app per exe: the first
 // start takes the lock and listens, every further one hands over its file
-// (core/EinzelInstanz). The second start runs here in a thread of its own:
+// (core/SingleInstance). The second start runs here in a thread of its own:
 // the same channel and the same lock file as between two processes, except that
 // it is one process.
 TEST_CASE("PaletteUi S101: one running app per exe — the second start hands over its file")
@@ -5387,7 +5387,7 @@ TEST_CASE("PaletteUi S88: .lvfx2 has its own icon and .lvfx keeps that of the fa
     const QByteArray singleFile = bytes("lumiviz.ico");
     REQUIRE(stackFile.size() > 1000);
     REQUIRE(singleFile.size() > 1000);
-    CHECK(stackFile.startsWith(QByteArray::fromHex("00000100")));  // ICO-Kopf
+    CHECK(stackFile.startsWith(QByteArray::fromHex("00000100")));  // ICO header
     CHECK(stackFile != singleFile);
 }
 

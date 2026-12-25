@@ -9,7 +9,7 @@
  * chain continues as before.
  *
  * The menu only reports the two events; the main window passes them on to
- * the functions here. Since C2b `composer/Sitzung` manages the loaded
+ * the functions here. Since C2b `composer/Session` manages the loaded
  * composition, the switch Composer on and the transport; the functions here
  * are the way of the menu and of the startup to it.
  *
@@ -131,7 +131,7 @@ bool restoreComposition(VisualizerWidget& widget);
 /// of the Composer (S102), also for the Loop panel (S127, W3 a).
 [[nodiscard]] bool followPlayheadPageWise();
 /// Register with the loop what it needs to know from the Composer — the three questions
-/// above (`loop/ComposerAbfragen`; S128, Patrik's decision N1 b: the loop
+/// above (`loop/ComposerQueries`; S128, Patrik's decision N1 b: the loop
 /// does not depend on the Composer). Once when the app is built up, before the panels.
 void registerLoopQueries();
 /// The running song and its state, for a panel that only becomes visible

@@ -251,7 +251,7 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MEASUREMENT) — hammer value
     // (1) contact time pp / mf / ff at C6, C7, C8 against Askenfelt & Jansson 1990 Fig. 7 (read off ±0.1 ms; pp ≈ 0.63 m/s
     //     like DY2 a, mf 1.26, ff 5 m/s — the velocities of the figure are not stated)
     // (2) range of the tone ppp (0.45 m/s, DY2 a) → ff (5 m/s) per key against *Salamander* `levelRange` (v1 → v16)
-    // (3) brightness per strength at C4 and C6 against *Salamander* (HU3-1, `test_LoopHammerTon`)
+    // (3) brightness per strength at C4 and C6 against *Salamander* (HU3-1, `test_LoopHammerTone`)
     // (4) spread over the key range (A0 … C8) — contained in (2)
     // (5) displacement per diameter against Chabassier, Joly & Chaigne 2013 Tab. IV
     std::map<int, double> rangeSal;

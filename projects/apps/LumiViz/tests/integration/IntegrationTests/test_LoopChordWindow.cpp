@@ -13,7 +13,7 @@
  * Without sound and without a shown window; own settings (`LumiVizTest` /
  * `LoopAkkordFenster`). The test exe does not remember the playing style (line below). The
  * bundled chords from the working folder — start the test exe from the project root.
- * `LUMIVIZ_CHORD_WINDOW_IMAGE=<datei.png>` stores an image of the window.
+ * `LUMIVIZ_CHORD_WINDOW_IMAGE=<file.png>` stores an image of the window.
  ****************************************************************************************
  */
 

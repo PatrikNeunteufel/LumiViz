@@ -153,7 +153,7 @@ TEST_CASE("Loop 34k-8e-1 String set from the core (ZG2 a)")
         CHECK(loaded.strings == i.strings);
         CHECK(loaded == i);
 
-        // reachable up to the limit of the instrument, counted without the capo; with capo 2, buende − 2 frets remain
+        // reachable up to the limit of the instrument, counted without the capo; with capo 2, frets − 2 remain
         // above it
         const int highest = static_cast<int>(set.openStrings.size()) - 1;
         const int empty = set.openStrings.back();

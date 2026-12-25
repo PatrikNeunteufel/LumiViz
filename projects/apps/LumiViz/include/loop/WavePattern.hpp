@@ -16,7 +16,7 @@
  * sounds is computed by stage 15c. No Qt widget, no audio engine.
  *
  * `Waveform` is already the name of the computed wave of a clip in the loop (Freeze); hence
- * `WaveMuster`.
+ * `WavePattern`.
  */
 #pragma once
 

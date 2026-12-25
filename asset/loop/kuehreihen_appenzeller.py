@@ -5,7 +5,7 @@ pieces with accompaniment", S276).
 
 Source: Wyss / Kuhn / Huber, *Sammlung von Schweizer-Kühreihen und Volksliedern*, 4th ed., Bern: J. J. Burgdorfer
 1826, No. 9, pp. 13–18 (PDF pages 27–32), IMSLP #833163, at
-`…\\cmake\\sources\\ganze-stuecke\\Wyss_Kuhn_Huber_1826_Schweizer_Kuehreihen_Burgdorfer_IMSLP833163.pdf` (SHA256SUMS).
+`…\\cmake\\quellen\\ganze-stuecke\\Wyss_Kuhn_Huber_1826_Schweizer_Kuehreihen_Burgdorfer_IMSLP833163.pdf` (SHA256SUMS).
 Public domain (Huber † 1863). Preface p. 1 (PDF page 9): Huber "a revu toute la musique … En composant les
 accompagnements pour le piano et la guitare …". Every system has four staves: guitar (treble clef, sounds an
 octave lower), voice, piano right, piano left. Transcribed by LumiViz (S277).

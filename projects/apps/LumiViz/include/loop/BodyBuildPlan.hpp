@@ -14,8 +14,8 @@
  * extension (`steinway_d`); an `.lvinst` names the body `lib:steinway_d`.
  * Own bodies will only exist once there is an editor.
  *
- * Every field is always written, even if it is empty (memory "Datei-Felder
- * immer schreiben"). No widget, no Qt application needed.
+ * Every field is always written, even if it is empty (memory "always write
+ * file fields"). No widget, no Qt application needed.
  */
 #pragma once
 

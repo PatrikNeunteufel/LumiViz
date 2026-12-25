@@ -79,7 +79,7 @@ namespace
 {
 
 // Diagnostics (S106, "MilkDrop presets sometimes stutter"): what drawCustomShapes
-// needed in the current frame — onRender reads it for the line "langesBild".
+// needed in the current frame — onRender reads it for the line "longFrame".
 // Per render thread, because several instances (channels of the Composer) compute
 // one after another in the same thread.
 struct ShapeMeasurement
@@ -3055,7 +3055,7 @@ void MilkdropVisualizer::onRender(float deltaTime)
     if (m_debugGrid) drawDebugGrid();
     // Analysis overlay (S76): flow field forced visible, AFTER the composite
     // — like the calibration grid it does not enter the feedback loop.
-    if (m_debugMv) drawMotionVectors(fv, /*erzwungen=*/true);
+    if (m_debugMv) drawMotionVectors(fv, /*forced=*/true);
     // View fade (S67): during the remaining time the TARGET fades in from
     // black (dst *= ramp) — hides the noise seed without touching the
     // buffer dynamics (the feedback loop runs on undimmed).

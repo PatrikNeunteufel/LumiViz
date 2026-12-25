@@ -364,7 +364,7 @@ def g1(_: SpotCheck) -> Result:
 
     lin = dict(gestaltLinAn=True, gestaltLinStaerke=1.0)
     rad = dict(gestaltRadAn=True, gestaltRadStaerke=1.0)
-    # (name, setting, per_frame, check on (dx, dy_bild))
+    # (name, setting, per_frame, check on (dx, dy))
     cases = [
         ("aus", {}, "", lambda dx, dy: abs(dx) < 0.5 and abs(dy) < 0.5),
         ("lin 0°", dict(lin, gestaltLinRichtung=0.0), "", lambda dx, dy: dx > 25 and abs(dy) < 1),

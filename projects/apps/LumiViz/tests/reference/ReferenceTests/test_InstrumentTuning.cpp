@@ -13,7 +13,7 @@
  * reads every `asset/loop/instruments/*.lvinst` from the working directory (start the test exe from the project root): no
  * tuned value is stale (via the fingerprint, without computing), the reference equals the newly computed one. Today no
  * bundled instrument carries tuned values or a reference (the families come from 34g on) — then it reports that.
- * Red: `InstrumentTuneTool <datei.lvinst> --bezug`, then `python asset/loop/instrument_catalog.py`.
+ * Red: `InstrumentTuneTool <file.lvinst> --reference`, then `python asset/loop/instrument_catalog.py`.
  ****************************************************************************************
  */
 

@@ -20,7 +20,7 @@
  * missing ones are computed from opening on, **Publish** waits for them. In the import dialog a row
  * in Contents, a hint and the number in the message.
  *
- * The rules are in `paket/`; only the UI is here. Every dialog
+ * The rules are in `package/`; only the UI is here. Every dialog
  * can be operated without a shown window (`execute`).
  ****************************************************************************************
  */

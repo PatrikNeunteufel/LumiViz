@@ -1,6 +1,6 @@
 """Impromptu op. 86 (Gabriel Fauré, 1904) for harp as data (partial plan GS-5, S255; Spielweisen_Konzept §5, GS3 a,
 GS11 a). Source: Durand & Fils 1904, Plate D. & F. 6428 (later impression Durand & Cie), scan archive.org
-`impromptupourlah01faur`, stored under `…\\cmake\\sources\\ganze-stuecke\\` (SHA256SUMS). Public domain.
+`impromptupourlah01faur`, stored under `…\\cmake\\quellen\\ganze-stuecke\\` (SHA256SUMS). Public domain.
 
 Read after GS11 a: note recognition with Audiveris 5.11.0 (`musicxml_bars.py`), corrected bar by bar from the scan and
 checked with the back projection `check_image_bars.py` against the printed music (matched position by position with the

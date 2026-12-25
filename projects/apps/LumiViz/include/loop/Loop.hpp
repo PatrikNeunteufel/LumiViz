@@ -87,7 +87,7 @@ inline constexpr int kTrackDurationMinMs = 1;
 inline constexpr int kTrackDurationMaxMs = 30000;
 
 /// A fixed value of a track of the core (stage 34h-5, TM2 a): the articulation with which a drum track or a
-/// kit role plays its instrument — `stroke` 4 (cross-stick), `roll` 1, `snaresOff` 1 (InstrumentModels/trommel/
+/// kit role plays its instrument — `stroke` 4 (cross-stick), `roll` 1, `snaresOff` 1 (InstrumentModels/drum/
 /// DrumCore.hpp). Set at the start of every beat; a core reads only the tracks it knows, a layer without a
 /// core none. Values per step come with 31g.
 struct CoreLaneValue
@@ -520,7 +520,7 @@ struct ClipDistortion
 {
     bool on = false;
     double drive = 0.3;  ///< 0…1
-    double tone = 0.5;    ///< 0 (dunkel) … 1 (hell)
+    double tone = 0.5;    ///< 0 (dark) … 1 (bright)
     double mix = 1.0;    ///< 0…1, the share of the processed tone
 
     [[nodiscard]] bool operator==(const ClipDistortion&) const = default;
@@ -661,7 +661,7 @@ struct LoopClip
     /// `frozen` (since version 13, always written).
     QString frozen;
     /// FZ8 a (S259): only in the version of a clip (`clipVersion`, `fingerprintVersion`) — the tones of its strings
-    /// `[Wiederholung][Note]`, as the string plan places them in the whole loop: with the ends at the seam of the pass
+    /// `[repeat][note]`, as the string plan places them in the whole loop: with the ends at the seam of the pass
     /// and at the strokes of the other clips in the channel. `tonesInChannel` takes them instead of placing them anew
     /// in the clip alone — so the clip alone plays the same sounds as in the loop (hourglass, freeze, bounce). Empty =
     /// place anew. Never in a file.

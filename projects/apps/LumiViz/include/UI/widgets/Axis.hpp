@@ -67,7 +67,7 @@ public:
 
     [[nodiscard]] int headerRows() const { return m_headerRows; }
     /// Top edge and height of a row; negative = a header row below the
-    /// ruler (the topmost carries `-kopfZeilen()`). In the window, i.e. shifted up
+    /// ruler (the topmost carries `-headerRows()`). In the window, i.e. shifted up
     /// by `rollY`: a row can lie under the ruler or below the edge.
     /// The constants above apply to the unscrolled axis
     /// at normal height (100 %).

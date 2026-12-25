@@ -9,16 +9,17 @@
  *
  * @details
  * Without a Qt application, without sound, without an engine. The tuned table of the round-trip filter comes from
- * `werte/zupf_umlauf.json` (34k-7d-3); the bridge (body) is checked by `test_InstrumentModelsZupfBezug`, here the core
- * computes without a `Bridge` in the job (rigid bridge).
+ * `werte/zupf_umlauf.json` (34k-7d-3); the bridge (body) is checked by `test_InstrumentModelsPluckReference`, here the
+ * core computes without a `Bridge` in the job (rigid bridge).
  *
- * - Table, factory, presets, values there and back; the strings of the curves equal to `zupf/Saiten`.
+ * - Table, factory, presets, values there and back; the strings of the curves equal to `pluck/Strings`.
  * - Strength from the level (GZ6 a, GZ10 a, ZD1 a, ZD2 a), tail, damper at the end of the note (ZN1 a: by 60 dB in
  *   `dampingTime`; the conductance against the sum over the round trips).
  * - The reference by the table; string and fret from the note (ZK2 a).
  * - The pedals of the harp (from IC, without the performance), determinism on threads.
- * - The second pitch measurement (`InstrumentMeasure/Grundton`): on computed tones without or with a weak fundamental to
- *   ±1 cent; on the tones of the five with algorithm version 2 numbers only (the check ±10 cents comes with 34k-7f).
+ * - The second pitch measurement (`InstrumentMeasure/Fundamental`): on computed tones without or with a weak fundamental to
+ *   ±1 cent; on the tones of the five with algorithm version 2 numbers only (the check ±10 cents comes with
+ *   34k-7f).
  * - ZB1 a: the fingerprints of algorithm version 2 in `werte/zupf_ic.txt`, written by the core
  *   (`LUMIVIZ_PLUCK_FINGERPRINT_WRITE=1`), bit for bit. Until S224 the file carried the fingerprints of the IC template
  * (algorithm version 1, evidence of the takeover J77).
@@ -273,7 +274,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 core pluckedString: table; factory; presets
         CHECK(s.perString() == v.performance.perString());
         CHECK(!s.roundTrip.empty());
         REQUIRE(cores().create(kCoreName, g) != nullptr);
-        // the strings of the curves are those of `zupf/Saiten`
+        // the strings of the curves are those of `pluck/Strings`
         if (!s.perString())
             for (int t = s.noteMin; t <= s.noteMax; ++t)
             {

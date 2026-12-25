@@ -11,7 +11,7 @@
  * location**
  * `…\Visuals_Project\cmake\hoerproben\<LumiViz|IC>\<list>\`, outside the repo. The list itself
  * (`liste.json`, `sounds.sha256`) additionally stays versioned under `hoertest/listen/<list>/` (IC:
- * `hoertest/listen/ic/<list>/`) — it ties every answer to a commit. The case `*Hoerlisten AU3-1*` checks
+ * `hoertest/listen/ic/<list>/`) — it ties every answer to a commit. The case `*Listening lists AU3-1*` checks
  * that both are the same.
  *
  * Reads relative to the working folder — start the test exe from the project root.

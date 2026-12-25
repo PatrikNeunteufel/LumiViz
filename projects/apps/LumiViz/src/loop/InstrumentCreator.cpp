@@ -2852,7 +2852,7 @@ void InstrumentCreator::showAll()
     showImages();
 }
 
-// --- Repeat note (Wunsch Patrik S116) ---------------------------------------------
+// --- Repeat note (request Patrik S116) ---------------------------------------------
 
 void InstrumentCreator::setRepeat(bool on)
 {

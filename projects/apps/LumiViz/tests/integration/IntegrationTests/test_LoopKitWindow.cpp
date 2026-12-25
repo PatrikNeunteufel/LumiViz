@@ -5,7 +5,7 @@
  *
  * Without sound and without a shown window; own kits in a throwaway folder,
  * the bundled ones from the repo, own settings (`LumiVizTest` /
- * `LoopKitFenster`). `LUMIVIZ_KIT_WINDOW_IMAGE=<datei.png>` stores two images:
+ * `LoopKitWindow`). `LUMIVIZ_KIT_WINDOW_IMAGE=<file.png>` stores two images:
  * a bundled kit and (with `_mine`) an own one.
  */
 
@@ -278,7 +278,7 @@ TEST_SUITE("LoopKitWindow")
         QStringList inMenu;
         for (const QAction* entry : newButton->menu()->actions()) inMenu << entry->text();
         CHECK(inMenu == free);
-        CHECK(window.addRole(QStringLiteral("snare")) == -1);  // schon da
+        CHECK(window.addRole(QStringLiteral("snare")) == -1);  // already there
         CHECK(window.addRole(QStringLiteral("cowbell")) == -1);  // not a role
         const int ride = window.addRole(QStringLiteral("ride"));
         CHECK(ride == 5);  // after open hat, before tom 1 (the order of the kinds)

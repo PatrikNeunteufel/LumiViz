@@ -10,9 +10,9 @@
  * once; the app holds it as `std::shared_ptr<const ToneCore>` and remembers it under the fingerprint of the instrument.
  *
  * The cores themselves are not here but in the library `InstrumentModels` (BK1 a): per class one adapter that
- * holds its `Spiel` and calls its `compute<X>Audio` (the grand piano: `InstrumentModels/hammer/HammerCore.hpp`), plus
- * the factory of the built-in cores (`InstrumentModels/Cores.hpp`). This library knows no core; the tests also build
- * their own factories.
+ * holds its `<X>Performance` and calls its `compute<X>Audio` (the grand piano:
+ * `InstrumentModels/hammer/HammerCore.hpp`), plus the factory of the built-in cores (`InstrumentModels/Cores.hpp`).
+ * This library knows no core; the tests also build their own factories.
  *
  * Pure C++ without Qt.
  */

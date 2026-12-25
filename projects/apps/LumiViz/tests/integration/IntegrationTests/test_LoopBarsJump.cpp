@@ -5,7 +5,7 @@
  *        timeline jumps (B4 b); decisions Patrik S124
  *
  * Without sound and without a shown window; own settings (`LumiVizTest` /
- * `LoopTakteSprung`).
+ * `LoopBarsJump`).
  */
 
 #include <doctest.h>

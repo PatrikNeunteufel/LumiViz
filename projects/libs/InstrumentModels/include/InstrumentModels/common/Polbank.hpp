@@ -19,7 +19,7 @@
  * Until S270 `ModalCore` and `TubeOutput` computed with `std::complex` and one sum in sequence; the states are
  * the same, the sum rounds differently in the new order at the level of single bits.
  *
- * Selected by `tickWithAvx()` (`gemeinsam/Avx`).
+ * Selected by `tickWithAvx()` (`common/Avx`).
  */
 #pragma once
 

@@ -11,10 +11,10 @@
  * |---|--------|----------|
  * | 1 | embedded synced (ID3 SYLT; or embedded text WITH time marks) | synced |
  * | 2 | `<Song>.lrc` next to the song (with time marks) | synced |
- * | 3 | `<Interpret> - <Titel>.lrc` in the user folder (with time marks) | synced |
+ * | 3 | `<artist> - <title>.lrc` in the user folder (with time marks) | synced |
  * | 4 | embedded unsynced (ID3 USLT, Vorbis LYRICS …) | unsynced |
  * | 5 | `<Song>.txt` next to the song — or a `.lrc` there without time marks | unsynced |
- * | 6 | `<Interpret> - <Titel>.txt` in the user folder — or `.lrc` without time marks | unsynced |
+ * | 6 | `<artist> - <title>.txt` in the user folder — or `.lrc` without time marks | unsynced |
  *
  * Synced is what CARRIES time marks — the extension does not decide
  * (`LyricsModel.hpp`). The online fetch (decision 3a, opt-in) comes behind it as the
@@ -38,7 +38,7 @@ namespace lumi::audio
 /// `%APPDATA%\LumiViz Project\LumiViz\lyrics` (not created here).
 [[nodiscard]] QString lyricsFolder();
 
-/// File name WITHOUT extension in the user folder: `<Interpret> - <Titel>`, only the title
+/// File name WITHOUT extension in the user folder: `<artist> - <title>`, only the title
 /// if the artist is missing; characters not allowed in file names become `_`.
 /// Empty if the title is missing.
 [[nodiscard]] QString lyricsName(const TrackInfo& track);
@@ -50,8 +50,8 @@ namespace lumi::audio
                                  const TrackInfo& track);
 
 /// Path WITHOUT extension under which a text for `track` is or will be stored in the
-/// user folder: `<Interpret> - <Titel>` — or, if this name is occupied by
-/// another version of the song, `<Interpret> - <Titel> [m-ss]`
+/// user folder: `<artist> - <title>` — or, if this name is occupied by
+/// another version of the song, `<artist> - <title> [m-ss]`
 /// with the duration of this title. Empty if no name can be formed.
 [[nodiscard]] QString lyricsUserBase(const TrackInfo& track,
                                             const QString& userFolder = lyricsFolder());
@@ -76,7 +76,7 @@ struct LyricsAssignment
 /**
  * S88 ("Lyrics file…", decision Patrik: copy): assign an existing `.lrc`/
  * `.txt` to the title — it is copied UNCHANGED into the user folder,
- * under `<Interpret> - <Titel>` (`lyricsUserBase`), with `.lrc`
+ * under `<artist> - <title>` (`lyricsUserBase`), with `.lrc`
  * if it carries time marks, otherwise `.txt`. A file of the same name already
  * there is replaced; the one with the other extension is removed only if
  * LumiViz fetched it. The search order stays as it is — if another source

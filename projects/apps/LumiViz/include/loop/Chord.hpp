@@ -15,7 +15,7 @@
  * A chord only places notes (S-T1 a): the pattern does not remember which chord they came from.
  *
  * - **Store** (S-T3 a): bundled under `asset/loop/chords` in collections
- *   `<sammlung>.lvchords` (S167, AK1 a: one file per tuning instead of thousands of single ones),
+ *   `<collection>.lvchords` (S167, AK1 a: one file per tuning instead of thousands of single ones),
  *   referred to as `<collection>/<name>`: `guitar/c_major_1`; the user's own ones in the user folder
  *   under `chords`, as `user:<name>`; otherwise the path of a file.
  *

@@ -10,7 +10,7 @@ all five plucked instruments. Throughout, the harp with arpeggios in eighths (th
 with chords on 1 and 3. In the first four bars the **lute** plays the melody, in bar 3 with a **bend** by a whole tone
 onto the fifth of E; in the last four the **guitar** strums the chords (D D U U D U from the hand of the Strum,
 `halfBeat`) and the **oud** plays a line with pull-off and slide. Every note of lute, guitar and oud is fixed to
-one string (tabs; the string counted from the lowest like `Note::stringIndex`, the set from the core: `InstrumentModels/src/zupf/StringSets.cpp`).
+one string (tabs; the string counted from the lowest like `Note::stringIndex`, the set from the core: `InstrumentModels/src/pluck/Strings.cpp`).
 One channel per pattern, pan by register. Our own composition, no third-party work.
 
 The volumes of the patterns are set for the level of the instruments at the reference (`instrument_levels.LEVELS`: old =

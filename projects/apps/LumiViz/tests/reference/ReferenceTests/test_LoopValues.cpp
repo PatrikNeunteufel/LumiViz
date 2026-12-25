@@ -23,7 +23,7 @@
  *   intended change to the sound or to the bundled files. Whoever adds an
  *   instrument or a loop sees it reported as "not recorded"
  *   until the file has been written anew.
- * - `LUMIVIZ_LOOP_VALUES_EXACT=<datei>`: if the file does not exist, the case stores
+ * - `LUMIVIZ_LOOP_VALUES_EXACT=<file>`: if the file does not exist, the case stores
  *   a checksum over every sample there per entry; if it exists,
  *   it compares bit for bit. This proves a rebuild that must not change
  *   anything: store before, compare after — one file per compiler.
@@ -125,7 +125,7 @@ std::vector<float> computeLoop(const QString& filePath, bool withoutStrum = fals
         }
     const InstrumentLookup strings = instrumentInfo();
     const Procedure procedure = plane(loop, kRate, strings);
-    // S259 (GS19 a): in parallel and remembered across the cases — *Loop Werte* and LV1 a compute the same sounds
+    // S259 (GS19 a): in parallel and remembered across the cases — *Loop values* and LV1 a compute the same sounds
     const auto sounds = std::make_shared<const Sounds>(looptest::soundsWithoutEngine(procedure, true));
     SoundGenerator generator;
     generator.setProgram(buildProgram(loop, kRate, sounds, strings));
@@ -150,7 +150,7 @@ QStringList loopsOfValues()
     return loops;
 }
 
-/// `LUMIVIZ_LOOP_VALUES_ONLY=<teil des namens>,...` (S302): compute, compare and write only these entries — a new
+/// `LUMIVIZ_LOOP_VALUES_ONLY=<part of the name>,...` (S302): compute, compare and write only these entries — a new
 /// instrument or a whole piece alone; the other lines of the file stay as they are.
 QStringList valuesOnly()
 {
@@ -196,8 +196,8 @@ QString valuesFile()
 
 }  // namespace
 
-// Listening samples (S123): `LUMIVIZ_LOOP_WAV=<datei.lvloop oder Ordner>` computes the loop — or every `.lvloop`
-// in the folder — once and stores it as WAV in `LUMIVIZ_LOOP_WAV_TARGET=<Ordner>`. Instruments as a
+// Listening samples (S123): `LUMIVIZ_LOOP_WAV=<file.lvloop or folder>` computes the loop — or every `.lvloop`
+// in the folder — once and stores it as WAV in `LUMIVIZ_LOOP_WAV_TARGET=<folder>`. Instruments as a
 // file next to the loop and the user's own (`user:`) are included; without the variable the case checks nothing.
 // `LUMIVIZ_LOOP_WAV_WITHOUT_STRUM=1` computes without strum (Spread 0, no deviations of the chords).
 TEST_CASE("Loop values: a loop as WAV (LUMIVIZ_LOOP_WAV)")
@@ -361,7 +361,7 @@ TEST_CASE("Loop peak LV1 a: no bundled loop above -1 dBFS")
     };
     constexpr double kLimitDb = -1.0;
     const QDir root(looptest::repoRoot().filePath(QStringLiteral("asset/loop")));
-    // S259 (GS-7): `LUMIVIZ_LOOP_PEAKS_ONLY=<teil des pfads>,...` measures only these loops (a whole piece alone,
+    // S259 (GS-7): `LUMIVIZ_LOOP_PEAKS_ONLY=<part of the path>,...` measures only these loops (a whole piece alone,
     // also without `LUMIVIZ_WHOLE_PIECES`); without the list the loops according to GS19-1 a
     const QStringList only = qEnvironmentVariable("LUMIVIZ_LOOP_PEAKS_ONLY").split(QLatin1Char(','), Qt::SkipEmptyParts);
     QStringList loops = only.isEmpty() ? loopsOfValues() : looptest::bundledLoops();

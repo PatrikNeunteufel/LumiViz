@@ -1374,7 +1374,7 @@ struct WriteVisitor
         o["debugGrid"] = p.debugGrid;
         o["debugMotionVectors"] = p.debugMotionVectors;
         // Buffer change (S66) — node setting; the transient fields
-        // (wechselZaehler/wechselErbe) deliberately do NOT travel along
+        // (changeCounter/changeInherited) deliberately do NOT travel along
         o["pufferWechsel"] = [&p] {
             switch (p.pufferWechsel)
             {
