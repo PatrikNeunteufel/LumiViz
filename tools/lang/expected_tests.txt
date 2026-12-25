@@ -2,7 +2,14 @@
 new: LumiViz.UnitTests | SettingNames | Setting names: the first start takes the old values over and removes the old keys
 new: LumiViz.UnitTests | SettingNames | Setting names: a value under the new name wins
 new: LumiViz.UnitTests | SettingNames | Setting names: a data backup with the old keys arrives under the new ones
-# C2: the choice of the language.
+# C1, C2, C6: the choice of the language and the German texts.
+new: LumiViz.UnitTests | Language | Language: codes and the setting
+new: LumiViz.UnitTests | Language | Language: nothing loaded means English; German comes with load and goes with it
+new: LumiViz.UnitTests | Language | Language: a name the user gave stays as it is and is reported as missing
+new: LumiViz.UnitTests | Language | Language: a text in a static variable arises before the language and stays English
+new: LumiViz.IntegrationTests | Language German | Language German: the cores with their values; choices and sources
+new: LumiViz.IntegrationTests | Language German | Language German: the bundled instruments and kits
+new: LumiViz.IntegrationTests | Language German | Language German: the effects; their fields and the areas of the backup
 new: LumiViz.IntegrationTests | Settings Language | Settings Language: the choice is stored and asks once for the restart
 # C: this case checks every tr() text of the interface once; there are 15 more: texts that were no tr() text before (6) and the page Language (9).
 checks 2953 -> 2968: LumiViz.UnitTests |  | Interface texts are English (S83; tr() + reference pages)

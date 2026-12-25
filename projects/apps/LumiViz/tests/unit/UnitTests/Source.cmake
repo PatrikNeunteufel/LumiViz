@@ -10,6 +10,7 @@
 
 list(APPEND ${TARGET_NAME}_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/test_ServiceContainer.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_Language.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_EventBus.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_CommandBus.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_PipelineSchema.cpp"

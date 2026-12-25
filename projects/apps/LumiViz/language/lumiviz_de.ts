@@ -7038,6 +7038,12627 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     </message>
 </context>
 <context>
+    <name>Table</name>
+    <message>
+        <source> (index)</source>
+        <translation> (Index)</translation>
+    </message>
+    <message>
+        <source> (rounded)</source>
+        <translation> (gerundet)</translation>
+    </message>
+    <message>
+        <source> (−1 flat, 0 natural, +1 sharp)</source>
+        <translation> (−1 ♭, 0 ♮, +1 ♯)</translation>
+    </message>
+    <message>
+        <source> Enabled</source>
+        <translation> aktiv</translation>
+    </message>
+    <message>
+        <source> samples</source>
+        <translation> Samples</translation>
+    </message>
+    <message>
+        <source> — resets its running state when changed</source>
+        <translation> — eine Änderung setzt den laufenden Zustand zurück</translation>
+    </message>
+    <message>
+        <source> — takes effect from init/song/beat only (rebuilds)</source>
+        <translation> — wirkt nur aus init/song/beat (baut neu auf)</translation>
+    </message>
+    <message>
+        <source>&quot;by as much as 15 dB&quot; (Rucz &amp; Ulveczki 2021 p. 7, xylophone); celesta: transferred (open)</source>
+        <translation>„by as much as 15 dB“ (Rucz &amp; Ulveczki 2021 S. 7, Xylophon); Celesta: übertragen (offen)</translation>
+    </message>
+    <message>
+        <source>%1 (ch %2)</source>
+        <translation>%1 (Kan. %2)</translation>
+    </message>
+    <message>
+        <source>(gamma + 1) / 2 = 1.2 (Burgers), times the ratio of the brassiness potential of the bore behind the mouthpiece to that of the cylinder (Logie 2012 eq. 2.19; LR13 a); the wave without its mean (low pass 2 Hz, LR12 a); alphorn without (B = 0.25)</source>
+        <translation>(gamma + 1) / 2 = 1,2 (Burgers), mal das Verhältnis des Schmetterpotenzials des Rohrs hinter dem Mundstück zu dem des Zylinders (Logie 2012 Gl. 2.19; LR13 a); die Welle ohne ihren Mittelwert (Tiefpass 2 Hz, LR12 a); Alphorn ohne (B = 0,25)</translation>
+    </message>
+    <message>
+        <source>(silence)</source>
+        <translation>(Stille)</translation>
+    </message>
+    <message>
+        <source>+1/tan(15 deg): default fills [-1,1]</source>
+        <translation>+1/tan(15 deg): Vorgabe füllt [-1,1]</translation>
+    </message>
+    <message>
+        <source>-1 on a beat / inside the on-beat depth window, else +1</source>
+        <translation>-1 bei einem Beat / innerhalb des Fensters der Beat-Tiefe, sonst +1</translation>
+    </message>
+    <message>
+        <source>0 = linear (more curves with HG2)</source>
+        <translation>0 = linear (mehr Kurven mit HG2)</translation>
+    </message>
+    <message>
+        <source>0 = replace, 1 = additive, 2 = 50/50, 3 = current line-blend (r_clear.cpp: blend==1 -&gt; BLEND, blendavg -&gt; BLEND_AVG, blend==2 -&gt; BLEND_LINE)</source>
+        <translation>0 = ersetzen, 1 = additiv, 2 = 50/50, 3 = aktuelle Linienmischung (r_clear.cpp: blend==1 -&gt; BLEND, blendavg -&gt; BLEND_AVG, blend==2 -&gt; BLEND_LINE)</translation>
+    </message>
+    <message>
+        <source>0 = soft sprites (points), 1 = lines</source>
+        <translation>0 = weiche Sprites (Punkte), 1 = Linien</translation>
+    </message>
+    <message>
+        <source>0 L, 1 R, 2 center</source>
+        <translation>0 L, 1 R, 2 Mitte</translation>
+    </message>
+    <message>
+        <source>0 L, 1 R, 2 center (byte halving as in the original)</source>
+        <translation>0 L, 1 R, 2 Mitte (Byte-Halbierung wie im Original)</translation>
+    </message>
+    <message>
+        <source>0 L, 1 R, 2 center (signed halved sum like the reference)</source>
+        <translation>0 L, 1 R, 2 Mitte (vorzeichenbehaftete halbierte Summe wie in der Referenz)</translation>
+    </message>
+    <message>
+        <source>0 brighter, 1 darker, 2 off</source>
+        <translation>0 heller, 1 dunkler, 2 aus</translation>
+    </message>
+    <message>
+        <source>0 chrome, 1 double chrome, 2 triple chrome, 3 root</source>
+        <translation>0 Chrome, 1 Double Chrome, 2 Triple Chrome, 3 Wurzel</translation>
+    </message>
+    <message>
+        <source>0 dB: up plucks as strongly as down, like a lower level when set (ZG6 a, UD1 a: −40 … 0 dB); the angle of an up stroke is mirrored (the component parallel to the soundboard turns its sign). No difference of strength is documented as a number (report 39: oud down louder and sharper, lute thumb on the strong beats — teaching texts); for the guitar, lute, oud only</source>
+        <translation>0 dB: Up zupft so stark wie Down, eingestellt wirkt es wie ein niedrigerer Pegel (ZG6 a, UD1 a: −40 … 0 dB); der Winkel eines Aufschlags ist gespiegelt (die Komponente parallel zum Resonanzboden wechselt das Vorzeichen). Ein Unterschied der Stärke ist nirgends als Zahl dokumentiert (Bericht 39: Oud Down lauter und schärfer, Laute Daumen auf den betonten Schlägen — Lehrtexte); nur für Gitarre, Laute, Oud</translation>
+    </message>
+    <message>
+        <source>0 dots, 1 lines</source>
+        <translation>0 Punkte, 1 Linien</translation>
+    </message>
+    <message>
+        <source>0 extend, 1 wrap</source>
+        <translation>0 Rand fortsetzen, 1 umlaufend</translation>
+    </message>
+    <message>
+        <source>0 gradient, 1 table, 2 additive, 3 multiply, 4 average</source>
+        <translation>0 Verlauf, 1 Tabelle, 2 additiv, 3 multiplizieren, 4 Mittelwert</translation>
+    </message>
+    <message>
+        <source>0 left (w/4), 1 right (3w/4), 2 center</source>
+        <translation>0 links (w/4), 1 rechts (3w/4), 2 Mitte</translation>
+    </message>
+    <message>
+        <source>0 left, 1 center, 2 right</source>
+        <translation>0 links, 1 mittig, 2 rechts</translation>
+    </message>
+    <message>
+        <source>0 left, 1 right, 2 center</source>
+        <translation>0 links, 1 rechts, 2 Mitte</translation>
+    </message>
+    <message>
+        <source>0 left, 1 right, 2 centre</source>
+        <translation>0 links, 1 rechts, 2 Mitte</translation>
+    </message>
+    <message>
+        <source>0 linear 1 sinusoidal 2 spherical 3 swirl 4 horseshoe</source>
+        <translation>0 linear 1 sinusförmig 2 sphärisch 3 Wirbel 4 Hufeisen</translation>
+    </message>
+    <message>
+        <source>0 linear, 1 sinusoidal, 2 spherical, 3 swirl, 4 horseshoe</source>
+        <translation>0 linear, 1 sinusförmig, 2 sphärisch, 3 Wirbel, 4 Hufeisen</translation>
+    </message>
+    <message>
+        <source>0 lines (one stroke through all samples), 1 dots (one per sample)</source>
+        <translation>0 Linien (ein Strich durch alle Samples), 1 Punkte (einer je Sample)</translation>
+    </message>
+    <message>
+        <source>0 lines, 1 filled</source>
+        <translation>0 Linien, 1 gefüllt</translation>
+    </message>
+    <message>
+        <source>0 lines, 1 filled (approximated as lines)</source>
+        <translation>0 Linien, 1 gefüllt (durch Linien angenähert)</translation>
+    </message>
+    <message>
+        <source>0 near / 1 mid / 2 far (position code)</source>
+        <translation>0 nah / 1 mittig / 2 fern (Positionscode)</translation>
+    </message>
+    <message>
+        <source>0 none, 1 input, 2 output</source>
+        <translation>0 keine, 1 Eingang, 2 Ausgang</translation>
+    </message>
+    <message>
+        <source>0 none, 1 once, 2 code-control, 3 every-frame</source>
+        <translation>0 keine, 1 einmal, 2 Code-Steuerung, 3 jeden Frame</translation>
+    </message>
+    <message>
+        <source>0 replace, 1 additive, 2 50/50</source>
+        <translation>0 ersetzen, 1 additiv, 2 50/50</translation>
+    </message>
+    <message>
+        <source>0 replace, 1 additive, 2 50/50 (glyphs only)</source>
+        <translation>0 ersetzen, 1 additiv, 2 50/50 (nur die Zeichen)</translation>
+    </message>
+    <message>
+        <source>0 replace, 1 additive, 2 50/50 (r_stars)</source>
+        <translation>0 ersetzen, 1 additiv, 2 50/50 (r_stars)</translation>
+    </message>
+    <message>
+        <source>0 replace, 1 additive, 2 50/50 over the current image</source>
+        <translation>0 ersetzen, 1 additiv, 2 50/50 über das aktuelle Bild</translation>
+    </message>
+    <message>
+        <source>0 replace, 1 additive, 2 50/50 — the reference draws OPAQUE bodies (visual comparison S52), hence replace as the default.</source>
+        <translation>0 ersetzen, 1 additiv, 2 50/50 — die Referenz zeichnet DECKENDE Körper (Bildvergleich S52), daher ersetzen als Vorgabe.</translation>
+    </message>
+    <message>
+        <source>0 replace, 1 additive, 2 50/50, 3 BLEND_LINE (SRM state, r_dotgrid.cpp:151-159, S3)</source>
+        <translation>0 ersetzen, 1 additiv, 2 50/50, 3 BLEND_LINE (SRM-Zustand, r_dotgrid.cpp:151-159, S3)</translation>
+    </message>
+    <message>
+        <source>0 replace, 1 additive, 2 50/50, 3 BLEND_LINE (follows the Set Render Mode state — AVS default &quot;Default Blend&quot;, r_timescope.cpp:147-148, S3)</source>
+        <translation>0 ersetzen, 1 additiv, 2 50/50, 3 BLEND_LINE (folgt dem Zustand von Set Render Mode — AVS-Vorgabe „Default Blend“, r_timescope.cpp:147-148, S3)</translation>
+    </message>
+    <message>
+        <source>0 replace, 1 additive, 2 50/50, 3 line</source>
+        <translation>0 ersetzen, 1 additiv, 2 50/50, 3 Linie</translation>
+    </message>
+    <message>
+        <source>0 replace, 1 additive, 2 50/50, 3 line blend (Set Render Mode)</source>
+        <translation>0 ersetzen, 1 additiv, 2 50/50, 3 Linienmischung (Set Render Mode)</translation>
+    </message>
+    <message>
+        <source>0 replace, 1 additive, 2 50/50.</source>
+        <translation>0 ersetzen, 1 additiv, 2 50/50.</translation>
+    </message>
+    <message>
+        <source>0 save, 1 restore, 2 alternate (save first), 3 alternate (restore first)</source>
+        <translation>0 speichern, 1 wiederherstellen, 2 abwechselnd (zuerst speichern), 3 abwechselnd (zuerst wiederherstellen)</translation>
+    </message>
+    <message>
+        <source>0 solid ana, 1 line ana, 2 line scope, 3 solid scope,</source>
+        <translation>0 Analyzer gefüllt, 1 Analyzer Linie, 2 Scope Linie, 3 Scope gefüllt,</translation>
+    </message>
+    <message>
+        <source>0 solid analyzer, 1 line analyzer, 2 line scope, 3 solid scope</source>
+        <translation>0 gefüllter Analysator, 1 Linien-Analysator, 2 Linien-Scope, 3 gefülltes Scope</translation>
+    </message>
+    <message>
+        <source>0 top, 1 bottom, 2 center</source>
+        <translation>0 oben, 1 unten, 2 mittig</translation>
+    </message>
+    <message>
+        <source>0 top, 1 bottom, 2 centre</source>
+        <translation>0 oben, 1 unten, 2 Mitte</translation>
+    </message>
+    <message>
+        <source>0 top, 1 center, 2 bottom</source>
+        <translation>0 oben, 1 mittig, 2 unten</translation>
+    </message>
+    <message>
+        <source>0 until a measurement (IC K1 F-4-1 a)</source>
+        <translation>0 bis zu einer Messung (IC K1 F-4-1 a)</translation>
+    </message>
+    <message>
+        <source>0 until a measurement (IC T8 a; steelpan, Deluxe)</source>
+        <translation>0 bis zu einer Messung (IC T8 a; Steelpan, Deluxe)</translation>
+    </message>
+    <message>
+        <source>0 waveform, 1 spectrum</source>
+        <translation>0 Wellenform, 1 Spektrum</translation>
+    </message>
+    <message>
+        <source>0..1 each</source>
+        <translation>je 0..1</translation>
+    </message>
+    <message>
+        <source>0..1 screen position (comp) / mesh UV (warp)</source>
+        <translation>Bildschirmposition 0..1 (Comp) / Mesh-UV (Warp)</translation>
+    </message>
+    <message>
+        <source>0..7 (see above)</source>
+        <translation>0..7 (siehe oben)</translation>
+    </message>
+    <message>
+        <source>0..7 pool slot, 8 = current frame</source>
+        <translation>0..7 Pool-Platz, 8 = aktueller Frame</translation>
+    </message>
+    <message>
+        <source>0..9 (see above)</source>
+        <translation>0..9 (siehe oben)</translation>
+    </message>
+    <message>
+        <source>0.4 ms, a Gaussian around the release (assumption, GZ10 a)</source>
+        <translation>0,4 ms, eine Gaußkurve um das Loslassen (Annahme, GZ10 a)</translation>
+    </message>
+    <message>
+        <source>0.6, rho = 0.36 over the whole hand (ZG7 a): the default of the string layer, fitted to electric guitars (IDMT-SMT-Guitar, S134); for the guitar, lute, oud only</source>
+        <translation>0,6, rho = 0,36 über die ganze Hand (ZG7 a): die Vorgabe der Saitenschicht, an E-Gitarren angepasst (IDMT-SMT-Guitar, S134); nur für Gitarre, Laute, Oud</translation>
+    </message>
+    <message>
+        <source>0=L 1=R 2=mono 3=mid 4=side</source>
+        <translation>0=L 1=R 2=Mono 3=Mitte 4=Seite</translation>
+    </message>
+    <message>
+        <source>0=dots, 1=lines, 2=thick lines</source>
+        <translation>0=Punkte, 1=Linien, 2=dicke Linien</translation>
+    </message>
+    <message>
+        <source>0x00RRGGBB (sprites are only attenuated)</source>
+        <translation>0x00RRGGBB (Sprites werden nur abgeschwächt)</translation>
+    </message>
+    <message>
+        <source>1 (snare buzz 4–9 after Miura 2023 — report only, not used)</source>
+        <translation>1 (Schnarren des Teppichs 4–9 nach Miura 2023 — nur Bericht, nicht verwendet)</translation>
+    </message>
+    <message>
+        <source>1 = go to the next group (list order or random, see Order)</source>
+        <translation>1 = zur nächsten Gruppe gehen (nach der Liste oder zufällig, siehe Reihenfolge)</translation>
+    </message>
+    <message>
+        <source>1 = light, 2 = medium, 3 = heavy</source>
+        <translation>1 = leicht, 2 = mittel, 3 = stark</translation>
+    </message>
+    <message>
+        <source>1 below, 2 above, 3 near</source>
+        <translation>1 darunter, 2 darüber, 3 nahe</translation>
+    </message>
+    <message>
+        <source>1 if a &lt; b</source>
+        <translation>1, wenn a &lt; b</translation>
+    </message>
+    <message>
+        <source>1 if a &gt; b</source>
+        <translation>1, wenn a &gt; b</translation>
+    </message>
+    <message>
+        <source>1 if |a-b| &lt; 1e-5 (epsilon)</source>
+        <translation>1, wenn |a-b| &lt; 1e-5 (Epsilon)</translation>
+    </message>
+    <message>
+        <source>1 light, 2 medium, 3 heavy</source>
+        <translation>1 leicht, 2 mittel, 3 stark</translation>
+    </message>
+    <message>
+        <source>1 on a beat</source>
+        <translation>1 bei einem Beat</translation>
+    </message>
+    <message>
+        <source>1 on a detected beat</source>
+        <translation>1 bei einem erkannten Beat</translation>
+    </message>
+    <message>
+        <source>1 removes the sprite</source>
+        <translation>1 entfernt das Sprite</translation>
+    </message>
+    <message>
+        <source>1 top-&gt;bottom, 2 bottom-&gt;top, 4 left-&gt;right, 8 right-&gt;left</source>
+        <translation>1 oben-&gt;unten, 2 unten-&gt;oben, 4 links-&gt;rechts, 8 rechts-&gt;links</translation>
+    </message>
+    <message>
+        <source>1,07 N an C4 bei ff, −2,8 dB je Oktave (KQ30 a: Chadefaux u. a. 2013 Tab. 1/2 S. 158 an G4; Form GZ13 a angepasst an fuenf VCSL-Cembali)</source>
+        <translation>1,07 N an C4 bei ff, −2,8 dB je Oktave (KQ30 a: Chadefaux u. a. 2013 Tab. 1/2 S. 158 an G4; Form GZ13 a angepasst an fünf VCSL-Cembali)</translation>
+    </message>
+    <message>
+        <source>1. Audio / Analysis</source>
+        <translation>1. Audio / Analyse</translation>
+    </message>
+    <message>
+        <source>1..count</source>
+        <translation>1..Anzahl</translation>
+    </message>
+    <message>
+        <source>1.25 and 3.4 times the threshold of the model at the tuned note (LR14 a, BF1 a; 3.4 the median of the largest over the smallest pressure in Velut 2016 and Fletcher &amp; Tarnopolsky 1999; 1.25: the piano of Gilbert et al. 2018 at 1.24–1.49 times)</source>
+        <translation>das 1,25- und 3,4-Fache der Schwelle des Modells an der gestimmten Note (LR14 a, BF1 a; 3,4 der Median des größten gegen den kleinsten Druck bei Velut 2016 und Fletcher &amp; Tarnopolsky 1999; 1,25: das Piano von Gilbert et al. 2018 beim 1,24–1,49-Fachen)</translation>
+    </message>
+    <message>
+        <source>1/8 dotted</source>
+        <translation>1/8 punktiert</translation>
+    </message>
+    <message>
+        <source>10 dB less per step ff, mf, pp = level 0, −9, −18 (Penttinen 2006, body modes below 300 Hz; GZ10 a)</source>
+        <translation>10 dB weniger je Stufe ff, mf, pp = Pegel 0, −9, −18 (Penttinen 2006, Korpusmoden unter 300 Hz; GZ10 a)</translation>
+    </message>
+    <message>
+        <source>10 mm, a Gaussian low-pass of the projected pluck like the finger width (ZG5 a (3); assumption, report 39 gives no width); harp the same (GS13 a: heel of the hand or knuckle, no measured width found, S259)</source>
+        <translation>10 mm, ein Gauß-Tiefpass des projizierten Zupfens wie die Fingerbreite (ZG5 a (3); Annahme, Bericht 39 nennt keine Breite); Harfe ebenso (GS13 a: Handballen oder Knöchel, keine gemessene Breite gefunden, S259)</translation>
+    </message>
+    <message>
+        <source>16 cm vom Steg fuer alle Buende (ZW1 a; Traube 2004 Abschn. 3.1, 3.3; Scherrer 2013 Abb. 3.7, Tab. 2.1)</source>
+        <translation>16 cm vom Steg für alle Bünde (ZW1 a; Traube 2004 Abschn. 3.1, 3.3; Scherrer 2013 Abb. 3.7, Tab. 2.1)</translation>
+    </message>
+    <message>
+        <source>1st inv.</source>
+        <translation>1. Umk.</translation>
+    </message>
+    <message>
+        <source>2 dB per slide as a resistance at the end of the string over the glide, a sin² bell (ZG8 a, GW1 a): fitted to electric guitars (S136: −1.7 / −2.1 / −2.6 dB already at 5–10 ms, per slide, not per time); the loss of a string at the fingertip is not documented (report 39); for the guitar, lute, oud only</source>
+        <translation>2 dB je Slide als Widerstand am Ende der Saite während des Gleitens, eine sin²-Glocke (ZG8 a, GW1 a): an E-Gitarren angepasst (S136: −1,7 / −2,1 / −2,6 dB schon bei 5–10 ms, je Slide, nicht je Zeit); der Verlust einer Saite an der Fingerkuppe ist nicht dokumentiert (Bericht 39); nur für Gitarre, Laute, Oud</translation>
+    </message>
+    <message>
+        <source>2. Mapping</source>
+        <translation>2. Zuordnung</translation>
+    </message>
+    <message>
+        <source>2.6 m/s: the end of the string moves by the action h in h / v towards the soundboard; fitted at the core to the jump of the level of the bridge force after a hammer-on in the measurement of S136 (Mitsou 2023, distorted, lower bound: median +3.3 dB) — ZG8 a, ZG11 a, LI2 a, LI4 a</source>
+        <translation>2,6 m/s: das Ende der Saite bewegt sich um die Saitenlage h in h / v zum Resonanzboden hin; am Kern an den Sprung des Pegels der Stegkraft nach einem Hammer-on in der Messung von S136 angepasst (Mitsou 2023, verzerrt, untere Schranke: Median +3,3 dB) — ZG8 a, ZG11 a, LI2 a, LI4 a</translation>
+    </message>
+    <message>
+        <source>20 ms per semitone, the default slide time of the string layer (S-L10 a); with frets the hand rests 43 % of each fret step (S-L9 a, measured); ZG3 b</source>
+        <translation>20 ms je Halbton, die Vorgabe der Slide-Zeit der Saitenschicht (S-L10 a); mit Bünden ruht die Hand 43 % jedes Bundschritts (S-L9 a, gemessen); ZG3 b</translation>
+    </message>
+    <message>
+        <source>29 mm: two rows of jacks 14.5 mm apart, the 4&apos; between (assumption; no plucking point of the second 8&apos; is documented for a French instrument, RG3 a)</source>
+        <translation>29 mm: zwei Reihen Springer im Abstand von 14,5 mm, der 4&apos; dazwischen (Annahme; für ein französisches Instrument ist keine Zupfstelle des zweiten 8&apos; dokumentiert, RG3 a)</translation>
+    </message>
+    <message>
+        <source>2nd inv.</source>
+        <translation>2. Umk.</translation>
+    </message>
+    <message>
+        <source>3. Color</source>
+        <translation>3. Farbe</translation>
+    </message>
+    <message>
+        <source>34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a)</source>
+        <translation>34m-10d-1: natürliche Streuung von Tonhöhe und Pegel im gehaltenen Ton und das Atemgeräusch, gemessen S279 an Aufnahmen der TU Berlin und von Iowa MIS mit derselben Messkette wie der Kern (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: Lippe 0,20-0,35 %, Druck 2-5 %, Ecke 1-2 Hz; Bandmitte K * U, K etwa 8 Hz/(m/s), Q 1,4, Epsilon 0,01-0,02); Werte gesetzt in 34m-10d-2, die Streuung nochmals in S293 für die Lippe mit zwei Moden gegen dieselben Aufnahmen; wirken nur mit einem Startwert je Vorkommen (SA1 a)</translation>
+    </message>
+    <message>
+        <source>34m-10f-1: the air flow per note and strength for the lungs (not used for the sound): trumpet after Freour, Causse &amp; Cossette 2010 (Q1 in the tuning slide, mean over three players, B-flat3 / D5 / B-flat5 at pp / mf / ff), trombone after Freour 2013 Fig. 6.12 (comfortable strength taken as mf) and Fig. 6.13 (smallest and largest flow of pp -&gt; ff -&gt; pp taken as pp and ff), alphorn the law of the trombone as an assumption (FG1 a; no flow measured); report lippe-rohr/recherche/2026-12-17_S281_blech_fluss_volumen_atemstellen.md. Between points log Q is linear over log f, outside along the least-squares slope of that strength, between strengths log Q is linear</source>
+        <translation>34m-10f-1: der Luftstrom je Note und Stärke für die Lunge (nicht für den Klang verwendet): Trompete nach Freour, Causse &amp; Cossette 2010 (Q1 im Stimmzug, Mittel über drei Spieler, Bb3 / D5 / Bb5 bei pp / mf / ff), Posaune nach Freour 2013 Abb. 6.12 (bequeme Stärke als mf genommen) und Abb. 6.13 (kleinster und größter Strom von pp -&gt; ff -&gt; pp als pp und ff genommen), Alphorn das Gesetz der Posaune als Annahme (FG1 a; kein Strom gemessen); Bericht lippe-rohr/recherche/2026-12-17_S281_blech_fluss_volumen_atemstellen.md. Zwischen den Punkten ist log Q linear über log f, außerhalb entlang der Ausgleichsgeraden dieser Stärke, zwischen den Stärken ist log Q linear</translation>
+    </message>
+    <message>
+        <source>34m-10f-3 (FS1 a): the played dynamics per key for the lungs (not used for the sound) — the air flow reads the level of a note against it: trombone pp and mf from the Iowa MIS recordings 1997 against ff on the same key, averaged over five neighbouring keys (DT2 a), trumpet the distance pp - ff from the TU Berlin trumpet (Weinzierl et al.), mf at 0.61 of the way as on the Iowa trombone (AR3-1 a), measured by LumiViz (lippe-rohr/proben/2026-12-15_S276_dynamiktafel_*); alphorn -21.5 / -9 / 0 dB on every natural tone, the mean of the trombone (assumption, no recording)</source>
+        <translation>34m-10f-3 (FS1 a): die gespielte Dynamik je Taste für die Lunge (nicht für den Klang verwendet) — der Luftstrom liest den Pegel einer Note daran ab: Posaune pp und mf aus den Aufnahmen von Iowa MIS 1997 gegen ff auf derselben Taste, gemittelt über fünf benachbarte Tasten (DT2 a), Trompete der Abstand pp - ff von der Trompete der TU Berlin (Weinzierl et al.), mf bei 0,61 des Wegs wie an der Posaune von Iowa (AR3-1 a), gemessen von LumiViz (lippe-rohr/proben/2026-12-15_S276_dynamiktafel_*); Alphorn -21,5 / -9 / 0 dB auf jedem Naturton, das Mittel der Posaune (Annahme, keine Aufnahme)</translation>
+    </message>
+    <message>
+        <source>34m-10f-5 (ST1 a, ST1-1 a): the spread of the intonation per harmonic — Bertsch 1998 Tab. 1 (35 trumpeters on their own instruments, sounding F3 - F5, standard deviation per note against equal temperament), averaged per harmonic: 2 -&gt; 14.0, 3 -&gt; 9.9, 4 -&gt; 7.4, 5 -&gt; 6.7, 6 -&gt; 8.3 cent (above 6 as 6, harmonic 1 as 2); trombone and alphorn with the values of the trumpet as an assumption. Not used for the sound: with Spread on, the planning puts a fixed offset per occurrence of a note on the lane lip, drawn from its seed</source>
+        <translation>34m-10f-5 (ST1 a, ST1-1 a): die Streuung der Intonation je Teilton — Bertsch 1998 Tab. 1 (35 Trompeter auf ihren eigenen Instrumenten, klingend F3 - F5, Standardabweichung je Note gegen die gleichstufige Stimmung), gemittelt je Teilton: 2 -&gt; 14,0, 3 -&gt; 9,9, 4 -&gt; 7,4, 5 -&gt; 6,7, 6 -&gt; 8,3 Cent (über 6 wie 6, Teilton 1 wie 2); Posaune und Alphorn mit den Werten der Trompete als Annahme. Nicht für den Klang verwendet: ist Spread an, setzt die Planung je Vorkommen einer Note einen festen Versatz auf die Spur lip, gezogen aus ihrem Startwert</translation>
+    </message>
+    <message>
+        <source>34m-10f-5 (ST1-1 a): the nominal fundamental of the open instrument without slide or valves (trumpet in B-flat B-flat2 = 116.54 Hz as for the valves, tenor trombone B-flat1 = 58.27 Hz); with the tuned extra length it names the harmonic of a key, f = 1 / (1 / f0 + 2 * extra / c); not used for the sound; alphorn 0 (the natural tone of the key)</source>
+        <translation>34m-10f-5 (ST1-1 a): der nominelle Grundton des offenen Instruments ohne Zug oder Ventile (Trompete in Bb Bb2 = 116,54 Hz wie bei den Ventilen, Tenorposaune Bb1 = 58,27 Hz); mit der gestimmten Zusatzlänge benennt er den Teilton einer Taste, f = 1 / (1 / f0 + 2 * extra / c); nicht für den Klang verwendet; Alphorn 0 (der Naturton der Taste)</translation>
+    </message>
+    <message>
+        <source>34m-10h-1 (S294): T = 2 * sqrt(travel of the hand / a), half a cosine centred on the change of two bound notes; 13 m/s² read from Ekdahl 2001 Fig. 5.4 (0.43 m at a peak of 2.3-2.5 m/s) and Kemp et al. 2015 Fig. 2 (0.3 m in 0.3 s): the fast limit, neighbouring positions are slower in quiet playing</source>
+        <translation>34m-10h-1 (S294): T = 2 * sqrt(Weg der Hand / a), ein halber Kosinus, zentriert auf den Wechsel zweier gebundener Noten; 13 m/s² abgelesen aus Ekdahl 2001 Abb. 5.4 (0,43 m bei einer Spitze von 2,3-2,5 m/s) und Kemp et al. 2015 Abb. 2 (0,3 m in 0,3 s): die schnelle Grenze, benachbarte Positionen sind bei leisem Spiel langsamer</translation>
+    </message>
+    <message>
+        <source>34m-10h-2 (BH1 a): the tongue narrows the way to the lip at the change of two bound notes, the blowing pressure drops by this share in a cosine dip; 50 % for soft tongue, 30 % for a legato in which the slide of the trombone moves (it hides the smear), 60 ms wide; assumption, no measurement on a brass instrument found (S294)</source>
+        <translation>34m-10h-2 (BH1 a): die Zunge verengt beim Wechsel zweier gebundener Noten den Weg zur Lippe, der Blasdruck fällt um diesen Anteil in einer Kosinusmulde; 50 % beim weichen Zungenstoß, 30 % bei einem Legato, in dem sich der Zug der Posaune bewegt (er verdeckt das Schmieren), 60 ms breit; Annahme, keine Messung an einem Blechblasinstrument gefunden (S294)</translation>
+    </message>
+    <message>
+        <source>34m-10h-2 (BH3 a): the glide of lip, pressure and slide into the next note, at least the time of the hand at the slide; 50 ms per semitone, from 25 ms the trumpet dips 18 dB downwards; assumption (S294)</source>
+        <translation>34m-10h-2 (BH3 a): das Gleiten von Lippe, Druck und Zug in die nächste Note, mindestens die Zeit der Hand am Zug; 50 ms je Halbton, ab 25 ms bricht die Trompete abwärts um 18 dB ein; Annahme (S294)</translation>
+    </message>
+    <message>
+        <source>3rd inv.</source>
+        <translation>3. Umk.</translation>
+    </message>
+    <message>
+        <source>4&apos; drawn (lower manual)</source>
+        <translation>4&apos; gezogen (unteres Manual)</translation>
+    </message>
+    <message>
+        <source>4&apos;: bending stiffness EI per key</source>
+        <translation>4&apos;: Biegesteifigkeit EI je Taste</translation>
+    </message>
+    <message>
+        <source>4&apos;: density per key</source>
+        <translation>4&apos;: Dichte je Taste</translation>
+    </message>
+    <message>
+        <source>4&apos;: diameter per key</source>
+        <translation>4&apos;: Durchmesser je Taste</translation>
+    </message>
+    <message>
+        <source>4&apos;: force against the 8&apos; of the key</source>
+        <translation>4&apos;: Kraft gegen den 8&apos; der Taste</translation>
+    </message>
+    <message>
+        <source>4&apos;: loss factor of bending η_B per key</source>
+        <translation>4&apos;: Verlustfaktor der Biegung η_B je Taste</translation>
+    </message>
+    <message>
+        <source>4&apos;: mass per length per key</source>
+        <translation>4&apos;: Masse je Länge je Taste</translation>
+    </message>
+    <message>
+        <source>4&apos;: plucking point per key (from the bridge)</source>
+        <translation>4&apos;: Zupfstelle je Taste (vom Steg)</translation>
+    </message>
+    <message>
+        <source>4&apos;: string length per key</source>
+        <translation>4&apos;: Saitenlänge je Taste</translation>
+    </message>
+    <message>
+        <source>4&apos;: string tension per key</source>
+        <translation>4&apos;: Saitenspannung je Taste</translation>
+    </message>
+    <message>
+        <source>4. Rendering</source>
+        <translation>4. Rendern</translation>
+    </message>
+    <message>
+        <source>400 normal, 700 bold</source>
+        <translation>400 normal, 700 fett</translation>
+    </message>
+    <message>
+        <source>400 normal, 700 bold (bold from 600)</source>
+        <translation>400 normal, 700 fett (fett ab 600)</translation>
+    </message>
+    <message>
+        <source>46 Saiten nach Bell 1988 Tab. 2.1 / 2.2 (Nylon, Darm, Metall; Kupfer als voller Ring Annahme), je Taste ueber die Pedale in der Mitte (KQ22 a); Zupfort 0,36 der Laenge (Chadefaux u. a. 2012); Verluste der Metallsaiten an der VCSL-Harfe angepasst unter der Grenze aus Le Carrou u. a. 2009 (HM2 a); die TU-Harfe nur als Gegenprobe (S243, QL2 a: dieselben Werte allein an VCSL)</source>
+        <translation>46 Saiten nach Bell 1988 Tab. 2.1 / 2.2 (Nylon, Darm, Metall; Kupfer als voller Ring Annahme), je Taste über die Pedale in der Mitte (KQ22 a); Zupfort 0,36 der Länge (Chadefaux u. a. 2012); Verluste der Metallsaiten an der VCSL-Harfe angepasst unter der Grenze aus Le Carrou u. a. 2009 (HM2 a); die TU-Harfe nur als Gegenprobe (S243, QL2 a: dieselben Werte allein an VCSL)</translation>
+    </message>
+    <message>
+        <source>5. Peak / Particles</source>
+        <translation>5. Spitzen / Partikel</translation>
+    </message>
+    <message>
+        <source>5.5 Hz without onset, the default of the vibrato track (SK10 a: the most frequent value of the bundled instruments); the depth comes from the track; ZG3 b</source>
+        <translation>5,5 Hz ohne Einsatzverzögerung, die Vorgabe der Spur Vibrato (SK10 a: der häufigste Wert der mitgelieferten Instrumente); die Tiefe kommt aus der Spur; ZG3 b</translation>
+    </message>
+    <message>
+        <source>50/50 blend of moved pixel with original (r_trans)</source>
+        <translation>50/50-Mischung des verschobenen Pixels mit dem Original (r_trans)</translation>
+    </message>
+    <message>
+        <source>50/50 blend weight</source>
+        <translation>Gewicht der 50/50-Mischung</translation>
+    </message>
+    <message>
+        <source>50/50 towards color instead of hard clear</source>
+        <translation>50/50 zur Farbe hin statt hartem Leeren</translation>
+    </message>
+    <message>
+        <source>50/50 with the original image</source>
+        <translation>50/50 mit dem Originalbild</translation>
+    </message>
+    <message>
+        <source>6. Post FX</source>
+        <translation>6. Nachbearbeitung</translation>
+    </message>
+    <message>
+        <source>7.5 mm (Woodhouse 2012) for guitar, lute, oud, harp; harpsichord 3 mm (plectrum, assumption)</source>
+        <translation>7,5 mm (Woodhouse 2012) für Gitarre, Laute, Oud, Harfe; Cembalo 3 mm (Plektrum, Annahme)</translation>
+    </message>
+    <message>
+        <source>8&apos; back drawn (lower manual)</source>
+        <translation>8&apos; hinten gezogen (unteres Manual)</translation>
+    </message>
+    <message>
+        <source>8&apos; front drawn (upper manual)</source>
+        <translation>8&apos; vorn gezogen (oberes Manual)</translation>
+    </message>
+    <message>
+        <source>8&apos; front: detuning against the back</source>
+        <translation>8&apos; vorn: Verstimmung gegen hinten</translation>
+    </message>
+    <message>
+        <source>8&apos; front: plucks farther from the nut by</source>
+        <translation>8&apos; vorn: zupft weiter vom Sattel entfernt um</translation>
+    </message>
+    <message>
+        <source>808 Bass</source>
+        <translation>808-Bass</translation>
+    </message>
+    <message>
+        <source>808 Kick</source>
+        <translation>808-Kick</translation>
+    </message>
+    <message>
+        <source>909-style kick and snare, a 707 clap and open hat, ride and tambourine.</source>
+        <translation>Kick und Snare im 909-Stil, eine 707-Clap und Open Hat, Ride und Tamburin.</translation>
+    </message>
+    <message>
+        <source>96,7 g aus Rucz &amp; Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1) (F4); ueber den Umfang offen (M4)</source>
+        <translation>96,7 g aus Rucz &amp; Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1) (F4); über den Umfang offen (M4)</translation>
+    </message>
+    <message>
+        <source>; old name `</source>
+        <translation>; der alte Name `</translation>
+    </message>
+    <message>
+        <source>&gt;0.5 hides the line into this point</source>
+        <translation>&gt;0.5 blendet die Linie zu diesem Punkt aus</translation>
+    </message>
+    <message>
+        <source>&gt;0.5 hides this point</source>
+        <translation>&gt;0.5 blendet diesen Punkt aus</translation>
+    </message>
+    <message>
+        <source>&gt;0.5 hides this sprite</source>
+        <translation>&gt;0.5 blendet dieses Sprite aus</translation>
+    </message>
+    <message>
+        <source>A (−1 flat, 0 natural, +1 sharp)</source>
+        <translation>A (−1 erniedrigt, 0 ohne Vorzeichen, +1 erhöht)</translation>
+    </message>
+    <message>
+        <source>A 14-inch batter and a thin resonant head over a shallow shell, with snares as noise keyed by the resonant head; strokes, roll and snares off as tracks; unmeasured.</source>
+        <translation>Ein 14-Zoll-Schlagfell und ein dünnes Resonanzfell über einem flachen Kessel, der Teppich als Rauschen, das vom Resonanzfell gesteuert wird; Schlagarten, Wirbel und abgehobener Teppich als Spuren; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A 25-inch kettledrum (Packer 1993) with air load; the key sets the tension, mode (1,1) on the key, C3 to G3, and the pitch track bends it; unmeasured.</source>
+        <translation>Eine 25-Zoll-Pauke (Packer 1993) mit Luftlast; die Taste stellt die Spannung ein, Mode (1,1) auf der Taste, C3 bis G3, und die Spur Pitch zieht sie; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A 7-inch head on an open shell, struck by the hand; unmeasured.</source>
+        <translation>Ein 7-Zoll-Fell auf einem offenen Kessel, mit der Hand angeschlagen; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A beatbox kick over a falling sine sub. Built for the note C2.</source>
+        <translation>Eine Beatbox-Kick über einem fallenden Sinus-Sub. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>A brass tube per key (free-free bending modes), heard an octave below mode 4, struck at the top, with a damper pedal; unmeasured.</source>
+        <translation>Eine Messingröhre je Taste (frei-freie Biegemoden), eine Oktave unter Mode 4 gehört, oben angeschlagen, mit Dämpferpedal; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A bright sine with seven overtones and no sustain, for short chords.</source>
+        <translation>Ein heller Sinus mit sieben Obertönen und ohne Sustain, für kurze Akkorde.</translation>
+    </message>
+    <message>
+        <source>A bright square with vibrato.</source>
+        <translation>Ein helles Rechteck mit Vibrato.</translation>
+    </message>
+    <message>
+        <source>A brush slapping the snare, the accent: brighter noise, more head, a short click. Built for the note C2.</source>
+        <translation>Ein Besen, der auf die Snare klatscht, der Akzent: helleres Rauschen, mehr Fell, ein kurzer Klick. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>A brush stirring on the snare: noise that swells and fades, no attack. Built for the note C2.</source>
+        <translation>Ein Besen, der auf der Snare rührt: Rauschen, das an- und abschwillt, ohne Attack. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>A brush tapping the snare: band-passed noise with a little drum head under it. Built for the note C2.</source>
+        <translation>Ein Besen, der die Snare antippt: bandpassgefiltertes Rauschen mit etwas Trommelfell darunter. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>A clamped steel reed per key struck by a felt hammer (Stulov 2009), heard through an electrostatic pickup; unmeasured.</source>
+        <translation>Eine eingespannte Stahlzunge je Taste, von einem Filzhammer angeschlagen (Stulov 2009), über einen elektrostatischen Tonabnehmer gehört; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A clamped steel tine per key (after Falaize &amp; Helie 2015) with a tone bar, struck by a neoprene hammer (Hunt-Crossley, Soenderbo 2024), heard through a magnetic pickup; unmeasured.</source>
+        <translation>Ein eingespannter Stahlstab (Tine) je Taste (nach Falaize &amp; Helie 2015) mit Klangstab, von einem Neoprenhammer angeschlagen (Hunt-Crossley, Soenderbo 2024), über einen magnetischen Tonabnehmer gehört; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A clamped tine per key plucked at its tip (mode ratios after Chapman 2006), without box; unmeasured.</source>
+        <translation>Eine eingespannte Zunge je Taste, an der Spitze gezupft (Modenverhältnisse nach Chapman 2006), ohne Kasten; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A complete MilkDrop pipeline: per-frame / per-pixel code, warp and composite shaders, waves, shapes and sprites.</source>
+        <translation>Eine vollständige MilkDrop-Pipeline: Code je Frame und je Pixel, Warp- und Composite-Shader, Wellen, Formen und Sprites.</translation>
+    </message>
+    <message>
+        <source>A deep kick, 808 snare, rim shot and finger snap, with tambourine.</source>
+        <translation>Eine tiefe Kick, 808-Snare, Rimshot und Fingerschnippen, mit Tamburin.</translation>
+    </message>
+    <message>
+        <source>A driven sine that drops almost two octaves, with a short noise click. Built for the note C2.</source>
+        <translation>Ein angezerrter Sinus, der fast zwei Oktaven fällt, mit einem kurzen Rauschklick. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>A driven sine with a long decay and a short click.</source>
+        <translation>Ein angezerrter Sinus mit langem Decay und kurzem Klick.</translation>
+    </message>
+    <message>
+        <source>A driven string per key (Waveguide) with two single coils and a short square bark on top.</source>
+        <translation>Eine angezerrte Saite je Taste (Waveguide) mit zwei Single Coils und einem kurzen, bellenden Rechteck darüber.</translation>
+    </message>
+    <message>
+        <source>A filtered saw with a short filter sweep.</source>
+        <translation>Ein gefilterter Sägezahn mit kurzem Filter-Sweep.</translation>
+    </message>
+    <message>
+        <source>A free reed per key in its chamber behind a pallet, driven by one bellows for all keys; two reeds a musette apart on the treble side (2 Hz at A4, Hergert 2023), the Stradella bass side in 8&apos; and 4&apos;; h</source>
+        <translation>Eine durchschlagende Zunge je Taste in ihrer Kammer hinter einer Klappe, von einem Balg für alle Tasten angetrieben; zwei Zungen im Musette-Abstand auf der Diskantseite (2 Hz bei A4, Hergert 2023), die Stradella-Bassseite in 8&apos; und 4&apos;; h</translation>
+    </message>
+    <message>
+        <source>A free reed per key in its chamber behind a pallet, driven by one bellows for all keys; two reeds a musette apart on the treble side (2 Hz at A4, Hergert 2023), the Stradella bass side in 8&apos; and 4&apos;; half-pressed keys bend through the pallet (Adachi et al. 2026); unmeasured.</source>
+        <translation>Eine durchschlagende Zunge je Taste in ihrer Kammer hinter einer Klappe, von einem Balg für alle Tasten angetrieben; zwei Zungen im Musette-Abstand auf der Diskantseite (2 Hz bei A4, Hergert 2023), die Stradella-Bassseite in 8&apos; und 4&apos;; halb gedrückte Tasten ziehen den Ton über die Klappe (Adachi et al. 2026); nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A free reed per key in its chamber, one wind of 0.2 to 1.5 kPa for all keys (Puranik &amp; Scavone 2023), behind a case low-pass; unmeasured.</source>
+        <translation>Eine durchschlagende Zunge je Taste in ihrer Kammer, ein Wind von 0,2 bis 1,5 kPa für alle Tasten (Puranik &amp; Scavone 2023), hinter dem Tiefpass des Gehäuses; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A fully driven square with wild vibrato, a driven string and a hum.</source>
+        <translation>Ein voll angezerrtes Rechteck mit wildem Vibrato, einer angezerrten Saite und einem Brummen.</translation>
+    </message>
+    <message>
+        <source>A head on an open shell, struck by the hand; unmeasured.</source>
+        <translation>Ein Fell auf einem offenen Kessel, mit der Hand angeschlagen; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A heavily driven saw and square with vibrato over a sine sub.</source>
+        <translation>Sägezahn und Rechteck, stark angezerrt, mit Vibrato über einem Sinus-Sub.</translation>
+    </message>
+    <message>
+        <source>A higher sine that drops eight semitones, with a short click. Built for the note C2.</source>
+        <translation>Ein höherer Sinus, der acht Halbtöne fällt, mit kurzem Klick. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>A lightly driven square with vibrato and a breathy saw.</source>
+        <translation>Ein leicht angezerrtes Rechteck mit Vibrato und einem hauchigen Sägezahn.</translation>
+    </message>
+    <message>
+        <source>A long 808-style kick, 808 snare and hat, computed toms and crash.</source>
+        <translation>Eine lange Kick im 808-Stil, 808-Snare und -Hat, berechnete Toms und Crash.</translation>
+    </message>
+    <message>
+        <source>A long sine bar with slow vibrato and a short strike.</source>
+        <translation>Ein langer Sinusstab mit langsamem Vibrato und kurzem Anschlag.</translation>
+    </message>
+    <message>
+        <source>A long sine strike with detuned partials a twelfth and two octaves above.</source>
+        <translation>Ein langer Sinusschlag mit verstimmten Teiltönen eine Duodezime und zwei Oktaven darüber.</translation>
+    </message>
+    <message>
+        <source>A long, driven sine that drops an octave quickly, with a short click. Built for the note C2.</source>
+        <translation>Ein langer, angezerrter Sinus, der schnell eine Oktave fällt, mit kurzem Klick. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>A low sine that drops eight semitones, with a short click. Built for the note C2.</source>
+        <translation>Ein tiefer Sinus, der acht Halbtöne fällt, mit kurzem Klick. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>A metal band&apos;s kit (CrocellKit, DrumGizmo): double pedal, four toms, three crashes, china and splash.</source>
+        <translation>Das Kit einer Metal-Band (CrocellKit, DrumGizmo): Doppelpedal, vier Toms, drei Crashs, China und Splash.</translation>
+    </message>
+    <message>
+        <source>A modal aluminium bar per key (1 : 4) with a tube resonator whose lids a motor turns (track motor), a damper bar, and a bow at the end of the bar from E-flat 4 (track bowed); unmeasured.</source>
+        <translation>Ein modaler Aluminiumstab je Taste (1 : 4) mit einem Röhrenresonator, dessen Deckel ein Motor dreht (Spur motor), einer Dämpferleiste und einem Bogen am Ende des Stabs ab Es4 (Spur bowed); nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A modal bar per key (1 : 3 : 9, the Orff xylophone of Rucz &amp; Ulveczki 2021) struck by a hard mallet, with a closed tube resonator; unmeasured.</source>
+        <translation>Ein modaler Stab je Taste (1 : 3 : 9, das Orff-Xylophon von Rucz &amp; Ulveczki 2021), mit einem harten Schlägel angeschlagen, mit einem geschlossenen Röhrenresonator; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A modal bar per key (undercut 1 : 4 : 10, rosewood values after Rucz &amp; Ulveczki 2021) struck by a mallet, with a closed tube resonator coupled to the first mode; unmeasured.</source>
+        <translation>Ein modaler Stab je Taste (unterschnitten 1 : 4 : 10, Palisanderwerte nach Rucz &amp; Ulveczki 2021), mit einem Schlägel angeschlagen, mit einem geschlossenen Röhrenresonator, an die erste Mode gekoppelt; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A modal hammer-string grand piano: three strings per key with two decay stages, through the Steinway D soundboard; decay, brightness and detuning measured against the Salamander Yamaha C5.</source>
+        <translation>Ein modaler Flügel mit Hammer und Saite: drei Saiten je Taste mit zwei Abklingstufen, durch den Resonanzboden eines Steinway D; Abklingen, Helligkeit und Verstimmung gegen den Yamaha C5 der Salamander-Aufnahmen gemessen.</translation>
+    </message>
+    <message>
+        <source>A note inside the chain — draws nothing.</source>
+        <translation>Eine Notiz in der Kette — zeichnet nichts.</translation>
+    </message>
+    <message>
+        <source>A particle springing around the centre, growing on beats.</source>
+        <translation>Ein Partikel, das um die Mitte federt und bei Beats wächst.</translation>
+    </message>
+    <message>
+        <source>A recorded alto flute note with its own vibrato, held in a loop.</source>
+        <translation>Eine aufgenommene Altflötennote mit eigenem Vibrato, im Loop gehalten.</translation>
+    </message>
+    <message>
+        <source>A recorded alto saxophone note with its own vibrato, held in a loop.</source>
+        <translation>Eine aufgenommene Altsaxophonnote mit eigenem Vibrato, im Loop gehalten.</translation>
+    </message>
+    <message>
+        <source>A recorded cowbell (TamTam Drum Kits, OLPC); on A5 it sounds as recorded, other notes shift its pitch.</source>
+        <translation>Eine aufgenommene Cowbell (TamTam Drum Kits, OLPC); auf A5 klingt sie wie aufgenommen, andere Noten verschieben ihre Tonhöhe.</translation>
+    </message>
+    <message>
+        <source>A recorded female hum with an uh an octave below, slow in and out, over a soft sine.</source>
+        <translation>Ein aufgenommenes Summen einer Frauenstimme mit einem Uh eine Oktave tiefer, langsam ein- und ausschwingend, über einem weichen Sinus.</translation>
+    </message>
+    <message>
+        <source>A recorded female voice singing ha, held in a loop, with a quiet filtered saw.</source>
+        <translation>Eine aufgenommene Frauenstimme, die Ha singt, im Loop gehalten, mit einem leisen gefilterten Sägezahn.</translation>
+    </message>
+    <message>
+        <source>A recorded hammered dulcimer note with its ringing strings.</source>
+        <translation>Eine aufgenommene Hackbrettnote mit ihren nachklingenden Saiten.</translation>
+    </message>
+    <message>
+        <source>A recorded harp note with a short sine body.</source>
+        <translation>Eine aufgenommene Harfennote mit einem kurzen Sinuskörper.</translation>
+    </message>
+    <message>
+        <source>A recorded human beatbox with a sine sub under the kick, and a shouted hey.</source>
+        <translation>Eine aufgenommene menschliche Beatbox mit einem Sinus-Sub unter der Kick und einem gerufenen Hey.</translation>
+    </message>
+    <message>
+        <source>A recorded koto note that rings for three seconds.</source>
+        <translation>Eine aufgenommene Koto-Note, die drei Sekunden ausklingt.</translation>
+    </message>
+    <message>
+        <source>A recorded shakuhachi note, held in a loop, with a breath of band-passed noise.</source>
+        <translation>Eine aufgenommene Shakuhachi-Note, im Loop gehalten, mit einem Hauch aus bandpassgefiltertem Rauschen.</translation>
+    </message>
+    <message>
+        <source>A recorded stroke of claves (ESMUC, CC0); on C6 it sounds as recorded, other notes shift its pitch.</source>
+        <translation>Ein aufgenommener Schlag von Claves (ESMUC, CC0); auf C6 klingt er wie aufgenommen, andere Noten verschieben seine Tonhöhe.</translation>
+    </message>
+    <message>
+        <source>A recorded thumb piano note with a short tick two octaves above.</source>
+        <translation>Eine aufgenommene Daumenklaviernote mit einem kurzen Tick zwei Oktaven darüber.</translation>
+    </message>
+    <message>
+        <source>A saw through a low filter with a strong sweep.</source>
+        <translation>Ein Sägezahn durch ein tiefes Filter mit starkem Sweep.</translation>
+    </message>
+    <message>
+        <source>A scrolling grid of dots.</source>
+        <translation>Ein scrollendes Raster aus Punkten.</translation>
+    </message>
+    <message>
+        <source>A short recorded female ah with an aah an octave above, for chopped vocal stabs.</source>
+        <translation>Ein kurzes aufgenommenes Frauen-Ah mit einem Aah eine Oktave darüber, für zerhackte Vocal-Stabs.</translation>
+    </message>
+    <message>
+        <source>A short sine bar with a mallet click two octaves above.</source>
+        <translation>Ein kurzer Sinusstab mit einem Schlägelklick zwei Oktaven darüber.</translation>
+    </message>
+    <message>
+        <source>A short sine skin with a damped string slap; the note sets the pitch of the hit.</source>
+        <translation>Ein kurzes Sinusfell mit dem Klatschen einer gedämpften Saite; die Note bestimmt die Tonhöhe des Schlags.</translation>
+    </message>
+    <message>
+        <source>A short sine tine with a knock and a detuned ring two octaves above.</source>
+        <translation>Eine kurze Sinuszunge mit einem Klopfen und einem verstimmten Nachklang zwei Oktaven darüber.</translation>
+    </message>
+    <message>
+        <source>A short, driven saw with a sine sub, made for fast repeated notes.</source>
+        <translation>Ein kurzer, angezerrter Sägezahn mit Sinus-Sub, gemacht für schnell wiederholte Noten.</translation>
+    </message>
+    <message>
+        <source>A sine that drops ten semitones, with a short noise click. Built for the note C2.</source>
+        <translation>Ein Sinus, der zehn Halbtöne fällt, mit einem kurzen Rauschklick. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>A sine with five overtones that fades over a long decay.</source>
+        <translation>Ein Sinus mit fünf Obertönen, der über ein langes Decay ausklingt.</translation>
+    </message>
+    <message>
+        <source>A sine with five overtones that holds at full level while the key is down.</source>
+        <translation>Ein Sinus mit fünf Obertönen, der auf vollem Pegel hält, solange die Taste gedrückt ist.</translation>
+    </message>
+    <message>
+        <source>A sine with four overtones and a quick attack, for stabbed chords.</source>
+        <translation>Ein Sinus mit vier Obertönen und schnellem Attack, für gestoßene Akkorde.</translation>
+    </message>
+    <message>
+        <source>A sine with strong overtones, a detuned ring an octave above and a short hit.</source>
+        <translation>Ein Sinus mit starken Obertönen, einem verstimmten Nachklang eine Oktave darüber und einem kurzen Schlag.</translation>
+    </message>
+    <message>
+        <source>A single bright saw with a soft attack and strong vibrato.</source>
+        <translation>Ein einzelner heller Sägezahn mit weichem Attack und starkem Vibrato.</translation>
+    </message>
+    <message>
+        <source>A small free reed per hole, blown without pallet, the breath of 0.15 to 1 kPa as the wind; unmeasured.</source>
+        <translation>Eine kleine durchschlagende Zunge je Loch, ohne Klappe angeblasen, der Atem von 0,15 bis 1 kPa als Wind; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A small head with the loaded centre of the dayan, which makes its modes harmonic (Sathej &amp; Adhikari 2008), struck by a finger; unmeasured.</source>
+        <translation>Ein kleines Fell mit der beschwerten Mitte der Dayan, die seine Moden harmonisch macht (Sathej &amp; Adhikari 2008), mit dem Finger angeschlagen; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A soft sine with two overtones and a short finger noise.</source>
+        <translation>Ein weicher Sinus mit zwei Obertönen und einem kurzen Fingergeräusch.</translation>
+    </message>
+    <message>
+        <source>A soft, lightly driven sine body with a short tine two octaves above.</source>
+        <translation>Ein weicher, leicht angezerrter Sinuskörper mit einer kurzen Tine zwei Oktaven darüber.</translation>
+    </message>
+    <message>
+        <source>A square and detuned saws with the deepest vibrato there is.</source>
+        <translation>Ein Rechteck und verstimmte Sägezähne mit dem tiefsten Vibrato, das es gibt.</translation>
+    </message>
+    <message>
+        <source>A square through a filter that snaps shut, without sustain.</source>
+        <translation>Ein Rechteck durch ein Filter, das zuschnappt, ohne Sustain.</translation>
+    </message>
+    <message>
+        <source>A steel bar per key over a wooden box tuned to the fundamental, struck by a felt hammer (Stulov 2009) and damped when the key is released; unmeasured.</source>
+        <translation>Ein Stahlstab je Taste über einem Holzkasten, der auf den Grundton gestimmt ist, von einem Filzhammer angeschlagen (Stulov 2009) und beim Loslassen der Taste gedämpft; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A string per key struck and held by a tangent, three semitones lower when released (Gabrielli et al. 2013), heard through two magnetic pickups and the shelves of the amplifier; modal, next to the waveguide clavinet until the listening test; unmeasured.</source>
+        <translation>Eine Saite je Taste, von einer Tangente angeschlagen und gehalten, beim Loslassen drei Halbtöne tiefer (Gabrielli et al. 2013), über zwei magnetische Tonabnehmer und die Klangregler (Shelving) des Verstärkers gehört; modal, bis zum Hörtest neben dem Waveguide-Clavinet; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A triangle with vibrato, a breathy sine an octave above and a short chiff.</source>
+        <translation>Ein Dreieck mit Vibrato, ein hauchiger Sinus eine Oktave darüber und ein kurzes Anblasgeräusch.</translation>
+    </message>
+    <message>
+        <source>A uniform steel bar per key (free-free 1 : 2.757 : 5.404) struck by a mallet, without resonator; unmeasured.</source>
+        <translation>Ein gleichmäßiger Stahlstab je Taste (frei-frei 1 : 2.757 : 5.404), mit einem Schlägel angeschlagen, ohne Resonator; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A very short burst of high-passed noise. Built for the note C2.</source>
+        <translation>Ein sehr kurzer Stoß hochpassgefiltertes Rauschen. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>A-B Switcher</source>
+        <translation>A-B-Umschalter</translation>
+    </message>
+    <message>
+        <source>ADJUSTABLE weight 0..255</source>
+        <translation>Gewicht für EINSTELLBAR 0..255</translation>
+    </message>
+    <message>
+        <source>AVS &quot;round mode&quot;: off = every partial term is truncated and the image fades with every application; on = fixed compensation per kernel (+4/+5/+3). Default OFF as in the original (`roundmode = 0`, r_blur.cpp:75/90) — until S57 this was `true`, and the field was not read anywhere anyway.</source>
+        <translation>AVS-„Round Mode“: aus = jeder Teilterm wird abgeschnitten, und das Bild verblasst mit jeder Anwendung; an = fester Ausgleich je Kernel (+4/+5/+3). Vorgabe AUS wie im Original (`roundmode = 0`, r_blur.cpp:75/90) — bis S57 stand hier `true`, und das Feld wurde ohnehin nirgends gelesen.</translation>
+    </message>
+    <message>
+        <source>AVS BLEND_LINE mode 0..9 (S9)</source>
+        <translation>AVS-BLEND_LINE-Modus 0..9 (S9)</translation>
+    </message>
+    <message>
+        <source>AVS BLEND_LINE mode 0..9 (S9; see SetRenderModeParams)</source>
+        <translation>AVS-BLEND_LINE-Modus 0..9 (S9; siehe SetRenderModeParams)</translation>
+    </message>
+    <message>
+        <source>AVS color table (0x00RRGGBB), cycled</source>
+        <translation>AVS-Farbtabelle (0x00RRGGBB), durchlaufend</translation>
+    </message>
+    <message>
+        <source>AVS point expression (empty = identity)</source>
+        <translation>AVS-Punktausdruck (leer = Identität)</translation>
+    </message>
+    <message>
+        <source>AVS which_ch bit 4 (r_sscope.cpp:232): v reads SPECTRUM instead of waveform.</source>
+        <translation>AVS which_ch Bit 4 (r_sscope.cpp:232): v liest das SPEKTRUM statt der Wellenform.</translation>
+    </message>
+    <message>
+        <source>AVS-style effect chain host (import target)</source>
+        <translation>Host für Effektketten im AVS-Stil (Ziel des Imports)</translation>
+    </message>
+    <message>
+        <source>About LumiViz...</source>
+        <translation>Über LumiViz...</translation>
+    </message>
+    <message>
+        <source>Above</source>
+        <translation>Darüber</translation>
+    </message>
+    <message>
+        <source>Above the course</source>
+        <translation>Über dem Chor</translation>
+    </message>
+    <message>
+        <source>Abs diff</source>
+        <translation>Abs. Differenz</translation>
+    </message>
+    <message>
+        <source>Accordion</source>
+        <translation>Akkordeon</translation>
+    </message>
+    <message>
+        <source>Acid Bass</source>
+        <translation>Acid-Bass</translation>
+    </message>
+    <message>
+        <source>Acoustic Bass</source>
+        <translation>Akustikbass</translation>
+    </message>
+    <message>
+        <source>Acoustic Grand Piano</source>
+        <translation>Konzertflügel</translation>
+    </message>
+    <message>
+        <source>Acoustic Guitar (nylon)</source>
+        <translation>Akustikgitarre (Nylon)</translation>
+    </message>
+    <message>
+        <source>Acoustic Guitar (steel)</source>
+        <translation>Akustikgitarre (Stahl)</translation>
+    </message>
+    <message>
+        <source>Action at the nut (above the fret plane)</source>
+        <translation>Saitenlage am Sattel (über der Bundebene)</translation>
+    </message>
+    <message>
+        <source>Action measured at</source>
+        <translation>Saitenlage gemessen an</translation>
+    </message>
+    <message>
+        <source>Action per open string (above the fret plane at the reference fret)</source>
+        <translation>Saitenlage je leerer Saite (über der Bundebene am Bezugsbund)</translation>
+    </message>
+    <message>
+        <source>Actually apply `channel` (extension, default OFF = faithful to the reference).</source>
+        <translation>`channel` wirklich anwenden (Erweiterung, Vorgabe AUS = getreu der Referenz).</translation>
+    </message>
+    <message>
+        <source>Additional thickness based on amplitude</source>
+        <translation>Zusätzliche Dicke abhängig von der Amplitude</translation>
+    </message>
+    <message>
+        <source>Additive</source>
+        <translation>Additiv</translation>
+    </message>
+    <message>
+        <source>Additive Overlay</source>
+        <translation>Additive Überlagerung</translation>
+    </message>
+    <message>
+        <source>Additive glow of the bright areas, optional vignette.</source>
+        <translation>Additives Leuchten der hellen Bereiche, wahlweise mit Vignette.</translation>
+    </message>
+    <message>
+        <source>Adds a custom shape to the selected Milkdrop node.</source>
+        <translation>Fügt dem gewählten Milkdrop-Knoten eine eigene Form hinzu.</translation>
+    </message>
+    <message>
+        <source>Adds a custom wave to the selected Milkdrop node.</source>
+        <translation>Fügt dem gewählten Milkdrop-Knoten eine eigene Welle hinzu.</translation>
+    </message>
+    <message>
+        <source>Adds a sprite to the selected Milkdrop node.</source>
+        <translation>Fügt dem gewählten Milkdrop-Knoten ein Sprite hinzu.</translation>
+    </message>
+    <message>
+        <source>Adds noise grain.</source>
+        <translation>Fügt Rauschkorn hinzu.</translation>
+    </message>
+    <message>
+        <source>Adjustable</source>
+        <translation>Einstellbar</translation>
+    </message>
+    <message>
+        <source>Adjustable blend alpha 0..255</source>
+        <translation>Alpha der Mischung für Einstellbar, 0..255</translation>
+    </message>
+    <message>
+        <source>Adjustable in-alpha 0..255</source>
+        <translation>Alpha am Eingang für Einstellbar, 0..255</translation>
+    </message>
+    <message>
+        <source>Adjustable out-alpha 0..255</source>
+        <translation>Alpha am Ausgang für Einstellbar, 0..255</translation>
+    </message>
+    <message>
+        <source>Adjustable-blend alpha 0..255</source>
+        <translation>Alpha der Mischart Einstellbar 0..255</translation>
+    </message>
+    <message>
+        <source>Air Resistance</source>
+        <translation>Luftwiderstand</translation>
+    </message>
+    <message>
+        <source>Air column</source>
+        <translation>Luftsäule</translation>
+    </message>
+    <message>
+        <source>Air drag 1/s (0 = none; slows the velocity exponentially)</source>
+        <translation>Luftwiderstand 1/s (0 = keiner; bremst die Geschwindigkeit exponentiell)</translation>
+    </message>
+    <message>
+        <source>Air flow at ff (0 = not measured here)</source>
+        <translation>Luftstrom bei ff (0 = hier nicht gemessen)</translation>
+    </message>
+    <message>
+        <source>Air flow at mf (0 = not measured here)</source>
+        <translation>Luftstrom bei mf (0 = hier nicht gemessen)</translation>
+    </message>
+    <message>
+        <source>Air flow at pp (0 = not measured here)</source>
+        <translation>Luftstrom bei pp (0 = hier nicht gemessen)</translation>
+    </message>
+    <message>
+        <source>Air flow per note and strength (empty = no lungs)</source>
+        <translation>Luftstrom je Note und Stärke (leer = keine Lunge)</translation>
+    </message>
+    <message>
+        <source>Air loss η_A (Valette)</source>
+        <translation>Luftverlust η_A (Valette)</translation>
+    </message>
+    <message>
+        <source>Air loss η_A per key (Valette)</source>
+        <translation>Luftverlust η_A je Taste (Valette)</translation>
+    </message>
+    <message>
+        <source>Air mass inside</source>
+        <translation>Luftmasse innen</translation>
+    </message>
+    <message>
+        <source>Algorithm</source>
+        <translation>Algorithmus</translation>
+    </message>
+    <message>
+        <source>Alien Choir</source>
+        <translation>Alien-Chor</translation>
+    </message>
+    <message>
+        <source>Alto Flute</source>
+        <translation>Altflöte</translation>
+    </message>
+    <message>
+        <source>Alto Sax</source>
+        <translation>Altsaxophon</translation>
+    </message>
+    <message>
+        <source>Amplifier</source>
+        <translation>Verstärker</translation>
+    </message>
+    <message>
+        <source>Amplitude for left channel</source>
+        <translation>Amplitude des linken Kanals</translation>
+    </message>
+    <message>
+        <source>Amplitude for mono channel</source>
+        <translation>Amplitude des Monokanals</translation>
+    </message>
+    <message>
+        <source>Amplitude for right channel</source>
+        <translation>Amplitude des rechten Kanals</translation>
+    </message>
+    <message>
+        <source>An acoustic kit (DRSKit, DrumGizmo), played medium: cross-stick, three toms, ride and crash.</source>
+        <translation>Ein akustisches Kit (DRSKit, DrumGizmo), mittelstark gespielt: Cross-Stick, drei Toms, Ride und Crash.</translation>
+    </message>
+    <message>
+        <source>An almost pure sine that holds.</source>
+        <translation>Ein fast reiner Sinus, der hält.</translation>
+    </message>
+    <message>
+        <source>Analyse (Baender)</source>
+        <translation>Analyse (Bänder)</translation>
+    </message>
+    <message>
+        <source>Analyzer Bars</source>
+        <translation>Analyzer-Balken</translation>
+    </message>
+    <message>
+        <source>Angel Harp</source>
+        <translation>Engelsharfe</translation>
+    </message>
+    <message>
+        <source>Angle at release</source>
+        <translation>Winkel beim Loslassen</translation>
+    </message>
+    <message>
+        <source>Angle for linear gradient (0=horizontal, 90=vertical)</source>
+        <translation>Winkel des linearen Verlaufs (0=horizontal, 90=vertikal)</translation>
+    </message>
+    <message>
+        <source>Announcement</source>
+        <translation>Durchsage</translation>
+    </message>
+    <message>
+        <source>Applies a 7×7 convolution kernel (sharpen, edges, emboss …).</source>
+        <translation>Wendet einen 7×7-Faltungskern an (Schärfen, Kanten, Relief …).</translation>
+    </message>
+    <message>
+        <source>Apply `red`/`green`/`blue` from the point code as a color filter on the image (off: the image is drawn unchanged).</source>
+        <translation>`red`/`green`/`blue` aus dem Punkt-Code als Farbfilter auf das Bild anwenden (aus: das Bild wird unverändert gezeichnet).</translation>
+    </message>
+    <message>
+        <source>Apply `sizex`/`sizey` from the point code (off: fixed size).</source>
+        <translation>`sizex`/`sizey` aus dem Punkt-Code anwenden (aus: feste Größe).</translation>
+    </message>
+    <message>
+        <source>Apply hold delay before spring starts</source>
+        <translation>Haltezeit abwarten, bevor die Feder beginnt</translation>
+    </message>
+    <message>
+        <source>Apply the kernel twice in succession.</source>
+        <translation>Den Faltungskern zweimal nacheinander anwenden.</translation>
+    </message>
+    <message>
+        <source>Area density</source>
+        <translation>Flächendichte</translation>
+    </message>
+    <message>
+        <source>Arrows</source>
+        <translation>Pfeile</translation>
+    </message>
+    <message>
+        <source>Articulation</source>
+        <translation>Spielweise</translation>
+    </message>
+    <message>
+        <source>Aspect Correction</source>
+        <translation>Seitenverhältnis korrigieren</translation>
+    </message>
+    <message>
+        <source>Atom Bell</source>
+        <translation>Atomglocke</translation>
+    </message>
+    <message>
+        <source>Audio Browser</source>
+        <translation>Audio-Browser</translation>
+    </message>
+    <message>
+        <source>Audio Channel</source>
+        <translation>Audiokanal</translation>
+    </message>
+    <message>
+        <source>Audio Preset</source>
+        <translation>Audio-Preset</translation>
+    </message>
+    <message>
+        <source>Audio Source</source>
+        <translation>Audioquelle</translation>
+    </message>
+    <message>
+        <source>Audio-driven heightfield terrain.</source>
+        <translation>Höhenfeld-Landschaft, vom Audio gesteuert.</translation>
+    </message>
+    <message>
+        <source>Audio-reactive pulsing shape with beat detection</source>
+        <translation>Pulsierende Form, die auf Audio reagiert, mit Beat-Erkennung</translation>
+    </message>
+    <message>
+        <source>Audio-reactive test quad — a debugging aid.</source>
+        <translation>Audioreaktives Testrechteck — eine Hilfe zur Fehlersuche.</translation>
+    </message>
+    <message>
+        <source>Auto Color</source>
+        <translation>Auto-Farbe</translation>
+    </message>
+    <message>
+        <source>B (−1 flat, 0 natural, +1 sharp)</source>
+        <translation>B (−1 erniedrigt, 0 ohne Vorzeichen, +1 erhöht)</translation>
+    </message>
+    <message>
+        <source>B des Fluegels mal (L_F/L_U)² (Bericht: „bei 0,6-facher Laenge … etwa das 2,8-fache“, Einschaetzung); M1 an K18</source>
+        <translation>B des Flügels mal (L_F/L_U)² (Bericht: „bei 0,6-facher Länge … etwa das 2,8-fache“, Einschätzung); M1 an K18</translation>
+    </message>
+    <message>
+        <source>BH4 a (S297): the extra length of the valves glides for 10 ms from the change of two bound notes; no measured travel time of a valve was found, the 20-30 ms on the page The Viennese Horn of the IWK Vienna are the audible effect of a slur; with 20 ms 25-27 of 192 quiet valve slurs of the trumpet broke down, with 10 ms 5-6, and the click of the jump is still gone; assumption</source>
+        <translation>BH4 a (S297): die Zusatzlänge der Ventile gleitet 10 ms lang ab dem Wechsel zweier gebundener Noten; keine gemessene Laufzeit eines Ventils gefunden, die 20-30 ms auf der Seite The Viennese Horn des IWK Wien sind die hörbare Wirkung einer Bindung; mit 20 ms brachen 25-27 von 192 leisen Ventilbindungen der Trompete ein, mit 10 ms 5-6, und der Klick des Sprungs ist trotzdem weg; Annahme</translation>
+    </message>
+    <message>
+        <source>BLEND_AVG with the original</source>
+        <translation>BLEND_AVG mit dem Original</translation>
+    </message>
+    <message>
+        <source>BLEND_AVG with the original instead of replace</source>
+        <translation>BLEND_AVG mit dem Original statt Ersetzen</translation>
+    </message>
+    <message>
+        <source>BPM estimator keeps the beat going through fade-outs (AVS smart beat)</source>
+        <translation>BPM-Schätzer hält den Beat über Ausblendungen hinweg am Laufen (Smart Beat von AVS)</translation>
+    </message>
+    <message>
+        <source>Bag Pipe</source>
+        <translation>Dudelsack</translation>
+    </message>
+    <message>
+        <source>Balanced</source>
+        <translation>Ausgewogen</translation>
+    </message>
+    <message>
+        <source>Bands</source>
+        <translation>Bänder</translation>
+    </message>
+    <message>
+        <source>Bar</source>
+        <translation>Stab</translation>
+    </message>
+    <message>
+        <source>Bar Gap</source>
+        <translation>Balkenabstand</translation>
+    </message>
+    <message>
+        <source>Bar and plate</source>
+        <translation>Stab und Platte</translation>
+    </message>
+    <message>
+        <source>Bar growth direction</source>
+        <translation>Richtung, in die die Balken wachsen</translation>
+    </message>
+    <message>
+        <source>Baritone Sax</source>
+        <translation>Baritonsaxophon</translation>
+    </message>
+    <message>
+        <source>Base Thickness</source>
+        <translation>Grunddicke</translation>
+    </message>
+    <message>
+        <source>Base thickness in pixels</source>
+        <translation>Grunddicke in Pixel</translation>
+    </message>
+    <message>
+        <source>Bass Blend</source>
+        <translation>Bass-Mischung</translation>
+    </message>
+    <message>
+        <source>Bass Boost</source>
+        <translation>Bass-Anhebung</translation>
+    </message>
+    <message>
+        <source>Bass Eater</source>
+        <translation>Bassfresser</translation>
+    </message>
+    <message>
+        <source>Bass Explosion</source>
+        <translation>Bass-Explosion</translation>
+    </message>
+    <message>
+        <source>Bass Heavy</source>
+        <translation>Bassbetont</translation>
+    </message>
+    <message>
+        <source>Bass Persist</source>
+        <translation>Bass hält</translation>
+    </message>
+    <message>
+        <source>Bass Shake</source>
+        <translation>Bass-Wackeln</translation>
+    </message>
+    <message>
+        <source>Bass Surge</source>
+        <translation>Bass-Schub</translation>
+    </message>
+    <message>
+        <source>Bass Swirl</source>
+        <translation>Bass-Strudel</translation>
+    </message>
+    <message>
+        <source>Bass Tempo</source>
+        <translation>Bass-Tempo</translation>
+    </message>
+    <message>
+        <source>Bass drum</source>
+        <translation>Basstrommel</translation>
+    </message>
+    <message>
+        <source>Bass ranks</source>
+        <translation>Basschöre</translation>
+    </message>
+    <message>
+        <source>Bass side below key</source>
+        <translation>Bassseite unter Taste</translation>
+    </message>
+    <message>
+        <source>Bass, four strings: computed by rule (no source for this tuning).</source>
+        <translation>Bass, vier Saiten: nach Regel berechnet (keine Quelle für diese Stimmung).</translation>
+    </message>
+    <message>
+        <source>Bassoon</source>
+        <translation>Fagott</translation>
+    </message>
+    <message>
+        <source>Beat Blend</source>
+        <translation>Beat-Mischung</translation>
+    </message>
+    <message>
+        <source>Beat Brightness</source>
+        <translation>Beat-Helligkeit</translation>
+    </message>
+    <message>
+        <source>Beat Colours</source>
+        <translation>Beat-Farben</translation>
+    </message>
+    <message>
+        <source>Beat Direction Drift</source>
+        <translation>Drift mit Beat-Richtung</translation>
+    </message>
+    <message>
+        <source>Beat Echo</source>
+        <translation>Beat-Echo</translation>
+    </message>
+    <message>
+        <source>Beat Flash</source>
+        <translation>Beat-Blitz</translation>
+    </message>
+    <message>
+        <source>Beat Gate</source>
+        <translation>Beat-Gate</translation>
+    </message>
+    <message>
+        <source>Beat Glow</source>
+        <translation>Beat-Glow</translation>
+    </message>
+    <message>
+        <source>Beat Grid</source>
+        <translation>Beat-Gitter</translation>
+    </message>
+    <message>
+        <source>Beat Harmonics</source>
+        <translation>Beat-Harmonische</translation>
+    </message>
+    <message>
+        <source>Beat Jump</source>
+        <translation>Beat-Sprung</translation>
+    </message>
+    <message>
+        <source>Beat Pulse</source>
+        <translation>Beat-Puls</translation>
+    </message>
+    <message>
+        <source>Beat Pulse Orb</source>
+        <translation>Beat-Pulskugel</translation>
+    </message>
+    <message>
+        <source>Beat Reverse</source>
+        <translation>Beat-Umkehr</translation>
+    </message>
+    <message>
+        <source>Beat Rotation</source>
+        <translation>Beat-Drehung</translation>
+    </message>
+    <message>
+        <source>Beat Spiral</source>
+        <translation>Beat-Spirale</translation>
+    </message>
+    <message>
+        <source>Beat Stutter</source>
+        <translation>Beat-Stottern</translation>
+    </message>
+    <message>
+        <source>Beat Surge</source>
+        <translation>Beat-Woge</translation>
+    </message>
+    <message>
+        <source>Beat Thrust</source>
+        <translation>Beat-Schub</translation>
+    </message>
+    <message>
+        <source>Beat Tiles</source>
+        <translation>Beat-Kacheln</translation>
+    </message>
+    <message>
+        <source>Beat Tiling</source>
+        <translation>Beat-Parkettierung</translation>
+    </message>
+    <message>
+        <source>Beat Words</source>
+        <translation>Beat-Wörter</translation>
+    </message>
+    <message>
+        <source>Beat Zoom</source>
+        <translation>Beat-Zoom</translation>
+    </message>
+    <message>
+        <source>Beat jump value (onBeat)</source>
+        <translation>Sprungwert beim Beat (onBeat)</translation>
+    </message>
+    <message>
+        <source>Beat reverses the rotation direction</source>
+        <translation>Beat kehrt die Drehrichtung um</translation>
+    </message>
+    <message>
+        <source>Beat sets fpos = scale2</source>
+        <translation>Beat setzt fpos = scale2</translation>
+    </message>
+    <message>
+        <source>Beat sets fpos = zoomScale2</source>
+        <translation>Beat setzt fpos = zoomScale2</translation>
+    </message>
+    <message>
+        <source>Beat zoom value (beatZoomJump)</source>
+        <translation>Zoomwert beim Beat (beatZoomJump)</translation>
+    </message>
+    <message>
+        <source>Beatbox Kick</source>
+        <translation>Beatbox-Kick</translation>
+    </message>
+    <message>
+        <source>Beatbox, snaps, a gliding voice, a cat and a bell made of shapes.</source>
+        <translation>Beatbox, Schnipser, eine gleitende Stimme, eine Katze und eine Glocke aus Formen.</translation>
+    </message>
+    <message>
+        <source>Beating at A4</source>
+        <translation>Schwebung bei A4</translation>
+    </message>
+    <message>
+        <source>Bell</source>
+        <translation>Glocke</translation>
+    </message>
+    <message>
+        <source>Below</source>
+        <translation>Darunter</translation>
+    </message>
+    <message>
+        <source>Bend at pallet %.2f</source>
+        <translation>Bend bei Ventil %.2f</translation>
+    </message>
+    <message>
+        <source>Bend at pallet 0.30</source>
+        <translation>Bend bei Klappe 0.30</translation>
+    </message>
+    <message>
+        <source>Bend at pallet 0.35</source>
+        <translation>Bend bei Klappe 0.35</translation>
+    </message>
+    <message>
+        <source>Bend at pallet 0.42</source>
+        <translation>Bend bei Klappe 0.42</translation>
+    </message>
+    <message>
+        <source>Bend at pallet 0.50</source>
+        <translation>Bend bei Klappe 0.50</translation>
+    </message>
+    <message>
+        <source>Bend at pallet 0.59</source>
+        <translation>Bend bei Klappe 0.59</translation>
+    </message>
+    <message>
+        <source>Bend at pallet 0.71</source>
+        <translation>Bend bei Klappe 0.71</translation>
+    </message>
+    <message>
+        <source>Bend at pallet 0.84</source>
+        <translation>Bend bei Klappe 0.84</translation>
+    </message>
+    <message>
+        <source>Bend by the pallet</source>
+        <translation>Bend durch das Ventil</translation>
+    </message>
+    <message>
+        <source>Bend limit</source>
+        <translation>Bend-Grenze</translation>
+    </message>
+    <message>
+        <source>Bend limit, pallet opening</source>
+        <translation>Bend-Grenze, Ventilöffnung</translation>
+    </message>
+    <message>
+        <source>Bending stiffness EI</source>
+        <translation>Biegesteifigkeit EI</translation>
+    </message>
+    <message>
+        <source>Bending stiffness EI per key</source>
+        <translation>Biegesteifigkeit EI je Taste</translation>
+    </message>
+    <message>
+        <source>Big Centre</source>
+        <translation>Groß mittig</translation>
+    </message>
+    <message>
+        <source>Big Show Stars</source>
+        <translation>Große Showsterne</translation>
+    </message>
+    <message>
+        <source>Bind to Spawner</source>
+        <translation>An Erzeuger binden</translation>
+    </message>
+    <message>
+        <source>Bird Tweet</source>
+        <translation>Vogelgezwitscher</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>Mischart</translation>
+    </message>
+    <message>
+        <source>Blending onto the chain image: 0 = replace, 1 = additive, 2 = 50/50</source>
+        <translation>Mischung auf das Bild der Kette: 0 = ersetzen, 1 = additiv, 2 = 50/50</translation>
+    </message>
+    <message>
+        <source>Blends two global buffers (or the current frame) with one of eleven modes.</source>
+        <translation>Mischt zwei globale Puffer (oder den aktuellen Frame) mit einer von elf Mischarten.</translation>
+    </message>
+    <message>
+        <source>Blowing</source>
+        <translation>Anblasen</translation>
+    </message>
+    <message>
+        <source>Blowing pressure at ff (times the threshold)</source>
+        <translation>Blasdruck bei ff (mal die Schwelle)</translation>
+    </message>
+    <message>
+        <source>Blowing pressure at pp (times the threshold)</source>
+        <translation>Blasdruck bei pp (mal die Schwelle)</translation>
+    </message>
+    <message>
+        <source>Blowing pressure: natural spread, ff</source>
+        <translation>Blasdruck: natürliche Streuung, ff</translation>
+    </message>
+    <message>
+        <source>Blowing pressure: natural spread, mf</source>
+        <translation>Blasdruck: natürliche Streuung, mf</translation>
+    </message>
+    <message>
+        <source>Blowing pressure: natural spread, pp</source>
+        <translation>Blasdruck: natürliche Streuung, pp</translation>
+    </message>
+    <message>
+        <source>Blowing threshold per key</source>
+        <translation>Blasschwelle je Taste</translation>
+    </message>
+    <message>
+        <source>Blown Bottle</source>
+        <translation>Flaschenton</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Blau</translation>
+    </message>
+    <message>
+        <source>Blue Afterglow</source>
+        <translation>Blaues Nachglühen</translation>
+    </message>
+    <message>
+        <source>Blur 3x3</source>
+        <translation>Unschärfe 3x3</translation>
+    </message>
+    <message>
+        <source>Bolt</source>
+        <translation>Blitz</translation>
+    </message>
+    <message>
+        <source>Bolt Pluck</source>
+        <translation>Blitz-Pluck</translation>
+    </message>
+    <message>
+        <source>Bore</source>
+        <translation>Rohr</translation>
+    </message>
+    <message>
+        <source>Bore behind the cylinder</source>
+        <translation>Rohr hinter dem Zylinder</translation>
+    </message>
+    <message>
+        <source>Both</source>
+        <translation>Beide</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Unten</translation>
+    </message>
+    <message>
+        <source>Bottom Up</source>
+        <translation>Von unten</translation>
+    </message>
+    <message>
+        <source>Bounce</source>
+        <translation>Abprallen</translation>
+    </message>
+    <message>
+        <source>Bounces per stroke</source>
+        <translation>Abpraller je Schlag</translation>
+    </message>
+    <message>
+        <source>Bound notes</source>
+        <translation>Gebundene Noten</translation>
+    </message>
+    <message>
+        <source>Bow</source>
+        <translation>Bogen</translation>
+    </message>
+    <message>
+        <source>Bow attack</source>
+        <translation>Ansprechen des Bogens</translation>
+    </message>
+    <message>
+        <source>Bow force high </source>
+        <translation>Bogenkraft oben </translation>
+    </message>
+    <message>
+        <source>Bow force high ff</source>
+        <translation>Bogendruck hoch ff</translation>
+    </message>
+    <message>
+        <source>Bow force high mf</source>
+        <translation>Bogendruck hoch mf</translation>
+    </message>
+    <message>
+        <source>Bow force high pp</source>
+        <translation>Bogendruck hoch pp</translation>
+    </message>
+    <message>
+        <source>Bow force low </source>
+        <translation>Bogenkraft unten </translation>
+    </message>
+    <message>
+        <source>Bow force low ff</source>
+        <translation>Bogendruck tief ff</translation>
+    </message>
+    <message>
+        <source>Bow force low mf</source>
+        <translation>Bogendruck tief mf</translation>
+    </message>
+    <message>
+        <source>Bow force low pp</source>
+        <translation>Bogendruck tief pp</translation>
+    </message>
+    <message>
+        <source>Bow position</source>
+        <translation>Lage des Bogens</translation>
+    </message>
+    <message>
+        <source>Bow speed ff</source>
+        <translation>Bogengeschwindigkeit ff</translation>
+    </message>
+    <message>
+        <source>Bow speed pp</source>
+        <translation>Bogengeschwindigkeit pp</translation>
+    </message>
+    <message>
+        <source>Bowed</source>
+        <translation>Gestrichen</translation>
+    </message>
+    <message>
+        <source>Bowed from key</source>
+        <translation>Gestrichen ab Taste</translation>
+    </message>
+    <message>
+        <source>Box blur in three strengths.</source>
+        <translation>Box-Weichzeichner in drei Stärken.</translation>
+    </message>
+    <message>
+        <source>Brass</source>
+        <translation>Blech</translation>
+    </message>
+    <message>
+        <source>Brass Section</source>
+        <translation>Blechbläsersatz</translation>
+    </message>
+    <message>
+        <source>Brassiness (gamma + 1) / 2</source>
+        <translation>Schmettern (gamma + 1) / 2</translation>
+    </message>
+    <message>
+        <source>Brassiness: cutoff of the mean pressure</source>
+        <translation>Schmettern: Grenzfrequenz des mittleren Drucks</translation>
+    </message>
+    <message>
+        <source>Breath</source>
+        <translation>Atem</translation>
+    </message>
+    <message>
+        <source>Breath Noise</source>
+        <translation>Atemgeräusch</translation>
+    </message>
+    <message>
+        <source>Breath noise: band centre per jet velocity</source>
+        <translation>Atemgeräusch: Bandmitte je Strahlgeschwindigkeit</translation>
+    </message>
+    <message>
+        <source>Breath noise: quality factor of the band</source>
+        <translation>Atemgeräusch: Gütefaktor des Bands</translation>
+    </message>
+    <message>
+        <source>Breath noise: turbulence in the cup, ff</source>
+        <translation>Atemgeräusch: Turbulenz im Kessel, ff</translation>
+    </message>
+    <message>
+        <source>Breath noise: turbulence in the cup, mf</source>
+        <translation>Atemgeräusch: Turbulenz im Kessel, mf</translation>
+    </message>
+    <message>
+        <source>Breath noise: turbulence in the cup, pp</source>
+        <translation>Atemgeräusch: Turbulenz im Kessel, pp</translation>
+    </message>
+    <message>
+        <source>Breathing Ring</source>
+        <translation>Atmender Ring</translation>
+    </message>
+    <message>
+        <source>Breathing Window</source>
+        <translation>Atmendes Fenster</translation>
+    </message>
+    <message>
+        <source>Bridge angle</source>
+        <translation>Stegwinkel</translation>
+    </message>
+    <message>
+        <source>Bridge point of the body (its key)</source>
+        <translation>Stegpunkt des Korpus (seine Taste)</translation>
+    </message>
+    <message>
+        <source>Bridge point per course</source>
+        <translation>Stegpunkt je Chor</translation>
+    </message>
+    <message>
+        <source>Bright Acoustic Piano</source>
+        <translation>Heller Flügel</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <translation>Helligkeit</translation>
+    </message>
+    <message>
+        <source>Brightness kept per frame (higher = longer trail; capped below 1 to avoid additive white-out)</source>
+        <translation>Helligkeit, die je Frame erhalten bleibt (höher = längerer Trail; unter 1 begrenzt, damit das Bild beim Addieren nicht weiß ausbrennt)</translation>
+    </message>
+    <message>
+        <source>Brightness relative to line</source>
+        <translation>Helligkeit im Verhältnis zur Linie</translation>
+    </message>
+    <message>
+        <source>Broken Radio</source>
+        <translation>Kaputtes Radio</translation>
+    </message>
+    <message>
+        <source>Brush</source>
+        <translation>Besen</translation>
+    </message>
+    <message>
+        <source>Brush Slap</source>
+        <translation>Besen-Schlag</translation>
+    </message>
+    <message>
+        <source>Brush Sweep</source>
+        <translation>Besen-Wischen</translation>
+    </message>
+    <message>
+        <source>Brush Tap</source>
+        <translation>Besen-Tupfen</translation>
+    </message>
+    <message>
+        <source>Buff stop</source>
+        <translation>Lautenzug</translation>
+    </message>
+    <message>
+        <source>Buff stop (lute stop)</source>
+        <translation>Lautenzug</translation>
+    </message>
+    <message>
+        <source>Buffer</source>
+        <translation>Puffer</translation>
+    </message>
+    <message>
+        <source>Buffer 1</source>
+        <translation>Puffer 1</translation>
+    </message>
+    <message>
+        <source>Buffer 2</source>
+        <translation>Puffer 2</translation>
+    </message>
+    <message>
+        <source>Buffer 3</source>
+        <translation>Puffer 3</translation>
+    </message>
+    <message>
+        <source>Buffer 4</source>
+        <translation>Puffer 4</translation>
+    </message>
+    <message>
+        <source>Buffer 5</source>
+        <translation>Puffer 5</translation>
+    </message>
+    <message>
+        <source>Buffer 6</source>
+        <translation>Puffer 6</translation>
+    </message>
+    <message>
+        <source>Buffer 7</source>
+        <translation>Puffer 7</translation>
+    </message>
+    <message>
+        <source>Buffer 8</source>
+        <translation>Puffer 8</translation>
+    </message>
+    <message>
+        <source>Buffer behavior on a .milk→.milk switch — node setting, survives the in-place preset swap (like meshX/meshY). Persisted in the chain doc.</source>
+        <translation>Verhalten der Puffer beim Wechsel .milk→.milk — Einstellung des Knotens, übersteht den Presetwechsel an Ort und Stelle (wie meshX/meshY). Wird im Dokument der Kette gespeichert.</translation>
+    </message>
+    <message>
+        <source>Bump mapping lit by a movable light.</source>
+        <translation>Bump-Mapping, beleuchtet von einem beweglichen Licht.</translation>
+    </message>
+    <message>
+        <source>Burning Ship Coast</source>
+        <translation>Burning-Ship-Küste</translation>
+    </message>
+    <message>
+        <source>Butterfly</source>
+        <translation>Schmetterling</translation>
+    </message>
+    <message>
+        <source>C (−1 flat, 0 natural, +1 sharp)</source>
+        <translation>C (−1 erniedrigt, 0 ohne Vorzeichen, +1 erhöht)</translation>
+    </message>
+    <message>
+        <source>CH1 Enabled</source>
+        <translation>CH1 aktiv</translation>
+    </message>
+    <message>
+        <source>CH2 Enabled</source>
+        <translation>CH2 aktiv</translation>
+    </message>
+    <message>
+        <source>CH3 Enabled</source>
+        <translation>CH3 aktiv</translation>
+    </message>
+    <message>
+        <source>CH4 Enabled</source>
+        <translation>CH4 aktiv</translation>
+    </message>
+    <message>
+        <source>CRT Monitor</source>
+        <translation>CRT-Monitor</translation>
+    </message>
+    <message>
+        <source>Calm Grid</source>
+        <translation>Ruhiges Gitter</translation>
+    </message>
+    <message>
+        <source>Calm Star Ride</source>
+        <translation>Ruhiger Sternenflug</translation>
+    </message>
+    <message>
+        <source>Camera clip: file name of the clip in the user-local storage (without path)</source>
+        <translation>Kamera-Clip: Dateiname des Clips in der Ablage des Benutzers (ohne Pfad)</translation>
+    </message>
+    <message>
+        <source>Camera distance of the orbit center (was fixed 1.2)</source>
+        <translation>Kameraabstand der Bahnmitte (früher fest 1,2)</translation>
+    </message>
+    <message>
+        <source>Camera source: device ID from the panel selection (empty = none). The device starts only after camera access is granted in the panel — never automatically when loading a preset</source>
+        <translation>Kameraquelle: Geräte-ID aus der Auswahl im Panel (leer = keine). Das Gerät startet erst, wenn der Kamerazugriff im Panel erlaubt wurde — nie von selbst beim Laden eines Presets</translation>
+    </message>
+    <message>
+        <source>Cascade</source>
+        <translation>Kaskade</translation>
+    </message>
+    <message>
+        <source>Case</source>
+        <translation>Gehäuse</translation>
+    </message>
+    <message>
+        <source>Case low-pass</source>
+        <translation>Tiefpass des Gehäuses</translation>
+    </message>
+    <message>
+        <source>Cat</source>
+        <translation>Katze</translation>
+    </message>
+    <message>
+        <source>Ceiling</source>
+        <translation>Obergrenze</translation>
+    </message>
+    <message>
+        <source>Cell Division</source>
+        <translation>Zellteilung</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Mitte</translation>
+    </message>
+    <message>
+        <source>Chabassier &amp; Durufle, INRIA RT-0425 (2012), appendix A (HT1 a)</source>
+        <translation>Chabassier &amp; Durufle, INRIA RT-0425 (2012), Anhang A (HT1 a)</translation>
+    </message>
+    <message>
+        <source>Chamber</source>
+        <translation>Kammer</translation>
+    </message>
+    <message>
+        <source>Chamber volume</source>
+        <translation>Kammervolumen</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Kanal</translation>
+    </message>
+    <message>
+        <source>Channel %1</source>
+        <translation>Kanal %1</translation>
+    </message>
+    <message>
+        <source>Channel 1</source>
+        <translation>Kanal 1</translation>
+    </message>
+    <message>
+        <source>Channel 2</source>
+        <translation>Kanal 2</translation>
+    </message>
+    <message>
+        <source>Channel 3</source>
+        <translation>Kanal 3</translation>
+    </message>
+    <message>
+        <source>Channel 4</source>
+        <translation>Kanal 4</translation>
+    </message>
+    <message>
+        <source>Channel Breathing</source>
+        <translation>Atmende Kanäle</translation>
+    </message>
+    <message>
+        <source>Channel Mode</source>
+        <translation>Kanalmodus</translation>
+    </message>
+    <message>
+        <source>Channel area</source>
+        <translation>Kanalfläche</translation>
+    </message>
+    <message>
+        <source>Channel bindings of the Image pass (encoding see kShadertoyInput* — SSOT; an early `audioChannel` field is migrated on load).</source>
+        <translation>Kanalbindungen des Bild-Passes (Kodierung siehe kShadertoyInput* — SSOT; ein frühes Feld `audioChannel` wird beim Laden umgestellt).</translation>
+    </message>
+    <message>
+        <source>Channel length</source>
+        <translation>Kanallänge</translation>
+    </message>
+    <message>
+        <source>China cymbal</source>
+        <translation>China-Becken</translation>
+    </message>
+    <message>
+        <source>Choir</source>
+        <translation>Chor</translation>
+    </message>
+    <message>
+        <source>Choir Aahs</source>
+        <translation>Chor Aah</translation>
+    </message>
+    <message>
+        <source>Chord Stab</source>
+        <translation>Akkord-Stab</translation>
+    </message>
+    <message>
+        <source>Chords</source>
+        <translation>Akkorde</translation>
+    </message>
+    <message>
+        <source>Chrome</source>
+        <translation>Chrom</translation>
+    </message>
+    <message>
+        <source>Chrome Beat</source>
+        <translation>Chrom-Beat</translation>
+    </message>
+    <message>
+        <source>Chrome and root colour filters.</source>
+        <translation>Farbfilter Chrome und Root.</translation>
+    </message>
+    <message>
+        <source>Church Organ</source>
+        <translation>Kirchenorgel</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Kreis</translation>
+    </message>
+    <message>
+        <source>Circling Lamp</source>
+        <translation>Kreisende Lampe</translation>
+    </message>
+    <message>
+        <source>Circular Spectrum</source>
+        <translation>Kreisspektrum</translation>
+    </message>
+    <message>
+        <source>Clamp to 0-1</source>
+        <translation>Auf 0-1 begrenzen</translation>
+    </message>
+    <message>
+        <source>Clamped at one end</source>
+        <translation>An einem Ende eingespannt</translation>
+    </message>
+    <message>
+        <source>Clap Stack</source>
+        <translation>Clap-Stapel</translation>
+    </message>
+    <message>
+        <source>Clarinet</source>
+        <translation>Klarinette</translation>
+    </message>
+    <message>
+        <source>Classic</source>
+        <translation>Klassisch</translation>
+    </message>
+    <message>
+        <source>Classic oscilloscope with trigger synchronization</source>
+        <translation>Klassisches Oszilloskop mit Trigger-Synchronisation</translation>
+    </message>
+    <message>
+        <source>Classical</source>
+        <translation>Klassik</translation>
+    </message>
+    <message>
+        <source>Classical guitar</source>
+        <translation>Konzertgitarre</translation>
+    </message>
+    <message>
+        <source>Classical guitar (6th in D)</source>
+        <translation>Konzertgitarre (6. in D)</translation>
+    </message>
+    <message>
+        <source>Clavinet (old)</source>
+        <translation>Clavinet (alt)</translation>
+    </message>
+    <message>
+        <source>Clean Guitar</source>
+        <translation>Clean-Gitarre</translation>
+    </message>
+    <message>
+        <source>Clean Guitar (old)</source>
+        <translation>Clean-Gitarre (alt)</translation>
+    </message>
+    <message>
+        <source>Clears the frame to a colour every N beats.</source>
+        <translation>Leert den Frame alle N Beats auf eine Farbe.</translation>
+    </message>
+    <message>
+        <source>Clip not found: bar %1</source>
+        <translation>Clip nicht gefunden: Takt %1</translation>
+    </message>
+    <message>
+        <source>Close Active Tab</source>
+        <translation>Aktiven Tab schließen</translation>
+    </message>
+    <message>
+        <source>Close Composition</source>
+        <translation>Komposition schließen</translation>
+    </message>
+    <message>
+        <source>Close Tab</source>
+        <translation>Tab schließen</translation>
+    </message>
+    <message>
+        <source>Closed hat</source>
+        <translation>Hi-hat geschlossen</translation>
+    </message>
+    <message>
+        <source>Cloud Chamber</source>
+        <translation>Nebelkammer</translation>
+    </message>
+    <message>
+        <source>Code control</source>
+        <translation>Code-Steuerung</translation>
+    </message>
+    <message>
+        <source>Cold Swarm</source>
+        <translation>Kalter Schwarm</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Farbe</translation>
+    </message>
+    <message>
+        <source>Color &amp; Pixel</source>
+        <translation>Farbe &amp; Pixel</translation>
+    </message>
+    <message>
+        <source>Color Cycle</source>
+        <translation>Farbzyklus</translation>
+    </message>
+    <message>
+        <source>Color Drift</source>
+        <translation>Farbdrift</translation>
+    </message>
+    <message>
+        <source>Color Mapping</source>
+        <translation>Farbzuordnung</translation>
+    </message>
+    <message>
+        <source>Color Mode</source>
+        <translation>Farbmodus</translation>
+    </message>
+    <message>
+        <source>Color at end of life 0x00RRGGBB (gradient over age)</source>
+        <translation>Farbe am Lebensende 0x00RRGGBB (Verlauf über das Alter)</translation>
+    </message>
+    <message>
+        <source>Color at spawn 0x00RRGGBB</source>
+        <translation>Farbe bei der Entstehung 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>Color of the points that do not escape (the interior of the set), 0x00RRGGBB.</source>
+        <translation>Farbe der Punkte, die nicht entkommen (das Innere der Menge), 0x00RRGGBB.</translation>
+    </message>
+    <message>
+        <source>Color phase advance per second (0 = static colors).</source>
+        <translation>Vorschub der Farbphase je Sekunde (0 = feste Farben).</translation>
+    </message>
+    <message>
+        <source>Color spread per spark (was fixed 0.6)</source>
+        <translation>Farbstreuung je Funke (früher fest 0,6)</translation>
+    </message>
+    <message>
+        <source>Color table (0x00RRGGBB), cycled through over the frames (with `colorSource` 0).</source>
+        <translation>Farbtabelle (0x00RRGGBB), über die Frames durchlaufen (mit `colorSource` 0).</translation>
+    </message>
+    <message>
+        <source>Color table (0x00RRGGBB), cycled through over the frames.</source>
+        <translation>Farbtabelle (0x00RRGGBB), über die Frames durchlaufen.</translation>
+    </message>
+    <message>
+        <source>Color table (0x00RRGGBB). Multiple entries are cycled through across frames, like the AVS color table.</source>
+        <translation>Farbtabelle (0x00RRGGBB). Mehrere Einträge werden über die Frames durchlaufen, wie die AVS-Farbtabelle.</translation>
+    </message>
+    <message>
+        <source>ColorGradientModule palette</source>
+        <translation>Palette des ColorGradientModule</translation>
+    </message>
+    <message>
+        <source>ColorGradientModule palette name</source>
+        <translation>Name der Palette des ColorGradientModule</translation>
+    </message>
+    <message>
+        <source>ColorGradientModule preset name</source>
+        <translation>Preset-Name des ColorGradientModule</translation>
+    </message>
+    <message>
+        <source>Coloring: palette index = `fract(Konzentration von B * colorScale + Phase)`.</source>
+        <translation>Färbung: Palettenindex = `fract(Konzentration von B * colorScale + Phase)`.</translation>
+    </message>
+    <message>
+        <source>Coloring: palette index = `fract(Lyapunov-Exponent * colorScale + Phase)`. Applies only to the chaotic zones; the ordered ones get `negColor`.</source>
+        <translation>Färbung: Palettenindex = `fract(Lyapunov-Exponent * colorScale + Phase)`. Gilt nur für die chaotischen Zonen; die geordneten bekommen `negColor`.</translation>
+    </message>
+    <message>
+        <source>Coloring: palette index = `fract(Spiegelungszahl * colorScale + Phase)`.</source>
+        <translation>Färbung: Palettenindex = `fract(Spiegelungszahl * colorScale + Phase)`.</translation>
+    </message>
+    <message>
+        <source>Coloring: palette index = `fract(Trefferwert * colorScale + Phase)`.</source>
+        <translation>Färbung: Palettenindex = `fract(Trefferwert * colorScale + Phase)`.</translation>
+    </message>
+    <message>
+        <source>Coloring: palette index = `fract(iterationen * colorScale + Phase)`. Larger means tighter color rings.</source>
+        <translation>Färbung: Palettenindex = `fract(iterationen * colorScale + Phase)`. Größer heißt engere Farbringe.</translation>
+    </message>
+    <message>
+        <source>Composer fades, shapes, mutes</source>
+        <translation>Blenden, Formen, Mutes des Composers</translation>
+    </message>
+    <message>
+        <source>Computed brushes on the snare (tap, slap, sweep) with a soft acoustic kick, hi-hat foot and ride (DRSKit).</source>
+        <translation>Berechnete Besen auf der Snare (Tupfen, Schlag, Wischen) mit einer weichen akustischen Kick, getretener Hi-Hat und Ride (DRSKit).</translation>
+    </message>
+    <message>
+        <source>Computed by InstrumentBodyTool from Concert harp: modes of the plate up to 5000 Hz, above them a statistical part.</source>
+        <translation>Berechnet mit InstrumentBodyTool aus Konzertharfe: Moden der Platte bis 5000 Hz, darüber ein statistischer Teil.</translation>
+    </message>
+    <message>
+        <source>Computed by InstrumentBodyTool from Harpsichord (soundboard of the Dulcken 1755): modes of the plate up to 5000 Hz, above them a statistical part.</source>
+        <translation>Berechnet mit InstrumentBodyTool aus Cembalo (Resonanzboden des Dulcken 1755): Moden der Platte bis 5000 Hz, darüber ein statistischer Teil.</translation>
+    </message>
+    <message>
+        <source>Computed by InstrumentBodyTool from Lute: modes of the plate up to 5000 Hz, above them a statistical part.</source>
+        <translation>Berechnet mit InstrumentBodyTool aus Laute: Moden der Platte bis 5000 Hz, darüber ein statistischer Teil.</translation>
+    </message>
+    <message>
+        <source>Computed by InstrumentBodyTool from Oud: modes of the plate up to 5000 Hz, above them a statistical part.</source>
+        <translation>Berechnet mit InstrumentBodyTool aus Oud: Moden der Platte bis 5000 Hz, darüber ein statistischer Teil.</translation>
+    </message>
+    <message>
+        <source>Computed by InstrumentBodyTool from Steinway D (RT-0425): modes of the plate up to 5000 Hz, above them a statistical part.</source>
+        <translation>Berechnet mit InstrumentBodyTool aus Steinway D (RT-0425): Moden der Platte bis 5000 Hz, darüber ein statistischer Teil.</translation>
+    </message>
+    <message>
+        <source>Computed by InstrumentBodyTool from Steinway D with a glass soundboard: modes of the plate up to 5000 Hz, above them a statistical part.</source>
+        <translation>Berechnet mit InstrumentBodyTool aus Steinway D mit Glas-Resonanzboden: Moden der Platte bis 5000 Hz, darüber ein statistischer Teil.</translation>
+    </message>
+    <message>
+        <source>Computed by InstrumentBodyTool from Steinway D with a thin glass soundboard: modes of the plate up to 5000 Hz, above them a statistical part.</source>
+        <translation>Berechnet mit InstrumentBodyTool aus Steinway D mit dünnem Glas-Resonanzboden: Moden der Platte bis 5000 Hz, darüber ein statistischer Teil.</translation>
+    </message>
+    <message>
+        <source>Concert harp</source>
+        <translation>Konzertharfe</translation>
+    </message>
+    <message>
+        <source>Constant added to each channel after the division.</source>
+        <translation>Konstante, die nach der Division zu jedem Kanal addiert wird.</translation>
+    </message>
+    <message>
+        <source>Constrain output to [0,1] range</source>
+        <translation>Ausgabe auf den Bereich [0,1] begrenzen</translation>
+    </message>
+    <message>
+        <source>Container for a complete visual with its own runtime; crossfades between groups.</source>
+        <translation>Container für ein vollständiges Visual mit eigener Laufzeit; blendet zwischen Gruppen über.</translation>
+    </message>
+    <message>
+        <source>Container: renders its children into its own buffer and blends the result in; optional script decides per frame.</source>
+        <translation>Container: rendert seine Kinder in einen eigenen Puffer und mischt das Ergebnis ein; ein optionales Skript entscheidet je Frame.</translation>
+    </message>
+    <message>
+        <source>Contour Switch</source>
+        <translation>Konturwechsel</translation>
+    </message>
+    <message>
+        <source>Contrabass</source>
+        <translation>Kontrabass</translation>
+    </message>
+    <message>
+        <source>Contrast Pump</source>
+        <translation>Kontrastpumpen</translation>
+    </message>
+    <message>
+        <source>Control points per tentacle</source>
+        <translation>Kontrollpunkte je Tentakel</translation>
+    </message>
+    <message>
+        <source>Coral Growth</source>
+        <translation>Korallenwuchs</translation>
+    </message>
+    <message>
+        <source>Corner Meter</source>
+        <translation>Eckanzeige</translation>
+    </message>
+    <message>
+        <source>Could not read &apos;%1&apos;.</source>
+        <translation>&apos;%1&apos; konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>Could not write &apos;%1&apos;.</source>
+        <translation>&apos;%1&apos; konnte nicht geschrieben werden.</translation>
+    </message>
+    <message>
+        <source>Coupler</source>
+        <translation>Koppel</translation>
+    </message>
+    <message>
+        <source>Coupler: the lower manual plays the upper too</source>
+        <translation>Koppel: das untere Manual spielt das obere mit</translation>
+    </message>
+    <message>
+        <source>Coupling</source>
+        <translation>Kopplung</translation>
+    </message>
+    <message>
+        <source>Coupling per critical</source>
+        <translation>Kopplung je kritischer</translation>
+    </message>
+    <message>
+        <source>Course</source>
+        <translation>Chor</translation>
+    </message>
+    <message>
+        <source>Course (from the lowest, as the app counts strings)</source>
+        <translation>Chor (vom tiefsten an, wie die App die Saiten zählt)</translation>
+    </message>
+    <message>
+        <source>Cowbell</source>
+        <translation>Kuhglocke</translation>
+    </message>
+    <message>
+        <source>Cross</source>
+        <translation>Kreuz</translation>
+    </message>
+    <message>
+        <source>Cross Size</source>
+        <translation>Kreuzgröße</translation>
+    </message>
+    <message>
+        <source>Cross marker size in pixels</source>
+        <translation>Größe der Kreuzmarken in Pixel</translation>
+    </message>
+    <message>
+        <source>Crosshair</source>
+        <translation>Fadenkreuz</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Aktuell</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>Eigene</translation>
+    </message>
+    <message>
+        <source>Custom </source>
+        <translation>Eigene </translation>
+    </message>
+    <message>
+        <source>Cycling colour shift by channel order.</source>
+        <translation>Umlaufende Farbverschiebung nach der Reihenfolge der Kanäle.</translation>
+    </message>
+    <message>
+        <source>Cyclone</source>
+        <translation>Wirbelsturm</translation>
+    </message>
+    <message>
+        <source>Cylinder length</source>
+        <translation>Zylinderlänge</translation>
+    </message>
+    <message>
+        <source>Cylinder radius</source>
+        <translation>Zylinderradius</translation>
+    </message>
+    <message>
+        <source>D (−1 flat, 0 natural, +1 sharp)</source>
+        <translation>D (−1 erniedrigt, 0 ohne Vorzeichen, +1 erhöht)</translation>
+    </message>
+    <message>
+        <source>DE iteration count</source>
+        <translation>Zahl der DE-Iterationen</translation>
+    </message>
+    <message>
+        <source>DNA</source>
+        <translation>DNS</translation>
+    </message>
+    <message>
+        <source>Damper</source>
+        <translation>Dämpfer</translation>
+    </message>
+    <message>
+        <source>Damper slider</source>
+        <translation>Dämpferschieber</translation>
+    </message>
+    <message>
+        <source>Damping (higher = less oscillation)</source>
+        <translation>Dämpfung (höher = weniger Schwingung)</translation>
+    </message>
+    <message>
+        <source>Damping / air resistance</source>
+        <translation>Dämpfung / Luftwiderstand</translation>
+    </message>
+    <message>
+        <source>Damping at the end of the note (−60 dB)</source>
+        <translation>Dämpfung am Ende der Note (−60 dB)</translation>
+    </message>
+    <message>
+        <source>Damping d1</source>
+        <translation>Dämpfung d1</translation>
+    </message>
+    <message>
+        <source>Damping d3</source>
+        <translation>Dämpfung d3</translation>
+    </message>
+    <message>
+        <source>Damping exponent</source>
+        <translation>Dämpfungsexponent</translation>
+    </message>
+    <message>
+        <source>Dash Gap</source>
+        <translation>Strichabstand</translation>
+    </message>
+    <message>
+        <source>Dash Length</source>
+        <translation>Strichlänge</translation>
+    </message>
+    <message>
+        <source>Dashed</source>
+        <translation>Gestrichelt</translation>
+    </message>
+    <message>
+        <source>De Jong Web</source>
+        <translation>De-Jong-Netz</translation>
+    </message>
+    <message>
+        <source>Decay T60 of mode 1</source>
+        <translation>Abklingzeit T60 der Mode 1</translation>
+    </message>
+    <message>
+        <source>Decay T60 of torsion</source>
+        <translation>Abklingzeit T60 der Torsion</translation>
+    </message>
+    <message>
+        <source>Decay T60 under the damper</source>
+        <translation>Abklingzeit T60 unter dem Dämpfer</translation>
+    </message>
+    <message>
+        <source>Decay under the yarn</source>
+        <translation>Abklingen unter dem Garn</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>Degree of the series</source>
+        <translation>Grad der Reihe</translation>
+    </message>
+    <message>
+        <source>Degrees per second</source>
+        <translation>Grad je Sekunde</translation>
+    </message>
+    <message>
+        <source>Del</source>
+        <translation>Entf</translation>
+    </message>
+    <message>
+        <source>Dense Flicker</source>
+        <translation>Dichtes Flackern</translation>
+    </message>
+    <message>
+        <source>Density (monofilament)</source>
+        <translation>Dichte (Monofil)</translation>
+    </message>
+    <message>
+        <source>Density per key (monofilament)</source>
+        <translation>Dichte je Taste (Monofil)</translation>
+    </message>
+    <message>
+        <source>Detach Group</source>
+        <translation>Gruppe lösen</translation>
+    </message>
+    <message>
+        <source>Detune</source>
+        <translation>Verstimmung</translation>
+    </message>
+    <message>
+        <source>Detuned saws in two octaves through a snapping filter, over a short sine.</source>
+        <translation>Verstimmte Sägezähne in zwei Oktaven durch ein zuschnappendes Filter, über einem kurzen Sinus.</translation>
+    </message>
+    <message>
+        <source>Detuned saws in two octaves with a driven square for bite.</source>
+        <translation>Verstimmte Sägezähne in zwei Oktaven mit einem angezerrten Rechteck für mehr Biss.</translation>
+    </message>
+    <message>
+        <source>Detuned saws on the note and a fifth above, over a sine an octave below.</source>
+        <translation>Verstimmte Sägezähne auf der Note und eine Quinte darüber, über einem Sinus eine Oktave tiefer.</translation>
+    </message>
+    <message>
+        <source>Detuned saws that swell for a second and then stop at once.</source>
+        <translation>Verstimmte Sägezähne, die eine Sekunde lang anschwellen und dann schlagartig abbrechen.</translation>
+    </message>
+    <message>
+        <source>Diagonal Drift</source>
+        <translation>Diagonale Drift</translation>
+    </message>
+    <message>
+        <source>Diameter (monofilament; 0 = Valette)</source>
+        <translation>Durchmesser (Monofil; 0 = Valette)</translation>
+    </message>
+    <message>
+        <source>Diameter per key (monofilament; 0 = Valette)</source>
+        <translation>Durchmesser je Taste (Monofil; 0 = Valette)</translation>
+    </message>
+    <message>
+        <source>Direct (thicker at high)</source>
+        <translation>Direkt (hoch = dicker)</translation>
+    </message>
+    <message>
+        <source>Direction (r_stack.cpp): 0 = save, 1 = restore, 2 = alternate starting with save, 3 = alternate starting with restore</source>
+        <translation>Richtung (r_stack.cpp): 0 = speichern, 1 = wiederherstellen, 2 = abwechselnd, beginnend mit Speichern, 3 = abwechselnd, beginnend mit Wiederherstellen</translation>
+    </message>
+    <message>
+        <source>Displacement at release (level 0)</source>
+        <translation>Auslenkung beim Loslassen (Pegel 0)</translation>
+    </message>
+    <message>
+        <source>Displacement or force per level</source>
+        <translation>Auslenkung oder Kraft je Pegel</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Anzeige</translation>
+    </message>
+    <message>
+        <source>Display Width</source>
+        <translation>Anzeigebreite</translation>
+    </message>
+    <message>
+        <source>Display resolution (number of points drawn). Higher = smoother line, Lower = faster rendering</source>
+        <translation>Auflösung der Anzeige (Anzahl der gezeichneten Punkte). Höher = glattere Linie, niedriger = schnelleres Rendern</translation>
+    </message>
+    <message>
+        <source>Display scaling of bar heights</source>
+        <translation>Skalierung der Balkenhöhen in der Anzeige</translation>
+    </message>
+    <message>
+        <source>Distance from the nut</source>
+        <translation>Abstand vom Sattel</translation>
+    </message>
+    <message>
+        <source>Distortion Guitar</source>
+        <translation>Distortion-Gitarre</translation>
+    </message>
+    <message>
+        <source>Divisor of the weighted sum (0 is treated as 1). Entering the sum of the kernel values here preserves the brightness.</source>
+        <translation>Teiler der gewichteten Summe (0 gilt als 1). Trägt man hier die Summe der Kernel-Werte ein, bleibt die Helligkeit erhalten.</translation>
+    </message>
+    <message>
+        <source>Djembe, conga, darbuka, claves, tambourine and shaker; kick and snare are the low and the bright stroke.</source>
+        <translation>Djembe, Conga, Darbuka, Claves, Tamburin und Shaker; Kick und Snare sind der tiefe und der helle Schlag.</translation>
+    </message>
+    <message>
+        <source>Do not displace — only the script&apos;s `alpha` takes effect (cross-fade without motion, r_dmove flag).</source>
+        <translation>Nicht verschieben — nur das `alpha` des Skripts wirkt (Überblendung ohne Bewegung, r_dmove-Flag).</translation>
+    </message>
+    <message>
+        <source>Domain-warped noise field — the plasma / nebula look.</source>
+        <translation>Verzerrtes Rauschfeld (Domain Warp) — der Plasma-/Nebel-Look.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t update spawner color live</source>
+        <translation>Farbe des Erzeugers nicht laufend aktualisieren</translation>
+    </message>
+    <message>
+        <source>Dot Cloud</source>
+        <translation>Punktwolke</translation>
+    </message>
+    <message>
+        <source>Dot Size</source>
+        <translation>Punktgröße</translation>
+    </message>
+    <message>
+        <source>Dot analyzer</source>
+        <translation>Analyzer Punkte</translation>
+    </message>
+    <message>
+        <source>Dot color 0x00RRGGBB when `useGradient` is off.</source>
+        <translation>Punktfarbe 0x00RRGGBB, wenn `useGradient` aus ist.</translation>
+    </message>
+    <message>
+        <source>Dot diameter in pixels (1..32).</source>
+        <translation>Punktdurchmesser in Pixeln (1..32).</translation>
+    </message>
+    <message>
+        <source>Dot diameter in pixels for `renderMode` 0.</source>
+        <translation>Punktdurchmesser in Pixeln für `renderMode` 0.</translation>
+    </message>
+    <message>
+        <source>Dot diameter in pixels.</source>
+        <translation>Punktdurchmesser in Pixeln.</translation>
+    </message>
+    <message>
+        <source>Dot scope</source>
+        <translation>Scope Punkte</translation>
+    </message>
+    <message>
+        <source>Dot size in pixels</source>
+        <translation>Punktgröße in Pixel</translation>
+    </message>
+    <message>
+        <source>Dots</source>
+        <translation>Punkte</translation>
+    </message>
+    <message>
+        <source>Double Image</source>
+        <translation>Doppelbild</translation>
+    </message>
+    <message>
+        <source>Double chrome</source>
+        <translation>Doppelchrom</translation>
+    </message>
+    <message>
+        <source>Doubles or halves the brightness.</source>
+        <translation>Verdoppelt oder halbiert die Helligkeit.</translation>
+    </message>
+    <message>
+        <source>Downloaded lyrics</source>
+        <translation>Heruntergeladene Songtexte</translation>
+    </message>
+    <message>
+        <source>Draw additively (glow look) instead of alpha blending</source>
+        <translation>Additiv zeichnen (Glow-Wirkung) statt mit Alpha mischen</translation>
+    </message>
+    <message>
+        <source>Draw peak markers behind bars</source>
+        <translation>Spitzenmarken hinter den Balken zeichnen</translation>
+    </message>
+    <message>
+        <source>Draw the circles and arms that add up to the shape; the pen runs round with `speed`.</source>
+        <translation>Zeichnet die Kreise und Arme, die zusammen die Form ergeben; der Stift läuft mit `speed` um.</translation>
+    </message>
+    <message>
+        <source>Draw the word being sung in `colorWord` instead of the voice color.</source>
+        <translation>Zeichnet das gerade gesungene Wort in `colorWord` statt in der Farbe der Stimme.</translation>
+    </message>
+    <message>
+        <source>Drawbar Organ</source>
+        <translation>Zugriegelorgel</translation>
+    </message>
+    <message>
+        <source>Draws a border around the frame.</source>
+        <translation>Zeichnet einen Rand um den Frame.</translation>
+    </message>
+    <message>
+        <source>Draws an embedded image stretched to fill the frame.</source>
+        <translation>Zeichnet ein eingebettetes Bild, auf den ganzen Frame gestreckt.</translation>
+    </message>
+    <message>
+        <source>Draws an image over the frame.</source>
+        <translation>Zeichnet ein Bild über den Frame.</translation>
+    </message>
+    <message>
+        <source>Draws frames from a video file or a camera.</source>
+        <translation>Zeichnet Frames aus einer Videodatei oder von einer Kamera.</translation>
+    </message>
+    <message>
+        <source>Draws the contours of a shape file, rebuilt from any number of harmonics.</source>
+        <translation>Zeichnet die Konturen einer Formdatei, aufgebaut aus beliebig vielen Harmonischen.</translation>
+    </message>
+    <message>
+        <source>Draws the lyrics line that just ended once more, for the effects after it to fade.</source>
+        <translation>Zeichnet die gerade beendete Songtextzeile noch einmal, damit die Effekte danach sie ausblenden.</translation>
+    </message>
+    <message>
+        <source>Draws words one after another, timed by frames or beats.</source>
+        <translation>Zeichnet Wörter nacheinander, getaktet nach Frames oder Beats.</translation>
+    </message>
+    <message>
+        <source>Drop</source>
+        <translation>Tropfen</translation>
+    </message>
+    <message>
+        <source>Drop D Guitar</source>
+        <translation>Drop-D-Gitarre</translation>
+    </message>
+    <message>
+        <source>Drops on a water surface displace the image.</source>
+        <translation>Tropfen auf einer Wasserfläche verschieben das Bild.</translation>
+    </message>
+    <message>
+        <source>Drums</source>
+        <translation>Schlagzeug</translation>
+    </message>
+    <message>
+        <source>Drums computed from their heads, shell and stick (class 5, unmeasured): bass drum, snare with cross-stick and rimshot, low tom, conga, bongo and tabla. Hats and cymbals stay as they are.</source>
+        <translation>Drums, berechnet aus Fellen, Kessel und Stick (Klasse 5, nicht gemessen): Bassdrum, Snare mit Cross-Stick und Rimshot, tiefes Tom, Conga, Bongo und Tabla. Hats und Becken bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Dulcimer</source>
+        <translation>Hackbrett</translation>
+    </message>
+    <message>
+        <source>Duotone Neon</source>
+        <translation>Duoton Neon</translation>
+    </message>
+    <message>
+        <source>Dynamic range</source>
+        <translation>Dynamikumfang</translation>
+    </message>
+    <message>
+        <source>E (−1 flat, 0 natural, +1 sharp)</source>
+        <translation>E (−1 erniedrigt, 0 ohne Vorzeichen, +1 erhöht)</translation>
+    </message>
+    <message>
+        <source>EEL quartet. The point code runs per grid node and writes `x`/`y` (Cartesian) or `d`/`r` (polar) and `alpha`; init/frame/beat run once per build/frame/beat and share the variables.</source>
+        <translation>EEL-Quartett. Der Punkt-Code läuft je Gitterknoten und schreibt `x`/`y` (kartesisch) oder `d`/`r` (polar) und `alpha`; init/frame/beat laufen einmal je Aufbau/Frame/Beat und teilen sich die Variablen.</translation>
+    </message>
+    <message>
+        <source>EEL quartet. The point code runs per grid node and writes `x`/`y` (Cartesian) or `d`/`r` (polar) and `alpha`; init/frame/beat run once per build/frame/beat and share the variables. Runs per grid node: `x`, `y`, `d`, `r`, `alpha` are read — where the pixel fetches its color FROM, not where it goes.</source>
+        <translation>EEL-Quartett. Der Punkt-Code läuft je Gitterknoten und schreibt `x`/`y` (kartesisch) oder `d`/`r` (polar) und `alpha`; init/frame/beat laufen einmal je Aufbau/Frame/Beat und teilen die Variablen. Läuft je Gitterknoten: gelesen werden `x`, `y`, `d`, `r`, `alpha` — WOHER das Pixel seine Farbe holt, nicht wohin es geht.</translation>
+    </message>
+    <message>
+        <source>EEL quartet. The point code runs per grid node and writes `x`/`y` (Cartesian) or `d`/`r` (polar) and `alpha`; init/frame/beat run once per build/frame/beat and share the variables. Runs per grid node: `x`, `y`, `d`, `r`, `alpha` are read — where the pixel fetches its color FROM, not where it goes. Grid nodes horizontally. Coarser means smoother (values in between are interpolated) and faster.</source>
+        <translation>EEL-Quartett. Der Punkt-Code läuft je Gitterknoten und schreibt `x`/`y` (kartesisch) oder `d`/`r` (polar) und `alpha`; init/frame/beat laufen einmal je Aufbau/Frame/Beat und teilen die Variablen. Läuft je Gitterknoten: gelesen werden `x`, `y`, `d`, `r`, `alpha` — WOHER das Pixel seine Farbe holt, nicht wohin es geht. Gitterknoten waagrecht. Gröber heißt weicher (Werte dazwischen werden interpoliert) und schneller.</translation>
+    </message>
+    <message>
+        <source>EEL quartet. init/frame/beat run once per build/frame/beat and set, among other things, `n` (number of orbs); the point code runs per orb. More fields via script (Block D, S79): `haloscale`, `halointensity`, `falloff`.</source>
+        <translation>EEL-Quartett. init/frame/beat laufen einmal je Aufbau/Frame/Beat und setzen unter anderem `n` (Anzahl der Orbs); der Punkt-Code läuft je Orb. Weitere Felder per Skript (Block D, S79): `haloscale`, `halointensity`, `falloff`.</translation>
+    </message>
+    <message>
+        <source>EEL quartet. init/frame/beat run once per build/frame/beat and set, among other things, `n`; the point code runs per point. More fields via script (Block D, S79): `falloff`.</source>
+        <translation>EEL-Quartett. init/frame/beat laufen einmal je Aufbau/Frame/Beat und setzen unter anderem `n`; der Punkt-Code läuft je Punkt. Weitere Felder per Skript (Block D, S79): `falloff`.</translation>
+    </message>
+    <message>
+        <source>EEL quartet. init/frame/beat run once per build/frame/beat and set, among other things, `n`; the point code runs per point. More fields via script (Block D, S79): `falloff`. Runs per point: `i` 0..1 and `v` (audio) come in; `x`, `y`, `z` (world coordinates), `red`/`green`/`blue` and `size` are read.</source>
+        <translation>EEL-Quartett. init/frame/beat laufen einmal je Aufbau/Frame/Beat und setzen unter anderem `n`; der Punkt-Code läuft je Punkt. Weitere Felder per Skript (Block D, S79): `falloff`. Läuft je Punkt: `i` 0..1 und `v` (Audio) kommen herein; `x`, `y`, `z` (Weltkoordinaten), `red`/`green`/`blue` und `size` werden gelesen.</translation>
+    </message>
+    <message>
+        <source>EEL quartet. init/frame/beat run once per setup/frame/beat and set `n` (number of sprites); the point code runs per sprite.</source>
+        <translation>EEL-Quartett. init/frame/beat laufen einmal je Aufbau/Frame/Beat und setzen `n` (Anzahl der Sprites); der Punkt-Code läuft je Sprite.</translation>
+    </message>
+    <message>
+        <source>EEL quartet. init/frame/beat run once per setup/frame/beat and set `n` (number of sprites); the point code runs per sprite. Runs per sprite: `i` 0..1 comes in; read back are `x`/`y` (-1..1), `sizex`/`sizey` (only with `resizing`) and `red`/`green`/`blue` (only with `colorFiltering`).</source>
+        <translation>EEL-Quartett. init/frame/beat laufen einmal je Aufbau/Frame/Beat und setzen `n` (Anzahl der Sprites); der Punkt-Code läuft je Sprite. Läuft je Sprite: hinein kommt `i` 0..1; zurückgelesen werden `x`/`y` (-1..1), `sizex`/`sizey` (nur mit `resizing`) und `red`/`green`/`blue` (nur mit `colorFiltering`).</translation>
+    </message>
+    <message>
+        <source>EEL quartet. init/frame/beat run once per setup/frame/beat and set `n` (number of triangles); the point code runs per triangle.</source>
+        <translation>EEL-Quartett. init/frame/beat laufen einmal je Aufbau/Frame/Beat und setzen `n` (Anzahl der Dreiecke); der Punkt-Code läuft je Dreieck.</translation>
+    </message>
+    <message>
+        <source>EEL quartet. init/frame/beat run once per setup/frame/beat and set `n` (number of triangles); the point code runs per triangle. Runs per triangle: read back are `x1`/`y1`, `x2`/`y2`, `x3`/`y3` (-1..1) and `red`/`green`/`blue`.</source>
+        <translation>EEL-Quartett. init/frame/beat laufen einmal je Aufbau/Frame/Beat und setzen `n` (Anzahl der Dreiecke); der Punkt-Code läuft je Dreieck. Läuft je Dreieck: zurückgelesen werden `x1`/`y1`, `x2`/`y2`, `x3`/`y3` (-1..1) und `red`/`green`/`blue`.</translation>
+    </message>
+    <message>
+        <source>EEL quartet. init/frame/beat run once per setup/frame/beat and set `n` (number of triangles); the point code runs per triangle. Runs per triangle: read back are `x1`/`y1`, `x2`/`y2`, `x3`/`y3` (-1..1) and `red`/`green`/`blue`. FILLED is the reference state (probe `triangle_n_literal`, S51: the former wireframe produced 4009 instead of 23424 pixels). `false` is therefore a deliberate deviation from AVS, not an alternative default.</source>
+        <translation>EEL-Quartett. init/frame/beat laufen einmal je Aufbau/Frame/Beat und setzen `n` (Anzahl der Dreiecke); der Punkt-Code läuft je Dreieck. Läuft je Dreieck: zurückgelesen werden `x1`/`y1`, `x2`/`y2`, `x3`/`y3` (-1..1) und `red`/`green`/`blue`. GEFÜLLT ist der Stand der Referenz (Probe `triangle_n_literal`, S51: das frühere Drahtgitter ergab 4009 statt 23424 Pixel). `false` ist deshalb eine bewusste Abweichung von AVS, keine andere Vorgabe.</translation>
+    </message>
+    <message>
+        <source>EEL quartet. init/frame/beat run once per setup/frame/beat and set, among other things, `n` (point count); the point code runs per point.</source>
+        <translation>EEL-Quartett. init/frame/beat laufen einmal je Aufbau/Frame/Beat und setzen unter anderem `n` (Punktzahl); der Punkt-Code läuft je Punkt.</translation>
+    </message>
+    <message>
+        <source>EEL quartet. init/frame/beat run once per setup/frame/beat and set, among other things, `n` (point count); the point code runs per point. Runs per point: `i` 0..1 and `v` (audio) come in; `x`/`y` (-1..1), `red`/`green`/`blue`, `linesize`, `skip` and `drawmode` are read back.</source>
+        <translation>EEL-Quartett. init/frame/beat laufen einmal je Aufbau/Frame/Beat und setzen unter anderem `n` (Punktzahl); der Punkt-Code läuft je Punkt. Läuft je Punkt: `i` 0..1 und `v` (Audio) kommen herein; `x`/`y` (-1..1), `red`/`green`/`blue`, `linesize`, `skip` und `drawmode` werden zurückgelesen.</translation>
+    </message>
+    <message>
+        <source>EEL quartet. init/frame/beat run once per setup/frame/beat and set, among other things, `n` (point count); the point code runs per point. Runs per point: `i` 0..1 and `v` (audio) come in; `x`/`y` (-1..1), `red`/`green`/`blue`, `linesize`, `skip` and `drawmode` are read back. Start value for `n` — the point code runs this many times. A script that sets `n` itself wins.</source>
+        <translation>EEL-Quartett. init/frame/beat laufen einmal je Aufbau/Frame/Beat und setzen unter anderem `n` (Punktzahl); der Punkt-Code läuft je Punkt. Läuft je Punkt: hinein kommen `i` 0..1 und `v` (Audio); zurückgelesen werden `x`/`y` (-1..1), `red`/`green`/`blue`, `linesize`, `skip` und `drawmode`. Startwert für `n` — so oft läuft der Punkt-Code. Ein Skript, das `n` selbst setzt, hat Vorrang.</translation>
+    </message>
+    <message>
+        <source>EEL slots (order: frame BEFORE beat): may override `px`..`pz`, `tx`..`tz`, `fov`, `roll`, `fogstart`, `fogend`. The field values above are the initial values at translation time. Colors via script (Block B, S79): `fogcolor_r`, `fogcolor_g`, `fogcolor_b` (0..1).</source>
+        <translation>EEL-Slots (Reihenfolge: frame VOR beat): dürfen `px`..`pz`, `tx`..`tz`, `fov`, `roll`, `fogstart`, `fogend` überschreiben. Die Feldwerte oben sind die Anfangswerte beim Übersetzen. Farben per Skript (Block B, S79): `fogcolor_r`, `fogcolor_g`, `fogcolor_b` (0..1).</translation>
+    </message>
+    <message>
+        <source>EEL slots for the terrain; they share their variables with the point code below. Colors via script (Block B, S79): `meshcolor_r`, `meshcolor_g`, `meshcolor_b`, `colorlow_r`, `colorlow_g`, `colorlow_b`, `colorhigh_r`, `colorhigh_g`, `colorhigh_b` (0..1). More fields via script (Block D, S79): `baseamp`, `yoffset`, `extent`, `dotsize`, `falloff`.</source>
+        <translation>EEL-Slots für das Gelände; sie teilen ihre Variablen mit dem Punkt-Code darunter. Farben per Skript (Block B, S79): `meshcolor_r`, `meshcolor_g`, `meshcolor_b`, `colorlow_r`, `colorlow_g`, `colorlow_b`, `colorhigh_r`, `colorhigh_g`, `colorhigh_b` (0..1). Weitere Felder per Skript (Block D, S79): `baseamp`, `yoffset`, `extent`, `dotsize`, `falloff`.</translation>
+    </message>
+    <message>
+        <source>EEL slots that share their variables with the stage code: init once at build time, frame per frame, beat per beat.</source>
+        <translation>EEL-Slots, die sich ihre Variablen mit dem Stufen-Code teilen: init einmal beim Aufbau, frame je Frame, beat je Beat.</translation>
+    </message>
+    <message>
+        <source>EEL slots that share their variables with the stage code: init once at build time, frame per frame, beat per beat. Recompute the table every frame instead of once after translation. Needed as soon as the curve depends on `time` or on the audio.</source>
+        <translation>EEL-Slots, die ihre Variablen mit dem Stufen-Code teilen: init einmal beim Aufbau, frame je Frame, beat je Beat. Berechnet die Tabelle in jedem Frame neu statt einmal nach dem Übersetzen. Nötig, sobald die Kurve von `time` oder vom Audio abhängt.</translation>
+    </message>
+    <message>
+        <source>EEL slots without an image of their own: the node only computes and stores its results in the shared variables (`reg00`..`reg99`, `gmegabuf`), which the following nodes read. `loadMode` controls when the init slot runs again.</source>
+        <translation>EEL-Slots ohne eigenes Bild: der Knoten rechnet nur und legt seine Ergebnisse in den gemeinsamen Variablen ab (`reg00`..`reg99`, `gmegabuf`), die die folgenden Knoten lesen. `loadMode` bestimmt, wann der Init-Slot erneut läuft.</translation>
+    </message>
+    <message>
+        <source>EEL slots. They set `x`/`y` — the light source in 0..1 (with `oldStyle` in 0..100) — and share their variables. More fields via script (Block D, S79): `depth`, `depth2`.</source>
+        <translation>EEL-Slots: setzen `x`/`y` — die Lichtquelle in 0..1 (bei `oldStyle` in 0..100) — und teilen sich ihre Variablen. Weitere Felder per Skript (Block D, S79): `depth`, `depth2`.</translation>
+    </message>
+    <message>
+        <source>EEL slots. They set `x`/`y` — the shift of the whole image — and share their variables.</source>
+        <translation>EEL-Slots: setzen `x`/`y` — die Verschiebung des ganzen Bildes — und teilen ihre Variablen.</translation>
+    </message>
+    <message>
+        <source>EEL, every frame</source>
+        <translation>EEL, jeden Frame</translation>
+    </message>
+    <message>
+        <source>EEL, on beat</source>
+        <translation>EEL, beim Beat</translation>
+    </message>
+    <message>
+        <source>EEL, on every beat</source>
+        <translation>EEL, bei jedem Beat</translation>
+    </message>
+    <message>
+        <source>EEL, once</source>
+        <translation>EEL, einmal</translation>
+    </message>
+    <message>
+        <source>EEL, once (seed cx,cy,zoom,…)</source>
+        <translation>EEL, einmal (setzt cx,cy,zoom,… als Startwerte)</translation>
+    </message>
+    <message>
+        <source>EEL, once after (re)compile</source>
+        <translation>EEL, einmal nach dem (Neu-)Kompilieren</translation>
+    </message>
+    <message>
+        <source>EEL, once after loading</source>
+        <translation>EEL, einmal nach dem Laden</translation>
+    </message>
+    <message>
+        <source>EEL, per frame (audio-reactive field)</source>
+        <translation>EEL, je Frame (audioreaktives Feld)</translation>
+    </message>
+    <message>
+        <source>EEL, per frame (audio-reactive view)</source>
+        <translation>EEL, je Frame (audioreaktive Ansicht)</translation>
+    </message>
+    <message>
+        <source>EEL, per frame (enabled/clear/beat/alphain/alphaout)</source>
+        <translation>EEL, je Frame (enabled/clear/beat/alphain/alphaout)</translation>
+    </message>
+    <message>
+        <source>Ease in</source>
+        <translation>Ease-In</translation>
+    </message>
+    <message>
+        <source>Ease of the direction change (0 = hard)</source>
+        <translation>Übergang beim Richtungswechsel (0 = hart)</translation>
+    </message>
+    <message>
+        <source>Ease out</source>
+        <translation>Ease-Out</translation>
+    </message>
+    <message>
+        <source>Echo Buffer</source>
+        <translation>Echo-Puffer</translation>
+    </message>
+    <message>
+        <source>Echo of the previous frame, dimmed and zoomed (AVS blitter feedback)</source>
+        <translation>Echo des vorigen Frames, abgedunkelt und gezoomt (Blitter Feedback von AVS)</translation>
+    </message>
+    <message>
+        <source>Echo scale per frame (&gt;1 drifts outward, &lt;1 inward)</source>
+        <translation>Skalierung des Echos je Frame (&gt;1 wandert nach außen, &lt;1 nach innen)</translation>
+    </message>
+    <message>
+        <source>Edge</source>
+        <translation>Rand</translation>
+    </message>
+    <message>
+        <source>Edges (Laplace)</source>
+        <translation>Kanten (Laplace)</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Bearbeiten</translation>
+    </message>
+    <message>
+        <source>Edit Gradient...</source>
+        <translation>Verlauf bearbeiten...</translation>
+    </message>
+    <message>
+        <source>Effect Browser</source>
+        <translation>Effekt-Browser</translation>
+    </message>
+    <message>
+        <source>Effect Chain</source>
+        <translation>Effektkette</translation>
+    </message>
+    <message>
+        <source>Effects</source>
+        <translation>Effekte</translation>
+    </message>
+    <message>
+        <source>Eight courses in G (Woodhouse &amp; Lynch-Aird 2019), the bass courses with an octave string, plucked by a finger, through the lute&apos;s soundboard and air; unmeasured.</source>
+        <translation>Acht Chöre in G (Woodhouse &amp; Lynch-Aird 2019), die Basschöre mit Oktavsaite, mit dem Finger gezupft, durch Resonanzboden und Luft der Laute; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>Elasticity when hitting bar top or boundaries</source>
+        <translation>Elastizität beim Auftreffen auf Balkenende oder Ränder</translation>
+    </message>
+    <message>
+        <source>Electric Bass (finger)</source>
+        <translation>E-Bass (Finger)</translation>
+    </message>
+    <message>
+        <source>Electric Bass (pick)</source>
+        <translation>E-Bass (Plektrum)</translation>
+    </message>
+    <message>
+        <source>Electric Grand Piano</source>
+        <translation>E-Flügel</translation>
+    </message>
+    <message>
+        <source>Electric Guitar (clean)</source>
+        <translation>E-Gitarre (clean)</translation>
+    </message>
+    <message>
+        <source>Electric Guitar (jazz)</source>
+        <translation>E-Gitarre (Jazz)</translation>
+    </message>
+    <message>
+        <source>Electric Guitar (muted)</source>
+        <translation>E-Gitarre (gedämpft)</translation>
+    </message>
+    <message>
+        <source>Electric Piano 1</source>
+        <translation>E-Piano 1</translation>
+    </message>
+    <message>
+        <source>Electric Piano 2</source>
+        <translation>E-Piano 2</translation>
+    </message>
+    <message>
+        <source>Electric grand piano</source>
+        <translation>E-Flügel</translation>
+    </message>
+    <message>
+        <source>Electronic</source>
+        <translation>Elektronisch</translation>
+    </message>
+    <message>
+        <source>Elephant Valley</source>
+        <translation>Elefantental</translation>
+    </message>
+    <message>
+        <source>Emboss</source>
+        <translation>Relief</translation>
+    </message>
+    <message>
+        <source>Enable Peaks</source>
+        <translation>Spitzen anzeigen</translation>
+    </message>
+    <message>
+        <source>Enable Spring</source>
+        <translation>Feder einschalten</translation>
+    </message>
+    <message>
+        <source>Enable persistence effect (trails)</source>
+        <translation>Nachleuchten einschalten (Trails)</translation>
+    </message>
+    <message>
+        <source>End of the characteristic per key</source>
+        <translation>Ende der Kennlinie je Taste</translation>
+    </message>
+    <message>
+        <source>Endless zoom into an escape-time fractal.</source>
+        <translation>Endloser Zoom in ein Escape-Time-Fraktal.</translation>
+    </message>
+    <message>
+        <source>English Horn</source>
+        <translation>Englischhorn</translation>
+    </message>
+    <message>
+        <source>Envelope</source>
+        <translation>Hüllkurve</translation>
+    </message>
+    <message>
+        <source>Epicycles</source>
+        <translation>Epizykel</translation>
+    </message>
+    <message>
+        <source>Escape-time fractals (Mandelbrot, Julia, Phoenix …) through a gradient.</source>
+        <translation>Escape-Time-Fraktale (Mandelbrot, Julia, Phoenix …) durch einen Verlauf eingefärbt.</translation>
+    </message>
+    <message>
+        <source>Every 16 Beats</source>
+        <translation>Alle 16 Beats</translation>
+    </message>
+    <message>
+        <source>Every frame</source>
+        <translation>Jeden Frame</translation>
+    </message>
+    <message>
+        <source>Every note is computed from a physical model: a felt hammer strikes the strings of the key, and their force goes through the soundboard</source>
+        <translation>Jede Note wird aus einem physikalischen Modell gerechnet: Ein Filzhammer schlägt die Saiten der Taste an, ihre Kraft geht durch den Resonanzboden</translation>
+    </message>
+    <message>
+        <source>Every note is computed from a physical model: the plucked string, the string course and the other strings ringing along, and their force goes through the body</source>
+        <translation>Jede Note wird aus einem physikalischen Modell gerechnet: die gezupfte Saite, der Chor und die mitschwingenden Saiten, ihre Kraft geht durch den Korpus</translation>
+    </message>
+    <message>
+        <source>Every-Fourth Reset</source>
+        <translation>Leeren alle vier</translation>
+    </message>
+    <message>
+        <source>EveryLine</source>
+        <translation>Jede Zeile</translation>
+    </message>
+    <message>
+        <source>EveryPixel</source>
+        <translation>Jedes Pixel</translation>
+    </message>
+    <message>
+        <source>Excitation</source>
+        <translation>Anregung</translation>
+    </message>
+    <message>
+        <source>Exit</source>
+        <translation>Beenden</translation>
+    </message>
+    <message>
+        <source>Exponent of the lip mass over the lip frequency</source>
+        <translation>Exponent der Lippenmasse über der Lippenfrequenz</translation>
+    </message>
+    <message>
+        <source>Exponent of the rest opening over the lip frequency</source>
+        <translation>Exponent der Ruheöffnung über der Lippenfrequenz</translation>
+    </message>
+    <message>
+        <source>Exponential</source>
+        <translation>Exponentiell</translation>
+    </message>
+    <message>
+        <source>Extend</source>
+        <translation>Erweitern</translation>
+    </message>
+    <message>
+        <source>Extra cylinder length per key</source>
+        <translation>Zusätzliche Zylinderlänge je Taste</translation>
+    </message>
+    <message>
+        <source>Extra length</source>
+        <translation>Zusatzlänge</translation>
+    </message>
+    <message>
+        <source>F (−1 flat, 0 natural, +1 sharp)</source>
+        <translation>F (−1 erniedrigt, 0 ohne Vorzeichen, +1 erhöht)</translation>
+    </message>
+    <message>
+        <source>FFT spectrum processing with frequency mapping and smoothing</source>
+        <translation>FFT-Spektrum mit Frequenzzuordnung und Glättung</translation>
+    </message>
+    <message>
+        <source>FFT spectrum: f 0..1 = low..high (row 0 of the 512x2 texture)</source>
+        <translation>FFT-Spektrum: f 0..1 = tief..hoch (Zeile 0 der 512x2-Textur)</translation>
+    </message>
+    <message>
+        <source>FX 1 (rain)</source>
+        <translation>FX 1 (Regen)</translation>
+    </message>
+    <message>
+        <source>FX 2 (soundtrack)</source>
+        <translation>FX 2 (Soundtrack)</translation>
+    </message>
+    <message>
+        <source>FX 3 (crystal)</source>
+        <translation>FX 3 (Kristall)</translation>
+    </message>
+    <message>
+        <source>FX 4 (atmosphere)</source>
+        <translation>FX 4 (Atmosphäre)</translation>
+    </message>
+    <message>
+        <source>FX 5 (brightness)</source>
+        <translation>FX 5 (Helligkeit)</translation>
+    </message>
+    <message>
+        <source>FX 6 (goblins)</source>
+        <translation>FX 6 (Kobolde)</translation>
+    </message>
+    <message>
+        <source>FX 7 (echoes)</source>
+        <translation>FX 7 (Echos)</translation>
+    </message>
+    <message>
+        <source>FX 8 (sci-fi)</source>
+        <translation>FX 8 (Sci-Fi)</translation>
+    </message>
+    <message>
+        <source>Factor on the orbit width (was fixed 1)</source>
+        <translation>Faktor auf die Bahnbreite (war fest 1)</translation>
+    </message>
+    <message>
+        <source>Factor on the spread of the burst center</source>
+        <translation>Faktor auf die Streuung der Explosionsmitte</translation>
+    </message>
+    <message>
+        <source>Fade Time</source>
+        <translation>Ausblendzeit</translation>
+    </message>
+    <message>
+        <source>Fade duration for Normal/Single modes (seconds)</source>
+        <translation>Ausblenddauer in den Modi Normal/Einzeln (Sekunden)</translation>
+    </message>
+    <message>
+        <source>Fade out: duration in seconds over which the carryover dies away (echo additionally damped each frame); only effective in &quot;Fade out&quot; mode.</source>
+        <translation>Ausblenden: Dauer in Sekunden, über die der Übertrag ausklingt (das Echo wird zusätzlich in jedem Frame gedämpft); wirkt nur im Modus „Ausblenden“.</translation>
+    </message>
+    <message>
+        <source>Fades the image step by step towards a colour.</source>
+        <translation>Blendet das Bild schrittweise zu einer Farbe hin aus.</translation>
+    </message>
+    <message>
+        <source>Fading Trail</source>
+        <translation>Verblassende Spur</translation>
+    </message>
+    <message>
+        <source>Fading: share of the CARRYOVER 0..1 (0 = like &quot;Clear&quot;, 1 = like &quot;Keep&quot;); only effective in &quot;Fading&quot; mode.</source>
+        <translation>Mischen: Anteil des ÜBERTRAGS 0..1 (0 = wie „Leeren“, 1 = wie „Behalten“); wirkt nur im Modus „Mischen“.</translation>
+    </message>
+    <message>
+        <source>Fall / doit: depth</source>
+        <translation>Fall / Doit: Tiefe</translation>
+    </message>
+    <message>
+        <source>Fall / doit: length</source>
+        <translation>Fall / Doit: Länge</translation>
+    </message>
+    <message>
+        <source>Fall Back</source>
+        <translation>Zurückfallen</translation>
+    </message>
+    <message>
+        <source>Fall acceleration (negative=float up, 0=stay, positive=fall)</source>
+        <translation>Fallbeschleunigung (negativ=steigt, 0=bleibt, positiv=fällt)</translation>
+    </message>
+    <message>
+        <source>Falling</source>
+        <translation>Fallend</translation>
+    </message>
+    <message>
+        <source>Fan/spread angle in degrees around the direction (360 = radial in all directions)</source>
+        <translation>Fächer-/Streuwinkel in Grad um die Richtung (360 = strahlenförmig in alle Richtungen)</translation>
+    </message>
+    <message>
+        <source>Far</source>
+        <translation>Fern</translation>
+    </message>
+    <message>
+        <source>Fat Snare</source>
+        <translation>Fette Snare</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>Favoriten</translation>
+    </message>
+    <message>
+        <source>Female Choir</source>
+        <translation>Frauenchor</translation>
+    </message>
+    <message>
+        <source>Few Large Balls</source>
+        <translation>Wenige große Kugeln</translation>
+    </message>
+    <message>
+        <source>Fifth Pad</source>
+        <translation>Quinten-Pad</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Datei</translation>
+    </message>
+    <message>
+        <source>File source: video path (MP4/MKV/WebM/MOV/WMV/AVI — FFmpeg backend). Empty = draw nothing</source>
+        <translation>Dateiquelle: Pfad des Videos (MP4/MKV/WebM/MOV/WMV/AVI — FFmpeg-Backend). Leer = nichts zeichnen</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Füllung</translation>
+    </message>
+    <message>
+        <source>Fill left channel to zero line</source>
+        <translation>Linken Kanal bis zur Nulllinie füllen</translation>
+    </message>
+    <message>
+        <source>Fill mono channel to zero line</source>
+        <translation>Monokanal bis zur Nulllinie füllen</translation>
+    </message>
+    <message>
+        <source>Fill opacity for left channel</source>
+        <translation>Deckkraft der Füllung des linken Kanals</translation>
+    </message>
+    <message>
+        <source>Fill opacity for mono channel</source>
+        <translation>Deckkraft der Füllung des Monokanals</translation>
+    </message>
+    <message>
+        <source>Fill opacity for right channel</source>
+        <translation>Deckkraft der Füllung des rechten Kanals</translation>
+    </message>
+    <message>
+        <source>Fill right channel to zero line</source>
+        <translation>Rechten Kanal bis zur Nulllinie füllen</translation>
+    </message>
+    <message>
+        <source>Filled</source>
+        <translation>Gefüllt</translation>
+    </message>
+    <message>
+        <source>Fills the frame with a colour.</source>
+        <translation>Füllt den Frame mit einer Farbe.</translation>
+    </message>
+    <message>
+        <source>Film Grain</source>
+        <translation>Filmkorn</translation>
+    </message>
+    <message>
+        <source>Fine Rain</source>
+        <translation>Feiner Regen</translation>
+    </message>
+    <message>
+        <source>Fine Star</source>
+        <translation>Feiner Stern</translation>
+    </message>
+    <message>
+        <source>Finger Bass</source>
+        <translation>Fingerbass</translation>
+    </message>
+    <message>
+        <source>Fire Swirl</source>
+        <translation>Feuerstrudel</translation>
+    </message>
+    <message>
+        <source>Firework bursts of sparks on beats.</source>
+        <translation>Feuerwerk aus Funkenstößen bei Beats.</translation>
+    </message>
+    <message>
+        <source>First formula coefficient. Its meaning depends on `type`: Lorenz sigma (x7.142857), Clifford/De Jong the factor inside the sine, Aizawa the z term.</source>
+        <translation>Erster Koeffizient der Formel. Seine Bedeutung hängt von `type` ab: Lorenz sigma (x7.142857), Clifford/De Jong der Faktor im Sinus, Aizawa der z-Term.</translation>
+    </message>
+    <message>
+        <source>Fisheye</source>
+        <translation>Fischauge</translation>
+    </message>
+    <message>
+        <source>Fisheye Breathing</source>
+        <translation>Atmendes Fischauge</translation>
+    </message>
+    <message>
+        <source>Fit into the chain image: 0 = stretch, 1 = fit (letterbox), 2 = fill (crop)</source>
+        <translation>In das Bild der Kette einpassen: 0 = strecken, 1 = einpassen (Letterbox), 2 = füllen (beschneiden)</translation>
+    </message>
+    <message>
+        <source>Five color-gradient stops (0x00RRGGBB), mapped over the height of the grid points.</source>
+        <translation>Fünf Stufen des Farbverlaufs (0x00RRGGBB), über die Höhe der Gitterpunkte verteilt.</translation>
+    </message>
+    <message>
+        <source>Five color-gradient stops (0x00RRGGBB), mapped over the height of the particles.</source>
+        <translation>Fünf Stufen des Farbverlaufs (0x00RRGGBB), über die Höhe der Partikel verteilt.</translation>
+    </message>
+    <message>
+        <source>Fixed</source>
+        <translation>Fest</translation>
+    </message>
+    <message>
+        <source>Fixed Color</source>
+        <translation>Feste Farbe</translation>
+    </message>
+    <message>
+        <source>Fixed color when auto is off</source>
+        <translation>Feste Farbe, wenn Auto aus ist</translation>
+    </message>
+    <message>
+        <source>Fixed mode ratios</source>
+        <translation>Feste Modenverhältnisse</translation>
+    </message>
+    <message>
+        <source>Fixed rotation angle in radians, added to the running rotation.</source>
+        <translation>Fester Drehwinkel in Radiant, zur laufenden Drehung addiert.</translation>
+    </message>
+    <message>
+        <source>Fixed rotation angle of the view in radians, added to the running rotation.</source>
+        <translation>Fester Drehwinkel der Ansicht in Radiant, zur laufenden Drehung addiert.</translation>
+    </message>
+    <message>
+        <source>Flame / IFS chaos-game renderer.</source>
+        <translation>Flame-/IFS-Renderer nach dem Chaos-Spiel.</translation>
+    </message>
+    <message>
+        <source>Flash</source>
+        <translation>Blitz</translation>
+    </message>
+    <message>
+        <source>Floating Drift</source>
+        <translation>Schwebende Drift</translation>
+    </message>
+    <message>
+        <source>Floor</source>
+        <translation>Untergrenze</translation>
+    </message>
+    <message>
+        <source>Flower</source>
+        <translation>Blume</translation>
+    </message>
+    <message>
+        <source>Flower Flute</source>
+        <translation>Blumenflöte</translation>
+    </message>
+    <message>
+        <source>Fluegel (RT-0425) gekappt auf 1,189 m (Yamaha U1 46,8″, nur Bericht) — keine Mensur eines Upright frei (F-7 a: aus Basslaenge und gemessenem B an K18 zurueckrechnen, lokal)</source>
+        <translation>Flügel (RT-0425) gekappt auf 1,189 m (Yamaha U1 46,8″, nur Bericht) — keine Mensur eines Upright frei (F-7 a: aus Basslänge und gemessenem B an K18 zurückrechnen, lokal)</translation>
+    </message>
+    <message>
+        <source>Flute</source>
+        <translation>Querflöte</translation>
+    </message>
+    <message>
+        <source>Fly Forward (Fog)</source>
+        <translation>Flug vorwärts (Nebel)</translation>
+    </message>
+    <message>
+        <source>Fly-through starfield, faster on beats.</source>
+        <translation>Flug durch ein Sternenfeld, bei Beats schneller.</translation>
+    </message>
+    <message>
+        <source>Font weight of the preview lines: 0 = same as the current line, otherwise 400 normal, 700 bold (bold from 600).</source>
+        <translation>Strichstärke der Vorschauzeilen: 0 = wie die aktuelle Zeile, sonst 400 normal, 700 fett (fett ab 600).</translation>
+    </message>
+    <message>
+        <source>Footage in semitones</source>
+        <translation>Fußlage in Halbtönen</translation>
+    </message>
+    <message>
+        <source>For the dembow: 808 kick and snare, a 707 clap, conga, rim and cowbell.</source>
+        <translation>Für den Dembow: 808-Kick und -Snare, eine 707-Clap, Conga, Rim und Cowbell.</translation>
+    </message>
+    <message>
+        <source>For the one drop: kick and rim shot together on the three.</source>
+        <translation>Für den One Drop: Kick und Rimshot zusammen auf der Drei.</translation>
+    </message>
+    <message>
+        <source>Force at release per key (level 0)</source>
+        <translation>Kraft beim Loslassen je Taste (Pegel 0)</translation>
+    </message>
+    <message>
+        <source>Fountain</source>
+        <translation>Fontäne</translation>
+    </message>
+    <message>
+        <source>Four layers of driven, band-passed noise, three short hits and a tail. Built for the note C2.</source>
+        <translation>Vier Schichten aus angezerrtem, bandpassgefiltertem Rauschen, drei kurze Schläge und eine Fahne. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>Four nylon strings in re-entrant tuning, G C E A (Extended KS), short and bright.</source>
+        <translation>Vier Nylonsaiten in reentranter Stimmung, G C E A (Extended KS), kurz und hell.</translation>
+    </message>
+    <message>
+        <source>Four sines that enter one after the other, each higher than the last.</source>
+        <translation>Vier Sinustöne, die nacheinander einsetzen, jeder höher als der vorige.</translation>
+    </message>
+    <message>
+        <source>Four strings plucked hard (Waveguide) on a bridge single coil, a thump below and a short pop an octave above.</source>
+        <translation>Vier hart gezupfte Saiten (Waveguide) an einem Single Coil am Steg, darunter ein dumpfer Schlag und eine Oktave darüber ein kurzer Pop.</translation>
+    </message>
+    <message>
+        <source>Four strings plucked softly (Extended KS, no body yet) with a woody sine underneath.</source>
+        <translation>Vier weich gezupfte Saiten (Extended KS, noch ohne Korpus) mit einem holzigen Sinus darunter.</translation>
+    </message>
+    <message>
+        <source>Four strings plucked with the fingers (Waveguide) on two single coils, a sine underneath.</source>
+        <translation>Vier mit den Fingern gezupfte Saiten (Waveguide) an zwei Single Coils, darunter ein Sinus.</translation>
+    </message>
+    <message>
+        <source>Four violin strings plucked with the finger (Extended KS, no body yet), short.</source>
+        <translation>Vier mit dem Finger gezupfte Violinsaiten (Extended KS, noch ohne Korpus), kurz.</translation>
+    </message>
+    <message>
+        <source>Fourth coefficient: Clifford/De Jong the cosine part in y, Aizawa the rotation in the xy plane. Lorenz does not use it.</source>
+        <translation>Vierter Koeffizient: Clifford/De Jong der Kosinusanteil in y, Aizawa die Drehung in der xy-Ebene. Lorenz verwendet ihn nicht.</translation>
+    </message>
+    <message>
+        <source>Fractals</source>
+        <translation>Fraktale</translation>
+    </message>
+    <message>
+        <source>Frame Mode</source>
+        <translation>Bildraten-Modus</translation>
+    </message>
+    <message>
+        <source>Free reed</source>
+        <translation>Durchschlagende Zunge</translation>
+    </message>
+    <message>
+        <source>Free text. The node draws nothing — it keeps a note in the chain.</source>
+        <translation>Freier Text. Der Knoten zeichnet nichts — er hält eine Notiz in der Kette fest.</translation>
+    </message>
+    <message>
+        <source>Freeze Color</source>
+        <translation>Farbe einfrieren</translation>
+    </message>
+    <message>
+        <source>Freeze Spawner Color</source>
+        <translation>Erzeugerfarbe einfrieren</translation>
+    </message>
+    <message>
+        <source>French Horn</source>
+        <translation>Waldhorn</translation>
+    </message>
+    <message>
+        <source>Frequency Scale</source>
+        <translation>Frequenzskala</translation>
+    </message>
+    <message>
+        <source>Frequency of the note</source>
+        <translation>Frequenz der Note</translation>
+    </message>
+    <message>
+        <source>Fretless</source>
+        <translation>Bundlos</translation>
+    </message>
+    <message>
+        <source>Fretless Bass</source>
+        <translation>Bundloser Bass</translation>
+    </message>
+    <message>
+        <source>Frets</source>
+        <translation>Bünde</translation>
+    </message>
+    <message>
+        <source>Frozen Grain</source>
+        <translation>Eingefrorenes Korn</translation>
+    </message>
+    <message>
+        <source>Fullscreen</source>
+        <translation>Vollbild</translation>
+    </message>
+    <message>
+        <source>Fundamental of the natural tones</source>
+        <translation>Grundton der Naturtöne</translation>
+    </message>
+    <message>
+        <source>Fundamental of the open pipe (0 = natural tones only)</source>
+        <translation>Grundton des offenen Rohrs (0 = nur Naturtöne)</translation>
+    </message>
+    <message>
+        <source>Fundamental per note</source>
+        <translation>Grundton je Note</translation>
+    </message>
+    <message>
+        <source>G (−1 flat, 0 natural, +1 sharp)</source>
+        <translation>G (−1 erniedrigt, 0 ohne Vorzeichen, +1 erhöht)</translation>
+    </message>
+    <message>
+        <source>GL Trail</source>
+        <translation>GL-Trail</translation>
+    </message>
+    <message>
+        <source>GLSL force field (optional): defines `vec2 kraft(vec2 pos, vec2 vel, float alter)` — additional acceleration in UV/s²; uniforms uTime, uDelta, uResolution, bass, mid, treb, vol, beat. Empty = gravity/drag only</source>
+        <translation>GLSL-Kraftfeld (optional): definiert `vec2 kraft(vec2 pos, vec2 vel, float alter)` — zusätzliche Beschleunigung in UV/s²; Uniforms uTime, uDelta, uResolution, bass, mid, treb, vol, beat. Leer = nur Schwerkraft/Luftwiderstand</translation>
+    </message>
+    <message>
+        <source>GLSL force field (optional): defines `vec2 kraft(vec2 pos, vec2 vel, float alter)` — additional acceleration in UV/s²; uniforms uTime, uDelta, uResolution, bass, mid, treb, vol, beat. Empty = gravity/drag only Parameter script (Strang D): `spawnx`, `spawny`, `spread`, `speed`, `dir`, `fan`, `gravx`, `gravy`, `drag`, `life`, `size` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `colorstart_r`, `colorstart_g`, `colorstart_b`, `colorend_r`, `colorend_g`, `colorend_b` (0..1). More fields via script (Block D, S79): `sizeendfactor`, `lifejitter`.</source>
+        <translation>GLSL-Kraftfeld (optional): definiert `vec2 kraft(vec2 pos, vec2 vel, float alter)` — zusätzliche Beschleunigung in UV/s²; Uniforms uTime, uDelta, uResolution, bass, mid, treb, vol, beat. Leer = nur Schwerkraft/Luftwiderstand Parameter-Skript (Strang D): `spawnx`, `spawny`, `spread`, `speed`, `dir`, `fan`, `gravx`, `gravy`, `drag`, `life`, `size` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `colorstart_r`, `colorstart_g`, `colorstart_b`, `colorend_r`, `colorend_g`, `colorend_b` (0..1). Weitere Felder per Skript (Block D, S79): `sizeendfactor`, `lifejitter`.</translation>
+    </message>
+    <message>
+        <source>GLSL force field (optional): defines `vec2 kraft(vec2 pos, vec2 vel, float alter)` — additional acceleration in UV/s²; uniforms uTime, uDelta, uResolution, bass, mid, treb, vol, beat. Empty = gravity/drag only Parameter script (Strang D): `spawnx`, `spawny`, `spread`, `speed`, `dir`, `fan`, `gravx`, `gravy`, `drag`, `life`, `size` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `colorstart_r`, `colorstart_g`, `colorstart_b`, `colorend_r`, `colorend_g`, `colorend_b` (0..1). More fields via script (Block D, S79): `sizeendfactor`, `lifejitter`. Parameter script (Strang D): `spawnx`, `spawny`, `spread`, `speed`, `dir`, `fan`, `gravx`, `gravy`, `drag`, `life`, `size` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `colorstart_r`, `colorstart_g`, `colorstart_b`, `colorend_r`, `colorend_g`, `colorend_b` (0..1). More fields via script (Block D, S79): `sizeendfactor`, `lifejitter`.</source>
+        <translation>GLSL-Kraftfeld (optional): definiert `vec2 kraft(vec2 pos, vec2 vel, float alter)` — zusätzliche Beschleunigung in UV/s²; Uniforms uTime, uDelta, uResolution, bass, mid, treb, vol, beat. Leer = nur Schwerkraft/Luftwiderstand Parameter-Skript (Strang D): `spawnx`, `spawny`, `spread`, `speed`, `dir`, `fan`, `gravx`, `gravy`, `drag`, `life`, `size` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `colorstart_r`, `colorstart_g`, `colorstart_b`, `colorend_r`, `colorend_g`, `colorend_b` (0..1). Weitere Felder per Skript (Block D, S79): `sizeendfactor`, `lifejitter`. Parameter-Skript (Strang D): `spawnx`, `spawny`, `spread`, `speed`, `dir`, `fan`, `gravx`, `gravy`, `drag`, `life`, `size` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `colorstart_r`, `colorstart_g`, `colorstart_b`, `colorend_r`, `colorend_g`, `colorend_b` (0..1). Weitere Felder per Skript (Block D, S79): `sizeendfactor`, `lifejitter`.</translation>
+    </message>
+    <message>
+        <source>GLSL force field (optional): defines `vec2 kraft(vec2 pos, vec2 vel, float alter)` — additional acceleration in UV/s²; uniforms uTime, uDelta, uResolution, bass, mid, treb, vol, beat. Empty = gravity/drag only Parameter script (Strang D): `spawnx`, `spawny`, `spread`, `speed`, `dir`, `fan`, `gravx`, `gravy`, `drag`, `life`, `size` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `colorstart_r`, `colorstart_g`, `colorstart_b`, `colorend_r`, `colorend_g`, `colorend_b` (0..1). More fields via script (Block D, S79): `sizeendfactor`, `lifejitter`. Parameter script (Strang D): `spawnx`, `spawny`, `spread`, `speed`, `dir`, `fan`, `gravx`, `gravy`, `drag`, `life`, `size` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `colorstart_r`, `colorstart_g`, `colorstart_b`, `colorend_r`, `colorend_g`, `colorend_b` (0..1). More fields via script (Block D, S79): `sizeendfactor`, `lifejitter`. Parameter script (Strang D): `spawnx`, `spawny`, `spread`, `speed`, `dir`, `fan`, `gravx`, `gravy`, `drag`, `life`, `size` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `colorstart_r`, `colorstart_g`, `colorstart_b`, `colorend_r`, `colorend_g`, `colorend_b` (0..1). More fields via script (Block D, S79): `sizeendfactor`, `lifejitter`.</source>
+        <translation>GLSL-Kraftfeld (optional): definiert `vec2 kraft(vec2 pos, vec2 vel, float alter)` — zusätzliche Beschleunigung in UV/s²; Uniforms uTime, uDelta, uResolution, bass, mid, treb, vol, beat. Leer = nur Schwerkraft/Luftwiderstand Parameter-Skript (Strang D): `spawnx`, `spawny`, `spread`, `speed`, `dir`, `fan`, `gravx`, `gravy`, `drag`, `life`, `size` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `colorstart_r`, `colorstart_g`, `colorstart_b`, `colorend_r`, `colorend_g`, `colorend_b` (0..1). Weitere Felder per Skript (Block D, S79): `sizeendfactor`, `lifejitter`. Parameter-Skript (Strang D): `spawnx`, `spawny`, `spread`, `speed`, `dir`, `fan`, `gravx`, `gravy`, `drag`, `life`, `size` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `colorstart_r`, `colorstart_g`, `colorstart_b`, `colorend_r`, `colorend_g`, `colorend_b` (0..1). Weitere Felder per Skript (Block D, S79): `sizeendfactor`, `lifejitter`. Parameter-Skript (Strang D): `spawnx`, `spawny`, `spread`, `speed`, `dir`, `fan`, `gravx`, `gravy`, `drag`, `life`, `size` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `colorstart_r`, `colorstart_g`, `colorstart_b`, `colorend_r`, `colorend_g`, `colorend_b` (0..1). Weitere Felder per Skript (Block D, S79): `sizeendfactor`, `lifejitter`.</translation>
+    </message>
+    <message>
+        <source>GLSL: defines `vec2 warp(vec2 uv)` (uv 0..1, return value = source UV). Uniforms: uTime, uDelta, uFrame, uResolution, bass, mid, treb, vol, beat. Empty = identity (passthrough)</source>
+        <translation>GLSL: definiert `vec2 warp(vec2 uv)` (uv 0..1, Rückgabewert = Quell-UV). Uniforms: uTime, uDelta, uFrame, uResolution, bass, mid, treb, vol, beat. Leer = Identität (durchgereicht)</translation>
+    </message>
+    <message>
+        <source>GLSL: defines `vec4 farbe(vec2 uv, vec4 src)` (uv 0..1, src = source pixel; neighbors via texture(uTex, ...); `filter` is reserved in GLSL). Uniforms: uTime, uDelta, uFrame, uResolution, bass, mid, treb, vol, beat. Empty = identity (passthrough)</source>
+        <translation>GLSL: definiert `vec4 farbe(vec2 uv, vec4 src)` (uv 0..1, src = Quellpixel; Nachbarn über texture(uTex, ...); `filter` ist in GLSL reserviert). Uniforms: uTime, uDelta, uFrame, uResolution, bass, mid, treb, vol, beat. Leer = Identität (durchgereicht)</translation>
+    </message>
+    <message>
+        <source>GPU Modules</source>
+        <translation>GPU-Module</translation>
+    </message>
+    <message>
+        <source>Gain of the displacement. Since the switch to integers (S59) the heights are in REFERENCE units — 1.0 = exactly r_waterbump; the old value 6.0 came from the normalized era and distorted 6-fold.</source>
+        <translation>Verstärkung der Verschiebung. Seit der Umstellung auf Ganzzahlen (S59) stehen die Höhen in Einheiten der REFERENZ — 1,0 = genau r_waterbump; der alte Wert 6,0 stammte aus der normierten Zeit und verzerrte 6-fach.</translation>
+    </message>
+    <message>
+        <source>Gain of the loss filter</source>
+        <translation>Verstärkung des Verlustfilters</translation>
+    </message>
+    <message>
+        <source>Galaxy Twist</source>
+        <translation>Galaxiendrehung</translation>
+    </message>
+    <message>
+        <source>Gamma Breathing</source>
+        <translation>Atmendes Gamma</translation>
+    </message>
+    <message>
+        <source>Gap between bars</source>
+        <translation>Abstand zwischen den Balken</translation>
+    </message>
+    <message>
+        <source>Gap between dashes in pixels</source>
+        <translation>Abstand zwischen den Strichen in Pixel</translation>
+    </message>
+    <message>
+        <source>Gauss sigma (glow pixels)</source>
+        <translation>Gauß-Sigma (Glow-Pixel)</translation>
+    </message>
+    <message>
+        <source>Gaussian 3x3</source>
+        <translation>Gauß 3x3</translation>
+    </message>
+    <message>
+        <source>Gaussian sigma in glow-RT pixels (25 taps fixed)</source>
+        <translation>Gauß-Sigma in Pixeln des Glow-RT (fest 25 Abgriffe)</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation>Zahnrad</translation>
+    </message>
+    <message>
+        <source>Gear Bass</source>
+        <translation>Zahnrad-Bass</translation>
+    </message>
+    <message>
+        <source>Gentle Pull</source>
+        <translation>Sanfter Sog</translation>
+    </message>
+    <message>
+        <source>Gentle Zoom</source>
+        <translation>Sanfter Zoom</translation>
+    </message>
+    <message>
+        <source>Ghost</source>
+        <translation>Geist</translation>
+    </message>
+    <message>
+        <source>Glass Grand Piano</source>
+        <translation>Glasflügel</translation>
+    </message>
+    <message>
+        <source>Glide</source>
+        <translation>Gleiten</translation>
+    </message>
+    <message>
+        <source>Glow Intensity</source>
+        <translation>Glow-Intensität</translation>
+    </message>
+    <message>
+        <source>Glow RT = internal resolution / 2^n (0..4)</source>
+        <translation>Glow-RT = interne Auflösung / 2^n (0..4)</translation>
+    </message>
+    <message>
+        <source>Glow Size</source>
+        <translation>Glow-Größe</translation>
+    </message>
+    <message>
+        <source>Glowing orbs in 3D space.</source>
+        <translation>Leuchtende Kugeln im 3D-Raum.</translation>
+    </message>
+    <message>
+        <source>Gold Tone</source>
+        <translation>Goldton</translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <translation>Verlauf</translation>
+    </message>
+    <message>
+        <source>Gradient Angle</source>
+        <translation>Verlaufswinkel</translation>
+    </message>
+    <message>
+        <source>Gradient Data</source>
+        <translation>Verlaufsdaten</translation>
+    </message>
+    <message>
+        <source>Gradient Preset Name</source>
+        <translation>Name des Verlaufs-Presets</translation>
+    </message>
+    <message>
+        <source>Gradients</source>
+        <translation>Verläufe</translation>
+    </message>
+    <message>
+        <source>Grand Piano</source>
+        <translation>Flügel</translation>
+    </message>
+    <message>
+        <source>Gravity</source>
+        <translation>Schwerkraft</translation>
+    </message>
+    <message>
+        <source>Gravity X in UV/s²</source>
+        <translation>Schwerkraft X in UV/s²</translation>
+    </message>
+    <message>
+        <source>Gravity Y in UV/s² (negative = falls down)</source>
+        <translation>Schwerkraft Y in UV/s² (negativ = fällt nach unten)</translation>
+    </message>
+    <message>
+        <source>Gray-Scott feed rate</source>
+        <translation>Gray-Scott-Zufuhrrate (feed)</translation>
+    </message>
+    <message>
+        <source>Gray-Scott kill rate</source>
+        <translation>Gray-Scott-Abbaurate (kill)</translation>
+    </message>
+    <message>
+        <source>Gray-Scott reaction-diffusion simulation.</source>
+        <translation>Reaktions-Diffusions-Simulation nach Gray-Scott.</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Grün</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Gitter</translation>
+    </message>
+    <message>
+        <source>Grid Style</source>
+        <translation>Rasterstil</translation>
+    </message>
+    <message>
+        <source>Grid line width in pixels</source>
+        <translation>Breite der Rasterlinien in Pixel</translation>
+    </message>
+    <message>
+        <source>Grid nodes vertically.</source>
+        <translation>Gitterknoten senkrecht.</translation>
+    </message>
+    <message>
+        <source>Grid quads in X (2..256) — GPU vertex work, high values cost almost nothing; coarse = angular warp</source>
+        <translation>Gitterfelder in X (2..256) — Vertex-Arbeit auf der GPU, hohe Werte kosten fast nichts; grob = kantiger Warp</translation>
+    </message>
+    <message>
+        <source>Grid quads in X — only when `geometrie == 2`.</source>
+        <translation>Gitterfelder in X — nur wenn `geometrie == 2`.</translation>
+    </message>
+    <message>
+        <source>Grid quads in Y (2..192)</source>
+        <translation>Gitterfelder in Y (2..192)</translation>
+    </message>
+    <message>
+        <source>Grid quads in Y — only when `geometrie == 2`.</source>
+        <translation>Gitterfelder in Y — nur wenn `geometrie == 2`.</translation>
+    </message>
+    <message>
+        <source>Growl Bass</source>
+        <translation>Growl-Bass</translation>
+    </message>
+    <message>
+        <source>Growl: mouth volume</source>
+        <translation>Growl: Mundvolumen</translation>
+    </message>
+    <message>
+        <source>Growl: opening of the vocal folds</source>
+        <translation>Growl: Öffnung der Stimmlippen</translation>
+    </message>
+    <message>
+        <source>Growl: sung interval to the note</source>
+        <translation>Growl: gesungenes Intervall zur Note</translation>
+    </message>
+    <message>
+        <source>Guitar</source>
+        <translation>Gitarre</translation>
+    </message>
+    <message>
+        <source>Guitar (old)</source>
+        <translation>Gitarre (alt)</translation>
+    </message>
+    <message>
+        <source>Guitar Fret Noise</source>
+        <translation>Gitarren-Bundgeräusch</translation>
+    </message>
+    <message>
+        <source>Guitar Harmonics</source>
+        <translation>Gitarren-Flageolett</translation>
+    </message>
+    <message>
+        <source>Guitar standard</source>
+        <translation>Gitarre Standard</translation>
+    </message>
+    <message>
+        <source>Guitar, drop D: computed by rule (no source for this tuning).</source>
+        <translation>Gitarre, Drop D: nach Regel berechnet (keine Quelle für diese Stimmung).</translation>
+    </message>
+    <message>
+        <source>Guitar, standard tuning: every position from chords-db 0.5.1 (MIT, D. Rubert).</source>
+        <translation>Gitarre, Standardstimmung: jede Lage aus chords-db 0.5.1 (MIT, D. Rubert).</translation>
+    </message>
+    <message>
+        <source>Gunshot</source>
+        <translation>Schuss</translation>
+    </message>
+    <message>
+        <source>Half Second</source>
+        <translation>Halbe Sekunde</translation>
+    </message>
+    <message>
+        <source>Half Tempo</source>
+        <translation>Halbes Tempo</translation>
+    </message>
+    <message>
+        <source>Hall of Mirrors</source>
+        <translation>Spiegelsaal</translation>
+    </message>
+    <message>
+        <source>Hammer exponent p</source>
+        <translation>Hammerexponent p</translation>
+    </message>
+    <message>
+        <source>Hammer hysteresis</source>
+        <translation>Hammerhysterese</translation>
+    </message>
+    <message>
+        <source>Hammer mass</source>
+        <translation>Hammermasse</translation>
+    </message>
+    <message>
+        <source>Hammer relaxation</source>
+        <translation>Hammerrelaxation</translation>
+    </message>
+    <message>
+        <source>Hammer stiffness Q0</source>
+        <translation>Hammersteifigkeit Q0</translation>
+    </message>
+    <message>
+        <source>Hammer string</source>
+        <translation>Hammer und Saite</translation>
+    </message>
+    <message>
+        <source>Hammer-on: speed of the finger</source>
+        <translation>Hammer-on: Geschwindigkeit des Fingers</translation>
+    </message>
+    <message>
+        <source>Hammered dulcimer</source>
+        <translation>Hackbrett</translation>
+    </message>
+    <message>
+        <source>Hand acceleration (slide)</source>
+        <translation>Beschleunigung der Hand (Zug)</translation>
+    </message>
+    <message>
+        <source>Hand clap</source>
+        <translation>Händeklatschen</translation>
+    </message>
+    <message>
+        <source>Hand drums</source>
+        <translation>Handtrommeln</translation>
+    </message>
+    <message>
+        <source>Handheld Sway</source>
+        <translation>Handkamera-Schwanken</translation>
+    </message>
+    <message>
+        <source>Hard mute</source>
+        <translation>Harter Mute</translation>
+    </message>
+    <message>
+        <source>Harmonic of the bore the key sounds on</source>
+        <translation>Teilton des Rohrs, auf dem die Taste klingt</translation>
+    </message>
+    <message>
+        <source>Harmonic: finger on the node (rho = R / z0)</source>
+        <translation>Flageolett: Finger auf dem Knoten (rho = R / z0)</translation>
+    </message>
+    <message>
+        <source>Harmonic: width of the fingertip</source>
+        <translation>Flageolett: Breite der Fingerkuppe</translation>
+    </message>
+    <message>
+        <source>Harmonica</source>
+        <translation>Mundharmonika</translation>
+    </message>
+    <message>
+        <source>Harmonics Sweep</source>
+        <translation>Harmonischen-Sweep</translation>
+    </message>
+    <message>
+        <source>Harp</source>
+        <translation>Harfe</translation>
+    </message>
+    <message>
+        <source>Harpsichord</source>
+        <translation>Cembalo</translation>
+    </message>
+    <message>
+        <source>Harpsichord (soundboard of the Dulcken 1755)</source>
+        <translation>Cembalo (Resonanzboden des Dulcken 1755)</translation>
+    </message>
+    <message>
+        <source>Head stiffness E·h</source>
+        <translation>Fellsteifigkeit E·h</translation>
+    </message>
+    <message>
+        <source>Heads</source>
+        <translation>Felle</translation>
+    </message>
+    <message>
+        <source>Heart</source>
+        <translation>Herz</translation>
+    </message>
+    <message>
+        <source>Heart Pad</source>
+        <translation>Herz-Pad</translation>
+    </message>
+    <message>
+        <source>Heart and star</source>
+        <translation>Herz und Stern</translation>
+    </message>
+    <message>
+        <source>Heavy</source>
+        <translation>Stark</translation>
+    </message>
+    <message>
+        <source>Heavy Drop</source>
+        <translation>Schwerer Tropfen</translation>
+    </message>
+    <message>
+        <source>Height Scale</source>
+        <translation>Höhenskalierung</translation>
+    </message>
+    <message>
+        <source>Helicopter</source>
+        <translation>Hubschrauber</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <translation>Hilfe</translation>
+    </message>
+    <message>
+        <source>Hi-Hat Closed</source>
+        <translation>Hi-Hat geschlossen</translation>
+    </message>
+    <message>
+        <source>Hi-Hat Open</source>
+        <translation>Hi-Hat offen</translation>
+    </message>
+    <message>
+        <source>High Tom</source>
+        <translation>Hohes Tom</translation>
+    </message>
+    <message>
+        <source>High agogo</source>
+        <translation>Hohes Agogo</translation>
+    </message>
+    <message>
+        <source>High bongo</source>
+        <translation>Hohe Bongo</translation>
+    </message>
+    <message>
+        <source>High decay</source>
+        <translation>Abklingen der Höhen</translation>
+    </message>
+    <message>
+        <source>High floor tom</source>
+        <translation>Hohes Standtom</translation>
+    </message>
+    <message>
+        <source>High mid tom</source>
+        <translation>Hohes Mitteltom</translation>
+    </message>
+    <message>
+        <source>High part level</source>
+        <translation>Pegel des hohen Teils</translation>
+    </message>
+    <message>
+        <source>High timbale</source>
+        <translation>Hohe Timbale</translation>
+    </message>
+    <message>
+        <source>High tom</source>
+        <translation>Hohes Tom</translation>
+    </message>
+    <message>
+        <source>High wood block</source>
+        <translation>Hoher Holzblock</translation>
+    </message>
+    <message>
+        <source>High-passed noise that rings for half a second. Built for the note C2.</source>
+        <translation>Hochpassgefiltertes Rauschen, das eine halbe Sekunde ausklingt. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>Highest key</source>
+        <translation>Höchste Taste</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Halten</translation>
+    </message>
+    <message>
+        <source>Hold Delay</source>
+        <translation>Haltezeit</translation>
+    </message>
+    <message>
+        <source>Hold/Fade</source>
+        <translation>Halten/Ausblenden</translation>
+    </message>
+    <message>
+        <source>Honky-tonk Piano</source>
+        <translation>Honky-Tonk-Klavier</translation>
+    </message>
+    <message>
+        <source>Honky-tonk piano</source>
+        <translation>Honky-Tonk-Klavier</translation>
+    </message>
+    <message>
+        <source>Horizontal Scope</source>
+        <translation>Scope horizontal</translation>
+    </message>
+    <message>
+        <source>Horizontal offset of the preview lines against their usual place, in percent of the width. The current line stays where it is.</source>
+        <translation>Waagrechter Versatz der Vorschauzeilen gegen ihren üblichen Platz, in Prozent der Breite. Die aktuelle Zeile bleibt, wo sie ist.</translation>
+    </message>
+    <message>
+        <source>Horizontal ratio</source>
+        <translation>Horizontales Verhältnis</translation>
+    </message>
+    <message>
+        <source>Horizontal scale factor</source>
+        <translation>Horizontaler Skalierungsfaktor</translation>
+    </message>
+    <message>
+        <source>Horizontal trigger position (0=left, 1=right)</source>
+        <translation>Horizontale Trigger-Position (0=links, 1=rechts)</translation>
+    </message>
+    <message>
+        <source>Horseshoe</source>
+        <translation>Hufeisen</translation>
+    </message>
+    <message>
+        <source>Horseshoe Nebula</source>
+        <translation>Hufeisennebel</translation>
+    </message>
+    <message>
+        <source>House Organ</source>
+        <translation>House-Orgel</translation>
+    </message>
+    <message>
+        <source>House Piano</source>
+        <translation>House-Klavier</translation>
+    </message>
+    <message>
+        <source>How frequencies map to bands</source>
+        <translation>Zuordnung der Frequenzen zu Bändern</translation>
+    </message>
+    <message>
+        <source>How peak thickness changes with amplitude</source>
+        <translation>Wie sich die Dicke der Spitzen mit der Amplitude ändert</translation>
+    </message>
+    <message>
+        <source>How the enlarged word sits in the line: 0 reflow (the neighbours move aside), 1 overlay (the line stays put, the word grows around its centre and lies over its neighbours — the calmer choice with a Lyrics Trail).</source>
+        <translation>Wie das vergrößerte Wort in der Zeile sitzt: 0 Neu umbrechen (die Nachbarn rücken zur Seite), 1 Überlagern (die Zeile bleibt stehen, das Wort wächst um seine Mitte und liegt über seinen Nachbarn — mit einem Lyrics Trail die ruhigere Wahl).</translation>
+    </message>
+    <message>
+        <source>How the glyphs mix with the picture: 0 replace, 1 additive, 2 50/50, 3 subtract, 4 invert (white text inverts the colour underneath), 5 XOR, 6 multiply, 7 maximum, 8 minimum. From 3 on only the fill mixes — the outline is drawn normally and keeps the text readable.</source>
+        <translation>Wie sich die Glyphen mit dem Bild mischen: 0 ersetzen, 1 additiv, 2 50/50, 3 subtrahieren, 4 invertieren (weißer Text kehrt die Farbe darunter um), 5 XOR, 6 multiplizieren, 7 Maximum, 8 Minimum. Ab 3 mischt nur die Füllung — der Umriss wird normal gezeichnet und hält den Text lesbar.</translation>
+    </message>
+    <message>
+        <source>How the glyphs mix with the picture: 0 replace, 1 additive, 2 50/50, 3 subtract, 4 invert, 5 XOR, 6 multiply, 7 maximum, 8 minimum (as on the Lyrics node; from 3 on the outline stays normal).</source>
+        <translation>Wie sich die Zeichen mit dem Bild mischen: 0 ersetzen, 1 additiv, 2 50/50, 3 subtrahieren, 4 umkehren, 5 XOR, 6 multiplizieren, 7 Maximum, 8 Minimum (wie beim Lyrics-Knoten; ab 3 bleibt die Kontur normal).</translation>
+    </message>
+    <message>
+        <source>How the line mixes with the picture: AVS BLEND_LINE mode 0..9 as on SuperScope (0 replace, 1 additive, 2 maximum, 3 50/50, …). A preceding Set Render Mode wins.</source>
+        <translation>Wie sich die Linie mit dem Bild mischt: AVS-BLEND_LINE-Modus 0..9 wie bei SuperScope (0 ersetzen, 1 additiv, 2 Maximum, 3 50/50, …). Ein vorangehendes Set Render Mode hat Vorrang.</translation>
+    </message>
+    <message>
+        <source>Hum Pad</source>
+        <translation>Summ-Pad</translation>
+    </message>
+    <message>
+        <source>Hunt–Crossley contact</source>
+        <translation>Hunt–Crossley-Kontakt</translation>
+    </message>
+    <message>
+        <source>Hunt–Crossley damping</source>
+        <translation>Hunt–Crossley-Dämpfung</translation>
+    </message>
+    <message>
+        <source>Hyperbolic Flower</source>
+        <translation>Hyperbolische Blume</translation>
+    </message>
+    <message>
+        <source>Hyperbolic {p,q} tiling on the Poincaré disk.</source>
+        <translation>Hyperbolische {p,q}-Parkettierung auf der Poincaré-Scheibe.</translation>
+    </message>
+    <message>
+        <source>Hypocycloid</source>
+        <translation>Hypozykloide</translation>
+    </message>
+    <message>
+        <source>IC SaitenVorgaben.cpp for each instrument (switch, choice or setting; open)</source>
+        <translation>IC SaitenVorgaben.cpp für jedes Instrument (Schalter, Auswahl oder Einstellung; offen)</translation>
+    </message>
+    <message>
+        <source>IC Vorgaben.cpp (open)</source>
+        <translation>IC Vorgaben.cpp (offen)</translation>
+    </message>
+    <message>
+        <source>IC Vorgaben.cpp (switch or setting; open)</source>
+        <translation>IC Vorgaben.cpp (Schalter oder Einstellung; offen)</translation>
+    </message>
+    <message>
+        <source>IC Vorgaben.cpp for each instrument (switch, choice or setting; open)</source>
+        <translation>IC Vorgaben.cpp für jedes Instrument (Schalter, Auswahl oder Einstellung; offen)</translation>
+    </message>
+    <message>
+        <source>IC test of the upper register from E-flat 4 (63); the low register is IC class C (KS3 a)</source>
+        <translation>IC-Test der oberen Lage ab Eb4 (63); die tiefe Lage ist IC-Klasse C (KS3 a)</translation>
+    </message>
+    <message>
+        <source>Ice Blue</source>
+        <translation>Eisblau</translation>
+    </message>
+    <message>
+        <source>Ignore</source>
+        <translation>Ignorieren</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Bilder</translation>
+    </message>
+    <message>
+        <source>Imagined instrument: the hammer-string grand piano with a soundboard of soda-lime glass, as thick as the wooden one; string load and rim damping are not computed, the strings keep the decay times of the wooden soundboard.</source>
+        <translation>Erdachtes Instrument: der Hammersaiten-Flügel mit einem Resonanzboden aus Kalknatronglas, so dick wie der hölzerne; Saitenlast und Randdämpfung sind nicht gerechnet, die Saiten behalten die Ausklingzeiten des hölzernen Resonanzbodens.</translation>
+    </message>
+    <message>
+        <source>Imagined instrument: the hammer-string grand piano with a soundboard of soda-lime glass, thinned to the weight of the wooden one (about 1 mm); string load and rim damping are not computed, the strings keep the decay times of the wooden soundboard.</source>
+        <translation>Erdachtes Instrument: der Hammersaiten-Flügel mit einem Resonanzboden aus Kalknatronglas, auf das Gewicht des hölzernen ausgedünnt (etwa 1 mm); Saitenlast und Randdämpfung sind nicht gerechnet, die Saiten behalten die Ausklingzeiten des hölzernen Resonanzbodens.</translation>
+    </message>
+    <message>
+        <source>Import AVS Preset...</source>
+        <translation>AVS-Preset importieren...</translation>
+    </message>
+    <message>
+        <source>Import package...</source>
+        <translation>Paket importieren...</translation>
+    </message>
+    <message>
+        <source>Importer report (read-only): what could not be carried over from the preset.</source>
+        <translation>Bericht des Importers (nur lesen): was sich aus dem Preset nicht übernehmen ließ.</translation>
+    </message>
+    <message>
+        <source>Impulse on the soundboard (level 0; 0 = none)</source>
+        <translation>Impuls auf den Resonanzboden (Pegel 0; 0 = keiner)</translation>
+    </message>
+    <message>
+        <source>Impulse per level</source>
+        <translation>Impuls je Pegel</translation>
+    </message>
+    <message>
+        <source>Indicator</source>
+        <translation>Anzeiger</translation>
+    </message>
+    <message>
+        <source>Infinite root</source>
+        <translation>Unendliche Wurzel</translation>
+    </message>
+    <message>
+        <source>Infinity</source>
+        <translation>Unendlich</translation>
+    </message>
+    <message>
+        <source>Infinity Drone</source>
+        <translation>Unendlichkeits-Drone</translation>
+    </message>
+    <message>
+        <source>Inharmonicity</source>
+        <translation>Inharmonizität</translation>
+    </message>
+    <message>
+        <source>Inharmonicity B</source>
+        <translation>Inharmonizität B</translation>
+    </message>
+    <message>
+        <source>Init / Frame / Beat: which contour is drawn (0 = all ticked); per point: the id of the contour being drawn</source>
+        <translation>Init / Frame / Beat: welche Kontur gezeichnet wird (0 = alle angehakten); je Punkt: die id der Kontur, die gerade gezeichnet wird</translation>
+    </message>
+    <message>
+        <source>Initial rotation angle in degrees — like Dot Plane, the original saves its running rotation in the preset (`r = rr/32`, r_dotfnt load_config).</source>
+        <translation>Anfangsdrehwinkel in Grad — wie Dot Plane speichert das Original seine laufende Drehung im Preset (`r = rr/32`, r_dotfnt load_config).</translation>
+    </message>
+    <message>
+        <source>Initial rotation angle in degrees — the original SAVES its running rotation in the preset (`r = rr/32`, r_dotpln load_config) and therefore starts in the saved position on load (Tie Tunnel: 44.84°).</source>
+        <translation>Anfangsdrehwinkel in Grad — das Original SPEICHERT seine laufende Drehung im Preset (`r = rr/32`, r_dotpln load_config) und beginnt nach dem Laden deshalb in der gespeicherten Stellung (Tie Tunnel: 44.84°).</translation>
+    </message>
+    <message>
+        <source>Initialize with first input value to avoid startup transients</source>
+        <translation>Mit dem ersten Eingangswert beginnen, um Einschwingen am Start zu vermeiden</translation>
+    </message>
+    <message>
+        <source>Ink Flow</source>
+        <translation>Tintenfluss</translation>
+    </message>
+    <message>
+        <source>Inlay</source>
+        <translation>Auflage</translation>
+    </message>
+    <message>
+        <source>Inlay edge</source>
+        <translation>Rand der Auflage</translation>
+    </message>
+    <message>
+        <source>Inlay sigma</source>
+        <translation>Sigma der Auflage</translation>
+    </message>
+    <message>
+        <source>Inlay width</source>
+        <translation>Breite der Auflage</translation>
+    </message>
+    <message>
+        <source>Inner Radius</source>
+        <translation>Innenradius</translation>
+    </message>
+    <message>
+        <source>Inner radius for Ring (0 = filled)</source>
+        <translation>Innenradius des Rings (0 = gefüllt)</translation>
+    </message>
+    <message>
+        <source>Input (write)</source>
+        <translation>Eingang (schreiben)</translation>
+    </message>
+    <message>
+        <source>Input signal multiplier</source>
+        <translation>Multiplikator des Eingangssignals</translation>
+    </message>
+    <message>
+        <source>Instant</source>
+        <translation>Sofort</translation>
+    </message>
+    <message>
+        <source>Instruments</source>
+        <translation>Instrumente</translation>
+    </message>
+    <message>
+        <source>Intermediate values when sampling (AVS `subpixel`, r_ddm.cpp:313 / r_shift.cpp:206).</source>
+        <translation>Zwischenwerte beim Abtasten (AVS `subpixel`, r_ddm.cpp:313 / r_shift.cpp:206).</translation>
+    </message>
+    <message>
+        <source>Internal loss η_F (Valette)</source>
+        <translation>Innerer Verlust η_F (Valette)</translation>
+    </message>
+    <message>
+        <source>Internal loss η_F per key (Valette)</source>
+        <translation>Innerer Verlust η_F je Taste (Valette)</translation>
+    </message>
+    <message>
+        <source>Internal: Name of the loaded gradient preset</source>
+        <translation>Intern: Name des geladenen Verlaufs-Presets</translation>
+    </message>
+    <message>
+        <source>Internal: Serialized gradient stop data</source>
+        <translation>Intern: serialisierte Daten der Farbstopps</translation>
+    </message>
+    <message>
+        <source>Interval</source>
+        <translation>Intervall</translation>
+    </message>
+    <message>
+        <source>Inverse (thicker at low)</source>
+        <translation>Umgekehrt (niedrig = dicker)</translation>
+    </message>
+    <message>
+        <source>Inverted Grayscale</source>
+        <translation>Umgekehrte Graustufen</translation>
+    </message>
+    <message>
+        <source>Inverts the colours.</source>
+        <translation>Kehrt die Farben um.</translation>
+    </message>
+    <message>
+        <source>Inward Pull</source>
+        <translation>Sog nach innen</translation>
+    </message>
+    <message>
+        <source>Iso value of the surface</source>
+        <translation>Iso-Wert der Oberfläche</translation>
+    </message>
+    <message>
+        <source>Jazz Brushes</source>
+        <translation>Jazz-Besen</translation>
+    </message>
+    <message>
+        <source>Jazz Guitar</source>
+        <translation>Jazzgitarre</translation>
+    </message>
+    <message>
+        <source>Jellyfish</source>
+        <translation>Qualle</translation>
+    </message>
+    <message>
+        <source>Julia / Phoenix seed</source>
+        <translation>Startwert für Julia / Phoenix</translation>
+    </message>
+    <message>
+        <source>Julia / Phoenix seed (imag)</source>
+        <translation>Startwert Julia / Phoenix (imaginär)</translation>
+    </message>
+    <message>
+        <source>Julia / Phoenix seed (real)</source>
+        <translation>Startwert Julia / Phoenix (real)</translation>
+    </message>
+    <message>
+        <source>Julia Pulse</source>
+        <translation>Julia-Puls</translation>
+    </message>
+    <message>
+        <source>Julia Whirl</source>
+        <translation>Julia-Wirbel</translation>
+    </message>
+    <message>
+        <source>Julia constant (type Julia)</source>
+        <translation>Julia-Konstante (Typ Julia)</translation>
+    </message>
+    <message>
+        <source>Julia constant, imaginary part — only effective with `type = 1`.</source>
+        <translation>Julia-Konstante, Imaginärteil — wirkt nur bei `type = 1`.</translation>
+    </message>
+    <message>
+        <source>Julia constant, real part — only effective with `type = 1`.</source>
+        <translation>Julia-Konstante, Realteil — wirkt nur bei `type = 1`.</translation>
+    </message>
+    <message>
+        <source>Karaoke Beat Colours</source>
+        <translation>Karaoke Beat-Farben</translation>
+    </message>
+    <message>
+        <source>Karaoke Bottom</source>
+        <translation>Karaoke unten</translation>
+    </message>
+    <message>
+        <source>Karaoke Bounce</source>
+        <translation>Karaoke hüpfend</translation>
+    </message>
+    <message>
+        <source>Karaoke Classic</source>
+        <translation>Karaoke klassisch</translation>
+    </message>
+    <message>
+        <source>Karaoke Flip</source>
+        <translation>Karaoke Kippen</translation>
+    </message>
+    <message>
+        <source>Karaoke On / Off</source>
+        <translation>Karaoke an / aus</translation>
+    </message>
+    <message>
+        <source>Karaoke Song Colours</source>
+        <translation>Karaoke Songfarben</translation>
+    </message>
+    <message>
+        <source>Karaoke Top</source>
+        <translation>Karaoke oben</translation>
+    </message>
+    <message>
+        <source>Karaoke presets and trails</source>
+        <translation>Karaoke-Presets und Trails</translation>
+    </message>
+    <message>
+        <source>Kartofelev &amp; Stulov 2014, eq. 5 and 7: Q0 = F0 (1 - eps) (HS-3 a)</source>
+        <translation>Kartofelev &amp; Stulov 2014, Gl. 5 und 7: Q0 = F0 (1 - eps) (HS-3 a)</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>Keep color from spawn moment</source>
+        <translation>Farbe vom Moment der Erzeugung behalten</translation>
+    </message>
+    <message>
+        <source>Keep previous frames visible with fade effect</source>
+        <translation>Vorige Frames sichtbar halten und ausblenden</translation>
+    </message>
+    <message>
+        <source>Keep the state of the listed groups while they rest: on leaving a group its picture, run time and nested lists stay as they are, on entering it again it continues from there. Off = a group starts with an empty picture each time. The script variable `clearbuffers` (set to 1) and the button Reset buffers make the resting groups start completely fresh.</source>
+        <translation>Behält den Zustand der aufgeführten Gruppen, während sie ruhen: beim Verlassen einer Gruppe bleiben ihr Bild, ihre Laufzeit und verschachtelte Listen, wie sie sind, beim erneuten Betreten geht es von dort weiter. Aus = eine Gruppe beginnt jedes Mal mit leerem Bild. Die Skriptvariable `clearbuffers` (auf 1 gesetzt) und der Knopf Puffer zurücksetzen lassen die ruhenden Gruppen ganz neu beginnen.</translation>
+    </message>
+    <message>
+        <source>Key</source>
+        <translation>Taste</translation>
+    </message>
+    <message>
+        <source>Key knock</source>
+        <translation>Tastenklopfen</translation>
+    </message>
+    <message>
+        <source>Key of the string (harp pedals)</source>
+        <translation>Taste der Saite (Harfenpedale)</translation>
+    </message>
+    <message>
+        <source>Key pressure limit</source>
+        <translation>Grenze des Tastendrucks</translation>
+    </message>
+    <message>
+        <source>Keys</source>
+        <translation>Tasten</translation>
+    </message>
+    <message>
+        <source>Kind</source>
+        <translation>Art</translation>
+    </message>
+    <message>
+        <source>Kuwahara Oil Painting</source>
+        <translation>Kuwahara-Ölgemälde</translation>
+    </message>
+    <message>
+        <source>LOGFONT lfFaceName (&quot;&quot; = default font)</source>
+        <translation>LOGFONT lfFaceName („“ = Standardschrift)</translation>
+    </message>
+    <message>
+        <source>LOGFONT lfHeight (negative = px char height)</source>
+        <translation>LOGFONT lfHeight (negativ = Zeichenhöhe in px)</translation>
+    </message>
+    <message>
+        <source>LOGFONT lfItalic — italic</source>
+        <translation>LOGFONT lfItalic — kursiv</translation>
+    </message>
+    <message>
+        <source>LOGFONT lfUnderline — underlined</source>
+        <translation>LOGFONT lfUnderline — unterstrichen</translation>
+    </message>
+    <message>
+        <source>LUT offset advance per second</source>
+        <translation>Vorschub des LUT-Versatzes je Sekunde</translation>
+    </message>
+    <message>
+        <source>LUT offset advance per second (palette drift)</source>
+        <translation>Vorschub des LUT-Versatzes je Sekunde (Palettendrift)</translation>
+    </message>
+    <message>
+        <source>Late decay</source>
+        <translation>Spätes Abklingen</translation>
+    </message>
+    <message>
+        <source>Layered drums: punch kick, fat snare, clap stack and hat shake.</source>
+        <translation>Geschichtete Drums: Punch-Kick, fette Snare, Clap-Stapel und Hat-Shake.</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Anordnung</translation>
+    </message>
+    <message>
+        <source>Lead 1 (square)</source>
+        <translation>Lead 1 (Rechteck)</translation>
+    </message>
+    <message>
+        <source>Lead 2 (sawtooth)</source>
+        <translation>Lead 2 (Sägezahn)</translation>
+    </message>
+    <message>
+        <source>Lead 3 (calliope)</source>
+        <translation>Lead 3 (Calliope)</translation>
+    </message>
+    <message>
+        <source>Lead 4 (chiff)</source>
+        <translation>Lead 4 (Chiff)</translation>
+    </message>
+    <message>
+        <source>Lead 5 (charang)</source>
+        <translation>Lead 5 (Charango)</translation>
+    </message>
+    <message>
+        <source>Lead 6 (voice)</source>
+        <translation>Lead 6 (Stimme)</translation>
+    </message>
+    <message>
+        <source>Lead 7 (fifths)</source>
+        <translation>Lead 7 (Quinten)</translation>
+    </message>
+    <message>
+        <source>Lead 8 (bass + lead)</source>
+        <translation>Lead 8 (Bass + Lead)</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Links</translation>
+    </message>
+    <message>
+        <source>Left Amplitude</source>
+        <translation>Amplitude links</translation>
+    </message>
+    <message>
+        <source>Left Fill</source>
+        <translation>Füllung links</translation>
+    </message>
+    <message>
+        <source>Left Fill Brightness</source>
+        <translation>Helligkeit Füllung links</translation>
+    </message>
+    <message>
+        <source>Left Fill Opacity</source>
+        <translation>Deckkraft Füllung links</translation>
+    </message>
+    <message>
+        <source>Left Line Width</source>
+        <translation>Linienbreite links</translation>
+    </message>
+    <message>
+        <source>Left Offset</source>
+        <translation>Versatz links</translation>
+    </message>
+    <message>
+        <source>Left channel against right: the stereo picture of the sound, as lines or dots.</source>
+        <translation>Linker Kanal gegen rechten: das Stereobild des Klangs, als Linien oder Punkte.</translation>
+    </message>
+    <message>
+        <source>Left hand</source>
+        <translation>Linke Hand</translation>
+    </message>
+    <message>
+        <source>Legacy Rules (D3D9)</source>
+        <translation>Alte Regeln (D3D9)</translation>
+    </message>
+    <message>
+        <source>Legato tongue (slide moves)</source>
+        <translation>Legato-Zungenstoß (Zug bewegt sich)</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Länge</translation>
+    </message>
+    <message>
+        <source>Length factor (unison detuning)</source>
+        <translation>Längenfaktor (Verstimmung im Unisono)</translation>
+    </message>
+    <message>
+        <source>Length in NDC</source>
+        <translation>Länge in NDC</translation>
+    </message>
+    <message>
+        <source>Length of dashes in pixels</source>
+        <translation>Länge der Striche in Pixel</translation>
+    </message>
+    <message>
+        <source>Length of the mouthpiece</source>
+        <translation>Länge des Mundstücks</translation>
+    </message>
+    <message>
+        <source>Level</source>
+        <translation>Pegel</translation>
+    </message>
+    <message>
+        <source>Level of ff</source>
+        <translation>Pegel von ff</translation>
+    </message>
+    <message>
+        <source>Level of mf under ff</source>
+        <translation>Pegel von mf unter ff</translation>
+    </message>
+    <message>
+        <source>Level of pp under ff</source>
+        <translation>Pegel von pp unter ff</translation>
+    </message>
+    <message>
+        <source>Lifetime in seconds (base; afterwards respawn at the spawn point)</source>
+        <translation>Lebensdauer in Sekunden (Grundwert; danach neues Entstehen am Entstehungspunkt)</translation>
+    </message>
+    <message>
+        <source>Lifetime jitter 0..1 (0.35 = ±35 % per particle, hash-stable)</source>
+        <translation>Streuung der Lebensdauer 0..1 (0,35 = ±35 % je Partikel, fest per Hash)</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Leicht</translation>
+    </message>
+    <message>
+        <source>Lights Reference</source>
+        <translation>Lights-Referenz</translation>
+    </message>
+    <message>
+        <source>Limited (60 FPS)</source>
+        <translation>Begrenzt (60 FPS)</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Linie</translation>
+    </message>
+    <message>
+        <source>Line (SRM)</source>
+        <translation>Linie (SRM)</translation>
+    </message>
+    <message>
+        <source>Line Color CH1</source>
+        <translation>Linienfarbe CH1</translation>
+    </message>
+    <message>
+        <source>Line Color CH2</source>
+        <translation>Linienfarbe CH2</translation>
+    </message>
+    <message>
+        <source>Line Color CH3</source>
+        <translation>Linienfarbe CH3</translation>
+    </message>
+    <message>
+        <source>Line Color CH4</source>
+        <translation>Linienfarbe CH4</translation>
+    </message>
+    <message>
+        <source>Line Color Left</source>
+        <translation>Linienfarbe links</translation>
+    </message>
+    <message>
+        <source>Line Color M1</source>
+        <translation>Linienfarbe M1</translation>
+    </message>
+    <message>
+        <source>Line Color M2</source>
+        <translation>Linienfarbe M2</translation>
+    </message>
+    <message>
+        <source>Line Color Mono</source>
+        <translation>Linienfarbe Mono</translation>
+    </message>
+    <message>
+        <source>Line Color Right</source>
+        <translation>Linienfarbe rechts</translation>
+    </message>
+    <message>
+        <source>Line Scope</source>
+        <translation>Linien-Scope</translation>
+    </message>
+    <message>
+        <source>Line Width</source>
+        <translation>Linienbreite</translation>
+    </message>
+    <message>
+        <source>Line analyzer</source>
+        <translation>Analyzer Linie</translation>
+    </message>
+    <message>
+        <source>Line drawing style</source>
+        <translation>Zeichenstil der Linie</translation>
+    </message>
+    <message>
+        <source>Line scope</source>
+        <translation>Scope Linie</translation>
+    </message>
+    <message>
+        <source>Line spacing in percent of the font height (50..400); 115 is the spacing used up to version 1.54.</source>
+        <translation>Zeilenabstand in Prozent der Schrifthöhe (50..400); 115 ist der Abstand, der bis Version 1.54 galt.</translation>
+    </message>
+    <message>
+        <source>Line width at the root (pixels)</source>
+        <translation>Linienbreite an der Wurzel (Pixel)</translation>
+    </message>
+    <message>
+        <source>Line width for left channel</source>
+        <translation>Linienbreite des linken Kanals</translation>
+    </message>
+    <message>
+        <source>Line width for mono channel</source>
+        <translation>Linienbreite des Monokanals</translation>
+    </message>
+    <message>
+        <source>Line width for right channel</source>
+        <translation>Linienbreite des rechten Kanals</translation>
+    </message>
+    <message>
+        <source>Linear (smooth)</source>
+        <translation>Linear (glatt)</translation>
+    </message>
+    <message>
+        <source>Linear Gradient</source>
+        <translation>Linearer Verlauf</translation>
+    </message>
+    <message>
+        <source>Lines</source>
+        <translation>Linien</translation>
+    </message>
+    <message>
+        <source>Links an .avs, .milk or .lvfx preset as a Host Group: the chain stores only the path and loads the preset fresh every time.</source>
+        <translation>Verknüpft ein Preset (.avs, .milk oder .lvfx) als Host-Gruppe: Die Kette speichert nur den Pfad und lädt das Preset jedes Mal frisch.</translation>
+    </message>
+    <message>
+        <source>Lip</source>
+        <translation>Lippe</translation>
+    </message>
+    <message>
+        <source>Lip mass per area at the reference frequency</source>
+        <translation>Lippenmasse je Fläche bei der Bezugsfrequenz</translation>
+    </message>
+    <message>
+        <source>Lip opening at the start / rest opening, ff</source>
+        <translation>Lippenöffnung am Anfang / Ruheöffnung, ff</translation>
+    </message>
+    <message>
+        <source>Lip opening at the start / rest opening, mf</source>
+        <translation>Lippenöffnung am Anfang / Ruheöffnung, mf</translation>
+    </message>
+    <message>
+        <source>Lip opening at the start / rest opening, pp</source>
+        <translation>Lippenöffnung am Anfang / Ruheöffnung, pp</translation>
+    </message>
+    <message>
+        <source>Lip quality factor</source>
+        <translation>Gütefaktor der Lippe</translation>
+    </message>
+    <message>
+        <source>Lip reed</source>
+        <translation>Lippe und Rohr</translation>
+    </message>
+    <message>
+        <source>Lip resonance / key, ff</source>
+        <translation>Lippenresonanz / Taste, ff</translation>
+    </message>
+    <message>
+        <source>Lip resonance / key, mf</source>
+        <translation>Lippenresonanz / Taste, mf</translation>
+    </message>
+    <message>
+        <source>Lip resonance / key, pp</source>
+        <translation>Lippenresonanz / Taste, pp</translation>
+    </message>
+    <message>
+        <source>Lip resonance: natural spread, ff</source>
+        <translation>Lippenresonanz: natürliche Streuung, ff</translation>
+    </message>
+    <message>
+        <source>Lip resonance: natural spread, mf</source>
+        <translation>Lippenresonanz: natürliche Streuung, mf</translation>
+    </message>
+    <message>
+        <source>Lip resonance: natural spread, pp</source>
+        <translation>Lippenresonanz: natürliche Streuung, pp</translation>
+    </message>
+    <message>
+        <source>Lip rest opening at the reference frequency</source>
+        <translation>Ruheöffnung der Lippe bei der Bezugsfrequenz</translation>
+    </message>
+    <message>
+        <source>Lip width</source>
+        <translation>Lippenbreite</translation>
+    </message>
+    <message>
+        <source>List All Tabs</source>
+        <translation>Alle Tabs auflisten</translation>
+    </message>
+    <message>
+        <source>Load Effect Chain...</source>
+        <translation>Effektkette laden...</translation>
+    </message>
+    <message>
+        <source>Load a gradient preset</source>
+        <translation>Verlaufs-Preset laden</translation>
+    </message>
+    <message>
+        <source>Loads an .avs, .milk or .lvfx preset as a Host Group: a copy you can edit, reloadable from its source file.</source>
+        <translation>Lädt ein Preset (.avs, .milk oder .lvfx) als Host-Gruppe: eine bearbeitbare Kopie, aus der Quelldatei neu ladbar.</translation>
+    </message>
+    <message>
+        <source>Logarithmic</source>
+        <translation>Logarithmisch</translation>
+    </message>
+    <message>
+        <source>Long guiro</source>
+        <translation>Langer Guiro</translation>
+    </message>
+    <message>
+        <source>Long high-passed noise with two high-passed squares as a bell. Built for the note C2.</source>
+        <translation>Langes hochpassgefiltertes Rauschen mit zwei hochpassgefilterten Rechtecken als Glocke. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>Long whistle</source>
+        <translation>Lange Pfeife</translation>
+    </message>
+    <message>
+        <source>Longitudinal ratio</source>
+        <translation>Longitudinales Verhältnis</translation>
+    </message>
+    <message>
+        <source>Loop filter table</source>
+        <translation>Schleifenfilter-Tabelle</translation>
+    </message>
+    <message>
+        <source>Loop filter table of the 4&apos; strings</source>
+        <translation>Schleifenfilter-Tabelle der 4&apos;-Saiten</translation>
+    </message>
+    <message>
+        <source>Lorenz Butterfly</source>
+        <translation>Lorenz-Schmetterling</translation>
+    </message>
+    <message>
+        <source>Loss factor of bending η_B</source>
+        <translation>Verlustfaktor der Biegung η_B</translation>
+    </message>
+    <message>
+        <source>Loss factor of bending η_B per key</source>
+        <translation>Verlustfaktor der Biegung η_B je Taste</translation>
+    </message>
+    <message>
+        <source>Low Tom</source>
+        <translation>Tiefes Tom</translation>
+    </message>
+    <message>
+        <source>Low agogo</source>
+        <translation>Tiefes Agogo</translation>
+    </message>
+    <message>
+        <source>Low bongo</source>
+        <translation>Tiefe Bongo</translation>
+    </message>
+    <message>
+        <source>Low conga</source>
+        <translation>Tiefe Conga</translation>
+    </message>
+    <message>
+        <source>Low floor tom</source>
+        <translation>Tiefes Standtom</translation>
+    </message>
+    <message>
+        <source>Low mid tom</source>
+        <translation>Tiefes Mitteltom</translation>
+    </message>
+    <message>
+        <source>Low timbale</source>
+        <translation>Tiefe Timbale</translation>
+    </message>
+    <message>
+        <source>Low tom</source>
+        <translation>Tiefes Tom</translation>
+    </message>
+    <message>
+        <source>Low wood block</source>
+        <translation>Tiefer Holzblock</translation>
+    </message>
+    <message>
+        <source>Lowest key</source>
+        <translation>Tiefste Taste</translation>
+    </message>
+    <message>
+        <source>Lua Script</source>
+        <translation>Lua-Script</translation>
+    </message>
+    <message>
+        <source>LumiViz EXTENSION (Patrik&apos;s suggestion): how many frames the beat state is held before `slowFade` pulls it back. The original has no window — it sets the faders in the beat frame and pulls back from the next one on. **The default 1 is therefore exactly this behavior**, so an imported AVS preset does not change; larger values are the new option. Without `slowFade` the field has no effect — then there is no beat state that could be held.</source>
+        <translation>LumiViz-ERWEITERUNG (Vorschlag von Patrik): wie viele Frames der Beat-Zustand gehalten wird, bevor `slowFade` ihn zurückzieht. Das Original kennt kein Fenster — es setzt die Fader im Beat-Frame und zieht ab dem nächsten zurück. **Die Vorgabe 1 ist deshalb genau dieses Verhalten**, ein importiertes AVS-Preset ändert sich also nicht; größere Werte sind die neue Möglichkeit. Ohne `slowFade` wirkt das Feld nicht — dann gibt es keinen Beat-Zustand, der gehalten werden könnte.</translation>
+    </message>
+    <message>
+        <source>LumiViz extra (Styling): linear drift strength / direction (0 = right, π/2 = up). Acts only while its switch is on</source>
+        <translation>LumiViz-Extra (Styling): Stärke / Richtung der linearen Drift (0 = rechts, π/2 = oben). Wirkt nur, solange ihr Schalter an ist</translation>
+    </message>
+    <message>
+        <source>LumiViz extra: band loudness (~0..1)</source>
+        <translation>LumiViz-Extra: Lautheit des Bandes (~0..1)</translation>
+    </message>
+    <message>
+        <source>LumiViz extra: level · beat pulse (0/1)</source>
+        <translation>LumiViz-Extra: Pegel · Beat-Impuls (0/1)</translation>
+    </message>
+    <message>
+        <source>LumiViz extra: per-frame softening</source>
+        <translation>LumiViz-Extra: Weichzeichnung je Frame</translation>
+    </message>
+    <message>
+        <source>LumiViz extra: radial drift strength, angle (0 = out, π/2 = swirl ↺, π = in), centre (y: 0 = bottom)</source>
+        <translation>LumiViz-Extra: Stärke der radialen Drift, Winkel (0 = auswärts, π/2 = Wirbel ↺, π = einwärts), Mitte (y: 0 = unten)</translation>
+    </message>
+    <message>
+        <source>LumiViz: band level · beat pulse</source>
+        <translation>LumiViz: Pegel des Bandes · Beat-Impuls</translation>
+    </message>
+    <message>
+        <source>LumiViz: waveform / spectrum as in AVS (band 0..1; breite = width, kanal = channel)</source>
+        <translation>LumiViz: Wellenform / Spektrum wie in AVS (band 0..1; breite = Breite, kanal = Kanal)</translation>
+    </message>
+    <message>
+        <source>Lute</source>
+        <translation>Laute</translation>
+    </message>
+    <message>
+        <source>Lute, eight courses (tuning of the core pluckedString): computed by rule up to fret 12 (no source for this tuning).</source>
+        <translation>Laute, acht Chöre (Stimmung des Kerns pluckedString): nach Regel berechnet bis zum 12. Bund (keine Quelle für diese Stimmung).</translation>
+    </message>
+    <message>
+        <source>M1 Enabled</source>
+        <translation>M1 aktiv</translation>
+    </message>
+    <message>
+        <source>M2 Enabled</source>
+        <translation>M2 aktiv</translation>
+    </message>
+    <message>
+        <source>Mallet</source>
+        <translation>Schlägel</translation>
+    </message>
+    <message>
+        <source>Mallet exponent</source>
+        <translation>Schlägelexponent</translation>
+    </message>
+    <message>
+        <source>Mallet hysteresis</source>
+        <translation>Schlägelhysterese</translation>
+    </message>
+    <message>
+        <source>Mallet mass</source>
+        <translation>Schlägelmasse</translation>
+    </message>
+    <message>
+        <source>Mallet relaxation</source>
+        <translation>Schlägelrelaxation</translation>
+    </message>
+    <message>
+        <source>Mallet stiffness</source>
+        <translation>Schlägelsteifigkeit</translation>
+    </message>
+    <message>
+        <source>Mandelbox / KIFS params</source>
+        <translation>Parameter für Mandelbox / KIFS</translation>
+    </message>
+    <message>
+        <source>Mandelbox / KIFS scale</source>
+        <translation>Skalierung Mandelbox / KIFS</translation>
+    </message>
+    <message>
+        <source>Mandelbox fold limit</source>
+        <translation>Faltungsgrenze der Mandelbox</translation>
+    </message>
+    <message>
+        <source>Mandelbulb Orbit</source>
+        <translation>Mandelbulb-Umlauf</translation>
+    </message>
+    <message>
+        <source>Mandelbulb exponent</source>
+        <translation>Exponent der Mandelbulb</translation>
+    </message>
+    <message>
+        <source>Mapping</source>
+        <translation>Zuordnung</translation>
+    </message>
+    <message>
+        <source>Mapping (Bandwerte)</source>
+        <translation>Zuordnung (Bandwerte)</translation>
+    </message>
+    <message>
+        <source>Mapping (CH1)</source>
+        <translation>Zuordnung (CH1)</translation>
+    </message>
+    <message>
+        <source>Mapping (Samples Mono)</source>
+        <translation>Mapping (Samples mono)</translation>
+    </message>
+    <message>
+        <source>Mapping (Waveform L)</source>
+        <translation>Mapping (Wellenform L)</translation>
+    </message>
+    <message>
+        <source>Maps a channel through a gradient and blends the result.</source>
+        <translation>Bildet einen Kanal über einen Verlauf ab und mischt das Ergebnis ein.</translation>
+    </message>
+    <message>
+        <source>Mass of the bar</source>
+        <translation>Masse des Stabs</translation>
+    </message>
+    <message>
+        <source>Mass per length</source>
+        <translation>Masse je Länge</translation>
+    </message>
+    <message>
+        <source>Mass per length per key</source>
+        <translation>Masse je Länge je Taste</translation>
+    </message>
+    <message>
+        <source>Max Frames</source>
+        <translation>Max. Frames</translation>
+    </message>
+    <message>
+        <source>Max Per Band</source>
+        <translation>Max. je Band</translation>
+    </message>
+    <message>
+        <source>Max Size</source>
+        <translation>Max. Größe</translation>
+    </message>
+    <message>
+        <source>Maximum number of frames to hold</source>
+        <translation>Höchstzahl der gehaltenen Frames</translation>
+    </message>
+    <message>
+        <source>Maximum number of held frames</source>
+        <translation>Höchstzahl der gehaltenen Frames</translation>
+    </message>
+    <message>
+        <source>Maximum particles per frequency band</source>
+        <translation>Höchstzahl der Partikel je Frequenzband</translation>
+    </message>
+    <message>
+        <source>Maximum size at peak audio</source>
+        <translation>Größte Größe bei Audio-Spitzen</translation>
+    </message>
+    <message>
+        <source>Measured body: modal fit to guitar g34 of the Mores archive (Manuel Contreras, Madrid 1971, cedar / Rio palisander, scale 662 mm). Six bridge points, one per open string; two listening points 10 cm above the top plate (near field); above 5 kHz a statistical part fitted to the measurement. Above 2.2 kHz modes are drawn up to the modal density after Elie 2011; the direction at the bridge and the in-plane modes follow Elie 2012. See classical_guitar.lvinstbodyfit.</source>
+        <translation>Gemessener Korpus: modale Anpassung an die Gitarre g34 des Mores-Archivs (Manuel Contreras, Madrid 1971, Zeder / Rio-Palisander, Mensur 662 mm). Sechs Stegpunkte, einer je leerer Saite; zwei Hörpunkte 10 cm über der Decke (Nahfeld); über 5 kHz ein statistischer Teil, an die Messung angepasst. Über 2,2 kHz werden Moden bis zur Modendichte nach Elie 2011 gezogen; die Richtung am Steg und die Moden in der Ebene folgen Elie 2012. Siehe classical_guitar.lvinstbodyfit.</translation>
+    </message>
+    <message>
+        <source>Melodic Tom</source>
+        <translation>Melodisches Tom</translation>
+    </message>
+    <message>
+        <source>Melt</source>
+        <translation>Schmelzen</translation>
+    </message>
+    <message>
+        <source>Membrane</source>
+        <translation>Membran</translation>
+    </message>
+    <message>
+        <source>Menger Flight</source>
+        <translation>Menger-Flug</translation>
+    </message>
+    <message>
+        <source>Metronome 500ms</source>
+        <translation>Metronom 500ms</translation>
+    </message>
+    <message>
+        <source>Mid</source>
+        <translation>Mitte</translation>
+    </message>
+    <message>
+        <source>Middle bridge coupling</source>
+        <translation>Kopplung am Mittelsteg</translation>
+    </message>
+    <message>
+        <source>Middle bridge split</source>
+        <translation>Teilung am Mittelsteg</translation>
+    </message>
+    <message>
+        <source>Midnight Blue Veil</source>
+        <translation>Mitternachtsblauer Schleier</translation>
+    </message>
+    <message>
+        <source>Milkdrop Node Content</source>
+        <translation>Inhalt der Milkdrop-Node</translation>
+    </message>
+    <message>
+        <source>Milliseconds per division</source>
+        <translation>Millisekunden je Teilung</translation>
+    </message>
+    <message>
+        <source>Min Interval</source>
+        <translation>Min. Abstand</translation>
+    </message>
+    <message>
+        <source>Min Rise</source>
+        <translation>Min. Anstieg</translation>
+    </message>
+    <message>
+        <source>Min Size</source>
+        <translation>Min. Größe</translation>
+    </message>
+    <message>
+        <source>Minimize</source>
+        <translation>Minimieren</translation>
+    </message>
+    <message>
+        <source>Minimum amplitude rise to spawn a particle</source>
+        <translation>Kleinster Amplitudenanstieg, der ein Partikel erzeugt</translation>
+    </message>
+    <message>
+        <source>Minimum size at silence</source>
+        <translation>Kleinste Größe bei Stille</translation>
+    </message>
+    <message>
+        <source>Minimum time between particle spawns</source>
+        <translation>Kleinste Zeit zwischen zwei erzeugten Partikeln</translation>
+    </message>
+    <message>
+        <source>Mirror</source>
+        <translation>Spiegeln</translation>
+    </message>
+    <message>
+        <source>Mirror Echo</source>
+        <translation>Spiegelecho</translation>
+    </message>
+    <message>
+        <source>Mirror Quartet</source>
+        <translation>Spiegelquartett</translation>
+    </message>
+    <message>
+        <source>Mirror waveform at zero line</source>
+        <translation>Wellenform an der Nulllinie spiegeln</translation>
+    </message>
+    <message>
+        <source>Mirrors one half of the image onto the other.</source>
+        <translation>Spiegelt eine Hälfte des Bilds auf die andere.</translation>
+    </message>
+    <message>
+        <source>Mist Drift</source>
+        <translation>Treibender Nebel</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Modus</translation>
+    </message>
+    <message>
+        <source>Modelled drums</source>
+        <translation>Modellierte Drums</translation>
+    </message>
+    <message>
+        <source>Moderator exponent</source>
+        <translation>Exponent des Moderators</translation>
+    </message>
+    <message>
+        <source>Moderator stiffness</source>
+        <translation>Steifigkeit des Moderators</translation>
+    </message>
+    <message>
+        <source>Modern Rules (IEEE)</source>
+        <translation>Neue Regeln (IEEE)</translation>
+    </message>
+    <message>
+        <source>Modes up to</source>
+        <translation>Moden bis</translation>
+    </message>
+    <message>
+        <source>Modulate brightness with audio</source>
+        <translation>Helligkeit mit dem Audio modulieren</translation>
+    </message>
+    <message>
+        <source>Module presets</source>
+        <translation>Modul-Presets</translation>
+    </message>
+    <message>
+        <source>Molecule Grid</source>
+        <translation>Molekülgitter</translation>
+    </message>
+    <message>
+        <source>Mono Amplitude</source>
+        <translation>Amplitude Mono</translation>
+    </message>
+    <message>
+        <source>Mono Fill</source>
+        <translation>Füllung Mono</translation>
+    </message>
+    <message>
+        <source>Mono Fill Brightness</source>
+        <translation>Helligkeit Füllung Mono</translation>
+    </message>
+    <message>
+        <source>Mono Fill Opacity</source>
+        <translation>Deckkraft Füllung Mono</translation>
+    </message>
+    <message>
+        <source>Mono Line Width</source>
+        <translation>Linienbreite Mono</translation>
+    </message>
+    <message>
+        <source>Mono Offset</source>
+        <translation>Versatz Mono</translation>
+    </message>
+    <message>
+        <source>Moon</source>
+        <translation>Mond</translation>
+    </message>
+    <message>
+        <source>Moon Bass</source>
+        <translation>Mond-Bass</translation>
+    </message>
+    <message>
+        <source>Motion &amp; Distortion</source>
+        <translation>Bewegung &amp; Verzerrung</translation>
+    </message>
+    <message>
+        <source>Motion vector overlay AFTER the composite (analysis, S76): draws the warp flow field over the image, forced to alpha 1, without touching the feedback loop — the preset motion vectors (mv* values) are unaffected by this and keep drawing into the loop.</source>
+        <translation>Überlagerung der Bewegungsvektoren NACH dem Composite (Analyse, S76): zeichnet das Warp-Flussfeld über das Bild, auf Alpha 1 gezwungen, ohne die Feedback-Schleife zu berühren — die Bewegungsvektoren des Presets (mv*-Werte) bleiben davon unberührt und zeichnen weiter in die Schleife.</translation>
+    </message>
+    <message>
+        <source>Mouthpiece</source>
+        <translation>Mundstück</translation>
+    </message>
+    <message>
+        <source>Mouthpiece and mouthpipe (modal: the whole bore)</source>
+        <translation>Mundstück und Mundrohr (modal: das ganze Rohr)</translation>
+    </message>
+    <message>
+        <source>Move →</source>
+        <translation>Schieben →</translation>
+    </message>
+    <message>
+        <source>Moves of the chaos game per frame — more means a denser image, not a different one.</source>
+        <translation>Züge des Chaosspiels je Frame — mehr heißt ein dichteres Bild, kein anderes.</translation>
+    </message>
+    <message>
+        <source>Multibrot / Nova exponent</source>
+        <translation>Exponent für Multibrot / Nova</translation>
+    </message>
+    <message>
+        <source>Multiplies pixel values (×8 … ×0.125).</source>
+        <translation>Multipliziert Pixelwerte (×8 … ×0,125).</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>Multiplizieren</translation>
+    </message>
+    <message>
+        <source>Music Box</source>
+        <translation>Spieluhr</translation>
+    </message>
+    <message>
+        <source>Mute (0 = open, k = the k-th of the list)</source>
+        <translation>Dämpfer (0 = offen, k = der k-te der Liste)</translation>
+    </message>
+    <message>
+        <source>Mute cuica</source>
+        <translation>Cuica gedämpft</translation>
+    </message>
+    <message>
+        <source>Mute high conga</source>
+        <translation>Hohe Conga gedämpft</translation>
+    </message>
+    <message>
+        <source>Mute triangle</source>
+        <translation>Triangel gedämpft</translation>
+    </message>
+    <message>
+        <source>Muted Guitar</source>
+        <translation>Gedämpfte Gitarre</translation>
+    </message>
+    <message>
+        <source>Muted Guitar (old)</source>
+        <translation>Gedämpfte Gitarre (alt)</translation>
+    </message>
+    <message>
+        <source>Muted Trumpet</source>
+        <translation>Gedämpfte Trompete</translation>
+    </message>
+    <message>
+        <source>Mutes</source>
+        <translation>Dämpfer</translation>
+    </message>
+    <message>
+        <source>My files</source>
+        <translation>Eigene Dateien</translation>
+    </message>
+    <message>
+        <source>N-gon</source>
+        <translation>N-Eck</translation>
+    </message>
+    <message>
+        <source>NGon</source>
+        <translation>N-Eck</translation>
+    </message>
+    <message>
+        <source>Name of the Lyrics node to follow (&quot;&quot; = the first Lyrics node of the chain).</source>
+        <translation>Name des Lyrics-Knotens, dem gefolgt wird („“ = der erste Lyrics-Knoten der Kette).</translation>
+    </message>
+    <message>
+        <source>Name of the color gradient for the chaotic zones.</source>
+        <translation>Name des Farbverlaufs für die chaotischen Zonen.</translation>
+    </message>
+    <message>
+        <source>Name of the color gradient used to color the surface.</source>
+        <translation>Name des Farbverlaufs, der die Oberfläche färbt.</translation>
+    </message>
+    <message>
+        <source>Name of the gradient for `useGradient` — the orbit is colored over it from start to end.</source>
+        <translation>Name des Verlaufs für `useGradient` — die Bahn wird vom Anfang bis zum Ende damit gefärbt.</translation>
+    </message>
+    <message>
+        <source>Name of the gradient onto which the concentration is mapped.</source>
+        <translation>Name des Verlaufs, auf den die Konzentration abgebildet wird.</translation>
+    </message>
+    <message>
+        <source>Name of the gradient onto which the iteration count is mapped.</source>
+        <translation>Name des Verlaufs, auf den die Iterationszahl abgebildet wird.</translation>
+    </message>
+    <message>
+        <source>Name of the gradient onto which the reflection count is mapped.</source>
+        <translation>Name des Verlaufs, auf den die Zahl der Spiegelungen abgebildet wird.</translation>
+    </message>
+    <message>
+        <source>Name of the gradient — the points are colored by their number in the move sequence.</source>
+        <translation>Name des Verlaufs — die Punkte werden nach ihrer Nummer in der Zugfolge gefärbt.</translation>
+    </message>
+    <message>
+        <source>Natural spread: corner frequency, ff</source>
+        <translation>Natürliche Streuung: Eckfrequenz, ff</translation>
+    </message>
+    <message>
+        <source>Natural spread: corner frequency, mf</source>
+        <translation>Natürliche Streuung: Eckfrequenz, mf</translation>
+    </message>
+    <message>
+        <source>Natural spread: corner frequency, pp</source>
+        <translation>Natürliche Streuung: Eckfrequenz, pp</translation>
+    </message>
+    <message>
+        <source>Natural tone (0 = equal temperament)</source>
+        <translation>Naturton (0 = gleichstufige Stimmung)</translation>
+    </message>
+    <message>
+        <source>Near</source>
+        <translation>Nah</translation>
+    </message>
+    <message>
+        <source>Nearest (chunky)</source>
+        <translation>Nächster (grob)</translation>
+    </message>
+    <message>
+        <source>New Effect Chain</source>
+        <translation>Neue Effektkette</translation>
+    </message>
+    <message>
+        <source>New Visualizer</source>
+        <translation>Neuer Visualizer</translation>
+    </message>
+    <message>
+        <source>Newsprint Halftone</source>
+        <translation>Zeitungsraster</translation>
+    </message>
+    <message>
+        <source>Next Preset</source>
+        <translation>Nächstes Preset</translation>
+    </message>
+    <message>
+        <source>Next Song</source>
+        <translation>Nächster Song</translation>
+    </message>
+    <message>
+        <source>Nine saws in three layers, wide, tight and an octave up.</source>
+        <translation>Neun Sägezähne in drei Schichten: weit, eng und eine Oktave höher.</translation>
+    </message>
+    <message>
+        <source>No Drift or Blur</source>
+        <translation>Ohne Drift und Unschärfe</translation>
+    </message>
+    <message>
+        <source>No waveform</source>
+        <translation>Keine Wellenform</translation>
+    </message>
+    <message>
+        <source>Noir Black and White</source>
+        <translation>Noir Schwarzweiß</translation>
+    </message>
+    <message>
+        <source>Noise</source>
+        <translation>Rauschen</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Keine</translation>
+    </message>
+    <message>
+        <source>Normalization</source>
+        <translation>Normalisierung</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>Läuft gerade</translation>
+    </message>
+    <message>
+        <source>Number of frequency bands</source>
+        <translation>Anzahl der Frequenzbänder</translation>
+    </message>
+    <message>
+        <source>Number of output frequency bands</source>
+        <translation>Anzahl der ausgegebenen Frequenzbänder</translation>
+    </message>
+    <message>
+        <source>Number of partials the shape is rebuilt from (1..512). Runs smoothly: 3.5 is half way between 3 and 4. 1 = an ellipse, more = closer to the drawing.</source>
+        <translation>Anzahl der Teiltöne, aus denen die Form nachgebaut wird (1..512). Läuft stufenlos: 3,5 liegt auf halbem Weg zwischen 3 und 4. 1 = eine Ellipse, mehr = näher an der Zeichnung.</translation>
+    </message>
+    <message>
+        <source>Number of samples to average
+Higher = smoother but more lag
+Lower = more responsive but jittery</source>
+        <translation>Anzahl der gemittelten Samples
+Höher = glatter, aber mehr Verzögerung
+Niedriger = reagiert schneller, aber zittrig</translation>
+    </message>
+    <message>
+        <source>Number of samples to display</source>
+        <translation>Anzahl der angezeigten Samples</translation>
+    </message>
+    <message>
+        <source>Number of sides (NGon) or points (Star)</source>
+        <translation>Anzahl der Seiten (N-Eck) oder Zacken (Stern)</translation>
+    </message>
+    <message>
+        <source>Number of spheres (1..16)</source>
+        <translation>Anzahl der Kugeln (1..16)</translation>
+    </message>
+    <message>
+        <source>Number of sprites along the waveform.</source>
+        <translation>Anzahl der Sprites entlang der Wellenform.</translation>
+    </message>
+    <message>
+        <source>Number of tentacles (1..16)</source>
+        <translation>Anzahl der Tentakel (1..16)</translation>
+    </message>
+    <message>
+        <source>Nylon Guitar</source>
+        <translation>Nylongitarre</translation>
+    </message>
+    <message>
+        <source>Nylon Guitar (old)</source>
+        <translation>Nylongitarre (alt)</translation>
+    </message>
+    <message>
+        <source>Ocarina</source>
+        <translation>Okarina</translation>
+    </message>
+    <message>
+        <source>Off the axis</source>
+        <translation>Neben der Achse</translation>
+    </message>
+    <message>
+        <source>Offset</source>
+        <translation>Versatz</translation>
+    </message>
+    <message>
+        <source>Old LumiViz Look (pre-S80)</source>
+        <translation>Altes LumiViz-Bild (vor S80)</translation>
+    </message>
+    <message>
+        <source>Once</source>
+        <translation>Einmal</translation>
+    </message>
+    <message>
+        <source>One layer per contour of the smiley: face on the note, eyes and mouth above it.</source>
+        <translation>Eine Schicht je Kontur des Smileys: das Gesicht auf der Note, Augen und Mund darüber.</translation>
+    </message>
+    <message>
+        <source>One per Song</source>
+        <translation>Eine je Song</translation>
+    </message>
+    <message>
+        <source>Onto the existing image: 0 replace, 1 additive (clamped), 2 50/50.</source>
+        <translation>Auf das vorhandene Bild: 0 ersetzen, 1 additiv (begrenzt), 2 50/50.</translation>
+    </message>
+    <message>
+        <source>Onto the existing image: 0 replace, 1 additive, 2 50/50.</source>
+        <translation>Auf das vorhandene Bild: 0 ersetzen, 1 additiv, 2 50/50.</translation>
+    </message>
+    <message>
+        <source>Opacity 0..1 (scales the contribution in all blend modes)</source>
+        <translation>Deckkraft 0..1 (skaliert den Beitrag in allen Mischarten)</translation>
+    </message>
+    <message>
+        <source>Open Audio</source>
+        <translation>Audio öffnen</translation>
+    </message>
+    <message>
+        <source>Open Audio...</source>
+        <translation>Audio öffnen...</translation>
+    </message>
+    <message>
+        <source>Open Composition...</source>
+        <translation>Komposition öffnen...</translation>
+    </message>
+    <message>
+        <source>Open cuica</source>
+        <translation>Cuica offen</translation>
+    </message>
+    <message>
+        <source>Open gradient editor dialog</source>
+        <translation>Dialog des Verlaufs-Editors öffnen</translation>
+    </message>
+    <message>
+        <source>Open hat</source>
+        <translation>Hi-hat offen</translation>
+    </message>
+    <message>
+        <source>Open high conga</source>
+        <translation>Hohe Conga offen</translation>
+    </message>
+    <message>
+        <source>Open string</source>
+        <translation>Leere Saite</translation>
+    </message>
+    <message>
+        <source>Open triangle</source>
+        <translation>Triangel offen</translation>
+    </message>
+    <message>
+        <source>Opening when closed</source>
+        <translation>Öffnung im geschlossenen Zustand</translation>
+    </message>
+    <message>
+        <source>Operation</source>
+        <translation>Verknüpfung</translation>
+    </message>
+    <message>
+        <source>Orbit</source>
+        <translation>Umlauf</translation>
+    </message>
+    <message>
+        <source>Orbit speed</source>
+        <translation>Bahntempo</translation>
+    </message>
+    <message>
+        <source>Orbiting metaballs with a smooth 3D surface.</source>
+        <translation>Kreisende Metaballs mit glatter 3D-Oberfläche.</translation>
+    </message>
+    <message>
+        <source>Orchestra Hit</source>
+        <translation>Orchesterschlag</translation>
+    </message>
+    <message>
+        <source>Orchestral Harp</source>
+        <translation>Konzertharfe</translation>
+    </message>
+    <message>
+        <source>Order of the fractional delay</source>
+        <translation>Ordnung der gebrochenen Verzögerung</translation>
+    </message>
+    <message>
+        <source>Organ</source>
+        <translation>Orgel</translation>
+    </message>
+    <message>
+        <source>Organ bass</source>
+        <translation>Orgelbass</translation>
+    </message>
+    <message>
+        <source>Orientation</source>
+        <translation>Ausrichtung</translation>
+    </message>
+    <message>
+        <source>Origin note from the preset. What is drawn is `imageData`; nothing is ever loaded from this path.</source>
+        <translation>Herkunftsnotiz aus dem Preset. Gezeichnet wird `imageData`; aus diesem Pfad wird nie etwas geladen.</translation>
+    </message>
+    <message>
+        <source>Oscilloscope</source>
+        <translation>Oszilloskop</translation>
+    </message>
+    <message>
+        <source>Oscilloscope Line</source>
+        <translation>Oszilloskoplinie</translation>
+    </message>
+    <message>
+        <source>Other courses resonate</source>
+        <translation>Andere Chöre schwingen mit</translation>
+    </message>
+    <message>
+        <source>Oud, six courses (tuning of the core pluckedString): computed by rule up to fret 12 (no source for this tuning).</source>
+        <translation>Oud, sechs Chöre (Stimmung des Kerns pluckedString): nach Regel berechnet bis zum 12. Bund (keine Quelle für diese Stimmung).</translation>
+    </message>
+    <message>
+        <source>Outline</source>
+        <translation>Umriss</translation>
+    </message>
+    <message>
+        <source>Outline Width</source>
+        <translation>Umrissbreite</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Ausgang</translation>
+    </message>
+    <message>
+        <source>Output (read)</source>
+        <translation>Ausgang (lesen)</translation>
+    </message>
+    <message>
+        <source>Output reference</source>
+        <translation>Bezugswert des Ausgangs</translation>
+    </message>
+    <message>
+        <source>Outputs the image from N frames (or beats) ago.</source>
+        <translation>Gibt das Bild von vor N Frames (oder Beats) aus.</translation>
+    </message>
+    <message>
+        <source>Overdrive Guitar</source>
+        <translation>Overdrive-Gitarre</translation>
+    </message>
+    <message>
+        <source>Overdrive Guitar (old)</source>
+        <translation>Overdrive-Gitarre (alt)</translation>
+    </message>
+    <message>
+        <source>Overdriven Guitar</source>
+        <translation>Overdrive-Gitarre</translation>
+    </message>
+    <message>
+        <source>Overlays a stripe grid in one colour.</source>
+        <translation>Legt ein Streifenraster in einer Farbe über das Bild.</translation>
+    </message>
+    <message>
+        <source>Overlays rotated copies of the image.</source>
+        <translation>Überlagert gedrehte Kopien des Bilds.</translation>
+    </message>
+    <message>
+        <source>Oversampling of the contact</source>
+        <translation>Überabtastung des Kontakts</translation>
+    </message>
+    <message>
+        <source>Pad 1 (new age)</source>
+        <translation>Pad 1 (New Age)</translation>
+    </message>
+    <message>
+        <source>Pad 3 (polysynth)</source>
+        <translation>Pad 3 (Polysynth)</translation>
+    </message>
+    <message>
+        <source>Pad 4 (choir)</source>
+        <translation>Pad 4 (Chor)</translation>
+    </message>
+    <message>
+        <source>Pad 5 (bowed)</source>
+        <translation>Pad 5 (gestrichen)</translation>
+    </message>
+    <message>
+        <source>Pad 6 (metallic)</source>
+        <translation>Pad 6 (metallisch)</translation>
+    </message>
+    <message>
+        <source>Pad 7 (halo)</source>
+        <translation>Pad 7 (Halo)</translation>
+    </message>
+    <message>
+        <source>Pad 8 (sweep)</source>
+        <translation>Pad 8 (Sweep)</translation>
+    </message>
+    <message>
+        <source>Pads and strings</source>
+        <translation>Pads und Streicher</translation>
+    </message>
+    <message>
+        <source>Palette (0x00RRGGBB). NOT empty: the reader heals an empty table to white, so an empty one could not be saved at all (roundtrip finding S56). The default therefore states it explicitly.</source>
+        <translation>Palette (0x00RRGGBB). NICHT leer: der Leser heilt eine leere Tabelle zu Weiß, eine leere ließe sich also gar nicht speichern (Roundtrip-Befund S56). Die Vorgabe nennt es deshalb ausdrücklich.</translation>
+    </message>
+    <message>
+        <source>Pallet opening</source>
+        <translation>Ventilöffnung</translation>
+    </message>
+    <message>
+        <source>Palm mute (rho = Mute²)</source>
+        <translation>Palm Mute (rho = Mute²)</translation>
+    </message>
+    <message>
+        <source>Palm mute: hand from (from the bridge)</source>
+        <translation>Palm Mute: Hand von (vom Steg)</translation>
+    </message>
+    <message>
+        <source>Palm mute: hand to (from the bridge)</source>
+        <translation>Palm Mute: Hand bis (vom Steg)</translation>
+    </message>
+    <message>
+        <source>Pan Flute</source>
+        <translation>Panflöte</translation>
+    </message>
+    <message>
+        <source>Parameter script (S86): every field of this node (`blend`, `adapt`, `persist`, `speedms`) + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (S86): jedes Feld dieses Knotens (`blend`, `adapt`, `persist`, `speedms`) + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (S86): every field of this node (`normspeed`, `onbeatspeed`, `blend`, `onbeat` …) + `b`/`w`/`h` + audio set. Fields that re-render the glyphs (font, color, position, outline) follow the script from Init, Song and Beat only, not from Frame. Empty = no script.</source>
+        <translation>Parameter-Skript (S86): jedes Feld dieses Knotens (`normspeed`, `onbeatspeed`, `blend`, `onbeat` …) + `b`/`w`/`h` + Audio-Satz. Felder, die die Glyphen neu rendern (Schrift, Farbe, Position, Umriss), folgen dem Skript nur aus Init, Song und Beat, nicht aus Frame. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (S86): every field of this node + `b`/`w`/`h` + audio set. Position, size and colours follow the script from every slot; font weight, italic, outline size, preview weight and word spacing re-render the glyphs and follow it from Init, Song, Beat, Line and Word only. Empty = no script.</source>
+        <translation>Parameter-Skript (S86): jedes Feld dieses Knotens + `b`/`w`/`h` + Audio-Satz. Position, Größe und Farben folgen dem Skript aus jedem Slot; Strichstärke, Kursiv, Umrissgröße, Strichstärke der Vorschau und Wortabstand rendern die Glyphen neu und folgen ihm nur aus Init, Song, Beat, Zeile und Wort. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (S86): every field of this node + `b`/`w`/`h` + audio set. Position, size and colours follow the script from every slot; font weight, italic, outline size, preview weight and word spacing re-render the glyphs and follow it from Init, Song, Beat, Line and Word only. Empty = no script. Runs once on every line change of the lyrics, before Frame — the place for whatever should change with the line. Reads `line` (number of the running line, 0 = before the first line) and `linecount`. Empty = no script.</source>
+        <translation>Parameter-Skript (S86): jedes Feld dieses Knotens + `b`/`w`/`h` + Audio-Satz. Position, Größe und Farben folgen dem Skript aus jedem Slot; Strichstärke, Kursiv, Umrissgröße, Strichstärke der Vorschau und Wortabstand rendern die Glyphen neu und folgen ihm nur aus Init, Song, Beat, Zeile und Wort. Leer = kein Skript. Läuft einmal bei jedem Zeilenwechsel des Songtexts, vor Frame — der Ort für alles, was mit der Zeile wechseln soll. Liest `line` (Nummer der laufenden Zeile, 0 = vor der ersten Zeile) und `linecount`. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (S86): every field of this node + `b`/`w`/`h` + audio set. Position, size and colours follow the script from every slot; font weight, italic, outline size, preview weight and word spacing re-render the glyphs and follow it from Init, Song, Beat, Line and Word only. Empty = no script. Runs once on every line change of the lyrics, before Frame — the place for whatever should change with the line. Reads `line` (number of the running line, 0 = before the first line) and `linecount`. Empty = no script. Runs once on every word change of the lyrics, after Line and before Frame — needs lyrics with word times. Reads `word` (number of the word being sung in the running line, 1 = first, 0 = none or unknown) and `wordcount` (words of the running line). Empty = no script.</source>
+        <translation>Parameter-Skript (S86): jedes Feld dieses Knotens + `b`/`w`/`h` + Audio-Satz. Position, Größe und Farben folgen dem Skript aus jedem Slot; Strichstärke, Kursiv, Umrissgröße, Strichstärke der Vorschau und Wortabstand rendern die Glyphen neu und folgen ihm nur aus Init, Song, Beat, Zeile und Wort. Leer = kein Skript. Läuft einmal bei jedem Zeilenwechsel des Songtexts, vor Frame — der Ort für alles, was mit der Zeile wechseln soll. Liest `line` (Nummer der laufenden Zeile, 0 = vor der ersten Zeile) und `linecount`. Leer = kein Skript. Läuft einmal bei jedem Wortwechsel des Songtexts, nach Zeile und vor Frame — braucht einen Songtext mit Wortzeiten. Liest `word` (Nummer des gerade gesungenen Worts in der laufenden Zeile, 1 = erstes, 0 = keines oder unbekannt) und `wordcount` (Wörter der laufenden Zeile). Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (S87): every field of this node + `b`/`w`/`h` + audio set. Fields that re-render the glyphs follow the script from Init, Song and Beat only. Empty = no script.</source>
+        <translation>Parameter-Skript (S87): jedes Feld dieses Knotens + `b`/`w`/`h` + Audio-Satz. Felder, die die Glyphen neu rendern, folgen dem Skript nur aus Init, Song und Beat. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (S87): every field of this node + `b`/`w`/`h` + audio set. Fields that re-render the glyphs follow the script from Init, Song and Beat only. Empty = no script. Runs once for every line that has just ended — when the Lyrics node this node follows moves on to the next line —, before Frame. Reads `line` (number of the line that has just ended, the one this node draws) and `linecount`; both are available in every slot. The place to send each line off differently. Empty = no script.</source>
+        <translation>Parameter-Skript (S87): jedes Feld dieses Knotens + `b`/`w`/`h` + Audio-Satz. Felder, die die Glyphen neu rendern, folgen dem Skript nur aus Init, Song und Beat. Leer = kein Skript. Läuft einmal für jede Zeile, die gerade geendet hat — wenn der Lyrics-Knoten, dem dieser Knoten folgt, zur nächsten Zeile weitergeht —, vor Frame. Liest `line` (Nummer der gerade beendeten Zeile, die dieser Knoten zeichnet) und `linecount`; beide stehen in jedem Slot bereit. Der Ort, um jede Zeile anders zu verabschieden. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `aMin`, `aMax`, `bMin`, `bMax` — the view — + audio set. Empty = no script. Color palette via script (Block C, S79): `colorscale`, `colorcycle`, `colorphase`, `negcolor_r`, `negcolor_g`, `negcolor_b`.</source>
+        <translation>Parameter-Skript (Strang D): `aMin`, `aMax`, `bMin`, `bMax` — der Ausschnitt — + Audio-Satz. Leer = kein Skript. Farbpalette per Skript (Block C, S79): `colorscale`, `colorcycle`, `colorphase`, `negcolor_r`, `negcolor_g`, `negcolor_b`.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `a`, `b`, `c`, `d`, `rotation` + audio set. Empty = no script. Caution: changing the coefficients in the panel resets the carrier and runs the init slot again. Colors via script (Block B, S79): `color_r`, `color_g`, `color_b` (0..1). More fields via script (Block D, S79): `scale`, `rotationspeed`, `dotsize`.</source>
+        <translation>Parameter-Skript (Strang D): `a`, `b`, `c`, `d`, `rotation` + Audio-Satz. Leer = kein Skript. Vorsicht: eine Änderung der Koeffizienten im Panel setzt den Träger zurück und lässt den Init-Slot erneut laufen. Farben per Skript (Block B, S79): `color_r`, `color_g`, `color_b` (0..1). Weitere Felder per Skript (Block D, S79): `scale`, `rotationspeed`, `dotsize`.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `amount` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `amount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `arbitraryms`, `skipcount`, `skipfirst` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `arbitraryms`, `skipcount`, `skipfirst` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `bands`, `channel`, `blend` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</source>
+        <translation>Parameter-Skript (Strang D): `bands`, `channel`, `blend` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `bias`, `scale`, `edgemode` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `bias`, `scale`, `edgemode` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `blend` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `blend` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `blend` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</source>
+        <translation>Parameter-Skript (Strang D): `blend` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `blend`, `particles` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `blend`, `particles` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `buffera`, `bufferb`, `mode` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `buffera`, `bufferb`, `mode` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `centerX`, `centerY`, `zoomSpeed`, `rotationSpeed` + audio set. Empty = no script. Color palette via script (Block C, S79): `colorscale`, `colorcycle`, `colorphase`, `insidecolor_r`, `insidecolor_g`, `insidecolor_b`. More fields via script (Block D, S79): `feedback`, `juliax`, `juliay`.</source>
+        <translation>Parameter-Skript (Strang D): `centerX`, `centerY`, `zoomSpeed`, `rotationSpeed` + Audio-Satz. Leer = kein Skript. Farbpalette per Skript (Block C, S79): `colorscale`, `colorcycle`, `colorphase`, `insidecolor_r`, `insidecolor_g`, `insidecolor_b`. Weitere Felder per Skript (Block D, S79): `feedback`, `juliax`, `juliay`.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `count`, `radius`, `speed`, `threshold`, `spread`, `depth`, `phase` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `count`, `radius`, `speed`, `threshold`, `spread`, `depth`, `phase` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `count`, `segments`, `length`, `thickness`, `speed`, `sway`, `waves`, `taper` + `b`/`w`/`h` + audio set.</source>
+        <translation>Parameter-Skript (Strang D): `count`, `segments`, `length`, `thickness`, `speed`, `sway`, `waves`, `taper` + `b`/`w`/`h` + Audio-Satz.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `delay` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `delay` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `delay`, `buffer` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `delay`, `buffer` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `density`, `depth`, `dropradius`, `displacescale` + `b`/`w`/`h` + audio set. Empty = no script. More fields via script (Block D, S79): `dropx`, `dropy`.</source>
+        <translation>Parameter-Skript (Strang D): `density`, `depth`, `dropradius`, `displacescale` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Weitere Felder per Skript (Block D, S79): `dropx`, `dropy`.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `dir` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `dir` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `distance` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `clipcolor_r`, `clipcolor_g`, `clipcolor_b`, `outcolor_r`, `outcolor_g`, `outcolor_b` (0..1).</source>
+        <translation>Parameter-Skript (Strang D): `distance` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `clipcolor_r`, `clipcolor_g`, `clipcolor_b`, `outcolor_r`, `outcolor_g`, `outcolor_b` (0..1).</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `effect` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `effect` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `everyNBeats` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</source>
+        <translation>Parameter-Skript (Strang D): `everyNBeats` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `fadelen` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</source>
+        <translation>Parameter-Skript (Strang D): `fadelen` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `faderr`, `faderg`, `faderb`, `beatfaderr`, `beatfaderg`, `beatfaderb`, `onbeatframes` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `faderr`, `faderg`, `faderb`, `beatfaderr`, `beatfaderg`, `beatfaderb`, `onbeatframes` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `feed`, `kill` + audio set — this makes the pattern wander while running. Empty = no script. Color palette via script (Block C, S79): `colorscale`, `colorcycle`, `colorphase`. More fields via script (Block D, S79): `diffa`, `diffb`, `stepsperframe`.</source>
+        <translation>Parameter-Skript (Strang D): `feed`, `kill` + Audio-Satz — damit wandert das Muster im Lauf. Leer = kein Skript. Farbpalette per Skript (Block C, S79): `colorscale`, `colorcycle`, `colorphase`. Weitere Felder per Skript (Block D, S79): `diffa`, `diffb`, `stepsperframe`.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `gridx`, `gridy`, `mixamount` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `gridx`, `gridy`, `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `gridx`, `gridy`, `mixamount` + `b`/`w`/`h` + audio set. Empty = no script. Parameter script (Strang D): `gridx`, `gridy`, `mixamount` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `gridx`, `gridy`, `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Parameter-Skript (Strang D): `gridx`, `gridy`, `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `gridx`, `gridy`, `mixamount` + `b`/`w`/`h` + audio set. Empty = no script. Parameter script (Strang D): `gridx`, `gridy`, `mixamount` + `b`/`w`/`h` + audio set. Empty = no script. Parameter script (Strang D): `gridx`, `gridy`, `mixamount` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `gridx`, `gridy`, `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Parameter-Skript (Strang D): `gridx`, `gridy`, `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Parameter-Skript (Strang D): `gridx`, `gridy`, `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `key`, `blendmode`, `adjustblend` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `key`, `blendmode`, `adjustblend` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `levels` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `levels` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `maxstars`, `warpspeed`, `beatspeed`, `durationframes` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</source>
+        <translation>Parameter-Skript (Strang D): `maxstars`, `warpspeed`, `beatspeed`, `durationframes` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `mixamount` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `mixamount` + `b`/`w`/`h` + audio set. Empty = no script. Parameter script (Strang D): `mixamount` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Parameter-Skript (Strang D): `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `mixamount` + `b`/`w`/`h` + audio set. Empty = no script. Parameter script (Strang D): `mixamount` + `b`/`w`/`h` + audio set. Empty = no script. Parameter script (Strang D): `mixamount` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Parameter-Skript (Strang D): `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Parameter-Skript (Strang D): `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `mode` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `mode` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `mode`, `channel`, `position` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `mode`, `channel`, `position` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `mode`, `slower` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `mode`, `slower` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `mode`, `smoothing`, `spinstep`. Class A — see note at `DotPlaneParams`. Colors via script (Block B, S79): `colorleft_r`, `colorleft_g`, `colorleft_b`, `colorright_r`, `colorright_g`, `colorright_b` (0..1).</source>
+        <translation>Parameter-Skript (Strang D): `mode`, `smoothing`, `spinstep`. Klasse A — siehe Hinweis bei `DotPlaneParams`. Farben per Skript (Block B, S79): `colorleft_r`, `colorleft_g`, `colorleft_b`, `colorright_r`, `colorright_g`, `colorright_b` (0..1).</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `p`, `q` (as numbers), `morph`, `zoom`, `rot` (= `rotation`) + audio set. Empty = no script. Color palette via script (Block C, S79): `colorscale`, `colorcycle`, `colorphase`.</source>
+        <translation>Parameter-Skript (Strang D): `p`, `q` (als Zahlen), `morph`, `zoom`, `rot` (= `rotation`) + Audio-Satz. Leer = kein Skript. Farbpalette per Skript (Block C, S79): `colorscale`, `colorcycle`, `colorphase`.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `points`, `distance`, `alpha`, `rotation`, `rotationinc`, `speed` + `b`/`w`/`h` + audio set. Empty = no script. More fields via script (Block D, S79): `distance2`, `alpha2`, `rotationinc2`.</source>
+        <translation>Parameter-Skript (Strang D): `points`, `distance`, `alpha`, `rotation`, `rotationinc`, `speed` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Weitere Felder per Skript (Block D, S79): `distance2`, `alpha2`, `rotationinc2`.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `quality`, `quality2` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `quality`, `quality2` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `radius`, `intensity`, `threshold`, `vignettestrength` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `radius`, `intensity`, `threshold`, `vignettestrength` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `red`, `green`, `blue`, `distance` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</source>
+        <translation>Parameter-Skript (Strang D): `red`, `green`, `blue`, `distance` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `rotvel`, `angle` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `rotvel`, `angle` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `rotvel`, `angle`, `camdistance`, `settle`. WARNING class A — a script here leaves the reference; the editor says so, because the ⚠ markers on the sliders can only check fixed values.</source>
+        <translation>Parameter-Skript (Strang D): `rotvel`, `angle`, `camdistance`, `settle`. ACHTUNG Klasse A — ein Skript hier verlässt die Referenz; der Editor sagt es, weil die ⚠-Zeichen an den Reglern nur feste Werte prüfen können.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `scale`, `scale2` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `scale`, `scale2` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `size` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</source>
+        <translation>Parameter-Skript (Strang D): `size` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `size`, `rot`, `spokes`, `rotscale`, `amplitude` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `size`, `rot`, `spokes`, `rotscale`, `amplitude` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `size`, `segments`, `basescale`, `audioscale` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `size`, `segments`, `basescale`, `audioscale` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `size`, `size2`, `maxdistance`, `spring`, `damping`. Class A — see note at `DotPlaneParams`. Colors via script (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</source>
+        <translation>Parameter-Skript (Strang D): `size`, `size2`, `maxdistance`, `spring`, `damping`. Klasse A — siehe Hinweis bei `DotPlaneParams`. Farben per Skript (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `slot`, `dir`, `adjustalpha` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `slot`, `dir`, `adjustalpha` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `spacing`, `xmove`, `ymove`, `blend` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `spacing`, `xmove`, `ymove`, `blend` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `sparks`, `speed`, `gravity`, `life`, `dotsize`, `huedrift`, `burstspread` + `b`/`w`/`h` + audio set.</source>
+        <translation>Parameter-Skript (Strang D): `sparks`, `speed`, `gravity`, `life`, `dotsize`, `huedrift`, `burstspread` + `b`/`w`/`h` + Audio-Satz.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `speed`, `opacity` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `speed`, `opacity` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `speed`, `opacity` + `b`/`w`/`h` + audio set. Empty = no script. Parameter script (Strang D): `speed`, `opacity` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `speed`, `opacity` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Parameter-Skript (Strang D): `speed`, `opacity` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `speed`, `opacity` + `b`/`w`/`h` + audio set. Empty = no script. Parameter script (Strang D): `speed`, `opacity` + `b`/`w`/`h` + audio set. Empty = no script. Parameter script (Strang D): `speed`, `opacity` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `speed`, `opacity` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Parameter-Skript (Strang D): `speed`, `opacity` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Parameter-Skript (Strang D): `speed`, `opacity` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `strength` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `strength` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `variation` (0..4), `scale` and `rotation` + audio set. Empty = no script. More fields via script (Block D, S79): `rotationspeed`, `dotsize`.</source>
+        <translation>Parameter-Skript (Strang D): `variation` (0..4), `scale` und `rotation` + Audio-Satz. Leer = kein Skript. Weitere Felder per Skript (Block D, S79): `rotationspeed`, `dotsize`.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `x`, `y`, `x2`, `y2` + `b`/`w`/`h` + audio set. Empty = no script. Colors via script (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</source>
+        <translation>Parameter-Skript (Strang D): `x`, `y`, `x2`, `y2` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Farben per Skript (Block B, S79): `color_r`, `color_g`, `color_b` (0..1).</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `yaw`, `pitch`, `dist`, `power`, `scale`, `fold` + audio set — camera and shape live. Empty = no script. Color palette via script (Block C, S79): `colorscale`, `colorcycle`, `colorphase`, `background_r`, `background_g`, `background_b`. More fields via script (Block D, S79): `fov`, `juliax`, `juliay`, `juliaz`, `juliaw`, `lightyaw`, `lightpitch`, `ambient`.</source>
+        <translation>Parameter-Skript (Strang D): `yaw`, `pitch`, `dist`, `power`, `scale`, `fold` + Audio-Satz — Kamera und Form live. Leer = kein Skript. Farbpalette per Skript (Block C, S79): `colorscale`, `colorcycle`, `colorphase`, `background_r`, `background_g`, `background_b`. Weitere Felder per Skript (Block D, S79): `fov`, `juliax`, `juliay`, `juliaz`, `juliaw`, `lightyaw`, `lightpitch`, `ambient`.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): `zoomscale`, `zoomscale2`, `rotdir` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): `zoomscale`, `zoomscale2`, `rotdir` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D): computes the sliders per frame. Readable and writable names are the field names in lower case (`points`, `skip`, `stars`, `rotspeed`, `orbit`, `baseradius`, `audiogain`), plus `b`/`w`/`h` and the audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D): berechnet die Regler je Frame. Lesbar und schreibbar sind die Feldnamen in Kleinschreibung (`points`, `skip`, `stars`, `rotspeed`, `orbit`, `baseradius`, `audiogain`), dazu `b`/`w`/`h` und der Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D, Block E S79): `blend` and every uniform that the code itself declares (`uniform float wobble;` → `wobble`, vecN → `_x/_y/_z/_w`; from Image and Buffer code) + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D, Block E S79): `blend` und jedes Uniform, das der Code selbst deklariert (`uniform float wobble;` → `wobble`, vecN → `_x/_y/_z/_w`; aus Bild- und Puffer-Code) + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D, Block E S79): `linewidth`, `lineblend`, `adjustalpha`, `overrideblend` + `b`/`w`/`h` + audio set — e.g. the line width on the beat. Empty = no script (LumiViz extension, AVS has no code here).</source>
+        <translation>Parameter-Skript (Strang D, Block E S79): `linewidth`, `lineblend`, `adjustalpha`, `overrideblend` + `b`/`w`/`h` + Audio-Satz — z. B. die Linienbreite im Beat. Leer = kein Skript (LumiViz-Erweiterung, AVS hat hier keinen Code).</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D, Block E S79): each slider under its `key` (2D point as `&lt;key&gt;_x`/`_y`, color as `&lt;key&gt;_r`/`_g`/`_b`/`_a`, collision with a host name → `in_&lt;key&gt;`), plus `blend`, `mixamount` + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D, Block E S79): jeder Regler unter seinem `key` (2D-Punkt als `&lt;key&gt;_x`/`_y`, Farbe als `&lt;key&gt;_r`/`_g`/`_b`/`_a`, Kollision mit einem Host-Namen → `in_&lt;key&gt;`), dazu `blend`, `mixamount` + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Parameter script (Strang D, Block E S79): only `outadjustalpha` (+ `b`/`w`/`h` + audio set) — the crossfade duration stays a slider because it applies to all groups in sync (Entwurf §2.4). Runs after the children in the group&apos;s own ScriptContext (sees their reg/gmegabuf of this frame). Empty = no script.</source>
+        <translation>Parameter-Skript (Strang D, Block E S79): nur `outadjustalpha` (+ `b`/`w`/`h` + Audio-Satz) — die Dauer der Überblendung bleibt ein Regler, weil sie für alle Gruppen gemeinsam gilt (Entwurf §2.4). Läuft nach den Kindern im eigenen ScriptContext der Gruppe (sieht deren reg/gmegabuf dieses Frames). Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Particle</source>
+        <translation>Partikel</translation>
+    </message>
+    <message>
+        <source>Particle count 1..65536 — on the GPU, high values cost little; a change rebuilds the state (fresh start)</source>
+        <translation>Partikelzahl 1..65536 — auf der GPU, hohe Werte kosten wenig; eine Änderung baut den Zustand neu auf (Neustart)</translation>
+    </message>
+    <message>
+        <source>Particle follows spawner color live</source>
+        <translation>Partikel folgt laufend der Farbe des Erzeugers</translation>
+    </message>
+    <message>
+        <source>Particles</source>
+        <translation>Partikel</translation>
+    </message>
+    <message>
+        <source>Partner damping ratio</source>
+        <translation>Dämpfungsgrad des Partners</translation>
+    </message>
+    <message>
+        <source>Partner gain</source>
+        <translation>Partnerverstärkung</translation>
+    </message>
+    <message>
+        <source>Partner gain at key</source>
+        <translation>Partnerverstärkung an Taste</translation>
+    </message>
+    <message>
+        <source>Partner gain target</source>
+        <translation>Zielwert der Partnerverstärkung</translation>
+    </message>
+    <message>
+        <source>Partner ratio</source>
+        <translation>Verhältnis des Partners</translation>
+    </message>
+    <message>
+        <source>Patterns</source>
+        <translation>Muster</translation>
+    </message>
+    <message>
+        <source>Peak Color</source>
+        <translation>Spitzenfarbe</translation>
+    </message>
+    <message>
+        <source>Peak Hold</source>
+        <translation>Spitzenhaltung</translation>
+    </message>
+    <message>
+        <source>Peaks</source>
+        <translation>Spitzen</translation>
+    </message>
+    <message>
+        <source>Peaks Behind Bars</source>
+        <translation>Spitzen hinter Balken</translation>
+    </message>
+    <message>
+        <source>Pedal hat</source>
+        <translation>Hi-hat Pedal</translation>
+    </message>
+    <message>
+        <source>Pedals</source>
+        <translation>Pedale</translation>
+    </message>
+    <message>
+        <source>Pedals that shorten the strings</source>
+        <translation>Pedale, die die Saiten verkürzen</translation>
+    </message>
+    <message>
+        <source>Pencil Sketch</source>
+        <translation>Bleistiftskizze</translation>
+    </message>
+    <message>
+        <source>Per-pixel GLSL filter with factory looks (e.g. comic).</source>
+        <translation>GLSL-Filter je Pixel mit mitgelieferten Looks (z. B. Comic).</translation>
+    </message>
+    <message>
+        <source>Percussive Organ</source>
+        <translation>Percussion-Orgel</translation>
+    </message>
+    <message>
+        <source>Perspectives</source>
+        <translation>Perspektiven</translation>
+    </message>
+    <message>
+        <source>Phase offset per sphere (was fixed 1.7)</source>
+        <translation>Phasenversatz je Kugel (war fest 1,7)</translation>
+    </message>
+    <message>
+        <source>Piano</source>
+        <translation>Klavier</translation>
+    </message>
+    <message>
+        <source>Piano stabs</source>
+        <translation>Klavier-Stabs</translation>
+    </message>
+    <message>
+        <source>Piccolo</source>
+        <translation>Pikkoloflöte</translation>
+    </message>
+    <message>
+        <source>Pickup</source>
+        <translation>Tonabnehmer</translation>
+    </message>
+    <message>
+        <source>Pickup distance</source>
+        <translation>Abstand des Tonabnehmers</translation>
+    </message>
+    <message>
+        <source>Pickup offset</source>
+        <translation>Versatz des Tonabnehmers</translation>
+    </message>
+    <message>
+        <source>Pickup position</source>
+        <translation>Lage des Tonabnehmers</translation>
+    </message>
+    <message>
+        <source>Pickup positions</source>
+        <translation>Lagen der Tonabnehmer</translation>
+    </message>
+    <message>
+        <source>Pickups</source>
+        <translation>Tonabnehmer</translation>
+    </message>
+    <message>
+        <source>Piezo Guitar</source>
+        <translation>Piezo-Gitarre</translation>
+    </message>
+    <message>
+        <source>Pillow Wave</source>
+        <translation>Kissenwelle</translation>
+    </message>
+    <message>
+        <source>Pixelates the image into blocks.</source>
+        <translation>Verpixelt das Bild zu Blöcken.</translation>
+    </message>
+    <message>
+        <source>Pizzicato Strings</source>
+        <translation>Pizzicato-Streicher</translation>
+    </message>
+    <message>
+        <source>Pizzicato Violin</source>
+        <translation>Pizzicato-Violine</translation>
+    </message>
+    <message>
+        <source>Play / Pause</source>
+        <translation>Wiedergabe / Pause</translation>
+    </message>
+    <message>
+        <source>Playable keys (empty = every key of the range)</source>
+        <translation>Spielbare Tasten (leer = jede Taste des Umfangs)</translation>
+    </message>
+    <message>
+        <source>Playback</source>
+        <translation>Wiedergabe</translation>
+    </message>
+    <message>
+        <source>Playback speed factor 0.05..20 (frame stepping only; 1 = original speed via the clip frame rate)</source>
+        <translation>Faktor der Abspielgeschwindigkeit 0.05..20 (nur Weiterschalten der Frames; 1 = Originalgeschwindigkeit über die Bildrate des Clips)</translation>
+    </message>
+    <message>
+        <source>Played dynamics per key for the air flow (empty = the strength of the core)</source>
+        <translation>Gespielte Dynamik je Taste für den Luftstrom (leer = die Stärke des Kerns)</translation>
+    </message>
+    <message>
+        <source>Played pitch per cent of lip offset, mf</source>
+        <translation>Gespielte Tonhöhe je Cent Lippenversatz, mf</translation>
+    </message>
+    <message>
+        <source>Plays an AVI video file onto the frame.</source>
+        <translation>Spielt eine AVI-Videodatei auf den Frame.</translation>
+    </message>
+    <message>
+        <source>Pluck</source>
+        <translation>Zupfen</translation>
+    </message>
+    <message>
+        <source>Pluck by</source>
+        <translation>Zupfen mit</translation>
+    </message>
+    <message>
+        <source>Pluck force at full strength</source>
+        <translation>Zupfkraft bei voller Stärke</translation>
+    </message>
+    <message>
+        <source>Plucked</source>
+        <translation>Gezupft</translation>
+    </message>
+    <message>
+        <source>Plucked string</source>
+        <translation>Gezupfte Saite</translation>
+    </message>
+    <message>
+        <source>Plucking point per key (from the bridge)</source>
+        <translation>Zupfstelle je Taste (vom Steg)</translation>
+    </message>
+    <message>
+        <source>Point cloud of a strange attractor.</source>
+        <translation>Punktwolke eines seltsamen Attraktors.</translation>
+    </message>
+    <message>
+        <source>Point code computes in pixels instead of normalized coordinates.</source>
+        <translation>Der Punkt-Code rechnet in Pixeln statt in normierten Koordinaten.</translation>
+    </message>
+    <message>
+        <source>Points</source>
+        <translation>Punkte</translation>
+    </message>
+    <message>
+        <source>Points of the line per contour (16..4096). The point code runs this many times per contour.</source>
+        <translation>Punkte der Linie je Kontur (16..4096). So oft läuft der Punkt-Code je Kontur.</translation>
+    </message>
+    <message>
+        <source>Points per frame (1..100000). The orbit continues across frames — more points means drawn denser, not longer.</source>
+        <translation>Punkte je Frame (1..100000). Die Bahn läuft über die Frames weiter — mehr Punkte heißt dichter gezeichnet, nicht länger.</translation>
+    </message>
+    <message>
+        <source>Poisson ratio</source>
+        <translation>Querkontraktionszahl</translation>
+    </message>
+    <message>
+        <source>Polarization angle</source>
+        <translation>Polarisationswinkel</translation>
+    </message>
+    <message>
+        <source>Polarization detune</source>
+        <translation>Verstimmung der Polarisation</translation>
+    </message>
+    <message>
+        <source>Pole angle</source>
+        <translation>Polwinkel</translation>
+    </message>
+    <message>
+        <source>Pole radius</source>
+        <translation>Polradius</translation>
+    </message>
+    <message>
+        <source>Poles of the modal air column</source>
+        <translation>Pole der modalen Luftsäule</translation>
+    </message>
+    <message>
+        <source>Poles: p</source>
+        <translation>Pole: p</translation>
+    </message>
+    <message>
+        <source>Poles: q</source>
+        <translation>Pole: q</translation>
+    </message>
+    <message>
+        <source>Posterize Pop Art</source>
+        <translation>Posterize-Pop-Art</translation>
+    </message>
+    <message>
+        <source>Predefined audio processing configurations</source>
+        <translation>Vorgegebene Einstellungen der Audioverarbeitung</translation>
+    </message>
+    <message>
+        <source>Predefined smoothing configurations</source>
+        <translation>Vorgegebene Glättungseinstellungen</translation>
+    </message>
+    <message>
+        <source>Predictive Beat</source>
+        <translation>Vorausschauender Beat</translation>
+    </message>
+    <message>
+        <source>Preset reference (S82): the content is loaded from `sourceFile` and is NOT saved along — the group is a link, not a copy. Off = copy (content lives in the chain, `sourceFile` only records its origin).</source>
+        <translation>Preset-Verweis (S82): der Inhalt wird aus `sourceFile` geladen und NICHT mitgespeichert — die Gruppe ist ein Verweis, keine Kopie. Aus = Kopie (der Inhalt steht in der Kette, `sourceFile` hält nur die Herkunft fest).</translation>
+    </message>
+    <message>
+        <source>Previous Preset</source>
+        <translation>Voriges Preset</translation>
+    </message>
+    <message>
+        <source>Previous Song</source>
+        <translation>Voriger Song</translation>
+    </message>
+    <message>
+        <source>Prime First Frame</source>
+        <translation>Ersten Frame übernehmen</translation>
+    </message>
+    <message>
+        <source>Processing</source>
+        <translation>Verarbeitung</translation>
+    </message>
+    <message>
+        <source>Programmable point/line visualizer</source>
+        <translation>Programmierbarer Punkt-/Linien-Visualizer</translation>
+    </message>
+    <message>
+        <source>Programmable point/line visualizer with presets</source>
+        <translation>Programmierbarer Punkt-/Linien-Visualizer mit Presets</translation>
+    </message>
+    <message>
+        <source>Provenance note from the preset. `imageData` is what gets drawn; nothing is ever loaded from this path.</source>
+        <translation>Herkunftsnotiz aus dem Preset. Gezeichnet wird `imageData`; aus diesem Pfad wird nie etwas geladen.</translation>
+    </message>
+    <message>
+        <source>Publish a file...</source>
+        <translation>Datei weitergeben...</translation>
+    </message>
+    <message>
+        <source>Pull To Center</source>
+        <translation>Sog zur Mitte</translation>
+    </message>
+    <message>
+        <source>Pull-off: angle against the soundboard normal</source>
+        <translation>Pull-off: Winkel gegen die Normale des Resonanzbodens</translation>
+    </message>
+    <message>
+        <source>Pull-off: displacement at the old fret</source>
+        <translation>Pull-off: Auslenkung am alten Bund</translation>
+    </message>
+    <message>
+        <source>Pulse Frame</source>
+        <translation>Pulsrahmen</translation>
+    </message>
+    <message>
+        <source>Pulse Layer</source>
+        <translation>Puls-Ebene</translation>
+    </message>
+    <message>
+        <source>Pulse Ring</source>
+        <translation>Pulsring</translation>
+    </message>
+    <message>
+        <source>Pulse With Bass</source>
+        <translation>Puls mit dem Bass</translation>
+    </message>
+    <message>
+        <source>Pulsing</source>
+        <translation>Pulsieren</translation>
+    </message>
+    <message>
+        <source>Punch Kick</source>
+        <translation>Punch-Kick</translation>
+    </message>
+    <message>
+        <source>Quadratic coupling</source>
+        <translation>Quadratische Kopplung</translation>
+    </message>
+    <message>
+        <source>Quake</source>
+        <translation>Beben</translation>
+    </message>
+    <message>
+        <source>Quality factor</source>
+        <translation>Gütefaktor</translation>
+    </message>
+    <message>
+        <source>Quarter Beat</source>
+        <translation>Viertel-Beat</translation>
+    </message>
+    <message>
+        <source>Quaternion Pulse</source>
+        <translation>Quaternionen-Puls</translation>
+    </message>
+    <message>
+        <source>Quaternion-Julia constant, fourth component — only with `type = 3`.</source>
+        <translation>Konstante Quaternion-Julia, vierte Komponente — nur bei `type = 3`.</translation>
+    </message>
+    <message>
+        <source>Quaternion-Julia constant, second component — only with `type = 3`.</source>
+        <translation>Konstante Quaternion-Julia, zweite Komponente — nur bei `type = 3`.</translation>
+    </message>
+    <message>
+        <source>Quaternion-Julia constant, third component — only with `type = 3`.</source>
+        <translation>Konstante Quaternion-Julia, dritte Komponente — nur bei `type = 3`.</translation>
+    </message>
+    <message>
+        <source>Quaternion-Julia seed</source>
+        <translation>Startwert Quaternion-Julia</translation>
+    </message>
+    <message>
+        <source>Quick Fade-Out</source>
+        <translation>Schnelles Ausblenden</translation>
+    </message>
+    <message>
+        <source>RT-0425 appendix A: x_H/L between 0.113 and 0.127, nearly everywhere 0.120</source>
+        <translation>RT-0425 Anhang A: x_H/L zwischen 0,113 und 0,127, fast überall 0,120</translation>
+    </message>
+    <message>
+        <source>Radial Bars</source>
+        <translation>Radiale Balken</translation>
+    </message>
+    <message>
+        <source>Radial Gradient</source>
+        <translation>Radialer Verlauf</translation>
+    </message>
+    <message>
+        <source>Radial Pull</source>
+        <translation>Radialer Sog</translation>
+    </message>
+    <message>
+        <source>Radial Swirl</source>
+        <translation>Radialer Strudel</translation>
+    </message>
+    <message>
+        <source>Radiates</source>
+        <translation>Strahlt ab</translation>
+    </message>
+    <message>
+        <source>Radiating share of the bell</source>
+        <translation>Abstrahlender Anteil des Schalltrichters</translation>
+    </message>
+    <message>
+        <source>Radiation exponent</source>
+        <translation>Exponent der Abstrahlung</translation>
+    </message>
+    <message>
+        <source>Radius at the end</source>
+        <translation>Radius am Ende</translation>
+    </message>
+    <message>
+        <source>Radius at the start</source>
+        <translation>Radius am Anfang</translation>
+    </message>
+    <message>
+        <source>Radius scale per sphere (NDC) — visually calibrated against the real APE (S52): 0.30 covered clearly more area than the reference.</source>
+        <translation>Radiusskalierung je Kugel (NDC) — optisch am echten APE abgeglichen (S52): 0,30 bedeckte deutlich mehr Fläche als die Referenz.</translation>
+    </message>
+    <message>
+        <source>Rainbow Outline</source>
+        <translation>Regenbogenkontur</translation>
+    </message>
+    <message>
+        <source>Rainbow Trace</source>
+        <translation>Regenbogenspur</translation>
+    </message>
+    <message>
+        <source>Random Flash</source>
+        <translation>Zufallsblitz</translation>
+    </message>
+    <message>
+        <source>Random Mirror</source>
+        <translation>Zufallsspiegel</translation>
+    </message>
+    <message>
+        <source>Random Runtime</source>
+        <translation>Zufällige Laufzeit</translation>
+    </message>
+    <message>
+        <source>Random Runtime per Group</source>
+        <translation>Zufällige Laufzeit je Gruppe</translation>
+    </message>
+    <message>
+        <source>Random Seconds</source>
+        <translation>Zufällige Sekunden</translation>
+    </message>
+    <message>
+        <source>Ranks</source>
+        <translation>Chöre</translation>
+    </message>
+    <message>
+        <source>Rate the entry is designed for</source>
+        <translation>Rate, für die der Eintrag entworfen ist</translation>
+    </message>
+    <message>
+        <source>Ratio</source>
+        <translation>Verhältnis</translation>
+    </message>
+    <message>
+        <source>Ratio of mode 2</source>
+        <translation>Verhältnis der Mode 2</translation>
+    </message>
+    <message>
+        <source>Ratio of mode 3</source>
+        <translation>Verhältnis der Mode 3</translation>
+    </message>
+    <message>
+        <source>Ratio of torsion 1</source>
+        <translation>Verhältnis der Torsion 1</translation>
+    </message>
+    <message>
+        <source>Raw value `skipVal` of the reference: every (skipCount+1)-th beat is passed through, so 0 means &quot;every&quot;.</source>
+        <translation>Rohwert `skipVal` der Referenz: jeder (skipCount+1)-te Beat wird durchgelassen, 0 heißt also „jeder“.</translation>
+    </message>
+    <message>
+        <source>Raymarched 3D fractals (Mandelbulb, Mandelbox, KIFS).</source>
+        <translation>3D-Fraktale per Raymarching (Mandelbulb, Mandelbox, KIFS).</translation>
+    </message>
+    <message>
+        <source>Reactive</source>
+        <translation>Reaktionsschnell</translation>
+    </message>
+    <message>
+        <source>Real-time audio waveform oscilloscope display</source>
+        <translation>Oszilloskop-Anzeige der Audio-Wellenform in Echtzeit</translation>
+    </message>
+    <message>
+        <source>Real-time streaming: on = frames driven by the wall clock via QMediaPlayer (long videos, little RAM — not deterministic), off = frame index deterministic via the sim clock (VideoFrameCache decodes the file COMPLETELY into memory — short clips/probes)</source>
+        <translation>Echtzeit-Streaming: an = die Frames folgen der Echtzeit über QMediaPlayer (lange Videos, wenig RAM — nicht deterministisch), aus = Frame-Index deterministisch über die Simulationsuhr (VideoFrameCache dekodiert die Datei VOLLSTÄNDIG in den Speicher — kurze Clips/Probes)</translation>
+    </message>
+    <message>
+        <source>Recently used</source>
+        <translation>Zuletzt verwendet</translation>
+    </message>
+    <message>
+        <source>Rechnung je Zunge (wurlitzerMasseKg) aus Laenge (DocWurly, Paleophone), Breite und Dicke (Vintage Vibe 200A) — nur Bericht — und dem Lot aus f0 (Grundmode nach Pfeifle 2017; Stahl nach dem Service Manual): 3,2 g (A1) … 0,2 g (C7); S183 WU1 a, Herleitung 2026-11-09_S183_vorgaben_je_taste.md §2</source>
+        <translation>Rechnung je Zunge (wurlitzerMasseKg) aus Länge (DocWurly, Paleophone), Breite und Dicke (Vintage Vibe 200A) — nur Bericht — und dem Lot aus f0 (Grundmode nach Pfeifle 2017; Stahl nach dem Service Manual): 3,2 g (A1) … 0,2 g (C7); S183 WU1 a, Herleitung 2026-11-09_S183_vorgaben_je_taste.md §2</translation>
+    </message>
+    <message>
+        <source>Recorder</source>
+        <translation>Blockflöte</translation>
+    </message>
+    <message>
+        <source>Rectify</source>
+        <translation>Gleichrichten</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Rot</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation>Wiederholen</translation>
+    </message>
+    <message>
+        <source>Reduces the colour depth per channel.</source>
+        <translation>Verringert die Farbtiefe je Kanal.</translation>
+    </message>
+    <message>
+        <source>Reed</source>
+        <translation>Zunge</translation>
+    </message>
+    <message>
+        <source>Reed Organ</source>
+        <translation>Harmonium</translation>
+    </message>
+    <message>
+        <source>Reed damping ratio</source>
+        <translation>Dämpfungsgrad der Zunge</translation>
+    </message>
+    <message>
+        <source>Reed electric piano</source>
+        <translation>Reed-E-Piano</translation>
+    </message>
+    <message>
+        <source>Reed frequency per key</source>
+        <translation>Zungenfrequenz je Taste</translation>
+    </message>
+    <message>
+        <source>Reed length</source>
+        <translation>Zungenlänge</translation>
+    </message>
+    <message>
+        <source>Reed mass per area</source>
+        <translation>Zungenmasse je Fläche</translation>
+    </message>
+    <message>
+        <source>Reed width</source>
+        <translation>Zungenbreite</translation>
+    </message>
+    <message>
+        <source>Reese Bass</source>
+        <translation>Reese-Bass</translation>
+    </message>
+    <message>
+        <source>Reference frequency of the lip mass (0 = constant)</source>
+        <translation>Bezugsfrequenz der Lippenmasse (0 = konstant)</translation>
+    </message>
+    <message>
+        <source>Reference frequency of the rest opening</source>
+        <translation>Bezugsfrequenz der Ruheöffnung</translation>
+    </message>
+    <message>
+        <source>Registers</source>
+        <translation>Register</translation>
+    </message>
+    <message>
+        <source>Registers and manuals</source>
+        <translation>Register und Manuale</translation>
+    </message>
+    <message>
+        <source>Release of the pressure</source>
+        <translation>Abfall des Drucks</translation>
+    </message>
+    <message>
+        <source>Release time</source>
+        <translation>Ausklingzeit</translation>
+    </message>
+    <message>
+        <source>Release time per key</source>
+        <translation>Ausklingzeit je Taste</translation>
+    </message>
+    <message>
+        <source>Remaps the image with a static formula or one of the built-in movements.</source>
+        <translation>Bildet das Bild mit einer festen Formel oder einer der eingebauten Bewegungen um.</translation>
+    </message>
+    <message>
+        <source>Render</source>
+        <translation>Darstellung</translation>
+    </message>
+    <message>
+        <source>Render Mode</source>
+        <translation>Render-Modus</translation>
+    </message>
+    <message>
+        <source>Renders the whole chain at a reduced internal resolution.</source>
+        <translation>Rendert die ganze Kette mit verringerter interner Auflösung.</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Ersetzen</translation>
+    </message>
+    <message>
+        <source>Replaces colours above, below or near a threshold.</source>
+        <translation>Ersetzt Farben über, unter oder nahe einer Schwelle.</translation>
+    </message>
+    <message>
+        <source>Reset Layout</source>
+        <translation>Layout zurücksetzen</translation>
+    </message>
+    <message>
+        <source>Resistance of the pad</source>
+        <translation>Widerstand des Polsters</translation>
+    </message>
+    <message>
+        <source>Resonance</source>
+        <translation>Resonanz</translation>
+    </message>
+    <message>
+        <source>Resonance coupling</source>
+        <translation>Resonanzkopplung</translation>
+    </message>
+    <message>
+        <source>Respawn On Leave</source>
+        <translation>Neustart beim Verlassen</translation>
+    </message>
+    <message>
+        <source>Respawn peak when it leaves visible range</source>
+        <translation>Spitze neu starten, wenn sie den sichtbaren Bereich verlässt</translation>
+    </message>
+    <message>
+        <source>Rest opening</source>
+        <translation>Ruheöffnung</translation>
+    </message>
+    <message>
+        <source>Restart from the beginning at the end (off = hold the last frame); file/camera clip only</source>
+        <translation>Am Ende von vorn beginnen (aus = letzten Frame halten); nur Datei/Kamera-Clip</translation>
+    </message>
+    <message>
+        <source>Reverse Cymbal</source>
+        <translation>Becken rückwärts</translation>
+    </message>
+    <message>
+        <source>Reverse Swell</source>
+        <translation>Rückwärts-Schweller</translation>
+    </message>
+    <message>
+        <source>Reverse rotation direction on beat</source>
+        <translation>Drehrichtung beim Beat umkehren</translation>
+    </message>
+    <message>
+        <source>Rewrites the beat signal: fixed interval, skip beats, invert.</source>
+        <translation>Schreibt das Beat-Signal um: festes Intervall, Beats überspringen, umkehren.</translation>
+    </message>
+    <message>
+        <source>Rhythm</source>
+        <translation>Rhythmus</translation>
+    </message>
+    <message>
+        <source>Ride bell</source>
+        <translation>Ride-Kuppe</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Rechts</translation>
+    </message>
+    <message>
+        <source>Right Amplitude</source>
+        <translation>Amplitude rechts</translation>
+    </message>
+    <message>
+        <source>Right Fill</source>
+        <translation>Füllung rechts</translation>
+    </message>
+    <message>
+        <source>Right Fill Brightness</source>
+        <translation>Helligkeit Füllung rechts</translation>
+    </message>
+    <message>
+        <source>Right Fill Opacity</source>
+        <translation>Deckkraft Füllung rechts</translation>
+    </message>
+    <message>
+        <source>Right Line Width</source>
+        <translation>Linienbreite rechts</translation>
+    </message>
+    <message>
+        <source>Right Offset</source>
+        <translation>Versatz rechts</translation>
+    </message>
+    <message>
+        <source>Right edge of the view on the a axis.</source>
+        <translation>Rechter Rand des Ausschnitts auf der a-Achse.</translation>
+    </message>
+    <message>
+        <source>Rim click level</source>
+        <translation>Pegel des Randklicks</translation>
+    </message>
+    <message>
+        <source>Rings</source>
+        <translation>Ringe</translation>
+    </message>
+    <message>
+        <source>Rings Choir</source>
+        <translation>Ringe-Chor</translation>
+    </message>
+    <message>
+        <source>Ripple (per pixel)</source>
+        <translation>Kräuseln (je Pixel)</translation>
+    </message>
+    <message>
+        <source>Rise of the pressure</source>
+        <translation>Anstieg des Drucks</translation>
+    </message>
+    <message>
+        <source>Rising</source>
+        <translation>Steigend</translation>
+    </message>
+    <message>
+        <source>Rock Organ</source>
+        <translation>Rockorgel</translation>
+    </message>
+    <message>
+        <source>Roll</source>
+        <translation>Wirbel</translation>
+    </message>
+    <message>
+        <source>Roll strokes per second</source>
+        <translation>Wirbelschläge je Sekunde</translation>
+    </message>
+    <message>
+        <source>Rolling Bass</source>
+        <translation>Rolling-Bass</translation>
+    </message>
+    <message>
+        <source>Rotating Pull</source>
+        <translation>Drehender Sog</translation>
+    </message>
+    <message>
+        <source>Rotating and zooming feedback.</source>
+        <translation>Drehendes und zoomendes Feedback.</translation>
+    </message>
+    <message>
+        <source>Rotation Speed</source>
+        <translation>Drehtempo</translation>
+    </message>
+    <message>
+        <source>Rotation in degrees, counter-clockwise (0..360; a script may run past either end, the angle wraps).</source>
+        <translation>Drehung in Grad, gegen den Uhrzeigersinn (0..360; ein Skript darf über beide Enden hinauslaufen, der Winkel läuft um).</translation>
+    </message>
+    <message>
+        <source>Rotation of the tiling in radians.</source>
+        <translation>Drehung der Kachelung in Radiant.</translation>
+    </message>
+    <message>
+        <source>Rotation speed (sign = direction).</source>
+        <translation>Drehgeschwindigkeit (Vorzeichen = Richtung).</translation>
+    </message>
+    <message>
+        <source>Rotation step per unit. The default is EXACTLY the original&apos;s expression (`3.14159f/6.0f`), not the mathematical pi/6 — the two differ in the 7th digit, and that accumulates in the rotation angle over the frames.</source>
+        <translation>Drehschritt je Einheit. Die Vorgabe ist EXAKT der Ausdruck des Originals (`3.14159f/6.0f`), nicht das mathematische pi/6 — beide unterscheiden sich in der 7. Stelle, und das summiert sich im Drehwinkel über die Frames.</translation>
+    </message>
+    <message>
+        <source>Round Bass</source>
+        <translation>Runder Bass</translation>
+    </message>
+    <message>
+        <source>Run the Init/Beat/Frame/Point code slots as sandboxed Lua</source>
+        <translation>Die Code-Felder Init/Beat/Frame/Point als Lua in einer Sandbox ausführen</translation>
+    </message>
+    <message>
+        <source>Running rotation in radians per second (0 = stands still).</source>
+        <translation>Laufende Drehung in Radiant je Sekunde (0 = steht still).</translation>
+    </message>
+    <message>
+        <source>Runs a Shadertoy GLSL shader (Image + Buffer A–D), audio-reactive.</source>
+        <translation>Führt einen Shadertoy-GLSL-Shader aus (Image + Buffer A–D), audioreaktiv.</translation>
+    </message>
+    <message>
+        <source>Runs an ISF shader file (fragment + vertex stage) as filter or generator.</source>
+        <translation>Führt eine ISF-Shaderdatei (Fragment- + Vertex-Stufe) als Filter oder Generator aus.</translation>
+    </message>
+    <message>
+        <source>S-curve</source>
+        <translation>S-Kurve</translation>
+    </message>
+    <message>
+        <source>Salamander SFZ (Holm): notes without dampers from lokey=89 (D1 a)</source>
+        <translation>Salamander SFZ (Holm): Noten ohne Dämpfer ab lokey=89 (D1 a)</translation>
+    </message>
+    <message>
+        <source>Sample Count</source>
+        <translation>Anzahl Samples</translation>
+    </message>
+    <message>
+        <source>Saturate</source>
+        <translation>Sättigen</translation>
+    </message>
+    <message>
+        <source>Save Current</source>
+        <translation>Aktuelles speichern</translation>
+    </message>
+    <message>
+        <source>Save Effect Chain</source>
+        <translation>Effektkette speichern</translation>
+    </message>
+    <message>
+        <source>Save Effect Chain As</source>
+        <translation>Effektkette speichern unter</translation>
+    </message>
+    <message>
+        <source>Save Effect Chain As...</source>
+        <translation>Effektkette speichern unter...</translation>
+    </message>
+    <message>
+        <source>Save Layout as Default</source>
+        <translation>Layout als Standard speichern</translation>
+    </message>
+    <message>
+        <source>Saves the frame to, or restores it from, one of eight global buffers.</source>
+        <translation>Speichert den Frame in einen von acht globalen Puffern oder stellt ihn daraus wieder her.</translation>
+    </message>
+    <message>
+        <source>Sax</source>
+        <translation>Saxophon</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <translation>Skalierung</translation>
+    </message>
+    <message>
+        <source>Scale length</source>
+        <translation>Mensur</translation>
+    </message>
+    <message>
+        <source>Scales brightness per channel, with an optional exclusion colour.</source>
+        <translation>Skaliert die Helligkeit je Kanal, wahlweise mit einer ausgenommenen Farbe.</translation>
+    </message>
+    <message>
+        <source>Scanlines</source>
+        <translation>Bildzeilen</translation>
+    </message>
+    <message>
+        <source>Scatters pixels randomly.</source>
+        <translation>Streut Pixel zufällig.</translation>
+    </message>
+    <message>
+        <source>Scopes &amp; Sources</source>
+        <translation>Scopes &amp; Quellen</translation>
+    </message>
+    <message>
+        <source>Screenshot of the Visual</source>
+        <translation>Screenshot des Visuals</translation>
+    </message>
+    <message>
+        <source>Script quartet (S121): init/frame/beat (and Song) read and set every field of this node + `b`/`w`/`h` + audio set. Empty = no script.</source>
+        <translation>Skript-Quartett (S121): init/frame/beat (und Song) lesen und setzen jedes Feld dieses Knotens + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Script quartet (S121): init/frame/beat (and Song) read and set every field of this node + `b`/`w`/`h` + audio set. Empty = no script. Runs once per point of the line: `i` (place on the round, 0..1), `x`/`y` (the point of the shape, before shift, size and rotation; y down as on SuperScope), `contour` (id of the contour being drawn) and `v` (waveform at `i`) come in; `x`/`y`, `red`/`green`/`blue` and `skip` are read back. The circles of `showCircles` keep drawing the computed shape.</source>
+        <translation>Skript-Quartett (S121): init/frame/beat (und Song) lesen und setzen jedes Feld dieses Knotens + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Läuft einmal je Punkt der Linie: hinein kommen `i` (Stelle im Umlauf, 0..1), `x`/`y` (der Punkt der Form, vor Verschiebung, Größe und Drehung; y nach unten wie bei SuperScope), `contour` (ID der gerade gezeichneten Kontur) und `v` (Wellenform bei `i`); zurückgelesen werden `x`/`y`, `red`/`green`/`blue` und `skip`. Die Kreise von `showCircles` zeichnen weiter die berechnete Form.</translation>
+    </message>
+    <message>
+        <source>Script quartet (S121): init/frame/beat (and Song) read and set every field of this node + `b`/`w`/`h` + audio set. Empty = no script. Runs once per sample: `i` (place in the block, 0..1), `x` (left) and `y` (right; up on the screen), both after `gain` and before rotate, size and shift, come in; `x`/`y`, `red`/`green`/`blue` and `skip` are read back.</source>
+        <translation>Skript-Quartett (S121): init/frame/beat (und Song) lesen und setzen jedes Feld dieses Knotens + `b`/`w`/`h` + Audio-Satz. Leer = kein Skript. Läuft einmal je Abtastwert: hinein kommen `i` (Stelle im Block, 0..1), `x` (links) und `y` (rechts; auf dem Bildschirm nach oben), beide nach `gain` und vor Drehung, Größe und Verschiebung; zurückgelesen werden `x`/`y`, `red`/`green`/`blue` und `skip`.</translation>
+    </message>
+    <message>
+        <source>Script variables: **only `d`** (+ `b` and the audio set).</source>
+        <translation>Skriptvariablen: **nur `d`** (+ `b` und der Audio-Satz).</translation>
+    </message>
+    <message>
+        <source>Script-only node: sets the shared registers reg00..reg99 and gmegabuf.</source>
+        <translation>Reiner Skript-Knoten: setzt die gemeinsamen Register reg00..reg99 und gmegabuf.</translation>
+    </message>
+    <message>
+        <source>Scripted colour curve per channel.</source>
+        <translation>Farbkurve je Kanal per Script.</translation>
+    </message>
+    <message>
+        <source>Scripted filled triangles.</source>
+        <translation>Gefüllte Dreiecke per Script.</translation>
+    </message>
+    <message>
+        <source>Scripted global offset of the image.</source>
+        <translation>Verschiebung des ganzen Bilds per Script.</translation>
+    </message>
+    <message>
+        <source>Scripted image sprites, one per point.</source>
+        <translation>Bild-Sprites per Script, eines je Punkt.</translation>
+    </message>
+    <message>
+        <source>Scripted per-pixel remap on a grid, every frame.</source>
+        <translation>Umbildung je Pixel per Script auf einem Gitter, in jedem Frame.</translation>
+    </message>
+    <message>
+        <source>Scripted points in 3D world space.</source>
+        <translation>Punkte per Script im 3D-Raum.</translation>
+    </message>
+    <message>
+        <source>Scripted remap of the distance from the centre.</source>
+        <translation>Umbildung des Abstands von der Mitte per Script.</translation>
+    </message>
+    <message>
+        <source>Scripted scope: draws dots or lines from per-point code.</source>
+        <translation>Scope per Skript: zeichnet Punkte oder Linien aus Code je Punkt.</translation>
+    </message>
+    <message>
+        <source>Seahorse Valley</source>
+        <translation>Seepferdchental</translation>
+    </message>
+    <message>
+        <source>Seashore</source>
+        <translation>Meeresrauschen</translation>
+    </message>
+    <message>
+        <source>Second coefficient: Lorenz rho (x17.5), Clifford/De Jong the second sine/cosine factor, Aizawa the z offset.</source>
+        <translation>Zweiter Koeffizient: Lorenz rho (x17.5), Clifford/De Jong der zweite Sinus-/Kosinusfaktor, Aizawa der z-Versatz.</translation>
+    </message>
+    <message>
+        <source>Second lip mode (inward): strength against the first (0 = none)</source>
+        <translation>Zweite Lippenmode (nach innen): Stärke gegen die erste (0 = keine)</translation>
+    </message>
+    <message>
+        <source>Second lip mode: exponent of the strength over the lip frequency</source>
+        <translation>Zweite Lippenmode: Exponent der Stärke über der Lippenfrequenz</translation>
+    </message>
+    <message>
+        <source>Second lip mode: frequency over the first</source>
+        <translation>Zweite Lippenmode: Frequenz gegen die erste</translation>
+    </message>
+    <message>
+        <source>Second lip mode: quality factor</source>
+        <translation>Zweite Lippenmode: Gütefaktor</translation>
+    </message>
+    <message>
+        <source>Second lip mode: reference frequency of the strength (0 = constant)</source>
+        <translation>Zweite Lippenmode: Bezugsfrequenz der Stärke (0 = konstant)</translation>
+    </message>
+    <message>
+        <source>Second lip mode: rounding into the most (0 = hard corner)</source>
+        <translation>Zweite Lippenmode: Rundung zum Größtwert (0 = harte Ecke)</translation>
+    </message>
+    <message>
+        <source>Second lip mode: strength at most</source>
+        <translation>Zweite Lippenmode: größte Stärke</translation>
+    </message>
+    <message>
+        <source>Sections of the loss filter</source>
+        <translation>Abschnitte des Verlustfilters</translation>
+    </message>
+    <message>
+        <source>Select the pulse shape</source>
+        <translation>Form des Pulses wählen</translation>
+    </message>
+    <message>
+        <source>Sepia Nostalgia</source>
+        <translation>Sepia-Nostalgie</translation>
+    </message>
+    <message>
+        <source>Series of the gain of the loss filter (ln)</source>
+        <translation>Reihe der Verstärkung des Verlustfilters (ln)</translation>
+    </message>
+    <message>
+        <source>Series per biquad</source>
+        <translation>Reihe je Biquad</translation>
+    </message>
+    <message>
+        <source>Series per section of the loss filter</source>
+        <translation>Reihe je Abschnitt des Verlustfilters</translation>
+    </message>
+    <message>
+        <source>Sets line width and line blend mode for the effects that follow.</source>
+        <translation>Setzt Linienbreite und Mischart der Linien für die folgenden Effekte.</translation>
+    </message>
+    <message>
+        <source>Sets the camera for the 3D modules that follow.</source>
+        <translation>Stellt die Kamera für die folgenden 3D-Module ein.</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Einstellungen</translation>
+    </message>
+    <message>
+        <source>Shader templates</source>
+        <translation>Shader-Vorlagen</translation>
+    </message>
+    <message>
+        <source>Shadertoy Browser</source>
+        <translation>Shadertoy-Browser</translation>
+    </message>
+    <message>
+        <source>Shadertoy imports</source>
+        <translation>Shadertoy-Importe</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Form</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>Formen</translation>
+    </message>
+    <message>
+        <source>Share of the filtered image 0..1 (1 = replace; below that, mix with the original)</source>
+        <translation>Anteil des gefilterten Bildes 0..1 (1 = ersetzen; darunter Mischung mit dem Original)</translation>
+    </message>
+    <message>
+        <source>Share of the previous image that stays: 0 = no feedback loop, 0.5 = 50/50, 1 = still image. A real STRENGTH since S57 — before, the shader read the field only as a switch (`&gt; 0,01 ? 50/50 : ersetzen`), and 0.3 and 1.0 gave the same image.</source>
+        <translation>Anteil des vorherigen Bildes, der stehen bleibt: 0 = keine Rückkopplung, 0,5 = 50/50, 1 = Standbild. Seit S57 eine echte STÄRKE — vorher las der Shader das Feld nur als Schalter (`&gt; 0,01 ? 50/50 : ersetzen`), und 0,3 und 1,0 ergaben dasselbe Bild.</translation>
+    </message>
+    <message>
+        <source>Share of the result 0..1 (1 = replace).</source>
+        <translation>Anteil des Ergebnisses 0..1 (1 = ersetzen).</translation>
+    </message>
+    <message>
+        <source>Share of the warped image 0..1 (1 = replace; below that, mix with the unwarped sample)</source>
+        <translation>Anteil des verzerrten Bildes 0..1 (1 = ersetzen; darunter Mischung mit dem unverzerrten Abtastwert)</translation>
+    </message>
+    <message>
+        <source>Share with the hand closed (wah-wah)</source>
+        <translation>Anteil bei geschlossener Hand (Wah-Wah)</translation>
+    </message>
+    <message>
+        <source>Sharpen</source>
+        <translation>Schärfen</translation>
+    </message>
+    <message>
+        <source>Shell</source>
+        <translation>Kessel</translation>
+    </message>
+    <message>
+        <source>Shell volume</source>
+        <translation>Kesselvolumen</translation>
+    </message>
+    <message>
+        <source>Short guiro</source>
+        <translation>Kurzer Guiro</translation>
+    </message>
+    <message>
+        <source>Short whistle</source>
+        <translation>Kurze Pfeife</translation>
+    </message>
+    <message>
+        <source>Show View</source>
+        <translation>Ansicht zeigen</translation>
+    </message>
+    <message>
+        <source>Show peak hold markers</source>
+        <translation>Marken für gehaltene Spitzen anzeigen</translation>
+    </message>
+    <message>
+        <source>Shows the lyrics of the playing track, in time with the music.</source>
+        <translation>Zeigt den Songtext des laufenden Titels, im Takt der Musik.</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Seite</translation>
+    </message>
+    <message>
+        <source>Side Right</source>
+        <translation>Seitlich rechts</translation>
+    </message>
+    <message>
+        <source>Side gap</source>
+        <translation>Seitenspalt</translation>
+    </message>
+    <message>
+        <source>Side stick</source>
+        <translation>Sidestick</translation>
+    </message>
+    <message>
+        <source>Sides/Points</source>
+        <translation>Seiten/Zacken</translation>
+    </message>
+    <message>
+        <source>Sine Weave</source>
+        <translation>Sinusgeflecht</translation>
+    </message>
+    <message>
+        <source>Single</source>
+        <translation>Einzeln</translation>
+    </message>
+    <message>
+        <source>Sinking per frame: `vel -= settle*h/255`</source>
+        <translation>Absinken je Frame: `vel -= settle*h/255`</translation>
+    </message>
+    <message>
+        <source>Sinusoidal</source>
+        <translation>Sinusförmig</translation>
+    </message>
+    <message>
+        <source>Siren</source>
+        <translation>Sirene</translation>
+    </message>
+    <message>
+        <source>Six driven strings (Waveguide) on a bridge humbucker: the note, a fifth and an octave.</source>
+        <translation>Sechs angezerrte Saiten (Waveguide) an einem Steg-Humbucker: die Note, eine Quinte und eine Oktave.</translation>
+    </message>
+    <message>
+        <source>Six driven strings with the low string down to D (Waveguide), on a bridge humbucker.</source>
+        <translation>Sechs angezerrte Saiten, die tiefe auf D heruntergestimmt (Waveguide), an einem Steg-Humbucker.</translation>
+    </message>
+    <message>
+        <source>Six fretless courses tuned CFADGC (D&apos;Addario EJ95A), plucked like a finger (no risha yet), through the oud&apos;s soundboard and air; unmeasured.</source>
+        <translation>Sechs bundlose Chöre in der Stimmung CFADGC (D&apos;Addario EJ95A), wie mit dem Finger gezupft (noch keine Risha), durch Resonanzboden und Luft der Oud; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>Six nylon strings (Woodhouse et al. 2012) plucked by a finger 16 cm from the bridge, the open strings ringing along, through a measured guitar body (Mores 2021); unmeasured.</source>
+        <translation>Sechs Nylonsaiten (Woodhouse et al. 2012), 16 cm vom Steg mit dem Finger gezupft, die leeren Saiten klingen mit, durch einen gemessenen Gitarrenkorpus (Mores 2021); nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>Six strings (Waveguide) taken at the bridge by a piezo, like an acoustic on stage.</source>
+        <translation>Sechs Saiten (Waveguide), am Steg von einem Piezo abgenommen, wie eine Akustikgitarre auf der Bühne.</translation>
+    </message>
+    <message>
+        <source>Six strings (Waveguide) that ring briefly, on the bridge single coil, with a short thud.</source>
+        <translation>Sechs Saiten (Waveguide), die kurz klingen, am Single Coil am Steg, mit einem kurzen dumpfen Schlag.</translation>
+    </message>
+    <message>
+        <source>Six strings (Waveguide) with single coils at neck and bridge, a quieter string an octave above.</source>
+        <translation>Sechs Saiten (Waveguide) mit Single Coils an Hals und Steg, eine leisere Saite eine Oktave darüber.</translation>
+    </message>
+    <message>
+        <source>Six strings in standard tuning (Extended KS) through the parlor body.</source>
+        <translation>Sechs Saiten in Standardstimmung (Extended KS) durch den Parlor-Korpus.</translation>
+    </message>
+    <message>
+        <source>Six strings plucked softly (Waveguide) on a neck humbucker, warm and dark.</source>
+        <translation>Sechs weich gezupfte Saiten (Waveguide) an einem Hals-Humbucker, warm und dunkel.</translation>
+    </message>
+    <message>
+        <source>Six strings plucked with the finger (Extended KS) through the classical guitar body, a warm triangle underneath.</source>
+        <translation>Sechs mit dem Finger gezupfte Saiten (Extended KS) durch den Korpus der klassischen Gitarre, darunter ein warmes Dreieck.</translation>
+    </message>
+    <message>
+        <source>Six-Fold Echo</source>
+        <translation>Sechsfach-Echo</translation>
+    </message>
+    <message>
+        <source>Size factor at end of life (1 = constant, &lt;1 shrinks)</source>
+        <translation>Größenfaktor am Lebensende (1 = gleichbleibend, &lt;1 schrumpft)</translation>
+    </message>
+    <message>
+        <source>Size in percent (1..400): 100 = full scale fills the shorter side of the picture.</source>
+        <translation>Größe in Prozent (1..400): 100 = Vollaussteuerung füllt die kürzere Seite des Bildes.</translation>
+    </message>
+    <message>
+        <source>Size in percent (1..400): 100 = the drawing fills the shorter side of the picture.</source>
+        <translation>Größe in Prozent (1..400): 100 = die Zeichnung füllt die kürzere Seite des Bildes.</translation>
+    </message>
+    <message>
+        <source>Size of the figure in the image (factor on the coordinates, before rotation).</source>
+        <translation>Größe der Figur im Bild (Faktor auf die Koordinaten, vor der Drehung).</translation>
+    </message>
+    <message>
+        <source>Size of the orbit in the image (factor on the coordinates, before rotation).</source>
+        <translation>Größe der Bahn im Bild (Faktor auf die Koordinaten, vor der Drehung).</translation>
+    </message>
+    <message>
+        <source>Size of the preview lines in percent of the current line&apos;s font size (10..400). Their row height scales along.</source>
+        <translation>Größe der Vorschauzeilen in Prozent der Schriftgröße der aktuellen Zeile (10..400). Die Zeilenhöhe skaliert mit.</translation>
+    </message>
+    <message>
+        <source>Size of the word being sung in percent of the line&apos;s font size (50..400); 100 = no change. Needs lyrics with word times.</source>
+        <translation>Größe des gerade gesungenen Worts in Prozent der Schriftgröße der Zeile (50..400); 100 = keine Änderung. Braucht einen Songtext mit Wortzeiten.</translation>
+    </message>
+    <message>
+        <source>Slap Bass</source>
+        <translation>Slap-Bass</translation>
+    </message>
+    <message>
+        <source>Slap Bass (old)</source>
+        <translation>Slap-Bass (alt)</translation>
+    </message>
+    <message>
+        <source>Slap Bass 1</source>
+        <translation>Slap-Bass 1</translation>
+    </message>
+    <message>
+        <source>Slap Bass 2</source>
+        <translation>Slap-Bass 2</translation>
+    </message>
+    <message>
+        <source>Slide extension at most</source>
+        <translation>Größter Auszug des Zugs</translation>
+    </message>
+    <message>
+        <source>Slide movement</source>
+        <translation>Bewegung des Zugs</translation>
+    </message>
+    <message>
+        <source>Slide time per semitone</source>
+        <translation>Slide-Zeit je Halbton</translation>
+    </message>
+    <message>
+        <source>Slide: loss at the end of the string per slide</source>
+        <translation>Slide: Verlust am Ende der Saite je Slide</translation>
+    </message>
+    <message>
+        <source>Slideshow</source>
+        <translation>Diashow</translation>
+    </message>
+    <message>
+        <source>Slight Twist</source>
+        <translation>Leichte Verdrehung</translation>
+    </message>
+    <message>
+        <source>Slow Fade</source>
+        <translation>Langsam ausblenden</translation>
+    </message>
+    <message>
+        <source>Slow Motion</source>
+        <translation>Zeitlupe</translation>
+    </message>
+    <message>
+        <source>Slow Rotation</source>
+        <translation>Langsames Drehen</translation>
+    </message>
+    <message>
+        <source>Slow Spin</source>
+        <translation>Langsame Drehung</translation>
+    </message>
+    <message>
+        <source>Slow Waves</source>
+        <translation>Langsame Wellen</translation>
+    </message>
+    <message>
+        <source>Slow, detuned sines and triangles with deep vibrato in three registers.</source>
+        <translation>Langsame, verstimmte Sinus- und Dreiecktöne mit tiefem Vibrato in drei Lagen.</translation>
+    </message>
+    <message>
+        <source>Sluggish</source>
+        <translation>Träge</translation>
+    </message>
+    <message>
+        <source>Smiley Keys</source>
+        <translation>Smiley-Tasten</translation>
+    </message>
+    <message>
+        <source>Smooth</source>
+        <translation>Glatt</translation>
+    </message>
+    <message>
+        <source>Smoothing</source>
+        <translation>Glättung</translation>
+    </message>
+    <message>
+        <source>Smoothing algorithm type:
+• None: Pass-through (no smoothing)
+• SMA: Simple Moving Average (window-based)
+• EMA: Exponential Moving Average (time-based, recommended)
+• WMA: Weighted Moving Average (window-based, newer samples weighted more)
+• DEMA: Double EMA (time-based, reduced lag)</source>
+        <translation>Art des Glättungsalgorithmus:
+• Keine: unverändert durchreichen (keine Glättung)
+• SMA: einfacher gleitender Mittelwert (über ein Fenster)
+• EMA: exponentieller gleitender Mittelwert (über die Zeit, empfohlen)
+• WMA: gewichteter gleitender Mittelwert (über ein Fenster, neuere Samples zählen mehr)
+• DEMA: doppelter EMA (über die Zeit, weniger Verzögerung)</translation>
+    </message>
+    <message>
+        <source>Smoothing time constant (τ)
+Higher = smoother but more lag
+Lower = more responsive but jittery</source>
+        <translation>Zeitkonstante der Glättung (τ)
+Höher = glatter, aber mehr Verzögerung
+Niedriger = reagiert schneller, aber zittrig</translation>
+    </message>
+    <message>
+        <source>Snare drum</source>
+        <translation>Kleine Trommel</translation>
+    </message>
+    <message>
+        <source>Snares</source>
+        <translation>Teppich</translation>
+    </message>
+    <message>
+        <source>Snares level</source>
+        <translation>Pegel des Teppichs</translation>
+    </message>
+    <message>
+        <source>Soft Pull Up-Left</source>
+        <translation>Sanfter Sog nach links oben</translation>
+    </message>
+    <message>
+        <source>Soft Shimmer</source>
+        <translation>Sanfter Schimmer</translation>
+    </message>
+    <message>
+        <source>Soft factor</source>
+        <translation>Faktor Soft</translation>
+    </message>
+    <message>
+        <source>Soft mute</source>
+        <translation>Weicher Mute</translation>
+    </message>
+    <message>
+        <source>Soft sprites</source>
+        <translation>Weiche Sprites</translation>
+    </message>
+    <message>
+        <source>Soft tongue depth</source>
+        <translation>Tiefe des weichen Zungenstoßes</translation>
+    </message>
+    <message>
+        <source>Soft tongue width</source>
+        <translation>Breite des weichen Zungenstoßes</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Einfarbig</translation>
+    </message>
+    <message>
+        <source>Solid analyzer</source>
+        <translation>Analyzer gefüllt</translation>
+    </message>
+    <message>
+        <source>Solid color or gradient</source>
+        <translation>Einzelne Farbe oder Verlauf</translation>
+    </message>
+    <message>
+        <source>Solid fill color (for Solid/Outline mode)</source>
+        <translation>Einzelne Füllfarbe (für die Modi Einfarbig/Umriss)</translation>
+    </message>
+    <message>
+        <source>Solid scope</source>
+        <translation>Scope gefüllt</translation>
+    </message>
+    <message>
+        <source>Soprano Sax</source>
+        <translation>Sopransaxophon</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Quelle</translation>
+    </message>
+    <message>
+        <source>Source A</source>
+        <translation>Quelle A</translation>
+    </message>
+    <message>
+        <source>Source B</source>
+        <translation>Quelle B</translation>
+    </message>
+    <message>
+        <source>Source UV outside 0..1: on = repeat (fract), off = clamp to edge pixels</source>
+        <translation>Quell-UV außerhalb von 0..1: an = wiederholen (fract), aus = auf die Randpixel begrenzen</translation>
+    </message>
+    <message>
+        <source>Source image: 0 = current frame, 1..8 = global buffer (r_dmove fbin; missing buffer -&gt; effect is a passthrough, r_dmove.cpp:290)</source>
+        <translation>Quellbild: 0 = aktueller Frame, 1..8 = globaler Puffer (r_dmove fbin; fehlt der Puffer -&gt; der Effekt reicht das Bild durch, r_dmove.cpp:290)</translation>
+    </message>
+    <message>
+        <source>Source: 0 = file, 1 = camera (live), 2 = camera clip (clip from the Settings tab &quot;Camera&quot;)</source>
+        <translation>Quelle: 0 = Datei, 1 = Kamera (live), 2 = Kamera-Clip (Clip aus dem Tab „Kamera“ der Einstellungen)</translation>
+    </message>
+    <message>
+        <source>Space between the words in percent of the font&apos;s own space (50..400); 100 = as the font sets it. Applies to every line — the running one and the preview lines. A wider space gives an enlarged word room to its neighbours (Word layout: Overlay); the line gets wider with it.</source>
+        <translation>Abstand zwischen den Wörtern in Prozent des Leerzeichens der Schrift (50..400); 100 = wie die Schrift ihn setzt. Gilt für jede Zeile — die laufende und die Vorschauzeilen. Ein größerer Abstand gibt einem vergrößerten Wort Platz zu seinen Nachbarn (Wortanordnung: Überlagern); die Zeile wird damit breiter.</translation>
+    </message>
+    <message>
+        <source>Spark Rain</source>
+        <translation>Funkenregen</translation>
+    </message>
+    <message>
+        <source>Spark size in pixels (was fixed 2)</source>
+        <translation>Funkengröße in Pixeln (war fest 2)</translation>
+    </message>
+    <message>
+        <source>Spawn Particles</source>
+        <translation>Partikel erzeugen</translation>
+    </message>
+    <message>
+        <source>Spawn center X 0..1 (0 = left)</source>
+        <translation>Mitte der Entstehung X 0..1 (0 = links)</translation>
+    </message>
+    <message>
+        <source>Spawn center Y 0..1 (0 = bottom)</source>
+        <translation>Mitte der Entstehung Y 0..1 (0 = unten)</translation>
+    </message>
+    <message>
+        <source>Spawn particles on peak hits</source>
+        <translation>Partikel bei neuen Spitzen erzeugen</translation>
+    </message>
+    <message>
+        <source>Spawn scatter radius in UV (0 = point source)</source>
+        <translation>Streuradius der Entstehung in UV (0 = Punktquelle)</translation>
+    </message>
+    <message>
+        <source>Spectral Curtain</source>
+        <translation>Spektralvorhang</translation>
+    </message>
+    <message>
+        <source>Spectrum</source>
+        <translation>Spektrum</translation>
+    </message>
+    <message>
+        <source>Spectrum Bars</source>
+        <translation>Spektrumbalken</translation>
+    </message>
+    <message>
+        <source>Spectrum Circle</source>
+        <translation>Spektrumkreis</translation>
+    </message>
+    <message>
+        <source>Spectrum Ring</source>
+        <translation>Spektrumring</translation>
+    </message>
+    <message>
+        <source>Spectrum analyzer with bars and peak markers</source>
+        <translation>Spektrum-Analysator mit Balken und Spitzenmarken</translation>
+    </message>
+    <message>
+        <source>Spectrum as a rotating fountain of dots.</source>
+        <translation>Spektrum als rotierende Fontäne aus Punkten.</translation>
+    </message>
+    <message>
+        <source>Spectrum as a tilted, rotating plane of dots.</source>
+        <translation>Spektrum als geneigte, rotierende Ebene aus Punkten.</translation>
+    </message>
+    <message>
+        <source>Spectrum over time, one column per frame.</source>
+        <translation>Spektrum über die Zeit, eine Spalte je Frame.</translation>
+    </message>
+    <message>
+        <source>Speed at full strength</source>
+        <translation>Geschwindigkeit bei voller Stärke</translation>
+    </message>
+    <message>
+        <source>Speed at release (level 0)</source>
+        <translation>Geschwindigkeit beim Loslassen (Pegel 0)</translation>
+    </message>
+    <message>
+        <source>Sphere Cloud</source>
+        <translation>Kugelwolke</translation>
+    </message>
+    <message>
+        <source>Spherical</source>
+        <translation>Sphärisch</translation>
+    </message>
+    <message>
+        <source>Spin-up time</source>
+        <translation>Anlaufzeit</translation>
+    </message>
+    <message>
+        <source>Spiral</source>
+        <translation>Spirale</translation>
+    </message>
+    <message>
+        <source>Spiral Galaxy</source>
+        <translation>Spiralgalaxie</translation>
+    </message>
+    <message>
+        <source>Splash cymbal</source>
+        <translation>Splash-Becken</translation>
+    </message>
+    <message>
+        <source>Spread of the intonation per harmonic (empty = no spread)</source>
+        <translation>Streuung der Intonation je Teilton (leer = keine Streuung)</translation>
+    </message>
+    <message>
+        <source>Spring Constant</source>
+        <translation>Federkonstante</translation>
+    </message>
+    <message>
+        <source>Spring Damping</source>
+        <translation>Federdämpfung</translation>
+    </message>
+    <message>
+        <source>Spring Physics</source>
+        <translation>Federphysik</translation>
+    </message>
+    <message>
+        <source>Spring stiffness (higher = faster oscillation)</source>
+        <translation>Federsteifigkeit (höher = schnellere Schwingung)</translation>
+    </message>
+    <message>
+        <source>Sprite size in pixels (at spawn)</source>
+        <translation>Größe des Sprites in Pixeln (bei der Entstehung)</translation>
+    </message>
+    <message>
+        <source>Sprites of an image along the waveform.</source>
+        <translation>Sprites eines Bilds entlang der Wellenform.</translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation>Quadrat</translation>
+    </message>
+    <message>
+        <source>Staerken je Taste .032/.028/.022/.011/.009 Zoll (Vintage Vibe, Electric Keys: nur Bericht; Gabrielli 2013: 23 umsponnen); Umspinnung als Stahl gerechnet (offen) — S183 CL1 a, Herleitung 2026-11-09_S183_vorgaben_je_taste.md §4</source>
+        <translation>Stärken je Taste .032/.028/.022/.011/.009 Zoll (Vintage Vibe, Electric Keys: nur Bericht; Gabrielli 2013: 23 umsponnen); Umspinnung als Stahl gerechnet (offen) — S183 CL1 a, Herleitung 2026-11-09_S183_vorgaben_je_taste.md §4</translation>
+    </message>
+    <message>
+        <source>Standard deviation of the intonation</source>
+        <translation>Standardabweichung der Intonation</translation>
+    </message>
+    <message>
+        <source>Star</source>
+        <translation>Stern</translation>
+    </message>
+    <message>
+        <source>Star Flight</source>
+        <translation>Sternenflug</translation>
+    </message>
+    <message>
+        <source>Star Lead</source>
+        <translation>Stern-Lead</translation>
+    </message>
+    <message>
+        <source>Star Wreath</source>
+        <translation>Sternenkranz</translation>
+    </message>
+    <message>
+        <source>Star size without audio, per axis in NDC. The reference computes w/8*(s+9)/88 (r_rotstar:145) = (s+9)/352 in NDC — the defaults 9/352 and 255/352 reproduce exactly this formula at the default (S60).</source>
+        <translation>Sterngröße ohne Audio, je Achse in NDC. Die Referenz rechnet w/8*(s+9)/88 (r_rotstar:145) = (s+9)/352 in NDC — die Vorgaben 9/352 und 255/352 geben genau diese Formel wieder (S60).</translation>
+    </message>
+    <message>
+        <source>Starburst</source>
+        <translation>Strahlenstern</translation>
+    </message>
+    <message>
+        <source>Stars orbiting the centre, sized by the spectrum peak.</source>
+        <translation>Sterne, die um die Mitte kreisen; die Größe folgt der Spitze des Spektrums.</translation>
+    </message>
+    <message>
+        <source>Start direction in degrees (0 = right, 90 = up)</source>
+        <translation>Startrichtung in Grad (0 = rechts, 90 = oben)</translation>
+    </message>
+    <message>
+        <source>Start speed in UV/s (scattered 0.6..1.4x per particle)</source>
+        <translation>Startgeschwindigkeit in UV/s (je Partikel gestreut, 0,6..1,4x)</translation>
+    </message>
+    <message>
+        <source>Static Blur</source>
+        <translation>Statische Unschärfe</translation>
+    </message>
+    <message>
+        <source>Static friction</source>
+        <translation>Haftreibung</translation>
+    </message>
+    <message>
+        <source>Steinway D with a glass soundboard</source>
+        <translation>Steinway D mit Glas-Resonanzboden</translation>
+    </message>
+    <message>
+        <source>Steinway D with a thin glass soundboard</source>
+        <translation>Steinway D mit dünnem Glas-Resonanzboden</translation>
+    </message>
+    <message>
+        <source>Strange</source>
+        <translation>Seltsam</translation>
+    </message>
+    <message>
+        <source>Strength at </source>
+        <translation>Stärke bei </translation>
+    </message>
+    <message>
+        <source>Strength at %d dB</source>
+        <translation>Stärke bei %d dB</translation>
+    </message>
+    <message>
+        <source>Strength at -10 dB</source>
+        <translation>Stärke bei -10 dB</translation>
+    </message>
+    <message>
+        <source>Strength at -12 dB</source>
+        <translation>Stärke bei -12 dB</translation>
+    </message>
+    <message>
+        <source>Strength at -14 dB</source>
+        <translation>Stärke bei -14 dB</translation>
+    </message>
+    <message>
+        <source>Strength at -16 dB</source>
+        <translation>Stärke bei -16 dB</translation>
+    </message>
+    <message>
+        <source>Strength at -18 dB</source>
+        <translation>Stärke bei -18 dB</translation>
+    </message>
+    <message>
+        <source>Strength at -2 dB</source>
+        <translation>Stärke bei -2 dB</translation>
+    </message>
+    <message>
+        <source>Strength at -20 dB</source>
+        <translation>Stärke bei -20 dB</translation>
+    </message>
+    <message>
+        <source>Strength at -4 dB</source>
+        <translation>Stärke bei -4 dB</translation>
+    </message>
+    <message>
+        <source>Strength at -6 dB</source>
+        <translation>Stärke bei -6 dB</translation>
+    </message>
+    <message>
+        <source>Strength at -8 dB</source>
+        <translation>Stärke bei -8 dB</translation>
+    </message>
+    <message>
+        <source>Strength of the blend in percent (0..100): scales the opacity of the fill — 100 = full, 0 = the fill is gone (the outline stays).</source>
+        <translation>Stärke der Mischung in Prozent (0..100): skaliert die Deckkraft der Füllung — 100 = voll, 0 = die Füllung ist weg (der Umriss bleibt).</translation>
+    </message>
+    <message>
+        <source>Strength of the blend in percent (0..100): scales the opacity of the trail — 100 = full, 0 = nothing is drawn.</source>
+        <translation>Stärke der Mischung in Prozent (0..100): skaliert die Deckkraft des Trails — 100 = voll, 0 = es wird nichts gezeichnet.</translation>
+    </message>
+    <message>
+        <source>Stretch X</source>
+        <translation>Streckung X</translation>
+    </message>
+    <message>
+        <source>Stretch Y</source>
+        <translation>Streckung Y</translation>
+    </message>
+    <message>
+        <source>Stretches the image to the full brightness range.</source>
+        <translation>Streckt das Bild auf den vollen Helligkeitsbereich.</translation>
+    </message>
+    <message>
+        <source>Strike position</source>
+        <translation>Anschlagstelle</translation>
+    </message>
+    <message>
+        <source>Strike unevenness, loud</source>
+        <translation>Ungleicher Anschlag, laut</translation>
+    </message>
+    <message>
+        <source>Strike unevenness, soft</source>
+        <translation>Ungleicher Anschlag, leise</translation>
+    </message>
+    <message>
+        <source>String</source>
+        <translation>Saite</translation>
+    </message>
+    <message>
+        <source>String Ensemble 1</source>
+        <translation>Streicherensemble 1</translation>
+    </message>
+    <message>
+        <source>String Ensemble 2</source>
+        <translation>Streicherensemble 2</translation>
+    </message>
+    <message>
+        <source>String diameter</source>
+        <translation>Saitendurchmesser</translation>
+    </message>
+    <message>
+        <source>String in the course</source>
+        <translation>Saite im Chor</translation>
+    </message>
+    <message>
+        <source>String length</source>
+        <translation>Saitenlänge</translation>
+    </message>
+    <message>
+        <source>String length per key</source>
+        <translation>Saitenlänge je Taste</translation>
+    </message>
+    <message>
+        <source>String mass</source>
+        <translation>Saitenmasse</translation>
+    </message>
+    <message>
+        <source>String set</source>
+        <translation>Saitensatz</translation>
+    </message>
+    <message>
+        <source>String tension per key</source>
+        <translation>Saitenspannung je Taste</translation>
+    </message>
+    <message>
+        <source>Strings</source>
+        <translation>Saiten</translation>
+    </message>
+    <message>
+        <source>Stroke</source>
+        <translation>Schlag</translation>
+    </message>
+    <message>
+        <source>Stroke width in pixels for `renderMode` 1/2; `linesize` from the point code wins.</source>
+        <translation>Strichbreite in Pixeln für `renderMode` 1/2; `linesize` aus dem Punkt-Code hat Vorrang.</translation>
+    </message>
+    <message>
+        <source>Struck string</source>
+        <translation>Angeschlagene Saite</translation>
+    </message>
+    <message>
+        <source>Structure &amp; Control</source>
+        <translation>Struktur &amp; Steuerung</translation>
+    </message>
+    <message>
+        <source>Stulov &amp; Kartofelev 2009, eq. 9 (HU3-1 c)</source>
+        <translation>Stulov &amp; Kartofelev 2009, Gl. 9 (HU3-1 c)</translation>
+    </message>
+    <message>
+        <source>Style</source>
+        <translation>Stil</translation>
+    </message>
+    <message>
+        <source>Sub Bass</source>
+        <translation>Subbass</translation>
+    </message>
+    <message>
+        <source>Subtitle</source>
+        <translation>Untertitel</translation>
+    </message>
+    <message>
+        <source>Subtitle Small</source>
+        <translation>Untertitel klein</translation>
+    </message>
+    <message>
+        <source>Subtract</source>
+        <translation>Subtrahieren</translation>
+    </message>
+    <message>
+        <source>Swaps the R / G / B channels.</source>
+        <translation>Vertauscht die Kanäle R / G / B.</translation>
+    </message>
+    <message>
+        <source>Sway amplitude at the tip (was fixed 0.9)</source>
+        <translation>Amplitude des Schwingens an der Spitze (war fest 0,9)</translation>
+    </message>
+    <message>
+        <source>Sway speed</source>
+        <translation>Tempo des Schwingens</translation>
+    </message>
+    <message>
+        <source>Swaying 3D tentacles.</source>
+        <translation>Wiegende 3D-Tentakel.</translation>
+    </message>
+    <message>
+        <source>Swell</source>
+        <translation>Anschwellen</translation>
+    </message>
+    <message>
+        <source>Swirl</source>
+        <translation>Strudel</translation>
+    </message>
+    <message>
+        <source>Switches between Host Groups by time, on song change or by script; the groups crossfade. Does not change the saved chain.</source>
+        <translation>Schaltet zwischen Host-Gruppen um: nach Zeit, bei Songwechsel oder per Skript; die Gruppen blenden über. Ändert die gespeicherte Kette nicht.</translation>
+    </message>
+    <message>
+        <source>Sympathetic strings</source>
+        <translation>Mitschwingende Saiten</translation>
+    </message>
+    <message>
+        <source>Sympathetic strings: body modes up to (20000 = all)</source>
+        <translation>Mitschwingende Saiten: Korpusmoden bis (20000 = alle)</translation>
+    </message>
+    <message>
+        <source>Synth Bass 1</source>
+        <translation>Synth-Bass 1</translation>
+    </message>
+    <message>
+        <source>Synth Bass 2</source>
+        <translation>Synth-Bass 2</translation>
+    </message>
+    <message>
+        <source>Synth Brass 1</source>
+        <translation>Synth-Blech 1</translation>
+    </message>
+    <message>
+        <source>Synth Brass 2</source>
+        <translation>Synth-Blech 2</translation>
+    </message>
+    <message>
+        <source>Synth Conga</source>
+        <translation>Synth-Conga</translation>
+    </message>
+    <message>
+        <source>Synth Drum</source>
+        <translation>Synth-Drum</translation>
+    </message>
+    <message>
+        <source>Synth Kalimba</source>
+        <translation>Synth-Kalimba</translation>
+    </message>
+    <message>
+        <source>Synth Marimba</source>
+        <translation>Synth-Marimba</translation>
+    </message>
+    <message>
+        <source>Synth Strings 1</source>
+        <translation>Synth-Streicher 1</translation>
+    </message>
+    <message>
+        <source>Synth Strings 2</source>
+        <translation>Synth-Streicher 2</translation>
+    </message>
+    <message>
+        <source>Synth Vibraphone</source>
+        <translation>Synth-Vibraphon</translation>
+    </message>
+    <message>
+        <source>Synth Voice</source>
+        <translation>Synth-Stimme</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation>Tabelle</translation>
+    </message>
+    <message>
+        <source>Taiko Drum</source>
+        <translation>Taiko</translation>
+    </message>
+    <message>
+        <source>Take On Me Comic</source>
+        <translation>Take-On-Me-Comic</translation>
+    </message>
+    <message>
+        <source>Take the absolute value of the result — negative sums are mirrored instead of clamped to 0 (makes edge kernels visible on both sides).</source>
+        <translation>Nimmt den Betrag des Ergebnisses — negative Summen werden gespiegelt statt auf 0 begrenzt (macht Kanten-Kernel auf beiden Seiten sichtbar).</translation>
+    </message>
+    <message>
+        <source>Tambourine</source>
+        <translation>Tamburin</translation>
+    </message>
+    <message>
+        <source>Tangent</source>
+        <translation>Tangente</translation>
+    </message>
+    <message>
+        <source>Tangent travel</source>
+        <translation>Weg der Tangente</translation>
+    </message>
+    <message>
+        <source>Tango Accordion</source>
+        <translation>Bandoneon</translation>
+    </message>
+    <message>
+        <source>Taper toward the tip; 0 = uniform thickness</source>
+        <translation>Verjüngung zur Spitze hin; 0 = gleichmäßige Dicke</translation>
+    </message>
+    <message>
+        <source>Tapping: speed of the finger</source>
+        <translation>Tapping: Geschwindigkeit des Fingers</translation>
+    </message>
+    <message>
+        <source>Target value of the fpos ease (0..256; 32 = neutral)</source>
+        <translation>Zielwert des fpos-Übergangs (0..256; 32 = neutral)</translation>
+    </message>
+    <message>
+        <source>Telephone Ring</source>
+        <translation>Telefonklingeln</translation>
+    </message>
+    <message>
+        <source>Temperature of the (dry) air in the played bore</source>
+        <translation>Temperatur der (trockenen) Luft im gespielten Rohr</translation>
+    </message>
+    <message>
+        <source>Temporal smoothing algorithms (SMA/EMA/WMA/DEMA)</source>
+        <translation>Algorithmen zur zeitlichen Glättung (SMA/EMA/WMA/DEMA)</translation>
+    </message>
+    <message>
+        <source>Tenor Sax</source>
+        <translation>Tenorsaxophon</translation>
+    </message>
+    <message>
+        <source>Tens of thousands of GPU particles with a scriptable force field.</source>
+        <translation>Zehntausende GPU-Partikel mit einem skriptbaren Kraftfeld.</translation>
+    </message>
+    <message>
+        <source>Tension</source>
+        <translation>Spannung</translation>
+    </message>
+    <message>
+        <source>Texture search base (S43: upward search over textures/ + sprites/).</source>
+        <translation>Suchbasis für Texturen (S43: Aufwärtssuche über textures/ + sprites/).</translation>
+    </message>
+    <message>
+        <source>The 46 strings of a concert harp (Bell 1988), each key on its string under the pedals, plucked by a finger with sympathetic strings, through the harp&apos;s soundboard and air; unmeasured.</source>
+        <translation>Die 46 Saiten einer Konzertharfe (Bell 1988), jede Taste auf ihrer Saite unter den Pedalen, mit dem Finger gezupft, mit mitschwingenden Saiten, durch Resonanzboden und Luft der Harfe; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>The 808-style closed hat with a quiet tambourine on the right. Built for the note C2.</source>
+        <translation>Die geschlossene Hat im 808-Stil mit einem leisen Tamburin rechts. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>The 909-style kick sample over a falling sine sub. Built for the note C2.</source>
+        <translation>Das Kick-Sample im 909-Stil über einem fallenden Sinus-Sub. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>The 909-style snare sample with a 707-style clap and a noise tail. Built for the note C2.</source>
+        <translation>Das Snare-Sample im 909-Stil mit einer Clap im 707-Stil und einer Rauschfahne. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>The Markus-Lyapunov fractal.</source>
+        <translation>Das Markus-Ljapunow-Fraktal.</translation>
+    </message>
+    <message>
+        <source>The bolt with all its corners on the attack, closing quickly like a filter.</source>
+        <translation>Der Blitz, im Attack mit all seinen Ecken, der sich schnell schließt wie ein Filter.</translation>
+    </message>
+    <message>
+        <source>The cat shape sliding up into the note, bright at first, with late vibrato: a meow.</source>
+        <translation>Die Katzenform gleitet hinauf in die Note, anfangs hell, mit spätem Vibrato: ein Miauen.</translation>
+    </message>
+    <message>
+        <source>The classic oscilloscope / spectrum analyser.</source>
+        <translation>Das klassische Oszilloskop / der klassische Spektrum-Analysator.</translation>
+    </message>
+    <message>
+        <source>The classical guitar with its sixth string tuned down to D (by its tension, at the bridge point of E), for pieces written in that tuning; unmeasured.</source>
+        <translation>Die klassische Gitarre mit der sechsten Saite auf D heruntergestimmt (über ihre Spannung, am Stegpunkt von E), für Stücke in dieser Stimmung; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>The clavinet before stage 23: a driven plucked string with a short square bark on top.</source>
+        <translation>Das Clavinet vor Stufe 23: eine angezerrte gezupfte Saite mit einem kurzen, bellenden Rechteck darüber.</translation>
+    </message>
+    <message>
+        <source>The clean guitar before stage 23: a plucked string with a quieter one an octave above.</source>
+        <translation>Die Clean-Gitarre vor Stufe 23: eine gezupfte Saite mit einer leiseren eine Oktave darüber.</translation>
+    </message>
+    <message>
+        <source>The core and the three orbits of the atom as four layers, a bell with partials an octave, a twelfth and two octaves up.</source>
+        <translation>Der Kern und die drei Bahnen des Atoms als vier Schichten, eine Glocke mit Teiltönen eine Oktave, eine Duodezime und zwei Oktaven darüber.</translation>
+    </message>
+    <message>
+        <source>The crescent moon with few harmonics, warm, over a sine an octave below.</source>
+        <translation>Die Mondsichel mit wenigen Obertönen, warm, über einem Sinus eine Oktave tiefer.</translation>
+    </message>
+    <message>
+        <source>The drawing: the name of a bundled shape (`heart`), an own one (`user:&lt;name&gt;`) or the path of a `.lvcontour` file. Missing or unreadable = nothing is drawn.</source>
+        <translation>Die Zeichnung: der Name einer mitgelieferten Form (`heart`), eine eigene (`user:&lt;name&gt;`) oder der Pfad einer `.lvcontour`-Datei. Fehlt sie oder ist sie nicht lesbar, wird nichts gezeichnet.</translation>
+    </message>
+    <message>
+        <source>The embedded image (base64). Empty = built-in default sprite (20x20, radially symmetric — measured against the real texer2.ape).</source>
+        <translation>Das eingebettete Bild (Base64). Leer = eingebautes Standard-Sprite (20x20, radialsymmetrisch — an der echten texer2.ape gemessen).</translation>
+    </message>
+    <message>
+        <source>The embedded image (base64). Empty = built-in default sprite.</source>
+        <translation>Das eingebettete Bild (Base64). Leer = eingebautes Standard-Sprite.</translation>
+    </message>
+    <message>
+        <source>The figure eight in stereo XY, very slow in and out, with a fifth turned by 90 degrees.</source>
+        <translation>Die liegende Acht in Stereo-XY, sehr langsam ein- und ausschwingend, mit einer um 90 Grad gedrehten Quinte.</translation>
+    </message>
+    <message>
+        <source>The five rings as one path, stereo XY, with deep vibrato and a soft octave above.</source>
+        <translation>Die fünf Ringe als ein Pfad, Stereo-XY, mit tiefem Vibrato und einer weichen Oktave darüber.</translation>
+    </message>
+    <message>
+        <source>The flower with few harmonics and vibrato, with a breath of band-passed noise.</source>
+        <translation>Die Blume mit wenigen Obertönen und Vibrato, mit einem Hauch aus bandpassgefiltertem Rauschen.</translation>
+    </message>
+    <message>
+        <source>The fragment shader as it appears in the `.fs` (without the JSON header).</source>
+        <translation>Der Fragment-Shader, wie er in der `.fs` steht (ohne den JSON-Kopf).</translation>
+    </message>
+    <message>
+        <source>The fragment shader as it appears in the `.fs` (without the JSON header). The vertex shader from the `.vs` of the same name. Empty = default: the geometry is passed through unchanged.</source>
+        <translation>Der Fragment-Shader, wie er in der `.fs` steht (ohne den JSON-Kopf). Der Vertex-Shader aus der gleichnamigen `.vs`. Leer = Vorgabe: die Geometrie wird unverändert durchgereicht.</translation>
+    </message>
+    <message>
+        <source>The free reeds of the accordion treble, one rank, blown through a mouthpiece; half-pressed keys bend through the pallet; unmeasured.</source>
+        <translation>Die durchschlagenden Zungen der Akkordeon-Diskantseite, eine Reihe, durch ein Mundstück angeblasen; halb gedrückte Tasten ziehen den Ton über die Klappe; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>The gear shape, driven; the attack opens its teeth, then it settles to a round tone over a sine.</source>
+        <translation>Die Zahnradform, angezerrt; der Attack öffnet ihre Zähne, dann beruhigt sie sich zu einem runden Ton über einem Sinus.</translation>
+    </message>
+    <message>
+        <source>The guitar before stage 23: a single plucked string.</source>
+        <translation>Die Gitarre vor Stufe 23: eine einzelne gezupfte Saite.</translation>
+    </message>
+    <message>
+        <source>The hammer-string grand without soundboard: one string per key up to F#1, two above (report only), 73 keys E1 to E7, heard at the bridge; unmeasured.</source>
+        <translation>Der Hammersaiten-Flügel ohne Resonanzboden: eine Saite je Taste bis F#1, darüber zwei (nur nach Bericht), 73 Tasten E1 bis E7, am Steg gehört; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>The hammer-string of the grand piano with the bass strings cut to the length of an upright (Yamaha U1, report only), heavier strings at the same tension and a larger inharmonicity; soft and practice pedals; unmeasured.</source>
+        <translation>Die Hammersaite des Flügels, die Basssaiten auf die Länge eines Klaviers gekürzt (Yamaha U1, nur nach Bericht), schwerere Saiten bei gleicher Spannung und eine größere Inharmonizität; Leise- und Übungspedal; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>The lips on a Conn 88H tenor trombone (Braden 2006) with mouthpiece and slide, the lip with two modes after Cullen et al. 2000, the blowing pressure as the expression; mutes and wah as lanes; unmeasur</source>
+        <translation>Die Lippen an einer Tenorposaune Conn 88H (Braden 2006) mit Mundstück und Zug, die Lippe mit zwei Moden nach Cullen et al. 2000, der Blasdruck als Expression; Dämpfer und Wah als Spuren; nicht gemess</translation>
+    </message>
+    <message>
+        <source>The lips on a Conn 88H tenor trombone (Braden 2006) with mouthpiece and slide, the lip with two modes after Cullen et al. 2000, the blowing pressure as the expression; mutes and wah as lanes; unmeasured.</source>
+        <translation>Die Lippen an einer Tenorposaune Conn 88H (Braden 2006) mit Mundstück und Zug, die Lippe mit zwei Moden nach Cullen et al. 2000, der Blasdruck als Expression; Dämpfer und Wah als Spuren; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>The lips on a Smith-Watkins B-flat trumpet (Harrison-Harsley 2018) with three valves and standard fingerings, the lip with two modes after Cullen et al. 2000, the blowing pressure as the expression; unmeasured.</source>
+        <translation>Die Lippen an einer B-Trompete von Smith-Watkins (Harrison-Harsley 2018) mit drei Ventilen und Standardgriffen, die Lippe mit zwei Moden nach Cullen et al. 2000, der Blasdruck als Expression; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>The lips on an alphorn in F-sharp (Marcinnò et al. 2026, 3.40 m) with a bowl-shaped mouthpiece after Schneider 1995; it plays the natural tones 2 to 18 only, the other keys are silent; the lip with two modes after Cullen et al. 2000, the blowing pressure as the expression; unmeasured.</source>
+        <translation>Die Lippen an einem Alphorn in Fis (Marcinnò et al. 2026, 3,40 m) mit einem schalenförmigen Mundstück nach Schneider 1995; es spielt nur die Naturtöne 2 bis 18, die anderen Tasten bleiben stumm; die Lippe mit zwei Moden nach Cullen et al. 2000, der Blasdruck als Expression; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>The muted guitar before stage 23: a heavily damped plucked string with a short thud.</source>
+        <translation>Die gedämpfte Gitarre vor Stufe 23: eine stark gedämpfte gezupfte Saite mit einem kurzen dumpfen Schlag.</translation>
+    </message>
+    <message>
+        <source>The nylon guitar before stage 23: a plucked string with a warm triangle underneath.</source>
+        <translation>Die Nylongitarre vor Stufe 23: eine gezupfte Saite mit einem warmen Dreieck darunter.</translation>
+    </message>
+    <message>
+        <source>The overdrive guitar before stage 23: three driven plucked strings.</source>
+        <translation>Die Overdrive-Gitarre vor Stufe 23: drei angezerrte gezupfte Saiten.</translation>
+    </message>
+    <message>
+        <source>The recorded alto flute and a female hum, held in loops, slow, left and right.</source>
+        <translation>Die aufgenommene Altflöte und ein Summen einer Frauenstimme, in Loops gehalten, langsam, links und rechts.</translation>
+    </message>
+    <message>
+        <source>The recorded harp with a female oo choir that swells in an octave above.</source>
+        <translation>Die aufgenommene Harfe mit einem Frauenchor auf Oo, der eine Oktave darüber anschwillt.</translation>
+    </message>
+    <message>
+        <source>The same acoustic kit (DRSKit, DrumGizmo), hit hard, with two crashes.</source>
+        <translation>Dasselbe akustische Kit (DRSKit, DrumGizmo), hart gespielt, mit zwei Crashs.</translation>
+    </message>
+    <message>
+        <source>The six computed sounds of the original kit.</source>
+        <translation>Die sechs berechneten Klänge des ursprünglichen Kits.</translation>
+    </message>
+    <message>
+        <source>The slap bass before stage 23: a plucked string with a thump and a pop.</source>
+        <translation>Der Slap-Bass vor Stufe 23: eine gezupfte Saite mit dumpfem Schlag und Pop.</translation>
+    </message>
+    <message>
+        <source>The star with forty harmonics, driven, with vibrato and a soft octave above.</source>
+        <translation>Der Stern mit vierzig Obertönen, angezerrt, mit Vibrato und einer weichen Oktave darüber.</translation>
+    </message>
+    <message>
+        <source>The strings and the ringing of the body are computed for each note, string and strength</source>
+        <translation>Die Saiten und das Nachklingen des Korpus werden je Note, Saite und Stärke gerechnet</translation>
+    </message>
+    <message>
+        <source>The strings and the ringing of the soundboard are computed for each key, length and strength of a note</source>
+        <translation>Die Saiten und das Nachklingen des Resonanzbodens werden je Taste, Länge und Stärke einer Note gerechnet</translation>
+    </message>
+    <message>
+        <source>The upright bass before stage 23: a plucked string with a woody sine body.</source>
+        <translation>Der Kontrabass vor Stufe 23: eine gezupfte Saite mit einem holzigen Sinuskörper.</translation>
+    </message>
+    <message>
+        <source>The upright piano with the outer strings of each plain-wire course tuned 1 Hz apart from the middle one at A4 (a tuner&apos;s recipe, report only); unmeasured.</source>
+        <translation>Das Klavier, bei dem die äußeren Saiten jedes Chors aus Blankdraht bei A4 um 1 Hz gegen die mittlere verstimmt sind (Rezept eines Klavierstimmers, nur nach Bericht); nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>There is no user data folder.</source>
+        <translation>Es gibt keinen Ordner für die Benutzerdaten.</translation>
+    </message>
+    <message>
+        <source>Thermal Image</source>
+        <translation>Wärmebild</translation>
+    </message>
+    <message>
+        <source>Thick</source>
+        <translation>Dick</translation>
+    </message>
+    <message>
+        <source>Thick Lines</source>
+        <translation>Dicke Linien</translation>
+    </message>
+    <message>
+        <source>Thickness</source>
+        <translation>Dicke</translation>
+    </message>
+    <message>
+        <source>Thickness Mode</source>
+        <translation>Dickenmodus</translation>
+    </message>
+    <message>
+        <source>Thickness Scale</source>
+        <translation>Dickenskalierung</translation>
+    </message>
+    <message>
+        <source>Thin Glass Grand Piano</source>
+        <translation>Dünner Glasflügel</translation>
+    </message>
+    <message>
+        <source>Third coefficient: Lorenz beta (x2.6667), Clifford the cosine part in x, De Jong the sine factor in y, Aizawa the constant term.</source>
+        <translation>Dritter Koeffizient: Lorenz beta (x2.6667), Clifford der Kosinusanteil in x, De Jong der Sinusfaktor in y, Aizawa der konstante Term.</translation>
+    </message>
+    <message>
+        <source>This file was exported with a newer LumiViz (%1). Update LumiViz to import it.</source>
+        <translation>Diese Datei wurde mit einem neueren LumiViz (%1) exportiert. Zum Importieren LumiViz aktualisieren.</translation>
+    </message>
+    <message>
+        <source>This is not a LumiViz data file (no manifest).</source>
+        <translation>Dies ist keine LumiViz-Datendatei (kein Manifest).</translation>
+    </message>
+    <message>
+        <source>This is not a LumiViz data file.</source>
+        <translation>Dies ist keine LumiViz-Datendatei.</translation>
+    </message>
+    <message>
+        <source>Three Lines Left</source>
+        <translation>Drei Zeilen links</translation>
+    </message>
+    <message>
+        <source>Three detuned saws through a filter that snaps shut.</source>
+        <translation>Drei verstimmte Sägezähne durch ein Filter, das zuschnappt.</translation>
+    </message>
+    <message>
+        <source>Three detuned saws through a low filter, very slow in and out.</source>
+        <translation>Drei verstimmte Sägezähne durch ein tiefes Filter, sehr langsam ein- und ausschwingend.</translation>
+    </message>
+    <message>
+        <source>Three detuned saws with a slow attack and light vibrato.</source>
+        <translation>Drei verstimmte Sägezähne mit langsamem Attack und leichtem Vibrato.</translation>
+    </message>
+    <message>
+        <source>Three detuned voices of the heart shape with a slow swell, over a sine an octave below.</source>
+        <translation>Drei verstimmte Stimmen der Herzform, die langsam anschwellen, über einem Sinus eine Oktave tiefer.</translation>
+    </message>
+    <message>
+        <source>Three widely detuned saws over a sine sub.</source>
+        <translation>Drei weit verstimmte Sägezähne über einem Sinus-Sub.</translation>
+    </message>
+    <message>
+        <source>Threshold without tuning</source>
+        <translation>Schwelle ohne Stimmen</translation>
+    </message>
+    <message>
+        <source>Thumb Piano</source>
+        <translation>Daumenklavier</translation>
+    </message>
+    <message>
+        <source>Tilt per level around 1 kHz</source>
+        <translation>Neigung je Pegel um 1 kHz</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Zeit</translation>
+    </message>
+    <message>
+        <source>Time Constant</source>
+        <translation>Zeitkonstante</translation>
+    </message>
+    <message>
+        <source>Time for trails to fade out (seconds)</source>
+        <translation>Zeit, in der die Trails ausblenden (Sekunden)</translation>
+    </message>
+    <message>
+        <source>Time in milliseconds over which the word size glides to its target (0..2000); 0 = hard switch.</source>
+        <translation>Zeit in Millisekunden, über die die Wortgröße zu ihrem Ziel gleitet (0..2000); 0 = harter Wechsel.</translation>
+    </message>
+    <message>
+        <source>Time in seconds for frames to fade out</source>
+        <translation>Zeit in Sekunden, in der die Frames ausblenden</translation>
+    </message>
+    <message>
+        <source>Time to hold at peak before moving</source>
+        <translation>Haltezeit an der Spitze, bevor sie sich bewegt</translation>
+    </message>
+    <message>
+        <source>Time/Div</source>
+        <translation>Zeit/Div</translation>
+    </message>
+    <message>
+        <source>Timebase</source>
+        <translation>Zeitbasis</translation>
+    </message>
+    <message>
+        <source>Timing offset in milliseconds for synchronised lyrics: positive = the lyrics appear earlier, negative = later (same sense as LRC `[offset:]`).</source>
+        <translation>Zeitversatz in Millisekunden für synchrone Songtexte: positiv = der Text erscheint früher, negativ = später (gleicher Sinn wie LRC `[offset:]`).</translation>
+    </message>
+    <message>
+        <source>Timpani</source>
+        <translation>Pauken</translation>
+    </message>
+    <message>
+        <source>Tine Piano</source>
+        <translation>Tine-Piano</translation>
+    </message>
+    <message>
+        <source>Tine electric piano</source>
+        <translation>Tine-E-Piano</translation>
+    </message>
+    <message>
+        <source>Tinkle Bell</source>
+        <translation>Glöckchen</translation>
+    </message>
+    <message>
+        <source>Tints the image to a single hue.</source>
+        <translation>Tönt das Bild in einem einzigen Farbton.</translation>
+    </message>
+    <message>
+        <source>Tolerance</source>
+        <translation>Toleranz</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Oben</translation>
+    </message>
+    <message>
+        <source>Top Down</source>
+        <translation>Von oben</translation>
+    </message>
+    <message>
+        <source>Top edge of the view on the b axis.</source>
+        <translation>Oberer Rand des Ausschnitts auf der b-Achse.</translation>
+    </message>
+    <message>
+        <source>Top-Down Spin</source>
+        <translation>Drehung von oben</translation>
+    </message>
+    <message>
+        <source>Tracks and clips</source>
+        <translation>Spuren und Clips</translation>
+    </message>
+    <message>
+        <source>Trail Decay</source>
+        <translation>Trail-Abklingen</translation>
+    </message>
+    <message>
+        <source>Trail Zoom</source>
+        <translation>Trail-Zoom</translation>
+    </message>
+    <message>
+        <source>Trance Lead</source>
+        <translation>Trance-Lead</translation>
+    </message>
+    <message>
+        <source>Trance Pluck</source>
+        <translation>Trance-Pluck</translation>
+    </message>
+    <message>
+        <source>Tremolo Strings</source>
+        <translation>Tremolo-Streicher</translation>
+    </message>
+    <message>
+        <source>Triangle</source>
+        <translation>Dreieck</translation>
+    </message>
+    <message>
+        <source>Trigger indicator display style</source>
+        <translation>Darstellung des Trigger-Anzeigers</translation>
+    </message>
+    <message>
+        <source>Trigger tolerance in divisions (0 = exact, higher = more lenient)</source>
+        <translation>Trigger-Toleranz in Teilungen (0 = exakt, höher = großzügiger)</translation>
+    </message>
+    <message>
+        <source>Triple chrome</source>
+        <translation>Dreifachchrom</translation>
+    </message>
+    <message>
+        <source>Trombone</source>
+        <translation>Posaune</translation>
+    </message>
+    <message>
+        <source>Trombone muted</source>
+        <translation>Posaune gedämpft</translation>
+    </message>
+    <message>
+        <source>Trumpet</source>
+        <translation>Trompete</translation>
+    </message>
+    <message>
+        <source>Tubular Bells</source>
+        <translation>Röhrenglocken</translation>
+    </message>
+    <message>
+        <source>Tubular bells</source>
+        <translation>Röhrenglocken</translation>
+    </message>
+    <message>
+        <source>Tunable</source>
+        <translation>Stimmbar</translation>
+    </message>
+    <message>
+        <source>Tuned by the key</source>
+        <translation>Von der Taste gestimmt</translation>
+    </message>
+    <message>
+        <source>Tuning: blowing pressure at most (0 = no limit)</source>
+        <translation>Stimmen: größter Blasdruck (0 = keine Grenze)</translation>
+    </message>
+    <message>
+        <source>Tuning: longer slide while the threshold rises at most by this share</source>
+        <translation>Stimmen: längerer Zug, solange die Schwelle höchstens um diesen Anteil steigt</translation>
+    </message>
+    <message>
+        <source>Tuning: longer slide, the note at most this far above the resonance</source>
+        <translation>Stimmen: längerer Zug, die Note höchstens so weit über der Resonanz</translation>
+    </message>
+    <message>
+        <source>Tunnel Flight</source>
+        <translation>Tunnelflug</translation>
+    </message>
+    <message>
+        <source>Tunnel Pull</source>
+        <translation>Tunnelsog</translation>
+    </message>
+    <message>
+        <source>Turn the picture by 45 degrees: a mono sound (left = right) stands upright, as on a goniometer.</source>
+        <translation>Dreht das Bild um 45 Grad: ein Monoklang (links = rechts) steht aufrecht, wie auf einem Goniometer.</translation>
+    </message>
+    <message>
+        <source>Twist (per pixel)</source>
+        <translation>Verdrehung (je Pixel)</translation>
+    </message>
+    <message>
+        <source>Two 13-inch heads over a shared shell, their modes with air load, struck by a stick; one sound for the role (A2); unmeasured.</source>
+        <translation>Zwei 13-Zoll-Felle über einem gemeinsamen Kessel, ihre Moden mit Luftlast, mit einem Stick angeschlagen; ein Klang für die Rolle (A2); nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>Two 22-inch heads over a deep shell, struck near the edge by a felt beater; unmeasured.</source>
+        <translation>Zwei 22-Zoll-Felle über einem tiefen Kessel, nahe am Rand von einem Filzschlägel angeschlagen; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>Two 707-style claps 12 ms apart, left and right, with a finger snap. Built for the note C2.</source>
+        <translation>Zwei Claps im 707-Stil im Abstand von 12 ms, links und rechts, mit einem Fingerschnippen. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>Two 8&apos; and one 4&apos; string per key on two manuals after the Taskin of 1769, plucked by a quill at a force (Chadefaux et al. 2013), with stops, coupler, key knock and a buff stop, through the soundboard of a Dulcken; unmeasured.</source>
+        <translation>Zwei 8&apos;-Saiten und eine 4&apos;-Saite je Taste auf zwei Manualen nach dem Taskin von 1769, von einem Kiel bei einer bestimmten Kraft gezupft (Chadefaux et al. 2013), mit Registern, Koppel, Tastengeräusch und Lautenzug, durch den Resonanzboden eines Dulcken; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>Two bass-reactive spinning shapes (left / right channel).</source>
+        <translation>Zwei rotierende Formen, die auf den Bass reagieren (linker / rechter Kanal).</translation>
+    </message>
+    <message>
+        <source>Two detuned saws with a filter that opens on the attack, and a square edge.</source>
+        <translation>Zwei verstimmte Sägezähne mit einem Filter, das im Attack aufgeht, und einer Rechteck-Kante.</translation>
+    </message>
+    <message>
+        <source>Two layers of high-passed noise that ring for almost two seconds. Built for the note C2.</source>
+        <translation>Zwei Schichten aus hochpassgefiltertem Rauschen, die fast zwei Sekunden ausklingen. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>Two recorded female voices, aah and oo, held in a loop, left and right.</source>
+        <translation>Zwei aufgenommene Frauenstimmen, Aah und Oo, im Loop gehalten, links und rechts.</translation>
+    </message>
+    <message>
+        <source>Two short bursts of high-passed noise, the second 25 ms later. Built for the note C2.</source>
+        <translation>Zwei kurze Stöße hochpassgefiltertes Rauschen, der zweite 25 ms später. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>Two short sines, one with a strong overtone, under high-passed noise. Built for the note C2.</source>
+        <translation>Zwei kurze Sinustöne, einer mit starkem Oberton, unter hochpassgefiltertem Rauschen. Gebaut für die Note C2.</translation>
+    </message>
+    <message>
+        <source>Type of the drawn geometry: 0 = quad (ISF-faithful, default) · 1 = one oversized triangle (no diagonal ⇒ no kinked varying interpolation) · 2 = grid (real deformation).</source>
+        <translation>Art der gezeichneten Geometrie: 0 = Quad (ISF-getreu, Vorgabe) · 1 = ein übergroßes Dreieck (keine Diagonale → kein Knick in der Interpolation der Varyings) · 2 = Gitter (echte Verformung).</translation>
+    </message>
+    <message>
+        <source>Ukulele, standard tuning: every position from chords-db 0.5.1 (MIT, D. Rubert).</source>
+        <translation>Ukulele, Standardstimmung: jede Lage aus chords-db 0.5.1 (MIT, D. Rubert).</translation>
+    </message>
+    <message>
+        <source>Undamped from</source>
+        <translation>Ungedämpft ab</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Rückgängig</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>Unbekannt</translation>
+    </message>
+    <message>
+        <source>Unlimited</source>
+        <translation>Unbegrenzt</translation>
+    </message>
+    <message>
+        <source>Unsynchronised lyrics: step one line forward every N beats (0 = the block stands still). Has no effect on synchronised lyrics.</source>
+        <translation>Nicht synchrone Songtexte: alle N Beats eine Zeile weiter (0 = der Block steht still). Wirkt nicht auf synchrone Songtexte.</translation>
+    </message>
+    <message>
+        <source>Unusual</source>
+        <translation>Ungewöhnlich</translation>
+    </message>
+    <message>
+        <source>Up level: offset of the pluck level against down</source>
+        <translation>Pegel von Up: Versatz des Zupfpegels gegen Down</translation>
+    </message>
+    <message>
+        <source>Upper limit of iterations per pixel. Higher means more structure deep in the zoom, but also more computing time per frame.</source>
+        <translation>Obergrenze der Iterationen je Pixel. Höher heißt mehr Struktur tief im Zoom, aber auch mehr Rechenzeit je Frame.</translation>
+    </message>
+    <message>
+        <source>Upright Bass</source>
+        <translation>Kontrabass</translation>
+    </message>
+    <message>
+        <source>Upright Bass (old)</source>
+        <translation>Kontrabass (alt)</translation>
+    </message>
+    <message>
+        <source>Upright piano</source>
+        <translation>Klavier</translation>
+    </message>
+    <message>
+        <source>Upscale: 0 = nearest (authentically coarse), 1 = linear</source>
+        <translation>Hochskalieren: 0 = nächster Nachbar (authentisch grob), 1 = linear</translation>
+    </message>
+    <message>
+        <source>Use Hold Delay</source>
+        <translation>Haltezeit verwenden</translation>
+    </message>
+    <message>
+        <source>Use gradient for peak colors</source>
+        <translation>Verlauf für die Farben der Spitzen verwenden</translation>
+    </message>
+    <message>
+        <source>Use spring physics instead of gravity</source>
+        <translation>Federphysik statt Schwerkraft verwenden</translation>
+    </message>
+    <message>
+        <source>VHS Tape</source>
+        <translation>VHS-Band</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Wert</translation>
+    </message>
+    <message>
+        <source>Values above map to 1</source>
+        <translation>Werte darüber werden zu 1</translation>
+    </message>
+    <message>
+        <source>Values below map to 0</source>
+        <translation>Werte darunter werden zu 0</translation>
+    </message>
+    <message>
+        <source>Valve time</source>
+        <translation>Ventilzeit</translation>
+    </message>
+    <message>
+        <source>Valves</source>
+        <translation>Ventile</translation>
+    </message>
+    <message>
+        <source>Valves pressed (bit k = valve k; -1 = none given)</source>
+        <translation>Gedrückte Ventile (Bit k = Ventil k; -1 = nicht angegeben)</translation>
+    </message>
+    <message>
+        <source>Verse Sheet</source>
+        <translation>Strophenblatt</translation>
+    </message>
+    <message>
+        <source>Vertical Scope</source>
+        <translation>Scope vertikal</translation>
+    </message>
+    <message>
+        <source>Vertical offset for left channel</source>
+        <translation>Vertikaler Versatz des linken Kanals</translation>
+    </message>
+    <message>
+        <source>Vertical offset for mono channel</source>
+        <translation>Vertikaler Versatz des Monokanals</translation>
+    </message>
+    <message>
+        <source>Vertical offset for right channel</source>
+        <translation>Vertikaler Versatz des rechten Kanals</translation>
+    </message>
+    <message>
+        <source>Vertical offset of the preview lines against their usual place, in percent of the height (negative = up). The current line stays where it is.</source>
+        <translation>Senkrechter Versatz der Vorschauzeilen gegen ihren üblichen Platz, in Prozent der Höhe (negativ = nach oben). Die aktuelle Zeile bleibt, wo sie ist.</translation>
+    </message>
+    <message>
+        <source>Vertical scale factor</source>
+        <translation>Vertikaler Skalierungsfaktor</translation>
+    </message>
+    <message>
+        <source>Vibraphone</source>
+        <translation>Vibraphon</translation>
+    </message>
+    <message>
+        <source>Vibrato onset</source>
+        <translation>Einsatz des Vibratos</translation>
+    </message>
+    <message>
+        <source>Vibrato rate</source>
+        <translation>Vibrato-Rate</translation>
+    </message>
+    <message>
+        <source>Video/Camera (Source)</source>
+        <translation>Video/Kamera (Quelle)</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>Ansicht</translation>
+    </message>
+    <message>
+        <source>View tilt in degrees.</source>
+        <translation>Neigung der Ansicht in Grad.</translation>
+    </message>
+    <message>
+        <source>Violin</source>
+        <translation>Violine</translation>
+    </message>
+    <message>
+        <source>Violin: computed by rule (no source for this tuning).</source>
+        <translation>Violine: nach Regel berechnet (keine Quelle für diese Stimmung).</translation>
+    </message>
+    <message>
+        <source>Visible section of the Poincaré disc (larger = closer in).</source>
+        <translation>Sichtbarer Ausschnitt der Poincaré-Scheibe (größer = näher heran).</translation>
+    </message>
+    <message>
+        <source>Visualizer Config</source>
+        <translation>Visualizer-Konfiguration</translation>
+    </message>
+    <message>
+        <source>Visualizer presets</source>
+        <translation>Visualizer-Presets</translation>
+    </message>
+    <message>
+        <source>Visualizers</source>
+        <translation>Visualizer</translation>
+    </message>
+    <message>
+        <source>Vocal Lead</source>
+        <translation>Vocal-Lead</translation>
+    </message>
+    <message>
+        <source>Vocal tract</source>
+        <translation>Vokaltrakt</translation>
+    </message>
+    <message>
+        <source>Vocal tract impedance peak</source>
+        <translation>Impedanzspitze des Vokaltrakts</translation>
+    </message>
+    <message>
+        <source>Vocal tract quality factor</source>
+        <translation>Gütefaktor des Vokaltrakts</translation>
+    </message>
+    <message>
+        <source>Vocal tract resonance 1</source>
+        <translation>Resonanz 1 des Vokaltrakts</translation>
+    </message>
+    <message>
+        <source>Vocal tract resonance 2</source>
+        <translation>Resonanz 2 des Vokaltrakts</translation>
+    </message>
+    <message>
+        <source>Vocals</source>
+        <translation>Gesang</translation>
+    </message>
+    <message>
+        <source>Voice %1</source>
+        <translation>Stimme %1</translation>
+    </message>
+    <message>
+        <source>Voice Oohs</source>
+        <translation>Stimmen Ooh</translation>
+    </message>
+    <message>
+        <source>Voicings without strings: root position, inversions and an open position per chord type.</source>
+        <translation>Voicings ohne Saiten: Grundstellung, Umkehrungen und eine weite Lage je Akkordtyp.</translation>
+    </message>
+    <message>
+        <source>Volume Down</source>
+        <translation>Leiser</translation>
+    </message>
+    <message>
+        <source>Volume Up</source>
+        <translation>Lauter</translation>
+    </message>
+    <message>
+        <source>Wah-wah: the hand at the mute (1 = open … 0 = closed)</source>
+        <translation>Wah-Wah: die Hand am Dämpfer (1 = offen … 0 = zu)</translation>
+    </message>
+    <message>
+        <source>Wall losses</source>
+        <translation>Wandverluste</translation>
+    </message>
+    <message>
+        <source>Wandering Lens</source>
+        <translation>Wandernde Linse</translation>
+    </message>
+    <message>
+        <source>Warm Pad</source>
+        <translation>Warmes Pad</translation>
+    </message>
+    <message>
+        <source>Warp On Beat</source>
+        <translation>Warp beim Beat</translation>
+    </message>
+    <message>
+        <source>Warp grid vertical (original default 24; higher = finer warp).</source>
+        <translation>Warp-Gitter senkrecht (Vorgabe im Original 24; höher = feinerer Warp).</translation>
+    </message>
+    <message>
+        <source>Warps the image with a GLSL function over a vertex grid.</source>
+        <translation>Verzerrt das Bild mit einer GLSL-Funktion über ein Vertex-Gitter.</translation>
+    </message>
+    <message>
+        <source>Water Wobble</source>
+        <translation>Wasserwackeln</translation>
+    </message>
+    <message>
+        <source>Water ripple feedback.</source>
+        <translation>Feedback mit Wasserwellen.</translation>
+    </message>
+    <message>
+        <source>Wave Color Cycle</source>
+        <translation>Wellen-Farbzyklus</translation>
+    </message>
+    <message>
+        <source>Wave Outline</source>
+        <translation>Wellenkontur</translation>
+    </message>
+    <message>
+        <source>Wave Ribbon</source>
+        <translation>Wellenband</translation>
+    </message>
+    <message>
+        <source>Wave Rings</source>
+        <translation>Wellenringe</translation>
+    </message>
+    <message>
+        <source>Waveform</source>
+        <translation>Wellenform</translation>
+    </message>
+    <message>
+        <source>Waveform around the playback position (marker in the middle). The lines are the times of the lyrics lines. Click to jump there.</source>
+        <translation>Wellenform um die Abspielposition (Marke in der Mitte). Die Striche sind die Zeiten der Songtext-Zeilen. Klick springt dorthin.</translation>
+    </message>
+    <message>
+        <source>Waveform drawn along rotating radial spokes.</source>
+        <translation>Wellenform, entlang rotierender radialer Speichen gezeichnet.</translation>
+    </message>
+    <message>
+        <source>Waveform or spectrum drawn as a closed ring.</source>
+        <translation>Wellenform oder Spektrum, als geschlossener Ring gezeichnet.</translation>
+    </message>
+    <message>
+        <source>Waves along the length (was fixed 3.1)</source>
+        <translation>Wellen über die Länge (war fest 3,1)</translation>
+    </message>
+    <message>
+        <source>What drives the gradient color</source>
+        <translation>Was die Verlaufsfarbe steuert</translation>
+    </message>
+    <message>
+        <source>Whatever points past the edge comes back in on the opposite side (off instead: the edge is clamped).</source>
+        <translation>Was über den Rand hinauszeigt, kommt auf der Gegenseite wieder herein (aus: der Rand wird festgehalten).</translation>
+    </message>
+    <message>
+        <source>Where the colour comes from: 0 the colour table (one colour for the whole line, moving through the table from frame to frame), 1 the gradient (running along the line from the first sample to the last).</source>
+        <translation>Woher die Farbe kommt: 0 aus der Farbtabelle (eine Farbe für die ganze Linie, die von Frame zu Frame durch die Tabelle wandert), 1 aus dem Verlauf (entlang der Linie vom ersten Abtastwert zum letzten).</translation>
+    </message>
+    <message>
+        <source>Which audio channels to display</source>
+        <translation>Welche Audiokanäle angezeigt werden</translation>
+    </message>
+    <message>
+        <source>Which contour is drawn: 0 = every contour that is ticked in the drawing, otherwise the id of one contour (as the Contour row of a shape layer). An id the drawing does not have draws nothing.</source>
+        <translation>Welche Kontur gezeichnet wird: 0 = jede in der Zeichnung angehakte Kontur, sonst die ID einer Kontur (wie die Zeile Kontur einer Formebene). Eine ID, die es in der Zeichnung nicht gibt, zeichnet nichts.</translation>
+    </message>
+    <message>
+        <source>Whistle</source>
+        <translation>Pfeifen</translation>
+    </message>
+    <message>
+        <source>Whole string per speaking part</source>
+        <translation>Ganze Saite je klingendem Teil</translation>
+    </message>
+    <message>
+        <source>Widely detuned sines and triangles that take a second to arrive and longer to leave.</source>
+        <translation>Weit verstimmte Sinus- und Dreiecktöne, die eine Sekunde brauchen, um zu kommen, und länger, um zu gehen.</translation>
+    </message>
+    <message>
+        <source>Widely detuned, driven saws in two octaves with vibrato and a square edge.</source>
+        <translation>Weit verstimmte, angezerrte Sägezähne in zwei Oktaven mit Vibrato und einer Rechteck-Kante.</translation>
+    </message>
+    <message>
+        <source>Width (standard deviation)</source>
+        <translation>Breite (Standardabweichung)</translation>
+    </message>
+    <message>
+        <source>Width as fraction of viewport</source>
+        <translation>Breite als Anteil des Viewports</translation>
+    </message>
+    <message>
+        <source>Width of finger or plectrum</source>
+        <translation>Breite von Finger oder Plektrum</translation>
+    </message>
+    <message>
+        <source>Width of the outline stroke in pixels</source>
+        <translation>Breite der Umrisslinie in Pixel</translation>
+    </message>
+    <message>
+        <source>Wild Star</source>
+        <translation>Wilder Stern</translation>
+    </message>
+    <message>
+        <source>Wind</source>
+        <translation>Bläser</translation>
+    </message>
+    <message>
+        <source>Wind Voices</source>
+        <translation>Windstimmen</translation>
+    </message>
+    <message>
+        <source>Wind at expression 0</source>
+        <translation>Wind bei Expression 0</translation>
+    </message>
+    <message>
+        <source>Wind at expression 1</source>
+        <translation>Wind bei Expression 1</translation>
+    </message>
+    <message>
+        <source>Window Size</source>
+        <translation>Fenstergröße</translation>
+    </message>
+    <message>
+        <source>Woodblock</source>
+        <translation>Holzblock</translation>
+    </message>
+    <message>
+        <source>Words</source>
+        <translation>Wörter</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>Weltmusik</translation>
+    </message>
+    <message>
+        <source>Worm Trail</source>
+        <translation>Wurmspur</translation>
+    </message>
+    <message>
+        <source>Wrap</source>
+        <translation>Umlaufend</translation>
+    </message>
+    <message>
+        <source>Wrap sprites at the image edge around to the opposite side instead of clipping them.</source>
+        <translation>Sprites am Bildrand auf der Gegenseite fortsetzen, statt sie abzuschneiden.</translation>
+    </message>
+    <message>
+        <source>Writes to or reads from one of six shared delay buffers.</source>
+        <translation>Schreibt in einen von sechs gemeinsamen Verzögerungspuffern oder liest daraus.</translation>
+    </message>
+    <message>
+        <source>Xylophone</source>
+        <translation>Xylophon</translation>
+    </message>
+    <message>
+        <source>Yin and yang</source>
+        <translation>Yin und Yang</translation>
+    </message>
+    <message>
+        <source>Zeros: p</source>
+        <translation>Nullstellen: p</translation>
+    </message>
+    <message>
+        <source>Zeros: q</source>
+        <translation>Nullstellen: q</translation>
+    </message>
+    <message>
+        <source>Zircon City</source>
+        <translation>Zirkonstadt</translation>
+    </message>
+    <message>
+        <source>Zoom Burst</source>
+        <translation>Zoom-Stoß</translation>
+    </message>
+    <message>
+        <source>Zoom Echo</source>
+        <translation>Zoom-Echo</translation>
+    </message>
+    <message>
+        <source>Zoom feedback: scales the image in or out every frame.</source>
+        <translation>Zoom-Feedback: vergrößert oder verkleinert das Bild in jedem Frame.</translation>
+    </message>
+    <message>
+        <source>Zoom target value (31 = neutral)</source>
+        <translation>Zielwert des Zooms (31 = neutral)</translation>
+    </message>
+    <message>
+        <source>Zoom target, imaginary part (counterpart of `centerX`).</source>
+        <translation>Zoomziel, Imaginärteil (Gegenstück zu `centerX`).</translation>
+    </message>
+    <message>
+        <source>[Custom]</source>
+        <translation>[Eigene]</translation>
+    </message>
+    <message>
+        <source>` still works</source>
+        <translation>` gilt weiter</translation>
+    </message>
+    <message>
+        <source>`enabled` bit 1 of `r_colorfade`: in the beat frame the faders are chosen RANDOMLY instead of taken from `beatFader*` — red and blue from `rand()%32 - 6`, green from `rand()%64 - 32`, where values with magnitude below 16 are pushed out to +-32 (r_colorfade.cpp:157-161).</source>
+        <translation>`enabled`-Bit 1 von `r_colorfade`: im Beat-Frame werden die Fader ZUFÄLLIG gewählt statt aus `beatFader*` genommen — Rot und Blau aus `rand()%32 - 6`, Grün aus `rand()%64 - 32`, wobei Werte mit einem Betrag unter 16 auf +-32 hinausgeschoben werden (r_colorfade.cpp:157-161).</translation>
+    </message>
+    <message>
+        <source>`enabled` bit 2 of `r_colorfade`: the faders move ONE step per frame toward their target value instead of jumping there at once. Only with this bit do the beat faders have any effect at all — in the original the beat branch is otherwise unreachable (`if (!(enabled&amp;4)) … else if (isBeat) …`).</source>
+        <translation>`enabled`-Bit 2 von `r_colorfade`: die Fader gehen je Frame EINEN Schritt auf ihren Zielwert zu, statt sofort dorthin zu springen. Nur mit diesem Bit wirken die Beat-Fader überhaupt — im Original ist der Beat-Zweig sonst unerreichbar (`if (!(enabled&amp;4)) … else if (isBeat) …`).</translation>
+    </message>
+    <message>
+        <source>`skipfirst`: the first N beats of the preset are swallowed, and the skip counter does NOT advance meanwhile (r_bpm.cpp:148 returns before the skip block).</source>
+        <translation>`skipfirst`: die ersten N Beats des Presets werden verschluckt, und der Auslasszähler läuft dabei NICHT weiter (r_bpm.cpp:148 kehrt vor dem Skip-Block zurück).</translation>
+    </message>
+    <message>
+        <source>a damper at the nut brings the string down by 60 dB in this time (ZN1 a): harpsichord 60 ms, harp 150 ms, the others 80 ms (the values of the former IC model, open)</source>
+        <translation>ein Dämpfer am Sattel bringt die Saite in dieser Zeit um 60 dB herunter (ZN1 a): Cembalo 60 ms, Harfe 150 ms, die anderen 80 ms (die Werte des früheren IC-Modells, offen)</translation>
+    </message>
+    <message>
+        <source>a or b</source>
+        <translation>a oder b</translation>
+    </message>
+    <message>
+        <source>a pluck at the old fret, 1.7 mm at 60° (fitted to the jump after a pull-off in S136, +2.7 dB as a lower bound; at the core +4.3 dB, every depth lies above because the resting new piece carries the jump; the angle is an assumption) — ZG8 a, ZG11 a</source>
+        <translation>ein Zupfen am alten Bund, 1,7 mm bei 60° (an den Sprung nach einem Pull-off in S136 angepasst, +2,7 dB als untere Schranke; am Kern +4,3 dB, jede Tiefe liegt darüber, weil das ruhende neue Stück den Sprung trägt; der Winkel ist eine Annahme) — ZG8 a, ZG11 a</translation>
+    </message>
+    <message>
+        <source>a-axis view range</source>
+        <translation>sichtbarer Bereich der a-Achse</translation>
+    </message>
+    <message>
+        <source>a/b pattern (A/B chars; others ignored)</source>
+        <translation>a/b-Muster (Zeichen A/B; andere werden ignoriert)</translation>
+    </message>
+    <message>
+        <source>absolute path (import-time upward search)</source>
+        <translation>absoluter Pfad (Aufwärtssuche beim Import)</translation>
+    </message>
+    <message>
+        <source>absolute value |x|</source>
+        <translation>Absolutwert |x|</translation>
+    </message>
+    <message>
+        <source>accordion F1-A6 (treble D3; the bass side below F3 with the same law): chamber 1 cm3 at C4, exponent -0.9, derived with the pallet (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Akkordeon F1–A6 (Diskant ab D3; die Bassseite unter F3 mit demselben Gesetz): Kammer 1 cm³ bei C4, Exponent -0,9, zusammen mit der Klappe hergeleitet (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>accordion F1-A6 (treble D3; the bass side below F3 with the same law): channel area 3.45 x 2 mm2 (open, IC)</source>
+        <translation>Akkordeon F1–A6 (Diskant ab D3; die Bassseite unter F3 mit demselben Gesetz): Kanalfläche 3,45 x 2 mm² (offen, IC)</translation>
+    </message>
+    <message>
+        <source>accordion F1-A6 (treble D3; the bass side below F3 with the same law): channel length 60 mm at C4, with the reed length; derived from the build-up time at A4, 60-90 ms (Llanos-Vazquez et al. 2014) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Akkordeon F1–A6 (Diskant ab D3; die Bassseite unter F3 mit demselben Gesetz): Kanallänge 60 mm bei C4, mit der Zungenlänge; aus der Einschwingzeit bei A4 hergeleitet, 60–90 ms (Llanos-Vazquez u. a. 2014) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>accordion F1-A6 (treble D3; the bass side below F3 with the same law): damping ratio 0.003 (Adachi et al. 2026 Tab. 1)</source>
+        <translation>Akkordeon F1–A6 (Diskant ab D3; die Bassseite unter F3 mit demselben Gesetz): Dämpfungsgrad 0,003 (Adachi u. a. 2026 Tab. 1)</translation>
+    </message>
+    <message>
+        <source>accordion F1-A6 (treble D3; the bass side below F3 with the same law): length 32.8 mm at C4 (Adachi et al. 2026 Tab. 1), exponent -0.42 through the reeds 42 mm / 142.7 Hz and 37 mm / 226.4 Hz (Llanos-Vazquez et al. 2014 Tabla 3) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Akkordeon F1–A6 (Diskant ab D3; die Bassseite unter F3 mit demselben Gesetz): Länge 32,8 mm bei C4 (Adachi u. a. 2026 Tab. 1), Exponent -0,42 durch die Zungen 42 mm / 142,7 Hz und 37 mm / 226,4 Hz (Llanos-Vazquez u. a. 2014 Tabla 3) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>accordion F1-A6 (treble D3; the bass side below F3 with the same law): pallet 6 mm2 at C4, exponent -0.9; derived from the pitch over the pressure at C4, -16 cent/kPa measured (Adachi et al. 2026 Fig. 5) — gives -11 (ZV5 a) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Akkordeon F1–A6 (Diskant ab D3; die Bassseite unter F3 mit demselben Gesetz): Klappe 6 mm² bei C4, Exponent -0,9; aus der Tonhöhe über dem Druck bei C4 hergeleitet, -16 Cent/kPa gemessen (Adachi u. a. 2026 Fig. 5) — ergibt -11 (ZV5 a) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>accordion F1-A6 (treble D3; the bass side below F3 with the same law): width 3.45 mm at C4 (Adachi et al. 2026 Tab. 1), exponent -0.2 through a bass reed 60 x 6 mm (forum accordionists.info, low weight) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Akkordeon F1–A6 (Diskant ab D3; die Bassseite unter F3 mit demselben Gesetz): Breite 3,45 mm bei C4 (Adachi u. a. 2026 Tab. 1), Exponent -0,2 durch eine Basszunge 60 x 6 mm (Forum accordionists.info, geringes Gewicht) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>accordion and melodica (ZV7 a): a half pressed key closes the pallet and lowers the pitch (Adachi et al. 2026); the bend over the pallet per key is tuned through the model (ZV8 a); harmonium and harmonica without bend</source>
+        <translation>Akkordeon und Melodica (ZV7 a): eine halb gedrückte Taste schließt das Ventil und senkt die Tonhöhe (Adachi et al. 2026); der Bend über das Ventil je Taste ist durch das Modell gestimmt (ZV8 a); Harmonium und Mundharmonika ohne Bend</translation>
+    </message>
+    <message>
+        <source>accordion bass side 8′ + 4′ (ZV6 a): the 16′ of F1 would lie at 21.8 Hz, the lowest real reed about E1; the reeds F0–E1 do not speak at 200 Pa (S190 34j-5)</source>
+        <translation>Bassseite des Akkordeons 8′ + 4′ (ZV6 a): der 16′ von F1 läge bei 21,8 Hz, die tiefste reale Zunge etwa bei E1; die Zungen F0–E1 sprechen bei 200 Pa nicht an (S190 34j-5)</translation>
+    </message>
+    <message>
+        <source>accordion musette M + M+ beating 2.00 Hz at A4 = 7.9 ct (Hergert p. 4460, read in IC), rising ∝ √(f/440) over the range (open); levels open; the others one 8′ rank</source>
+        <translation>Akkordeon-Musette M + M+ mit Schwebung 2,00 Hz bei A4 = 7,9 ct (Hergert S. 4460, gelesen in IC), steigend ∝ √(f/440) über den Umfang (offen); Pegel offen; die anderen ein 8′-Chor</translation>
+    </message>
+    <message>
+        <source>accordion: the Stradella bass side below F3 (IC F-5 a; open); 0 = none</source>
+        <translation>Akkordeon: die Stradella-Bassseite unter F3 (IC F-5 a; offen); 0 = keine</translation>
+    </message>
+    <message>
+        <source>accordion: treble 0.14 mm at C4 (Adachi et al. 2026 Tab. 1), exponent -0.7; below F3 exponent -0.4 (derived; 0.165 mm against 0.186 mm at F3) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Akkordeon: Diskant 0,14 mm bei C4 (Adachi u. a. 2026 Tab. 1), Exponent -0,7; unter F3 Exponent -0,4 (hergeleitet; 0,165 mm gegen 0,186 mm bei F3) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>accordion: treble 0.30 mm at C4 (Adachi et al. 2026 Tab. 1), exponent -0.7; below F3 exponent -0.8, continuous at F3 (derived) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Akkordeon: Diskant 0,30 mm bei C4 (Adachi u. a. 2026 Tab. 1), Exponent -0,7; unter F3 Exponent -0,8, stetig bei F3 (hergeleitet) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>accordion: treble D3 from F3, 2.92 kg/m2 at C4 ((2/3) x 0.248 g, Adachi et al. 2026 Tab. 1), exponent -0.7 derived from the threshold; bass reeds below F3 loaded (Llanos-Vazquez et al. 2014: (f/f&apos;)^2 = 0.98 + 3.7 M/m, measured): exponent -1.2, continuous at F3 (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Akkordeon: Diskant D3 ab F3, 2,92 kg/m² bei C4 ((2/3) x 0,248 g, Adachi u. a. 2026 Tab. 1), Exponent -0,7 aus der Schwelle hergeleitet; Basszungen unter F3 beschwert (Llanos-Vazquez u. a. 2014: (f/f&apos;)^2 = 0,98 + 3,7 M/m, gemessen): Exponent -1,2, stetig bei F3 (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>acoustic</source>
+        <translation>akustisch</translation>
+    </message>
+    <message>
+        <source>added to every channel after the division</source>
+        <translation>wird nach der Division zu jedem Kanal addiert</translation>
+    </message>
+    <message>
+        <source>additive soft sprites at the grid points</source>
+        <translation>additive weiche Sprites an den Gitterpunkten</translation>
+    </message>
+    <message>
+        <source>adjustable blend alpha</source>
+        <translation>Alpha der einstellbaren Mischung</translation>
+    </message>
+    <message>
+        <source>adjustable weight</source>
+        <translation>einstellbares Gewicht</translation>
+    </message>
+    <message>
+        <source>advance after this many seconds; 0 = off</source>
+        <translation>nach so vielen Sekunden weiterschalten; 0 = aus</translation>
+    </message>
+    <message>
+        <source>advance on song change</source>
+        <translation>beim Songwechsel weiterschalten</translation>
+    </message>
+    <message>
+        <source>advance: 0 = list order, 1 = random</source>
+        <translation>Weiterschalten: 0 = Listenreihenfolge, 1 = zufällig</translation>
+    </message>
+    <message>
+        <source>affine map count (2..4)</source>
+        <translation>Zahl der affinen Abbildungen (2..4)</translation>
+    </message>
+    <message>
+        <source>air drag (0 = none)</source>
+        <translation>Luftwiderstand (0 = keiner)</translation>
+    </message>
+    <message>
+        <source>alpha of the adjustable blend</source>
+        <translation>Alpha der einstellbaren Mischung</translation>
+    </message>
+    <message>
+        <source>alphorn in F#: the natural tones sound on n · F#1 = n · 46.249 Hz (LR10 a)</source>
+        <translation>Alphorn in F#: die Naturtöne klingen auf n · F#1 = n · 46,249 Hz (LR10 a)</translation>
+    </message>
+    <message>
+        <source>alphorn: all 115 poles below 6 kHz (3.400 m, 26.85 °C), above them a high-pass with its corner at half the last pole, carrying the mean real part of the exact input impedance up to 20 kHz at every rate; passive, peaks 1–22 within 1.1 cent (RT3 e, S274; before 32 poles up to 1.5 kHz, LR23 a)</source>
+        <translation>Alphorn: alle 115 Pole unter 6 kHz (3,400 m, 26,85 °C), darüber ein Hochpass mit der Ecke beim halben letzten Pol, der den mittleren Realteil der exakten Eingangsimpedanz bis 20 kHz bei jeder Rate trägt; passiv, Spitzen 1–22 auf 1,1 Cent genau (RT3 e, S274; vorher 32 Pole bis 1,5 kHz, LR23 a)</translation>
+    </message>
+    <message>
+        <source>always 0 (no mouse in the node)</source>
+        <translation>immer 0 (keine Maus im Knoten)</translation>
+    </message>
+    <message>
+        <source>always 0 (video inputs come later)</source>
+        <translation>immer 0 (Videoeingänge kommen später)</translation>
+    </message>
+    <message>
+        <source>am Halsansatz 3,5 – 4,0 mm ueber dem Griffbrett (Aydin-Tutak-Werkstatt), 4,0 im Bass und 3,5 im Diskant (Annahme); der Ansatz an der Quinte (Annahme: der Hals ein Drittel der Mensur) — ZG8 a, ZG9 a, Bericht 39</source>
+        <translation>am Halsansatz 3,5 – 4,0 mm über dem Griffbrett (Aydin-Tutak-Werkstatt), 4,0 im Bass und 3,5 im Diskant (Annahme); der Ansatz an der Quinte (Annahme: der Hals ein Drittel der Mensur) — ZG8 a, ZG9 a, Bericht 39</translation>
+    </message>
+    <message>
+        <source>ambient floor</source>
+        <translation>Sockel des Umgebungslichts</translation>
+    </message>
+    <message>
+        <source>ambient light floor</source>
+        <translation>Untergrenze des Umgebungslichts</translation>
+    </message>
+    <message>
+        <source>amplitude falloff per octave</source>
+        <translation>Abfall der Amplitude je Oktave</translation>
+    </message>
+    <message>
+        <source>amplitude of the procedural base</source>
+        <translation>Amplitude des prozeduralen Grunds</translation>
+    </message>
+    <message>
+        <source>angle (polar)</source>
+        <translation>Winkel (polar)</translation>
+    </message>
+    <message>
+        <source>angle of the vector (x,y), quadrant-correct</source>
+        <translation>Winkel des Vektors (x,y), quadrantenrichtig</translation>
+    </message>
+    <message>
+        <source>any</source>
+        <translation>beliebig</translation>
+    </message>
+    <message>
+        <source>apply only on beat frames</source>
+        <translation>nur in Beat-Frames anwenden</translation>
+    </message>
+    <message>
+        <source>as stored in the preset (bare name)</source>
+        <translation>wie im Preset gespeichert (bloßer Name)</translation>
+    </message>
+    <message>
+        <source>aspect factors (x, y, 1/x, 1/y)</source>
+        <translation>Seitenverhältnis-Faktoren (x, y, 1/x, 1/y)</translation>
+    </message>
+    <message>
+        <source>attenuated (smoothed) variants</source>
+        <translation>gedämpfte (geglättete) Varianten</translation>
+    </message>
+    <message>
+        <source>attenuated band loudness</source>
+        <translation>gedämpfte Lautheit des Bands</translation>
+    </message>
+    <message>
+        <source>audio share of the radius</source>
+        <translation>Anteil des Audios am Radius</translation>
+    </message>
+    <message>
+        <source>audio share of the radius (was fixed at 0.9)</source>
+        <translation>Audio-Anteil des Radius (früher fest 0,9)</translation>
+    </message>
+    <message>
+        <source>b-axis view range</source>
+        <translation>sichtbarer Bereich der b-Achse</translation>
+    </message>
+    <message>
+        <source>background colour (ray miss)</source>
+        <translation>Hintergrundfarbe (Strahl trifft nichts)</translation>
+    </message>
+    <message>
+        <source>band loudness (~0..1)</source>
+        <translation>Lautheit des Bandes (~0..1)</translation>
+    </message>
+    <message>
+        <source>band loudness (~1 baseline)</source>
+        <translation>Lautheit des Bandes (Grundwert ~1)</translation>
+    </message>
+    <message>
+        <source>band loudness relative to its long-term mean</source>
+        <translation>Lautheit des Bands, bezogen auf sein langfristiges Mittel</translation>
+    </message>
+    <message>
+        <source>bar</source>
+        <translation>Takt</translation>
+    </message>
+    <message>
+        <source>base fly-through speed</source>
+        <translation>Grundtempo des Durchflugs</translation>
+    </message>
+    <message>
+        <source>base frequency</source>
+        <translation>Grundfrequenz</translation>
+    </message>
+    <message>
+        <source>base height</source>
+        <translation>Grundhöhe</translation>
+    </message>
+    <message>
+        <source>base height (world y)</source>
+        <translation>Grundhöhe (Welt-y)</translation>
+    </message>
+    <message>
+        <source>base radius</source>
+        <translation>Grundradius</translation>
+    </message>
+    <message>
+        <source>base radius 0..16</source>
+        <translation>Grundradius 0..16</translation>
+    </message>
+    <message>
+        <source>base raised to exp (base^exp)</source>
+        <translation>base hoch exp (base^exp)</translation>
+    </message>
+    <message>
+        <source>base spatial frequency</source>
+        <translation>Grundfrequenz im Raum</translation>
+    </message>
+    <message>
+        <source>base64 of the raw image (&quot;&quot; = unresolved)</source>
+        <translation>Base64 des rohen Bildes („“ = nicht aufgelöst)</translation>
+    </message>
+    <message>
+        <source>base64 of the raw image file (&quot;&quot; = unresolved)</source>
+        <translation>Base64 der rohen Bilddatei („“ = nicht aufgelöst)</translation>
+    </message>
+    <message>
+        <source>basic wave colour / position</source>
+        <translation>Farbe / Lage der Grundwelle</translation>
+    </message>
+    <message>
+        <source>basic waveform style</source>
+        <translation>Stil der Grundwellenform</translation>
+    </message>
+    <message>
+        <source>beat</source>
+        <translation>Schlag</translation>
+    </message>
+    <message>
+        <source>beat (may be mutated for the children)</source>
+        <translation>Beat (darf für die Kinder geändert werden)</translation>
+    </message>
+    <message>
+        <source>beat interval in arbitrary mode</source>
+        <translation>Beat-Abstand im frei wählbaren Modus</translation>
+    </message>
+    <message>
+        <source>beat pulse (0/1)</source>
+        <translation>Beat-Impuls (0/1)</translation>
+    </message>
+    <message>
+        <source>beat window length in frames</source>
+        <translation>Länge des Beat-Fensters in Frames</translation>
+    </message>
+    <message>
+        <source>beat-adaptive: additive on beat window, else 50/50</source>
+        <translation>mit dem Beat: additiv im Beat-Fenster, sonst 50/50</translation>
+    </message>
+    <message>
+        <source>beat-morph transition speed</source>
+        <translation>Tempo des Übergangs beim Beat-Morph</translation>
+    </message>
+    <message>
+        <source>beats since the last switch — 0 right after a switch (e.g. nextgroup=above(beatcount,31) switches every 32 beats)</source>
+        <translation>Beats seit dem letzten Wechsel — 0 direkt nach einem Wechsel (z. B. wechselt nextgroup=above(beatcount,31) alle 32 Beats)</translation>
+    </message>
+    <message>
+        <source>bellows</source>
+        <translation>Balg</translation>
+    </message>
+    <message>
+        <source>bilinear (on) vs nearest (off) source sampling</source>
+        <translation>Quelle bilinear (an) oder mit nächstem Pixel (aus) abtasten</translation>
+    </message>
+    <message>
+        <source>bilinear sampling (BLEND4)</source>
+        <translation>bilineares Abtasten (BLEND4)</translation>
+    </message>
+    <message>
+        <source>bit depth per channel</source>
+        <translation>Bittiefe je Kanal</translation>
+    </message>
+    <message>
+        <source>bit depth per channel 1..8</source>
+        <translation>Bittiefe je Kanal 1..8</translation>
+    </message>
+    <message>
+        <source>bits</source>
+        <translation>Bits</translation>
+    </message>
+    <message>
+        <source>blank frame between words</source>
+        <translation>leerer Frame zwischen den Wörtern</translation>
+    </message>
+    <message>
+        <source>blend alphas (adjustable modes)</source>
+        <translation>Alphawerte der Mischung (einstellbare Modi)</translation>
+    </message>
+    <message>
+        <source>blend duration on group switch</source>
+        <translation>Dauer der Überblendung beim Gruppenwechsel</translation>
+    </message>
+    <message>
+        <source>blend mode</source>
+        <translation>Mischart</translation>
+    </message>
+    <message>
+        <source>blend mode (applies both directions)</source>
+        <translation>Mischart (gilt in beide Richtungen)</translation>
+    </message>
+    <message>
+        <source>block resolution (100 = off)</source>
+        <translation>Blockauflösung (100 = aus)</translation>
+    </message>
+    <message>
+        <source>block resolution 1..100 (100 = off)</source>
+        <translation>Blockauflösung 1..100 (100 = aus)</translation>
+    </message>
+    <message>
+        <source>blue step in the beat window (replaces `faderB`)</source>
+        <translation>Blau-Schritt im Beat-Fenster (ersetzt `faderB`)</translation>
+    </message>
+    <message>
+        <source>blue step per frame, -32..32</source>
+        <translation>Blau-Schritt je Frame, -32..32</translation>
+    </message>
+    <message>
+        <source>blur pyramid (use GetBlur1..3 to un-bias)</source>
+        <translation>Blur-Pyramide (GetBlur1..3 rechnet den Versatz heraus)</translation>
+    </message>
+    <message>
+        <source>blur pyramid ranges</source>
+        <translation>Wertebereiche der Blur-Pyramide</translation>
+    </message>
+    <message>
+        <source>blur pyramid, range-decompressed</source>
+        <translation>Blur-Pyramide, Wertebereich dekomprimiert</translation>
+    </message>
+    <message>
+        <source>blur range values</source>
+        <translation>Werte der Blur-Bereiche</translation>
+    </message>
+    <message>
+        <source>border color 0x00RRGGBB</source>
+        <translation>Rahmenfarbe 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>border colour</source>
+        <translation>Farbe des Rands</translation>
+    </message>
+    <message>
+        <source>border width</source>
+        <translation>Breite des Rands</translation>
+    </message>
+    <message>
+        <source>border width (px)</source>
+        <translation>Rahmenbreite (px)</translation>
+    </message>
+    <message>
+        <source>both voices in duets</source>
+        <translation>beide Stimmen in Duetten</translation>
+    </message>
+    <message>
+        <source>bowed</source>
+        <translation>gestrichen</translation>
+    </message>
+    <message>
+        <source>breath</source>
+        <translation>Atem</translation>
+    </message>
+    <message>
+        <source>bridge</source>
+        <translation>Steg</translation>
+    </message>
+    <message>
+        <source>brightness threshold before the blur</source>
+        <translation>Helligkeitsschwelle vor der Unschärfe</translation>
+    </message>
+    <message>
+        <source>brightness threshold before the blur (0 = reference)</source>
+        <translation>Helligkeitsschwelle vor der Unschärfe (0 = Referenz)</translation>
+    </message>
+    <message>
+        <source>bump intensity</source>
+        <translation>Intensität des Reliefs</translation>
+    </message>
+    <message>
+        <source>bump strength</source>
+        <translation>Stärke des Reliefs</translation>
+    </message>
+    <message>
+        <source>bump strength 0..100</source>
+        <translation>Stärke des Reliefs 0..100</translation>
+    </message>
+    <message>
+        <source>burn-in into the feedback buffer</source>
+        <translation>Einbrennen in den Feedback-Puffer</translation>
+    </message>
+    <message>
+        <source>calibration overlay AFTER the composite</source>
+        <translation>Überlagerung zum Abgleich NACH dem Composite</translation>
+    </message>
+    <message>
+        <source>camera distance</source>
+        <translation>Kameraabstand</translation>
+    </message>
+    <message>
+        <source>camera distance from origin</source>
+        <translation>Abstand der Kamera vom Ursprung</translation>
+    </message>
+    <message>
+        <source>camera distance of the orbit centre</source>
+        <translation>Kameraabstand der Bahnmitte</translation>
+    </message>
+    <message>
+        <source>camera orbit</source>
+        <translation>Kamerabahn</translation>
+    </message>
+    <message>
+        <source>camera orbit azimuth (radians)</source>
+        <translation>Azimut der Kamerabahn (Radiant)</translation>
+    </message>
+    <message>
+        <source>camera orbit elevation (radians)</source>
+        <translation>Höhenwinkel der Kamerabahn (Radiant)</translation>
+    </message>
+    <message>
+        <source>camera position</source>
+        <translation>Lage der Kamera</translation>
+    </message>
+    <message>
+        <source>camera position (world coordinates)</source>
+        <translation>Kameraposition (Weltkoordinaten)</translation>
+    </message>
+    <message>
+        <source>camera position, up axis (y+ = up)</source>
+        <translation>Kameraposition, Hochachse (y+ = oben)</translation>
+    </message>
+    <message>
+        <source>camera roll</source>
+        <translation>Rollwinkel der Kamera</translation>
+    </message>
+    <message>
+        <source>centre colour</source>
+        <translation>Farbe der Mitte</translation>
+    </message>
+    <message>
+        <source>chain resolution in pixels</source>
+        <translation>Auflösung der Kette in Pixeln</translation>
+    </message>
+    <message>
+        <source>channel bindings as set in the combos (see below)</source>
+        <translation>Kanalbelegung wie in den Auswahllisten eingestellt (siehe unten)</translation>
+    </message>
+    <message>
+        <source>channel brightness</source>
+        <translation>Helligkeit des Kanals</translation>
+    </message>
+    <message>
+        <source>channel permutation</source>
+        <translation>Vertauschung der Kanäle</translation>
+    </message>
+    <message>
+        <source>channel permutation 0..5</source>
+        <translation>Kanalvertauschung 0..5</translation>
+    </message>
+    <message>
+        <source>channel value (level code maps in-&gt;out)</source>
+        <translation>Kanalwert (der Level-Code bildet Eingang-&gt;Ausgang ab)</translation>
+    </message>
+    <message>
+        <source>character height in pixels (stored negative, like Text)</source>
+        <translation>Zeichenhöhe in Pixeln (negativ gespeichert, wie bei Text)</translation>
+    </message>
+    <message>
+        <source>cheap ambient occlusion</source>
+        <translation>einfache Umgebungsverdeckung</translation>
+    </message>
+    <message>
+        <source>clavinet 0.10 and 0.30 of the speaking length (after Remaggi et al. 2012: 4 cm and 6.5-18.5 cm, report only)</source>
+        <translation>Clavinet 0,10 und 0,30 der klingenden Länge (nach Remaggi et al. 2012: 4 cm und 6,5-18,5 cm, nur Bericht)</translation>
+    </message>
+    <message>
+        <source>clavinet F1-E6, 60 keys (open); dulcimer G2-D6, cimbalom D2-E6 (IC, open)</source>
+        <translation>Clavinet F1-E6, 60 Tasten (offen); Hackbrett G2-D6, Cimbalom D2-E6 (IC, offen)</translation>
+    </message>
+    <message>
+        <source>clavinet: &quot;the pitch decrease after release is three semitones&quot; (Gabrielli et al. 2013 p. 6): 2^(3/12)</source>
+        <translation>Clavinet: „the pitch decrease after release is three semitones“ (Gabrielli et al. 2013 S. 6): 2^(3/12)</translation>
+    </message>
+    <message>
+        <source>clavinet: key speed &quot;1 to 4 m/s&quot; (Gabrielli et al. 2013 p. 11); dulcimer and cimbalom 4 m/s (open)</source>
+        <translation>Clavinet: Tastengeschwindigkeit „1 to 4 m/s“ (Gabrielli et al. 2013 S. 11); Hackbrett und Cimbalom 4 m/s (offen)</translation>
+    </message>
+    <message>
+        <source>clear color 0x00RRGGBB</source>
+        <translation>Farbe zum Leeren 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>clear colour</source>
+        <translation>Farbe beim Leeren</translation>
+    </message>
+    <message>
+        <source>clear on every N-th beat</source>
+        <translation>bei jedem N-ten Beat leeren</translation>
+    </message>
+    <message>
+        <source>clear only on the first frame</source>
+        <translation>nur im ersten Frame leeren</translation>
+    </message>
+    <message>
+        <source>clear the list buffer at frame start</source>
+        <translation>den Puffer der Liste am Frame-Anfang leeren</translation>
+    </message>
+    <message>
+        <source>clear the list buffer first?</source>
+        <translation>Puffer der Liste zuerst leeren?</translation>
+    </message>
+    <message>
+        <source>clock inputs</source>
+        <translation>Uhr-Eingaben</translation>
+    </message>
+    <message>
+        <source>closedTube</source>
+        <translation>geschlossenes Rohr</translation>
+    </message>
+    <message>
+        <source>color dots along the orbit via the gradient</source>
+        <translation>Punkte entlang der Bahn über den Verlauf färben</translation>
+    </message>
+    <message>
+        <source>color of the left figure 0x00RRGGBB</source>
+        <translation>Farbe der linken Figur 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>color of the non-escaping set (0x00RRGGBB)</source>
+        <translation>Farbe der Menge, die nicht entkommt (0x00RRGGBB)</translation>
+    </message>
+    <message>
+        <source>color of the right figure 0x00RRGGBB</source>
+        <translation>Farbe der rechten Figur 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>color of the word being sung (with `useWordColor`)</source>
+        <translation>Farbe des gerade gesungenen Worts (mit `useWordColor`)</translation>
+    </message>
+    <message>
+        <source>colour at end of life</source>
+        <translation>Farbe am Lebensende</translation>
+    </message>
+    <message>
+        <source>colour at spawn</source>
+        <translation>Farbe bei der Erzeugung</translation>
+    </message>
+    <message>
+        <source>colour of high points</source>
+        <translation>Farbe hoher Punkte</translation>
+    </message>
+    <message>
+        <source>colour of low points</source>
+        <translation>Farbe tiefer Punkte</translation>
+    </message>
+    <message>
+        <source>colour of points inside the set</source>
+        <translation>Farbe der Punkte innerhalb der Menge</translation>
+    </message>
+    <message>
+        <source>colour of the stable (negative exponent) region</source>
+        <translation>Farbe des stabilen Bereichs (negativer Exponent)</translation>
+    </message>
+    <message>
+        <source>colour scatter per spark</source>
+        <translation>Farbstreuung je Funke</translation>
+    </message>
+    <message>
+        <source>colour step inside the beat window</source>
+        <translation>Farbschritt innerhalb des Beat-Fensters</translation>
+    </message>
+    <message>
+        <source>column colour</source>
+        <translation>Farbe der Spalte</translation>
+    </message>
+    <message>
+        <source>composite flags</source>
+        <translation>Schalter des Composite</translation>
+    </message>
+    <message>
+        <source>composite gamma (clamped like the original)</source>
+        <translation>Gamma des Composite (begrenzt wie im Original)</translation>
+    </message>
+    <message>
+        <source>concert harp: seven pedals, each string in flat, natural or sharp (PD1 a); none for the others</source>
+        <translation>Konzertharfe: sieben Pedale, jede Saite in ♭, ♮ oder ♯ (PD1 a); bei den anderen keine</translation>
+    </message>
+    <message>
+        <source>continuous (fractional) iteration coloring</source>
+        <translation>stufenlose Färbung (gebrochene Iterationszahl)</translation>
+    </message>
+    <message>
+        <source>copy offset radius</source>
+        <translation>Radius des Versatzes der Kopien</translation>
+    </message>
+    <message>
+        <source>copy offset radius (px)</source>
+        <translation>Radius des Versatzes der Kopien (px)</translation>
+    </message>
+    <message>
+        <source>core colour</source>
+        <translation>Farbe des Kerns</translation>
+    </message>
+    <message>
+        <source>count</source>
+        <translation>Anzahl</translation>
+    </message>
+    <message>
+        <source>current frame rate</source>
+        <translation>aktuelle Bildrate</translation>
+    </message>
+    <message>
+        <source>current image</source>
+        <translation>aktuelles Bild</translation>
+    </message>
+    <message>
+        <source>current image (filter/wrap variants)</source>
+        <translation>aktuelles Bild (Filter-/Wrap-Varianten)</translation>
+    </message>
+    <message>
+        <source>current line / voice 1 (0x00RRGGBB)</source>
+        <translation>aktuelle Zeile / Stimme 1 (0x00RRGGBB)</translation>
+    </message>
+    <message>
+        <source>current palette phase (e.g. step it on beats)</source>
+        <translation>aktuelle Phase der Palette (z. B. bei Beats weiterschalten)</translation>
+    </message>
+    <message>
+        <source>custom texture XY.jpg/png next to the preset or in textures/</source>
+        <translation>eigene Textur XY.jpg/png neben dem Preset oder in textures/</translation>
+    </message>
+    <message>
+        <source>dB/oct/dB</source>
+        <translation>dB/Okt/dB</translation>
+    </message>
+    <message>
+        <source>damper</source>
+        <translation>Dämpfer</translation>
+    </message>
+    <message>
+        <source>damperPressure</source>
+        <translation>Dämpferdruck</translation>
+    </message>
+    <message>
+        <source>damperSlider</source>
+        <translation>Dämpferschieber</translation>
+    </message>
+    <message>
+        <source>dark mesh (opaque, writes depth)</source>
+        <translation>dunkles Mesh (deckend, schreibt Tiefe)</translation>
+    </message>
+    <message>
+        <source>default (marimba): mallet 25 g, K = 5e7 N/m^1.5, Hertz p = 1.5 (Rucz &amp; Ulveczki 2021 Tab. 1 p. 5); celesta: Stulov 2009 eq. 9; tine piano: Hunt–Crossley after Soenderbo 2024 Tab. 3.2; reed piano: small hard maple-and-felt hammer, Hunt–Crossley 3 g, p 1.5, 300 N/mm^1.5 (estimate, S183 WU2 a, open until M8)</source>
+        <translation>Vorgabe (Marimba): Schlägel 25 g, K = 5e7 N/m^1,5, Hertz p = 1,5 (Rucz &amp; Ulveczki 2021 Tab. 1 S. 5); Celesta: Stulov 2009 Gl. 9; Tine-E-Piano: Hunt–Crossley nach Soenderbo 2024 Tab. 3.2; Reed-E-Piano: kleiner harter Hammer aus Ahorn und Filz, Hunt–Crossley 3 g, p 1,5, 300 N/mm^1,5 (Schätzung, S183 WU2 a, offen bis M8)</translation>
+    </message>
+    <message>
+        <source>default n (script n overrides)</source>
+        <translation>Vorgabe für n (n im Skript hat Vorrang)</translation>
+    </message>
+    <message>
+        <source>default of the grand piano (one string to F#1, two to C3, then three)</source>
+        <translation>Vorgabe des Flügels (eine Saite bis F#1, zwei bis C3, dann drei)</translation>
+    </message>
+    <message>
+        <source>default point size (world units)</source>
+        <translation>vorgegebene Punktgröße (Welteinheiten)</translation>
+    </message>
+    <message>
+        <source>deg</source>
+        <translation>Grad</translation>
+    </message>
+    <message>
+        <source>delay amount (capped for VRAM)</source>
+        <translation>Größe der Verzögerung (wegen des VRAM begrenzt)</translation>
+    </message>
+    <message>
+        <source>delay amount (frames, capped for VRAM)</source>
+        <translation>Verzögerung (Frames, begrenzt wegen VRAM)</translation>
+    </message>
+    <message>
+        <source>delay in beats vs frames</source>
+        <translation>Verzögerung in Beats statt in Frames</translation>
+    </message>
+    <message>
+        <source>delay length</source>
+        <translation>Länge der Verzögerung</translation>
+    </message>
+    <message>
+        <source>depth source: 0 = frame, N = global buffer N-1</source>
+        <translation>Tiefenquelle: 0 = Frame, N = globaler Puffer N-1</translation>
+    </message>
+    <message>
+        <source>deterministic: (2026, 1, 1, sim seconds)</source>
+        <translation>deterministisch: (2026, 1, 1, Sim-Sekunden)</translation>
+    </message>
+    <message>
+        <source>diffusion rate of A</source>
+        <translation>Diffusionsrate von A</translation>
+    </message>
+    <message>
+        <source>diffusion rate of B</source>
+        <translation>Diffusionsrate von B</translation>
+    </message>
+    <message>
+        <source>diffusion rates of A / B</source>
+        <translation>Diffusionsraten von A / B</translation>
+    </message>
+    <message>
+        <source>direct pull toward the base per frame (0..1)</source>
+        <translation>direkter Zug zur Grundhöhe je Frame (0..1)</translation>
+    </message>
+    <message>
+        <source>displacement</source>
+        <translation>Auslenkung</translation>
+    </message>
+    <message>
+        <source>displacement gain</source>
+        <translation>Verstärkung der Verschiebung</translation>
+    </message>
+    <message>
+        <source>distance at which the fog fully covers</source>
+        <translation>Entfernung, ab der der Nebel ganz deckt</translation>
+    </message>
+    <message>
+        <source>distance from centre (polar; remap it)</source>
+        <translation>Abstand von der Mitte (polar; hier umrechnen)</translation>
+    </message>
+    <message>
+        <source>distance from the centre</source>
+        <translation>Abstand von der Mitte</translation>
+    </message>
+    <message>
+        <source>distance from the image center</source>
+        <translation>Abstand von der Bildmitte</translation>
+    </message>
+    <message>
+        <source>divisor of the weighted sum (0 counts as 1)</source>
+        <translation>Teiler der gewichteten Summe (0 zählt als 1)</translation>
+    </message>
+    <message>
+        <source>domain-warp strength</source>
+        <translation>Stärke des Domain Warp</translation>
+    </message>
+    <message>
+        <source>dot colour (without gradient)</source>
+        <translation>Punktfarbe (ohne Verlauf)</translation>
+    </message>
+    <message>
+        <source>dot diameter</source>
+        <translation>Punktdurchmesser</translation>
+    </message>
+    <message>
+        <source>downward pull</source>
+        <translation>Zug nach unten</translation>
+    </message>
+    <message>
+        <source>downward pull (NDC/s^2)</source>
+        <translation>Zug nach unten (NDC/s^2)</translation>
+    </message>
+    <message>
+        <source>draw an outline around the glyphs</source>
+        <translation>einen Umriss um die Glyphen zeichnen</translation>
+    </message>
+    <message>
+        <source>draw in `color` instead of the color the line had</source>
+        <translation>in `color` zeichnen statt in der Farbe, die die Zeile hatte</translation>
+    </message>
+    <message>
+        <source>draw in `color` instead of the colors of the contours</source>
+        <translation>in `color` zeichnen statt in den Farben der Konturen</translation>
+    </message>
+    <message>
+        <source>draw the left image half (left channel)</source>
+        <translation>die linke Bildhälfte zeichnen (linker Kanal)</translation>
+    </message>
+    <message>
+        <source>draw the right image half (right channel)</source>
+        <translation>die rechte Bildhälfte zeichnen (rechter Kanal)</translation>
+    </message>
+    <message>
+        <source>drop 2</source>
+        <translation>Drop 2</translation>
+    </message>
+    <message>
+        <source>drop amplitude</source>
+        <translation>Amplitude des Tropfens</translation>
+    </message>
+    <message>
+        <source>drop position: 0 left, 1 centre, 2 right</source>
+        <translation>Lage des Tropfens: 0 links, 1 Mitte, 2 rechts</translation>
+    </message>
+    <message>
+        <source>drop position: 0 top, 1 centre, 2 bottom</source>
+        <translation>Lage des Tropfens: 0 oben, 1 Mitte, 2 unten</translation>
+    </message>
+    <message>
+        <source>drop radius</source>
+        <translation>Radius des Tropfens</translation>
+    </message>
+    <message>
+        <source>drop radius (px)</source>
+        <translation>Tropfenradius (px)</translation>
+    </message>
+    <message>
+        <source>dry air at 26.85 °C (300 K) after Benade / Keefe, Harrison-Harsley 2018 Tab. 2.4 (LF1 a, S287): the played trombone measured equivalent to 25.0–28.8 °C dry, carbon dioxide against warmth and humidity (Boutin et al. 2013); transferred to trumpet and alphorn</source>
+        <translation>trockene Luft bei 26,85 °C (300 K) nach Benade / Keefe, Harrison-Harsley 2018 Tab. 2.4 (LF1 a, S287): die gespielte Posaune, gemessen gleichwertig zu 25,0–28,8 °C trocken, Kohlendioxid gegen Wärme und Feuchte (Boutin et al. 2013); auf Trompete und Alphorn übertragen</translation>
+    </message>
+    <message>
+        <source>dulcimer and cimbalom 3 : 2 (Peterson 1994, report only)</source>
+        <translation>Hackbrett und Cimbalom 3 : 2 (Peterson 1994, nur Bericht)</translation>
+    </message>
+    <message>
+        <source>dulcimer: 8-12 g (Peterson 2005, report only), stiffness of the Orff mallet (Rucz &amp; Ulveczki 2021, transferred); cimbalom: felt after Stulov at MIDI 40 (transferred); clavinet without mallet</source>
+        <translation>Hackbrett: 8-12 g (Peterson 2005, nur Bericht), Steifigkeit des Orff-Schlägels (Rucz &amp; Ulveczki 2021, übertragen); Cimbalom: Filz nach Stulov bei MIDI 40 (übertragen); Clavinet ohne Schlägel</translation>
+    </message>
+    <message>
+        <source>ease length</source>
+        <translation>Länge des Übergangs</translation>
+    </message>
+    <message>
+        <source>ease to x2/y2 on beat</source>
+        <translation>bei Beat zu x2/y2 gleiten</translation>
+    </message>
+    <message>
+        <source>ease-back length</source>
+        <translation>Dauer der Rückkehr</translation>
+    </message>
+    <message>
+        <source>ease-back length in frames (&gt;= 1)</source>
+        <translation>Dauer des Zurückgleitens in Frames (&gt;= 1)</translation>
+    </message>
+    <message>
+        <source>edge colour</source>
+        <translation>Farbe des Rands</translation>
+    </message>
+    <message>
+        <source>edge darkening (with vignette)</source>
+        <translation>Abdunklung zum Rand (mit Vignette)</translation>
+    </message>
+    <message>
+        <source>edge width in wireframe mode</source>
+        <translation>Kantenbreite im Drahtgitter-Modus</translation>
+    </message>
+    <message>
+        <source>effects</source>
+        <translation>Effekte</translation>
+    </message>
+    <message>
+        <source>eine Saite bis MIDI 42, darueber zwei (smem, Modartt — nur Bericht)</source>
+        <translation>eine Saite bis MIDI 42, darüber zwei (smem, Modartt — nur Bericht)</translation>
+    </message>
+    <message>
+        <source>electrostatic</source>
+        <translation>elektrostatisch</translation>
+    </message>
+    <message>
+        <source>emit a beat every `arbitraryMs`</source>
+        <translation>alle `arbitraryMs` einen Beat auslösen</translation>
+    </message>
+    <message>
+        <source>empty = the curves; the steelpan&apos;s tone field (Thomas, Monteil &amp; Touze 2014, report only)</source>
+        <translation>leer = die Kurven; das Tonfeld der Steelpan (Thomas, Monteil &amp; Touze 2014, nur Bericht)</translation>
+    </message>
+    <message>
+        <source>escape radius</source>
+        <translation>Abbruchradius</translation>
+    </message>
+    <message>
+        <source>escape radius (|z|^2 threshold)</source>
+        <translation>Fluchtradius (Schwelle für |z|^2)</translation>
+    </message>
+    <message>
+        <source>escape-time iteration cap</source>
+        <translation>Höchstzahl der Escape-Time-Iterationen</translation>
+    </message>
+    <message>
+        <source>evaluate expr n times</source>
+        <translation>expr n-mal auswerten</translation>
+    </message>
+    <message>
+        <source>every ISF input under its key (vec2: _x/_y, colour: _r/_g/_b/_a; clash with a host name: in_&lt;key&gt;)</source>
+        <translation>jeder ISF-Eingang unter seinem Schlüssel (vec2: _x/_y, Farbe: _r/_g/_b/_a; bei gleichem Namen wie im Host: in_&lt;key&gt;)</translation>
+    </message>
+    <message>
+        <source>every uniform the code declares itself (uniform float wobble; -&gt; wobble; vecN: _x/_y/_z/_w; clash: in_&lt;name&gt;)</source>
+        <translation>jedes uniform, das der Code selbst deklariert (uniform float wobble; -&gt; wobble; vecN: _x/_y/_z/_w; Zusammenstoß: in_&lt;name&gt;)</translation>
+    </message>
+    <message>
+        <source>every uniform the force code declares itself (uniform float wobble; -&gt; wobble; vecN: _x/_y/_z/_w; clash: in_&lt;name&gt;)</source>
+        <translation>jedes uniform, das der Kraft-Code selbst deklariert (uniform float wobble; -&gt; wobble; vecN: _x/_y/_z/_w; Zusammenstoß: in_&lt;name&gt;)</translation>
+    </message>
+    <message>
+        <source>every uniform the image or buffer code declares itself (uniform float wobble; -&gt; wobble; vecN: _x/_y/_z/_w; clash: in_&lt;name&gt;)</source>
+        <translation>jedes uniform, das der Code von Image oder Puffer selbst deklariert (uniform float wobble; -&gt; wobble; vecN: _x/_y/_z/_w; Zusammenstoß: in_&lt;name&gt;)</translation>
+    </message>
+    <message>
+        <source>exclusion color 0x00RRGGBB</source>
+        <translation>Ausschlussfarbe 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>exclusion colour</source>
+        <translation>Farbe der Ausnahme</translation>
+    </message>
+    <message>
+        <source>exclusion radius</source>
+        <translation>Radius der Ausnahme</translation>
+    </message>
+    <message>
+        <source>exclusion radius 0..255</source>
+        <translation>Ausschlussradius 0..255</translation>
+    </message>
+    <message>
+        <source>extra view rotation</source>
+        <translation>zusätzliche Drehung der Ansicht</translation>
+    </message>
+    <message>
+        <source>fBm octave count</source>
+        <translation>Zahl der fBm-Oktaven</translation>
+    </message>
+    <message>
+        <source>fBm octave count (1..10)</source>
+        <translation>Zahl der fBm-Oktaven (1..10)</translation>
+    </message>
+    <message>
+        <source>fShader colour-wash corners, bilinear (comp; white in warp)</source>
+        <translation>Ecken des Farbschleiers fShader, bilinear (Comp; Weiß im Warp)</translation>
+    </message>
+    <message>
+        <source>factor of the additive glow component</source>
+        <translation>Faktor des additiven Glow-Anteils</translation>
+    </message>
+    <message>
+        <source>factor on both channels (0.1..16); at 1 full scale fills `size`</source>
+        <translation>Faktor auf beide Kanäle (0.1..16); bei 1 füllt Vollaussteuerung `size`</translation>
+    </message>
+    <message>
+        <source>factor on the wave amplitude (reference 1)</source>
+        <translation>Faktor auf die Wellenamplitude (Referenz 1)</translation>
+    </message>
+    <message>
+        <source>factor on the wave deflection</source>
+        <translation>Faktor für den Ausschlag der Welle</translation>
+    </message>
+    <message>
+        <source>fade step per frame</source>
+        <translation>Ausblendschritt je Frame</translation>
+    </message>
+    <message>
+        <source>fade target colour</source>
+        <translation>Zielfarbe des Ausblendens</translation>
+    </message>
+    <message>
+        <source>fall and doit: the lip glides down or up at the end of the chain, a quadratic glide (IC T3a a), an articulation of the note (BW1 a); values open</source>
+        <translation>Fall und Doit: die Lippe gleitet am Ende der Kette nach unten oder oben, ein quadratisches Gleiten (IC T3a a), eine Spielweise der Note (BW1 a); Werte offen</translation>
+    </message>
+    <message>
+        <source>fast inverse square root (1/√x)</source>
+        <translation>schnelle inverse Quadratwurzel (1/√x)</translation>
+    </message>
+    <message>
+        <source>feed rate</source>
+        <translation>Feed-Rate</translation>
+    </message>
+    <message>
+        <source>feedback decay</source>
+        <translation>Abklingen des Feedbacks</translation>
+    </message>
+    <message>
+        <source>feedback decay, composite gamma</source>
+        <translation>Abklingen des Feedbacks, Gamma des Comp</translation>
+    </message>
+    <message>
+        <source>feedback strength (0.5 = 50/50, 1 = freeze)</source>
+        <translation>Stärke des Feedbacks (0,5 = 50/50, 1 = Standbild)</translation>
+    </message>
+    <message>
+        <source>ff speed: stick 8 m/s (Dahl 2011: an accent about twice the speed), timpani 5 m/s (Torin et al. — report only)</source>
+        <translation>Geschwindigkeit bei ff: Stick 8 m/s (Dahl 2011: ein Akzent etwa die doppelte Geschwindigkeit), Pauke 5 m/s (Torin et al. — nur Bericht)</translation>
+    </message>
+    <message>
+        <source>field `</source>
+        <translation>Feld `</translation>
+    </message>
+    <message>
+        <source>field of view</source>
+        <translation>Sichtfeld</translation>
+    </message>
+    <message>
+        <source>field-of-view scale</source>
+        <translation>Skalierung des Sichtfelds</translation>
+    </message>
+    <message>
+        <source>field→LUT position factor</source>
+        <translation>Faktor Feld→LUT-Position</translation>
+    </message>
+    <message>
+        <source>fill colour</source>
+        <translation>Füllfarbe</translation>
+    </message>
+    <message>
+        <source>final multiplication 1 - r^2 * strength</source>
+        <translation>abschließende Multiplikation 1 - r^2 * strength</translation>
+    </message>
+    <message>
+        <source>first band NO longer evaluated</source>
+        <translation>erstes Band, das NICHT mehr ausgewertet wird</translation>
+    </message>
+    <message>
+        <source>first evaluated spectral band (local peak search)</source>
+        <translation>erstes ausgewertetes Spektralband (lokale Spitzensuche)</translation>
+    </message>
+    <message>
+        <source>fitted (NG1 a, S292; changes LQ1 a): strength = 1.1 · (1 + (155 Hz / f_L)^6)^(-1/3), set on the loudness over the range (trombone 19.6 LU), the threshold of B-flat2 (0.99 of Gilbert et al. 2018) and the tuning; the direction, a weaker second mode at low lips, after Newton 2009 (two players, pp. 111–115); known deviation: trumpet B-flat3 at 1.32 times the threshold of Doc et al. 2023</source>
+        <translation>angepasst (NG1 a, S292; ändert LQ1 a): Stärke = 1,1 · (1 + (155 Hz / f_L)^6)^(-1/3), eingestellt auf die Lautheit über den Umfang (Posaune 19,6 LU), die Schwelle von Bb2 (0,99 von Gilbert et al. 2018) und die Stimmung; die Richtung, eine schwächere zweite Mode bei tiefen Lippen, nach Newton 2009 (zwei Spieler, S. 111–115); bekannte Abweichung: Trompete Bb3 beim 1,32-Fachen der Schwelle von Doc et al. 2023</translation>
+    </message>
+    <message>
+        <source>fitted, for the tuning only (NG2 a, S292): from the lowest threshold the slide of the trombone goes longer while the threshold rises at most 2 %, at most 30 cent above the resonance (players measured 14–27 cent above it on B-flat2, Boutin et al. 2013, 2020); 0 = off (no slide)</source>
+        <translation>angepasst, nur für das Stimmen (NG2 a, S292): von der niedrigsten Schwelle aus wird der Zug der Posaune länger, solange die Schwelle höchstens um 2 % steigt, höchstens 30 Cent über der Resonanz (Spieler gemessen 14–27 Cent darüber an Bb2, Boutin et al. 2013, 2020); 0 = aus (kein Zug)</translation>
+    </message>
+    <message>
+        <source>flash amount</source>
+        <translation>Stärke des Aufblitzens</translation>
+    </message>
+    <message>
+        <source>floating-point remainder of a/b (fmod)</source>
+        <translation>Gleitkomma-Rest von a/b (fmod)</translation>
+    </message>
+    <message>
+        <source>fog colour</source>
+        <translation>Farbe des Nebels</translation>
+    </message>
+    <message>
+        <source>fog distance (world); start &gt;= end = off</source>
+        <translation>Nebelentfernung (Welt); Anfang &gt;= Ende = aus</translation>
+    </message>
+    <message>
+        <source>fog range</source>
+        <translation>Bereich des Nebels</translation>
+    </message>
+    <message>
+        <source>font color 0x00RRGGBB</source>
+        <translation>Schriftfarbe 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>font family (&quot;&quot; = default font)</source>
+        <translation>Schriftfamilie („“ = Standardschrift)</translation>
+    </message>
+    <message>
+        <source>for the tuning only (BF2 a, S290): the largest blowing pressure measured on a player, 25 kPa (Fletcher &amp; Tarnopolsky 1999 p. 875, trumpet); the end of the characteristic and ff lie there at most; transferred to trombone and alphorn</source>
+        <translation>nur für das Stimmen (BF2 a, S290): der größte an einem Spieler gemessene Blasdruck, 25 kPa (Fletcher &amp; Tarnopolsky 1999 S. 875, Trompete); das Ende der Kennlinie und ff liegen höchstens dort; auf Posaune und Alphorn übertragen</translation>
+    </message>
+    <message>
+        <source>force</source>
+        <translation>Kraft</translation>
+    </message>
+    <message>
+        <source>fr 0</source>
+        <translation>Bd 0</translation>
+    </message>
+    <message>
+        <source>fr 1</source>
+        <translation>Bd 1</translation>
+    </message>
+    <message>
+        <source>fr 10</source>
+        <translation>Bd 10</translation>
+    </message>
+    <message>
+        <source>fr 11</source>
+        <translation>Bd 11</translation>
+    </message>
+    <message>
+        <source>fr 12</source>
+        <translation>Bd 12</translation>
+    </message>
+    <message>
+        <source>fr 13</source>
+        <translation>Bd 13</translation>
+    </message>
+    <message>
+        <source>fr 14</source>
+        <translation>Bd 14</translation>
+    </message>
+    <message>
+        <source>fr 15</source>
+        <translation>Bd 15</translation>
+    </message>
+    <message>
+        <source>fr 16</source>
+        <translation>Bd 16</translation>
+    </message>
+    <message>
+        <source>fr 17</source>
+        <translation>Bd 17</translation>
+    </message>
+    <message>
+        <source>fr 18</source>
+        <translation>Bd 18</translation>
+    </message>
+    <message>
+        <source>fr 19</source>
+        <translation>Bd 19</translation>
+    </message>
+    <message>
+        <source>fr 2</source>
+        <translation>Bd 2</translation>
+    </message>
+    <message>
+        <source>fr 20</source>
+        <translation>Bd 20</translation>
+    </message>
+    <message>
+        <source>fr 21</source>
+        <translation>Bd 21</translation>
+    </message>
+    <message>
+        <source>fr 22</source>
+        <translation>Bd 22</translation>
+    </message>
+    <message>
+        <source>fr 23</source>
+        <translation>Bd 23</translation>
+    </message>
+    <message>
+        <source>fr 24</source>
+        <translation>Bd 24</translation>
+    </message>
+    <message>
+        <source>fr 3</source>
+        <translation>Bd 3</translation>
+    </message>
+    <message>
+        <source>fr 4</source>
+        <translation>Bd 4</translation>
+    </message>
+    <message>
+        <source>fr 5</source>
+        <translation>Bd 5</translation>
+    </message>
+    <message>
+        <source>fr 6</source>
+        <translation>Bd 6</translation>
+    </message>
+    <message>
+        <source>fr 7</source>
+        <translation>Bd 7</translation>
+    </message>
+    <message>
+        <source>fr 8</source>
+        <translation>Bd 8</translation>
+    </message>
+    <message>
+        <source>fr 9</source>
+        <translation>Bd 9</translation>
+    </message>
+    <message>
+        <source>frame-&gt;pixel channel (M2 contract)</source>
+        <translation>Kanal Frame-&gt;Pixel (M2-Vertrag)</translation>
+    </message>
+    <message>
+        <source>frames</source>
+        <translation>Frames</translation>
+    </message>
+    <message>
+        <source>frames a beat-word stays visible</source>
+        <translation>Frames, die ein Beat-Wort sichtbar bleibt</translation>
+    </message>
+    <message>
+        <source>frames per ramp step</source>
+        <translation>Frames je Stufe der Rampe</translation>
+    </message>
+    <message>
+        <source>frames per ramp step (1..16)</source>
+        <translation>Frames je Rampenschritt (1..16)</translation>
+    </message>
+    <message>
+        <source>frames per table step (&gt;= 1)</source>
+        <translation>Frames je Tabellenschritt (&gt;= 1)</translation>
+    </message>
+    <message>
+        <source>frames per word in timer mode</source>
+        <translation>Frames je Wort im Timer-Modus</translation>
+    </message>
+    <message>
+        <source>frames since (re)compilation</source>
+        <translation>Frames seit dem (Neu-)Kompilieren</translation>
+    </message>
+    <message>
+        <source>frame→pixel/wave/shape channel (init snapshot contract)</source>
+        <translation>Kanal Frame→Pixel/Welle/Form (Init-Snapshot-Vertrag)</translation>
+    </message>
+    <message>
+        <source>frequency multiplier per octave</source>
+        <translation>Frequenzfaktor je Oktave</translation>
+    </message>
+    <message>
+        <source>frozen noise vs. per-frame shimmer</source>
+        <translation>stehendes Rauschen statt Flimmern je Frame</translation>
+    </message>
+    <message>
+        <source>gain from the spectrum peak (255/352, see baseRadius)</source>
+        <translation>Verstärkung aus der Spektrumspitze (255/352, siehe baseRadius)</translation>
+    </message>
+    <message>
+        <source>gated pixel fraction</source>
+        <translation>Anteil der durchgelassenen Pixel</translation>
+    </message>
+    <message>
+        <source>gated pixel fraction 0..100 (smax)</source>
+        <translation>Anteil der erfassten Pixel 0..100 (smax)</translation>
+    </message>
+    <message>
+        <source>gehoert wird eine Oktave unter Mode 4 (CCRMA, nur Bericht): f_1 = 2·f_Note/(f_4/f_1), f_4/f_1 = 8,933 (Rechnung)</source>
+        <translation>gehört wird eine Oktave unter Mode 4 (CCRMA, nur Bericht): f_1 = 2·f_Note/(f_4/f_1), f_4/f_1 = 8,933 (Rechnung)</translation>
+    </message>
+    <message>
+        <source>getspec on the WebAudio dB scale (20·log10 mapped from -100..-30 dB — same scale as the Shadertoy audio texture). Quiet spectrum tails that read ≈0 linearly become usable (~0.5-0.8). LumiViz extra — not an AVS/MilkDrop builtin</source>
+        <translation>getspec auf der dB-Skala von WebAudio (20·log10, abgebildet von -100..-30 dB — dieselbe Skala wie die Audio-Textur von Shadertoy). Leise Ausläufer des Spektrums, die linear ≈0 ergeben, werden nutzbar (~0.5-0.8). LumiViz-Extra — keine eingebaute Funktion von AVS/MilkDrop</translation>
+    </message>
+    <message>
+        <source>gleiche Spannung wie der Fluegel bei kuerzerer Saite: µ·(L_F/L_U)² (Rechnung, offen bis K18)</source>
+        <translation>gleiche Spannung wie der Flügel bei kürzerer Saite: µ·(L_F/L_U)² (Rechnung, offen bis K18)</translation>
+    </message>
+    <message>
+        <source>gleichfoermiger Stahlstab ohne Unterschnitt: frei–frei 1 : 2,757 : 5,404 (Rechnung, Balken)</source>
+        <translation>gleichförmiger Stahlstab ohne Unterschnitt: frei–frei 1 : 2,757 : 5,404 (Rechnung, Balken)</translation>
+    </message>
+    <message>
+        <source>global buffer index</source>
+        <translation>Index des globalen Puffers</translation>
+    </message>
+    <message>
+        <source>global buffer index 0..7</source>
+        <translation>Index des globalen Puffers 0..7</translation>
+    </message>
+    <message>
+        <source>global image offset</source>
+        <translation>Versatz des ganzen Bilds</translation>
+    </message>
+    <message>
+        <source>global scratch buffer</source>
+        <translation>globaler Arbeitspuffer</translation>
+    </message>
+    <message>
+        <source>glow factor</source>
+        <translation>Glow-Faktor</translation>
+    </message>
+    <message>
+        <source>gradient preset name (with `colorSource` 1)</source>
+        <translation>Name des Verlauf-Presets (bei `colorSource` 1)</translation>
+    </message>
+    <message>
+        <source>gradient stop colors 0x00RRGGBB</source>
+        <translation>Farben der Verlaufsstufen 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>gradient stop positions 0..255</source>
+        <translation>Positionen der Verlaufsstufen 0..255</translation>
+    </message>
+    <message>
+        <source>gradual transition (BLEND_ADAPT ramp)</source>
+        <translation>allmählicher Übergang (BLEND_ADAPT-Rampe)</translation>
+    </message>
+    <message>
+        <source>grand piano 88 keys A0-C8 (Salamander: Yamaha C5, sampled A0 to C8); upright and honky-tonk A0-C8 (open); CP-70 73 keys E1-E7 (IC, open)</source>
+        <translation>Flügel 88 Tasten A0-C8 (Salamander: Yamaha C5, gesampelt A0 bis C8); Klavier und Honky-Tonk A0-C8 (offen); CP-70 73 Tasten E1-E7 (IC, offen)</translation>
+    </message>
+    <message>
+        <source>gravity</source>
+        <translation>Schwerkraft</translation>
+    </message>
+    <message>
+        <source>green step in the beat window (replaces `faderG`)</source>
+        <translation>Grün-Schritt im Beat-Fenster (ersetzt `faderG`)</translation>
+    </message>
+    <message>
+        <source>green step per frame, -32..32</source>
+        <translation>Grün-Schritt je Frame, -32..32</translation>
+    </message>
+    <message>
+        <source>grid</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <source>grid color 0x00RRGGBB</source>
+        <translation>Gitterfarbe 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>grid index 0..n-1 (per point)</source>
+        <translation>Gitterindex 0..n-1 (je Punkt)</translation>
+    </message>
+    <message>
+        <source>grid points (res*res)</source>
+        <translation>Gitterpunkte (res*res)</translation>
+    </message>
+    <message>
+        <source>grid points per axis (8..128)</source>
+        <translation>Gitterpunkte je Achse (8..128)</translation>
+    </message>
+    <message>
+        <source>grid position (per point)</source>
+        <translation>Lage im Gitter (je Punkt)</translation>
+    </message>
+    <message>
+        <source>grid quads (coarse = edgy warp)</source>
+        <translation>Felder des Gitters (grob = kantiger Warp)</translation>
+    </message>
+    <message>
+        <source>grid resolution per side</source>
+        <translation>Auflösung des Gitters je Seite</translation>
+    </message>
+    <message>
+        <source>grid size</source>
+        <translation>Größe des Gitters</translation>
+    </message>
+    <message>
+        <source>grid spacing</source>
+        <translation>Rasterabstand</translation>
+    </message>
+    <message>
+        <source>grid spacing (px)</source>
+        <translation>Gitterabstand (px)</translation>
+    </message>
+    <message>
+        <source>group at start (1..count)</source>
+        <translation>Gruppe beim Start (1..count)</translation>
+    </message>
+    <message>
+        <source>group buffer -&gt; parent</source>
+        <translation>Gruppenpuffer -&gt; Eltern</translation>
+    </message>
+    <message>
+        <source>growl as a second valve before the lip (IC T3c a), an articulation of the note (BW2 a); values open</source>
+        <translation>Growl als zweites Ventil vor der Lippe (IC T3c a), eine Spielweise der Note (BW2 a); Werte offen</translation>
+    </message>
+    <message>
+        <source>growth from the spectrum peak</source>
+        <translation>Wachstum durch die Spitze des Spektrums</translation>
+    </message>
+    <message>
+        <source>guitar 0.16 dB per octave per dB level around 1 kHz (GZ6 a, fitted to Iowa MIS); lute, oud 0.16 (transferred, ZD2 a); harp 0 (ZD1-1 a: VCSL, not separable from 0, k −0.15 … +0.06); harpsichord 0</source>
+        <translation>Gitarre 0,16 dB je Oktave je dB Pegel um 1 kHz (GZ6 a, an Iowa MIS angepasst); Laute, Oud 0,16 (übertragen, ZD2 a); Harfe 0 (ZD1-1 a: VCSL, von 0 nicht zu trennen, k −0,15 … +0,06); Cembalo 0</translation>
+    </message>
+    <message>
+        <source>guitar 0.41 mm at the nut (Lee 2024 S. 7: 0.2 mm over fret 1 when stopped at fret 2; own calculation), action measured at fret 12 (Lee 2024); lute at fret 9 (Vorreiter), nut transferred from the guitar (assumption); oud 1.0 mm at the nut and the action at the body joint (Aydin-Tutak workshop), the joint at the fifth (assumption: neck one third of the scale) — ZG8 a, ZG9 a, report 39</source>
+        <translation>Gitarre 0,41 mm am Sattel (Lee 2024 S. 7: 0,2 mm über Bund 1, wenn an Bund 2 gegriffen; eigene Rechnung), Saitenlage an Bund 12 gemessen (Lee 2024); Laute an Bund 9 (Vorreiter), Sattel von der Gitarre übertragen (Annahme); Oud 1,0 mm am Sattel und die Saitenlage am Korpusansatz (Werkstatt Aydin-Tutak), der Ansatz an der Quinte (Annahme: Hals ein Drittel der Mensur) — ZG8 a, ZG9 a, Bericht 39</translation>
+    </message>
+    <message>
+        <source>guitar 1 (GZ6 a, Iowa MIS); harp 1 (ZD1 a, ZD1-1 a: VCSL f against mf); lute, oud 1 (transferred, ZD2 a); harpsichord 1/18 — 1 dB less down to pp (GZ10 a)</source>
+        <translation>Gitarre 1 (GZ6 a, Iowa MIS); Harfe 1 (ZD1 a, ZD1-1 a: VCSL f gegen mf); Laute, Oud 1 (übertragen, ZD2 a); Cembalo 1/18 — 1 dB weniger bis hinunter zu pp (GZ10 a)</translation>
+    </message>
+    <message>
+        <source>guitar 4 mm at 16 cm (Pavlidou 1997 after Scherrer 2013 Tab. 2.1, GZ6 a); lute, oud 4 mm (transferred from the guitar, LI3 a); harp 4 mm (Chadefaux et al. 2012)</source>
+        <translation>Gitarre 4 mm bei 16 cm (Pavlidou 1997 nach Scherrer 2013 Tab. 2.1, GZ6 a); Laute, Oud 4 mm (von der Gitarre übertragen, LI3 a); Harfe 4 mm (Chadefaux et al. 2012)</translation>
+    </message>
+    <message>
+        <source>guitar: Woodhouse et al. 2012 Tab. I set (a) nylon, scale 650 mm, 19 frets; lute: 8 courses in G after Woodhouse &amp; Lynch-Aird 2019 Tab. II, 625 mm, 12 frets, unison ±2 cent; oud: D&apos;Addario EJ95A, 600 mm (assumption), 12 frets, unison ±1.5 cent (GZ1-1 a, KQ4 a, KQ5 a); empty for harp and harpsichord</source>
+        <translation>Gitarre: Woodhouse et al. 2012 Tab. I Satz (a) Nylon, Mensur 650 mm, 19 Bünde; Laute: 8 Chöre in G nach Woodhouse &amp; Lynch-Aird 2019 Tab. II, 625 mm, 12 Bünde, Unisono ±2 Cent; Oud: D&apos;Addario EJ95A, 600 mm (Annahme), 12 Bünde, Unisono ±1,5 Cent (GZ1-1 a, KQ4 a, KQ5 a); leer bei Harfe und Cembalo</translation>
+    </message>
+    <message>
+        <source>halo brightness (0 = off)</source>
+        <translation>Helligkeit des Halos (0 = aus)</translation>
+    </message>
+    <message>
+        <source>halo colour</source>
+        <translation>Farbe des Halos</translation>
+    </message>
+    <message>
+        <source>halo profile k in exp(-r^2 k)</source>
+        <translation>Profil k des Halos in exp(-r^2 k)</translation>
+    </message>
+    <message>
+        <source>halo profile k in exp(-r^2*k)</source>
+        <translation>Halo-Profil k in exp(-r^2*k)</translation>
+    </message>
+    <message>
+        <source>halo radius = radius * haloScale</source>
+        <translation>Halo-Radius = radius * haloScale</translation>
+    </message>
+    <message>
+        <source>halo radius = radius * haloscale</source>
+        <translation>Radius des Halos = radius * haloscale</translation>
+    </message>
+    <message>
+        <source>harmonica (C4-C7), anchor the reed of Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12.95 x 2.1 mm, 47.9 N/m, rest 0.528 mm, gap 50 um, Q = 95, reed 110 um, plate 900 um — Tab. 2 p. 14): Q = 95</source>
+        <translation>Mundharmonika (C4–C7), Anker ist die Zunge von Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12,95 x 2,1 mm, 47,9 N/m, Ruhe 0,528 mm, Spalt 50 µm, Q = 95, Zunge 110 µm, Platte 900 µm — Tab. 2 S. 14): Q = 95</translation>
+    </message>
+    <message>
+        <source>harmonica (C4-C7), anchor the reed of Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12.95 x 2.1 mm, 47.9 N/m, rest 0.528 mm, gap 50 um, Q = 95, reed 110 um, plate 900 um — Tab. 2 p. 14): chamber 4.3 cm3 (open, IC)</source>
+        <translation>Mundharmonika (C4–C7), Anker ist die Zunge von Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12,95 x 2,1 mm, 47,9 N/m, Ruhe 0,528 mm, Spalt 50 µm, Q = 95, Zunge 110 µm, Platte 900 µm — Tab. 2 S. 14): Kammer 4,3 cm³ (offen, IC)</translation>
+    </message>
+    <message>
+        <source>harmonica (C4-C7), anchor the reed of Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12.95 x 2.1 mm, 47.9 N/m, rest 0.528 mm, gap 50 um, Q = 95, reed 110 um, plate 900 um — Tab. 2 p. 14): channel 60 mm at C4 with the length, derived (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Mundharmonika (C4–C7), Anker ist die Zunge von Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12,95 x 2,1 mm, 47,9 N/m, Ruhe 0,528 mm, Spalt 50 µm, Q = 95, Zunge 110 µm, Platte 900 µm — Tab. 2 S. 14): Kanal 60 mm bei C4 mit der Länge, hergeleitet (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonica (C4-C7), anchor the reed of Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12.95 x 2.1 mm, 47.9 N/m, rest 0.528 mm, gap 50 um, Q = 95, reed 110 um, plate 900 um — Tab. 2 p. 14): channel area 3.45 x 2 mm2 (open)</source>
+        <translation>Mundharmonika (C4–C7), Anker ist die Zunge von Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12,95 x 2,1 mm, 47,9 N/m, Ruhe 0,528 mm, Spalt 50 µm, Q = 95, Zunge 110 µm, Platte 900 µm — Tab. 2 S. 14): Kanalfläche 3,45 x 2 mm² (offen)</translation>
+    </message>
+    <message>
+        <source>harmonica (C4-C7), anchor the reed of Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12.95 x 2.1 mm, 47.9 N/m, rest 0.528 mm, gap 50 um, Q = 95, reed 110 um, plate 900 um — Tab. 2 p. 14): length 16.2 mm at C4, exponent -0.427 through the slot lengths 17 ... 7 mm (Harp-L, D. Payne 2009, low weight); gives 13.6 mm at 444 Hz against 12.95 measured (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Mundharmonika (C4–C7), Anker ist die Zunge von Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12,95 x 2,1 mm, 47,9 N/m, Ruhe 0,528 mm, Spalt 50 µm, Q = 95, Zunge 110 µm, Platte 900 µm — Tab. 2 S. 14): Länge 16,2 mm bei C4, Exponent -0,427 durch die Schlitzlängen 17 … 7 mm (Harp-L, D. Payne 2009, geringes Gewicht); ergibt 13,6 mm bei 444 Hz gegen gemessene 12,95 (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonica (C4-C7), anchor the reed of Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12.95 x 2.1 mm, 47.9 N/m, rest 0.528 mm, gap 50 um, Q = 95, reed 110 um, plate 900 um — Tab. 2 p. 14): mass per area 0.656 kg/m2 at C4, exponent -0.7 (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Mundharmonika (C4–C7), Anker ist die Zunge von Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12,95 x 2,1 mm, 47,9 N/m, Ruhe 0,528 mm, Spalt 50 µm, Q = 95, Zunge 110 µm, Platte 900 µm — Tab. 2 S. 14): Masse je Fläche 0,656 kg/m² bei C4, Exponent -0,7 (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonica (C4-C7), anchor the reed of Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12.95 x 2.1 mm, 47.9 N/m, rest 0.528 mm, gap 50 um, Q = 95, reed 110 um, plate 900 um — Tab. 2 p. 14): rest opening 0.765 mm at C4, exponent -0.7 (rest plus half the thickness, 0.583 mm, at 444 Hz); the amplitude lies at 25-35 % of the length at C4 — workshops gap 0.15-0.2 mm (forums), not taken (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Mundharmonika (C4–C7), Anker ist die Zunge von Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12,95 x 2,1 mm, 47,9 N/m, Ruhe 0,528 mm, Spalt 50 µm, Q = 95, Zunge 110 µm, Platte 900 µm — Tab. 2 S. 14): Ruheöffnung 0,765 mm bei C4, Exponent -0,7 (Ruhe und halbe Dicke, 0,583 mm, bei 444 Hz); die Amplitude liegt bei C4 bei 25–35 % der Länge — Werkstätten nennen 0,15–0,2 mm (Foren), nicht übernommen (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonica (C4-C7), anchor the reed of Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12.95 x 2.1 mm, 47.9 N/m, rest 0.528 mm, gap 50 um, Q = 95, reed 110 um, plate 900 um — Tab. 2 p. 14): side gap 50 um</source>
+        <translation>Mundharmonika (C4–C7), Anker ist die Zunge von Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12,95 x 2,1 mm, 47,9 N/m, Ruhe 0,528 mm, Spalt 50 µm, Q = 95, Zunge 110 µm, Platte 900 µm — Tab. 2 S. 14): Seitenspalt 50 µm</translation>
+    </message>
+    <message>
+        <source>harmonica (C4-C7), anchor the reed of Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12.95 x 2.1 mm, 47.9 N/m, rest 0.528 mm, gap 50 um, Q = 95, reed 110 um, plate 900 um — Tab. 2 p. 14): the mouth channel open, no pallet (3 cm2)</source>
+        <translation>Mundharmonika (C4–C7), Anker ist die Zunge von Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12,95 x 2,1 mm, 47,9 N/m, Ruhe 0,528 mm, Spalt 50 µm, Q = 95, Zunge 110 µm, Platte 900 µm — Tab. 2 S. 14): der Mundkanal offen, keine Klappe (3 cm²)</translation>
+    </message>
+    <message>
+        <source>harmonica (C4-C7), anchor the reed of Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12.95 x 2.1 mm, 47.9 N/m, rest 0.528 mm, gap 50 um, Q = 95, reed 110 um, plate 900 um — Tab. 2 p. 14): width 2.1 mm over the range</source>
+        <translation>Mundharmonika (C4–C7), Anker ist die Zunge von Millot &amp; Baumann 2007 (Lee Oskar, 444 Hz: 12,95 x 2,1 mm, 47,9 N/m, Ruhe 0,528 mm, Spalt 50 µm, Q = 95, Zunge 110 µm, Platte 900 µm — Tab. 2 S. 14): Breite 2,1 mm über den Umfang</translation>
+    </message>
+    <message>
+        <source>harmonium (C3-F6), laws through the measured reeds C3 (Cottingham 1998: 150 N/m, 0.21 g, 4 mm wide, about 4 cm, zeta 0.006) and B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0.4 mm brass, rest 0.1 mm): chamber 1 cm3 at C4, exponent -0.9, derived with the pallet (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Harmonium (C3–F6), Gesetze durch die gemessenen Zungen C3 (Cottingham 1998: 150 N/m, 0,21 g, 4 mm breit, etwa 4 cm, zeta 0,006) und B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0,4 mm Messing, Ruhe 0,1 mm): Kammer 1 cm³ bei C4, Exponent -0,9, zusammen mit der Klappe hergeleitet (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonium (C3-F6), laws through the measured reeds C3 (Cottingham 1998: 150 N/m, 0.21 g, 4 mm wide, about 4 cm, zeta 0.006) and B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0.4 mm brass, rest 0.1 mm): channel area 3.45 x 2 mm2 (open)</source>
+        <translation>Harmonium (C3–F6), Gesetze durch die gemessenen Zungen C3 (Cottingham 1998: 150 N/m, 0,21 g, 4 mm breit, etwa 4 cm, zeta 0,006) und B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0,4 mm Messing, Ruhe 0,1 mm): Kanalfläche 3,45 x 2 mm² (offen)</translation>
+    </message>
+    <message>
+        <source>harmonium (C3-F6), laws through the measured reeds C3 (Cottingham 1998: 150 N/m, 0.21 g, 4 mm wide, about 4 cm, zeta 0.006) and B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0.4 mm brass, rest 0.1 mm): channel length 120 mm at C4, derived from the build-up (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Harmonium (C3–F6), Gesetze durch die gemessenen Zungen C3 (Cottingham 1998: 150 N/m, 0,21 g, 4 mm breit, etwa 4 cm, zeta 0,006) und B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0,4 mm Messing, Ruhe 0,1 mm): Kanallänge 120 mm bei C4, aus dem Einschwingen hergeleitet (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonium (C3-F6), laws through the measured reeds C3 (Cottingham 1998: 150 N/m, 0.21 g, 4 mm wide, about 4 cm, zeta 0.006) and B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0.4 mm brass, rest 0.1 mm): damping 0.006 at C3 measured (Cottingham 1998); falling as 1/f is an assumption — with 0.006 for all keys the thick brass reed B5 cannot speak below 2 zeta x closing pressure, about 210 Pa, but sounds at 0.2 kPa (Puranik &amp; Scavone 2023) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Harmonium (C3–F6), Gesetze durch die gemessenen Zungen C3 (Cottingham 1998: 150 N/m, 0,21 g, 4 mm breit, etwa 4 cm, zeta 0,006) und B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0,4 mm Messing, Ruhe 0,1 mm): Dämpfung 0,006 bei C3 gemessen (Cottingham 1998); der Abfall mit 1/f ist eine Annahme — mit 0,006 für alle Tasten spräche die dicke Messingzunge B5 unter 2 zeta x Schließdruck, etwa 210 Pa, nicht an, klingt aber bei 0,2 kPa (Puranik &amp; Scavone 2023) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonium (C3-F6), laws through the measured reeds C3 (Cottingham 1998: 150 N/m, 0.21 g, 4 mm wide, about 4 cm, zeta 0.006) and B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0.4 mm brass, rest 0.1 mm): length 29.6 mm at C4, exponent -0.463 (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Harmonium (C3–F6), Gesetze durch die gemessenen Zungen C3 (Cottingham 1998: 150 N/m, 0,21 g, 4 mm breit, etwa 4 cm, zeta 0,006) und B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0,4 mm Messing, Ruhe 0,1 mm): Länge 29,6 mm bei C4, Exponent -0,463 (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonium (C3-F6), laws through the measured reeds C3 (Cottingham 1998: 150 N/m, 0.21 g, 4 mm wide, about 4 cm, zeta 0.006) and B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0.4 mm brass, rest 0.1 mm): mass per area 5.81 kg/m2 at C4, exponent -0.187 (C3 M/S_r 6.56, B5 (4/3) rho h 4.53) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Harmonium (C3–F6), Gesetze durch die gemessenen Zungen C3 (Cottingham 1998: 150 N/m, 0,21 g, 4 mm breit, etwa 4 cm, zeta 0,006) und B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0,4 mm Messing, Ruhe 0,1 mm): Masse je Fläche 5,81 kg/m² bei C4, Exponent -0,187 (C3 M/S_r 6,56, B5 (4/3) rho h 4,53) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonium (C3-F6), laws through the measured reeds C3 (Cottingham 1998: 150 N/m, 0.21 g, 4 mm wide, about 4 cm, zeta 0.006) and B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0.4 mm brass, rest 0.1 mm): pallet 4 mm2 at C4, exponent -0.6; derived from the pitch over the pressure at C3, about -24 cent/kPa measured (Cottingham, Reed, Busha 1999) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Harmonium (C3–F6), Gesetze durch die gemessenen Zungen C3 (Cottingham 1998: 150 N/m, 0,21 g, 4 mm breit, etwa 4 cm, zeta 0,006) und B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0,4 mm Messing, Ruhe 0,1 mm): Klappe 4 mm² bei C4, Exponent -0,6; aus der Tonhöhe über dem Druck bei C3 hergeleitet, gemessen etwa -24 Cent/kPa (Cottingham, Reed, Busha 1999) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonium (C3-F6), laws through the measured reeds C3 (Cottingham 1998: 150 N/m, 0.21 g, 4 mm wide, about 4 cm, zeta 0.006) and B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0.4 mm brass, rest 0.1 mm): rest opening 0.296 mm at C4, exponent -0.81: B5 0.1 mm measured, C3 0.5 mm derived from threshold and pitch minimum (Cottingham, Reed, Busha 1999 Fig. 3) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Harmonium (C3–F6), Gesetze durch die gemessenen Zungen C3 (Cottingham 1998: 150 N/m, 0,21 g, 4 mm breit, etwa 4 cm, zeta 0,006) und B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0,4 mm Messing, Ruhe 0,1 mm): Ruheöffnung 0,296 mm bei C4, Exponent -0,81: B5 0,1 mm gemessen, C3 0,5 mm aus Schwelle und Tonhöhenminimum hergeleitet (Cottingham, Reed, Busha 1999 Fig. 3) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonium (C3-F6), laws through the measured reeds C3 (Cottingham 1998: 150 N/m, 0.21 g, 4 mm wide, about 4 cm, zeta 0.006) and B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0.4 mm brass, rest 0.1 mm): side gap 0.10 mm at C4, exponent -0.5 (assumption) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Harmonium (C3–F6), Gesetze durch die gemessenen Zungen C3 (Cottingham 1998: 150 N/m, 0,21 g, 4 mm breit, etwa 4 cm, zeta 0,006) und B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0,4 mm Messing, Ruhe 0,1 mm): Seitenspalt 0,10 mm bei C4, Exponent -0,5 (Annahme) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonium (C3-F6), laws through the measured reeds C3 (Cottingham 1998: 150 N/m, 0.21 g, 4 mm wide, about 4 cm, zeta 0.006) and B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0.4 mm brass, rest 0.1 mm): width 3.19 mm at C4, exponent -0.35 (4 mm, 2 mm) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Harmonium (C3–F6), Gesetze durch die gemessenen Zungen C3 (Cottingham 1998: 150 N/m, 0,21 g, 4 mm breit, etwa 4 cm, zeta 0,006) und B5 (Puranik &amp; Scavone 2023: 16 x 2 x 0,4 mm Messing, Ruhe 0,1 mm): Breite 3,19 mm bei C4, Exponent -0,35 (4 mm, 2 mm) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>harmonium 3 kHz, first order (DAFx23: ten biquads, values not available — open); 0 = none</source>
+        <translation>Harmonium 3 kHz, erste Ordnung (DAFx23: zehn Biquads, Werte nicht verfügbar — offen); 0 = keiner</translation>
+    </message>
+    <message>
+        <source>harp</source>
+        <translation>Harfe</translation>
+    </message>
+    <message>
+        <source>harp 2 m/s at release (Chadefaux et al. 2012), as a distributed impulse over the triangle; the others 0</source>
+        <translation>Harfe 2 m/s beim Loslassen (Chadefaux et al. 2012), als über das Dreieck verteilter Impuls; die anderen 0</translation>
+    </message>
+    <message>
+        <source>harpsichord</source>
+        <translation>Cembalo</translation>
+    </message>
+    <message>
+        <source>harpsichord 20° (Chadefaux et al. 2013 Tab. 1: 20 ± 1° fast); harp 25° (Chadefaux et al. 2012); guitar, lute, oud 30° (rest/free stroke after Scherrer &amp; Depalle)</source>
+        <translation>Cembalo 20° (Chadefaux et al. 2013 Tab. 1: 20 ± 1° schnell); Harfe 25° (Chadefaux et al. 2012); Gitarre, Laute, Oud 30° (angelegter/freier Anschlag nach Scherrer &amp; Depalle)</translation>
+    </message>
+    <message>
+        <source>harpsichord 3.8 mN s at ff at the bridge point of the key, vertical (GZ10 a, KQ30 a, KQ75 a: fitted to VCSL recordings, 30–300 Hz in the first 0.2 s, range 1.3–5.4 mN s); place and shape assumed; others 0</source>
+        <translation>Cembalo 3,8 mN s bei ff am Stegpunkt der Taste, vertikal (GZ10 a, KQ30 a, KQ75 a: an VCSL-Aufnahmen angepasst, 30–300 Hz in den ersten 0,2 s, Bereich 1,3–5,4 mN s); Ort und Form angenommen; andere 0</translation>
+    </message>
+    <message>
+        <source>harpsichord FF–f3 (Taskin 1769), concert harp the keys with a bridge point 25–104 (KQ22 a), guitar, lute, oud from the lowest open string to the highest fret of the highest</source>
+        <translation>Cembalo FF–f3 (Taskin 1769), Konzertharfe die Tasten mit einem Stegpunkt 25–104 (KQ22 a), Gitarre, Laute, Oud von der tiefsten leeren Saite bis zum höchsten Bund der höchsten</translation>
+    </message>
+    <message>
+        <source>harpsichord two 8&apos; and one 4&apos; on two manuals, the disposition of the Taskin 1769 (GZ12 a, RG1 a, RG2 a); the others none</source>
+        <translation>Cembalo zwei 8&apos; und ein 4&apos; auf zwei Manualen, die Disposition des Taskin 1769 (GZ12 a, RG1 a, RG2 a); die anderen keine</translation>
+    </message>
+    <message>
+        <source>harpsichord: a pad at the nut, 40 N s/m at 0.5 mm for every key (GZ11 a: fitted to the English harpsichord of VCSL, lute against normal, 27 keys — level, early decay, pitch); off unless drawn</source>
+        <translation>Cembalo: ein Polster am Sattel, 40 N s/m bei 0,5 mm für jede Taste (GZ11 a: an das englische Cembalo von VCSL angepasst, Lautenzug gegen normal, 27 Tasten — Pegel, frühes Abklingen, Tonhöhe); aus, solange nicht gezogen</translation>
+    </message>
+    <message>
+        <source>height at this point</source>
+        <translation>Höhe an diesem Punkt</translation>
+    </message>
+    <message>
+        <source>height relaxation / flattening</source>
+        <translation>Rückstellung / Abflachen der Höhe</translation>
+    </message>
+    <message>
+        <source>horizontal scroll (fixed-point /256 per frame)</source>
+        <translation>waagrechtes Rollen (Festkomma /256 je Frame)</translation>
+    </message>
+    <message>
+        <source>horizontal stripe spacing (px, 0 = off)</source>
+        <translation>waagrechter Streifenabstand (px, 0 = aus)</translation>
+    </message>
+    <message>
+        <source>how long the beat state holds</source>
+        <translation>wie lange der Beat-Zustand hält</translation>
+    </message>
+    <message>
+        <source>how long the ended line is drawn, in milliseconds (0..5000)</source>
+        <translation>wie lange die beendete Zeile gezeichnet wird, in Millisekunden (0..5000)</translation>
+    </message>
+    <message>
+        <source>how often the palette repeats</source>
+        <translation>wie oft sich die Palette wiederholt</translation>
+    </message>
+    <message>
+        <source>https://www.shadertoy.com/view/... or ID</source>
+        <translation>https://www.shadertoy.com/view/... oder ID</translation>
+    </message>
+    <message>
+        <source>identity (center=1)</source>
+        <translation>Identität (Mitte=1)</translation>
+    </message>
+    <message>
+        <source>image input at pixel coordinate</source>
+        <translation>Bildeingang an der Pixelkoordinate</translation>
+    </message>
+    <message>
+        <source>image input at this position</source>
+        <translation>Bildeingang an dieser Position</translation>
+    </message>
+    <message>
+        <source>image input at uv (0..1)</source>
+        <translation>Bildeingang bei uv (0..1)</translation>
+    </message>
+    <message>
+        <source>import report text (&quot;effect X not implemented&quot;)</source>
+        <translation>Text des Importberichts („effect X not implemented“)</translation>
+    </message>
+    <message>
+        <source>index</source>
+        <translation>Index</translation>
+    </message>
+    <message>
+        <source>initial rotation 0..255 (of a full turn)</source>
+        <translation>Anfangsdrehung 0..255 (einer vollen Umdrehung)</translation>
+    </message>
+    <message>
+        <source>initial spark speed</source>
+        <translation>Anfangsgeschwindigkeit der Funken</translation>
+    </message>
+    <message>
+        <source>initial spark speed scale (NDC/s)</source>
+        <translation>Skalierung der Anfangsgeschwindigkeit der Funken (NDC/s)</translation>
+    </message>
+    <message>
+        <source>input selector</source>
+        <translation>Wahl des Eingangs</translation>
+    </message>
+    <message>
+        <source>input selector 0..5</source>
+        <translation>Auswahl des Eingangs 0..5</translation>
+    </message>
+    <message>
+        <source>instance index / count</source>
+        <translation>Index / Anzahl der Instanzen</translation>
+    </message>
+    <message>
+        <source>integer 0..n-1</source>
+        <translation>ganze Zahl 0..n-1</translation>
+    </message>
+    <message>
+        <source>internal resolution = window / divisor (1..8)</source>
+        <translation>interne Auflösung = Fenster / Teiler (1..8)</translation>
+    </message>
+    <message>
+        <source>interval for arbitrary mode</source>
+        <translation>Intervall für den freien Modus</translation>
+    </message>
+    <message>
+        <source>inv.</source>
+        <translation>Umk.</translation>
+    </message>
+    <message>
+        <source>inverse aspect factors</source>
+        <translation>inverse Seitenverhältnis-Faktoren</translation>
+    </message>
+    <message>
+        <source>inverse trigonometry</source>
+        <translation>Umkehrfunktionen der Trigonometrie</translation>
+    </message>
+    <message>
+        <source>inversion iteration cap</source>
+        <translation>Obergrenze der Inversions-Iterationen</translation>
+    </message>
+    <message>
+        <source>invert in-blend buffer depth</source>
+        <translation>Puffertiefe der Eingangsmischung umkehren</translation>
+    </message>
+    <message>
+        <source>invert out-blend buffer depth</source>
+        <translation>Puffertiefe der Ausgangsmischung umkehren</translation>
+    </message>
+    <message>
+        <source>invert the (possibly modified) beat</source>
+        <translation>den (womöglich veränderten) Beat umkehren</translation>
+    </message>
+    <message>
+        <source>invert the depth (luminance)</source>
+        <translation>die Tiefe (Luminanz) umkehren</translation>
+    </message>
+    <message>
+        <source>invert the depth ramp</source>
+        <translation>die Tiefenrampe umkehren</translation>
+    </message>
+    <message>
+        <source>iso value of the surface</source>
+        <translation>Iso-Wert der Oberfläche</translation>
+    </message>
+    <message>
+        <source>italic</source>
+        <translation>kursiv</translation>
+    </message>
+    <message>
+        <source>iteration→LUT position factor</source>
+        <translation>Faktor Iteration→LUT-Position</translation>
+    </message>
+    <message>
+        <source>jump to beatSpeed on a beat</source>
+        <translation>springt bei Beat auf beatSpeed</translation>
+    </message>
+    <message>
+        <source>jump to depth2 on beat, ease back</source>
+        <translation>springt bei Beat auf depth2 und gleitet zurück</translation>
+    </message>
+    <message>
+        <source>jump to quality2 on beat, then ease back</source>
+        <translation>springt bei Beat auf quality2 und gleitet dann zurück</translation>
+    </message>
+    <message>
+        <source>jump to size2 on beat (AVS enabled bit 1)</source>
+        <translation>springt bei Beat auf size2 (AVS enabled-Bit 1)</translation>
+    </message>
+    <message>
+        <source>kalimba: 3 N at full strength, the thumb&apos;s force (open; S183 KA1 a) — the displacement follows from the tine&apos;s stiffness, so the force at the mount is even over the range</source>
+        <translation>Kalimba: 3 N bei voller Stärke, die Kraft des Daumens (offen; S183 KA1 a) — die Auslenkung folgt aus der Steifigkeit der Zunge, damit ist die Kraft an der Halterung über den Umfang gleichmäßig</translation>
+    </message>
+    <message>
+        <source>key-light direction</source>
+        <translation>Richtung des Hauptlichts</translation>
+    </message>
+    <message>
+        <source>key-light direction (azimuth)</source>
+        <translation>Richtung des Hauptlichts (Azimut)</translation>
+    </message>
+    <message>
+        <source>key-light direction (elevation)</source>
+        <translation>Richtung des Hauptlichts (Höhenwinkel)</translation>
+    </message>
+    <message>
+        <source>keyPressure</source>
+        <translation>Tastendruck</translation>
+    </message>
+    <message>
+        <source>kill rate</source>
+        <translation>Kill-Rate</translation>
+    </message>
+    <message>
+        <source>leave pixels near `color` untouched</source>
+        <translation>Pixel nahe `color` unverändert lassen</translation>
+    </message>
+    <message>
+        <source>left and right sample, after gain and before rotate, size and shift; y runs up (per point)</source>
+        <translation>linkes und rechtes Sample, nach Gain und vor Drehung, Größe und Verschiebung; y läuft nach oben (je Punkt)</translation>
+    </message>
+    <message>
+        <source>left shape colour</source>
+        <translation>Farbe der linken Form</translation>
+    </message>
+    <message>
+        <source>legacy x,y in 0..100 instead of 0..1</source>
+        <translation>altes x,y in 0..100 statt 0..1</translation>
+    </message>
+    <message>
+        <source>length</source>
+        <translation>Länge</translation>
+    </message>
+    <message>
+        <source>let every (skipcount+1)-th beat through</source>
+        <translation>jeden (skipcount+1)-ten Beat durchlassen</translation>
+    </message>
+    <message>
+        <source>lifetime</source>
+        <translation>Lebensdauer</translation>
+    </message>
+    <message>
+        <source>lifetime scatter per particle</source>
+        <translation>Streuung der Lebensdauer je Partikel</translation>
+    </message>
+    <message>
+        <source>light position</source>
+        <translation>Lage des Lichts</translation>
+    </message>
+    <message>
+        <source>line blend mode (Replace … Minimum)</source>
+        <translation>Mischart der Linien (Ersetzen … Minimum)</translation>
+    </message>
+    <message>
+        <source>line width</source>
+        <translation>Linienbreite</translation>
+    </message>
+    <message>
+        <source>line width at the root</source>
+        <translation>Linienbreite an der Wurzel</translation>
+    </message>
+    <message>
+        <source>line width for following scopes (px, 0 = leave)</source>
+        <translation>Linienbreite für nachfolgende Scopes (px, 0 = unverändert)</translation>
+    </message>
+    <message>
+        <source>line width for the following scopes (0 = leave)</source>
+        <translation>Linienbreite der folgenden Scopes (0 = lassen)</translation>
+    </message>
+    <message>
+        <source>lines</source>
+        <translation>Linien</translation>
+    </message>
+    <message>
+        <source>lip</source>
+        <translation>Lippe</translation>
+    </message>
+    <message>
+        <source>list buffer -&gt; parent</source>
+        <translation>Listenpuffer -&gt; Eltern</translation>
+    </message>
+    <message>
+        <source>logical AND (a≠0 and b≠0)</source>
+        <translation>logisches UND (a≠0 und b≠0)</translation>
+    </message>
+    <message>
+        <source>logical NOT (1 if a=0)</source>
+        <translation>logisches NICHT (1, wenn a=0)</translation>
+    </message>
+    <message>
+        <source>logical OR</source>
+        <translation>logisches ODER</translation>
+    </message>
+    <message>
+        <source>look-at target</source>
+        <translation>Blickziel</translation>
+    </message>
+    <message>
+        <source>look-at target, depth (z+ = toward the viewer)</source>
+        <translation>Blickziel, Tiefe (z+ = zum Betrachter)</translation>
+    </message>
+    <message>
+        <source>look-at target, up axis</source>
+        <translation>Blickziel, Hochachse</translation>
+    </message>
+    <message>
+        <source>loop</source>
+        <translation>Loop</translation>
+    </message>
+    <message>
+        <source>loop while cond≠0 (with a body block)</source>
+        <translation>Schleife, solange cond≠0 (mit einem Anweisungsblock)</translation>
+    </message>
+    <message>
+        <source>luminance (0.32/0.49/0.29 weights)</source>
+        <translation>Luminanz (Gewichte 0.32/0.49/0.29)</translation>
+    </message>
+    <message>
+        <source>magnetic</source>
+        <translation>magnetisch</translation>
+    </message>
+    <message>
+        <source>mainImage source of the Image pass (empty = starter)</source>
+        <translation>mainImage-Quelltext des Bild-Passes (leer = Startvorlage)</translation>
+    </message>
+    <message>
+        <source>mallet</source>
+        <translation>Schlägel</translation>
+    </message>
+    <message>
+        <source>malletOffset</source>
+        <translation>Schlägelort</translation>
+    </message>
+    <message>
+        <source>map coefficients</source>
+        <translation>Koeffizienten der Abbildung</translation>
+    </message>
+    <message>
+        <source>mark unsynchronised lyrics with &quot;(not synced)&quot;</source>
+        <translation>nicht synchrone Songtexte mit „(nicht synchron)“ kennzeichnen</translation>
+    </message>
+    <message>
+        <source>match radius (near mode)</source>
+        <translation>Radius der Übereinstimmung (Modus Nah)</translation>
+    </message>
+    <message>
+        <source>matrixTranslate z (original 400)</source>
+        <translation>matrixTranslate z (Original 400)</translation>
+    </message>
+    <message>
+        <source>measured at Salamander (Yamaha C5) through the model, 31d-4</source>
+        <translation>an Salamander (Yamaha C5) durch das Modell gemessen, 31d-4</translation>
+    </message>
+    <message>
+        <source>measured iterations</source>
+        <translation>gemessene Iterationen</translation>
+    </message>
+    <message>
+        <source>melodica (F3-C6) as the accordion treble D3 (ZH2 a, assumption, unmeasured): chamber 1 cm3 at C4, exponent -0.9, derived with the pallet (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Melodika (F3–C6) wie der Akkordeon-Diskant D3 (ZH2 a, Annahme, nicht gemessen): Kammer 1 cm³ bei C4, Exponent -0,9, zusammen mit der Klappe hergeleitet (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>melodica (F3-C6) as the accordion treble D3 (ZH2 a, assumption, unmeasured): channel area 3.45 x 2 mm2 (open, IC)</source>
+        <translation>Melodika (F3–C6) wie der Akkordeon-Diskant D3 (ZH2 a, Annahme, nicht gemessen): Kanalfläche 3,45 x 2 mm² (offen, IC)</translation>
+    </message>
+    <message>
+        <source>melodica (F3-C6) as the accordion treble D3 (ZH2 a, assumption, unmeasured): channel length 60 mm at C4, with the reed length; derived from the build-up time at A4, 60-90 ms (Llanos-Vazquez et al. 2014) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Melodika (F3–C6) wie der Akkordeon-Diskant D3 (ZH2 a, Annahme, nicht gemessen): Kanallänge 60 mm bei C4, mit der Zungenlänge; aus der Einschwingzeit bei A4 hergeleitet, 60–90 ms (Llanos-Vazquez u. a. 2014) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>melodica (F3-C6) as the accordion treble D3 (ZH2 a, assumption, unmeasured): damping ratio 0.003 (Adachi et al. 2026 Tab. 1)</source>
+        <translation>Melodika (F3–C6) wie der Akkordeon-Diskant D3 (ZH2 a, Annahme, nicht gemessen): Dämpfungsgrad 0,003 (Adachi u. a. 2026 Tab. 1)</translation>
+    </message>
+    <message>
+        <source>melodica (F3-C6) as the accordion treble D3 (ZH2 a, assumption, unmeasured): length 32.8 mm at C4 (Adachi et al. 2026 Tab. 1), exponent -0.42 through the reeds 42 mm / 142.7 Hz and 37 mm / 226.4 Hz (Llanos-Vazquez et al. 2014 Tabla 3) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Melodika (F3–C6) wie der Akkordeon-Diskant D3 (ZH2 a, Annahme, nicht gemessen): Länge 32,8 mm bei C4 (Adachi u. a. 2026 Tab. 1), Exponent -0,42 durch die Zungen 42 mm / 142,7 Hz und 37 mm / 226,4 Hz (Llanos-Vazquez u. a. 2014 Tabla 3) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>melodica (F3-C6) as the accordion treble D3 (ZH2 a, assumption, unmeasured): mass per area 2.92 kg/m2 at C4 ((2/3) x 0.248 g over half of 32.8 x 3.45 mm, Adachi et al. 2026 Tab. 1), exponent -0.7 derived from the threshold: closing pressure = mass per area x w0^2 x rest opening (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Melodika (F3–C6) wie der Akkordeon-Diskant D3 (ZH2 a, Annahme, nicht gemessen): Masse je Fläche 2,92 kg/m² bei C4 ((2/3) x 0,248 g über die Hälfte von 32,8 x 3,45 mm, Adachi u. a. 2026 Tab. 1), Exponent -0,7 aus der Schwelle hergeleitet: Schließdruck = Masse je Fläche x w0^2 x Ruheöffnung (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>melodica (F3-C6) as the accordion treble D3 (ZH2 a, assumption, unmeasured): pallet 6 mm2 at C4, exponent -0.9; derived from the pitch over the pressure at C4, -16 cent/kPa measured (Adachi et al. 2026 Fig. 5) — gives -11 (ZV5 a) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Melodika (F3–C6) wie der Akkordeon-Diskant D3 (ZH2 a, Annahme, nicht gemessen): Klappe 6 mm² bei C4, Exponent -0,9; aus der Tonhöhe über dem Druck bei C4 hergeleitet, -16 Cent/kPa gemessen (Adachi u. a. 2026 Fig. 5) — ergibt -11 (ZV5 a) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>melodica (F3-C6) as the accordion treble D3 (ZH2 a, assumption, unmeasured): rest opening 0.30 mm at C4 (Adachi et al. 2026 Tab. 1), exponent -0.7 derived — keeps the opening about the reed thickness (workshop rule, report only) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Melodika (F3–C6) wie der Akkordeon-Diskant D3 (ZH2 a, Annahme, nicht gemessen): Ruheöffnung 0,30 mm bei C4 (Adachi u. a. 2026 Tab. 1), Exponent -0,7 hergeleitet — hält die Öffnung bei etwa der Zungendicke (Werkstattregel, nur Bericht) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>melodica (F3-C6) as the accordion treble D3 (ZH2 a, assumption, unmeasured): side gap 0.14 mm at C4 (Adachi et al. 2026 Tab. 1), exponent -0.7 derived (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Melodika (F3–C6) wie der Akkordeon-Diskant D3 (ZH2 a, Annahme, nicht gemessen): Seitenspalt 0,14 mm bei C4 (Adachi u. a. 2026 Tab. 1), Exponent -0,7 hergeleitet (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>melodica (F3-C6) as the accordion treble D3 (ZH2 a, assumption, unmeasured): width 3.45 mm at C4 (Adachi et al. 2026 Tab. 1), exponent -0.2 through a bass reed 60 x 6 mm (forum accordionists.info, low weight) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
+        <translation>Melodika (F3–C6) wie der Akkordeon-Diskant D3 (ZH2 a, Annahme, nicht gemessen): Breite 3,45 mm bei C4 (Adachi u. a. 2026 Tab. 1), Exponent -0,2 durch eine Basszunge 60 x 6 mm (Forum accordionists.info, geringes Gewicht) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</translation>
+    </message>
+    <message>
+        <source>mesh line colour</source>
+        <translation>Linienfarbe des Meshs</translation>
+    </message>
+    <message>
+        <source>min milliseconds between frame advances</source>
+        <translation>Mindestzeit in Millisekunden zwischen zwei Frame-Wechseln</translation>
+    </message>
+    <message>
+        <source>mirror flags</source>
+        <translation>Spiegel-Schalter</translation>
+    </message>
+    <message>
+        <source>miss color (0x00RRGGBB)</source>
+        <translation>Farbe ohne Treffer (0x00RRGGBB)</translation>
+    </message>
+    <message>
+        <source>morph to the *2 set on a beat</source>
+        <translation>bei Beat auf den *2-Satz übergehen</translation>
+    </message>
+    <message>
+        <source>motion vector grid</source>
+        <translation>Raster der Bewegungsvektoren</translation>
+    </message>
+    <message>
+        <source>motor</source>
+        <translation>Motor</translation>
+    </message>
+    <message>
+        <source>multiplier mode</source>
+        <translation>Modus des Multiplikators</translation>
+    </message>
+    <message>
+        <source>mute</source>
+        <translation>Dämpfer</translation>
+    </message>
+    <message>
+        <source>natural log; log(x,10) for base-10</source>
+        <translation>natürlicher Logarithmus; log(x,10) für Basis 10</translation>
+    </message>
+    <message>
+        <source>no bend (ZV7 a)</source>
+        <translation>kein Bend (ZV7 a)</translation>
+    </message>
+    <message>
+        <source>no slide</source>
+        <translation>kein Zug</translation>
+    </message>
+    <message>
+        <source>no valves</source>
+        <translation>keine Ventile</translation>
+    </message>
+    <message>
+        <source>noise texture sizes</source>
+        <translation>Größen der Rauschtexturen</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>keine</translation>
+    </message>
+    <message>
+        <source>normiere: peak 0.5 at the middle key of the instrument, level 0 (IK2-10 a)</source>
+        <translation>normiere: Spitze 0,5 an der mittleren Taste des Instruments, Pegel 0 (IK2-10 a)</translation>
+    </message>
+    <message>
+        <source>normiere: peak 0.5 at the middle key of the instrument, level 0 (expression 1), held 1 s (IK2-10 a)</source>
+        <translation>normiere: Spitze 0,5 an der mittleren Taste des Instruments, Pegel 0 (Expression 1), 1 s gehalten (IK2-10 a)</translation>
+    </message>
+    <message>
+        <source>normiere: peak 0.5 at the middle key of the instrument, level 0 (expression 1), held 1 s (IK2-10 a; IC: 0.6 s at the middle above the bass side)</source>
+        <translation>normiere: Spitze 0,5 an der mittleren Taste des Instruments, Pegel 0 (Expression 1), 1 s gehalten (IK2-10 a; IC: 0,6 s in der Mitte über der Bassseite)</translation>
+    </message>
+    <message>
+        <source>normiere: peak 0.5 at the middle key of the instrument, level 0, two rounds (the noise parts follow it; IK2-10 a)</source>
+        <translation>normiere: Spitze 0,5 an der mittleren Taste des Instruments, Pegel 0, zwei Durchgänge (die Rauschteile folgen ihr; IK2-10 a)</translation>
+    </message>
+    <message>
+        <source>normiere: peak 0.5 of the force at a rigid bridge at the middle key of the instrument, level 0, held 1 s (IK2-10 a)</source>
+        <translation>normiere: Spitze 0,5 der Kraft an einem starren Steg an der mittleren Taste des Instruments, Pegel 0, 1 s gehalten (IK2-10 a)</translation>
+    </message>
+    <message>
+        <source>not used: only the harpsichord has registers (RG1 a); its 4&apos; string at C4 as a placeholder</source>
+        <translation>nicht verwendet: nur das Cembalo hat Register (RG1 a); dessen 4&apos;-Saite bei C4 als Platzhalter</translation>
+    </message>
+    <message>
+        <source>not used: plucked by displacement (pluckBy); the values of the harpsichord as a placeholder</source>
+        <translation>nicht verwendet: gezupft über die Auslenkung (pluckBy); die Werte des Cembalos als Platzhalter</translation>
+    </message>
+    <message>
+        <source>not used: the string set holds the strings (ZG2 a); the values of the harpsichord as a placeholder</source>
+        <translation>nicht verwendet: der Saitensatz hält die Saiten (ZG2 a); die Werte des Cembalos als Platzhalter</translation>
+    </message>
+    <message>
+        <source>number</source>
+        <translation>Zahl</translation>
+    </message>
+    <message>
+        <source>number of balls</source>
+        <translation>Anzahl der Kugeln</translation>
+    </message>
+    <message>
+        <source>number of copies</source>
+        <translation>Zahl der Kopien</translation>
+    </message>
+    <message>
+        <source>number of copies 1..8</source>
+        <translation>Anzahl der Kopien 1..8</translation>
+    </message>
+    <message>
+        <source>number of groups in the list</source>
+        <translation>Anzahl der Gruppen in der Liste</translation>
+    </message>
+    <message>
+        <source>number of lines of the lyrics</source>
+        <translation>Zahl der Zeilen des Songtexts</translation>
+    </message>
+    <message>
+        <source>number of orbs</source>
+        <translation>Zahl der Kugeln</translation>
+    </message>
+    <message>
+        <source>number of spokes</source>
+        <translation>Anzahl der Speichen</translation>
+    </message>
+    <message>
+        <source>number of spokes (reference fixed at 5)</source>
+        <translation>Anzahl der Speichen (Referenz fest 5)</translation>
+    </message>
+    <message>
+        <source>number of stars on opposite orbits</source>
+        <translation>Anzahl der Sterne auf gegenüberliegenden Bahnen</translation>
+    </message>
+    <message>
+        <source>number of tentacles</source>
+        <translation>Anzahl der Tentakel</translation>
+    </message>
+    <message>
+        <source>number of the line that has just ended (0 = none yet)</source>
+        <translation>Nummer der Zeile, die gerade zu Ende ist (0 = noch keine)</translation>
+    </message>
+    <message>
+        <source>number of the pass (multipass)</source>
+        <translation>Nummer des Passes (Multipass)</translation>
+    </message>
+    <message>
+        <source>number of the running line (0 = before the first line)</source>
+        <translation>Nummer der laufenden Zeile (0 = vor der ersten Zeile)</translation>
+    </message>
+    <message>
+        <source>number of the word being sung in the running line (1 = first; 0 = none, or the lyrics carry no word times)</source>
+        <translation>Nummer des Worts, das in der laufenden Zeile gerade gesungen wird (1 = erstes; 0 = keines, oder der Songtext hat keine Wortzeiten)</translation>
+    </message>
+    <message>
+        <source>number of words of the running line</source>
+        <translation>Zahl der Wörter der laufenden Zeile</translation>
+    </message>
+    <message>
+        <source>octavesFifthsFourths</source>
+        <translation>Oktaven, Quinten, Quarten</translation>
+    </message>
+    <message>
+        <source>off</source>
+        <translation>aus</translation>
+    </message>
+    <message>
+        <source>offen: 0,5 m — bestimmt die Lage der Tonabnehmer relativ (Steg 4 cm fest); eine Laengentabelle je Taste fehlt (Remaggi 2012: 67,8 cm bei 161 Hz)</source>
+        <translation>offen: 0,5 m — bestimmt die Lage der Tonabnehmer relativ (Steg 4 cm fest); eine Längentabelle je Taste fehlt (Remaggi 2012: 67,8 cm bei 161 Hz)</translation>
+    </message>
+    <message>
+        <source>offen: 1 kg (Einschaetzung, Messingrohr um 1,5 m)</source>
+        <translation>offen: 1 kg (Einschätzung, Messingrohr um 1,5 m)</translation>
+    </message>
+    <message>
+        <source>offen: 30 g (Einschaetzung)</source>
+        <translation>offen: 30 g (Einschätzung)</translation>
+    </message>
+    <message>
+        <source>offen: 50 g (Einschaetzung, kleiner Stahlstab); M4</source>
+        <translation>offen: 50 g (Einschätzung, kleiner Stahlstab); M4</translation>
+    </message>
+    <message>
+        <source>offen: Daempferschieber in Stellung 1 (Einschaetzung)</source>
+        <translation>offen: Dämpferschieber in Stellung 1 (Einschätzung)</translation>
+    </message>
+    <message>
+        <source>offen: Filzdaempfer (Einschaetzung)</source>
+        <translation>offen: Filzdämpfer (Einschätzung)</translation>
+    </message>
+    <message>
+        <source>offen: Filzleiste (Patent: „halbe Amplitude in 1,5 s“ — nur Bericht, unklar ob gedaempft); M7 an Iowa „Dampen“</source>
+        <translation>offen: Filzleiste (Patent: „halbe Amplitude in 1,5 s“ — nur Bericht, unklar ob gedämpft); M7 an Iowa „Dampen“</translation>
+    </message>
+    <message>
+        <source>offen: Kragbalken 6,267 (Rechnung); das Lot an der Spitze hebt das Verhaeltnis (Pfeifle 2017: Zunge mit Lot, ohne Zahl)</source>
+        <translation>offen: Kragbalken 6,267 (Rechnung); das Lot an der Spitze hebt das Verhältnis (Pfeifle 2017: Zunge mit Lot, ohne Zahl)</translation>
+    </message>
+    <message>
+        <source>offen: Mitte (messplan M3: „Mitte üblich“, Einschaetzung); Spur Schlaegel-Ort (T3b a)</source>
+        <translation>offen: Mitte (messplan M3: „Mitte üblich“, Einschätzung); Spur Schlägel-Ort (T3b a)</translation>
+    </message>
+    <message>
+        <source>offen: Pedal-Daempfer (Einschaetzung)</source>
+        <translation>offen: Pedal-Dämpfer (Einschätzung)</translation>
+    </message>
+    <message>
+        <source>offen: alle Moden gleich gewichtet (Ausgang ist q̈, die Hoehen schon ∝ ω²); M3</source>
+        <translation>offen: alle Moden gleich gewichtet (Ausgang ist q̈, die Höhen schon ∝ ω²); M3</translation>
+    </message>
+    <message>
+        <source>offen: auf der Laengsachse (dann ohne Torsion); M1</source>
+        <translation>offen: auf der Längsachse (dann ohne Torsion); M1</translation>
+    </message>
+    <message>
+        <source>offen: die Garnwicklung daempft die ganze Saite (Einschaetzung)</source>
+        <translation>offen: die Garnwicklung dämpft die ganze Saite (Einschätzung)</translation>
+    </message>
+    <message>
+        <source>offen: fester Verlustfaktor; Rucz S. 7: hoehere Teiltoene „significantly greater“ — erwartet κ &gt; 0; zu setzen an Iowa (M2)</source>
+        <translation>offen: fester Verlustfaktor; Rucz S. 7: höhere Teiltöne „significantly greater“ — erwartet κ &gt; 0; zu setzen an Iowa (M2)</translation>
+    </message>
+    <message>
+        <source>offen: gleichfoermiger Stahlstab (keine Fachquelle)</source>
+        <translation>offen: gleichförmiger Stahlstab (keine Fachquelle)</translation>
+    </message>
+    <message>
+        <source>offen: ueber der kritischen Kopplung (Rucz: T60 des Grundtons 0,7 s = Mittel der Daempfungen, das verlangt κ ≥ κ_c); 1,2 meidet die Entartung bei 1 (L11) und haelt die Schwebung unter 2 Hz; M5</source>
+        <translation>offen: über der kritischen Kopplung (Rucz: T60 des Grundtons 0,7 s = Mittel der Dämpfungen, das verlangt κ ≥ κ_c); 1,2 meidet die Entartung bei 1 (L11) und hält die Schwebung unter 2 Hz; M5</translation>
+    </message>
+    <message>
+        <source>offen: ueber der zweiten Mode der Abstand des gleichfoermigen Balkens (4·5,404/2,757)</source>
+        <translation>offen: über der zweiten Mode der Abstand des gleichförmigen Balkens (4·5,404/2,757)</translation>
+    </message>
+    <message>
+        <source>offen: wie der Daempfer des Fluegels im Diskant (Vorbild 0,2 s)</source>
+        <translation>offen: wie der Dämpfer des Flügels im Diskant (Vorbild 0,2 s)</translation>
+    </message>
+    <message>
+        <source>offen: ξ = 1e-3 (Einschaetzung, Messingleiste)</source>
+        <translation>offen: ξ = 1e-3 (Einschätzung, Messingleiste)</translation>
+    </message>
+    <message>
+        <source>offen: ξ = 1e-4 (Aluminium daempft schwaecher als Palisander mit 2,57e-4, Einschaetzung); M2 an Iowa „Sustain“</source>
+        <translation>offen: ξ = 1e-4 (Aluminium dämpft schwächer als Palisander mit 2,57e-4, Einschätzung); M2 an Iowa „Sustain“</translation>
+    </message>
+    <message>
+        <source>offen: ξ = 1e-4 (Stahl, Einschaetzung)</source>
+        <translation>offen: ξ = 1e-4 (Stahl, Einschätzung)</translation>
+    </message>
+    <message>
+        <source>offen: ξ = 1e-4 (Stahl, Einschaetzung); M2 an Iowa „Bells“</source>
+        <translation>offen: ξ = 1e-4 (Stahl, Einschätzung); M2 an Iowa „Bells“</translation>
+    </message>
+    <message>
+        <source>offen: ξ = 5e-4 (Einschaetzung)</source>
+        <translation>offen: ξ = 5e-4 (Einschätzung)</translation>
+    </message>
+    <message>
+        <source>offen: ξ = 5e-5 (Messingrohr klingt lang, Einschaetzung); M2</source>
+        <translation>offen: ξ = 5e-5 (Messingrohr klingt lang, Einschätzung); M2</translation>
+    </message>
+    <message>
+        <source>offset from the centre, percent of height (negative = up)</source>
+        <translation>Versatz von der Mitte, Prozent der Höhe (negativ = nach oben)</translation>
+    </message>
+    <message>
+        <source>offset from the centre, percent of width (-100..100)</source>
+        <translation>Versatz von der Mitte, Prozent der Breite (-100..100)</translation>
+    </message>
+    <message>
+        <source>offset from the place of the line, percent of height (negative = up)</source>
+        <translation>Versatz vom Platz der Zeile, Prozent der Höhe (negativ = nach oben)</translation>
+    </message>
+    <message>
+        <source>offset from the place of the line, percent of width</source>
+        <translation>Versatz vom Platz der Zeile, Prozent der Breite</translation>
+    </message>
+    <message>
+        <source>ohne Bedeutung (das Garn daempft)</source>
+        <translation>ohne Bedeutung (das Garn dämpft)</translation>
+    </message>
+    <message>
+        <source>ohne Daempfer</source>
+        <translation>ohne Dämpfer</translation>
+    </message>
+    <message>
+        <source>on</source>
+        <translation>an</translation>
+    </message>
+    <message>
+        <source>on-beat jump value</source>
+        <translation>Wert, auf den der Beat springt</translation>
+    </message>
+    <message>
+        <source>on-beat radius</source>
+        <translation>Radius beim Beat</translation>
+    </message>
+    <message>
+        <source>on-beat resolution</source>
+        <translation>Auflösung beim Beat</translation>
+    </message>
+    <message>
+        <source>on-beat resolution 1..100</source>
+        <translation>Auflösung beim Beat 1..100</translation>
+    </message>
+    <message>
+        <source>on-beat speed</source>
+        <translation>Tempo beim Beat</translation>
+    </message>
+    <message>
+        <source>on-beat strength</source>
+        <translation>Stärke beim Beat</translation>
+    </message>
+    <message>
+        <source>on-beat target alpha</source>
+        <translation>Ziel-Alpha beim Beat</translation>
+    </message>
+    <message>
+        <source>on-beat target distance</source>
+        <translation>Zielabstand beim Beat</translation>
+    </message>
+    <message>
+        <source>on-beat target rotation delta</source>
+        <translation>Zieländerung der Drehung beim Beat</translation>
+    </message>
+    <message>
+        <source>on-beat zoom</source>
+        <translation>Zoom beim Beat</translation>
+    </message>
+    <message>
+        <source>one law for trombone, trumpet and alphorn (LW1 a, S289): the exponent with the smallest common spread of the computed over the measured threshold on trombone (Gilbert et al. 2018 Fig. 4) and trumpet (Doc et al. 2023 Tab. I) out of 16 pairs: mean 0.73, factor 1.09</source>
+        <translation>ein Gesetz für Posaune, Trompete und Alphorn (LW1 a, S289): der Exponent mit der kleinsten gemeinsamen Streuung der gerechneten gegen die gemessene Schwelle an Posaune (Gilbert et al. 2018 Abb. 4) und Trompete (Doc et al. 2023 Tab. I) aus 16 Paaren: Mittel 0,73, Faktor 1,09</translation>
+    </message>
+    <message>
+        <source>one lip for trombone, trumpet and alphorn (LW1 a, S289; changes LR8 a, HP5 a, LR15 a): Cullen, Gilbert &amp; Campbell 2000 Tab. B, embouchures 8–10 of artificial lips at 210 Hz: 16.7 kg/m², rest opening 0.49 mm, Q 9.5; width 12 mm; measured on artificial lips, transferred (human lips at rest: Q 1.5–2.4, Newton 2009 Tab. 4.2)</source>
+        <translation>eine Lippe für Posaune, Trompete und Alphorn (LW1 a, S289; ändert LR8 a, HP5 a, LR15 a): Cullen, Gilbert &amp; Campbell 2000 Tab. B, Ansätze 8–10 künstlicher Lippen bei 210 Hz: 16,7 kg/m², Ruheöffnung 0,49 mm, Q 9,5; Breite 12 mm; an künstlichen Lippen gemessen, übertragen (menschliche Lippen in Ruhe: Q 1,5–2,4, Newton 2009 Tab. 4.2)</translation>
+    </message>
+    <message>
+        <source>one wind for all keys (ZV2 a), geometric over the expression: accordion and melodica 200–1600 Pa (assumption; the lab axis of Adachi et al. 2026 is 0–2.5 kPa), harmonium 200–1500 Pa (&quot;0.2-1.5 kPa in a real harmonium&quot;, Puranik &amp; Scavone 2023 p. 1810), harmonica 150–1000 Pa (assumption; Millot &amp; Baumann compute 570 and 783 Pa); every key speaks over its range (S190 34j-5)</source>
+        <translation>ein Wind für alle Tasten (ZV2 a), geometrisch über die Expression: Akkordeon und Melodica 200–1600 Pa (Annahme; die Laborachse von Adachi et al. 2026 ist 0–2,5 kPa), Harmonium 200–1500 Pa („0.2-1.5 kPa in a real harmonium“, Puranik &amp; Scavone 2023 S. 1810), Mundharmonika 150–1000 Pa (Annahme; Millot &amp; Baumann rechnen 570 und 783 Pa); jede Taste spricht über ihren ganzen Bereich an (S190 34j-5)</translation>
+    </message>
+    <message>
+        <source>only pass every (skipCount+1)-th beat</source>
+        <translation>nur jeden (skipCount+1)-ten Beat durchlassen</translation>
+    </message>
+    <message>
+        <source>onto the image: 0 replace, 1 additive, 2 50/50</source>
+        <translation>auf das Bild: 0 ersetzen, 1 additiv, 2 50/50</translation>
+    </message>
+    <message>
+        <source>opacity (scales the contribution in all blend modes)</source>
+        <translation>Deckkraft (skaliert den Beitrag in allen Mischarten)</translation>
+    </message>
+    <message>
+        <source>open</source>
+        <translation>offen</translation>
+    </message>
+    <message>
+        <source>open: &quot;nearly negligible&quot; (forum, report only); 1 = as without (IC K1 F-4-1 a)</source>
+        <translation>offen: „nearly negligible“ (Forum, nur Bericht); 1 = wie ohne (IC K1 F-4-1 a)</translation>
+    </message>
+    <message>
+        <source>open: no model found in the literature (IC draft section 2.1)</source>
+        <translation>offen: kein Modell in der Literatur gefunden (IC-Entwurf Abschnitt 2.1)</translation>
+    </message>
+    <message>
+        <source>openStrings</source>
+        <translation>Leersaiten</translation>
+    </message>
+    <message>
+        <source>orb index (per orb)</source>
+        <translation>Kugelindex (je Kugel)</translation>
+    </message>
+    <message>
+        <source>orb position</source>
+        <translation>Lage der Kugel</translation>
+    </message>
+    <message>
+        <source>orb radius</source>
+        <translation>Radius der Kugel</translation>
+    </message>
+    <message>
+        <source>orbit rotation per frame</source>
+        <translation>Drehung der Bahn je Frame</translation>
+    </message>
+    <message>
+        <source>orbit rotation per frame (r_rotstar: r1 += 0.1)</source>
+        <translation>Drehung der Umlaufbahn je Frame (r_rotstar: r1 += 0.1)</translation>
+    </message>
+    <message>
+        <source>orbit speed</source>
+        <translation>Bahntempo</translation>
+    </message>
+    <message>
+        <source>orbit width factor</source>
+        <translation>Faktor der Bahnbreite</translation>
+    </message>
+    <message>
+        <source>ordered-zone color (negative exponent)</source>
+        <translation>Farbe der geordneten Zone (negativer Exponent)</translation>
+    </message>
+    <message>
+        <source>original AVS effect id (or 0 if hand-built)</source>
+        <translation>ursprüngliche AVS-Effekt-ID (oder 0, wenn von Hand gebaut)</translation>
+    </message>
+    <message>
+        <source>original AVS filename (reference only)</source>
+        <translation>ursprünglicher AVS-Dateiname (nur zur Auskunft)</translation>
+    </message>
+    <message>
+        <source>outer / inner border</source>
+        <translation>äußerer / innerer Rand</translation>
+    </message>
+    <message>
+        <source>outline color 0x00RRGGBB</source>
+        <translation>Umrissfarbe 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>outline width in pixels</source>
+        <translation>Breite des Umrisses in Pixeln</translation>
+    </message>
+    <message>
+        <source>output opacity of the group (Blend Out = Adjustable); runs after the children, sees the group&apos;s registers</source>
+        <translation>Deckkraft der Gruppe am Ausgang (Mischung Ausgang = Einstellbar); läuft nach den Kindern, sieht die Register der Gruppe</translation>
+    </message>
+    <message>
+        <source>overall level</source>
+        <translation>Gesamtpegel</translation>
+    </message>
+    <message>
+        <source>override the blend (AVS bit 31)</source>
+        <translation>die Mischart überschreiben (AVS-Bit 31)</translation>
+    </message>
+    <message>
+        <source>own</source>
+        <translation>eigen</translation>
+    </message>
+    <message>
+        <source>own color 0x00RRGGBB (with `useOwnColor`)</source>
+        <translation>eigene Farbe 0x00RRGGBB (bei `useOwnColor`)</translation>
+    </message>
+    <message>
+        <source>palette drift per second</source>
+        <translation>Wandern der Palette je Sekunde</translation>
+    </message>
+    <message>
+        <source>palette: peak</source>
+        <translation>Palette: Gipfel</translation>
+    </message>
+    <message>
+        <source>palette: valley</source>
+        <translation>Palette: Tal</translation>
+    </message>
+    <message>
+        <source>pan (x)</source>
+        <translation>Versatz (x)</translation>
+    </message>
+    <message>
+        <source>pan (y)</source>
+        <translation>Versatz (y)</translation>
+    </message>
+    <message>
+        <source>pan offset</source>
+        <translation>Versatz der Ansicht</translation>
+    </message>
+    <message>
+        <source>parent -&gt; list buffer</source>
+        <translation>Eltern -&gt; Listenpuffer</translation>
+    </message>
+    <message>
+        <source>particle color 0x00RRGGBB</source>
+        <translation>Partikelfarbe 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>particle colour</source>
+        <translation>Farbe des Partikels</translation>
+    </message>
+    <message>
+        <source>particle radius (px)</source>
+        <translation>Partikelradius (px)</translation>
+    </message>
+    <message>
+        <source>particle radius / on-beat radius</source>
+        <translation>Radius des Partikels / Radius beim Beat</translation>
+    </message>
+    <message>
+        <source>per 100 N</source>
+        <translation>je 100 N</translation>
+    </message>
+    <message>
+        <source>per grid point: color (red/green/blue)</source>
+        <translation>je Gitterpunkt: Farbe (red/green/blue)</translation>
+    </message>
+    <message>
+        <source>per input</source>
+        <translation>je Eingang</translation>
+    </message>
+    <message>
+        <source>per orb (i = orb index)</source>
+        <translation>je Kugel (i = Kugelindex)</translation>
+    </message>
+    <message>
+        <source>per type</source>
+        <translation>je nach Typ</translation>
+    </message>
+    <message>
+        <source>per-copy weight</source>
+        <translation>Gewicht je Kopie</translation>
+    </message>
+    <message>
+        <source>per-copy weight 0..255</source>
+        <translation>Gewicht je Kopie 0..255</translation>
+    </message>
+    <message>
+        <source>per-frame colour step</source>
+        <translation>Farbschritt je Frame</translation>
+    </message>
+    <message>
+        <source>per-frame rotation</source>
+        <translation>Drehung je Frame</translation>
+    </message>
+    <message>
+        <source>per-frame step 0..92 (AVS range)</source>
+        <translation>Schritt je Frame 0..92 (AVS-Bereich)</translation>
+    </message>
+    <message>
+        <source>per-frame zoom factor</source>
+        <translation>Zoomfaktor je Frame</translation>
+    </message>
+    <message>
+        <source>per-frame zoom factor (&gt;1 zooms in)</source>
+        <translation>Zoomfaktor je Frame (&gt;1 zoomt hinein)</translation>
+    </message>
+    <message>
+        <source>per-pixel blend (if used)</source>
+        <translation>Mischung je Pixel (falls benutzt)</translation>
+    </message>
+    <message>
+        <source>per_frame q values (script contract)</source>
+        <translation>q-Werte aus per_frame (Skript-Vertrag)</translation>
+    </message>
+    <message>
+        <source>per_pixel only: vertex position (rect + polar)</source>
+        <translation>nur per_pixel: Vertex-Position (kartesisch + polar)</translation>
+    </message>
+    <message>
+        <source>per_pixel position (rect + polar)</source>
+        <translation>Lage in per_pixel (rechtwinklig + polar)</translation>
+    </message>
+    <message>
+        <source>per_point: left / right channel sample</source>
+        <translation>per_point: Sample des linken / rechten Kanals</translation>
+    </message>
+    <message>
+        <source>per_point: point position</source>
+        <translation>per_point: Position des Punkts</translation>
+    </message>
+    <message>
+        <source>per_point: position along the wave</source>
+        <translation>per_point: Position entlang der Welle</translation>
+    </message>
+    <message>
+        <source>percent of height</source>
+        <translation>Prozent der Höhe</translation>
+    </message>
+    <message>
+        <source>percent of height (negative = up)</source>
+        <translation>Prozent der Höhe (negativ = nach oben)</translation>
+    </message>
+    <message>
+        <source>percent of width</source>
+        <translation>Prozent der Breite</translation>
+    </message>
+    <message>
+        <source>persists across frames (debug scratch)</source>
+        <translation>bleibt über Frames erhalten (Zwischenspeicher zum Debuggen)</translation>
+    </message>
+    <message>
+        <source>phase offset per ball</source>
+        <translation>Phasenversatz je Kugel</translation>
+    </message>
+    <message>
+        <source>pickupSelection</source>
+        <translation>Tonabnehmerwahl</translation>
+    </message>
+    <message>
+        <source>pitch glide after Marogna, Avanzini &amp; Bank 2010 eq. 20 (source); E 3.5 GPa, h 0.2 mm, nu 0.2 (Avanzini &amp; Marogna 2010 p. 898 — report only)</source>
+        <translation>Gleiten der Tonhöhe nach Marogna, Avanzini &amp; Bank 2010 Gl. 20 (Quelle); E 3,5 GPa, h 0,2 mm, nu 0,2 (Avanzini &amp; Marogna 2010 S. 898 — nur Bericht)</translation>
+    </message>
+    <message>
+        <source>pixel position 0..1</source>
+        <translation>Pixelposition 0..1</translation>
+    </message>
+    <message>
+        <source>pi·R²·depth (depths open); timpani as half ellipsoid with L/a = 1.2 (Packer 1993 p. 48 — numbers only); conga and bongo open (0)</source>
+        <translation>pi·R²·Tiefe (Tiefen offen); Pauke als halbes Ellipsoid mit L/a = 1,2 (Packer 1993 S. 48 — nur Zahlen); Conga und Bongo offen (0)</translation>
+    </message>
+    <message>
+        <source>place of the sample in the block (per point)</source>
+        <translation>Stelle des Samples im Block (je Punkt)</translation>
+    </message>
+    <message>
+        <source>place on the round of the contour (per point)</source>
+        <translation>Stelle auf dem Umlauf der Kontur (je Punkt)</translation>
+    </message>
+    <message>
+        <source>playback speed factor</source>
+        <translation>Faktor der Abspielgeschwindigkeit</translation>
+    </message>
+    <message>
+        <source>played without a lane; the switch lanes mute (at the start of each chain) and wah (over the time) set them (BW3 a)</source>
+        <translation>gespielt ohne eine Spur; die Schaltspuren mute (am Anfang jeder Kette) und wah (über die Zeit) setzen sie (BW3 a)</translation>
+    </message>
+    <message>
+        <source>pluck</source>
+        <translation>zupfen</translation>
+    </message>
+    <message>
+        <source>point colour</source>
+        <translation>Punktfarbe</translation>
+    </message>
+    <message>
+        <source>point colour (pre-seeded from table or gradient)</source>
+        <translation>Punktfarbe (vorbelegt aus Tabelle oder Verlauf)</translation>
+    </message>
+    <message>
+        <source>point colour (pre-seeded with the line colour)</source>
+        <translation>Punktfarbe (vorbelegt mit der Linienfarbe)</translation>
+    </message>
+    <message>
+        <source>point colour (pre-seeded)</source>
+        <translation>Farbe des Punkts (vorbelegt)</translation>
+    </message>
+    <message>
+        <source>point count</source>
+        <translation>Zahl der Punkte</translation>
+    </message>
+    <message>
+        <source>point count (frame code may change it)</source>
+        <translation>Anzahl der Punkte (Frame-Code darf sie ändern)</translation>
+    </message>
+    <message>
+        <source>point index (per point)</source>
+        <translation>Punktindex (je Punkt)</translation>
+    </message>
+    <message>
+        <source>point index, normalised (per point)</source>
+        <translation>Index des Punkts, normiert (je Punkt)</translation>
+    </message>
+    <message>
+        <source>point position</source>
+        <translation>Lage des Punkts</translation>
+    </message>
+    <message>
+        <source>point position (per point)</source>
+        <translation>Position des Punkts (je Punkt)</translation>
+    </message>
+    <message>
+        <source>point size</source>
+        <translation>Punktgröße</translation>
+    </message>
+    <message>
+        <source>points per star (was fixed at 5)</source>
+        <translation>Zacken je Stern (war fest 5)</translation>
+    </message>
+    <message>
+        <source>polar position (aspect-corrected)</source>
+        <translation>Polarposition (um das Seitenverhältnis korrigiert)</translation>
+    </message>
+    <message>
+        <source>polar source coord (point code)</source>
+        <translation>polare Quellkoordinate (Punkt-Code)</translation>
+    </message>
+    <message>
+        <source>polygon sides</source>
+        <translation>Seiten des Polygons</translation>
+    </message>
+    <message>
+        <source>polygons per vertex (1/p + 1/q &lt; 1/2 → hyperbolic)</source>
+        <translation>Polygone je Ecke (1/p + 1/q &lt; 1/2 → hyperbolisch)</translation>
+    </message>
+    <message>
+        <source>pool slot 0..7, 8 = current frame</source>
+        <translation>Pufferplatz 0..7, 8 = aktueller Frame</translation>
+    </message>
+    <message>
+        <source>pool slot for Buffer in-blend</source>
+        <translation>Pool-Platz für die Eingangsmischung Puffer</translation>
+    </message>
+    <message>
+        <source>pool slot for Buffer out-blend</source>
+        <translation>Pool-Platz für die Ausgangsmischung Puffer</translation>
+    </message>
+    <message>
+        <source>practice</source>
+        <translation>Übung</translation>
+    </message>
+    <message>
+        <source>preserve the image aspect (letterbox)</source>
+        <translation>das Seitenverhältnis des Bildes erhalten (Letterbox)</translation>
+    </message>
+    <message>
+        <source>preset progress (host group / playlist driven)</source>
+        <translation>Fortschritt des Presets (gesteuert von Host-Gruppe / Playlist)</translation>
+    </message>
+    <message>
+        <source>preset-global registers (shared across effects)</source>
+        <translation>Register des ganzen Presets (für alle Effekte gemeinsam)</translation>
+    </message>
+    <message>
+        <source>procedural noise (exact AddNoiseTex port)</source>
+        <translation>prozedurales Rauschen (exakte Portierung von AddNoiseTex)</translation>
+    </message>
+    <message>
+        <source>provisional (31a)</source>
+        <translation>vorläufig (31a)</translation>
+    </message>
+    <message>
+        <source>provisional: 0 until UF8 b (P3-1 a)</source>
+        <translation>vorläufig: 0 bis UF8 b (P3-1 a)</translation>
+    </message>
+    <message>
+        <source>provisional: even strike (US4 a)</source>
+        <translation>vorläufig: gleichmäßiger Anschlag (US4 a)</translation>
+    </message>
+    <message>
+        <source>provisional: no second plane (31d-7 A)</source>
+        <translation>vorläufig: keine zweite Ebene (31d-7 A)</translation>
+    </message>
+    <message>
+        <source>provisional: three times Decay (HT3 a)</source>
+        <translation>vorläufig: dreimal Decay (HT3 a)</translation>
+    </message>
+    <message>
+        <source>pseudo-random integer (deterministic, seedable)</source>
+        <translation>ganze Pseudozufallszahl (deterministisch, Startwert setzbar)</translation>
+    </message>
+    <message>
+        <source>pull toward the target per frame (original 0.004)</source>
+        <translation>Zug zum Ziel je Frame (Original 0,004)</translation>
+    </message>
+    <message>
+        <source>pull towards the target per frame</source>
+        <translation>Zug zum Ziel je Frame</translation>
+    </message>
+    <message>
+        <source>px/frame</source>
+        <translation>px/Frame</translation>
+    </message>
+    <message>
+        <source>quaternion Julia seed</source>
+        <translation>Startwert der Quaternionen-Julia</translation>
+    </message>
+    <message>
+        <source>r_dmove flags: `blend` mixes the moved pixel onto the original by the script&apos;s per-cell alpha; `nomove` skips displacement and only alpha-fades.</source>
+        <translation>r_dmove-Flags: `blend` mischt das verschobene Pixel mit dem Alpha, das das Skript je Zelle liefert, auf das Original; `nomove` lässt die Verschiebung weg und blendet nur über Alpha.</translation>
+    </message>
+    <message>
+        <source>r_mirror direction bits: 1 = top-&gt;bottom (HORIZONTAL1), 2 = bottom-&gt;top (HORIZONTAL2), 4 = left-&gt;right (VERTICAL1), 8 = right-&gt;left (VERTICAL2)</source>
+        <translation>Richtungsbits von r_mirror: 1 = oben-&gt;unten (HORIZONTAL1), 2 = unten-&gt;oben (HORIZONTAL2), 4 = links-&gt;rechts (VERTICAL1), 8 = rechts-&gt;links (VERTICAL2)</translation>
+    </message>
+    <message>
+        <source>r_trans builtins WITHOUT eval_desc (pixel-index remaps, no d/r formula): 1 = &quot;slight fuzzify&quot;, 7 = &quot;blocky partial out&quot;; 0 = code/formula path.</source>
+        <translation>Eingebaute r_trans-Effekte OHNE eval_desc (Umordnung der Pixelindizes, keine d/r-Formel): 1 = „slight fuzzify“, 7 = „blocky partial out“; 0 = Weg über Code/Formel.</translation>
+    </message>
+    <message>
+        <source>r_trans sourcemapped bits: 1 = scatter-write (source pixel is PUSHED to its target, MAX-blended), 2 = toggle bit 1 on every beat</source>
+        <translation>r_trans-Bits für sourcemapped: 1 = streuendes Schreiben (das Quellpixel wird an sein Ziel GESCHOBEN, mit MAX gemischt), 2 = Bit 1 bei jedem Beat umschalten</translation>
+    </message>
+    <message>
+        <source>radians</source>
+        <translation>Bogenmaß</translation>
+    </message>
+    <message>
+        <source>radians [-π,π]</source>
+        <translation>Bogenmaß [-π,π]</translation>
+    </message>
+    <message>
+        <source>radians per `rot` unit and frame (reference 0.01)</source>
+        <translation>Radiant je `rot`-Einheit und Frame (Referenz 0,01)</translation>
+    </message>
+    <message>
+        <source>radians per frame</source>
+        <translation>Radiant je Frame</translation>
+    </message>
+    <message>
+        <source>radians per rot unit and frame</source>
+        <translation>Radiant je Einheit von rot und Frame</translation>
+    </message>
+    <message>
+        <source>radius base without audio (was fixed at 0.1)</source>
+        <translation>Grundradius ohne Audio (war fest 0,1)</translation>
+    </message>
+    <message>
+        <source>radius scale per ball</source>
+        <translation>Skalierung des Radius je Kugel</translation>
+    </message>
+    <message>
+        <source>radius without audio</source>
+        <translation>Radius ohne Audio</translation>
+    </message>
+    <message>
+        <source>random drop spot vs. fixed dropX/dropY</source>
+        <translation>zufällige Tropfstelle statt festem dropX/dropY</translation>
+    </message>
+    <message>
+        <source>random instead of sequential word pick</source>
+        <translation>Wort zufällig statt der Reihe nach wählen</translation>
+    </message>
+    <message>
+        <source>random per load / per frame</source>
+        <translation>Zufall je Laden / je Frame</translation>
+    </message>
+    <message>
+        <source>random permutation on each beat</source>
+        <translation>zufällige Vertauschung bei jedem Beat</translation>
+    </message>
+    <message>
+        <source>random position per word</source>
+        <translation>zufällige Position je Wort</translation>
+    </message>
+    <message>
+        <source>randomize active edges on beat</source>
+        <translation>aktive Kanten bei Beat zufällig wählen</translation>
+    </message>
+    <message>
+        <source>ratio</source>
+        <translation>Verhältnis</translation>
+    </message>
+    <message>
+        <source>raymarch step cap</source>
+        <translation>Obergrenze der Raymarch-Schritte</translation>
+    </message>
+    <message>
+        <source>read module-local buffer slot i (write: megabuf(i)=v)</source>
+        <translation>Platz i des modul-lokalen Puffers lesen (schreiben: megabuf(i)=v)</translation>
+    </message>
+    <message>
+        <source>read preset-global buffer slot i (write: gmegabuf(i)=v)</source>
+        <translation>Platz i des preset-globalen Puffers lesen (schreiben: gmegabuf(i)=v)</translation>
+    </message>
+    <message>
+        <source>rect source coord when Rect coords is on</source>
+        <translation>rechtwinklige Quellkoordinate, wenn Rechteckkoordinaten an sind</translation>
+    </message>
+    <message>
+        <source>red step in the beat window (replaces `faderR`)</source>
+        <translation>Rot-Schritt im Beat-Fenster (ersetzt `faderR`)</translation>
+    </message>
+    <message>
+        <source>registers</source>
+        <translation>Register</translation>
+    </message>
+    <message>
+        <source>render only for N frames after a beat</source>
+        <translation>nach einem Beat nur N Frames lang rendern</translation>
+    </message>
+    <message>
+        <source>render the list this frame?</source>
+        <translation>Liste in diesem Frame rendern?</translation>
+    </message>
+    <message>
+        <source>replacement color</source>
+        <translation>Ersatzfarbe</translation>
+    </message>
+    <message>
+        <source>replacement colour</source>
+        <translation>Ersatzfarbe</translation>
+    </message>
+    <message>
+        <source>resolution in pixels (x, y, 1)</source>
+        <translation>Auflösung in Pixeln (x, y, 1)</translation>
+    </message>
+    <message>
+        <source>resolution per channel (audio: 512x2)</source>
+        <translation>Auflösung je Kanal (Audio: 512x2)</translation>
+    </message>
+    <message>
+        <source>returns a if cond≠0 else b (both args evaluated)</source>
+        <translation>liefert a, wenn cond≠0, sonst b (beide Argumente werden ausgewertet)</translation>
+    </message>
+    <message>
+        <source>revolutions factor (1 = one turn per ~6.3 s)</source>
+        <translation>Umlauffaktor (1 = eine Umdrehung in ~6,3 s)</translation>
+    </message>
+    <message>
+        <source>rho 0.3 at the node (ZG5 a, Pakarinen 2005: the finger as a resistance; S134: partials without a node fall 4-6 dB per period on electric guitars); the remainder of the pluck runs on the string with the finger; harp transferred (GS13 a: the heel of the left hand or the knuckle of the right, no measured value found, S259)</source>
+        <translation>rho 0,3 am Knoten (ZG5 a, Pakarinen 2005: der Finger als Widerstand; S134: Teiltöne ohne Knoten fallen auf E-Gitarren um 4-6 dB je Periode); der Rest des Zupfens läuft mit dem Finger auf der Saite weiter; Harfe übertragen (GS13 a: der Ballen der linken Hand oder der Knöchel der rechten, kein gemessener Wert gefunden, S259)</translation>
+    </message>
+    <message>
+        <source>right shape colour</source>
+        <translation>Farbe der rechten Form</translation>
+    </message>
+    <message>
+        <source>ring distance (remap it)</source>
+        <translation>Ringabstand (hier umrechnen)</translation>
+    </message>
+    <message>
+        <source>ring vertices</source>
+        <translation>Eckpunkte des Rings</translation>
+    </message>
+    <message>
+        <source>ring-wave amplitude</source>
+        <translation>Amplitude der Ringwelle</translation>
+    </message>
+    <message>
+        <source>roll</source>
+        <translation>Wirbel</translation>
+    </message>
+    <message>
+        <source>root</source>
+        <translation>Grund</translation>
+    </message>
+    <message>
+        <source>rotation</source>
+        <translation>Drehung</translation>
+    </message>
+    <message>
+        <source>rotation (of a full turn)</source>
+        <translation>Drehung (Anteil einer vollen Umdrehung)</translation>
+    </message>
+    <message>
+        <source>rotation around the view axis (degrees)</source>
+        <translation>Drehung um die Blickachse (Grad)</translation>
+    </message>
+    <message>
+        <source>rotation delta per frame</source>
+        <translation>Änderung der Drehung je Frame</translation>
+    </message>
+    <message>
+        <source>rotation speed</source>
+        <translation>Drehtempo</translation>
+    </message>
+    <message>
+        <source>rotation speed (-50..50 in AVS)</source>
+        <translation>Drehgeschwindigkeit (-50..50 in AVS)</translation>
+    </message>
+    <message>
+        <source>rotation speed (0 = still)</source>
+        <translation>Drehtempo (0 = steht)</translation>
+    </message>
+    <message>
+        <source>rotation speed (r_oscstar: m_r += 0.01*rot; 0 = still)</source>
+        <translation>Drehgeschwindigkeit (r_oscstar: m_r += 0.01*rot; 0 = Stillstand)</translation>
+    </message>
+    <message>
+        <source>rotation speed (sign = direction)</source>
+        <translation>Drehtempo (Vorzeichen = Richtung)</translation>
+    </message>
+    <message>
+        <source>rotation step per unit</source>
+        <translation>Drehschritt je Einheit</translation>
+    </message>
+    <message>
+        <source>rotation: (rotdir-32) degrees per frame</source>
+        <translation>Drehung: (rotdir-32) Grad je Frame</translation>
+    </message>
+    <message>
+        <source>rounds per second of the pen (0..4; with `showCircles`)</source>
+        <translation>Umläufe des Stifts je Sekunde (0..4; mit `showCircles`)</translation>
+    </message>
+    <message>
+        <source>run the EEL list slots</source>
+        <translation>die EEL-Slots der Liste ausführen</translation>
+    </message>
+    <message>
+        <source>run time / frame time</source>
+        <translation>Laufzeit / Dauer des Frames</translation>
+    </message>
+    <message>
+        <source>run time, frame rate, frame counter</source>
+        <translation>Laufzeit, Bildrate, Frame-Zähler</translation>
+    </message>
+    <message>
+        <source>running rotation</source>
+        <translation>laufende Drehung</translation>
+    </message>
+    <message>
+        <source>runs per LUT entry (red/green/blue in/out)</source>
+        <translation>läuft je LUT-Eintrag (red/green/blue rein/raus)</translation>
+    </message>
+    <message>
+        <source>same vertically: 0 top / 1 middle / 2 bottom</source>
+        <translation>dasselbe senkrecht: 0 oben / 1 mittig / 2 unten</translation>
+    </message>
+    <message>
+        <source>sample count (frame code may change it)</source>
+        <translation>Anzahl der Samples (Frame-Code kann sie ändern)</translation>
+    </message>
+    <message>
+        <source>samples</source>
+        <translation>Samples</translation>
+    </message>
+    <message>
+        <source>scale</source>
+        <translation>Skala</translation>
+    </message>
+    <message>
+        <source>scale (negative mirrors)</source>
+        <translation>Skalierung (negativ spiegelt)</translation>
+    </message>
+    <message>
+        <source>scatter angle around the direction (360 = radial)</source>
+        <translation>Streuwinkel um die Richtung (360 = radial)</translation>
+    </message>
+    <message>
+        <source>scatter of the burst centre</source>
+        <translation>Streuung der Ausbruchsmitte</translation>
+    </message>
+    <message>
+        <source>scroll per frame</source>
+        <translation>Verschiebung je Frame</translation>
+    </message>
+    <message>
+        <source>seconds</source>
+        <translation>Sekunden</translation>
+    </message>
+    <message>
+        <source>seconds since start</source>
+        <translation>Sekunden seit dem Start</translation>
+    </message>
+    <message>
+        <source>seconds since start (deterministic sim clock)</source>
+        <translation>Sekunden seit dem Start (deterministische Sim-Uhr)</translation>
+    </message>
+    <message>
+        <source>seconds since start / since the last frame</source>
+        <translation>Sekunden seit dem Start / seit dem letzten Frame</translation>
+    </message>
+    <message>
+        <source>seconds since start minus sc (use gettime(0))</source>
+        <translation>Sekunden seit dem Start minus sc (gettime(0) verwenden)</translation>
+    </message>
+    <message>
+        <source>seconds since the last frame</source>
+        <translation>Sekunden seit dem letzten Frame</translation>
+    </message>
+    <message>
+        <source>set by hand in the Instrument Creator</source>
+        <translation>im Instrument-Creator von Hand gesetzt</translation>
+    </message>
+    <message>
+        <source>set the line blend at all?</source>
+        <translation>Linienmischung überhaupt setzen?</translation>
+    </message>
+    <message>
+        <source>settle iterations before measuring</source>
+        <translation>Iterationen zum Einschwingen vor dem Messen</translation>
+    </message>
+    <message>
+        <source>shadow variant (outline wins if both)</source>
+        <translation>Variante mit Schatten (sind beide an, gilt der Umriss)</translation>
+    </message>
+    <message>
+        <source>shape</source>
+        <translation>Form</translation>
+    </message>
+    <message>
+        <source>shape flags</source>
+        <translation>Schalter der Form</translation>
+    </message>
+    <message>
+        <source>shape placement</source>
+        <translation>Lage der Form</translation>
+    </message>
+    <message>
+        <source>shape-local memory (frozen after init, reset each frame)</source>
+        <translation>lokaler Speicher der Form (nach Init eingefroren, je Frame zurückgesetzt)</translation>
+    </message>
+    <message>
+        <source>share of the filtered image (1 = replace)</source>
+        <translation>Anteil des gefilterten Bilds (1 = ersetzen)</translation>
+    </message>
+    <message>
+        <source>share of the result (1 = replace)</source>
+        <translation>Anteil des Ergebnisses (1 = ersetzen)</translation>
+    </message>
+    <message>
+        <source>share of the warped image (1 = replace)</source>
+        <translation>Anteil des verzerrten Bilds (1 = ersetzen)</translation>
+    </message>
+    <message>
+        <source>shared buffer index</source>
+        <translation>Index des gemeinsamen Puffers</translation>
+    </message>
+    <message>
+        <source>shared buffer index 0..5</source>
+        <translation>Index des gemeinsamen Puffers 0..5</translation>
+    </message>
+    <message>
+        <source>shelves -3 dB at 130 Hz, +3 dB at 4 kHz (Gabrielli et al. 2013 p. 6), read as RBJ shelf S = 1 (open)</source>
+        <translation>Shelf-Filter -3 dB bei 130 Hz, +3 dB bei 4 kHz (Gabrielli et al. 2013 S. 6), gelesen als RBJ-Shelf S = 1 (offen)</translation>
+    </message>
+    <message>
+        <source>sign of x</source>
+        <translation>Vorzeichen von x</translation>
+    </message>
+    <message>
+        <source>silent</source>
+        <translation>stumm</translation>
+    </message>
+    <message>
+        <source>sim iterations per rendered frame</source>
+        <translation>Simulationsschritte je gerendertem Frame</translation>
+    </message>
+    <message>
+        <source>simulation steps per frame</source>
+        <translation>Simulationsschritte je Frame</translation>
+    </message>
+    <message>
+        <source>single</source>
+        <translation>einzeln</translation>
+    </message>
+    <message>
+        <source>singleMode</source>
+        <translation>eine Mode</translation>
+    </message>
+    <message>
+        <source>sinking per frame</source>
+        <translation>Absinken je Frame</translation>
+    </message>
+    <message>
+        <source>size factor at end of life (1 = constant)</source>
+        <translation>Größenfaktor am Lebensende (1 = konstant)</translation>
+    </message>
+    <message>
+        <source>size of an image input</source>
+        <translation>Größe eines Bildeingangs</translation>
+    </message>
+    <message>
+        <source>size of the figure</source>
+        <translation>Größe der Figur</translation>
+    </message>
+    <message>
+        <source>size of the orbit in the frame</source>
+        <translation>Größe des Orbits im Bild</translation>
+    </message>
+    <message>
+        <source>size of the target in pixels</source>
+        <translation>Größe des Ziels in Pixeln</translation>
+    </message>
+    <message>
+        <source>slot</source>
+        <translation>Slot</translation>
+    </message>
+    <message>
+        <source>slow drifting values</source>
+        <translation>langsam driftende Werte</translation>
+    </message>
+    <message>
+        <source>smaller / larger of a and b</source>
+        <translation>kleinerer / größerer Wert von a und b</translation>
+    </message>
+    <message>
+        <source>smooth ramp; k = steepness</source>
+        <translation>weiche Rampe; k = Steilheit</translation>
+    </message>
+    <message>
+        <source>smoothed overall level</source>
+        <translation>geglätteter Gesamtpegel</translation>
+    </message>
+    <message>
+        <source>snaresOff</source>
+        <translation>ohne Teppich</translation>
+    </message>
+    <message>
+        <source>soft</source>
+        <translation>leise</translation>
+    </message>
+    <message>
+        <source>spacing the beat jumps to</source>
+        <translation>Abstand, auf den der Beat springt</translation>
+    </message>
+    <message>
+        <source>spark lifetime</source>
+        <translation>Lebensdauer der Funken</translation>
+    </message>
+    <message>
+        <source>spark size</source>
+        <translation>Größe der Funken</translation>
+    </message>
+    <message>
+        <source>sparks per burst</source>
+        <translation>Funken je Ausbruch</translation>
+    </message>
+    <message>
+        <source>spawn centre (0 = left / bottom)</source>
+        <translation>Mitte der Erzeugung (0 = links / unten)</translation>
+    </message>
+    <message>
+        <source>spawn scatter radius (0 = point source)</source>
+        <translation>Streuradius der Erzeugung (0 = Punktquelle)</translation>
+    </message>
+    <message>
+        <source>spectrum</source>
+        <translation>Spektrum</translation>
+    </message>
+    <message>
+        <source>spectrum energy. band 0..1 (low→high), width 0..1 (averaging window), ch 0=both 1=left 2=right</source>
+        <translation>Energie im Spektrum. band 0..1 (tief→hoch), width 0..1 (Fenster der Mittelung), ch 0=beide 1=links 2=rechts</translation>
+    </message>
+    <message>
+        <source>spectrum ring injection per frame (0 = off)</source>
+        <translation>Einspeisung des Spektrumrings je Frame (0 = aus)</translation>
+    </message>
+    <message>
+        <source>spectrum thirds (low/mid/high energy)</source>
+        <translation>Drittel des Spektrums (Energie tief/mittel/hoch)</translation>
+    </message>
+    <message>
+        <source>split copies across channels</source>
+        <translation>Kopien auf die Farbkanäle verteilen</translation>
+    </message>
+    <message>
+        <source>spoke length</source>
+        <translation>Länge der Speichen</translation>
+    </message>
+    <message>
+        <source>spoke length 0..16 (r_oscstar: s = size/32)</source>
+        <translation>Speichenlänge 0..16 (r_oscstar: s = size/32)</translation>
+    </message>
+    <message>
+        <source>spring relaxation toward the base (0..1)</source>
+        <translation>Federrückstellung zur Grundhöhe (0..1)</translation>
+    </message>
+    <message>
+        <source>sprite centre</source>
+        <translation>Mittelpunkt des Sprites</translation>
+    </message>
+    <message>
+        <source>sprite centre (y grows downward like the original)</source>
+        <translation>Mitte des Sprites (y wächst nach unten wie im Original)</translation>
+    </message>
+    <message>
+        <source>sprite count</source>
+        <translation>Zahl der Sprites</translation>
+    </message>
+    <message>
+        <source>sprite profile k</source>
+        <translation>Sprite-Profil k</translation>
+    </message>
+    <message>
+        <source>sprite profile k in exp(-r^2 k)</source>
+        <translation>Sprite-Profil k in exp(-r^2 k)</translation>
+    </message>
+    <message>
+        <source>sprite profile k in exp(-r^2*k)</source>
+        <translation>Sprite-Profil k in exp(-r^2*k)</translation>
+    </message>
+    <message>
+        <source>sprite size</source>
+        <translation>Größe des Sprites</translation>
+    </message>
+    <message>
+        <source>sprite size at spawn</source>
+        <translation>Größe des Sprites bei der Erzeugung</translation>
+    </message>
+    <message>
+        <source>sprite tint</source>
+        <translation>Tönung des Sprites</translation>
+    </message>
+    <message>
+        <source>sprite-local time (scaled by SpriteSpeed)</source>
+        <translation>eigene Zeit des Sprites (skaliert mit SpriteSpeed)</translation>
+    </message>
+    <message>
+        <source>sprites along the waveform</source>
+        <translation>Sprites entlang der Wellenform</translation>
+    </message>
+    <message>
+        <source>square (x·x)</source>
+        <translation>Quadrat (x·x)</translation>
+    </message>
+    <message>
+        <source>square root (√x)</source>
+        <translation>Quadratwurzel (√x)</translation>
+    </message>
+    <message>
+        <source>stamp a new seed blob on a beat</source>
+        <translation>bei Beat einen neuen Startfleck setzen</translation>
+    </message>
+    <message>
+        <source>star count</source>
+        <translation>Anzahl der Sterne</translation>
+    </message>
+    <message>
+        <source>star size without audio</source>
+        <translation>Größe der Sterne ohne Audio</translation>
+    </message>
+    <message>
+        <source>star tint (white = untinted)</source>
+        <translation>Tönung der Sterne (Weiß = ungetönt)</translation>
+    </message>
+    <message>
+        <source>stars on opposite orbits</source>
+        <translation>Sterne auf gegenüberliegenden Bahnen</translation>
+    </message>
+    <message>
+        <source>start direction (0 = right, 90 = up)</source>
+        <translation>Anfangsrichtung (0 = rechts, 90 = oben)</translation>
+    </message>
+    <message>
+        <source>start speed</source>
+        <translation>Anfangsgeschwindigkeit</translation>
+    </message>
+    <message>
+        <source>step width when drawing; 2 = pentagram</source>
+        <translation>Schrittweite beim Zeichnen; 2 = Pentagramm</translation>
+    </message>
+    <message>
+        <source>straight</source>
+        <translation>Straight</translation>
+    </message>
+    <message>
+        <source>strength of the edge darkening (only with `vignette`)</source>
+        <translation>Stärke der Randabdunklung (nur mit `vignette`)</translation>
+    </message>
+    <message>
+        <source>stretch per axis</source>
+        <translation>Streckung je Achse</translation>
+    </message>
+    <message>
+        <source>strike</source>
+        <translation>Anschlag</translation>
+    </message>
+    <message>
+        <source>strings that are not played but hang on the body: guitar, lute, oud the other strings of the set, open; harp the strings that sound 0, 5 or 7 semitones (modulo 12) from the note under the pedals (GZ8 a, PD2 a: within 0.40 LU and 1.1 dB of all 46); harpsichord the strings of the key whose stop is off, damped with the note (GZ8 a, RG1 a)</source>
+        <translation>Saiten, die nicht gespielt werden, aber am Korpus hängen: bei Gitarre, Laute, Oud die anderen Saiten des Satzes, leer; bei der Harfe die Saiten, die unter den Pedalen 0, 5 oder 7 Halbtöne (modulo 12) von der Note entfernt klingen (GZ8 a, PD2 a: innerhalb von 0,40 LU und 1,1 dB gegen alle 46); beim Cembalo die Saiten der Taste, deren Register aus ist, mit der Note gedämpft (GZ8 a, RG1 a)</translation>
+    </message>
+    <message>
+        <source>stripe color 0x00RRGGBB</source>
+        <translation>Streifenfarbe 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>stripe colour</source>
+        <translation>Farbe der Streifen</translation>
+    </message>
+    <message>
+        <source>stripe spacing (0 = off)</source>
+        <translation>Abstand der Streifen (0 = aus)</translation>
+    </message>
+    <message>
+        <source>stroke</source>
+        <translation>Anschlag</translation>
+    </message>
+    <message>
+        <source>stroke width in pixels (1..20)</source>
+        <translation>Strichbreite in Pixeln (1..20)</translation>
+    </message>
+    <message>
+        <source>stroke width in pixels (1..20); with dots their diameter</source>
+        <translation>Strichbreite in Pixeln (1..20); bei Punkten deren Durchmesser</translation>
+    </message>
+    <message>
+        <source>surface size</source>
+        <translation>Größe der Fläche</translation>
+    </message>
+    <message>
+        <source>surface width / height</source>
+        <translation>Breite / Höhe der Fläche</translation>
+    </message>
+    <message>
+        <source>swallow the first N beats</source>
+        <translation>die ersten N Beats verschlucken</translation>
+    </message>
+    <message>
+        <source>sway amplitude at the tip</source>
+        <translation>Ausschlag des Schwankens an der Spitze</translation>
+    </message>
+    <message>
+        <source>sway speed</source>
+        <translation>Tempo des Schwankens</translation>
+    </message>
+    <message>
+        <source>switch to this group now (0 = no change)</source>
+        <translation>jetzt zu dieser Gruppe wechseln (0 = keine Änderung)</translation>
+    </message>
+    <message>
+        <source>switched host groups (names), order = index 1..count</source>
+        <translation>umgeschaltete Host-Gruppen (Namen), Reihenfolge = Index 1..count</translation>
+    </message>
+    <message>
+        <source>tangent</source>
+        <translation>Tangente</translation>
+    </message>
+    <message>
+        <source>taper towards the tip (0 = even)</source>
+        <translation>Verjüngung zur Spitze (0 = gleichmäßig)</translation>
+    </message>
+    <message>
+        <source>target color 0x00RRGGBB</source>
+        <translation>Zielfarbe 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>target horizontal spacing in the beat transition</source>
+        <translation>waagrechter Zielabstand im Beat-Übergang</translation>
+    </message>
+    <message>
+        <source>target vertical spacing in the beat transition</source>
+        <translation>senkrechter Zielabstand im Beat-Übergang</translation>
+    </message>
+    <message>
+        <source>texture fetch</source>
+        <translation>Texturzugriff</translation>
+    </message>
+    <message>
+        <source>texture mapping (textured=1 samples the previous frame)</source>
+        <translation>Textur-Mapping (textured=1 tastet den vorherigen Frame ab)</translation>
+    </message>
+    <message>
+        <source>texture repeat</source>
+        <translation>Wiederholung der Textur</translation>
+    </message>
+    <message>
+        <source>the 4&apos; strings: lengths after Hubbard / Di Veroli at six keys, logarithmic between (fits Taskin 1769: c 605, c&apos; 337, c&apos;&apos; 163 mm); wire of the Taskin 1769 (Di Veroli Tab. 7, 8; density and E assumed); loss like the 8&apos; — GZ12 a</source>
+        <translation>die 4&apos;-Saiten: Längen nach Hubbard / Di Veroli an sechs Tasten, dazwischen logarithmisch (passt zu Taskin 1769: c 605, c&apos; 337, c&apos;&apos; 163 mm); Draht des Taskin 1769 (Di Veroli Tab. 7, 8; Dichte und E angenommen); Verlust wie beim 8&apos; — GZ12 a</translation>
+    </message>
+    <message>
+        <source>the bridge point of the body each course hangs on: its open string in standard tuning; a retuned string stays at the place of its string (guitar in D: the sixth at the bridge point of E2, GS-4-2 a); empty for harp and harpsichord</source>
+        <translation>der Stegpunkt des Korpus, an dem jeder Chor hängt: seine leere Saite in Standardstimmung; eine umgestimmte Saite bleibt an der Stelle ihrer Saite (Gitarre in D: die sechste am Stegpunkt von E2, GS-4-2 a); leer bei Harfe und Cembalo</translation>
+    </message>
+    <message>
+        <source>the current chain image (for neighbour sampling)</source>
+        <translation>das aktuelle Kettenbild (zum Abtasten der Nachbarn)</translation>
+    </message>
+    <message>
+        <source>the hand lies 20–60 mm from the bridge (ZG7 a: transferred from electric guitars, S134; report 39 gives the place in words only), three points at the middles of three equal parts</source>
+        <translation>die Hand liegt 20–60 mm vom Steg (ZG7 a: von E-Gitarren übertragen, S134; Bericht 39 nennt die Stelle nur in Worten), drei Punkte in den Mitten dreier gleicher Teile</translation>
+    </message>
+    <message>
+        <source>the harpsichord&apos;s plectrum releases at a force, not a displacement (GZ13 a, Perng 2011); the others by displacement</source>
+        <translation>das Plektrum des Cembalos lässt bei einer Kraft los, nicht bei einer Auslenkung (GZ13 a, Perng 2011); die anderen nach Auslenkung</translation>
+    </message>
+    <message>
+        <source>the height grid</source>
+        <translation>das Höhengitter</translation>
+    </message>
+    <message>
+        <source>the key of the role in a General MIDI kit (low tom 45, bass drum 36, snare 38); timpani 25 inch C3–G3 (open)</source>
+        <translation>die Taste der Rolle in einem General-MIDI-Kit (tiefes Tom 45, Bass Drum 36, Snare 38); Pauke 25 Zoll C3–G3 (offen)</translation>
+    </message>
+    <message>
+        <source>the key the target holds at: F4 as in Rucz (tube instruments), C6 for the celesta box (IC)</source>
+        <translation>die Taste, an der der Zielwert gilt: F4 wie bei Rucz (Instrumente mit Röhren), C6 für den Kasten der Celesta (IC)</translation>
+    </message>
+    <message>
+        <source>the modes up to this frequency per instrument (IC Vorgaben.cpp), above it the statistical part</source>
+        <translation>die Moden bis zu dieser Frequenz je Instrument (IC Vorgaben.cpp), darüber der statistische Teil</translation>
+    </message>
+    <message>
+        <source>the pedal diagram, fixed for the note: which string plays the key and how the others are tuned (PD2 a, PD3 a); C major unless set</source>
+        <translation>die Pedalstellung, für die Note fest: welche Saite die Taste spielt und wie die anderen gestimmt sind (PD2 a, PD3 a); C-Dur, wenn nichts gesetzt ist</translation>
+    </message>
+    <message>
+        <source>the pixel colour you write (shader_body result)</source>
+        <translation>die geschriebene Pixelfarbe (Ergebnis von shader_body)</translation>
+    </message>
+    <message>
+        <source>the playable keys computed in S252: trombone B-flat1 and E2 … D5 without E2 (LR17 a), trumpet F#3 … A#5 with standard fingerings (LR22 a), alphorn natural tones 2 … 18 on their keys: those whose pp blows below 25 kPa (BF2 a, S290; LR10 a)</source>
+        <translation>die in S252 gerechneten spielbaren Tasten: Posaune Bb1 und E2 … D5 ohne E2 (LR17 a), Trompete F#3 … A#5 mit Standardgriffen (LR22 a), Alphorn Naturtöne 2 … 18 auf ihren Tasten: die, deren pp unter 25 kPa bläst (BF2 a, S290; LR10 a)</translation>
+    </message>
+    <message>
+        <source>the point of the shape, before shift, size and rotation; y runs down (per point)</source>
+        <translation>der Punkt der Form, vor Verschiebung, Größe und Drehung; y läuft nach unten (je Punkt)</translation>
+    </message>
+    <message>
+        <source>the range of each instrument as in IC Vorgaben.cpp (Iowa MIS, CCRMA, Freesound pages — report only; facts, no data used)</source>
+        <translation>der Umfang jedes Instruments wie in IC Vorgaben.cpp (Seiten von Iowa MIS, CCRMA, Freesound — nur Bericht; Fakten, keine Daten verwendet)</translation>
+    </message>
+    <message>
+        <source>the range of each instrument as in IC Vorgaben.cpp: accordion F1–A6 (bass side below F3), harmonium C3–F6, melodica F3–C6, harmonica C4–C7 (open)</source>
+        <translation>der Umfang jedes Instruments wie in IC Vorgaben.cpp: Akkordeon F1–A6 (Bassseite unter F3), Harmonium C3–F6, Melodica F3–C6, Mundharmonika C4–C7 (offen)</translation>
+    </message>
+    <message>
+        <source>the running group (position in the list)</source>
+        <translation>die laufende Gruppe (Position in der Liste)</translation>
+    </message>
+    <message>
+        <source>the second lip mode, striking inwards (LB1-1 a, S286): medians of Cullen, Gilbert &amp; Campbell 2000 Tab. B — strength 1.1 (0.81–2.0), ratio 1.18 (1.17–1.24), Q2 = 1.2 · Q1 (0.76–1.68); with it the note passes the resonance downwards as measured (Boutin, Smith &amp; Wolfe 2020)</source>
+        <translation>die zweite Lippenmode, nach innen schlagend (LB1-1 a, S286): Mediane aus Cullen, Gilbert &amp; Campbell 2000 Tab. B — Stärke 1,1 (0,81–2,0), Verhältnis 1,18 (1,17–1,24), Q2 = 1,2 · Q1 (0,76–1,68); mit ihr durchläuft die Note die Resonanz abwärts wie gemessen (Boutin, Smith &amp; Wolfe 2020)</translation>
+    </message>
+    <message>
+        <source>the share of the 8&apos; of the same key times the ratio of the shares 4&apos; / 8&apos; on a copy after Ruckers (Fletcher &amp; Beebe 2010 Fig. 8.4, read from the figure), at most the middle — RG3 a</source>
+        <translation>der Anteil des 8&apos; derselben Taste mal dem Verhältnis der Anteile 4&apos; / 8&apos; an einer Kopie nach Ruckers (Fletcher &amp; Beebe 2010 Fig. 8.4, aus der Abbildung gelesen), höchstens die Mitte — RG3 a</translation>
+    </message>
+    <message>
+        <source>the sympathetic strings couple to the body modes up to this frequency, the plucked string to all (LS3-2 a, LS3-2-1 a): per instrument the lowest of 2, 3, 4 kHz that keeps every measured key within −40 dB of difference energy, 0.02 LU and 0.1 dB in the decay against all modes (test case `InstrumentModels LS3 Messfall`, S254) and that saves at least 20 % of the loop (measured alternately, `LS3-2 Zeit`): harp 2 kHz (saves 26 %); lute (3 kHz saves 7 %), oud (2 kHz saves 15 %) and guitar (4 kHz misses the decay) all (LS3-2-3 a); 20000 = all</source>
+        <translation>die mitschwingenden Saiten koppeln an die Korpusmoden bis zu dieser Frequenz, die gezupfte Saite an alle (LS3-2 a, LS3-2-1 a): je Instrument die niedrigste von 2, 3, 4 kHz, die jede gemessene Taste innerhalb von −40 dB Differenzenergie, 0,02 LU und 0,1 dB im Abklingen gegen alle Moden hält (Testfall `InstrumentModels LS3 Messfall`, S254) und die mindestens 20 % der Schleife spart (abwechselnd gemessen, `LS3-2 Zeit`): Harfe 2 kHz (spart 26 %); Laute (3 kHz spart 7 %), Oud (2 kHz spart 15 %) und Gitarre (4 kHz verfehlt das Abklingen) alle (LS3-2-3 a); 20000 = alle</translation>
+    </message>
+    <message>
+        <source>the three vertices</source>
+        <translation>die drei Eckpunkte</translation>
+    </message>
+    <message>
+        <source>theta = (rotDir-32) degrees per frame</source>
+        <translation>theta = (rotDir-32) Grad je Frame</translation>
+    </message>
+    <message>
+        <source>threshold color 0x00RRGGBB</source>
+        <translation>Schwellenfarbe 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>threshold colour</source>
+        <translation>Farbe des Schwellwerts</translation>
+    </message>
+    <message>
+        <source>tiling morph phase</source>
+        <translation>Morph-Phase der Kachelung</translation>
+    </message>
+    <message>
+        <source>tiling symmetry {p,q} (rounded)</source>
+        <translation>Symmetrie der Kachelung {p,q} (gerundet)</translation>
+    </message>
+    <message>
+        <source>time evolution</source>
+        <translation>Zeitverlauf</translation>
+    </message>
+    <message>
+        <source>time since the last switch — 0 right after a switch, so the Frame slot can tell that a switch just happened</source>
+        <translation>Zeit seit dem letzten Wechsel — 0 direkt nach einem Wechsel, so erkennt das Feld Frame, dass gerade gewechselt wurde</translation>
+    </message>
+    <message>
+        <source>time-evolution speed</source>
+        <translation>Tempo der Zeitentwicklung</translation>
+    </message>
+    <message>
+        <source>timpani a quarter of the radius from the rim (report only); otherwise open</source>
+        <translation>Pauke ein Viertel des Radius vom Rand (nur Bericht); sonst offen</translation>
+    </message>
+    <message>
+        <source>timpani mallet 0.028 kg, K = 1.6e8, alpha 2.54 (Bilbao, Torin &amp; Chatziioannou — report only); the stick of tom and snare set at the contact time 5–8 ms mf (Dahl 2011) and 3–6 ms (Wagner 2006); felt, finger, hand open</source>
+        <translation>Paukenschlägel 0,028 kg, K = 1.6e8, Alpha 2,54 (Bilbao, Torin &amp; Chatziioannou — nur Bericht); der Stick von Tom und Snare nach der Kontaktzeit eingestellt: 5–8 ms mf (Dahl 2011) und 3–6 ms (Wagner 2006); Filz, Finger, Hand offen</translation>
+    </message>
+    <message>
+        <source>timpani: the key sets the tension, mode (1,1) on the key (IC F-5 a); air load not solved again (open)</source>
+        <translation>Pauke: die Taste stellt die Spannung ein, Mode (1,1) auf der Taste (IC F-5 a); die Luftlast wird nicht neu gelöst (offen)</translation>
+    </message>
+    <message>
+        <source>tine piano: 1 mm after Falaize &amp; Helie 2015 (report only), offset 0.5 mm voicing (open); reed piano slot: bell width 1 mm (plate thickness, open) and working point 0.5 mm — the 200/200A service manual voices loud notes by bending the pickup end 1/32-1/16 in (S183 WU1 a)</source>
+        <translation>Tine-E-Piano: 1 mm nach Falaize &amp; Helie 2015 (nur Bericht), Versatz 0,5 mm Intonation (offen); Schlitz des Reed-E-Pianos: Breite der Glocke 1 mm (Plattendicke, offen) und Arbeitspunkt 0,5 mm — das Servicehandbuch des 200/200A intoniert laute Noten durch Biegen des Tonabnehmerendes um 1/32-1/16 Zoll (S183 WU1 a)</translation>
+    </message>
+    <message>
+        <source>tint / opacity</source>
+        <translation>Tönung / Deckkraft</translation>
+    </message>
+    <message>
+        <source>tint 0x00RRGGBB</source>
+        <translation>Tönung 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>tips per star</source>
+        <translation>Zacken je Stern</translation>
+    </message>
+    <message>
+        <source>to A2 measured at Salamander at the phantom partials (31d-4, S2 a); above the last value held (open)</source>
+        <translation>bis A2 an Salamander an den Phantom-Teiltönen gemessen (31d-4, S2 a); darüber der letzte Wert gehalten (offen)</translation>
+    </message>
+    <message>
+        <source>to E2 measured at Salamander through the model (31d-4, S2 a); above Rigaud, David &amp; Daudet 2011, eq. 5</source>
+        <translation>bis E2 an Salamander durch das Modell gemessen (31d-4, S2 a); darüber Rigaud, David &amp; Daudet 2011, Gl. 5</translation>
+    </message>
+    <message>
+        <source>tom R 0.165 m, T 2000/1800 N/m, d1 1.25, d3 5e-4 (Avanzini &amp; Marogna 2010 p. 898 — report only); timpani a 0.32 m, T 5360 N/m, 0.262 kg/m² (Packer 1993 — numbers only, report); snare 3325 N/m, 0.26 kg/m² (Bilbao, Torin &amp; Chatziioannou — report only); tabla inlay (Sathej &amp; Adhikari 2008 — report only, the reading of sigma squared open); sizes otherwise from retailers, tensions open</source>
+        <translation>Tom R 0,165 m, T 2000/1800 N/m, d1 1,25, d3 5e-4 (Avanzini &amp; Marogna 2010 S. 898 — nur Bericht); Pauke a 0,32 m, T 5360 N/m, 0,262 kg/m² (Packer 1993 — nur Zahlen, Bericht); Snare 3325 N/m, 0,26 kg/m² (Bilbao, Torin &amp; Chatziioannou — nur Bericht); Auflage der Tabla (Sathej &amp; Adhikari 2008 — nur Bericht, die Lesart von Sigma-Quadrat offen); Größen sonst von Händlern, Spannungen offen</translation>
+    </message>
+    <message>
+        <source>tone color 0x00RRGGBB</source>
+        <translation>Tonfarbe 0x00RRGGBB</translation>
+    </message>
+    <message>
+        <source>tone colour</source>
+        <translation>Tonfarbe</translation>
+    </message>
+    <message>
+        <source>transferred from class 3 (Galluzzo friction, Chudy bow speed — report only), open</source>
+        <translation>übertragen aus Klasse 3 (Reibung nach Galluzzo, Bogengeschwindigkeit nach Chudy — nur Bericht), offen</translation>
+    </message>
+    <message>
+        <source>translated .milk incl. HLSL texts</source>
+        <translation>übersetzte .milk samt HLSL-Texten</translation>
+    </message>
+    <message>
+        <source>travel-radius scale</source>
+        <translation>Skalierung des Bewegungsradius</translation>
+    </message>
+    <message>
+        <source>travel-radius scale (AVS maxdist)</source>
+        <translation>Skalierung des Bewegungsradius (AVS maxdist)</translation>
+    </message>
+    <message>
+        <source>triangle count</source>
+        <translation>Zahl der Dreiecke</translation>
+    </message>
+    <message>
+        <source>triangle index (per point)</source>
+        <translation>Dreiecksindex (je Punkt)</translation>
+    </message>
+    <message>
+        <source>trigonometry, x in radians</source>
+        <translation>Trigonometrie, x im Bogenmaß</translation>
+    </message>
+    <message>
+        <source>trombone Conn 88H after Braden 2006 Tab. 5.1 and Fig. 5.3 (LR7 a), trumpet Smith-Watkins after Harrison-Harsley 2018 Fig. 4.15 with a tuning slide of 21 mm set on the measured impedance, Fig. 4.16 (LR22 a, LF2 a), alphorn after Marcinno et al. 2026 Tab. 3 horn 3 and Fig. 3b with the mouthpiece after Schneider 1995, the cup as a bowl (depth 23 mm, rim 18 mm, paraboloid, 3.5 cm3; shape assumed, Schneider names it) and the extension to F# in cone 1 (LR11-2 a; 3.400 m without mouthpiece so that mf lies in the middle of the sounding range, LF2 a); the end without flange after Silva et al. 2009 (LR20 a)</source>
+        <translation>Posaune Conn 88H nach Braden 2006 Tab. 5.1 und Abb. 5.3 (LR7 a), Trompete Smith-Watkins nach Harrison-Harsley 2018 Abb. 4.15 mit einem Stimmzug von 21 mm, eingestellt auf die gemessene Impedanz, Abb. 4.16 (LR22 a, LF2 a), Alphorn nach Marcinno et al. 2026 Tab. 3 Horn 3 und Abb. 3b mit dem Mundstück nach Schneider 1995, der Kessel als Schale (Tiefe 23 mm, Rand 18 mm, Paraboloid, 3,5 cm3; Form angenommen, Schneider nennt sie) und der Verlängerung auf F# in Konus 1 (LR11-2 a; 3,400 m ohne Mundstück, damit mf in der Mitte des klingenden Bereichs liegt, LF2 a); das Ende ohne Flansch nach Silva et al. 2009 (LR20 a)</translation>
+    </message>
+    <message>
+        <source>trombone and trumpet as a loop with the mouthpiece as an input element, alphorn as a modal air column with poles of the transfer and complex residues (LR2 a, LR23 a, LR24 a, LR27 a)</source>
+        <translation>Posaune und Trompete als Schleife mit dem Mundstück als Eingangselement, Alphorn als modale Luftsäule mit Polen der Übertragung und komplexen Residuen (LR2 a, LR23 a, LR24 a, LR27 a)</translation>
+    </message>
+    <message>
+        <source>trombone straight ~77 Hz, cup −20 dB around 1 kHz (report only), harmon with wah-wah (the hand closes to a fifth, open) — Helmholtz resonators at the bell; values open</source>
+        <translation>Posaune Straight ~77 Hz, Cup −20 dB um 1 kHz (nur Bericht), Harmon mit Wah-Wah (die Hand schließt auf ein Fünftel, offen) — Helmholtz-Resonatoren am Schalltrichter; Werte offen</translation>
+    </message>
+    <message>
+        <source>true = x/y, false (AVS default) = polar d/r</source>
+        <translation>true = x/y, false (AVS-Vorgabe) = polar d/r</translation>
+    </message>
+    <message>
+        <source>true: glow only at present time (no feedback)</source>
+        <translation>true: Glow nur im gegenwärtigen Bild (kein Feedback)</translation>
+    </message>
+    <message>
+        <source>trumpet: 2 / 1 / 3 semitones as L·(2^(k/12) − 1) with L = c/(2 · 116.54 Hz) = 1.4898 m at 26.85 °C (computed; measured valve slides open)</source>
+        <translation>Trompete: 2 / 1 / 3 Halbtöne als L·(2^(k/12) − 1) mit L = c/(2 · 116,54 Hz) = 1,4898 m bei 26,85 °C (gerechnet; gemessene Ventilzüge offen)</translation>
+    </message>
+    <message>
+        <source>tuned from the 4&apos; strings like the loop filter table, per key; empty without registers (RG1 a)</source>
+        <translation>aus den 4&apos;-Saiten gestimmt wie die Schleifenfilter-Tabelle, je Taste; leer ohne Register (RG1 a)</translation>
+    </message>
+    <message>
+        <source>tuned from the strings (ZK1 a): per key the chain, loss and order of the Thiran stage (harp, harpsichord); per string the Legendre series of the chain and of the loss (guitar, lute, oud) — Abel &amp; Smith; the delay N and D are set at the fundamental when the core plays</source>
+        <translation>aus den Saiten gestimmt (ZK1 a): je Taste die Kette, der Verlust und die Ordnung der Thiran-Stufe (Harfe, Cembalo); je Saite die Legendre-Reihe der Kette und des Verlusts (Gitarre, Laute, Oud) — Abel &amp; Smith; die Verzögerungen N und D werden am Grundton eingestellt, wenn der Kern spielt</translation>
+    </message>
+    <message>
+        <source>tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key</source>
+        <translation>durch das Modell gestimmt (34m-7d, 34m-8): Naturton und Zug oder Griff aus der Schwellenanalyse an der Impedanz, die die Lippe im Kern sieht, die Schwelle dort, wo der Ton an der Schwelle auf der Taste liegt (LR14 a), die Lippe je Stärke in einer Karte der Lippenresonanz im eingeschwungenen Zustand, ihre größte Öffnung dort (LR16 a), das Ende der Kennlinie als ihr erster Abfall bei offen startender Lippe, die Ausklingzeit bei pp bis -60 dB (BW4 a); ein Punkt je Taste</translation>
+    </message>
+    <message>
+        <source>tuned through the model (BD1 a, BD2 a): the expression at which the key sounds this many dB quieter than at expression 1, at the steady tone (K-weighted level in 1 m of the last 0.6 s, within 0.05 dB); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a)</source>
+        <translation>durch das Modell gestimmt (BD1 a, BD2 a): die Expression, bei der die Taste um so viele dB leiser klingt als bei Expression 1, am stationären Ton (K-bewerteter Pegel in 1 m der letzten 0,6 s, auf 0,05 dB genau); 0 unterhalb der Dynamik der Taste, der Rest geht in den Pegel (BD3 a); Stärke = dieser Wert mal Expression (SK4 a)</translation>
+    </message>
+    <message>
+        <source>tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key</source>
+        <translation>durch das Modell gestimmt (BD1 a, BD2 a, S272): die Expression, bei der der gehaltene Ton der Taste um so viele dB leiser klingt als bei 1 (messeDynamik, auf 0,05 dB); 0 unterhalb der Dynamik; ein Punkt je Taste</translation>
+    </message>
+    <message>
+        <source>tuned through the model (BD3 a): how much quieter the steady tone of the key sounds at expression 0 than at 1; below it a level plays expression 0 and lowers the output by the rest</source>
+        <translation>durch das Modell gestimmt (BD3 a): um wie viel leiser der stationäre Ton der Taste bei Expression 0 klingt als bei 1; darunter spielt ein Pegel mit Expression 0 und senkt den Ausgang um den Rest</translation>
+    </message>
+    <message>
+        <source>tuned through the model (BD3 a): how much quieter the whole tone of the key sounds at strength 0 than at 1 (momentary loudness of the last 0.4 s of 1 s held); below it a level plays strength 0 and lowers the output by the rest</source>
+        <translation>durch das Modell gestimmt (BD3 a): um wie viel leiser der ganze Ton der Taste bei Stärke 0 klingt als bei 1 (momentane Lautheit der letzten 0,4 s von 1 s gehalten); darunter spielt ein Pegel mit Stärke 0 und senkt den Ausgang um den Rest</translation>
+    </message>
+    <message>
+        <source>tuned through the model (BD3 a, S272): the steady tone of the key at expression 0 against 1, K-weighted level in 1 m of the last 0.6 s; one point per key</source>
+        <translation>durch das Modell gestimmt (BD3 a, S272): der gehaltene Ton der Taste bei Expression 0 gegen 1, K-bewerteter Pegel in 1 m über die letzten 0,6 s; ein Punkt je Taste</translation>
+    </message>
+    <message>
+        <source>tuned through the model (BD3 a; messeDynamik: the whole tone of the key at strength 0 against 1)</source>
+        <translation>durch das Modell gestimmt (BD3 a; messeDynamik: der ganze Ton der Taste bei Stärke 0 gegen 1)</translation>
+    </message>
+    <message>
+        <source>tuned through the model (ST1-2 a, S282): the steady tone of the key at mf with the lane lip at +10 and -10 cent, the change of the played pitch over 20 cent (tonhoeheNahe); one point per key</source>
+        <translation>durch das Modell gestimmt (ST1-2 a, S282): der gehaltene Ton der Taste bei mf mit der Spur Lippe auf +10 und -10 Cent, die Änderung der gespielten Tonhöhe über 20 Cent (tonhoeheNahe); ein Punkt je Taste</translation>
+    </message>
+    <message>
+        <source>tuned through the model (ST1-2 a, S282): the steady tone of the key at mf with the lane lip at +10 and -10 cent, the change of the played pitch over 20 cent (tonhoeheNahe); the spread of the intonation divides its standard deviation by this share so that the played pitch spreads as measured (Bertsch 1998), at most 50 cent on the lip; not used for the sound</source>
+        <translation>durch das Modell gestimmt (ST1-2 a, S282): der stationäre Ton der Taste bei mf mit der Spur lip bei +10 und -10 Cent, die Änderung der gespielten Tonhöhe über 20 Cent (tonhoeheNahe); die Streuung der Intonation teilt ihre Standardabweichung durch diesen Anteil, damit die gespielte Tonhöhe wie gemessen streut (Bertsch 1998), höchstens 50 Cent an der Lippe; nicht für den Klang verwendet</translation>
+    </message>
+    <message>
+        <source>tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a)</source>
+        <translation>durch das Modell gestimmt (ZV10 a): die Stärke (Expression 0 … 1), bei der der ganze Ton der Taste um so viele dB leiser klingt als bei voller Stärke (momentane Lautheit der letzten 0,4 s von 1 s gehalten, auf 0,05 LU genau); 0 unterhalb der Dynamik der Taste, der Rest geht in den Pegel (BD3 a); Stärke = dieser Wert mal Expression (SK4 a)</translation>
+    </message>
+    <message>
+        <source>tuned through the model (ZV10 a; messeDynamik: the whole tone of the key, within 0.05 LU)</source>
+        <translation>durch das Modell gestimmt (ZV10 a; messeDynamik: der ganze Ton der Taste, auf 0,05 LU)</translation>
+    </message>
+    <message>
+        <source>tuned through the model (ZV11 a, ZV13 a): the whole tone of the key, the longest release over the hold times 0.1, 0.25, 0.5, 1, 2, 4 s and the strengths 0, 0.5, 1 — from the end of the wind until every 5 ms block stays 60 dB below the loudest block of the same note</source>
+        <translation>durch das Modell gestimmt (ZV11 a, ZV13 a): der ganze Ton der Taste, das längste Ausklingen über die Haltezeiten 0,1, 0,25, 0,5, 1, 2, 4 s und die Stärken 0, 0,5, 1 — vom Ende des Winds, bis jeder Block von 5 ms 60 dB unter dem lautesten Block derselben Note bleibt</translation>
+    </message>
+    <message>
+        <source>tuned through the model (ZV11 a, ZV13 a; messeNachklang: the longest release over six hold times and three strengths, down to -60 dB under the loudest 5 ms block of the note)</source>
+        <translation>durch das Modell gestimmt (ZV11 a, ZV13 a; messeNachklang: das längste Ausklingen über sechs Haltedauern und drei Stärken, bis -60 dB unter dem lautesten 5-ms-Block der Note)</translation>
+    </message>
+    <message>
+        <source>tuned through the model (ZV8 a): the pitch against the open pallet at the middle wind with the pallet opening 2^(-k/4); below the key&apos;s limit the value of the limit; 0 without bend</source>
+        <translation>durch das Modell gestimmt (ZV8 a): die Tonhöhe gegen das offene Ventil bei mittlerem Wind mit der Ventilöffnung 2^(-k/4); unter der Grenze der Taste der Wert der Grenze; 0 ohne Bend</translation>
+    </message>
+    <message>
+        <source>tuned through the model (ZV8 a): the pitch there against the open pallet — the deepest bend of the key (SK3 a: the instrument carries the limit); 0 without bend</source>
+        <translation>durch das Modell gestimmt (ZV8 a): die Tonhöhe dort gegen das offene Ventil — der tiefste Bend der Taste (SK3 a: das Instrument trägt die Grenze); 0 ohne Bend</translation>
+    </message>
+    <message>
+        <source>tuned through the model (ZV8 a): the smallest pallet opening at which the reed still speaks at the middle wind, within 1 %; 1 without bend</source>
+        <translation>durch das Modell gestimmt (ZV8 a): die kleinste Ventilöffnung, bei der die Zunge bei mittlerem Wind noch anspricht, auf 1 % genau; 1 ohne Bend</translation>
+    </message>
+    <message>
+        <source>tuned through the model (ZV8 a; messeBend at the middle wind)</source>
+        <translation>durch das Modell gestimmt (ZV8 a; messeBend beim mittleren Wind)</translation>
+    </message>
+    <message>
+        <source>tuned through the model like lipOpening, at ff</source>
+        <translation>durch das Modell gestimmt wie lipOpening, bei ff</translation>
+    </message>
+    <message>
+        <source>tuned through the model like lipOpening, at pp</source>
+        <translation>durch das Modell gestimmt wie lipOpening, bei pp</translation>
+    </message>
+    <message>
+        <source>tuned through the model like lipRatio, at ff</source>
+        <translation>durch das Modell gestimmt wie lipRatio, bei ff</translation>
+    </message>
+    <message>
+        <source>tuned through the model like lipRatio, at pp</source>
+        <translation>durch das Modell gestimmt wie lipRatio, bei pp</translation>
+    </message>
+    <message>
+        <source>tuned through the model: +15 dB with the partner at key 65 (&quot;by as much as 15 dB&quot;, Rucz &amp; Ulveczki 2021 p. 7)</source>
+        <translation>durch das Modell gestimmt: +15 dB mit dem Partner bei Taste 65 („by as much as 15 dB“, Rucz &amp; Ulveczki 2021 S. 7)</translation>
+    </message>
+    <message>
+        <source>tuned through the model: +15 dB with the partner at key 84 (&quot;by as much as 15 dB&quot;, Rucz &amp; Ulveczki 2021 p. 7)</source>
+        <translation>durch das Modell gestimmt: +15 dB mit dem Partner bei Taste 84 („by as much as 15 dB“, Rucz &amp; Ulveczki 2021 S. 7)</translation>
+    </message>
+    <message>
+        <source>tuned through the model: after the end of the note until the sound stays 60 dB below the held note, at pp (BW4 a, like ZV11 a)</source>
+        <translation>durch das Modell gestimmt: vom Ende der Note, bis der Klang 60 dB unter der gehaltenen Note bleibt, bei pp (BW4 a, wie ZV11 a)</translation>
+    </message>
+    <message>
+        <source>tuned through the model: f0 of the reed so that it plays the key at the middle wind (ZV5 a; it sounds &quot;somewhat below&quot; f0, Cottingham)</source>
+        <translation>durch das Modell gestimmt: f0 der Zunge so, dass sie bei mittlerem Wind die Taste spielt (ZV5 a; sie klingt „somewhat below“ f0, Cottingham)</translation>
+    </message>
+    <message>
+        <source>tuned through the model: f0 of the reed so that it plays the key at the middle wind, within 0.05 cent (ZV5 a; zungenStimmung)</source>
+        <translation>durch das Modell gestimmt: f0 der Zunge so, dass sie beim mittleren Wind die Taste spielt, auf 0,05 Cent (ZV5 a; zungenStimmung)</translation>
+    </message>
+    <message>
+        <source>tuned through the model: the first drop of the characteristic over the blowing pressure (LR14 a: ff at most this)</source>
+        <translation>durch das Modell gestimmt: der erste Abfall der Kennlinie über dem Blasdruck (LR14 a: ff höchstens so viel)</translation>
+    </message>
+    <message>
+        <source>tuned through the model: the largest opening of the lip in the steady state of the key at mf over the rest opening; there the lip starts when the tongue releases it (LR16 a)</source>
+        <translation>durch das Modell gestimmt: die größte Öffnung der Lippe im eingeschwungenen Zustand der Taste bei mf gegen die Ruheöffnung; dort beginnt die Lippe, wenn die Zunge sie freigibt (LR16 a)</translation>
+    </message>
+    <message>
+        <source>tuned through the model: the lip resonance over the target of the key so that it plays the key at mf</source>
+        <translation>durch das Modell gestimmt: die Lippenresonanz gegen den Zielwert der Taste, so dass sie bei mf die Taste spielt</translation>
+    </message>
+    <message>
+        <source>tuned through the model: the partner raises the level by the target at its key</source>
+        <translation>durch das Modell gestimmt: der Partner hebt den Pegel an seiner Taste um den Zielwert</translation>
+    </message>
+    <message>
+        <source>tuned through the model: the slide position (with a slide) or the fingering (with valves) for the key</source>
+        <translation>durch das Modell gestimmt: die Stellung des Zugs (mit Zug) oder der Griff (mit Ventilen) für die Taste</translation>
+    </message>
+    <message>
+        <source>tuned through the model: the threshold at the tuned note (LR14 a: pp blows 1.25 times, ff 3.4 times this)</source>
+        <translation>durch das Modell gestimmt: die Schwelle an der gestimmten Note (LR14 a: pp bläst mit dem 1,25-Fachen, ff mit dem 3,4-Fachen davon)</translation>
+    </message>
+    <message>
+        <source>two resonances after Fletcher et al. 2006 II Tab. I (report only); off (weight 0) on all three</source>
+        <translation>zwei Resonanzen nach Fletcher et al. 2006 II Tab. I (nur Bericht); bei allen drei aus (Gewicht 0)</translation>
+    </message>
+    <message>
+        <source>unaCorda</source>
+        <translation>Una corda</translation>
+    </message>
+    <message>
+        <source>unknown</source>
+        <translation>unbekannt</translation>
+    </message>
+    <message>
+        <source>unknown core: </source>
+        <translation>unbekannter Kern: </translation>
+    </message>
+    <message>
+        <source>unsynced lyrics: step one line forward (positive) or back (negative); counts for the frame it is set in</source>
+        <translation>nicht synchroner Songtext: eine Zeile vor (positiv) oder zurück (negativ); gilt für den Frame, in dem es gesetzt wird</translation>
+    </message>
+    <message>
+        <source>unsynced lyrics: step one word forward or back; past the last word the next line begins. The first use turns on the word state (sung / current / upcoming)</source>
+        <translation>nicht synchroner Songtext: ein Wort vor oder zurück; nach dem letzten Wort beginnt die nächste Zeile. Die erste Benutzung schaltet den Wortstand ein (gesungen / aktuell / kommend)</translation>
+    </message>
+    <message>
+        <source>upcoming lines and words not sung yet</source>
+        <translation>kommende Zeilen und noch nicht gesungene Wörter</translation>
+    </message>
+    <message>
+        <source>upcoming lines shown below the current one (0..4)</source>
+        <translation>kommende Zeilen, die unter der aktuellen stehen (0..4)</translation>
+    </message>
+    <message>
+        <source>used instead of d/r when Rect coords is on</source>
+        <translation>gilt anstelle von d/r, wenn Rechteckkoordinaten an sind</translation>
+    </message>
+    <message>
+        <source>used only without a tuned threshold (open)</source>
+        <translation>nur ohne gestimmte Schwelle verwendet (offen)</translation>
+    </message>
+    <message>
+        <source>v reads spectrum instead of waveform</source>
+        <translation>v liest das Spektrum statt der Wellenform</translation>
+    </message>
+    <message>
+        <source>v source: 0 = left, 1 = right, 2 = mono</source>
+        <translation>Quelle von v: 0 = links, 1 = rechts, 2 = mono</translation>
+    </message>
+    <message>
+        <source>velocity damping</source>
+        <translation>Dämpfung der Geschwindigkeit</translation>
+    </message>
+    <message>
+        <source>velocity damping (original 0.991)</source>
+        <translation>Dämpfung der Geschwindigkeit (Original 0,991)</translation>
+    </message>
+    <message>
+        <source>vertex step when drawing (2 = pentagram)</source>
+        <translation>Schrittweite der Eckpunkte beim Zeichnen (2 = Pentagramm)</translation>
+    </message>
+    <message>
+        <source>vertical field of view (degrees)</source>
+        <translation>senkrechtes Sichtfeld (Grad)</translation>
+    </message>
+    <message>
+        <source>vertical scroll</source>
+        <translation>senkrechtes Scrollen</translation>
+    </message>
+    <message>
+        <source>vertical spectrum resolution</source>
+        <translation>vertikale Auflösung des Spektrums</translation>
+    </message>
+    <message>
+        <source>vertical stripe spacing (px, 0 = off)</source>
+        <translation>senkrechter Streifenabstand (px, 0 = aus)</translation>
+    </message>
+    <message>
+        <source>vertices of the ring (was fixed at 80)</source>
+        <translation>Eckpunkte des Rings (früher fest 80)</translation>
+    </message>
+    <message>
+        <source>vertices per tentacle</source>
+        <translation>Eckpunkte je Tentakel</translation>
+    </message>
+    <message>
+        <source>video echo layer</source>
+        <translation>Ebene des Video-Echos</translation>
+    </message>
+    <message>
+        <source>view centre (imag part)</source>
+        <translation>Mitte der Ansicht (Imaginärteil)</translation>
+    </message>
+    <message>
+        <source>view centre (re/im)</source>
+        <translation>Mitte der Ansicht (re/im)</translation>
+    </message>
+    <message>
+        <source>view centre (real part)</source>
+        <translation>Mitte der Ansicht (Realteil)</translation>
+    </message>
+    <message>
+        <source>view rectangle (a axis)</source>
+        <translation>Ausschnitt der Ansicht (a-Achse)</translation>
+    </message>
+    <message>
+        <source>view rectangle (b axis)</source>
+        <translation>Ausschnitt der Ansicht (b-Achse)</translation>
+    </message>
+    <message>
+        <source>view rotation</source>
+        <translation>Drehung der Ansicht</translation>
+    </message>
+    <message>
+        <source>view rotation (radians)</source>
+        <translation>Drehung der Ansicht (Radiant)</translation>
+    </message>
+    <message>
+        <source>view scale</source>
+        <translation>Maßstab der Ansicht</translation>
+    </message>
+    <message>
+        <source>view scale (&gt;1 magnifies)</source>
+        <translation>Maßstab der Ansicht (&gt;1 vergrößert)</translation>
+    </message>
+    <message>
+        <source>view scale (higher = closer)</source>
+        <translation>Maßstab der Ansicht (höher = näher)</translation>
+    </message>
+    <message>
+        <source>viewing tilt</source>
+        <translation>Neigung der Ansicht</translation>
+    </message>
+    <message>
+        <source>viewing tilt angle</source>
+        <translation>Neigungswinkel der Ansicht</translation>
+    </message>
+    <message>
+        <source>voice 2 in duets</source>
+        <translation>Stimme 2 in Duetten</translation>
+    </message>
+    <message>
+        <source>vom Fluegel uebernommen (Vorbild: an Salamander gemessen bzw. RT-0425/Stulov) — offen fuer dieses Instrument, zu setzen an seiner Aufnahme</source>
+        <translation>vom Flügel übernommen (Vorbild: an Salamander gemessen bzw. RT-0425/Stulov) — offen für dieses Instrument, zu setzen an seiner Aufnahme</translation>
+    </message>
+    <message>
+        <source>wah</source>
+        <translation>Wah</translation>
+    </message>
+    <message>
+        <source>wall losses after Keefe 1984 / Chaigne &amp; Kergomard 2016 in first order (from memory in IC, open)</source>
+        <translation>Wandverluste nach Keefe 1984 / Chaigne &amp; Kergomard 2016 in erster Ordnung (in IC aus dem Gedächtnis, offen)</translation>
+    </message>
+    <message>
+        <source>warp centre / push / stretch</source>
+        <translation>Mitte / Schub / Streckung des Warps</translation>
+    </message>
+    <message>
+        <source>warp centre / shift / stretch</source>
+        <translation>Mitte / Verschiebung / Streckung des Warps</translation>
+    </message>
+    <message>
+        <source>warp controls (per_frame)</source>
+        <translation>Warp-Regler (per_frame)</translation>
+    </message>
+    <message>
+        <source>warp controls (write in per_frame; per-vertex in per_pixel)</source>
+        <translation>Warp-Steuerung (in per_frame schreiben; je Vertex in per_pixel)</translation>
+    </message>
+    <message>
+        <source>warp mesh (app setting in the original, no preset key)</source>
+        <translation>Warp-Mesh (im Original eine Programmeinstellung, kein Preset-Schlüssel)</translation>
+    </message>
+    <message>
+        <source>warp mesh resolution</source>
+        <translation>Auflösung des Warp-Meshs</translation>
+    </message>
+    <message>
+        <source>warp-field frequency relative to base</source>
+        <translation>Frequenz des Warp-Felds, bezogen auf die Grundfrequenz</translation>
+    </message>
+    <message>
+        <source>wave colour (per_point may vary it)</source>
+        <translation>Farbe der Welle (per_point kann sie variieren)</translation>
+    </message>
+    <message>
+        <source>wave damping (higher = longer-lived waves)</source>
+        <translation>Dämpfung der Wellen (höher = Wellen leben länger)</translation>
+    </message>
+    <message>
+        <source>wave-local memory (frozen after init, reset each frame)</source>
+        <translation>lokaler Speicher der Welle (nach Init eingefroren, je Frame zurückgesetzt)</translation>
+    </message>
+    <message>
+        <source>waveform</source>
+        <translation>Wellenform</translation>
+    </message>
+    <message>
+        <source>waveform (oscilloscope) sample; same band/width/ch as getspec</source>
+        <translation>Sample der Wellenform (Oszilloskop); band/width/ch wie bei getspec</translation>
+    </message>
+    <message>
+        <source>waveform alpha / colour</source>
+        <translation>Alpha / Farbe der Wellenform</translation>
+    </message>
+    <message>
+        <source>waveform flags</source>
+        <translation>Schalter der Wellenform</translation>
+    </message>
+    <message>
+        <source>waveform placement / parameter</source>
+        <translation>Lage / Parameter der Wellenform</translation>
+    </message>
+    <message>
+        <source>waveform sample at this place (per point)</source>
+        <translation>Sample der Wellenform an dieser Stelle (je Punkt)</translation>
+    </message>
+    <message>
+        <source>waveform sample at this point</source>
+        <translation>Wert der Wellenform an diesem Punkt</translation>
+    </message>
+    <message>
+        <source>waveform: 0.5 = zero line (row 1); t = sample position</source>
+        <translation>Wellenform: 0.5 = Nulllinie (Zeile 1); t = Sample-Position</translation>
+    </message>
+    <message>
+        <source>waves along the length</source>
+        <translation>Wellen über die Länge</translation>
+    </message>
+    <message>
+        <source>weight of the new value</source>
+        <translation>Gewicht des neuen Werts</translation>
+    </message>
+    <message>
+        <source>weight of the new value: `v = s*neu + (1-s)*alt`</source>
+        <translation>Gewicht des neuen Werts: `v = s*neu + (1-s)*alt`</translation>
+    </message>
+    <message>
+        <source>what is drawn unless a track says otherwise: 8&apos; back alone, coupled (RG1 a, RG2 a); the strings of a stop that is off vibrate along when the key lifts their dampers (GZ8 a)</source>
+        <translation>was gezogen ist, solange eine Spur nichts anderes sagt: 8&apos; hinten allein, gekoppelt (RG1 a, RG2 a); die Saiten eines Registers, das aus ist, schwingen mit, wenn die Taste ihre Dämpfer hebt (GZ8 a)</translation>
+    </message>
+    <message>
+        <source>width / depth of the grid</source>
+        <translation>Breite / Tiefe des Gitters</translation>
+    </message>
+    <message>
+        <source>window of the bow force at the model (tuner): starts (+20 dB), +-15 cent at f_1, sticking 5-98 %</source>
+        <translation>Fenster des Bogendrucks am Modell (Stimmprogramm): spricht an (+20 dB), ±15 Cent bei f_1, Haften 5–98 %</translation>
+    </message>
+    <message>
+        <source>without effect: no acoustic partner</source>
+        <translation>ohne Wirkung: kein akustischer Partner</translation>
+    </message>
+    <message>
+        <source>without effect: no bow</source>
+        <translation>ohne Wirkung: kein Bogen</translation>
+    </message>
+    <message>
+        <source>word switches on beat instead of timer</source>
+        <translation>das Wort wechselt bei Beat statt nach Timer</translation>
+    </message>
+    <message>
+        <source>words</source>
+        <translation>Wörter</translation>
+    </message>
+    <message>
+        <source>words separated by &apos;;&apos;</source>
+        <translation>Wörter durch &apos;;&apos; getrennt</translation>
+    </message>
+    <message>
+        <source>world</source>
+        <translation>Welt</translation>
+    </message>
+    <message>
+        <source>world units</source>
+        <translation>Welteinheiten</translation>
+    </message>
+    <message>
+        <source>world width/depth of the grid</source>
+        <translation>Breite/Tiefe des Gitters in der Welt</translation>
+    </message>
+    <message>
+        <source>wrap sampling coordinates instead of clamp</source>
+        <translation>Abtastkoordinaten umlaufen lassen statt begrenzen</translation>
+    </message>
+    <message>
+        <source>your own accumulator</source>
+        <translation>eigener Akkumulator</translation>
+    </message>
+    <message>
+        <source>your own accumulator (persists)</source>
+        <translation>eigener Zähler (bleibt erhalten)</translation>
+    </message>
+    <message>
+        <source>zoom exponent</source>
+        <translation>Zoom-Exponent</translation>
+    </message>
+    <message>
+        <source>zoom target</source>
+        <translation>Zielpunkt des Zooms</translation>
+    </message>
+    <message>
+        <source>zoom target (31 = neutral)</source>
+        <translation>Zoomziel (31 = neutral)</translation>
+    </message>
+    <message>
+        <source>zoom target (32 = neutral)</source>
+        <translation>Zoomziel (32 = neutral)</translation>
+    </message>
+    <message>
+        <source>zoom target (a classic Misiurewicz point)</source>
+        <translation>Ziel des Zooms (ein klassischer Misiurewicz-Punkt)</translation>
+    </message>
+    <message>
+        <source>ξ_1 = 2,57e-4 aus Rucz &amp; Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1) (F4, Palisander); ueber den Umfang offen: fester ξ (T60 ∝ 1/f); zu setzen an Iowa (M2)</source>
+        <translation>ξ_1 = 2,57e-4 aus Rucz &amp; Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1) (F4, Palisander); über den Umfang offen: fester ξ (T60 ∝ 1/f); zu setzen an Iowa (M2)</translation>
+    </message>
+    <message>
+        <source>ξ_a aus Rucz &amp; Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1) uebertragen (dort Xylophon); M5</source>
+        <translation>ξ_a aus Rucz &amp; Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1) übertragen (dort Xylophon); M5</translation>
+    </message>
+    <message>
+        <source>ξ_a,1 = 8,8e-3, Rucz &amp; Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1); ueber den Umfang offen (M5)</source>
+        <translation>ξ_a,1 = 8,8e-3, Rucz &amp; Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1); über den Umfang offen (M5)</translation>
+    </message>
+    <message>
+        <source>— Color &amp; Pixel —</source>
+        <translation>— Farbe &amp; Pixel —</translation>
+    </message>
+    <message>
+        <source>— Fractals —</source>
+        <translation>— Fraktale —</translation>
+    </message>
+    <message>
+        <source>— GPU Modules —</source>
+        <translation>— GPU-Module —</translation>
+    </message>
+    <message>
+        <source>— Images —</source>
+        <translation>— Bilder —</translation>
+    </message>
+    <message>
+        <source>— Milkdrop Node Content —</source>
+        <translation>— Inhalt des Milkdrop-Knotens —</translation>
+    </message>
+    <message>
+        <source>— Motion &amp; Distortion —</source>
+        <translation>— Bewegung &amp; Verzerrung —</translation>
+    </message>
+    <message>
+        <source>— Scopes &amp; Sources —</source>
+        <translation>— Scopes &amp; Quellen —</translation>
+    </message>
+    <message>
+        <source>— Structure &amp; Control —</source>
+        <translation>— Struktur &amp; Steuerung —</translation>
+    </message>
+    <message>
+        <source>← Move</source>
+        <translation>← Schieben</translation>
+    </message>
+    <message>
+        <source>−2 cents, two 8&apos; never beat at exactly zero (assumption, S200: ±1 cent)</source>
+        <translation>−2 Cent, zwei 8&apos; schweben nie mit genau null (Annahme, S200: ±1 Cent)</translation>
+    </message>
+    <message>
+        <source>−6.4 dB: fitted to the sound level of a copy after Ruckers, 4&apos; 2 dB(A) below the 8&apos;, both 2 dB(A) above (Fletcher &amp; Beebe 2010 p. 132–133; computed −1.9 / +2.2 dB(A), RG3 a); weighed at the key −4.9 dB (Di Veroli 2012)</source>
+        <translation>−6,4 dB: an den Schallpegel einer Kopie nach Ruckers angepasst, 4&apos; 2 dB(A) unter dem 8&apos;, beide zusammen 2 dB(A) darüber (Fletcher &amp; Beebe 2010 S. 132–133; gerechnet −1,9 / +2,2 dB(A), RG3 a); an der Taste gewogen −4,9 dB (Di Veroli 2012)</translation>
+    </message>
+</context>
+<context>
     <name>TagViewPanel</name>
     <message>
         <source>%1 Hz</source>

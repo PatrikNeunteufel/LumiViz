@@ -17,12 +17,14 @@ from pathlib import Path
 
 import bindings
 import code_diff
+import german
 import germanwords
 import images
 import lexer
 import rename
 import snapshot_diff
 import tests_diff
+import ts
 import writers
 from code_diff import NameMap
 
@@ -319,10 +321,55 @@ def check_writers() -> None:
     expect("writers: script renamed", writers.compare(before, moved, NameMap.parse("asset/a.py asset/b.py\n")), False)
 
 
+def check_german() -> None:
+    def text(what: str, source: str, german: str | list[str], found: bool, context: str = "Panel", same: set[str] = frozenset(),
+             wide: set[str] = frozenset()) -> None:
+        entry = ts.Entry([german] if isinstance(german, str) else german, isinstance(german, list))
+        expect(f"german: {what}", ts.findings((context, source, ""), entry, set(same), set(wide)), found)
+    text("a good text", "Open %1...", "%1 öffnen...", False)
+    text("no translation", "Open", "", True)
+    text("a placeholder is missing", "Open %1", "Öffnen", True)
+    text("the mnemonic is missing", "&File", "Datei", True)
+    text("the dots are missing", "Save as...", "Speichern unter", True)
+    text("the colon is missing", "Name:", "Bezeichnung", True)
+    text("the blank at the start is missing", " samples", "Samples", True)
+    text("straight quotation marks", 'The "main" clip', 'Der "erste" Clip', True)
+    text("ASCII instead of umlauts", "Delete", "Loeschen", True)
+    text("a word the glossary rules out", "Share it.", "Datei publishen.", True)
+    text("the same as in English", "Volume", "Volume", True)
+    text("the same as in English, listed", "Volume", "Volume", False, same={"Volume"})
+    text("nothing but signs", "%1 / %2", "%1 / %2", False)
+    text("needless entry of the table", "Volume", "Volume", True, context=ts.TABLE, same={"Volume"})
+    text("too wide", "Cut", "Ausschneiden und behalten", True)
+    text("too wide, listed", "Cut", "Ausschneiden und behalten", False, wide={"Cut"})
+    text("one form where two are needed", "%n clips", ["%n Clips"], True)
+    text("both forms", "%n clips", ["%n Clip", "%n Clips"], False)
+    menu = lambda second: {("Menu", "&Open", ""): ts.Entry(["Ö&ffnen"]), ("Menu", "&Save", ""): ts.Entry([second])}
+    expect("german: two entries with one mnemonic", ts.shortcuts(menu("&fertig")), True)
+    expect("german: different mnemonics", ts.shortcuts(menu("&Speichern")), False)
+    expect("german: a composed title stands in the code", [] if ts.stands_in("Strength at -4 dB", '"Strength at " " dB"') else ["x"], False)
+    expect("german: a text that stands nowhere", [] if ts.stands_in("Gone", "Here") else ["x"], True)
+
+    with tempfile.TemporaryDirectory() as folder:
+        def shown(name: str, *lines: str, missing: str = "") -> dict:
+            path = Path(folder) / name
+            path.mkdir()
+            (path / "ui_main.txt").write_text("\n".join(lines) + "\n", "utf-8")
+            if missing:
+                (path / "missing_main.txt").write_text(f"no German text\t{missing}\n", "utf-8")
+            return path
+        english = shown("en", "a text\tOpen", "b text\t12 dB", "c text\tVolume")
+        run = lambda other: german.differences(english, other, {"Volume"})
+        expect("german: the interface is German", run(shown("good", "a text\tÖffnen", "b text\t12 dB", "c text\tVolume")), False)
+        expect("german: a text stayed English", run(shown("same", "a text\tOpen", "b text\t12 dB", "c text\tVolume")), True)
+        expect("german: a widget is missing", run(shown("less", "a text\tÖffnen", "b text\t12 dB")), True)
+        expect("german: a table text without an entry", run(shown("table", "a text\tÖffnen", "b text\t12 dB", "c text\tVolume", missing="Bow")), True)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     for check in (check_code, check_words, check_snapshot, check_tests, check_images, check_writers, check_bindings,
-                  check_rename):
+                  check_rename, check_german):
         check()
     print("PASS" if not failed else f"{failed} checks FAILED")
     sys.exit(1 if failed else 0)

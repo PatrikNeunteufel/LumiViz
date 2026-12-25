@@ -1,0 +1,1003 @@
+# Texts of the interface that are the same in German (R3): one per line, below the reason. ts.py and german.py read this list.
+
+# Names of effects, modules and views: they stand like this in AVS, MilkDrop, the files and the manual
+3D Camera
+Add Borders
+AVI
+Bass Spin
+Blitter Feedback
+Bloom
+Blur
+Brightness
+Buffer Blend
+Buffer Save
+Bump
+Channel Shift
+Clear
+Color Clip
+Color Map
+Color Modifier
+Color Reduction
+Colorfade
+Comment
+Convolution
+Custom BPM
+Custom Shape
+Custom Wave
+Debug Bars
+Domain Warp
+Dot Fountain
+Dot Grid
+Dot Plane
+Dynamic Distance Modifier
+Dynamic Movement
+Dynamic Shift
+Effect List
+Fadeout
+Fast Brightness
+Flame
+Fractal 2D
+Fractal 3D
+Fractal Zoomer
+FyrewurX
+Global Variables
+Glow Orbs
+GPU Particles
+Grain
+Host Group
+Host Switcher
+Interferences
+Interleave
+Invert
+ISF Filter
+ISF Filter (Fragment + Vertex)
+Karaoke Lyrics
+Karaoke Trail
+Kleinian
+Lissajous
+Lyapunov
+Lyrics
+Lyrics Sync
+Lyrics Trail
+Mesh Warp
+Mesh Warp (GLSL)
+Metaballs 3D
+Milkdrop
+MilkDrop (1)
+Milkdrop (Preset-Pipeline)
+Mirror
+Mosaic
+Movement
+Moving Particle
+Multi Delay
+Multi Effect
+MultiFilter
+Multiplier
+Normalise
+OnBeat Clear
+Oscilliscope Star
+Picture
+Picture II
+Pixel Filter
+Pixel Filter (GLSL)
+Preset as Group…
+Preset Reference…
+Reaction Diffusion
+Render Scale
+Ring
+Rotating Stars
+Roto Blitter
+Scatter
+Screenshot: %1
+Set Render Mode
+Shadertoy
+Shadertoy (1)
+Shadertoy (GLSL)
+Shape
+Simple
+Simple (Scope)
+Smiley
+Sprite
+Sprite %1
+Sprite %1 — %2
+Starfield
+Strange Attractor
+Superscope
+SuperScope
+SuperScope 3D
+Tag View
+Tentacles 3D
+Terrain 3D
+Texer
+Texer II
+Text
+Timescope
+Triangle
+Unique Tone
+Video Delay
+Video Source
+Video/Camera (Source)
+Visualizer: Equalizer
+Visualizer: Multi Effect
+Visualizer: Superscope
+Water
+Water Bump
+XY Scope
+
+# Names of presets, colors and formulas: proper names, stored in the files
+0 Lorenz 1 Clifford 2 De Jong 3 Aizawa
+0 Mandelbrot 1 Julia 2 Burning Ship
+0 Mandelbrot 1 Julia 2 Burning Ship 3 Tricorn
+0 Mandelbulb 1 Mandelbox 2 Menger 3 Quaternion-Julia 4 KIFS
+[Custom]
+Aizawa
+Atom
+Bezier
+Burning Ship
+Clifford
+De Jong
+Drift Up
+Ease in
+Ease out
+Echo
+Exponential
+Fall Back
+Fire
+Forest
+Galaxy
+Hard mute
+Heart
+Hold
+Ice
+Julia
+KIFS
+Lava
+Lorenz
+Magnet
+Mandelbox
+Mandelbrot
+Mandelbulb
+Melt
+Menger
+Monochrome
+Multibrot
+Neon
+Newton
+Nova
+Ocean
+Phoenix
+Quaternion-Julia
+Rainbow
+S-curve
+Smoke
+Soft mute
+Sunset
+Swirl
+Tricorn
+Wave
+Zoom Burst
+
+# Names of sounds, kits and chord kinds, roles of a kit: values of the files
+(clap)
+(hat)
+(kick)
+(open hat)
+(snare)
+(tom)
+Ab
+add9
+aug
+aug7
+aug9
+b
+b1
+b13#9
+b13b9
+b2
+bass
+Bb
+beatbox_hat_closed
+beatbox_hat_open
+beatbox_kick
+beatbox_snare
+clap
+clap 2
+clap_707
+clave
+conga_high
+cowbell
+cowbell_tip
+crash
+crash 2
+crocell_china
+crocell_crash1
+crocell_crash2
+crocell_crash3
+crocell_hat
+crocell_hat_open
+crocell_kick_left
+crocell_kick_right
+crocell_ride
+crocell_snare
+crocell_splash
+crocell_tom1
+crocell_tom2
+crocell_tom3
+crocell_tom4
+darbuka_doom
+darbuka_tak
+dim
+dim7
+djembe_low
+djembe_slap
+drs_crash_left
+drs_crash_left_hard
+drs_crash_right_shank_hard
+drs_hat
+drs_hat_foot
+drs_hat_hard
+drs_hat_open
+drs_hat_open_hard
+drs_kick
+drs_kick_hard
+drs_kick_soft
+drs_ride
+drs_ride_soft
+drs_rim
+drs_snare
+drs_snare_hard
+drs_tom1
+drs_tom1_hard
+drs_tom2
+drs_tom2_hard
+drs_tom3
+drs_tom3_hard
+dulcimer
+Eb
+flute_alto
+fx
+harp
+hat
+hat 2
+hat_707_open
+hat_808_closed
+hat_808_closed\nlib:hat_808_closed
+heart
+herz
+kick
+kick 2
+kick_2
+kick_909
+kick_909_long
+kick_deep
+kit:hat_closed
+koto
+lib:clap_707
+m11
+m6
+m69
+m7
+m7b5
+m9
+m9b5
+madd9
+maj11
+maj13
+maj7
+maj7#5
+maj7b5
+maj9
+major
+mein
+minor
+mmaj11
+mmaj7
+mmaj7b5
+mmaj9
+open hat
+open hat 2
+perc 1
+piano
+pump_bass
+ride
+rim
+sax_alto
+shakuhachi
+snap
+snare
+snare 2
+snare_808
+snare_808\nlib:snare_808
+snare_909
+snare_hit
+sus2
+sus4
+tambourine
+thumb_piano
+titan
+tom 1
+tom 2
+tom 3
+user:gibt_es_nicht
+voice_female_aah
+voice_female_ah
+voice_female_gliss
+voice_female_ha
+voice_female_hum
+voice_female_oo
+voice_female_uh
+voice_male_aah
+voice_male_hey
+voice_male_la
+voice_male_oo
+
+# Kits, genres and instruments with the same name in German
+909 House
+Acid Trance
+Afrobeat
+Alphorn
+Ambient
+Bass
+Bass  (15)
+Bass 4
+Bass 5
+Beatbox
+Blues
+Bongo
+Bossa Nova
+bucket
+Celesta
+Chillout
+Clap
+Clave
+Clavinet
+Clavinet modal
+Conga
+Crash
+cup
+Deluxe
+Disco
+Drop D
+Drum and Bass
+Electro
+Electronica
+Experimental
+Folk
+Funk
+Funk, Disco
+Fusion
+Glockenspiel
+Hardrock
+harmon
+Harmonium
+Hat
+Hat Shake
+Heavy Metal
+Hip-Hop
+Hoover
+House
+Jazz
+Jazz Waltz
+Kalimba
+Kick
+Kit: 808
+Kit: 909 House
+Kit: Beatbox
+Kit: Electro
+Kit: Hardrock
+Kit: Heavy Metal
+Kit: Lo-fi
+Kit: Reggae
+Kit: Reggaeton
+Kit: Rock'n'Roll
+Kits — 808
+Koto
+Lead
+Lead  (7)
+Lo-fi
+Lo-Fi
+Marimba
+Melodica
+Metal
+Oud
+Percussion
+Percussion  (20)
+plunger
+Psytrance
+Ragtime
+Reggae
+Reggaeton
+Ride
+Rock
+Rock'n'Roll
+Shaker
+Shakuhachi
+Ska
+Snare
+Steel Drum
+Super Saw
+Synth-Pop
+Synthwave
+Tabla
+Techno
+Tom
+Trance
+Trap
+Ukulele
+Vocal Chop
+
+# Content of the demo files and of the fields a person fills in: shown as it is stored
+A driven sine that drops almost two octaves, with a short noise click. Built for the note C2.
+A free reed per key in its chamber behind a pallet, driven by one bellows for all keys; two reeds a musette apart on the treble side (2 Hz at A4, Hergert 2023), the Stradella bass side in 8' and 4'; h
+A modal bar per key (undercut 1 : 4 : 10, rosewood values after Rucz & Ulveczki 2021) struck by a mallet, with a closed tube resonator coupled to the first mode; unmeasured.
+A modal hammer-string grand piano: three strings per key with two decay stages, through the Steinway D soundboard; decay, brightness and detuning measured against the Salamander Yamaha C5.
+A recorded cowbell (TamTam Drum Kits, OLPC); on A5 it sounds as recorded, other notes shift its pitch.
+A string per key struck and held by a tangent, three semitones lower when released (Gabrielli et al. 2013), heard through two magnetic pickups and the shelves of the amplifier; modal, next to the wave
+AB
+Accordion
+Acid
+Afrobeat, Reggaeton
+Ambient, Fusion
+Arp
+Bass drum
+Bell
+Blues, Folk
+Body
+Break
+Brush
+Claps
+Classical, Folk, Fusion
+Classical, Folk, Jazz
+Cowbell
+Drums
+Fill
+Fusion, Jazz
+Grand Piano
+Grund
+Guitar
+Hammer string
+Harpsichord
+Hi-Hat
+inputImage
+Instrument: Accordion
+Instrument: Bass drum
+Instrument: Clavinet modal
+Instrument: Cowbell
+Instrument: Grand Piano
+Instrument: Guitar
+Instrument: Harpsichord
+Instrument: Kick
+Instrument: Marimba
+Instrument: Trombone
+Instrument: Upright piano
+Keys
+LumiViz;Text
+offen: CCRMA „All but the lowest transverse mode die out quickly“ (nur Bericht) → κ = 1
+Open Hat
+Organ bass
+Pad
+Piano stabs
+Rhythm
+Shuffle
+Six strings in standard tuning (Extended KS) through the parlor body.
+Stabs
+Strings
+Sub
+The hammer-string of the grand piano with the bass strings cut to the length of an upright (Yamaha U1, report only), heavier strings at the same tension and a larger inharmonicity; soft and practice p
+The lips on a Conn 88H tenor trombone (Braden 2006) with mouthpiece and slide, the lip with two modes after Cullen et al. 2000, the blowing pressure as the expression; mutes and wah as lanes; unmeasur
+Trombone
+Trombone muted
+Trumpet
+Two 22-inch heads over a deep shell, struck near the edge by a felt beater; unmeasured.
+Two 8' and one 4' string per key on two manuals after the Taskin of 1769, plucked by a quill at a force (Chadefaux et al. 2013), with stops, coupler, key knock and a buff stop, through the soundboard 
+Upright piano
+
+# Code and its keywords, parameters of the scripts
+// GPU-Partikel: vec2 kraft(vec2 pos, vec2 vel, float alter) — Zusatz-\n// Beschleunigung in UV/s². Uniforms: uTime, uDelta, uResolution,\n// bass, mid, treb, vol, beat. alter laeuft 0..1 ueber die Lebensdauer.\nvec2 kraft(vec2 pos, vec2 vel, float alter)\n{\n    vec2 d = pos - vec2(0.5);\n    vec2 wirbel = vec2(-d.y, d.x) * (0.35 + 0.8 * treb);\n    vec2 auftrieb = vec2(0.0, 0.25 * bass);\n    return wirbel + auftrieb;\n}\n
+// ISF-Filter: der Code laeuft unveraendert, so wie auf isf.video.\n// Bildquellen holst du dir ueber IMG_THIS_PIXEL(<Name aus der Quellen-Liste>).\n// Groessen: RENDERSIZE, TIME, TIMEDELTA, FRAMEINDEX\n// LumiViz-Extras: bass, mid, treb, vol, beat\nvoid main()\n{\n    vec4 quelle = IMG_THIS_PIXEL(inputImage);\n    float welle = 0.5 + 0.5 * sin(TIME + isf_FragNormCoord.y * 12.0);\n    gl_FragColor = vec4(quelle.rgb * (0.6 + 0.4 * welle) + bass * 0.2, 1.0);\n}\n
+// LumiViz-Starter: audioreaktive Ringe (bass/mid/treb als Uniforms,\n// iChannel0 = 512x2-Audio: Zeile 0 Spektrum, Zeile 1 Waveform)\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord)\n{\n    vec2 uv = (2.0 * fragCoord - iResolution.xy) / iResolution.y;\n    float d = length(uv);\n    float wave = texture(iChannel0, vec2(fract(d), 0.75)).x - 0.5;\n    float ring = smoothstep(0.06, 0.0, abs(d - 0.5 - 0.35 * bass - 0.4 * wave));\n    vec3 col = ring * (0.5 + 0.5 * cos(iTime + d * 6.0 + vec3(0.0, 2.1, 4.2)));\n    col += 0.15 * treb * (1.0 - d);\n    fragColor = vec4(col, 1.0);\n}\n
+// Mesh-Warp: vec2 warp(vec2 uv) liefert die QUELL-UV je Gitterpunkt.\n// Uniforms: uTime, uDelta, uFrame, uResolution, bass, mid, treb, vol, beat\nvec2 warp(vec2 uv)\n{\n    vec2 d = uv - 0.5;\n    float winkel = 0.30 * sin(uTime * 0.4) + 1.2 * bass * exp(-6.0 * dot(d, d));\n    float s = sin(winkel);\n    float c = cos(winkel);\n    float zoom = 1.0 + 0.03 * sin(uTime * 0.9) + 0.05 * treb;\n    return 0.5 + mat2(c, -s, s, c) * d / zoom;\n}\n
+// Pixel-Filter: vec4 farbe(vec2 uv, vec4 src) liefert die neue Farbe.\n// Nachbarn abtasten: texture(uTex, uv + ...) — z. B. fuer Kantenzuege.\n// Uniforms: uTime, uDelta, uFrame, uResolution, bass, mid, treb, vol, beat\nvec4 farbe(vec2 uv, vec4 src)\n{\n    vec2 px = 1.0 / uResolution;\n    float stufen = 4.0 + 3.0 * bass;                 // Toene atmen mit dem Bass\n    vec3 ton = floor(src.rgb * stufen + 0.5) / stufen;\n    vec3 dx = texture(uTex, uv + vec2(px.x, 0.0)).rgb\n            - texture(uTex, uv - vec2(px.x, 0.0)).rgb;\n    vec3 dy = texture(uTex, uv + vec2(0.0, px.y)).rgb\n            - texture(uTex, uv - vec2(0.0, px.y)).rgb;\n    float kante = smoothstep(0.10, 0.30,\n                             length(vec2(dot(dx, vec3(0.333)),\n                                         dot(dy, vec3(0.333)))));\n    return vec4(ton * (1.0 - 0.85 * kante), 1.0);\n}\n
+0x00RRGGBB
+a
+BufferBlendMode 0..10
+c
+Code (per_frame / per_pixel)
+d
+e^x
+float
+float 0..1
+float2
+float3
+float3 (out)
+float3/4
+float4
+Fragment (.fs)
+Frame
+Frame (per_frame)
+id
+in
+in/out
+Init
+Init (per_frame_init)
+int
+logit(r / 0.99)
+logit(θ / π)
+Milkdrop — per_frame / per_pixel
+out
+p
+q
+sampler2D
+Shader Comp (HLSL)
+Shader Warp (HLSL)
+vec2
+vec2 kraft(vec2 pos, vec2 vel, float alter) { return vec2(0.0); }
+vec2 warp(vec2 uv) { return uv; }
+vec3
+vec4
+vec4 farbe(vec2 uv, vec4 src) { return src; }
+Vertex (.vs) — optional
+void main() { gl_FragColor = IMG_THIS_PIXEL(inputImage); }
+void main() { isf_vertShaderInit(); }
+void mainImage(out vec4 fragColor, in vec2 fragCoord) { ... }
+⚠ API: %1
+
+# Units, ranges, abbreviations, notation
+ %
+ BPM
+ dB
+ FPS
+ GB
+ Hz
+ l
+ LUFS
+ mm
+ ms
+ px
+ s
+ · Pan %1
+%1 %
+%1 %2
+%1 %2%3 s
+%1 (%2 dB)
+%1 (%2)
+%1 (%2:%3), %4, %5 BPM
+%1 (BPM)
+%1 dB
+%1 GB
+%1 Hz
+%1 in %2, %3 – %4
+%1 l
+%1 MB
+%1 ms
+%1 s
+%1 s · %2
+%1 s · %2 %
+%1 · %2
+%1 × %2
+%1 – %2 BPM
+%1 ≈ %2 kHz
+%1: %2
+%1: %2 — %3
+%1\n%2
+(R+G+B)/2
+(R+G+B)/3
++100 ms
++8va
+---
+-1 / 0 / 1
+-1..1
+-A
+0 / 1
+0 = linear
+0..1
+0..1 / -1..1
+0..1 / rad
+0..1+
+0..4
+0..7
+0..8
+0..n-1 / 1..1024
+0.001..1000 / 0..1 / 0..3
+0/1
+1
+1 : 4 (CCRMA, nur Bericht)
+1/256 px
+2
+2..512
+3..100
+3D
+44100
+4′
+50/50
+7b9#5
+>0
+>0 / rad
+A
+A + B
+A - B
+a max
+a min
+A × B
+A#
+a1
+a2
+AC
+Amp
+AO
+APE
+AVS
+AVS (*.avs)
+B
+b max
+b min
+BGR
+BPM
+BRG
+C
+C#
+C, Am7, C/E
+CH1
+CH2
+CH3
+CH4
+D
+D#
+dB
+DC
+E
+EMA
+Expr
+F
+F#
+ff
+Finger %1
+FOV
+FPS: --
+FX
+G
+G#
+GBR
+GRB
+Kit
+Kit: %1
+L
+M
+M1
+M2
+Max
+Mel
+ms
+N (>= 1)
+NDC
+NDC/s
+NDC/s^2
+OK
+Pan
+pp
+PS2
+PS3
+px
+px/frame / rad
+px/frame / rad / 0..1
+R
+rad
+rad/s
+RBG
+RGB
+s
+s / Hz / n
+SMA
+Sost
+Sub (c-fb)
+Sub (fb-c)
+Sub 1-2
+Sub 2-1
+Sub A-B
+Sub B-A
+Sub d-s
+Sub s-d
+Sus
+Tab
+Tempo
+Tempo %1 BPM
+Tempo in BPM
+UV
+UV/s
+UV/s^2
+Vib
+Vol
+w, h, 1/w, 1/h
+WAV (*.wav)
+WMA
+x0.125
+x0.25
+x0.5
+x2
+x4
+x8
+XOR
+XOR (~Add)
+|A - B|
+|A|
+~1
+—
+↓ 22 st
+−100 ms
+−8va
+≈ -1..1
+≈ 0..1
+▶ %1
+⚠ %1
+
+# File types, titles of windows and technology
+%1 - Audio Visualizer
+Auto (.milk)
+Composer - %1
+Deutsch
+English
+Instrument (*.lvinst)
+Loop (*.lvloop)
+Loop - %1
+LumiViz
+LumiViz (*.lvfx)
+LumiViz - Audio Visualizer
+MilkDrop
+MilkDrop (*.milk)
+Modern (IEEE)
+Original (MilkDrop)
+Original (ns-eel2)
+Presets (*.avs *.milk *.lvfx *.lvfx2)
+Qt 6.10.1 | OpenGL 2.0
+Sichttest:
+Version %1
+Version 0.12.0
+© 2025 Patrik Neunteufel
+
+# Already German in the library, notes on the origin of the values
+1,07 N an C4 bei ff, −2,8 dB je Oktave (KQ30 a: Chadefaux u. a. 2013 Tab. 1/2 S. 158 an G4; Form GZ13 a angepasst an fuenf VCSL-Cembali)
+1/8 (Patent: 1/7 … 1/9, nur Bericht); M4
+96,7 g aus Rucz & Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1) (F4); ueber den Umfang offen (M4)
+akustisch — ohne Bedeutung
+am 12. Bund je Saite 6 … 1: 3,7 / 3,6 / 3,5 / 3,3 / 3,2 / 2,9 mm (Lee 2024 S. 3, „medium“; gemessen Median 2,8 mm an 50 Gitarren, Mores 2021 S. 1) — ZG8 a, ZG9 a, Bericht 39
+am 9. Bund 4,5 mm im Bass, 2,8 mm im Diskant (Vorreiter, Werkstattregel), dazwischen linear in der Taste der leeren Saite (Annahme) — ZG8 a, ZG9 a, Bericht 39
+an der freien Spitze gezupft
+an der Spitze der Tine
+auf der Achse
+B des Fluegels mal (L_F/L_U)² (Bericht: „bei 0,6-facher Laenge … etwa das 2,8-fache“, Einschaetzung); M1 an K18
+Chapman 2006, Tab. 1 S. 27: D3 (293,7 Hz) 5,86, D4 (587,3 Hz) 5,30 (nachgelesen S183)
+der Stab klingt auf seiner ersten Biegemode
+die Tangente trifft das Ende des klingenden Teils
+die Tine klingt auf ihrer ersten Mode
+die Zunge klingt auf ihrer ersten Mode
+ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli (Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a
+eine Saite
+eine Saite je Taste
+Falaize & Hélie 2015 S. 5: Hammer bei z_h = 2,35 cm von 7,83 cm (nur Bericht)
+Fluegel (RT-0425) gekappt auf 1,189 m (Yamaha U1 46,8″, nur Bericht) — keine Mensur eines Upright frei (F-7 a: aus Basslaenge und gemessenem B an K18 zurueckrechnen, lokal)
+frei–freies Rohr (Biegung wie ein Balken): 1 : 2,757 : 5,404 (Rechnung)
+gleiche Spannung wie der Fluegel bei kuerzerer Saite: µ·(L_F/L_U)² (Rechnung, offen bis K18)
+offen
+offen, Platzhalter ohne Wirkung bei Versatz 0 (La Favre misst die erste Torsion — nur Bericht, ohne Zahl); zu setzen am Modalfit (M1)
+offen: 0,5 m — bestimmt die Lage der Tonabnehmer relativ (Steg 4 cm fest); eine Laengentabelle je Taste fehlt (Remaggi 2012: 67,8 cm bei 161 Hz)
+offen: 2 s (Chapman: „two exponentially damped sinusoids“ ohne Zahl)
+offen: Abstand des Kragbalkens (β3/β2)² = (7,855/4,694)² = 2,80 (Rechnung)
+offen: alle Moden gleich gewichtet (Ausgang ist q̈, die Hoehen schon ∝ ω²); M3
+offen: am oberen Rand (Stopfen, CCRMA nur Bericht)
+offen: auf der Laengsachse (dann ohne Torsion); M1
+offen: B je Taste bei Gabrielli et al. 2013 Tab. 1 (nur Bericht, Werte nicht im Repo)
+offen: Daempferschieber in Stellung 1 (Einschaetzung)
+offen: der Kasten auf den Grundton gestimmt (Entwurf §4: „wie Kalimba oder Rohr“)
+offen: die Garnwicklung daempft die ganze Saite (Einschaetzung)
+offen: fester Verlustfaktor; Rucz S. 7: hoehere Teiltoene „significantly greater“ — erwartet κ > 0; zu setzen an Iowa (M2)
+offen: Kragbalken (β2/β1)² = 6,267 (Rechnung); die Stimmfeder senkt es (Pfeifle 2017, nur Bericht)
+offen: Kragbalken (β3/β1)² = 17,55 (Rechnung)
+offen: Mitte (messplan M3: „Mitte üblich“, Einschaetzung); Spur Schlaegel-Ort (T3b a)
+offen: ohne zweite Ebene
+offen: T60 „20 s or more“ (Gabrielli, nur Bericht) — 10 s
+offen: Tonebar auf den Grundton gestimmt (Pfeifle 2017: gekoppelt, nur Bericht)
+offen: ueber der kritischen Kopplung (Rucz: T60 des Grundtons 0,7 s = Mittel der Daempfungen, das verlangt κ ≥ κ_c); 1,2 meidet die Entartung bei 1 (L11) und haelt die Schwebung unter 2 Hz; M5
+offen: wie das Rohr bei Rucz
+offen: wie der Palisanderstab bei Rucz (keine Masse eines Vibraphonstabs mit Quelle)
+offen: wie der Resonator
+offen: wie die erste Biegemode
+ohne Bedeutung (das Garn daempft)
+ohne Bedeutung (Tonabnehmer)
+ohne Bedeutung: die Kraft an der Einspannung (KA1 a)
+ohne Daempfer
+ohne Saitensatz keine Saitenlage (ZG9 a)
+ohne Torsion
+ohne Torsion (runde Tine)
+Rechnung: m = ρ·w·t·a mit a(f) = 91,8 cm·√Hz/√f aus Chapman 2006 Tab. 1 (nachgelesen S183), Federstahl 1,2 × 5 mm (cmuse, nur Bericht): 3,6 g (D3) … 1,3 g (D6); S183 KA1 a, Herleitung 2026-11-09_S183_vorgaben_je_taste.md §3
+Resonator 349,1 Hz gegen Stab 348,8 Hz, Rucz & Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1)
+Soenderbo 2024 Tab. 3.1 (nur Bericht): σ = 1e-4 + 0,005·(1,8751/l)², l nach Falaize & Hélie (Rechnung)
+Staerken je Taste .032/.028/.022/.011/.009 Zoll (Vintage Vibe, Electric Keys: nur Bericht; Gabrielli 2013: 23 umsponnen); Umspinnung als Stahl gerechnet (offen) — S183 CL1 a, Herleitung 2026-11-09_S183_vorgaben_je_taste.md §4
+Untergrenze (L11)
+Unterschnitt „1 : 4 : 10“, Rucz & Ulveczki 2021 S. 1 (nachgelesen); CCRMA nennt 9,2 (nur Bericht)
+vom Fluegel uebernommen (Vorbild: an Salamander gemessen bzw. RT-0425/Stulov) — offen fuer dieses Instrument, zu setzen an seiner Aufnahme
+±1 Hz bei A4 (Stimmerpraxis, Forum, nur Bericht) = 7,87 Cent ab MIDI 41 (blanke Saiten), darunter wie das Upright; M3 an FreePats „Old Piano FB“ (lokal)
+ξ_1 = 2,57e-4 aus Rucz & Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1) (F4, Palisander); ueber den Umfang offen: fester ξ (T60 ∝ 1/f); zu setzen an Iowa (M2)
+ξ_a,1 = 8,8e-3, Rucz & Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1); ueber den Umfang offen (M5)
+ρ·π·r²·l mit den Werten von Falaize & Hélie (nur Bericht), l je Note (Rechnung)
+σ1·β² ∝ f: fester ξ (Rechnung aus Soenderbo)
+„1 : 3 : 9“, Rucz & Ulveczki 2021 S. 1 (nachgelesen)
+
+# Musical terms and terms of image technology that are English or the same in German (glossary, §12)
+ (loop)
+%1 iChannel%2
+&Panels
+0=Alpha · 1=Decal · 2=Add · 3=SrcColor · 4=Colorkey
+Album
+Alpha
+Alpha (mv_a)
+alpha / decal / additive / srccolor / colorkey
+Amplitude
+Attack
+AUDIO
+Audio
+Auto
+Autotune
+Beat
+Beat X
+Beat Y
+Bend
+Bend: %1
+Bias
+Biquads
+Blur1 Max
+Blur1 Min
+Blur2 Max
+Blur2 Min
+Blur3 Max
+Blur3 Min
+Clip
+Clip:
+Clips
+Colorkey
+Composer
+Decay
+Decay %1 ms
+DEMA
+Detail
+Doit
+Drift X (dx)
+Drift Y (dy)
+Drive
+Drive %1
+Ease-In
+Ease-Out
+Editor
+Equalizer
+Expression
+Extended KS
+Fader B
+Fader G
+Fader R
+Fall
+Feed
+Feedback
+Filter
+Filter…
+Format
+Format:
+Gain
+Gain:
+Gamma
+Genre
+Genres
+Glow
+GPU Particles (Instancing)
+Growl
+Hammer
+Hammer-on
+Hand
+Humbucker
+Image iChannel%1
+Image iChannel0
+Image iChannel1
+Image iChannel2
+Image iChannel3
+Instrument
+Instrument...
+Instrument: %1
+instrumental
+Interpolation
+Julia W
+Julia X
+Julia Y
+Julia Z
+Karaoke
+KARAOKE
+Kernel
+Kill
+Kits
+Kits (1)
+Kits — %1
+Kits — %1 *
+Legato
+Legato (hammer-on / pull-off)
+Let ring
+Limiter
+Linear
+Loop
+Loops
+Manual
+MASTER
+Math 1
+Math 2
+Maximum
+Mesh X
+Mesh Y
+Minimum
+modal
+Modulation — %1
+mono
+Mono
+Morph
+Motor
+Mute
+Mystery (wave_mystery)
+Name
+Name:
+Normal
+Note
+Note %1
+Original
+Palette
+Panels
+Parameter
+Partner
+Pause
+Piezo
+Pitch
+Player
+Playlist
+Position
+Position X
+Position Y
+Position Z
+Position:
+Position: --
+Post
+Post (1)
+Pre-bend
+Preset
+Preset:
+Presets
+Radius
+Rate
+Release
+Sample
+Samples
+Samples (3)
+Sidechain
+Single coil
+Slide
+Song
+Sostenuto
+Start
+Status
+Stereo
+stereo
+Stereo XY
+Strum
+Strum: %1
+Sustain
+Swing
+Tags...
+Take %1
+Tapping
+Trail
+Trigger
+Variation
+Vibrato
+Vignette
+VISUAL
+Visualizer
+Visualizer: %1
+VSync
+VSync:
+Warp
+Waveguide
+Zoom
+— Presets —
