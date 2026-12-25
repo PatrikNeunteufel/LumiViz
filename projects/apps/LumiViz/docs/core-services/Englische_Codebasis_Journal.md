@@ -54,7 +54,16 @@ Nichts.
 14. **K2 vergleicht alle Ziele eines Namens.** `new Fenster(…)` steht für Klasse und Konstruktor; welcher Ort zählte, hing vom Dateinamen ab und
     ergab in B5 671 falsche Befunde. Der berichtigte Vergleich liegt ab B11 im Repo, der Bezug ist damit neu aufgenommen und gleich dem alten.
 15. **Deutsche Wörter, die englisch aussehen** (`was`, `form`, `miss`, `hole`, `male`, `still`, `um` …), kennt der Wörter-Prüfer nicht. Sie sind am Ende
-    von B9 nach ihrer Bedeutung umbenannt, rund 2 400 Stellen.
+    von B9 nach ihrer Bedeutung umbenannt, rund 2 100 Stellen.
+16. **Tag und Prozessor im Schnappschuss.** Drei Stellen der Oberfläche zeigen das heutige Datum, zwei die Breite des Prozessors, auf dem Mesa
+    zeichnet. Seit dem 2026-12-25 UTC meldete V1 sie bei jedem Lauf (B5, B6, B7: 6 oder 10 Zeilen, sonst nichts). `LangSnapshot.hpp` schreibt
+    den heutigen Tag und `llvmpipe (LLVM 3.6, 256 bits)` jetzt wie in der Referenz, neben den Ordnern, die es schon ersetzt. Referenz und
+    `snapshot_diff.py` sind unverändert. Ein anderer Tag als heute fällt weiter auf, ein Unterschied nur in der Prozessorbreite nicht mehr.
+    B5 bis B7 haben deshalb einen vollen Lauf mit nur diesen Zeilen und danach einen eigenen Lauf für den Schnappschuss.
+17. **Konsolentexte der Skripte** sind ab B9 englisch. Der Vergleich meldet das bei 44 Skripten; sie stehen in `expected_writers.txt`. Keine
+    geschriebene Datei weicht ab.
+18. **Optionen der Skripte (B10):** Der erste Lauf zu B10 fand vier Skripte, die eine Option noch unter dem alten Namen lasen. Berichtigt, dazu
+    zwei, die der Runner nicht startet; ein Abgleich aller 42 Skripte mit Optionen findet nichts mehr.
 
 ## 5. Befunde am Bestand
 
@@ -63,3 +72,13 @@ Nichts.
    `kaltstartSaat`, `unormTrunkierung`).
 2. **`inventory_docs.json` ist nicht auf dem Stand seines Erzeugers:** `harvest_field_docs.py` fügt zwei Vorgaben hinzu (`compYOriginal`,
    `warpYOriginal`), schon vor der Umstellung. Die Datei bleibt, wie sie ist.
+3. **Deutsche Texte in der englischen Oberfläche:** Quellenangaben der Rechenkerne („offen: …“, z. B. `tonebar/Defaults.cpp`), „Mapping
+   (Bandwerte)“, deutsche Kommentare in GLSL-Vorlagen. Sie bleiben, weil die englische Oberfläche der Referenz gleichen muss.
+4. **Berichte einiger Skripte** bleiben deutsch oder nennen alte Dateinamen, weil ihre Ausgabedateien gleich bleiben müssen (`messlauf.py`,
+   `maesstro_ablesen.py`, `make_gitarre.py`, `make_saiten_instrumente.py`, `archiv_index.py`, `ic_nachregeln.py`, `hoerproben_umzug_s182.py`).
+5. **`Solution.json`** nennt in einer Bemerkung `Luftraum.hpp`; die Datei heißt jetzt anders. Eine Bemerkung ohne Wirkung.
+6. **`test_InstrumentTuning.cpp`** rät zu `InstrumentTuneTool --bezug`; diese Option gibt es nicht.
+7. **`test_LoopChord.cpp`** durchläuft in einer Schleife einen Teil eines Objekts, das schon gelöscht ist. Unter Linux fällt der Fall dadurch um,
+   auf dem Runner nicht.
+8. **Neustart mit Ungespeichertem:** Das neue Programm startet, bevor das alte fragt (schon bei der Wahl der Grafikkarte).
+9. **`panel_zeigen` im Sichttest** sucht auch nach dem Titel; der hängt nach Teil C von der Sprache ab. Die Kennung geht immer.
