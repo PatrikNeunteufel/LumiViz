@@ -45,7 +45,7 @@ enum class Language
 inline constexpr const char* kSettingKey = "ui/language";
 
 /// What holds as long as nobody has chosen.
-inline constexpr Language kDefault = Language::English;
+inline constexpr Language kDefault = Language::German;
 
 /// `en`, `de`
 QString codeOf(Language language);

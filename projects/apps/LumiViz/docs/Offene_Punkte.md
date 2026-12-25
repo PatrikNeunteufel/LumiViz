@@ -4505,24 +4505,14 @@ Drum-Anker −21,89 LUFS, Fader je Kanal, Limiter im Loop-Panel, *Match* im Crea
 - Handbuch-Screenshots mit alter Oberfläche neu aufnehmen
   (`milkdrop_puffer_wechsel.png`, `settings_milkdrop_wechsel.png`).
 
-### 🟡 Code englisch: Bezeichner, Dateinamen, Kommentare (Plan S308)
+### ✅ Code englisch, Oberfläche Deutsch und Englisch (Plan S308)
 
-Plan mit den Entscheiden EN1 bis EN6, A1 bis A5 erledigt, nächster Schritt A6 (Umgebung und Schutz von `master`, Patrik), dann Start nach dem Auftrag §9: [Plan Englische Codebasis](core-services/Englische_Codebasis_Plan.md).
+Umgesetzt auf dem Branch `english/codebase`; was geprüft ist und was nicht, steht im
+[Bericht](core-services/Englische_Codebasis_Bericht.md). Offen für Patrik:
 
-Entscheid Patrik S83: alles wird englisch — die Code-Kommentare auch, aber in
-einer separaten Session und ohne Eile. Die Projekt-Konvention „Kommentare
-deutsch" ändert sich damit; bis dahin gilt sie weiter.
-
-### 🟡 Sprachwahl der Oberfläche, Deutsch und Englisch (Plan S308)
-
-Teil C im [Plan Englische Codebasis](core-services/Englische_Codebasis_Plan.md).
-
-Idee Patrik S83: Oberflächenbegriffe in mehreren Sprachen, dann auch wieder
-Deutsch. Voraussetzung ist erfüllt: alle Oberflächentexte laufen über
-`tr()` und sind englisch (Quellsprache). Weg: Qt Linguist (`lupdate` →
-`.ts` je Sprache → `lrelease` → `.qm`, `QTranslator` beim Start/Umschalten).
-Offen: was nicht über `tr()` läuft (Referenzseiten als `QStringLiteral`,
-Feld-Tooltips aus `FieldDocs.cpp`) braucht einen eigenen Weg.
+- lokale Prüfungen nach Plan §7 und die [Sichttest-Liste zur Sprachwahl](ui/Sichttest_Sprachwahl.md)
+- `CLAUDE.md`, lokale Skripte und Notizen: neue [Namen der Umgebungsvariablen](core-services/Englische_Codebasis_Variablen.md)
+- Bilder im Handbuch zeigen die englische Oberfläche; bei Gelegenheit deutsch neu aufnehmen
 
 ### ⚪ Idee: Video Source — nur die Felder der gewählten Quelle zeigen (Befund S83)
 

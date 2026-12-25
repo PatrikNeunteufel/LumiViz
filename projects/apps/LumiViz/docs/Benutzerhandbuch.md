@@ -1,7 +1,7 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.221.0  
-> **Datum:** 2026-12-23  
+> **Version:** 1.222.0  
+> **Datum:** 2026-12-25  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
 > **Zielgruppe:** Anwender  
@@ -69,7 +69,7 @@ Das **Player-Panel** steuert die Wiedergabe:
 | ▶ / ⏸ | Wiedergabe starten / pausieren |
 | ⏹ | Stopp (zurück an den Trackanfang) |
 | Loop-Taste | **Aktuellen Track** wiederholen (leuchtet bei aktiv) |
-| Resume-Taste (⏩) | **Resume playback**: nach dem Neustart dort weiterspielen (leuchtet bei aktiv) |
+| Resume-Taste (⏩) | **Wiedergabe fortsetzen**: nach dem Neustart dort weiterspielen (leuchtet bei aktiv) |
 | Fortschrittsbalken | Anfassen und ziehen = Spulen (Seek) |
 | 🔇 + Lautstärkeregler | Stummschalten / Lautstärke |
 | **Mute** | Den Ton für eine Durchsage absenken und zurückholen — nach einem Mute-Profil (siehe unten) |
@@ -86,18 +86,18 @@ Lautsprecher-Knopf (🔇) daneben bleibt das einfache, sofortige Stummschalten.
 
 Wie der Ton weggeht und wiederkommt, bestimmt das **Mute-Profil**:
 
-- **Level while muted** — worauf abgesenkt wird, 0 bis 100 %. 0 % ist stumm;
+- **Pegel bei Mute** — worauf abgesenkt wird, 0 bis 100 %. 0 % ist stumm;
   20 % lässt die Musik leise unter der Stimme weiterlaufen.
-- **Fade out** und **Fade in** — je die Dauer und die Kurvenform (dieselben
+- **Ausblenden** und **Einblenden** — je die Dauer und die Kurvenform (dieselben
   Formen wie die Blenden im Composer). 0 s = sofort.
-- **Visuals follow** — aus (Vorgabe): das Bild reagiert weiter auf die volle
+- **Visuals folgen** — aus (Vorgabe): das Bild reagiert weiter auf die volle
   Musik. An: es beruhigt sich mit dem Ton.
 
 **Rechtsklick auf den Knopf** wählt das Profil; mitgeliefert sind
 *Announcement* (auf 20 %), *Soft mute* (weich auf 0 %) und *Hard mute*
-(sofort). *Edit mute profiles...* öffnet den Dialog: Profil wählen, Werte
-einstellen, mit **Save As...** als eigenes Profil speichern (es ist danach
-gewählt), eigene mit **Delete** löschen. Ohne gewähltes Profil gilt die
+(sofort). *Mute-Profile bearbeiten...* öffnet den Dialog: Profil wählen, Werte
+einstellen, mit **Speichern unter...** als eigenes Profil speichern (es ist danach
+gewählt), eigene mit **Löschen** löschen. Ohne gewähltes Profil gilt die
 Vorgabe: in 0,4 s auf 0 %, in 0,8 s zurück. Ein gewechseltes Profil gilt ab
 dem nächsten Drücken. Wird mitten im Absenken wieder gedrückt, geht es ohne
 Sprung zurück.
@@ -106,7 +106,7 @@ Der Mute wird nicht gespeichert: nach einem Neustart ist der Ton voll da. Für
 eine Absenkung an einer **festen Stelle** einer Komposition ist die Zeile
 AUDIO des Composers da (§15).
 
-**Resume playback** (auch unter **Settings → Audio**): Beendest du LumiViz,
+**Wiedergabe fortsetzen** (auch unter **Einstellungen → Audio**): Beendest du LumiViz,
 **während ein Titel läuft**, spielt der nächste Start denselben Titel an
 derselben Stelle weiter. Warst du beim Beenden auf Pause oder Stopp, bleibt es
 still. Steht der Titel noch in der Playlist, läuft er von dort (und danach
@@ -115,7 +115,7 @@ Festgehalten wird der Stand beim geordneten Beenden — nach einem Absturz gilt
 der vom letzten Beenden davor.
 
 **Ziehen zum Abspielen** (seit Session 84): Zieh eine Audiodatei (aus dem
-Audio Browser oder dem Explorer) oder einen **Playlist-Eintrag** auf das
+Audio-Browser oder dem Explorer) oder einen **Playlist-Eintrag** auf das
 Player-Panel **oder auf das Bild der Visualisierung**. Ein Playlist-Eintrag
 wird direkt angesprungen; eine Datei, die schon in der Playlist steht, ebenso
 — sonst wird sie angehängt und gespielt. Der Eintrag bleibt dabei in der
@@ -125,24 +125,24 @@ Playlist (es wird nie verschoben).
 
 Das **Playlist-Panel** führt die Titelliste:
 
-- **Add files** — Audiodateien hinzufügen (Mehrfachauswahl möglich).
+- **Dateien hinzufügen** — Audiodateien hinzufügen (Mehrfachauswahl möglich).
 - **Doppelklick** auf einen Titel — abspielen.
-- **Remove selected / Clear** — Auswahl entfernen bzw. Liste leeren.
-- **Save / Load** — Playlist als Datei sichern/laden
+- **Auswahl entfernen / Leeren** — Auswahl entfernen bzw. Liste leeren.
+- **Speichern / Laden** — Playlist als Datei sichern/laden
   (**M3U/M3U8**, PLS, JSON).
-- **Shuffle-Modus** — nächster Titel wird zufällig gewählt (mischt die Liste
+- **Zufallsmodus** — nächster Titel wird zufällig gewählt (mischt die Liste
   nicht um).
-- **Loop-Playlist** — nach dem letzten Titel geht es vorn weiter.
+- **Playlist wiederholen** — nach dem letzten Titel geht es vorn weiter.
 - **Ziehen** (seit Session 84): Titel in der Liste verschieben (auch
-  mehrere), Audiodateien aus dem **Audio Browser** oder dem Explorer an eine
+  mehrere), Audiodateien aus dem **Audio-Browser** oder dem Explorer an eine
   bestimmte Stelle fallen lassen, Titel hinaus auf Player oder Visualisierung
   ziehen (§2). *Behoben:* Verschieben änderte früher nur die Anzeige — danach
   spielte ein Doppelklick den falschen Titel.
 
 ### Tag View
 
-**View → Panels → Tag View** zeigt, was LumiViz aus dem laufenden Titel liest:
-**Title**, **Artist**, **Album**, **Year**, **Genre**, **Track**, dazu **File**
+**Ansicht → Panels → Tag View** zeigt, was LumiViz aus dem laufenden Titel liest:
+**Titel**, **Künstler**, **Album**, **Jahr**, **Genre**, **Nummer**, dazu **Datei**
 und **Format** (Dauer) — und darüber das **Cover** in größerer Vorschau
 (eingebettet, sonst das Ordnerbild). Ein fehlender Tag steht als „—" da. Die
 Werte lassen sich markieren und kopieren. Es sind dieselben, die der
@@ -151,16 +151,16 @@ zeigt also auch, warum eine Vorlage leer bleibt. Ändern lassen sich die Tags
 hier nicht.
 
 Darunter steht der **Songtext** des laufenden Titels, so wie ihn der
-Lyrics-Knoten führt: die Zeile **Lyrics** nennt Quelle, *synced* oder *not
-synced* und die Zeilenzahl, das Feld darunter den Text ohne Zeitmarken (nur
+Lyrics-Knoten führt: die Zeile **Songtext** nennt Quelle, *synchron* oder *nicht
+synchron* und die Zeilenzahl, das Feld darunter den Text ohne Zeitmarken (nur
 lesen, markieren und kopieren). Ein online geholter oder über
-**Alternatives…** gewählter Text erscheint von selbst, sobald er da ist. Ohne
-Text steht dort *No lyrics for this track*.
+**Alternativen…** gewählter Text erscheint von selbst, sobald er da ist. Ohne
+Text steht dort *Kein Songtext für diesen Titel*.
 
-### Audio Browser
+### Audio-Browser
 
-**View → Panels → Audio Browser** zeigt einen Ordner mit Musik, wie der
-Effect Browser die Presets: Unterordner zum Hineingehen, darunter alle Dateien,
+**Ansicht → Panels → Audio-Browser** zeigt einen Ordner mit Musik, wie der
+Effekt-Browser die Presets: Unterordner zum Hineingehen, darunter alle Dateien,
 die die Audio-Engine abspielen kann (samt den Formaten der geladenen
 BASS-Plugins). Als Icon steht das **Albumcover**: zuerst das in der Datei
 eingebettete (MP3/ID3, FLAC, M4A — bei mehreren Bildern das Frontcover),
@@ -183,7 +183,7 @@ Ordner bleibt dabei bedienbar. Ogg/Opus-Cover werden noch nicht gelesen.
 - **Der laufende Titel** ist markiert, wenn der Browser seinen Ordner zeigt.
   Der Browser wechselt nie von selbst den Ordner; der Knopf **◎** neben der
   Ordnerwahl springt in den Ordner des laufenden Titels und markiert ihn (ein
-  Suchtext, der ihn verdeckt, wird dabei gelöscht) — wie im Effect Browser.
+  Suchtext, der ihn verdeckt, wird dabei gelöscht) — wie im Effekt-Browser.
 
 **Session-Playlist:** Beim Beenden wird die aktuelle Playlist automatisch
 gespeichert und beim nächsten Start wiederhergestellt (inklusive Position in
@@ -191,18 +191,18 @@ der Liste, ohne Autostart). Es gibt nichts zu tun — einfach schließen.
 
 ## 4. Visualizer auswählen
 
-Im **Visualizers-Panel** stehen die verfügbaren Visualisierungen
-(Pulsing, Equalizer, Waveform, Oscilloscope, Superscope), gruppiert nach
-Kategorie und mit Kurzbeschreibung. Auswahl markieren → **Apply** — die
+Im **Visualizer-Panel** stehen die verfügbaren Visualisierungen
+(Pulsieren, Equalizer, Wellenform, Oszilloskop, Superscope), gruppiert nach
+Kategorie und mit Kurzbeschreibung. Auswahl markieren → **Anwenden** — die
 zentrale Ansicht wechselt sofort.
 
-**Mehrere Visualizer gleichzeitig:** *View → New Visualizer* (Ctrl+N) öffnet
+**Mehrere Visualizer gleichzeitig:** *Ansicht → Neuer Visualizer* (Ctrl+N) öffnet
 ein weiteres Visualizer-Fenster als Tab bzw. Dock — jedes rendert unabhängig
 mit eigener Bildrate; frei anordnen wie in §7 beschrieben.
 
 ## 5. Visualizer konfigurieren
 
-Das **Visualizer-Config-Panel** zeigt alle Parameter des aktiven Visualizers,
+Das Panel **Visualizer-Konfiguration** zeigt alle Parameter des aktiven Visualizers,
 gegliedert nach den Pipeline-Stufen (1 Audio/Analyse → 6 Post). Die
 vollständige Bedienungsanleitung — Parametergruppen, Presets speichern/laden,
 Farbverlaufs-Editor, Stufen-Vorschauen (Auge-Symbol im Gruppenkopf) — steht im
@@ -211,16 +211,16 @@ Farbverlaufs-Editor, Stufen-Vorschauen (Auge-Symbol im Gruppenkopf) — steht im
 Das Wichtigste in Kürze:
 
 - Jede Änderung wirkt **sofort** im Bild.
-- **Undo/Redo:** *Edit → Undo/Redo* (Ctrl+Z / Ctrl+Y) — Slider-Züge werden
+- **Undo/Redo:** *Bearbeiten → Rückgängig/Wiederholen* (Ctrl+Z / Ctrl+Y) — Slider-Züge werden
   zu einem Schritt zusammengefasst.
-- **Presets:** oben im Panel je Visualizer speichern/laden; „Default" setzt
+- **Presets:** oben im Panel je Visualizer speichern/laden; „Standard“ setzt
   auf die Werkseinstellung zurück.
 - **Live-Vorschauen** je Stufe über das Auge-Symbol einblenden (standardmäßig
   aus, kosten nichts solange ausgeblendet).
 
 ## 6. Vollbild
 
-- **Rein:** Doppelklick auf die Visualizer-Fläche — oder *View → Fullscreen*
+- **Rein:** Doppelklick auf die Visualizer-Fläche — oder *Ansicht → Vollbild*
   (F11). Es erscheint NUR das Bild, randlos ohne Menü/Tabs/Panels.
 - **Raus:** **Esc** oder erneuter Doppelklick.
 - Bei mehreren Visualizern geht genau der **doppelt geklickte** in den
@@ -236,132 +236,141 @@ Alle Panels und Visualizer-Fenster sind frei andockbar:
 - **Tabs:** Zwei Docks übereinander ziehen stapelt sie als Tabs.
 - **Auto-Hide:** Pin-Symbol in der Dock-Titelleiste parkt das Panel als
   Seitentab am Rand; Klick auf den Tab klappt es temporär aus.
-- **Panels ein-/ausblenden:** *View → Panels*.
-- **Perspektiven:** *View → Perspectives* — benannte Layouts speichern und
-  umschalten; *Reset Layout* stellt das Standard-Layout wieder her,
-  *Save Layout as Default* macht das aktuelle Layout zum Standard.
+- **Panels ein-/ausblenden:** *Ansicht → Panels*.
+- **Perspektiven:** *Ansicht → Perspektiven* — benannte Layouts speichern und
+  umschalten; *Layout zurücksetzen* stellt das Standard-Layout wieder her,
+  *Layout als Standard speichern* macht das aktuelle Layout zum Standard.
 - Das Layout wird beim Beenden **automatisch gespeichert** und beim
   nächsten Start wiederhergestellt.
 
 ## 8. Einstellungen & Frame-Modus
 
-**Settings-Panel** (Seitentab) mit sechs Reitern:
+**Einstellungen-Panel** (Seitentab) mit sechs Reitern:
 
 - **Audio:** Ausgabegerät wählen; Puffergröße (kleiner = weniger Latenz,
   größer = stabiler) und Samplerate.
-- **Performance:** Frame-Modus und Ziel-FPS · **Graphics Card** — welche
-  Grafikkarte LumiViz rendert (Automatic (Windows decides) / High Performance / Power Saving).
+- **Leistung:** Frame-Modus und Ziel-FPS · **Grafikkarte** — welche
+  Grafikkarte LumiViz rendert (Automatisch (Windows entscheidet) / Hohe Leistung / Energie sparen).
   Der Wert landet in der Windows-Grafikeinstellung und greift erst beim
   Prozessstart, deshalb **startet die App bei einer Änderung sofort neu**.
-  Darunter zeigt *Active GPU* die tatsächlich benutzte Karte.
-- **Panels:** **Effect Browser: Reset Start Folder** (Startordner zurücksetzen) — er springt danach in
+  Darunter zeigt *Aktive GPU* die tatsächlich benutzte Karte.
+- **Panels:** **Effekt-Browser: Startordner zurücksetzen** — er springt danach in
   den **Programmordner**, wo der mitgelieferte Ordner `presets/` liegt (daneben liegt der Ordner
   `asset/` mit dem, was das Programm selbst liest: mitgelieferte Voreinstellungen, Shader-Vorlagen,
   Blenden, das Kit und die Instrumente des Loops, die Beispiel-Loops unter `asset/loop/` und die
   Datei-Icons — beide Ordner gehören zur App, eigene Dateien legt man dort nicht ab) · Render-Scale-Divisor
-  für AVS-Importe · **Image and Texture Search Folders** (Suchordner für Bilder und Texturen) — eine
-  Liste von Ordnern mit **Add...**, **Remove** und **▲ ▼**. Sie werden durchsucht, wenn die Bilder
+  für AVS-Importe · **Suchordner für Bilder und Texturen** — eine
+  Liste von Ordnern mit **Hinzufügen...**, **Entfernen** und **▲ ▼**. Sie werden durchsucht, wenn die Bilder
   eines AVS-Presets (Picture, Texer, Texer II, AVI) oder die Texturen und Sprites eines
   MilkDrop-Presets nicht beim Preset und nicht in den Ordnern darüber liegen — von oben nach unten,
   bei MilkDrop in jedem Ordner auch unter `textures` und `sprites`. So findet ein Preset aus einer
   kleinen Auswahl die Bilder einer großen Sammlung an anderem Ort (meldet der Import „Texer II:
   image not found", fehlt hier der Ordner der Sammlung). Was beim Preset liegt, gilt immer zuerst.
   Eine Änderung wirkt beim nächsten Laden eines Presets. Ein Ordner, den es gerade nicht gibt, steht
-  grau mit „(not found)" da. Der erste Ordner ist auch der Startordner der Bildauswahl in der
-  Effektkette · **User Data: Open Folder** (Benutzerdaten-Ordner) — dort liegen
+  grau mit „(nicht gefunden)“ da. Der erste Ordner ist auch der Startordner der Bildauswahl in der
+  Effektkette · **Benutzerdaten: Ordner öffnen** — dort liegen
   deine eigenen Knoten-Voreinstellungen (`nodepresets/<typ>/`); der Ordner wird
-  beim ersten Öffnen angelegt · daneben **Export...** und **Import...**: deine eigenen Daten
+  beim ersten Öffnen angelegt · daneben **Exportieren...** und **Importieren...**: deine eigenen Daten
   in **eine Datei** (`.lvdata`) schreiben und wieder einlesen — zum Sichern oder für einen
-  anderen Rechner. *Export your data* zeigt die Bereiche mit der Zahl deiner Dateien
-  (Visualizer presets, Gradients, Module presets, Shader templates, Karaoke presets and
-  trails, Composer fades, shapes, mutes, Shadertoy imports, Instruments, Kits, Chords, Patterns,
-  Tracks and clips, Samples, Shapes, Downloaded lyrics — *Shapes* seit 1.154.0: eigene Formen, wie
-  sie das Fenster **Edit shape** anlegt (§16); *Patterns* und *Tracks and clips* seit 1.204.0
+  anderen Rechner. *Eigene Daten exportieren* zeigt die Bereiche mit der Zahl deiner Dateien
+  (Visualizer-Presets, Verläufe, Modul-Presets, Shader-Vorlagen, Karaoke-Presets und
+  Trails, Blenden, Formen, Mutes des Composers, Shadertoy-Importe, Instrumente, Kits, Akkorde, Muster,
+  Spuren und Clips, Samples, Formen, Heruntergeladene Songtexte — *Formen* seit 1.154.0: eigene Formen, wie
+  sie das Fenster **Form bearbeiten** anlegt (§16); *Muster* und *Spuren und Clips* seit 1.204.0
   (§16, „Muster, Clips und Spuren als Dateien“)); abgesetzt
-  darunter und anfangs aus stehen *Settings* (Tastenkürzel, Favoriten, Optionen — nie die
-  Fensterlage, gemerkte Ordner oder der Shadertoy-Schlüssel) und *Downloaded lyrics* (die
-  geladenen Songtexte mit deinen Versätzen). *Import data* zeigt nur, was in der Datei
+  darunter und anfangs aus stehen *Einstellungen* (Tastenkürzel, Favoriten, Optionen — nie die
+  Fensterlage, gemerkte Ordner oder der Shadertoy-Schlüssel) und *Heruntergeladene Songtexte* (die
+  geladenen Songtexte mit deinen Versätzen). *Daten importieren* zeigt nur, was in der Datei
   steckt, und wie viele Namen es bei dir schon gibt; darunter wählst du, was dann geschieht:
-  **Keep mine** (Vorgabe), **Replace mine**, **Keep both** (die importierte Datei bekommt
-  eine Zahl an den Namen: aus `bass` wird `bass_2`) oder **Let me decide for each file** — eine Liste mit beiden
+  **Eigene behalten** (Vorgabe), **Eigene ersetzen**, **Beide behalten** (die importierte Datei bekommt
+  eine Zahl an den Namen: aus `bass` wird `bass_2`) oder **Für jede Datei einzeln entscheiden** — eine Liste mit beiden
   Dateien je Name, Datum und Größe, in der du anhakst, was bleibt. Eine importierte Datei,
-  die deiner Byte für Byte gleicht, zählt nicht. Importierte *Settings* ersetzen deine und
+  die deiner Byte für Byte gleicht, zählt nicht. Importierte *Einstellungen* ersetzen deine und
   gelten nach einem Neustart. Nicht im Export: Loops, Kompositionen und Ketten, die du
   selbst irgendwo gespeichert hast, und die Testaufnahmen der Kamera. Die Datei ist ein
   Zip — umbenannt in `.zip` lässt sie sich mit jedem Werkzeug ansehen. Ein **Paket** aus
-  Publish (§16, „Weitergeben: Publish“) öffnet hier den Dialog *Import package* · **Chosen Sample
-  Files** — was mit einer Tondatei geschieht, die du im Instrument-Creator über File...
-  wählst: *Ask each time* (Vorgabe), *Copy to My samples* oder *Use it where it is*
-  (§16, Instrument-Creator) · **Loop Sound Memory** — wie viel Arbeitsspeicher die Töne
+  Eine Datei von **Weitergeben** (§16, „Dinge weitergeben“) öffnet hier den Dialog *Paket importieren* · **Gewählte
+  Sample-Dateien** — was mit einer Tondatei geschieht, die du im Instrument-Creator über Datei...
+  wählst: *Jedes Mal fragen* (Vorgabe), *In Eigene Samples kopieren* oder *Dort verwenden, wo sie liegt*
+  (§16, Instrument-Creator) · **Speicher für Loop-Töne** — wie viel Arbeitsspeicher die Töne
   des Loops belegen dürfen, die schon gerechnet oder dekodiert sind (0,25 bis 64 GB, Vorgabe
-  1 GB; §16, „Die Töne werden vorbereitet“). Daneben steht, was gerade belegt ist („in use:
-  312 MB · 85 sounds“), und **Clear** vergisst alle Töne — sie werden neu gerechnet, sobald
+  1 GB; §16, „Die Töne werden vorbereitet“). Daneben steht, was gerade belegt ist („belegt:
+  312 MB · 85 Töne“), und **Leeren** vergisst alle Töne — sie werden neu gerechnet, sobald
   man sie braucht; ein Loop, der gerade spielt, klingt weiter. Eine kleinere Grenze gilt
   sofort: dann gehen die Töne, die am längsten nicht gebraucht wurden. Ein getippter Wert
-  gilt mit Enter oder beim Verlassen des Felds · **Frozen Clips** — gleich darunter, gebaut
+  gilt mit Enter oder beim Verlassen des Felds · **Eingefrorene Clips** — gleich darunter, gebaut
   wie die Zeile darüber: wie viel Platz eingefrorene Clips auf der Platte belegen dürfen (0,25
-  bis 256 GB, Vorgabe 2 GB), was dort liegt („on disk: 0 MB · 0 clips“), und **Clear frozen
-  clips** (mit Rückfrage). Die Dateien liegen im Benutzerordner unter `frozen`, lassen sich
-  jederzeit neu rechnen und gehen nicht in *Export...* der eigenen Daten; ist die Grenze
+  bis 256 GB, Vorgabe 2 GB), was dort liegt („auf der Platte: 0 MB · 0 Clips“), und **Eingefrorene
+  Clips leeren** (mit Rückfrage). Die Dateien liegen im Benutzerordner unter `frozen`, lassen sich
+  jederzeit neu rechnen und gehen nicht in *Exportieren...* der eigenen Daten; ist die Grenze
   erreicht, gehen die am längsten nicht gespielten (§16, „Clips einfrieren: Freeze“) ·
-  **Freeze hint** — gleich darunter: ab welcher Rechenzeit ein Clip im Panel Loop die Sanduhr
-  trägt („from 1.0 s of computing work“; 0,1 bis 60 s). *computing work* (Vorgabe) ist die
-  Arbeit aller Töne nacheinander auf einem Kern, *waiting time* dieselbe geteilt durch die
-  Threads, die rechnen — etwa so lange wartet man beim Öffnen · **MilkDrop Preset Switch** + **MilkDrop Fade
-  Amount** — der App-Standard dafür, was beim MilkDrop-Preset-Wechsel mit dem
+  **Hinweis zum Einfrieren** — gleich darunter: ab welcher Rechenzeit ein Clip im Panel Loop die Sanduhr
+  trägt („ab 1.0 s von Rechenarbeit“; 0,1 bis 60 s). *Rechenarbeit* (Vorgabe) ist die
+  Arbeit aller Töne nacheinander auf einem Kern, *Wartezeit* dieselbe geteilt durch die
+  Threads, die rechnen — etwa so lange wartet man beim Öffnen · **MilkDrop-Presetwechsel** +
+  **MilkDrop-Mischanteil** — der App-Standard dafür, was beim MilkDrop-Preset-Wechsel mit dem
   geerbten Bild passiert (Details und die Regeln je Node: §11,
   „Preset-Wechsel: das geerbte Bild").
-- **Editor:** wie **Beautify** im großen Code-Editor formatiert —
-  *Beautify Indent Width* (Einzug), *Spaces around Operators* (nur EEL) und
-  *Max. Blank Lines* (so viele Leerzeilen hintereinander bleiben stehen).
-- **Camera:** Kamera-Clips aufnehmen und verwalten (Gerät, Dauer,
-  *● Record Camera Clip*, Liste der *Camera clips*) — Details in §13.
-- **Hotkeys:** Tastenbelegung je Aktion (siehe §9).
+- **Editor:** wie **Formatieren** im großen Code-Editor formatiert —
+  *Einzug beim Formatieren*, *Leerzeichen um Operatoren* (nur EEL) und
+  *Max. Leerzeilen* (so viele Leerzeilen hintereinander bleiben stehen).
+- **Kamera:** Kamera-Clips aufnehmen und verwalten (Gerät, Dauer,
+  *● Kamera-Clip aufnehmen*, Liste der *Kamera-Clips*) — Details in §13.
+- **Tastenkürzel:** Tastenbelegung je Aktion (siehe §9).
 
-Der **Frame-Modus** (auch über *Settings → Frame Mode* im Menü) bestimmt die
+Der **Frame-Modus** (auch über *Einstellungen → Bildraten-Modus* im Menü) bestimmt die
 Bildrate der Visualizer:
 
 | Modus | Verhalten |
 |---|---|
-| **Limited (60 FPS)** | feste Zielrate, Standard — sparsam und gleichmäßig |
-| **Unlimited** | so schnell wie möglich (Benchmark/Test) |
+| **Begrenzt (60 FPS)** | feste Zielrate, Standard — sparsam und gleichmäßig |
+| **Unbegrenzt** | so schnell wie möglich (Benchmark/Test) |
 | **VSync** | synchron zur Bildwiederholrate des Monitors (z. B. 240 Hz) |
 
 Die Oberfläche bleibt in allen Modi flüssig — das Rendering läuft von der
 Bedienung entkoppelt.
+
+### Sprache der Oberfläche
+
+*Einstellungen → Sprache* stellt Menüs, Fenster und Beschreibungen auf **Deutsch** oder **English**. Die Wahl
+gilt ab dem nächsten Start; LumiViz fragt, ob es gleich neu starten soll (**Jetzt neu starten** oder **Später**).
+
+Dieses Handbuch nennt die deutschen Namen. In beiden Sprachen gleich bleiben die Namen der Effekte
+(SuperScope, Set Render Mode …), der Presets, Farbverläufe und Vorlagen, die Namen in Skripten und alles,
+was du selbst benannt hast. Dateien sind unabhängig von der Sprache.
 
 ## 9. Tastenkürzel
 
 | Kürzel | Aktion |
 |---|---|
 | Ctrl+N | Neues Visualizer-Fenster |
-| F11 | *Fullscreen* ein/aus (Haupt-Visualizer) — wirkt auch im Vollbild selbst; umbelegbar unter *Settings → Hotkeys*, das Menü **View** zeigt die aktuelle Taste |
+| F11 | *Vollbild* ein/aus (Haupt-Visualizer) — wirkt auch im Vollbild selbst; umbelegbar unter *Einstellungen → Tastenkürzel*, das Menü **Ansicht** zeigt die aktuelle Taste |
 | Esc | Vollbild verlassen |
 | Ctrl+Z / Ctrl+Y | Parameter-Änderung rückgängig / wiederherstellen |
-| Ctrl+O | *Open Audio…* (derzeit ohne Funktion, siehe §10) |
-| Ctrl+Shift+N | *File → New Effect Chain* — leere Kette als Ausgangspunkt für ein neues Preset |
-| Ctrl+S | *File → Save Effect Chain* — speichert in die laufende eigene Datei, ohne nachzufragen (sonst wie Save As, s. u.) |
-| Ctrl+Shift+S | *File → Save Effect Chain As…* — fragt immer nach Ort und Namen |
-| F1 | *About LumiViz* |
+| Ctrl+O | *Audio öffnen…* (derzeit ohne Funktion, siehe §10) |
+| Ctrl+Shift+N | *Datei → Neue Effektkette* — leere Kette als Ausgangspunkt für ein neues Preset |
+| Ctrl+S | *Datei → Effektkette speichern* — speichert in die laufende eigene Datei, ohne nachzufragen (sonst wie „Speichern unter“, s. u.) |
+| Ctrl+Shift+S | *Datei → Effektkette speichern unter…* — fragt immer nach Ort und Namen |
+| F1 | *Über LumiViz* |
 | Alt+F4 | Beenden |
-| Ctrl+K | *Karaoke On / Off* — Songtext über jedem Preset ein- und ausschalten (umbelegbar; auch **View → Karaoke** und der Haken im Karaoke-Panel). Ruht, solange der Cursor in einem Textfeld oder im Skript-Editor steht — auch nach dem Umbelegen |
+| Ctrl+K | *Karaoke an / aus* — Songtext über jedem Preset ein- und ausschalten (umbelegbar; auch **Ansicht → Karaoke** und der Haken im Karaoke-Panel). Ruht, solange der Cursor in einem Textfeld oder im Skript-Editor steht — auch nach dem Umbelegen |
 
 ### Speichern und ungespeicherte Änderungen
 
-**Save** schreibt ohne Dialog, wenn die Kette aus einer eigenen `.lvfx` oder
+**Speichern** schreibt ohne Dialog, wenn die Kette aus einer eigenen `.lvfx` oder
 `.lvfx2` geladen oder dorthin gespeichert wurde. In allen anderen Fällen
-öffnet auch Save den Dialog von **Save As…**: bei einer neuen Kette, bei
+öffnet auch „Speichern“ den Dialog von **Speichern unter…**: bei einer neuen Kette, bei
 einem importierten `.avs` oder `.milk`, bei einem mitgelieferten Preset aus
 dem Programmordner, und wenn sich die Endung ändern muss (eine Kette mit
 Host-Gruppe ist `.lvfx2`, eine ohne `.lvfx`). Nach dem Speichern gilt die
 gespeicherte Datei als laufendes Preset.
 
 Hat die Kette **ungespeicherte Änderungen**, fragt LumiViz nach, bevor sie
-ersetzt wird — bei *New Effect Chain*, beim Laden und Importieren über das
-Menü, beim Doppelklick im Effect Browser, beim Blättern mit Bild ab/Bild auf,
-beim Wechsel auf einen anderen Visualizer (Panel *Visualizers*) und beim
-Beenden: **Save** (speichern, dann weiter), **Discard** (weiter ohne
-Speichern), **Cancel** (zurück). Als Änderung zählt nur, was auch gespeichert
+ersetzt wird — bei *Neue Effektkette*, beim Laden und Importieren über das
+Menü, beim Doppelklick im Effekt-Browser, beim Blättern mit Bild ab/Bild auf,
+beim Wechsel auf einen anderen Visualizer (Panel *Visualizer*) und beim
+Beenden: **Speichern** (speichern, dann weiter), **Verwerfen** (weiter ohne
+Speichern), **Abbrechen** (zurück). Als Änderung zählt nur, was auch gespeichert
 würde — ein Feld hin und zurück gestellt ist keine, ein frisch geladenes oder
 importiertes Preset auch nicht. Im **Vollbild** verlässt LumiViz dafür erst
 das Vollbild und fragt dann. Knoten-Voreinstellungen fragen nie nach: sie zu
@@ -369,38 +378,38 @@ laden und zu verändern ist eine Änderung an der Kette wie jede andere.
 
 ### Die Preset-Zeile
 
-Die Panels **Effect Chain** und **Karaoke** tragen oben dieselbe Zeile:
+Die Panels **Effektkette** und **Karaoke** tragen oben dieselbe Zeile:
 
 - **Dropdown:** ganz oben das laufende Preset — mit einem `*` dahinter,
   solange es ungespeicherte Änderungen hat —, darunter deine **Favoriten**
   und die **zehn zuletzt benutzten**. Es zeigt nicht alle Dateien eines
-  Ordners; dafür ist der Effect Browser da. Eine Auswahl **lädt sofort**
+  Ordners; dafür ist der Effekt-Browser da. Eine Auswahl **lädt sofort**
   (mit der Rückfrage oben, falls etwas ungespeichert ist). Das Mausrad über
   dem Dropdown wechselt nichts. Ein Eintrag, dessen Datei es nicht mehr gibt,
   steht grau da und fällt beim Anklicken aus der Liste.
-- **+ New empty effect chain** (nur im Effect-Chain-Panel) steht immer direkt
+- **+ Neue leere Effektkette** (nur im Panel Effektkette) steht immer direkt
   unter dem laufenden Preset: eine leere Kette für ein neues Preset — dasselbe
-  wie **File → New Effect Chain** (Ctrl+Shift+N), mit derselben Rückfrage.
+  wie **Datei → Neue Effektkette** (Ctrl+Shift+N), mit derselben Rückfrage.
 - **★** macht das laufende Preset zum Favoriten bzw. nimmt es wieder heraus.
-- **Load…**, **Save**, **Save As…** tun dasselbe wie die Einträge im Menü
-  File. **Load…** im Effect-Chain-Panel bietet dabei jedes Preset an —
+- **Laden…**, **Speichern**, **Speichern unter…** tun dasselbe wie die Einträge im Menü
+  Datei. **Laden…** im Panel Effektkette bietet dabei jedes Preset an —
   `.lvfx`, `.lvfx2`, `.avs` und `.milk` in einem Dialog; eine `.avs` oder
-  `.milk` geht von dort an den passenden Import. Im Effect-Chain-Panel landet in „zuletzt" alles, was als Visual
+  `.milk` geht von dort an den passenden Import. Im Panel Effektkette landet in „zuletzt" alles, was als Visual
   geladen oder gespeichert wurde (`.avs`, `.milk`, `.lvfx`, `.lvfx2`) — egal
-  ob über Menü, Effect Browser oder die Zeile selbst. Das Karaoke-Panel führt
+  ob über Menü, Effekt-Browser oder die Zeile selbst. Das Karaoke-Panel führt
   eigene Listen für `.lvkar`.
 
-**Favoriten im Effect Browser.** Dieselben Favoriten zeigt und setzt auch der
-Effect Browser:
+**Favoriten im Effekt-Browser.** Dieselben Favoriten zeigt und setzt auch der
+Effekt-Browser:
 
 - Ein Favorit trägt in der Dateiliste ein **★** vor dem Namen.
-- **Rechtsklick** auf ein Preset → **Add to favorites** bzw. **Remove from
-  favorites** — ohne es zu laden. So lässt sich eine Sammlung durchsehen und
+- **Rechtsklick** auf ein Preset → **Zu den Favoriten hinzufügen** bzw. **Aus den
+  Favoriten entfernen** — ohne es zu laden. So lässt sich eine Sammlung durchsehen und
   nebenbei merken, was gefällt.
-- In der Filter-Auswahl steht neben AVS, MilkDrop, LumiViz und All der Eintrag
-  **★ Favorites**: er zeigt **alle Favoriten aus allen Ordnern** als eine
+- In der Filter-Auswahl steht neben AVS, MilkDrop, LumiViz und „Alle“ der Eintrag
+  **★ Favoriten**: er zeigt **alle Favoriten aus allen Ordnern** als eine
   Liste, nach Name geordnet (der Ordner steht im Tooltip), Karaoke-Presets
-  eingeschlossen. Pfadzeile, „Up" und die Ordnerwahl ruhen in dieser Ansicht;
+  eingeschlossen. Pfadzeile, „Einen Ordner nach oben“ und die Ordnerwahl ruhen in dieser Ansicht;
   ein anderer Filter bringt den Ordner von vorher zurück. Ein Favorit, dessen
   Datei es nicht mehr gibt, steht grau da und fällt beim Öffnen aus der Liste.
 
@@ -408,29 +417,29 @@ Effect Browser:
 
 | Kürzel | Aktion |
 |---|---|
-| Bild ab | *Next Preset* im **aktiven Ordner des Effect Browsers** |
-| Bild auf | *Previous Preset* |
+| Bild ab | *Nächstes Preset* im **aktiven Ordner des Effekt-Browsers** |
+| Bild auf | *Voriges Preset* |
 
 `Image ab` geht in der Liste nach unten, also **vorwärts**.
 
-Geblättert wird über die Presets des Ordners, der im Effect Browser offen ist —
+Geblättert wird über die Presets des Ordners, der im Effekt-Browser offen ist —
 Unterordner werden übersprungen. Am Ende des Ordners geht es von vorn weiter
 (nach dem letzten Preset das erste, rückwärts vor dem ersten das letzte); die
-Statuszeile des Browsers sagt dann *Back to the first preset* bzw. *Back to the
-last preset*. Liegt im Ordner nur das eine Preset, das schon läuft, geschieht
+Statuszeile des Browsers sagt dann *Zurück zum ersten Preset* bzw. *Zurück zum
+letzten Preset*. Liegt im Ordner nur das eine Preset, das schon läuft, geschieht
 nichts. Steht der
-Effect Browser auf **★ Favorites**, blättern die Tasten stattdessen durch die
+Effekt-Browser auf **★ Favoriten**, blättern die Tasten stattdessen durch die
 Favoriten (Karaoke-Presets werden übersprungen). Das Panel muss
 dafür **nicht** sichtbar oder fokussiert sein. Während in einem Textfeld oder
 Skript-Editor getippt wird, blättern die Tasten nicht, sondern verhalten sich
 normal.
 
-**Was läuft, und wo der Browser steht.** Der Effect Browser bleibt in dem
+**Was läuft, und wo der Browser steht.** Der Effekt-Browser bleibt in dem
 Ordner, in den du ihn gestellt hast — auch über den Neustart, und auch wenn
-das laufende Preset von woanders kommt (Preset-Zeile, **File → Load**). Zeigt
+das laufende Preset von woanders kommt (Preset-Zeile, **Datei → Laden**). Zeigt
 er den Ordner des laufenden Presets, ist es in der Liste markiert. Der Knopf
 **◎** neben der Ordnerwahl springt in den Ordner des laufenden Presets und
-markiert es; verdeckt ein Typfilter, die Suche oder die Ansicht **★ Favorites**
+markiert es; verdeckt ein Typfilter, die Suche oder die Ansicht **★ Favoriten**
 es, löst der Knopf das. Geblättert wird immer in der Liste, die der Browser
 zeigt.
 
@@ -441,19 +450,19 @@ mitgelieferte Start-Preset.
 
 ### Musikwiedergabe
 
-In der Hotkey-Liste stehen diese Aktionen unter der Kategorie *Playback*, Vollbild
-und Screenshot unter *View*.
+In der Hotkey-Liste stehen diese Aktionen unter der Kategorie *Wiedergabe*, Vollbild
+und Screenshot unter *Ansicht*.
 
 | Kürzel | Aktion |
 |---|---|
-| Leertaste | *Play / Pause* |
-| Ctrl+→ / Ctrl+← | *Next Song* / *Previous Song* |
-| Ctrl+↑ / Ctrl+↓ | *Volume Up* / *Volume Down* (5 % je Anschlag) |
+| Leertaste | *Wiedergabe / Pause* |
+| Ctrl+→ / Ctrl+← | *Nächster Song* / *Voriger Song* |
+| Ctrl+↑ / Ctrl+↓ | *Lauter* / *Leiser* (5 % je Anschlag) |
 
 Diese Tasten wirken wie die Knöpfe des Player-Panels und funktionieren auch, wenn
 das Panel nicht sichtbar ist.
 
-### Screenshot of the Visual
+### Screenshot des Visuals
 
 `Druck` legt ein Bild **des Visuals** (ohne Panels) ab — in einem Ordner je
 Programmlauf, benannt nach dem Startzeitpunkt:
@@ -469,7 +478,7 @@ Zielordner lässt sich über den Einstellungsschlüssel `screenshot/baseDir`
 verlegen; ohne Eintrag sucht die App den Projekt-Ordner `asset/calibration`.
 
 > Öffnet `Druck` bei Dir das Windows-Snipping-Tool, ist das eine
-> Windows-Einstellung. Dann in *Settings → Hotkeys* eine andere Taste
+> Windows-Einstellung. Dann in *Einstellungen → Tastenkürzel* eine andere Taste
 > vergeben.
 
 **Im Vollbild** erscheint bei einem Fehler **kein** Meldungsfenster mehr:
@@ -478,8 +487,8 @@ stattdessen wird automatisch ein Screenshot aufgenommen und die Meldung an
 
 ### Eigene Belegung
 
-*Settings → Hotkeys*: jede Aktion hat ein Aufnahmefeld, ein
-*Default*-Knopf je Zeile und *All to defaults* für die ganze Liste. Eine
+*Einstellungen → Tastenkürzel*: jede Aktion hat ein Aufnahmefeld, ein
+*Standard*-Knopf je Zeile und *Alle auf Standard* für die ganze Liste. Eine
 Taste, die schon vergeben ist, wird **abgelehnt** statt still umgehängt — erst
 die andere Zuweisung freimachen. Die Transporttasten (Leertaste, Ctrl+Pfeile)
 sind für die Musikwiedergabe reserviert und lassen sich nicht an Preset-Aktionen
@@ -495,18 +504,18 @@ vergeben.
 
 **Bekannte Einschränkungen:**
 
-- *File → Open Audio…* (Ctrl+O) ist noch ohne Funktion — Dateien über die
-  Playlist (**Add files**) hinzufügen.
-- Im Preset-Dropdown des Config-Panels kann „Default" bei einzelnen
-  Visualizern von der Start-Optik abweichen (bekannt beim Pulsing-Farbverlauf).
+- *Datei → Audio öffnen…* (Ctrl+O) ist noch ohne Funktion — Dateien über die
+  Playlist (**Dateien hinzufügen**) hinzufügen.
+- Im Preset-Dropdown des Config-Panels kann „Standard“ bei einzelnen
+  Visualizern von der Start-Optik abweichen (bekannt beim Farbverlauf von Pulsieren).
 
 ---
 
 ## 11. Effektketten, Milkdrop & Host-Gruppen
 
 Der Visualizer **„Multi Effect"** rendert eine frei editierbare Effektkette.
-Bearbeitet wird sie im Panel **View → Panels → Effect Chain**; Presets lädt
-der **Effect Browser** (Panel rechts, bis Session 82 „Import Browser") per
+Bearbeitet wird sie im Panel **Ansicht → Panels → Effektkette**; Presets lädt
+der **Effekt-Browser** (Panel rechts, bis Session 82 „Import Browser") per
 Doppelklick — `.avs`, `.milk`, `.lvfx` und `.lvfx2`. Geladene `.avs`/`.milk`
 werden beim Speichern zur `.lvfx`. Ein Preset aus dem Browser in den Baum
 **gezogen** wird dort ein Presetverweis (s. Host-Gruppen).
@@ -519,7 +528,7 @@ werden beim Speichern zur `.lvfx`. Ein Preset aus dem Browser in den Baum
   **↑/↓** sortiert; Drag & Drop verschiebt (auf eine Gruppe fallen lassen =
   hinein).
 - Unter dem Baum: der **Eigenschafts-Editor** des selektierten Eintrags.
-- **File → New Effect Chain** (`Ctrl+Shift+N`) beginnt mit einer leeren Kette —
+- **Datei → Neue Effektkette** (`Ctrl+Shift+N`) beginnt mit einer leeren Kette —
   der Ausgangspunkt für ein eigenes Preset. Es wird vorher gefragt.
 
 ### Voreinstellungen je Knoten
@@ -530,16 +539,16 @@ Ganz oben im Eigenschafts-Editor steht die Zeile **Preset**. Sie gilt für
 - **Auswählen** lädt einen benannten Parametersatz. Mitgeliefertes steht ohne
   Zusatz in der Liste, Selbstgespeichertes mit `*`. Der Name **bleibt stehen**,
   solange du nichts änderst; ohne geladene Voreinstellung steht dort
-  **(none)**.
+  **(keine)**.
 - Sobald du danach etwas änderst (Regler, Formel, Farbe), zeigt die Zeile
-  **(unsaved) – Name**: der Stand stammt von dieser Voreinstellung, ist aber
+  **(ungespeichert) – Name**: der Stand stammt von dieser Voreinstellung, ist aber
   nicht mehr derselbe. Name und Beschreibung des Knotens zählen nicht — sie
   gehören nicht zur Voreinstellung.
-- **Save as…** fragt nach einem Namen und zeigt **jedes Feld des Knotens mit
+- **Speichern unter…** fragt nach einem Namen und zeigt **jedes Feld des Knotens mit
   einem Häkchen**. Was du abwählst, kommt nicht in die Datei — und bleibt beim
   Laden unangetastet. So speicherst du „nur die Formeln, nicht die Farbe".
 - **🗑** löscht eine eigene Voreinstellung — die gewählte oder, bei
-  „(unsaved)", die, von der der Stand stammt. Mitgelieferte lassen sich nicht
+  „(ungespeichert)“, die, von der der Stand stammt. Mitgelieferte lassen sich nicht
   löschen.
 - **Milkdrop-Elemente** haben seit Session 83 eine eigene Zeile: Markiere im
   Baum eine einzelne **Custom Wave**, **Custom Shape** oder ein **Sprite** —
@@ -547,17 +556,17 @@ Ganz oben im Eigenschafts-Editor steht die Zeile **Preset**. Sie gilt für
   sind z. B. *Oscilloscope Line*, *Spectrum Circle* (Waves) und *Pulse With
   Bass*, *Slow Fade* (Shapes). Nummer und An/Aus des Elements bleiben beim
   Laden, wie sie sind.
-- Auch die Milkdrop-Sektionen **Code** und **Parameters** tragen eine eigene
+- Auch die Milkdrop-Sektionen **Code** und **Parameter** tragen eine eigene
   Zeile. *Code*: kleine per_frame-/per_pixel-Bausteine (*Slow Rotation*,
   *Beat Zoom*, *Ripple (per pixel)* …) — ein Baustein setzt nur die Felder,
-  die er braucht. *Parameters*: Stellungen der Basiswerte, der Gruppe *Styling* und
-  der „bisher"-Schalter, z. B. **Original** (*Styling* aus, alle drei
+  die er braucht. *Parameter*: Stellungen der Basiswerte, der Gruppe *Gestaltung* und
+  der „bisher"-Schalter, z. B. **Original** (*Gestaltung* aus, alle drei
   „bisher"-Schalter auf Original), **Old LumiViz Look (pre-S80)** (weicher Sog
-  nach oben links samt *Soften* und die drei „bisher"-Stellungen — der
+  nach oben links samt *Weichzeichnen* und die drei „bisher"-Stellungen — der
   Look bis Session 80 in einem Zug), *Soft Pull Up-Left*, *Radial Swirl*,
   *Mirror Echo*, *Modern Rules (IEEE)*.
-- **Namen** der mitgelieferten Presets und Vorlagen sind englisch — wie die
-  übrige Oberfläche.
+- **Namen** der mitgelieferten Presets und Vorlagen sind englisch, auch in der
+  deutschen Oberfläche.
 - Die früheren **Template**-Listen bei **SuperScope 3D** und **3D Camera**
   sind jetzt ebenfalls Voreinstellungen dieser Zeile (gleiche Namen, z. B.
   *Spiral Galaxy*, *Orbit*) — und damit um eigene erweiterbar.
@@ -578,8 +587,8 @@ Ganz oben im Eigenschafts-Editor steht die Zeile **Preset**. Sie gilt für
   vollständige Katalog mit Erklärung je Vorlage steht in
   `asset/nodepresets/README.md`.
 
-Eigene Voreinstellungen liegen im Benutzerdaten-Ordner (*Settings →
-Panels → User Data: Open Folder*), mitgelieferte unter
+Eigene Voreinstellungen liegen im Benutzerdaten-Ordner (*Einstellungen →
+Panels → Benutzerdaten: Ordner öffnen*), mitgelieferte unter
 `asset/nodepresets/`. Wer eine eigene weitergeben will, kopiert die Datei
 dorthin.
 
@@ -593,7 +602,7 @@ Knotens berechnen — etwa bei Rotating Stars:
 Frame:  points = 5 + bass*8
 ```
 
-Die schreibbaren Namen sind die Feldbezeichnungen in Kleinschreibung; dazu gibt
+Die schreibbaren Namen sind englisch, die **ⓘ**-Seite des Skripts nennt sie alle; dazu gibt
 es `b` (Beat), `w`/`h` (Bildmaße) und den Audio-Satz (`bass`, `mid`, `treb`,
 `vol` …). Eigene Variablen darfst du frei benennen — sie gelten innerhalb
 **eines** Knotens über alle Slots hinweg. Zwischen Knoten wandern nur
@@ -616,7 +625,7 @@ Seit Session 86 gilt das auch für **SuperScope** und **Effect List**:
   Vorrang: `n` bestimmt die Punktzahl (ein Schreiben auf `pointcount` wird an
   `n` weitergereicht), `linesize` und `drawmode` schlagen `linewidth` und
   `rendermode`. `colorcycleframes` wirkt ab dem nächsten Bild.
-- **Effect List** — im Listen-Code (mit **Use list code**) sind `blendin`,
+- **Effect List** — im Listen-Code (mit **Listencode verwenden**) sind `blendin`,
   `blendout`, `bufferin`, `bufferout`, `bufferininvert`, `bufferoutinvert`,
   `cleareveryframe`, `onbeatrender`, `onbeatframes` sowie `inadjustalpha` und
   `outadjustalpha` (0..255) schreibbar. `alphain`/`alphaout` (0..1) bleiben wie
@@ -629,7 +638,7 @@ Seit Session 86 gilt das auch für **SuperScope** und **Effect List**:
   `outadjustalpha` jetzt `blendout`, `curvein`, `curveout` und
   `crossfadeseconds` (wirkt ab dem nächsten Bild).
 - **Host Switcher** — `intervalseconds`, `order` und `nextonsongchange`;
-  **Switch after (s)** lässt sich auch mit dem **~**-Knopf modulieren.
+  **Umschalten nach (s)** lässt sich auch mit dem **~**-Knopf modulieren.
 
 - **Text** und **AVI** — haben jetzt eigene Felder **Init**, **Frame** und
   **Beat** (und Song). Text: `normspeed`, `onbeatspeed`, `onbeat`, `blend`,
@@ -641,14 +650,14 @@ Seit Session 86 gilt das auch für **SuperScope** und **Effect List**:
 Ohne Formelfelder und deshalb nicht per Skript steuerbar bleiben Movement
 (nur die Bewegungsformel), Render Scale und Debug Bars.
 
-**Text: Schrift wählen.** Das Feld **Font** ist eine Auswahlliste aller
+**Text: Schrift wählen.** Das Feld **Schrift** ist eine Auswahlliste aller
 installierten Schriften; ein Name lässt sich weiterhin eintippen (importierte
 Presets nennen Schriften, die nicht installiert sein müssen — dann nimmt das
-System die nächstliegende). Leer = Standardschrift. Das Häkchen **Bold** setzt
-**Weight** auf 700 (aus: 400); gezeichnet wird fett ab Weight 600.
+System die nächstliegende). Leer = Standardschrift. Das Häkchen **Fett** setzt
+**Strichstärke** auf 700 (aus: 400); gezeichnet wird fett ab Strichstärke 600.
 
 **Text: Titel und Interpret anzeigen.** Im Textfeld stehen Platzhalter für die
-Tags des laufenden Titels — der Knopf **Insert tag** fügt sie an der
+Tags des laufenden Titels — der Knopf **Tag einfügen** fügt sie an der
 Schreibmarke ein:
 
 | Platzhalter | Inhalt |
@@ -666,8 +675,8 @@ die drei nacheinander. Gelesen werden ID3v2/ID3v1 (MP3), Vorbis-Kommentare
 Tag-Vorlage nichts. Die Voreinstellung **Now Playing** bringt eine fertige
 Zeile unten im Bild mit.
 
-**Lyrics: Songtext zum laufenden Titel.** Der Knoten **Lyrics** (Effekt-Palette
-→ Images) zeigt den Text des laufenden Titels. Den Text sucht LumiViz beim
+**Lyrics: Songtext zum laufenden Titel.** Der Knoten **Lyrics** (Effektpalette
+→ Bilder) zeigt den Text des laufenden Titels. Den Text sucht LumiViz beim
 Titelwechsel, in dieser Reihenfolge — synchron vor unsynchron, nah am Song vor
 fern:
 
@@ -686,31 +695,31 @@ gefunden wurde:
 
 | Zeile | Inhalt |
 |---|---|
-| **Status** | *Lyrics loaded*, *No lyrics found …* oder, solange ein Online-Abruf läuft, *…downloading…* |
-| **Source** | woher der Text stammt (eingebettet, Datei neben dem Song, Benutzerordner, LRCLIB) |
-| **Timing** | *synced* oder *not synced* |
-| **Lines** | Zeilenzahl |
-| **Origin** | Herkunftsvermerk eines aus dem Netz geholten Texts |
-| **File** | Name der gelesenen Datei (voller Pfad im Tooltip); **Open folder** öffnet ihren Ordner — bei eingebettetem Text gibt es keinen |
+| **Status** | *Songtext geladen*, *Kein Songtext gefunden …* oder, solange ein Online-Abruf läuft, *…wird geladen…* |
+| **Quelle** | woher der Text stammt (eingebettet, Datei neben dem Song, Benutzerordner, LRCLIB) |
+| **Zeitmarken** | *synchron* oder *nicht synchron* |
+| **Zeilen** | Zeilenzahl |
+| **Herkunft** | Herkunftsvermerk eines aus dem Netz geholten Texts |
+| **Datei** | Name der gelesenen Datei (voller Pfad im Tooltip); **Ordner öffnen** öffnet ihren Ordner — bei eingebettetem Text gibt es keinen |
 
 | Feld | Bedeutung |
 |---|---|
-| **Preview lines** | So viele kommende Zeilen stehen unter der laufenden (0–4), in **Color upcoming**. |
-| **Preview size (%)** | Schriftgröße der Vorschau-Zeilen in Prozent der laufenden Zeile (10–400); ihre Zeilenhöhe geht mit. |
-| **Preview weight (0 = as line)** | Gewicht der Vorschau-Zeilen: 0 = wie die laufende Zeile, sonst 400 normal oder 700 fett. |
-| **Preview X shift / Y shift (%)** | Versatz der Vorschau-Zeilen gegen ihren gewohnten Platz, in Prozent von Breite und Höhe (negativ = nach links bzw. oben). Die laufende Zeile bleibt stehen. |
-| **Line spacing (%)** | Zeilenabstand in Prozent der Schrifthöhe (50–400); 115 ist der Abstand bis Version 1.54. |
-| **Word scale (%)** | Größe des Worts, das gerade gesungen wird, in Prozent der Zeile (50–400); 100 = aus. Wirkt nur bei Songtext **mit Wort-Zeiten** (`<mm:ss.xx>` im Text) — ohne sie gibt es kein laufendes Wort. |
-| **Own word color** / **Word color** | Das laufende Wort in eigener Farbe statt in der Farbe der Stimme. Schon Gesungenes behält die Stimmfarbe, noch nicht Gesungenes **Color upcoming**. |
-| **Word layout** | Wie das größere Wort in der Zeile sitzt: **Reflow** — die Nachbarn rücken zur Seite; **Overlay** — die Zeile bleibt stehen, das Wort wächst um seine Mitte und liegt über den Nachbarn (ruhiger, mit Lyrics Trail die bessere Wahl). |
-| **Word flow (ms)** | Zeit, in der die Wortgröße gleitet (0–2000): das neue Wort wächst, während das vorige schrumpft — die Zeile gleitet, statt zu springen. 0 = harter Wechsel. |
-| **Word spacing (%)** | Abstand zwischen den Worten in Prozent des Leerzeichens der Schrift (50–400, 100 = wie die Schrift ihn setzt). Gilt für jede Zeile, die laufende wie die Vorschau, mit und ohne Wort-Zeiten. Ein weiterer Abstand gibt dem vergrößerten Wort Luft zu seinen Nachbarn — vor allem mit **Word layout** Overlay, wo es sonst über ihnen liegt. Die Zeile wird damit breiter; passt die längste Zeile des Songs nicht mehr, wird die Schrift für den ganzen Song kleiner. Im Skript: `wordspacing` |
-| **Color (voice 1)**, **Color voice 2**, **Color both voices** | Farbe der laufenden Zeile; bei Duetten je Stimme. Stimm-Marken am Zeilenanfang: `v1:`, `v2:`, `v1+v2:` (auch `M:`, `F:`, `D:`); eine Marke gilt bis zur nächsten. |
-| **Blend** | Wie sich der Text mit dem Bild mischt: **Replace**, **Additive**, **50/50**, **Subtract**, **Invert** (weißer Text kehrt die Farbe darunter um), **XOR**, **Multiply**, **Maximum**, **Minimum** — dieselben Arten wie bei der Karaoke-Ebene (unten). Ab **Subtract** mischt nur die Füllung der Buchstaben, die Kontur bleibt normal; bei Replace, Additive und 50/50 mischt die Kontur wie bisher mit. Der **Lyrics Trail** hat dasselbe Feld. |
-| **Timing offset (ms)** | Verschiebt synchronen Text für **alle** Titel: positiv = früher, negativ = später. Eine `[offset:…]`-Zeile in der Datei wirkt zusätzlich. |
-| **Offset for this track** (eigene Zeile unter der Tabelle) | Derselbe Versatz, aber **nur für den laufenden Titel**. LumiViz merkt ihn sich je Titel (Interpret, Titel, Album, Dauer) in `offsets.json` im Benutzerordner der Songtexte; die Songtext-Datei wird dafür nicht angefasst, und er gilt auch für eingebetteten Text. Er zählt zu **Timing offset (ms)** und zu `[offset:…]` dazu. Dasselbe Feld steht als **Track offset** im Panel Lyrics Sync. |
-| **Unsynced: beats per line** | Unsynchroner Text steht als Block; mit einem Wert > 0 rückt er alle N Beats eine Zeile weiter. |
-| **Mark unsynced lyrics** | Schreibt „(not synced)" über einen unsynchronen Text — er läuft nicht zum Gesang. |
+| **Vorschauzeilen** | So viele kommende Zeilen stehen unter der laufenden (0–4), in **Farbe kommender Zeilen**. |
+| **Vorschaugröße (%)** | Schriftgröße der Vorschau-Zeilen in Prozent der laufenden Zeile (10–400); ihre Zeilenhöhe geht mit. |
+| **Strichstärke der Vorschau (0 = wie Zeile)** | Gewicht der Vorschau-Zeilen: 0 = wie die laufende Zeile, sonst 400 normal oder 700 fett. |
+| **X-Verschiebung / Y-Verschiebung der Vorschau (%)** | Versatz der Vorschau-Zeilen gegen ihren gewohnten Platz, in Prozent von Breite und Höhe (negativ = nach links bzw. oben). Die laufende Zeile bleibt stehen. |
+| **Zeilenabstand (%)** | Zeilenabstand in Prozent der Schrifthöhe (50–400); 115 ist der Abstand bis Version 1.54. |
+| **Wortskalierung (%)** | Größe des Worts, das gerade gesungen wird, in Prozent der Zeile (50–400); 100 = aus. Wirkt nur bei Songtext **mit Wort-Zeiten** (`<mm:ss.xx>` im Text) — ohne sie gibt es kein laufendes Wort. |
+| **Eigene Wortfarbe** / **Wortfarbe** | Das laufende Wort in eigener Farbe statt in der Farbe der Stimme. Schon Gesungenes behält die Stimmfarbe, noch nicht Gesungenes **Farbe kommender Zeilen**. |
+| **Wortanordnung** | Wie das größere Wort in der Zeile sitzt: **Neu umbrechen** — die Nachbarn rücken zur Seite; **Überlagern** — die Zeile bleibt stehen, das Wort wächst um seine Mitte und liegt über den Nachbarn (ruhiger, mit Lyrics Trail die bessere Wahl). |
+| **Wortfluss (ms)** | Zeit, in der die Wortgröße gleitet (0–2000): das neue Wort wächst, während das vorige schrumpft — die Zeile gleitet, statt zu springen. 0 = harter Wechsel. |
+| **Wortabstand (%)** | Abstand zwischen den Worten in Prozent des Leerzeichens der Schrift (50–400, 100 = wie die Schrift ihn setzt). Gilt für jede Zeile, die laufende wie die Vorschau, mit und ohne Wort-Zeiten. Ein weiterer Abstand gibt dem vergrößerten Wort Luft zu seinen Nachbarn — vor allem mit **Wortanordnung** Überlagern, wo es sonst über ihnen liegt. Die Zeile wird damit breiter; passt die längste Zeile des Songs nicht mehr, wird die Schrift für den ganzen Song kleiner. Im Skript: `wordspacing` |
+| **Farbe (Stimme 1)**, **Farbe Stimme 2**, **Farbe beide Stimmen** | Farbe der laufenden Zeile; bei Duetten je Stimme. Stimm-Marken am Zeilenanfang: `v1:`, `v2:`, `v1+v2:` (auch `M:`, `F:`, `D:`); eine Marke gilt bis zur nächsten. |
+| **Mischung** | Wie sich der Text mit dem Bild mischt: **Ersetzen**, **Additiv**, **50/50**, **Subtrahieren**, **Umkehren** (weißer Text kehrt die Farbe darunter um), **XOR**, **Multiplizieren**, **Maximum**, **Minimum** — dieselben Arten wie bei der Karaoke-Ebene (unten). Ab **Subtrahieren** mischt nur die Füllung der Buchstaben, die Kontur bleibt normal; bei Ersetzen, Additiv und 50/50 mischt die Kontur wie bisher mit. Der **Lyrics Trail** hat dasselbe Feld. |
+| **Zeitversatz (ms)** | Verschiebt synchronen Text für **alle** Titel: positiv = früher, negativ = später. Eine `[offset:…]`-Zeile in der Datei wirkt zusätzlich. |
+| **Versatz für diesen Titel** (eigene Zeile unter der Tabelle) | Derselbe Versatz, aber **nur für den laufenden Titel**. LumiViz merkt ihn sich je Titel (Interpret, Titel, Album, Dauer) in `offsets.json` im Benutzerordner der Songtexte; die Songtext-Datei wird dafür nicht angefasst, und er gilt auch für eingebetteten Text. Er zählt zu **Zeitversatz (ms)** und zu `[offset:…]` dazu. Dasselbe Feld steht als **Titelversatz** im Panel Lyrics Sync. |
+| **Nicht synchron: Beats je Zeile** | Unsynchroner Text steht als Block; mit einem Wert > 0 rückt er alle N Beats eine Zeile weiter. |
+| **Nicht synchronen Songtext kennzeichnen** | Schreibt „(not synced)" über einen unsynchronen Text — er läuft nicht zum Gesang. |
 
 Synchroner Text läuft an der **Abspielposition** des Players, auch nach dem
 Springen im Titel. Trägt die Datei Wort-Zeiten (`<01:23.80>` im Text), füllt
@@ -720,14 +729,14 @@ für **alle** Zeilen so weit kleiner gesetzt, dass sie passt (höchstens auf die
 Hälfte; was dann noch zu lang ist, wird einzeln weiter verkleinert). Der
 Zeilenabstand geht mit, und die Zeilen stehen über den ganzen Song an
 derselben Stelle. Schrift, Lage, Kontur und Formelfelder wie beim
-Text-Knoten — dazu das Feld **Line**: es läuft **einmal bei jedem
+Text-Knoten — dazu das Feld **Zeile**: es läuft **einmal bei jedem
 Zeilenwechsel** (nach Song, vor Frame) und ist die Stelle für alles, was mit
 der Zeile wechseln soll. Es liest
 `line` (Nummer der laufenden Zeile, 0 = vor der ersten) und `linecount`; beide
 stehen auch in den anderen Feldern bereit. Beispiele: `yshift = -6 - rand(8);`
 (jede Zeile etwas anders hoch), `halign = line % 3;` (links, Mitte, rechts im
 Wechsel). Auch Zurückspulen und ein neuer Titel gelten als Zeilenwechsel.
-Das Feld **Word** läuft **einmal bei jedem Wortwechsel** (nach Line, vor
+Das Feld **Wort** läuft **einmal bei jedem Wortwechsel** (nach „Zeile“, vor
 Frame) — nur bei Songtext mit Wort-Zeiten — und liest `word` (Nummer des
 Worts, das gerade gesungen wird, 1 = erstes; 0 = keins oder keine
 Wort-Zeiten) und `wordcount` (Worte der laufenden Zeile, ohne Wort-Zeiten am
@@ -741,15 +750,15 @@ gesetzt werden — `linetrigger = b;` im Frame-Feld rückt also auf jeden Beat
 eine Zeile. Für einen Text ist das zu schnell; eine Zeile auf jeden vierten
 Beat: Init `n = 0;`, Frame
 `n = n + b; linetrigger = if(b, equal(n % 4, 0), 0);`. Soll der Text nur in
-einem festen Takt weitergehen, reicht **Unsynced: beats per line** ganz ohne
+einem festen Takt weitergehen, reicht **Nicht synchron: Beats je Zeile** ganz ohne
 Skript — `linetrigger` ist für alles, was das Feld nicht kann (rückwärts, nur
 unter einer Bedingung, im Wechsel mit `wordtrigger`). Der erste `wordtrigger` eines Titels schaltet den Wort-Stand ein:
-Gesungenes in der Stimmfarbe, das laufende Wort nach **Word scale** und
-**Word color**, der Rest in **Color upcoming**; `word` und das Feld Word
+Gesungenes in der Stimmfarbe, das laufende Wort nach **Wortskalierung** und
+**Wortfarbe**, der Rest in **Farbe kommender Zeilen**; `word` und das Feld „Wort“
 laufen dann mit. Nach dem letzten Wort einer Zeile beginnt die nächste Zeile
 mit ihrem ersten Wort — `wordtrigger = b;` allein führt durch den ganzen
 Text. Wer am Zeilenende halten will: `wordtrigger = if(below(word,
-wordcount), b, 0);`. **Unsynced: beats per line** wirkt zusätzlich (auf 0
+wordcount), b, 0);`. **Nicht synchron: Beats je Zeile** wirkt zusätzlich (auf 0
 stellen, wenn das Skript rückt); am Textende bleibt der Block stehen. Bei
 synchronem Text bestimmt die Abspielposition, die Auslöser wirken dort nicht.
 
@@ -764,11 +773,11 @@ schnell der Puls abklingt: näher an 1 klingt er länger nach (0.85 ist nach
 wenigen Bildern weg, 0.97 steht bei schneller Musik fast dauernd). Sie gilt je
 Bild — bei höherer Bildrate klingt derselbe Wert schneller ab. Die Kontur
 wächst dabei mit der Schrift. Nur fünf Felder lassen die Worte neu zeichnen und folgen dem Skript
-deshalb allein aus Init, Song, Beat, Line und Word: **Weight**, **Italic**,
-**Outline size**, **Preview weight** und **Word spacing**. Ein Knoten ohne Skript wird wie bisher
+deshalb allein aus Init, Song, Beat, „Zeile“ und „Wort“: **Strichstärke**, **Kursiv**,
+**Umrissgröße**, **Strichstärke der Vorschau** und **Wortabstand**. Ein Knoten ohne Skript wird wie bisher
 gezeichnet; an den Kanten der Buchstaben können sich beide Wege um Bruchteile
 eines Pixels unterscheiden.
-Die Karaoke-Ebene hat beide Felder im Reiter *Lyrics*. Voreinstellungen: feste Lagen (**Karaoke Bottom**, **Karaoke
+Die Karaoke-Ebene hat beide Felder im Reiter *Songtext*. Voreinstellungen: feste Lagen (**Karaoke Bottom**, **Karaoke
 Top**, **Karaoke Classic**, **Karaoke Neon**, **Big Centre**, **Three Lines
 Left**, **Side Right**, **Subtitle Small**, **Verse Sheet**) und bewegte
 Karaoke-Varianten, die per Skript arbeiten: **Karaoke Beat Colours** (neue
@@ -777,51 +786,51 @@ Bounce** (Sprung je Beat, Weite im Init) und **Karaoke Flip** (wechselt alle
 `flip_beats` Beats zwischen unten und oben). Eine Lyrics-Voreinstellung
 ersetzt auch die Skriptfelder des Knotens.
 
-**Songtexte aus dem Netz** (aus, bis du es einschaltest): **Settings → Audio →
-Search lyrics online**. Findet LumiViz lokal keinen Text, fragt es dann den
+**Songtexte aus dem Netz** (aus, bis du es einschaltest): **Einstellungen → Audio →
+Songtexte online suchen**. Findet LumiViz lokal keinen Text, fragt es dann den
 Dienst lrclib.net — dabei gehen **Interpret, Titel, Album und Dauer** des
 laufenden Titels an diesen Dienst. Gefragt wird nur, wenn Titel und Interpret
 bekannt sind; ein Treffer verlangt, dass die Dauer auf zwei Sekunden passt.
 Der Dienst ist oft beschäftigt und bittet dann um einen neuen Versuch: LumiViz
 fragt für den laufenden Titel von selbst wieder (nach 2, 5, 10, 20 und 40
-Sekunden) — so lange steht in der Tabelle *…downloading…*, der Text erscheint,
+Sekunden) — so lange steht in der Tabelle *…wird geladen…*, der Text erscheint,
 sobald er da ist. Ein
 Fund wird gespeichert, damit beim nächsten Mal nichts mehr hinausgeht:
-**Save fetched lyrics** wählt den Ort — **User folder**
-(`%APPDATA%\LumiViz Project\LumiViz\lyrics`, Vorgabe) oder **Next to the song** (gleicher Name
+**Geholte Songtexte speichern** wählt den Ort — **Benutzerordner**
+(`%APPDATA%\LumiViz Project\LumiViz\lyrics`, Vorgabe) oder **Neben dem Song** (gleicher Name
 wie der Song, `.lrc` für synchronen, `.txt` für unsynchronen Text; ist der
 Ordner schreibgeschützt, landet der Fund im Benutzerordner). Die Rechte an den
 Texten liegen bei Dritten; sie sind für den eigenen Gebrauch gedacht.
 
 **Falscher Text?** Unter der Tabelle im Editor stehen die Knöpfe in zwei
-Reihen — oben **Alternatives…** und **Wrong lyrics**, darunter **Lyrics
-file…** und **Open folder** (öffnet den Ordner der gezeigten Datei):
+Reihen — oben **Alternativen…** und **Falscher Text**, darunter
+**Songtextdatei…** und **Ordner öffnen** (öffnet den Ordner der gezeigten Datei):
 
-- **Alternatives…** sucht bei lrclib.net nach anderen Fassungen. Titel und
+- **Alternativen…** sucht bei lrclib.net nach anderen Fassungen. Titel und
   Interpret sind aus den Tags vorbelegt und lassen sich ändern — nützlich bei
   Zusätzen wie „(Feat. …)" oder „(album version)". Die Liste zeigt Album,
   Dauer (mit Abweichung zur Datei), ob der Text synchron ist und die
   Zeilenzahl; die Fassung mit der passendsten Dauer steht oben, die gerade
-  gezeigte ist **fett** und trägt den Vermerk *shown now*. Darunter steht der
+  gezeigte ist **fett** und trägt den Vermerk *jetzt gezeigt*. Darunter steht der
   Text mit seinen Zeitmarken (farbig abgesetzt). Markierst du bis zu **drei**
   Einträge (Ctrl oder Shift), stehen sie nebeneinander. Läuft der Titel,
-  zeigt ein Balken in jeder Spalte, wo der Song gerade ist (**Follow
-  playback** hält die Stelle im Blick) — so siehst du, welche Fassung zum
+  zeigt ein Balken in jeder Spalte, wo der Song gerade ist (**Wiedergabe
+  folgen** hält die Stelle im Blick) — so siehst du, welche Fassung zum
   Gesang passt. Der Griff zwischen Liste und Texten teilt die Höhe.
   Ganz oben stehen Titel, **Länge** der Datei und die laufende Spielzeit —
-  die Länge ist der Maßstab für die Spalte Duration. Wechselt der Song,
+  die Länge ist der Maßstab für die Spalte Dauer. Wechselt der Song,
   bleibt das Fenster beim bisherigen Titel, sagt aber, was jetzt läuft, und
-  bietet **Switch to the playing track** an.
-  **Use these lyrics** über einer Spalte ersetzt die gespeicherte Fassung;
+  bietet **Zum laufenden Titel wechseln** an.
+  **Diesen Songtext verwenden** über einer Spalte ersetzt die gespeicherte Fassung;
   die bisherige wird dabei nicht gesperrt, das Fenster bleibt offen. Die
   Suche sendet die beiden Suchbegriffe an den Dienst, auch wenn die
   selbsttätige Online-Suche aus ist.
-- **Wrong lyrics** verwirft den gezeigten Text: die geholte Datei wird
+- **Falscher Text** verwirft den gezeigten Text: die geholte Datei wird
   gelöscht und der Eintrag **gesperrt**, er wird nicht wieder geholt. Danach
   öffnen sich die Alternativen. Der Knopf gilt nur für online geholte Texte;
   eine selbst angelegte Datei wird nie gelöscht.
 
-- **Lyrics file…** weist dem laufenden Titel eine vorhandene `.lrc`- oder
+- **Songtextdatei…** weist dem laufenden Titel eine vorhandene `.lrc`- oder
   `.txt`-Datei zu. Sie wird **unverändert kopiert** — in den Benutzerordner
   der Songtexte, unter `<Interpret> - <Titel>` (mit `.lrc`, wenn sie
   Zeitmarken trägt, sonst `.txt`); das Original bleibt, wo es ist. Eine dort
@@ -830,26 +839,26 @@ file…** und **Open folder** (öffnet den Ordner der gezeigten Datei):
   synchronen Text oder liegt eine `.lrc` neben dem Song, gewinnt diese —
   LumiViz sagt dir dann, welche Quelle stattdessen gezeigt wird.
 
-Die Sperrliste steht unter **Settings → Audio → Blocked lyrics** (**Show…**);
-**Unblock** gibt einen Eintrag wieder frei. Sie liegt als `blocked.json` im
+Die Sperrliste steht unter **Einstellungen → Audio → Gesperrte Songtexte** (**Anzeigen…**);
+**Freigeben** gibt einen Eintrag wieder frei. Sie liegt als `blocked.json` im
 Benutzerordner der Songtexte.
 
 **Kein Text beim Dienst?** Hat lrclib.net zu einem Titel nichts — unbekannt,
 ohne Text eingetragen oder keine Fassung mit passender Dauer —, merkt sich
 LumiViz das und fragt für diesen Titel **7 Tage** nicht wieder (bei als
 instrumental eingetragenen Titeln **30 Tage**). In der Tabelle steht dann
-gleich *No lyrics found — not online either.*, ohne dass etwas hinausgeht.
+gleich *Kein Songtext gefunden — auch online nicht.*, ohne dass etwas hinausgeht.
 Danach wird von selbst wieder gefragt, denn der Dienst trägt fehlende Titel
-nach. Sofort wieder fragen: **Settings → Audio → Lyrics not found → Ask
-again** vergisst alle gemerkten Titel; dasselbe geschieht, wenn du in der
-Sperrliste einen Eintrag freigibst. **Alternatives…** sucht immer, unabhängig
+nach. Sofort wieder fragen: **Einstellungen → Audio → Songtexte nicht
+gefunden → Erneut nachfragen** vergisst alle gemerkten Titel; dasselbe geschieht, wenn du in der
+Sperrliste einen Eintrag freigibst. **Alternativen…** sucht immer, unabhängig
 davon. War der Dienst nur beschäftigt oder das Netz weg, wird nichts gemerkt.
 Die Merker liegen als `notfound.json` im Benutzerordner der Songtexte.
 
-**Nachsynchronisieren: Panel „Lyrics Sync"** (View → Panels). Macht aus einem
+**Nachsynchronisieren: Panel „Lyrics Sync"** (Ansicht → Panels). Macht aus einem
 unsynchronen Text einen synchronen, oder stellt einen synchronen nach. Das
-Panel zeigt den Text des laufenden Titels als Liste mit den Spalten **Time**,
-**Voice** und **Text**; die Zeile an der Abspielposition steht fett. Darüber läuft die
+Panel zeigt den Text des laufenden Titels als Liste mit den Spalten **Zeit**,
+**Stimme** und **Text**; die Zeile an der Abspielposition steht fett. Darüber läuft die
 **Spielzeit** mit, und eine **Wellenform** zeigt vier Sekunden vor und nach
 der Abspielposition (rote Marke in der Mitte). Die senkrechten Striche darin
 sind die Zeiten der Zeilen, die markierte ist hervorgehoben — so siehst du, ob
@@ -858,29 +867,29 @@ ein Strich auf dem Einsatz sitzt. Unter der Wellenform liegt die
 
 | Bedienung | Wirkung |
 |---|---|
-| **Tap** (oder Enter bzw. T) | gibt der markierten Zeile die Abspielposition und rückt zur nächsten Textzeile. Enter und T gelten im ganzen Panel — auch nach einem Klick in den Wort-Streifen, auf einen Schalter oder einen Schieber —, nur nicht in den Eingabefeldern (**Track offset**, **Pre-roll**, Zeit per F2) |
+| **Klopfen** (oder Enter bzw. T) | gibt der markierten Zeile die Abspielposition und rückt zur nächsten Textzeile. Enter und T gelten im ganzen Panel — auch nach einem Klick in den Wort-Streifen, auf einen Schalter oder einen Schieber —, nur nicht in den Eingabefeldern (**Titelversatz**, **Vorlauf**, Zeit per F2) |
 | **−100 ms** / **+100 ms** | verschiebt die markierten Zeilen |
-| **From here −** / **From here +** | verschiebt alle Zeilen ab der ersten markierten |
-| **Clear time** | nimmt den markierten Zeilen die Zeit |
-| F2 in der Spalte **Time** | Zeit von Hand eintragen (`mm:ss.xx`) |
-| Doppelklick auf eine Zeile | springt im Titel vor die Zeile (Vorhören) — um die Zeit im Feld **Pre-roll** |
-| **Pre-roll** (0–10 s, Vorgabe 1,5 s) | wie weit vor der Zeile der Doppelklick ansetzt; 0 = genau auf der Zeile. Wird über den Neustart gemerkt und steht auch im Kontextmenü der Liste |
+| **Ab hier −** / **Ab hier +** | verschiebt alle Zeilen ab der ersten markierten |
+| **Zeit löschen** | nimmt den markierten Zeilen die Zeit |
+| F2 in der Spalte **Zeit** | Zeit von Hand eintragen (`mm:ss.xx`) |
+| Doppelklick auf eine Zeile | springt im Titel vor die Zeile (Vorhören) — um die Zeit im Feld **Vorlauf** |
+| **Vorlauf** (0–10 s, Vorgabe 1,5 s) | wie weit vor der Zeile der Doppelklick ansetzt; 0 = genau auf der Zeile. Wird über den Neustart gemerkt und steht auch im Kontextmenü der Liste |
 | **Sprungleiste** (unter der Wellenform) | Klicken oder Ziehen springt an diese Stelle des Titels — auch dorthin, wo noch keine Zeile eine Zeit hat. Pfeiltasten: eine Sekunde, Bild auf / Bild ab: fünf |
-| Rechtsklick auf eine Zeile | Kontextmenü, das sich nach der Zeile richtet: mit Zeit **Jump to line**, **Jump … s before the line**, Verschieben und **Clear time**; ohne Zeit **Jump to the last timed line before** (dorthin, wo das Klopfen weitergeht); bei Textzeilen **Tap line** (mit **Words**: **Tap word: …**) und **Voice**; mit Wort-Zeiten **Clear word times**. Immer da: **Pre-roll**, **Words**, **Follow playback**, und **Undo** / **Redo**, sobald es etwas zurückzunehmen gibt. Was für die Zeile nicht geht, steht gar nicht erst im Menü |
-| Rechtsklick auf ein Wort im Streifen | **Jump to word**, **Jump … s before the word**, **Tap word**, **Word −100 ms** / **+100 ms**, **Clear word times of the line** — wieder nur, was für das Wort geht |
-| **▶** in der Spalte **Go** | springt genau auf die Zeit der Zeile |
+| Rechtsklick auf eine Zeile | Kontextmenü, das sich nach der Zeile richtet: mit Zeit **Zur Zeile springen**, **… s vor die Zeile springen**, Verschieben und **Zeit löschen**; ohne Zeit **Zur letzten Zeile mit Zeit davor springen** (dorthin, wo das Klopfen weitergeht); bei Textzeilen **Zeile klopfen** (mit **Wörter**: **Wort tippen: …**) und **Stimme**; mit Wort-Zeiten **Wortzeiten löschen**. Immer da: **Vorlauf**, **Wörter**, **Wiedergabe folgen**, und **Rückgängig** / **Wiederholen**, sobald es etwas zurückzunehmen gibt. Was für die Zeile nicht geht, steht gar nicht erst im Menü |
+| Rechtsklick auf ein Wort im Streifen | **Zum Wort springen**, **… s vor das Wort springen**, **Wort klopfen**, **Wort −100 ms** / **+100 ms**, **Wortzeiten der Zeile löschen** — wieder nur, was für das Wort geht |
+| **▶** in der Spalte **Springen** | springt genau auf die Zeit der Zeile |
 | Klick in die Wellenform | springt an diese Stelle |
-| **Reload** | nimmt den Text des laufenden Titels neu — ungespeicherte Zeiten gehen dabei verloren |
-| **Save** | schreibt eine `.lrc` neben die Textdatei (gleicher Name); bei eingebettetem Text dorthin, wo geholte Texte landen |
-| **Undo** / **Redo** (Ctrl+Z / Ctrl+Y in der Liste) | nimmt den letzten Schritt an den Zeiten zurück (Klopfen, Verschieben, Zeit löschen, Zeit von Hand) bzw. stellt ihn wieder her. Nach **Undo** ist wieder die Zeile markiert, an der der Schritt begann — ein verklopfter Einsatz lässt sich gleich neu klopfen. **Save** und **Reload** leeren die Geschichte |
-| **Voice 1** / **2** / **Both** (oder 1, 2, 3 in der Liste) | Duett: legt fest, wer die markierten Zeilen singt. Die Spalte **Voice** zeigt es (1, 2, 1+2), der Lyrics-Knoten färbt danach (**Color (voice 1)**, **Color voice 2**, **Color both voices**). Gespeichert wird die Stimme als Marke am Zeilenanfang (`v1:`, `v2:`, `v1+v2:`). Sobald eine Zeile eine Stimme trägt, zählen Zeilen ohne Angabe als Stimme 1; ein Text ganz ohne Stimmen bleibt ohne Marken |
-| **Words** | Wort-Zeiten klopfen: unter der Liste erscheint ein Streifen mit den Worten der markierten Zeile und ihren Zeiten. **Tap** gibt dann dem gewählten Wort die Abspielposition und rückt zum nächsten; nach dem letzten Wort geht es mit dem ersten Wort der nächsten Zeile weiter. Das erste Wort trägt die Zeit der Zeile. Ein Klick auf ein Wort wählt es zum Neu-Klopfen; **−100 ms** / **+100 ms** verschieben mit **Words** das gewählte Wort. In der Wellenform stehen die Wort-Zeiten der markierten Zeile als zusätzliche Striche |
-| **Clear words** (nur mit **Words**) | nimmt den markierten Zeilen die Wort-Zeiten; die Zeit der Zeile bleibt |
-| **Track offset** | verschiebt den **ganzen** Text dieses Titels (positiv = früher), ohne die Zeiten der Zeilen zu ändern; wirkt sofort und wird je Titel gemerkt — **Save** ist dafür nicht nötig. Sitzt ein fertiger Text gleichmäßig daneben, ist das der kürzeste Weg |
-| **Speed** (Schieber, 50–100 %) | spielt den Titel langsamer ab, damit sich Zeilen und vor allem Worte in Ruhe klopfen lassen. Der Ton wird dabei tiefer (bei 50 % eine Oktave). Die geklopften Zeiten bleiben Zeiten im Titel — sie passen bei normalem Tempo, umrechnen musst du nichts. Das Tempo gilt nur, **solange das Panel sichtbar ist**: liegt es hinter einem anderen Reiter oder ist es geschlossen, läuft der Titel mit 100 %; der Schieber behält seinen Wert und gilt wieder, sobald das Panel zu sehen ist. Ein Titelwechsel ändert das Tempo nicht |
+| **Neu laden** | nimmt den Text des laufenden Titels neu — ungespeicherte Zeiten gehen dabei verloren |
+| **Speichern** | schreibt eine `.lrc` neben die Textdatei (gleicher Name); bei eingebettetem Text dorthin, wo geholte Texte landen |
+| **Rückgängig** / **Wiederholen** (Ctrl+Z / Ctrl+Y in der Liste) | nimmt den letzten Schritt an den Zeiten zurück (Klopfen, Verschieben, Zeit löschen, Zeit von Hand) bzw. stellt ihn wieder her. Nach **Rückgängig** ist wieder die Zeile markiert, an der der Schritt begann — ein verklopfter Einsatz lässt sich gleich neu klopfen. **Speichern** und **Neu laden** leeren die Geschichte |
+| **Stimme 1** / **2** / **Beide** (oder 1, 2, 3 in der Liste) | Duett: legt fest, wer die markierten Zeilen singt. Die Spalte **Stimme** zeigt es (1, 2, 1+2), der Lyrics-Knoten färbt danach (**Farbe (Stimme 1)**, **Farbe Stimme 2**, **Farbe beide Stimmen**). Gespeichert wird die Stimme als Marke am Zeilenanfang (`v1:`, `v2:`, `v1+v2:`). Sobald eine Zeile eine Stimme trägt, zählen Zeilen ohne Angabe als Stimme 1; ein Text ganz ohne Stimmen bleibt ohne Marken |
+| **Wörter** | Wort-Zeiten klopfen: unter der Liste erscheint ein Streifen mit den Worten der markierten Zeile und ihren Zeiten. **Klopfen** gibt dann dem gewählten Wort die Abspielposition und rückt zum nächsten; nach dem letzten Wort geht es mit dem ersten Wort der nächsten Zeile weiter. Das erste Wort trägt die Zeit der Zeile. Ein Klick auf ein Wort wählt es zum Neu-Klopfen; **−100 ms** / **+100 ms** verschieben mit **Wörter** das gewählte Wort. In der Wellenform stehen die Wort-Zeiten der markierten Zeile als zusätzliche Striche |
+| **Wörter leeren** (nur mit **Wörter**) | nimmt den markierten Zeilen die Wort-Zeiten; die Zeit der Zeile bleibt |
+| **Titelversatz** | verschiebt den **ganzen** Text dieses Titels (positiv = früher), ohne die Zeiten der Zeilen zu ändern; wirkt sofort und wird je Titel gemerkt — **Speichern** ist dafür nicht nötig. Sitzt ein fertiger Text gleichmäßig daneben, ist das der kürzeste Weg |
+| **Tempo** (Schieber, 50–100 %) | spielt den Titel langsamer ab, damit sich Zeilen und vor allem Worte in Ruhe klopfen lassen. Der Ton wird dabei tiefer (bei 50 % eine Oktave). Die geklopften Zeiten bleiben Zeiten im Titel — sie passen bei normalem Tempo, umrechnen musst du nichts. Das Tempo gilt nur, **solange das Panel sichtbar ist**: liegt es hinter einem anderen Reiter oder ist es geschlossen, läuft der Titel mit 100 %; der Schieber behält seinen Wert und gilt wieder, sobald das Panel zu sehen ist. Ein Titelwechsel ändert das Tempo nicht |
 
 Jede Änderung geht sofort an den Lyrics-Knoten — du siehst im Bild, was du
-klopfst. Gespeichert wird erst mit **Save**, und nur, wenn jede Textzeile eine
+klopfst. Gespeichert wird erst mit **Speichern**, und nur, wenn jede Textzeile eine
 Zeit hat (Leerzeilen brauchen keine). **Wort-Zeiten** werden je Zeile nur
 gespeichert, wenn **alle** ihre Worte eine haben — eine halb geklopfte Zeile
 geht als gewöhnliche Zeile in die Datei, ihre Wort-Zeiten sind danach weg;
@@ -888,10 +897,10 @@ die Statuszeile nennt vorher, wie viele Zeilen das betrifft. Verschiebst du
 eine Zeile, gehen ihre Wort-Zeiten mit. Die bisherige `.txt` bleibt liegen; die
 Suche nimmt ab dann die `.lrc`. Wechselt der Titel, während ungespeicherte
 Zeiten da sind, bleibt deine Arbeit im Panel stehen, bis du speicherst oder
-**Reload** drückst.
+**Neu laden** drückst.
 
 **Lyrics Trail: die alte Zeile verwehen lassen.** Der Knoten **Lyrics Trail**
-(Effekt-Palette → Images) zeichnet die Zeile, die eben zu Ende ging, noch
+(Effektpalette → Bilder) zeichnet die Zeile, die eben zu Ende ging, noch
 einmal — an seiner eigenen Stelle der Kette. Er hat keinen eigenen Text und
 keine eigene Schrift: beides leiht er sich vom Lyrics-Knoten. Was in der Kette
 *nach* ihm kommt, lässt die Zeile verschwinden. Das Muster:
@@ -906,20 +915,20 @@ Lyrics                 die laufende Zeile, wie gewohnt
 
 | Feld | Bedeutung |
 |---|---|
-| **Lyrics node** | Name des Lyrics-Knotens, dem der Trail folgt; leer = der erste der Kette |
-| **Hold (ms)** | so lange wird die alte Zeile gezeichnet; danach tragen die Effekte sie weg |
-| **X shift / Y shift (%)** | Versatz gegen die Stelle, an der die Zeile stand (negativ = nach oben) |
-| **Own color** / **Color** | eigene Farbe statt der, die die Zeile hatte — die Zeile wird dafür einfarbig neu gezeichnet |
-| **Blend** | wie beim Lyrics-Knoten |
-| Skriptfelder **Init**, **Frame**, **Beat**, **Line** | alle Felder des Knotens sind Variablen. **Line** läuft **einmal je gegangener Zeile** (vor Frame) — der Ort, um jede Zeile anders loszuschicken |
+| **Lyrics-Knoten** | Name des Lyrics-Knotens, dem der Trail folgt; leer = der erste der Kette |
+| **Haltezeit (ms)** | so lange wird die alte Zeile gezeichnet; danach tragen die Effekte sie weg |
+| **X-Verschiebung / Y-Verschiebung (%)** | Versatz gegen die Stelle, an der die Zeile stand (negativ = nach oben) |
+| **Eigene Farbe** / **Farbe** | eigene Farbe statt der, die die Zeile hatte — die Zeile wird dafür einfarbig neu gezeichnet |
+| **Mischung** | wie beim Lyrics-Knoten |
+| Skriptfelder **Init**, **Frame**, **Beat**, **Zeile** | alle Felder des Knotens sind Variablen. **Zeile** läuft **einmal je gegangener Zeile** (vor Frame) — der Ort, um jede Zeile anders loszuschicken |
 
-Im Feld **Line** — und danach in allen Feldern des Trails — stehen `line` (die
+Im Feld **Zeile** — und danach in allen Feldern des Trails — stehen `line` (die
 Nummer der Zeile, die **eben ging**, also die, die der Trail zeichnet) und
 `linecount` bereit. Am Lyrics-Knoten meint `line` dagegen die **laufende**
 Zeile: jeder Knoten nennt die, die er zeichnet. Beispiel:
 `xshift = rand(21) - 10; yshift = -6 - rand(8);` lässt jede Zeile in eine
 andere Richtung wehen; `blendstrength = if(line % 2, 100, 50);` jede zweite
-schwächer. Auf eine Pause-Zeile läuft Line nicht noch einmal. Ein Feld Word
+schwächer. Auf eine Pause-Zeile läuft „Zeile“ nicht noch einmal. Ein Feld „Wort“
 hat der Trail nicht.
 
 Der Trail zeigt **das Bild, das stand**: der Lyrics-Knoten hebt das Bild der
@@ -930,19 +939,19 @@ Stelle, an der sie stand, auch wenn ein Skript sie bewegt (etwa die
 Voreinstellungen *Karaoke Bounce* und *Flip*). Hat der Lyrics-Knoten die
 Zeile nicht selbst gezeichnet (er ist ausgeschaltet, oder du bist im Titel
 gesprungen), zeichnet der Trail sie aus dem Text neu, ganz in der Farbe der
-Zeile; mit **Own color** tut er das immer. Auf eine **Pause-Zeile** (Zeit
+Zeile; mit **Eigene Farbe** tut er das immer. Auf eine **Pause-Zeile** (Zeit
 ohne Text) folgt kein zweiter Trail: die Zeile davor weht einmal weg, wenn
 die Pause beginnt. Bei **unsynchronem Text** gibt es keine Zeiten; dort
 zeichnet der Trail die Zeile, die der Lyrics-Knoten eben verlassen hat, wenn
-dieser mit **Unsynced: beats per line** weiterrückt. Dafür muss der
+dieser mit **Nicht synchron: Beats je Zeile** weiterrückt. Dafür muss der
 Lyrics-Knoten eingeschaltet sein (bei synchronem Text genügt es, dass es ihn
 gibt). Eine zu langsame Drift (Blitter
-Feedback **scale** 33) lässt die Zeile zu einem Strich schrumpfen, statt sie
+Feedback **Skalierung** 33) lässt die Zeile zu einem Strich schrumpfen, statt sie
 wegzutragen — 35 und mehr wirkt. Ein fertiges Beispiel steht in
 `asset/effectchain/20261001.mix.lvfx2` (Liste „Lyrics Trail List").
 
-**Karaoke-Ebene: Songtext über jedem Preset.** Mit **Karaoke on** im Panel
-**Karaoke** (View → Panels) zeigt LumiViz den Songtext des laufenden Titels über **allem**,
+**Karaoke-Ebene: Songtext über jedem Preset.** Mit **Karaoke an** im Panel
+**Karaoke** (Ansicht → Panels) zeigt LumiViz den Songtext des laufenden Titels über **allem**,
 was als Kette läuft — auch über importierten AVS- und MilkDrop-Presets, ohne
 dass die Kette einen Lyrics-Knoten braucht. Die Ebene liegt über dem fertigen
 Bild: sie wird von den Effekten des Presets nicht mitgezogen oder verwischt.
@@ -950,35 +959,35 @@ Sie zeichnet die laufende Zeile unten mittig mit einer Vorschau-Zeile, dazu
 den Trail (die eben beendete Zeile weht nach hinten weg). Hat das laufende
 Preset selbst einen **eingeschalteten** Lyrics-Knoten, **gewinnt das Preset**:
 es zeigt den Text auf seine Art, und die Ebene tritt zurück — der Text steht
-nie doppelt da. Das Panel zeigt dann neben dem Schalter **Preset shows its own
-lyrics** — so ist erklärt, warum der Schalter gerade nichts zu ändern scheint.
+nie doppelt da. Das Panel zeigt dann neben dem Schalter **Preset zeigt eigenen
+Songtext** — so ist erklärt, warum der Schalter gerade nichts zu ändern scheint.
 In Screenshots aus der App ist die Ebene enthalten. Ein- und ausschalten
-lässt sich die Ebene auch über **View → Karaoke** und mit **Ctrl+K**; alle
+lässt sich die Ebene auch über **Ansicht → Karaoke** und mit **Ctrl+K**; alle
 drei zeigen denselben Zustand.
 
-Das **Aussehen der Zeile** stellst du im Karaoke-Panel im Reiter **Lyrics**
+Das **Aussehen der Zeile** stellst du im Karaoke-Panel im Reiter **Songtext**
 ein — dieselben Felder wie am Lyrics-Knoten einer Kette (Schrift, Farben,
 Lage, Vorschau-Zeilen, Kontur, Skripte, die Zeile **Preset** mit den
 Lyrics-Voreinstellungen und die Songtext-Tabelle). Jede Änderung gilt sofort
 und bleibt über den Neustart erhalten. Den Stand der ganzen Ebene (Zeile und
 Trail) hältst du als **Karaoke-Preset** (`.lvkar`) fest — über die
-**Preset-Zeile** oben im Panel, dieselbe wie im Panel *Effect Chain* (siehe
-§9 „Die Preset-Zeile"): **Save As…** legt ihn an einem Ort deiner Wahl ab,
-**Save** schreibt in das laufende Karaoke-Preset, **Load…** und das Dropdown
-holen einen Stand zurück, **Default** stellt das mitgelieferte Aussehen wieder
+**Preset-Zeile** oben im Panel, dieselbe wie im Panel *Effektkette* (siehe
+§9 „Die Preset-Zeile"): **Speichern unter…** legt ihn an einem Ort deiner Wahl ab,
+**Speichern** schreibt in das laufende Karaoke-Preset, **Laden…** und das Dropdown
+holen einen Stand zurück, **Standard** stellt das mitgelieferte Aussehen wieder
 her. Hat die Ebene ungespeicherte Änderungen, fragt LumiViz vor dem Laden und
-vor Default nach. Beim Beenden fragt es nicht: die laufende Ebene bleibt
-ohnehin erhalten. Im **Effect Browser** erscheinen sie mit einem
+vor „Standard“ nach. Beim Beenden fragt es nicht: die laufende Ebene bleibt
+ohnehin erhalten. Im **Effekt-Browser** erscheinen sie mit einem
 eigenen Icon (Mikrofon im Kreis); ein **Doppelklick** lädt das Karaoke-Preset
 in die Ebene — die Effektkette bleibt, wie sie ist, und das Karaoke-Panel
 zeigt den neuen Stand. Ist die Ebene aus, schaltet der Doppelklick sie dabei
 **ein** (wer ein Karaoke-Preset öffnet, will es sehen); das Laden im
-Karaoke-Panel selbst (Dropdown, **Load…**) lässt den Schalter, wie er ist.
-Die laufende Ebene (`current.lvkar` im Benutzerordner) zeigt der Effect
-Browser nicht — sie ist kein Preset, sondern der Stand, der sich bei jeder
+Karaoke-Panel selbst (Dropdown, **Laden…**) lässt den Schalter, wie er ist.
+Die laufende Ebene (`current.lvkar` im Benutzerordner) zeigt der Effekt-Browser
+nicht — sie ist kein Preset, sondern der Stand, der sich bei jeder
 Änderung selbst schreibt.
 
-Der **Trail** hat seinen eigenen Reiter **Lyrics Trail**: oben **Trail on**
+Der **Trail** hat seinen eigenen Reiter **Lyrics Trail**: oben **Trail an**
 (aus = die Zeile steht ohne Nachwehen da), darunter eine kurze Liste von
 Modulen, die nur auf dem Bild des Trails arbeiten — mitgeliefert Blitter
 Feedback (lässt die alte Zeile nach hinten wegziehen) und Fadeout (lässt sie
@@ -987,13 +996,13 @@ ein Bild **umformen** oder **färben** — was selbst zeichnet oder steuert,
 gehört nicht in den Trail und lässt sich auch nicht hineinziehen. Am Ende der
 Liste steht fest der **Lyrics Trail**: er lässt sich nicht entfernen und
 bleibt immer das Letzte. An ihm stellst du Haltezeit, Versatz, eigene Farbe
-und mit **Blend** / **Blend strength (%)** ein, wie sich der Trail mit dem
+und mit **Mischung** / **Mischstärke (%)** ein, wie sich der Trail mit dem
 Bild mischt.
 
-**Trail-Presets.** Die Zeile **Trail preset** unter **Trail on** hält die
+**Trail-Presets.** Die Zeile **Trail-Preset** unter **Trail an** hält die
 Trail-Liste als Ganzes fest — alle Module samt dem Lyrics Trail am Ende. Eine
 Auswahl im Dropdown **ersetzt nur den Trail**: Schrift, Farben und Lage der
-Zeile bleiben, **Trail on** ebenso. Oben stehen die mitgelieferten Presets,
+Zeile bleiben, **Trail an** ebenso. Oben stehen die mitgelieferten Presets,
 unter dem Strich deine eigenen:
 
 | Preset | Was es tut |
@@ -1007,11 +1016,11 @@ unter dem Strich deine eigenen:
 | **Wave** | wellige Verformung, die zur Mitte zieht |
 | **Melt** | läuft nach unten weg |
 
-Änderst du etwas an der Liste, steht oben im Dropdown **(unsaved) – Name**;
-passt die Liste zu keinem Preset, **(custom)**. **Save As…** speichert die
+Änderst du etwas an der Liste, steht oben im Dropdown **(ungespeichert) – Name**;
+passt die Liste zu keinem Preset, **(eigenes)**. **Speichern unter…** speichert die
 Liste unter einem Namen als eigenes Trail-Preset (Benutzerordner
 `karaoke/trails`, Endung `.lvtrail`); ein eigenes Preset mit dem Namen eines
-mitgelieferten verdrängt es. **Delete** löscht das gewählte eigene Preset —
+mitgelieferten verdrängt es. **Löschen** löscht das gewählte eigene Preset —
 mitgelieferte lassen sich nicht löschen. Wählst du ein Preset, während die
 Liste zu keinem passt, fragt LumiViz vorher nach. Ein Karaoke-Preset
 (`.lvkar`) trägt weiterhin die ganze Ebene samt Trail; ein Trail-Preset ist
@@ -1019,22 +1028,22 @@ der Weg, nur den Trail zu tauschen.
 
 **Trail-Presets und die Effektkette.** Dieselben Presets gehen auch in eine
 Kette und kommen aus ihr heraus — per Rechtsklick im Baum des Panels
-**Effect Chain**:
+**Effektkette**:
 
-- **Add trail preset ▸ Name** fügt das Preset als **Effect List** ein: an
+- **Trail-Preset hinzufügen ▸ Name** fügt das Preset als **Effect List** ein: an
   einer Liste hinein (ans Ende), an einem anderen Knoten direkt darunter, auf
   der freien Fläche ans Ende der Kette. Die Liste heißt wie das Preset und
-  mischt **Additive** ins Bild. Ihr Lyrics Trail folgt dem ersten
+  mischt **Additiv** ins Bild. Ihr Lyrics Trail folgt dem ersten
   Lyrics-Knoten der Kette — ohne einen solchen zeigt sie nichts, und sie
   gehört **vor** ihn (wie im Muster oben).
-- **Save as trail preset…** (nur an einer Effect List) speichert die Liste
+- **Als Trail-Preset speichern…** (nur an einer Effect List) speichert die Liste
   mit allem, was darin steht, als eigenes Trail-Preset; es erscheint danach
   im Karaoke-Panel. Hat die Liste keinen Lyrics Trail, bekommt das Preset
   einen ans Ende. Für die Ebene zählt nur der Inhalt: wie die Liste in der
   Kette hieß und mischte, geht nicht mit.
 
 Eine Effect List, die einen Lyrics Trail enthält, erkennt der Baum als
-**Trail-Liste**: in der Spalte **Type** trägt sie das Icon der Trail-Presets
+**Trail-Liste**: in der Spalte **Typ** trägt sie das Icon der Trail-Presets
 (das LumiViz-Icon mit einem Kometen im Kreis) statt des gewöhnlichen — egal,
 ob sie aus einem Trail-Preset stammt oder von Hand gebaut ist.
 
@@ -1044,27 +1053,27 @@ Auflösung des Fensters gezeichnet; nur der Trail folgt der Auflösung des
 Presets.
 
 Wie sich die Zeile mit dem Bild dahinter **mischt**, stellst du im Reiter
-**Lyrics** ein: Feld **Blend** und daneben **Blend strength (%)** von 0–100.
+**Songtext** ein: Feld **Mischung** und daneben **Mischstärke (%)** von 0–100.
 Die Stärke nimmt nur die Füllung der Buchstaben zurück, die Kontur bleibt
 stehen. Beide Felder gibt es genauso am Lyrics-Knoten und am Lyrics Trail
 einer Kette. Für den Trail der Ebene stehen dieselben beiden Felder am Lyrics
-Trail im Reiter *Lyrics Trail* (Vorgabe: Additive, 100 %). (Bis Version 1.45 standen
-Mischart und Stärke der Ebene unter Settings → Audio — die dort gewählten
+Trail im Reiter *Lyrics Trail* (Vorgabe: Additiv, 100 %). (Bis Version 1.45 standen
+Mischart und Stärke der Ebene unter Einstellungen → Audio — die dort gewählten
 Werte werden beim ersten Start übernommen.)
 
 | Mischart | Wirkung |
 |---|---|
 | **Normal** | deckend über dem Bild (Vorgabe der Zeile) |
-| **Additive** | hellt auf (Vorgabe des Trails) |
+| **Additiv** | hellt auf (Vorgabe des Trails) |
 | **50/50** | halb Text, halb Bild |
-| **Subtract** | dunkelt ab |
-| **Invert** | weißer Text kehrt die Farbe darunter um; mit weniger Stärke nur teilweise — bei 50 % wird aus jeder Farbe Mittelgrau |
-| **XOR** | bitweises Exklusiv-Oder wie in AVS; bei weißem Text wie Invert, bei farbigem bunt |
-| **Multiply** · **Maximum** · **Minimum** | wie bei den Effect Lists; mit weißem Text bleiben von Multiply und Minimum nur die Konturen |
+| **Subtrahieren** | dunkelt ab |
+| **Umkehren** | weißer Text kehrt die Farbe darunter um; mit weniger Stärke nur teilweise — bei 50 % wird aus jeder Farbe Mittelgrau |
+| **XOR** | bitweises Exklusiv-Oder wie in AVS; bei weißem Text wie Umkehren, bei farbigem bunt |
+| **Multiplizieren** · **Maximum** · **Minimum** | wie bei den Effect Lists; mit weißem Text bleiben von Multiplizieren und Minimum nur die Konturen |
 
 Bei jeder Mischart außer Normal mischt nur die **Füllung** der Buchstaben —
 die Kontur bleibt normal gezeichnet, damit der Text lesbar bleibt. Über
-mittelgrauem Bild geben Invert und XOR wenig Kontrast; dort trägt die Kontur.
+mittelgrauem Bild geben Umkehren und XOR wenig Kontrast; dort trägt die Kontur.
 
 **Zwei Fassungen desselben Songs.** Im Benutzerordner heißt die Datei
 `<Interpret> - <Titel>`. Geholte Texte tragen dazu die Dauer des Titels
@@ -1086,7 +1095,7 @@ Kennung des Eintrags und Datum:
 ```
 
 Die beiden Kopfzeilen erscheinen nicht im Bild. Die Tabelle im Editor des
-Lyrics-Knotens zeigt den Vermerk in der Zeile **Origin**, auch nach einem
+Lyrics-Knotens zeigt den Vermerk in der Zeile **Herkunft**, auch nach einem
 Neustart. Dateien, die du selbst anlegst, bekommen keinen Vermerk.
 
 **Fenstergröße ändern.** Das Bild der Effektkette und jeder Effect List bzw.
@@ -1094,12 +1103,12 @@ Host-Gruppe wird beim Größenwechsel in die neue Größe übernommen (wie in AV
 „reuse image on window resize"). Nachzüge — Blur, Fadeout, Trails — laufen beim
 Ziehen am Fensterrand weiter, statt abzubrechen und sich neu aufzubauen.
 
-**Script active** — gleich unter Name und Beschreibung, bei jedem Knoten mit
+**Skript aktiv** — gleich unter Name und Beschreibung, bei jedem Knoten mit
 Formelfeldern: ausgeschaltet läuft der Knoten, **als stünden seine Felder
-leer** (Init, Frame, Beat, Point, Song). Der Code bleibt gespeichert — zum
+leer** (Init, Frame, Beat, Punkt, Song). Der Code bleibt gespeichert — zum
 Vergleichen mit und ohne Skript, ohne etwas zu löschen. Shader (GLSL/HLSL)
 sind davon nicht betroffen. Die Effect List hat dafür wie bisher ihr eigenes
-„Use list code", Milkdrop-Nodes haben ihre Skripte im Preset. Ein Host
+„Listencode verwenden“, Milkdrop-Nodes haben ihre Skripte im Preset. Ein Host
 Switcher mit abgeschaltetem Skript wechselt weiter nach Zeit und Songwechsel.
 
 **Song** — ganz unten im Editor jedes Knotens mit Frame-Feld: läuft **einmal
@@ -1116,42 +1125,42 @@ Bei der Effect List wirkt das Song-Feld nur mit eingeschaltetem Listen-Code
 (wie Init und Frame). Movement und Milkdrop-Nodes haben (noch) keins.
 
 > **Movement ist die Ausnahme.** Es baut eine *statische* Tabelle — sein
-> Point-Code läuft nur, wenn sich Größe oder Text ändern. Ein Wert, der sich
+> Punkt-Code läuft nur, wenn sich Größe oder Text ändern. Ein Wert, der sich
 > über die Zeit ändert (ein Beat-Zähler etwa), kann das Bild dort nicht bewegen.
 > Für Zeitabhängiges ist **Dynamic Movement** der richtige Knoten; der Editor
 > weist darauf hin.
 
 ### Shape: eine Form aus Kreisen zeichnen
 
-Der Knoten **Shape** (Effekt-Palette → Images) zeichnet die Konturen einer
+Der Knoten **Shape** (Effekt-Palette → Bilder) zeichnet die Konturen einer
 Form-Datei (`.lvcontour`) als Linien. Er zeichnet sie nicht einfach nach: jede
 Kontur wird aus einer Reihe von Kreisbewegungen zusammengesetzt, und der
-Regler **Harmonics** sagt, wie viele davon mitspielen. Mit einem Teilton ist
+Regler **Teiltöne** sagt, wie viele davon mitspielen. Mit einem Teilton ist
 jede Form eine Ellipse, mit wenigen eine runde Ahnung der Zeichnung, mit vielen
 die Zeichnung selbst. Der Knoten hört nicht auf den Ton — er zeichnet auch zu
 einem Song —, aber seine Skriptfelder können ihn auf den Ton antworten lassen.
 
-Sechs Formen kommen mit: Circle, Square, Triangle, Star, Heart und Heart and
-star (zwei Konturen). Eigene Formen liegen im Benutzerordner unter `contours`
-und stehen in der Liste mit „(own)"; gezeichnet werden sie im Fenster **Edit
-shape** (§16, Instrument-Creator). Wird dort eine Form gespeichert, die ein
+Sechs Formen kommen mit: Kreis, Quadrat, Dreieck, Stern, Herz sowie Herz und
+Stern (zwei Konturen). Eigene Formen liegen im Benutzerordner unter `contours`
+und stehen in der Liste mit „(eigene)"; gezeichnet werden sie im Fenster **Form
+bearbeiten** (§16, Instrument-Creator). Wird dort eine Form gespeichert, die ein
 Knoten zeigt, zeichnet er gleich die neue Fassung.
 
 | Feld | Bedeutung |
 |---|---|
-| **Shape** | die Form: eine mitgelieferte, eine eigene, oder mit **Browse...** eine `.lvcontour` von irgendwo (der Knoten merkt sich den Pfad, die Datei bleibt, wo sie ist). Fehlt die Datei, wird nichts gezeichnet, und das Panel sagt es |
-| **Contour** | **All ticked** — jede Kontur, die in der Form einen Haken trägt — oder eine einzelne beim Namen |
-| **Harmonics** | 1 bis 512, auch Zwischenwerte: bei 3,5 spielt der vierte Teilton halb mit, die Form wächst also weich |
-| **Points** | Punkte der Linie je Kontur (16 bis 4096). Mehr Punkte zeichnen feiner; so oft läuft auch das Feld Point |
-| **Line width** | Strichbreite in Pixeln |
-| **X shift / Y shift (%)** | Lage gegen die Bildmitte, in Prozent der Breite und Höhe (negativ = nach oben) |
-| **Size (%)** | 100 = die ganze Form füllt die kürzere Seite des Bilds. Bei mehreren Konturen steht jede an ihrer Stelle in der Form — eine einzelne ist dann kleiner |
-| **Rotation (°)** | Drehung gegen den Uhrzeigersinn |
-| **Use own color** / **Color** | eine Farbe für alles statt der Farben der Konturen |
-| **Line blend** | wie sich die Linie mit dem Bild mischt — dieselben zehn Arten wie bei SuperScope. Ein **Set Render Mode** davor gewinnt, bei Mischart und Breite |
-| **Show circles** | zeigt die Kreise und Arme, aus denen die Form entsteht: jeder Kreis sitzt auf dem Rand des vorigen, die Spitze des letzten Arms fährt die Form ab. So viele Kreispaare wie Harmonics |
-| **Speed (rounds/s)** | wie schnell die Spitze umläuft (nur mit Show circles) |
-| Skriptfelder **Init**, **Frame**, **Beat**, **Point** | siehe unten; dazu **Song** wie an jedem Knoten |
+| **Form** | die Form: eine mitgelieferte, eine eigene, oder mit **Durchsuchen...** eine `.lvcontour` von irgendwo (der Knoten merkt sich den Pfad, die Datei bleibt, wo sie ist). Fehlt die Datei, wird nichts gezeichnet, und das Panel sagt es |
+| **Kontur** | **Alle angehakten** — jede Kontur, die in der Form einen Haken trägt — oder eine einzelne beim Namen |
+| **Teiltöne** | 1 bis 512, auch Zwischenwerte: bei 3,5 spielt der vierte Teilton halb mit, die Form wächst also weich |
+| **Punkte** | Punkte der Linie je Kontur (16 bis 4096). Mehr Punkte zeichnen feiner; so oft läuft auch das Feld Punkt |
+| **Linienbreite** | Strichbreite in Pixeln |
+| **X-Verschiebung / Y-Verschiebung (%)** | Lage gegen die Bildmitte, in Prozent der Breite und Höhe (negativ = nach oben) |
+| **Größe (%)** | 100 = die ganze Form füllt die kürzere Seite des Bilds. Bei mehreren Konturen steht jede an ihrer Stelle in der Form — eine einzelne ist dann kleiner |
+| **Drehung (°)** | Drehung gegen den Uhrzeigersinn |
+| **Eigene Farbe verwenden** / **Farbe** | eine Farbe für alles statt der Farben der Konturen |
+| **Linienmischung** | wie sich die Linie mit dem Bild mischt — dieselben zehn Arten wie bei SuperScope. Ein **Set Render Mode** davor gewinnt, bei Mischart und Breite |
+| **Kreise zeigen** | zeigt die Kreise und Arme, aus denen die Form entsteht: jeder Kreis sitzt auf dem Rand des vorigen, die Spitze des letzten Arms fährt die Form ab. So viele Kreispaare wie *Teiltöne* |
+| **Tempo (Umläufe/s)** | wie schnell die Spitze umläuft (nur mit „Kreise zeigen") |
+| Skriptfelder **Init**, **Frame**, **Beat**, **Punkt** | siehe unten; dazu **Song** wie an jedem Knoten |
 
 **Die Skriptfelder.** In **Init**, **Frame**, **Beat** und **Song** ist jeder
 Regler eine Variable: `harmonics`, `points`, `linewidth`, `xshift`, `yshift`,
@@ -1162,7 +1171,7 @@ Beispiel: Beat `harmonics = 3;` und Frame
 `harmonics = harmonics + (64 - harmonics) * 0.06;` lassen die Form bei jedem
 Beat zu einem runden Klecks zusammenfallen und wieder scharf werden.
 
-**Point** läuft einmal je Punkt der Linie und darf den Punkt versetzen und
+**Punkt** läuft einmal je Punkt der Linie und darf den Punkt versetzen und
 färben:
 
 | Variable | |
@@ -1176,24 +1185,24 @@ färben:
 
 Beispiel: `r = 1 + v * 0.35; x = x * r; y = y * r;` schiebt jeden Punkt mit
 der Wellenform nach außen — die Form zittert im Ton. `skip = above(i, 0.5);`
-zeichnet nur die erste Hälfte des Umlaufs. Die Kreise von Show circles
+zeichnet nur die erste Hälfte des Umlaufs. Die Kreise von „Kreise zeigen"
 zeichnen weiter die unverformte Form.
 
 Neun **Voreinstellungen** zeigen, was geht: *Heart* (die Form allein),
-*Epicycles* (Show circles), *Harmonics Sweep* (Harmonics läuft auf und ab),
-*Beat Harmonics*, *Beat Pulse* (Size springt im Beat), *Bass Spin* (Rotation
-folgt dem Bass), *Wave Outline* und *Rainbow Outline* (Point), *Contour
-Switch* (im Beat die nächste Kontur). Jede bringt Form, Größe, Harmonics und
+*Epicycles* (Kreise zeigen), *Harmonics Sweep* (Teiltöne läuft auf und ab),
+*Beat Harmonics*, *Beat Pulse* (Größe springt im Beat), *Bass Spin* (Drehung
+folgt dem Bass), *Wave Outline* und *Rainbow Outline* (Punkt), *Contour
+Switch* (im Beat die nächste Kontur). Jede bringt Form, Größe, Teiltöne und
 alle vier Skriptfelder mit; Strichbreite, Farbe und Mischart bleiben, wie du
 sie hast.
 
 Ein Nachleuchten hat der Knoten nicht von sich aus. Es entsteht wie bei
-SuperScope: in einer Effect List ohne *Clear every frame*, mit einem
+SuperScope: in einer Effect List ohne *Jeden Frame leeren*, mit einem
 **Fadeout** davor.
 
 ### XY Scope: links gegen rechts
 
-Der Knoten **XY Scope** (Effekt-Palette → Scopes & Sources) zeichnet den Ton als Bild:
+Der Knoten **XY Scope** (Effekt-Palette → Scopes & Quellen) zeichnet den Ton als Bild:
 jeder Abtastwert ist ein Punkt, die linke Seite gibt seine Lage waagrecht, die
 rechte senkrecht (ein positiver Wert rechts liegt oben). Ein Mono-Ton — beide
 Seiten gleich — ist eine schräge Linie, ein breites Stereobild eine Wolke, und
@@ -1204,22 +1213,22 @@ die auf 256 Stufen rundet.
 | Feld | Bedeutung |
 |---|---|
 | **Gain** | Verstärkung beider Seiten (0,1 bis 16). Bei 1 füllt ein Ton mit vollem Pegel die eingestellte Größe |
-| **Draw** | **Lines** — ein Zug durch alle Werte — oder **Dots** — ein Punkt je Wert. Bei lautem, dichtem Material zeigen Punkte die Form oft besser |
-| **Line width** | Strichbreite in Pixeln; bei Dots der Durchmesser |
-| **Rotate 45°** | dreht das Bild um 45 Grad: ein Mono-Ton steht dann senkrecht, wie bei einem Goniometer |
-| **X shift / Y shift (%)** | Lage gegen die Bildmitte (negativ = nach oben) |
-| **Size (%)** | 100 = voller Pegel füllt die kürzere Seite des Bilds |
-| **Color from** | **Table** — die ganze Linie in einer Farbe, die von Bild zu Bild durch **Colors** wandert — oder **Gradient** — der gewählte Verlauf läuft entlang der Linie, vom ersten Wert zum letzten |
-| **Line blend** | wie bei Shape und SuperScope; ein **Set Render Mode** davor gewinnt |
-| Skriptfelder **Init**, **Frame**, **Beat**, **Point** | wie bei Shape; dazu **Song** |
+| **Zeichnen** | **Linien** — ein Zug durch alle Werte — oder **Punkte** — ein Punkt je Wert. Bei lautem, dichtem Material zeigen Punkte die Form oft besser |
+| **Linienbreite** | Strichbreite in Pixeln; bei Punkten der Durchmesser |
+| **45° drehen** | dreht das Bild um 45 Grad: ein Mono-Ton steht dann senkrecht, wie bei einem Goniometer |
+| **X-Verschiebung / Y-Verschiebung (%)** | Lage gegen die Bildmitte (negativ = nach oben) |
+| **Größe (%)** | 100 = voller Pegel füllt die kürzere Seite des Bilds |
+| **Farbe aus** | **Tabelle** — die ganze Linie in einer Farbe, die von Bild zu Bild durch **Farben** wandert — oder **Verlauf** — der gewählte Verlauf läuft entlang der Linie, vom ersten Wert zum letzten |
+| **Linienmischung** | wie bei Shape und SuperScope; ein **Set Render Mode** davor gewinnt |
+| Skriptfelder **Init**, **Frame**, **Beat**, **Punkt** | wie bei Shape; dazu **Song** |
 
 In Init, Frame, Beat und Song sind die Regler Variablen: `gain`, `drawmode`
-(0 Lines, 1 Dots), `linewidth`, `rotate45`, `xshift`, `yshift`, `size`,
+(0 Linien, 1 Punkte), `linewidth`, `rotate45`, `xshift`, `yshift`, `size`,
 `colorsource`, `lineblend`. Beispiel: Beat `gain = 2.5;` und Frame
 `gain = gain + (1 - gain) * 0.12;` blasen das Bild bei jedem Beat auf.
 
-**Point** läuft einmal je Abtastwert: `i` ist die Stelle im Block (0 bis 1),
-`x` der linke und `y` der rechte Wert (nach Gain, vor Rotate, Size und Shift;
+**Punkt** läuft einmal je Abtastwert: `i` ist die Stelle im Block (0 bis 1),
+`x` der linke und `y` der rechte Wert (nach Gain, vor Drehung, Größe und Verschiebung;
 anders als bei SuperScope und Shape zeigt `y` hier nach oben, weil es die
 rechte Seite ist), dazu `red`, `green`, `blue` und `skip`. Beispiel:
 `y = x; x = i * 2 - 1;` macht aus dem Scope ein Oszilloskop der linken Seite.
@@ -1227,13 +1236,13 @@ rechte Seite ist), dazu `red`, `green`, `blue` und `skip`. Beispiel:
 Ein Bild bekommt 512 Werte je Seite, das sind knapp 12 Millisekunden Ton. Ein
 Ton unter rund 86 Hz zeigt darin keinen ganzen Umlauf — die Figur bleibt offen.
 Ein Nachleuchten schließt die Lücke: der Knoten in einer Effect List ohne
-*Clear every frame*, mit einem **Fadeout** davor. Das Scope zeichnet die Summe
+*Jeden Frame leeren*, mit einem **Fadeout** davor. Das Scope zeichnet die Summe
 dessen, was spielt; eine einzelne Figur steht nur, wenn eine Schicht allein
 und ohne Echo und Hall klingt.
 
-Sechs **Voreinstellungen**: *Goniometer* (Rotate 45°, Dots), *Lissajous*
-(Lines mit Verlauf), *Beat Zoom*, *Slow Spin* (Point dreht das Bild langsam),
-*Rainbow Trace* (Point färbt entlang der Linie), *Corner Meter* (klein in der
+Sechs **Voreinstellungen**: *Goniometer* (45° drehen, Punkte), *Lissajous*
+(Linien mit Verlauf), *Beat Zoom*, *Slow Spin* (Punkt dreht das Bild langsam),
+*Rainbow Trace* (Punkt färbt entlang der Linie), *Corner Meter* (klein in der
 Ecke oben rechts, als Messgerät über einem anderen Bild).
 
 ### Werte ohne Formel bewegen (Modulation)
@@ -1243,31 +1252,31 @@ seinen Reglerwert schwingen oder pumpen — ganz ohne Formel:
 
 | Einstellung | Bedeutung |
 |---|---|
-| **Source** | **Bass**, **Mid**, **Treble**, **Level** (Lautstärke) und **Beat envelope** (springt beim Beat hoch und klingt ab) bewegen das Feld nur in eine Richtung (0..1). Die **LFOs** (sine, triangle, saw, square, random) schwingen nach oben und unten (−1..1). |
-| **Depth** | Wie weit: 1 = der ganze Bereich des Felds, 0,1 = ein Zehntel. Negativ kehrt die Richtung um. Felder ohne festen Bereich bewegen sich um den entsprechenden Anteil ihres Reglerwerts. Der Wert bleibt immer im erlaubten Bereich. |
+| **Quelle** | **Bass**, **Mitten**, **Höhen**, **Pegel** (Lautstärke) und **Beat-Hüllkurve** (springt beim Beat hoch und klingt ab) bewegen das Feld nur in eine Richtung (0..1). Die **LFOs** (Sinus, Dreieck, Sägezahn, Rechteck, Zufall) schwingen nach oben und unten (−1..1). |
+| **Tiefe** | Wie weit: 1 = der ganze Bereich des Felds, 0,1 = ein Zehntel. Negativ kehrt die Richtung um. Felder ohne festen Bereich bewegen sich um den entsprechenden Anteil ihres Reglerwerts. Der Wert bleibt immer im erlaubten Bereich. |
 | **Rate** | Nur LFOs: Schwingungen pro Sekunde (Hz). |
-| **Beat sync** | Nur LFOs: schwingt **im Takt der Musik** statt frei. Der Wert ist die Länge einer Schwingung in Beats — 4 = ein Takt, 1 = je Beat, 0,5 = zweimal je Beat. Die Schwingung beginnt auf dem Beat; alle Takt-LFOs laufen gleich. **off** = es gilt **Rate**. Das Tempo misst LumiViz aus den erkannten Beats; fällt ein Beat aus, läuft der LFO im letzten Tempo weiter. |
-| **Smoothing** / **Decay** | Audio-Quellen: wie stark geglättet wird (Sekunden). Beat envelope: wie schnell sie nach einem Beat abklingt. |
-| **Active** | Diese eine Modulation ein/aus. |
+| **Beat-Sync** | Nur LFOs: schwingt **im Takt der Musik** statt frei. Der Wert ist die Länge einer Schwingung in Beats — 4 = ein Takt, 1 = je Beat, 0,5 = zweimal je Beat. Die Schwingung beginnt auf dem Beat; alle Takt-LFOs laufen gleich. **aus** = es gilt **Rate**. Das Tempo misst LumiViz aus den erkannten Beats; fällt ein Beat aus, läuft der LFO im letzten Tempo weiter. |
+| **Glättung** / **Decay** | Audio-Quellen: wie stark geglättet wird (Sekunden). Beat-Hüllkurve: wie schnell sie nach einem Beat abklingt. |
+| **Aktiv** | Diese eine Modulation ein/aus. |
 
 Ist eine Modulation gesetzt, ist der **~**-Knopf hervorgehoben, und daneben
-steht der aktuelle Wert (**→ 0.73**). **Remove** im Dialog löscht sie.
+steht der aktuelle Wert (**→ 0.73**). **Entfernen** im Dialog löscht sie.
 Sobald ein Knoten Modulationen trägt, erscheint oben der Schalter
-**Modulation active** — aus, und alle Felder stehen auf ihrem Reglerwert.
+**Modulation aktiv** — aus, und alle Felder stehen auf ihrem Reglerwert.
 
 Die Reihenfolge je Bild: **Regler → Modulation → Formel.** Eine Formel sieht
 den modulierten Wert und darf ihn überschreiben. Modulationen wirken auch bei
-ausgeschaltetem *Script active*. Sie werden mit der Kette gespeichert.
+ausgeschaltetem *Skript aktiv*. Sie werden mit der Kette gespeichert.
 
 Modulierbar sind die Zahlfelder der Knoten mit Formelfeldern, dazu
-**SuperScope** (Point count, Line width, Dot size, Cycle frames), **Effect
-List** (In/Out Alpha, In/Out Buffer, OnBeat frames), **Host-Gruppe** (Out
-Alpha, Crossfade duration), **Dynamic Movement** (Source buffer), **Host
-Switcher** (Switch after), **Text**
-(Word time, Beat hold), **AVI** (Persist, Frame time) und Debug Bars (Orbit
-speed). Zwei Besonderheiten:
+**SuperScope** (Punktzahl, Linienbreite, Punktgröße, Zyklus-Frames), **Effect
+List** (Alpha Eingang/Ausgang, Puffer Eingang/Ausgang, Beat-Frames), **Host-Gruppe** (Alpha
+Ausgang, Dauer der Überblendung), **Dynamic Movement** (Quellpuffer), **Host
+Switcher** (Umschalten nach), **Text**
+(Wortdauer, Beat-Haltezeit), **AVI** (Nachwirkung, Frame-Dauer) und Debug Bars (Bahntempo).
+Zwei Besonderheiten:
 
-- **SuperScope, Point count:** jede Änderung des modulierten Werts setzt `n`
+- **SuperScope, Punktzahl:** jede Änderung des modulierten Werts setzt `n`
   im Skript neu — wie eine Reglerbewegung. Ein Skript, das `n` selbst setzt,
   gewinnt nur in den Slots, die danach laufen.
 - **Effect List mit Listen-Code:** `alphain` und `alphaout` stehen zu Beginn
@@ -1275,10 +1284,10 @@ speed). Zwei Besonderheiten:
   Frame-Code sieht ihn und darf ihn überschreiben; er schreibt ihn aber nicht
   von Bild zu Bild fort.
 
-**Farbfelder** tragen den **~**-Knopf ebenfalls. Dort wählt **Target**, was
-sich bewegt: **Brightness** (Helligkeit), **Hue** (Farbton — Depth 1 ist ein
+**Farbfelder** tragen den **~**-Knopf ebenfalls. Dort wählt **Ziel**, was
+sich bewegt: **Helligkeit**, **Farbton** (Tiefe 1 ist ein
 voller Umlauf im Farbkreis; bei Grau ohne Wirkung) oder ein einzelner Kanal
-**Red**, **Green**, **Blue**. Depth 1 ist jeweils der ganze Bereich. Der
+**Rot**, **Grün**, **Blau**. Tiefe 1 ist jeweils der ganze Bereich. Der
 laufende Wert steht als `#RRGGBB` daneben. Je Farbfeld gibt es eine
 Modulation; Farbtafeln (etwa die Farbliste des SuperScope) und Farben, die
 den Knoten neu aufbauen (Text), sind nicht modulierbar.
@@ -1287,9 +1296,9 @@ Noch **nicht** modulierbar: Schalter und Auswahlfelder, sowie Render Scale.
 
 ### Bilder in Picture, Picture II und Texer
 
-Die Bild-Knoten zeigen in der Zeile **Image**, ob ein Bild eingebettet ist.
-**Choose…** wählt eine Datei und bettet sie in die Kette ein — ein gespeichertes
-Preset bleibt damit für sich allein lauffähig. **Clear** wirft das Bild wieder
+Die Bild-Knoten zeigen in der Zeile **Bild**, ob ein Bild eingebettet ist.
+**Wählen…** wählt eine Datei und bettet sie in die Kette ein — ein gespeichertes
+Preset bleibt damit für sich allein lauffähig. **Leeren** wirft das Bild wieder
 raus.
 
 Findet der Import das Bild eines AVS-Presets nicht neben der Datei, sucht er bis
@@ -1299,30 +1308,30 @@ Einstellungen (§8).
 ### Milkdrop-Presets bearbeiten
 
 Ein geladenes `.milk` erscheint als **Milkdrop-Node** mit sechs Sektionen im
-Baum: **Code** (Init/Frame/Point-EEL) · **Waves** · **Shapes** · **Shader**
-(Warp/Comp-HLSL) · **Sprites** · **Parameters (base values)** (alle numerischen Basiswerte:
-Decay, Gamma, Echo, fShader-Farbwash, Waveform, Motion, Borders, Motion
-Vectors, Blur).
+Baum: **Code** (Init/Frame/Point-EEL) · **Wellen** · **Formen** · **Shader**
+(Warp/Comp-HLSL) · **Sprites** · **Parameter (Grundwerte)** (alle numerischen Basiswerte:
+Decay, Gamma, Echo, fShader-Farbschleier, Grundwelle, Bewegung, Rahmen,
+Bewegungsvektoren, Blur).
 
-- **Wave/Shape/Sprite anlegen:** im Toolbar-Dropdown „Custom Wave", „Custom
+- **Welle/Form/Sprite anlegen:** im Toolbar-Dropdown „Custom Wave", „Custom
   Shape" oder „Sprite" wählen und **+** drücken (Milkdrop-Node oder eine
   seiner Sektionen muss selektiert sein). **Entfernen/Klonen:** das Element
   im Baum markieren, dann **−**/**⧉**. Ein Element anklicken zeigt seinen
   Voll-Editor (numerische Startwerte + Code).
 - **Schneller per Rechtsklick:** auf dem Milkdrop-Node, einer seiner
-  Sektionen oder einem Element stehen im Kontextmenü **Add custom wave**,
-  **Add custom shape** und **Add sprite…**. Das Neue ist danach markiert.
-  **Add sprite…** fragt zuerst nach der Bilddatei (PNG, JPG, BMP); wer
+  Sektionen oder einem Element stehen im Kontextmenü **Eigene Welle hinzufügen**,
+  **Eigene Form hinzufügen** und **Sprite hinzufügen…**. Das Neue ist danach markiert.
+  **Sprite hinzufügen…** fragt zuerst nach der Bilddatei (PNG, JPG, BMP); wer
   abbricht, legt nichts an.
-- **Sprite-Bild:** das Feld **Image** hat einen Knopf **…**, der die Datei
+- **Sprite-Bild:** das Feld **Bild** hat einen Knopf **…**, der die Datei
   auswählt und ihren vollen Pfad einträgt. Von Hand geht weiter ein
   Dateiname relativ zum Texturordner des Presets. Eine `.lvfx2` nimmt das
   Bild beim Speichern mit.
-- **Shape · Frame (per instance):** der Frame-Code einer Shape läuft einmal
+- **Form · Frame (je Instanz):** der Frame-Code einer Form läuft einmal
   je Instanz. `instance` zählt von 0 bis `num_inst` − 1 — ein eigenes Feld
   je Instanz braucht es deshalb nicht.
 - **ⓘ neben jedem Skript-Feld** öffnet die zur Sektion passende
-  Variablen-Referenz (per_frame/per_pixel, Wave, Shape, Sprite) — nur
+  Variablen-Referenz (per_frame/per_pixel, Welle, Form, Sprite) — nur
   Original-MilkDrop-Variablen, damit Presets kompatibel bleiben. Auch die
   **Shader-Editoren** haben ein ⓘ (Inputs, Konstanten, Sampler, Funktionen).
 - Hinweis: Presets mit eigenem Comp-Shader „backen" Gamma/Echo/Filter/
@@ -1340,40 +1349,40 @@ Preset kann nach Vorgänger A also anders aussehen als nach Vorgänger B oder
 nach einem App-Start — das ist kein Fehler, sondern Original-Verhalten.
 
 Seit Session 66 ist das Verhalten einstellbar. Im Milkdrop-Node (Sektion
-**Parameters**) steht **„Buffer on preset change"** (Puffer bei Preset-Wechsel):
+**Parameter**) steht **„Puffer bei Presetwechsel"**:
 
 | Einstellung | Wirkung beim Laden des nächsten Presets |
 |---|---|
-| **App setting** | folgt dem Standard aus *Settings → Panels* (Vorgabe: *Keep image (original)*) |
-| **Keep (original)** | das Bild bleibt vollständig — Original-MilkDrop-Semantik |
-| **Clear** | frischer Start: deterministische Rausch-Saat + neu gewürfelte Preset-Zufallswerte (Rotations-/Farbphasen wie bei einer frischen Instanz). Die Audio-Analyse läuft bewusst eingeschwungen weiter (ein Reset ließe laufende Musik auf der leeren Rampe zu extremen Beat-Spitzen explodieren). **Wichtig:** Was die Musik gerade liefert, prägt ein reaktives Preset immer — leiser App-Start und volle Musik ergeben zwangsläufig verschiedene Bilder; das ist Eingabe, kein geerbter Zustand |
-| **Fading (one-off mix)** | Mix **im Moment des Wechsels**: der Regler **Fading inheritance (%)** bestimmt, wie viel vom alten Bild als Startpunkt überlebt (0 % = *Clear*, 100 % = *Keep*) — kein zeitlicher Verlauf |
-| **Fade out (over time)** | das geerbte Bild **stirbt über die Ausblend-Dauer (*Fade-out duration*) weg**: das Echo wird jedes Bild zusätzlich gedämpft und nicht nachgespeist; was das neue Preset frisch zeichnet, bleibt. Nach Ablauf ist nur noch das neue Preset zu sehen |
+| **App-Einstellung** | folgt dem Standard aus *Einstellungen → Panels* (Vorgabe: *Bild behalten (Original)*) |
+| **Behalten (Original)** | das Bild bleibt vollständig — Original-MilkDrop-Semantik |
+| **Leeren** | frischer Start: deterministische Rausch-Saat + neu gewürfelte Preset-Zufallswerte (Rotations-/Farbphasen wie bei einer frischen Instanz). Die Audio-Analyse läuft bewusst eingeschwungen weiter (ein Reset ließe laufende Musik auf der leeren Rampe zu extremen Beat-Spitzen explodieren). **Wichtig:** Was die Musik gerade liefert, prägt ein reaktives Preset immer — leiser App-Start und volle Musik ergeben zwangsläufig verschiedene Bilder; das ist Eingabe, kein geerbter Zustand |
+| **Mischen (einmalig)** | Mix **im Moment des Wechsels**: der Regler **Erbe beim Mischen (%)** bestimmt, wie viel vom alten Bild als Startpunkt überlebt (0 % = *Leeren*, 100 % = *Behalten*) — kein zeitlicher Verlauf |
+| **Ausblenden (über die Zeit)** | das geerbte Bild **stirbt über die *Ausblenddauer* weg**: das Echo wird jedes Bild zusätzlich gedämpft und nicht nachgespeist; was das neue Preset frisch zeichnet, bleibt. Nach Ablauf ist nur noch das neue Preset zu sehen |
 
-> **„Clear" ist nicht Schwarz:** Der frische Start ist die Rausch-Saat des
+> **„Leeren" ist nicht Schwarz:** Der frische Start ist die Rausch-Saat des
 > Kaltstarts — mit Schwarz blieben „Verstärker"-Presets ohne eigene
 > Energiequelle für immer dunkel. Presets wie *Rock The House* zünden aus der
 > Saat in unter einer Sekunde wieder ein Vollbild; entscheidend ist, dass es
 > **ihr eigenes** Bild ist und nicht die Farben/Formen des Vorgängers trägt.
 >
 > Damit die Saat selbst nicht als Rausch-Blitz zu sehen ist, blendet
-> **„MilkDrop Start Fade-in"** (*Settings → Panels*, Vorgabe: an) das
-> Bild nach jedem frischen Saat-Start (App-Start, Größenwechsel, *Clear*)
+> **„MilkDrop-Einblendung am Start"** (*Einstellungen → Panels*, Vorgabe: an) das
+> Bild nach jedem frischen Saat-Start (App-Start, Größenwechsel, *Leeren*)
 > etwa eine halbe Sekunde von Schwarz ein — rein kosmetisch, die Preset-
 > Dynamik und die Saat-Energie bleiben unangetastet.
 
 Die Einstellung gehört zum **Node**, nicht zum Preset — sie überlebt das
 Durchblättern von Presets (Bild auf/ab) und wird mit der Kette gespeichert.
 
-![Milkdrop-Node: Buffer on preset change](bilder/handbuch/milkdrop_puffer_wechsel.png)
+![Milkdrop-Node: Puffer bei Presetwechsel](bilder/handbuch/milkdrop_puffer_wechsel.png)
 
-Der App-Standard dazu steht in *Settings → Panels* („MilkDrop Preset
-Switch" + „MilkDrop Fade Amount" — der Prozentwert ist nur im Fade-Modus
+Der App-Standard dazu steht in *Einstellungen → Panels* („MilkDrop-Presetwechsel"
++ „MilkDrop-Mischanteil" — der Prozentwert ist nur im Modus Mischen
 aktiv):
 
-![Settings: MilkDrop Preset Switch](bilder/handbuch/settings_milkdrop_wechsel.png)
+![Einstellungen: MilkDrop-Presetwechsel](bilder/handbuch/settings_milkdrop_wechsel.png)
 
-**Was bei „Keep" genau erhalten bleibt** — die Erbschaft ist bewusst
+**Was bei „Behalten" genau erhalten bleibt** — die Erbschaft ist bewusst
 klein:
 
 - **Das Bild im Feedback-Puffer** (beide Hälften des Doppelpuffers). Es ist
@@ -1382,8 +1391,8 @@ klein:
 - **Die Lautstärke-Historie** der Audio-Analyse (die Langzeit-Mittel hinter
   `bass`/`mid`/`treb` und `*_att`) läuft über den Wechsel weiter — wie im
   Original, wo die Sound-Analyse global ist.
-- **Die Host-Einstellungen des Nodes:** Mesh X/Y, Kalibrier-Raster,
-  Textur-Basisordner und der Puffer-Wechsel-Schalter selbst.
+- **Die Host-Einstellungen des Nodes:** Mesh X/Y, Kalibriergitter,
+  Basisordner für Texturen und der Puffer-Wechsel-Schalter selbst.
 
 **Alles andere startet bei jedem Preset-Wechsel neu:**
 
@@ -1401,33 +1410,33 @@ gibt es kein Erbe, unabhängig vom Schalter. Und der Prüfstand-Schalter
 `LUMIVIZ_MILKDROP_NOSEED` macht die „frische Saat" schwarz statt verrauscht
 (Kalibrier-Werkzeug, kein App-Zustand).
 
-### Regelwerk (Rule set): Legacy / Modern / Custom
+### Regelwerk: Legacy / Modern / Eigene
 
-Jeder Milkdrop-Node deklariert in der **Parameters**-Sektion seine Betriebsart
-(**Rule set**, Session 65):
+Jeder Milkdrop-Node deklariert in der **Parameter**-Sektion seine Betriebsart
+(**Regelwerk**, Session 65):
 
-- **Legacy (faithful to original)** — Standard bei jedem Import: alle vier
+- **Legacy (originalgetreu)** — Standard bei jedem Import: alle vier
   D3D9-Emulationen sind aktiv, das Bild entspricht dem kalibrierten
   Original-Verhalten.
 - **Modern (IEEE)** — reines IEEE/GL-Rechnen ohne die Legacy-Krücken; für
   eigene, neue Presets.
-- **Custom** — die vier Einzelschalter zählen:
-  **D3D9 division contract** (0/0 = 0), **UNORM8 truncation** im Feedback-Pfad,
-  **q garbage epsilon** für Presets ohne `per_frame_init`, **UV sanitize**
+- **Eigene** — die vier Einzelschalter zählen:
+  **D3D9-Divisionsvertrag** (0/0 = 0), **UNORM8-Abschneiden** im Feedback-Pfad,
+  **q-Garbage-Epsilon** für Presets ohne `per_frame_init`, **UV bereinigen**
   (NaN→0 + Riesen-UV-Wrap). Jeder Tooltip nennt den Beweis-Fall.
 
-Dazu je Shader-Stufe ein **PS-Version-Override** (**PS version Warp** /
-**PS version Comp**: Auto (.milk)/PS2/PS3/„Force MD1" — Letzteres ignoriert
+Dazu je Shader-Stufe ein **PS-Version-Override** (**PS-Version Warp** /
+**PS-Version Comp**: Auto (.milk)/PS2/PS3/„MD1 erzwingen" — Letzteres ignoriert
 den Custom-Shader-Text und rendert den exakten MD1-Pfad).
 
-**Script random** (Skript-Zufall, Session 80): wie `rand()` im Code des Presets würfelt.
+**Skript-Zufall** (Session 80): wie `rand()` im Code des Presets würfelt.
 
 - **Original (ns-eel2)** — **Standard**, auch für ältere gespeicherte
   Ketten. Wie MilkDrop 2: eine Kommazahl zwischen 0 und x, aus einem
   Generator mit festem Startwert. Presets, die im Init würfeln (z. B.
   *martin – stratospheric turbulences*), zeigen damit dieselbe Szene wie das
   Original; Zufall je Gitterpunkt wirkt nachweislich wie im Original.
-- **LumiViz (previous)** — ganze Zahlen, `rand(1)` ist dann immer 0. Holt den
+- **LumiViz (bisher)** — ganze Zahlen, `rand(1)` ist dann immer 0. Holt den
   Look zurück, den MilkDrop-Presets in LumiViz bis Session 80 hatten.
 
 **Audio** (Session 80): woraus `bass`/`mid`/`treb` (samt `_att`) und die Werte
@@ -1438,10 +1447,10 @@ der Custom-Waves (`value1`/`value2`) entstehen.
   eigenes FFT (mit Hüllkurve und Entzerrung), die Welle am Vorframe
   ausgerichtet, daraus die Bandenergien. Gegen den Original-Kern geprüft
   (identische Werte).
-- **LumiViz (previous)** — das Spektrum der App mit geschätzten Faktoren; der
+- **LumiViz (bisher)** — das Spektrum der App mit geschätzten Faktoren; der
   Klang, den MilkDrop-Presets in LumiViz bis Session 80 hatten.
 
-**Aspect ratio (waves)** (Seitenverhältnis, Session 81): wie die Custom-Waves ihre
+**Seitenverhältnis (Wellen)** (Session 81): wie die Custom-Waves ihre
 x/y-Werte aufs Bild legen.
 
 - **Original (MilkDrop)** — **Standard**, auch für ältere gespeicherte
@@ -1449,11 +1458,11 @@ x/y-Werte aufs Bild legen.
   Seitenverhältnis gestreckt, um die Bildmitte (4:3 um 4/3, 16:9 um 16/9).
   Ein Wert `y = 0.1` liegt dann schon unter dem unteren Rand. So haben die
   Autoren ihre Presets gesehen; auf quadratischem Bild ändert sich nichts.
-- **LumiViz (previous)** — x/y sind Anteile des Bildes (0 = linker/unterer,
+- **LumiViz (bisher)** — x/y sind Anteile des Bildes (0 = linker/unterer,
   1 = rechter/oberer Rand), die Kurve bleibt ungestreckt im Bild. Der Look
   von Session 39 bis 80.
 
-**Warp shader** und **Comp shader** (Session 130/131; bis 1.185.0 hießen sie
+**Warp-Shader** und **Comp-Shader** (Session 130/131; bis 1.185.0 hießen sie
 *Warp shader Y* und *Comp shader Y*, in 1.186.0 *Warp/Comp shader input*): ob
 die Shader eines Presets so laufen wie in MilkDrop — je Pass ein Schalter.
 
@@ -1467,16 +1476,16 @@ die Shader eines Presets so laufen wie in MilkDrop — je Pass ein Schalter.
     nach oben), im Comp-Shader ist `rad` an den Ecken genau 1 und `ang` läuft
     von 0 bis 6,28.
   - `sampler_main` wiederholt das Bild über seine Ränder hinaus — auch wenn
-    das Preset *Texture wrap* ausschaltet; das gilt dort nur für den
+    das Preset *Textur umlaufend* ausschaltet; das gilt dort nur für den
     eingebauten Warp ohne eigenen Shader.
   - Matrizen, die der Shader selbst baut (`float2x2(…)`, `float3x3(…)`),
     werden wie in MilkDrop zeilenweise gefüllt — eine Drehung dreht in die
     Richtung, die der Autor geschrieben hat.
-- **LumiViz (previous)** — der Look bis Session 129. Im Warp-Shader zeigte `y`
+- **LumiViz (bisher)** — der Look bis Session 129. Im Warp-Shader zeigte `y`
   nach oben: Werte aus `uv.y` und jeder senkrechte Versatz kamen gespiegelt.
   Im Comp-Shader stimmte `uv`, gelesen wurde aber auf dem Kopf (Bild, Blur,
   geladene Bilder). `rad` war halb so groß (Comp: an den Ecken rund 0,6),
-  und `sampler_main` folgte *Texture wrap* — ein Preset, das außerhalb des
+  und `sampler_main` folgte *Textur umlaufend* — ein Preset, das außerhalb des
   Bildes las, sah bei ausgeschaltetem Wrap nur den Rand. Selbst gebaute
   Matrizen kamen gekippt heraus: Drehungen drehten andersherum, Scherungen
   wirkten auf der anderen Achse.
@@ -1489,27 +1498,27 @@ die zwei Spiegelungen gegenseitig auf; nur eine zurückzustellen spiegelt das Bi
 Wenn LumiViz einem Original-Verhalten näherkommt und sich das Bild dadurch
 sichtbar ändert, wird das neue Verhalten **Standard** — das alte bleibt über
 einen Schalter erreichbar, damit eigene Ketten ihren gewohnten Look behalten
-können. Alle diese Schalter im Überblick (Milkdrop-Node, **Parameters**-Sektion):
+können. Alle diese Schalter im Überblick (Milkdrop-Node, **Parameter**-Sektion):
 
 | Schalter | Standard | „Bisher" holt zurück | Seit |
 |---|---|---|---|
-| **Script random** | Original (ns-eel2) | LumiViz (previous): ganze Zahlen aus `rand()` | Session 80 |
-| **Audio** | Original (MilkDrop) | LumiViz (previous): App-Spektrum mit geschätzten Faktoren | Session 80 |
-| **Aspect ratio (waves)** | Original (MilkDrop) | LumiViz (previous): Custom-Waves ungestreckt, bildfüllend | Session 81 |
-| **Warp shader** | Original (MilkDrop) | LumiViz (previous): `y` im Warp-Shader nach oben — Werte aus `uv.y` und senkrechte Versätze gespiegelt; `rad` halb so groß; `sampler_main` folgt *Texture wrap*; selbst gebaute Matrizen gekippt | Session 130/131 |
-| **Comp shader** | Original (MilkDrop) | LumiViz (previous): der Comp-Shader liest Bild, Blur und geladene Bilder auf dem Kopf; `rad` an den Ecken rund 0,6 statt 1, `ang` −3,14…3,14; `sampler_main` folgt *Texture wrap*; selbst gebaute Matrizen gekippt | Session 130/131 |
-| **Styling → Setting „Soft pull ↖"** | aus | den leichten Sog nach oben links samt Weichzeichnen, den jedes MilkDrop-Preset bis Session 80 hatte (damals ein Versatzfehler, heute ein Gestaltungsmittel) | Session 80 |
+| **Skript-Zufall** | Original (ns-eel2) | LumiViz (bisher): ganze Zahlen aus `rand()` | Session 80 |
+| **Audio** | Original (MilkDrop) | LumiViz (bisher): App-Spektrum mit geschätzten Faktoren | Session 80 |
+| **Seitenverhältnis (Wellen)** | Original (MilkDrop) | LumiViz (bisher): Custom-Waves ungestreckt, bildfüllend | Session 81 |
+| **Warp-Shader** | Original (MilkDrop) | LumiViz (bisher): `y` im Warp-Shader nach oben — Werte aus `uv.y` und senkrechte Versätze gespiegelt; `rad` halb so groß; `sampler_main` folgt *Textur umlaufend*; selbst gebaute Matrizen gekippt | Session 130/131 |
+| **Comp-Shader** | Original (MilkDrop) | LumiViz (bisher): der Comp-Shader liest Bild, Blur und geladene Bilder auf dem Kopf; `rad` an den Ecken rund 0,6 statt 1, `ang` −3,14…3,14; `sampler_main` folgt *Textur umlaufend*; selbst gebaute Matrizen gekippt | Session 130/131 |
+| **Gestaltung → Einstellung „Sanfter Zug ↖“** | aus | den leichten Sog nach oben links samt Weichzeichnen, den jedes MilkDrop-Preset bis Session 80 hatte (damals ein Versatzfehler, heute ein Gestaltungsmittel) | Session 80 |
 
-**Nicht verwechseln:** Das **Regelwerk** (*Rule set*) **„Legacy"** oben ist *kein* „bisher"-
+**Nicht verwechseln:** Das **Regelwerk** (*Regelwerk*) **„Legacy"** oben ist *kein* „bisher"-
 Schalter — es ist die original-treue Betriebsart (D3D9-Verhalten nachgebildet)
 und ohnehin Standard.
 
-**Ein Schalter in die andere Richtung — Movement Table** (*Settings → Performance*,
+**Ein Schalter in die andere Richtung — Movement-Tabelle** (*Einstellungen → Leistung*,
 Session 94). Hier ist der Standard der App **nicht** das Original-Verhalten:
 
 | Schalter | Standard | „Original" holt zurück | Seit |
 |---|---|---|---|
-| **Movement Table** | Spread over frames (no freeze) | At once (like original AVS) | Session 94 |
+| **Movement-Tabelle** | Auf Frames verteilt (kein Stocken) | Auf einmal (wie das Original-AVS) | Session 94 |
 
 Der AVS-Effekt **Movement** rechnet sein Skript einmal je Bildpunkt aus und legt
 das Ergebnis in einer Tabelle ab — in Full HD rund eine halbe Sekunde je
@@ -1517,39 +1526,39 @@ Movement, beim Laden, bei jeder Größenänderung des Fensters und wenn ein Host
 Switcher eine Gruppe zum ersten Mal zeigt. Das Original bleibt in dieser Zeit
 stehen.
 
-- **Spread over frames** baut die Tabelle über mehrere Bilder verteilt, das Bild
+- **Auf Frames verteilt** baut die Tabelle über mehrere Bilder verteilt, das Bild
   läuft weiter. Bis die Tabelle steht (ein bis zwei Sekunden), arbeitet der
   Effekt mit einem groben Gitter und sieht leicht anders aus. Skripte, die
   `reg`, `megabuf`, `rand` oder Audio lesen, sehen diese Werte über mehrere
   Bilder verteilt statt in einem Augenblick.
-- **At once** verhält sich wie das Original: kurzer Stillstand, vom ersten Bild
+- **Auf einmal** verhält sich wie das Original: kurzer Stillstand, vom ersten Bild
   an die genaue Tabelle. **Diese Stellung wählen, wenn ein Preset mit dem
   AVS-Original verglichen werden soll.** Die Vergleichsläufe der Entwicklung
   (AvsStandalone, Unit-Tests) laufen immer so.
 
 Der Schalter wirkt sofort auf jede Tabelle, die ab dann entsteht.
 
-### Styling: Drift und Weichzeichnen (kein Original-Verhalten)
+### Gestaltung: Drift und Weichzeichnen (kein Original-Verhalten)
 
-In der **Parameters**-Sektion eines Milkdrop-Nodes, Gruppe **„Styling (not
-original behaviour)"** (Gestaltung, Session 80). Nichts davon kennt das Original — es sind Gestaltungsmittel.
+In der **Parameter**-Sektion eines Milkdrop-Nodes, Gruppe **„Gestaltung
+(kein Verhalten des Originals)"** (Session 80). Nichts davon kennt das Original — es sind Gestaltungsmittel.
 Bei jedem Import und jedem neuen Node steht alles **aus**. Jedes Werkzeug hat
 einen eigenen Schalter; ausgeschaltet bleiben seine Werte stehen.
 
 | Werkzeug | Regler | Wirkung |
 |---|---|---|
-| **Linear drift** | Strength 0 … 4 px/Frame · Direction 0 … 360° (0 = rechts, 90 = oben, 180 = links, 270 = unten) | Das ganze Bild wandert in eine Richtung, Nachbilder ziehen Schlieren. Bleibt **scharf**: Bruchteile werden aufgespart (0,5 px = jeden zweiten Frame ein ganzes Pixel) |
-| **Radial drift** | Strength 0 … 4 px/Frame · Angle 0 … 360° · Centre X/Y 0 … 1 (0 = links bzw. unten) | Jeder Punkt wandert **gleich schnell**, die Richtung hängt von seiner Lage zum Zentrum ab: **0° nach außen**, **90° Wirbel gegen den Uhrzeigersinn**, **180° Sog nach innen**, **270° Wirbel im Uhrzeigersinn**, dazwischen Spiralen. Anders als `zoom`/`rot` (am Rand schneller) überall gleich schnell. Zeichnet immer etwas weich |
-| **Soften** (Weichzeichnen) | Strength 0 … 1 | Jeder Frame wird mit dem Nachbarpixel gemischt, ohne das Bild zu verschieben. Bei `decay = 1` wirkt das wie ein langsames Ausblenden |
+| **Lineare Drift** | Stärke 0 … 4 px/Frame · Richtung 0 … 360° (0 = rechts, 90 = oben, 180 = links, 270 = unten) | Das ganze Bild wandert in eine Richtung, Nachbilder ziehen Schlieren. Bleibt **scharf**: Bruchteile werden aufgespart (0,5 px = jeden zweiten Frame ein ganzes Pixel) |
+| **Radiale Drift** | Stärke 0 … 4 px/Frame · Winkel 0 … 360° · Mitte X/Y 0 … 1 (0 = links bzw. unten) | Jeder Punkt wandert **gleich schnell**, die Richtung hängt von seiner Lage zum Zentrum ab: **0° nach außen**, **90° Wirbel gegen den Uhrzeigersinn**, **180° Sog nach innen**, **270° Wirbel im Uhrzeigersinn**, dazwischen Spiralen. Anders als `zoom`/`rot` (am Rand schneller) überall gleich schnell. Zeichnet immer etwas weich |
+| **Weichzeichnen** | Stärke 0 … 1 | Jeder Frame wird mit dem Nachbarpixel gemischt, ohne das Bild zu verschieben. Bei `decay = 1` wirkt das wie ein langsames Ausblenden |
 
 1 px/Frame sind bei 60 fps 60 Pixel je Sekunde. Linear und radial lassen sich
 kombinieren (z. B. Wirbel, der langsam nach oben abdriftet).
 
-Zwei Knöpfe in der Zeile **Setting** setzen bekannte Stellungen:
+Zwei Knöpfe in der Zeile **Einstellung** setzen bekannte Stellungen:
 
 - **Original** — alle drei aus: das Bild steht still und scharf, wie im
   Original-MilkDrop.
-- **Soft pull ↖** (weicher Sog) — Linear drift 0,7071 px bei 135° plus Soften 1:
+- **Sanfter Zug ↖** — Lineare Drift 0,7071 px bei 135° plus Weichzeichnen 1:
   das Bild zieht weich nach oben links weg. Das ist der Look, den LumiViz **bis
   Session 80** bei jedem Milkdrop-Preset hatte — damals ungewollt (ein
   Portierungsfehler, der den D3D9-Halbpixel-Ausgleich unter OpenGL doppelt
@@ -1563,10 +1572,10 @@ sie ändern (wie `zoom` oder `rot`). **Winkel dort in Bogenmaß** (wie `rot`,
 
 | Variable | Bedeutung |
 |---|---|
-| `drift_lin`, `drift_dir` | Linear drift: Strength (px/Frame), Direction (rad, 0 = rechts, π/2 = oben) |
-| `drift_rad`, `drift_ang` | Radial drift: Strength, Angle (rad, 0 = außen, π/2 = Wirbel ↺, π = innen) |
-| `drift_cx`, `drift_cy` | Centre X/Y der Radial drift (0 … 1, y: 0 = unten) |
-| `weich` | Soften (0 … 1) |
+| `drift_lin`, `drift_dir` | Lineare Drift: Stärke (px/Frame), Richtung (rad, 0 = rechts, π/2 = oben) |
+| `drift_rad`, `drift_ang` | Radiale Drift: Stärke, Winkel (rad, 0 = außen, π/2 = Wirbel ↺, π = innen) |
+| `drift_cx`, `drift_cy` | Mitte X/Y der radialen Drift (0 … 1, y: 0 = unten) |
+| `weich` | Weichzeichnen (0 … 1) |
 
 Wirksam ist ein Wert nur, solange der Schalter seines Werkzeugs an ist. Im
 Skript sind auch negative Stärken erlaubt (bis ±8; negativ = Gegenrichtung).
@@ -1587,64 +1596,64 @@ Einen eigenen Beat-Slot hat MilkDrop nicht — Beat-Reaktionen laufen über
 Eine **Host-Gruppe** (Dropdown „Host Group") kapselt ein komplettes Visual —
 eine ganze AVS-Kette, ein Milkdrop-Preset oder eigene Effekte — mit eigenem
 Feedback-Bild, eigenen Buffer-Slots und eigenen Skript-Variablen. Mehrere
-Gruppen dürfen gleichzeitig aktiv sein und mischen sich über ihren
-**Blend Out**; eine Gruppe in einer Gruppe ist nicht erlaubt.
+Gruppen dürfen gleichzeitig aktiv sein und mischen sich über ihr Feld
+**Mischung Ausgang**; eine Gruppe in einer Gruppe ist nicht erlaubt.
 
 - **Crossfade:** Das Auge einer Gruppe blendet sie **weich** ein/aus
-  (Dauer: „Crossfade duration (s)" — gilt synchron für alle Gruppen;
-  **Fade-in curve** / **Fade-out curve** je Gruppe: Linear, S-curve (smooth),
-  Ease-In, Ease-Out, Exponential). Beide Visuals laufen während des Übergangs live weiter.
-- **„Switch to this group (crossfade)"** im Gruppen-Editor blendet die
+  („Dauer der Überblendung (s)" — gilt synchron für alle Gruppen;
+  **Einblendkurve** / **Ausblendkurve** je Gruppe: Linear, S-Kurve (weich),
+  Ease-In, Ease-Out, Exponentiell). Beide Visuals laufen während des Übergangs live weiter.
+- **„Zu dieser Gruppe umschalten (Überblendung)"** im Gruppen-Editor blendet die
   gewählte Gruppe ein und alle anderen aus — der schnelle Preset-Wechsel.
 - **Ein fertiges Preset als Gruppe:** In der Effekt-Palette legt
   **„Preset as Group…"** eine neue Host-Gruppe an und fragt nach der Datei —
   `.avs`, `.milk` oder `.lvfx`. Der Inhalt ist eine **Kopie**: du kannst ihn
   im Baum frei ändern, die Datei bleibt unberührt. Der Gruppen-Editor zeigt
-  die Quelle (**Source:**); **„Reload from source"** liest die Datei erneut ein
+  die Quelle (**Quelle:**); **„Neu aus der Quelle laden"** liest die Datei erneut ein
   (ersetzt den Inhalt, fragt vorher). Grenzen: Beat/BPM, Multi-Delay und
   Render Scale gelten für die ganze Kette, nicht je Gruppe — ein AVS-Preset
   bekommt in der Gruppe deshalb **keinen** eigenen Render-Scale-Knoten; eine
   `.lvfx` mit eigenen Host-Gruppen läuft in der Gruppe als Effect List.
   Hatte die Wurzel des Presets eigene Einstellungen (etwa AVS „clear every
   frame"), bleibt sie als eine Effect List in der Gruppe erhalten.
-- **„Load preset into this group (.avs, .milk, .lvfx)..."** macht dasselbe
+- **„Preset in diese Gruppe laden (.avs, .milk, .lvfx)..."** macht dasselbe
   für eine bestehende Gruppe (ersetzt deren Inhalt).
 - **Presetverweis statt Kopie:** **„Preset Reference…"** in der Palette legt
   eine Gruppe an, die nur **auf die Datei verweist**. Gespeichert wird nur
   der Pfad; beim Laden der Kette wird das Preset jedes Mal frisch aus der
   Datei gelesen — so baust du z. B. eine Show-Datei aus fertigen Presets, die
   du weiter einzeln pflegst. Der Inhalt erscheint nicht im Baum (Änderungen
-  daran gingen beim Speichern verloren); alle Gruppen-Einstellungen (Blend,
+  daran gingen beim Speichern verloren); alle Gruppen-Einstellungen (Mischung,
   Crossfade, Kurven, Skripte) gelten wie gewohnt, und der **Host Switcher**
   schaltet Verweise wie jede andere Gruppe. Im Editor: Pfad eintippen oder
-  **Open…**, **Reload** liest die Datei erneut. Ein relativer Pfad gilt
-  ab dem Ordner der Kettendatei. Der Schalter **„Preset reference (save the
-  path only)"** wandelt
+  **Öffnen…**, **Neu laden** liest die Datei erneut. Ein relativer Pfad gilt
+  ab dem Ordner der Kettendatei. Der Schalter **„Preset-Referenz (nur den Pfad
+  speichern)"** wandelt
   eine kopierte Gruppe in einen Verweis um (Inhalt wird neu gelesen) und
   zurück (der geladene Inhalt bleibt als Kopie). Verweist eine Datei über
   Umwege auf sich selbst, bricht das Laden dort mit einer Meldung ab.
 - **Presets in die Kette ziehen** (seit Session 84): Zieh eine `.avs`,
-  `.milk` oder `.lvfx` aus dem **Effect Browser** — oder aus dem
-  Windows-Explorer — in den Baum der Effect Chain. Sie wird dort, wo du sie
+  `.milk` oder `.lvfx` aus dem **Effekt-Browser** — oder aus dem
+  Windows-Explorer — in den Baum der Effektkette. Sie wird dort, wo du sie
   fallen lässt, ein **Presetverweis** (wie „Preset Reference…", nur ohne
   Dateidialog): auf eine Liste = hinein, an eine Kante = dazwischen, auf die
   Leerfläche = ans Ende. Mehrere Dateien auf einmal landen in ihrer
   Reihenfolge. Ordner lassen sich nicht ziehen; die Datei selbst wird dabei
   nie verschoben. Innerhalb einer Host-Gruppe gilt die Tiefenregel wie sonst.
-- **Favoriten und zuletzt Benutztes per Rechtsklick:** im Baum der Effect
-  Chain führt das Kontextmenü **Add preset** die **Favorites** (★ der
-  Preset-Zeile) und die zehn **Recent**. Ein Klick fügt das Preset als
+- **Favoriten und zuletzt Benutztes per Rechtsklick:** im Baum der
+  Effektkette führt das Kontextmenü **Preset hinzufügen** die **Favoriten** (★ der
+  Preset-Zeile) und die zehn unter **Zuletzt**. Ein Klick fügt das Preset als
   Presetverweis ein — an einer Liste hinein, an einem anderen Knoten direkt
   darunter, auf der freien Fläche ans Ende. Die Preset-Zeile über dem Baum
   **lädt** dieselben Einträge und ersetzt die Kette; das Kontextmenü setzt sie
   **in** die Kette. Eine Datei, die es nicht mehr gibt, steht grau da.
-- **Module per Rechtsklick:** gleich daneben führt **Add module** die
-  **Favorites** (★ im Palettenfenster) und die acht **Recently used** der
+- **Module per Rechtsklick:** gleich daneben führt **Modul hinzufügen** die
+  **Favoriten** (★ im Palettenfenster) und die acht unter **Zuletzt verwendet** der
   Modul-Palette — das Palettenfenster muss dafür nicht offen sein. Der Ort
   ist derselbe wie bei **+**: an einer Liste oder Host-Gruppe hinein, an
   einem Effekt direkt darunter, auf der freien Fläche ans Ende. Custom Wave,
-  Custom Shape und Sprite sind nur an einem Milkdrop-Node wählbar. **All
-  modules…** öffnet die Palette.
+  Custom Shape und Sprite sind nur an einem Milkdrop-Node wählbar. **Alle
+  Module…** öffnet die Palette.
 - **Namen sind eindeutig:** Der Name einer Gruppe ist ihre ID für den Host
   Switcher. Eine zweite „Host Group" heißt deshalb automatisch „Host Group 2"
   (auch beim Klonen und beim Laden älterer Dateien). Benennst du eine Gruppe
@@ -1653,25 +1662,25 @@ Gruppen dürfen gleichzeitig aktiv sein und mischen sich über ihren
 
 #### Host Switcher — Gruppen automatisch wechseln
 
-Der **Host Switcher** (Palette, *Structure & Control*) schaltet zwischen
+Der **Host Switcher** (Palette, *Struktur & Steuerung*) schaltet zwischen
 Host-Gruppen um; der Übergang ist der Crossfade der Gruppen. Er gehört auf
 die oberste Ebene der Kette.
 
-- **Groups:** Aus der Auswahl die Gruppen des geladenen Presets
-  hinzufügen (**Add**), mit ▲/▼ umsortieren, entfernen (**Remove**). Die Nummer vor dem
+- **Gruppen:** Aus der Auswahl die Gruppen des geladenen Presets
+  hinzufügen (**Hinzufügen**), mit ▲/▼ umsortieren, entfernen (**Entfernen**). Die Nummer vor dem
   Namen ist der **Index** (1, 2, …), den Skripte benutzen. Eine Gruppe, die
-  es in der Kette nicht mehr gibt, ist als „(missing in the chain)" markiert.
-  *Running* zeigt die gerade aktive Gruppe.
-- **Start group:** die Gruppe beim Laden.
-- **Switch after (s):** nach so vielen Sekunden zur nächsten Gruppe (0 = aus).
-- **Next on song change:** beim nächsten Titel zur nächsten Gruppe.
-- **Order:** nächste Gruppe nach Liste (*List order*) oder zufällig (*Random*, nie dieselbe).
-- **Keep group state:** an = jede Gruppe der Liste **merkt sich ihren Stand**,
+  es in der Kette nicht mehr gibt, ist als „(fehlt in der Kette)" markiert.
+  *Läuft* zeigt die gerade aktive Gruppe.
+- **Startgruppe:** die Gruppe beim Laden.
+- **Umschalten nach (s):** nach so vielen Sekunden zur nächsten Gruppe (0 = aus).
+- **Nächste bei Songwechsel:** beim nächsten Titel zur nächsten Gruppe.
+- **Reihenfolge:** nächste Gruppe nach Liste (*Listenfolge*) oder zufällig (*Zufall*, nie dieselbe).
+- **Zustand der Gruppe behalten:** an = jede Gruppe der Liste **merkt sich ihren Stand**,
   solange sie ruht — Bild, Zwischenpuffer, Skriptwerte, Laufzeit — und läuft
   beim nächsten Betreten **dort weiter**, wo sie verlassen wurde. Aus (Vorgabe)
   = eine Gruppe beginnt jedes Mal mit leerem Bild. Die ruhenden Gruppen
   rechnen nicht weiter; sie halten nur ihren Stand (und dessen Speicher).
-- **Reset buffers:** leert die Puffer der ruhenden Gruppen — sie beginnen
+- **Puffer zurücksetzen:** leert die Puffer der ruhenden Gruppen — sie beginnen
   beim nächsten Betreten **ganz frisch** (auch Skripte und Partikel starten
   neu). Die gerade laufende Gruppe bleibt unberührt. Im Skript:
   `clearbuffers = 1`, z. B. im Song-Feld, damit jeder Titel frisch beginnt.
@@ -1695,15 +1704,15 @@ die oberste Ebene der Kette.
   | **Random Seconds** | nach einer zufälligen Zeit in Sekunden, je Gruppe neu gewürfelt, zufällige Reihenfolge | `min_seconds` 10, `max_seconds` 40 |
   | **Every 16 Beats** | alle 16 Beats (vier Takte im 4/4), in Listenreihenfolge | `beats_per_group` 16 |
   | **Bass Drop** | bei einem Bass-Schlag, der das laufende Mittel um den Faktor `kick` übertrifft — frühestens nach `min_seconds`, spätestens nach `max_seconds`; zufällige Reihenfolge | `min_seconds` 8, `max_seconds` 60, `kick` 1.8 |
-  | **One per Song** | bei jedem Songwechsel (**Next on song change**), zufällige Reihenfolge; kein Skript | — |
+  | **One per Song** | bei jedem Songwechsel (**Nächste bei Songwechsel**), zufällige Reihenfolge; kein Skript | — |
 - **Gespeichert wird, was du eingestellt hast:** Der Switcher schaltet nur
   zur Laufzeit; die Augen der Gruppen in der Datei bleiben unverändert.
   Solange ein Switcher eine Gruppe führt, entscheidet er — ihr Auge und
-  „Switch to this group" wirken erst wieder, wenn der Switcher aus ist
+  „Zu dieser Gruppe umschalten" wirken erst wieder, wenn der Switcher aus ist
   (sein Auge) oder die Gruppe nicht in seiner Liste steht.
 - **Speichern:** Ketten mit Host-Gruppe(n) werden automatisch als
   **`.lvfx2`** gespeichert, flache Ketten bleiben `.lvfx`; laden kann die
-  App beides. Im Effect Browser trägt ein `.lvfx2` ein eigenes Icon — das
+  App beides. Im Effekt-Browser trägt ein `.lvfx2` ein eigenes Icon — das
   LumiViz-Icon als **Stapel** —, ein `.lvfx` das einfache.
 
 ---
@@ -1722,24 +1731,24 @@ im Image-Pass und in jedem Buffer-Pass getrennt.
 
 | Quelle | Was ankommt | Wofür |
 |---|---|---|
-| **None** | schwarz | Kanal bewusst leer lassen |
-| **Buffer A–D** | Ausgang des jeweiligen Puffers | Multipass wie auf shadertoy.com. Eine Referenz auf sich selbst oder einen **späteren** Puffer liest das **Vorframe** (Feedback), eine auf einen früheren das frische Bild dieses Frames. |
+| **Keine** | schwarz | Kanal bewusst leer lassen |
+| **Puffer A–D** | Ausgang des jeweiligen Puffers | Multipass wie auf shadertoy.com. Eine Referenz auf sich selbst oder einen **späteren** Puffer liest das **Vorframe** (Feedback), eine auf einen früheren das frische Bild dieses Frames. |
 | **Audio** | 512×2-Textur im Shadertoy-Layout (Zeile 0 = Spektrum, Zeile 1 = Waveform) | alles Audioreaktive — dazu gibt es `bass`/`mid`/`treb`/`vol`/`beat` auch als einfache Zahlen |
-| **Chain input** (Ketten-Eingang) *(neu, S72)* | das Bild, das dieser Knoten von der Kette vorfindet | **Shadertoy-Bildfilter laufen damit direkt.** Sehr viele Shader auf shadertoy.com erwarten an `iChannel0` ein Bild und verzerren/färben es — ohne diese Quelle blieb das schwarz. Beispiel: einen Blur-/Glitch-Shader hinter einen Superscope hängen. |
-| **AVS buffer 1–8** *(neu, S72)* | der Inhalt eines „Buffer Save"-Slots | ein **eingefrorenes** Bild als Textur weiterverwenden: irgendwo in der Kette mit „Buffer Save" in Slot 3 schreiben, hier Slot 3 lesen. Der Stand ist der **beim Lauf dieses Knotens** — die Reihenfolge in der Kette zählt also, genau wie bei Buffer Save selbst. Ein nie beschriebener Slot ist schwarz. |
+| **Ketteneingang** *(neu, S72)* | das Bild, das dieser Knoten von der Kette vorfindet | **Shadertoy-Bildfilter laufen damit direkt.** Sehr viele Shader auf shadertoy.com erwarten an `iChannel0` ein Bild und verzerren/färben es — ohne diese Quelle blieb das schwarz. Beispiel: einen Blur-/Glitch-Shader hinter einen Superscope hängen. |
+| **AVS-Puffer 1–8** *(neu, S72)* | der Inhalt eines „Buffer Save"-Slots | ein **eingefrorenes** Bild als Textur weiterverwenden: irgendwo in der Kette mit „Buffer Save" in Slot 3 schreiben, hier Slot 3 lesen. Der Stand ist der **beim Lauf dieses Knotens** — die Reihenfolge in der Kette zählt also, genau wie bei Buffer Save selbst. Ein nie beschriebener Slot ist schwarz. |
 
-In Host-Gruppen greifen die AVS-Buffer automatisch auf die Puffer **der
+In Host-Gruppen greifen die AVS-Puffer automatisch auf die Puffer **der
 eigenen Gruppe** zu — dieselbe Trennung wie bei Buffer Save.
 
-- **Blend:** Replace, Additive oder 50/50 mit dem Ketten-Bild darunter.
-- **Fehler:** Kompilierfehler (**⚠ Compile error**) zeigen die Zeilennummern **deines** Codes; der
+- **Mischung:** Ersetzen, Additiv oder 50/50 mit dem Ketten-Bild darunter.
+- **Fehler:** **⚠ Kompilierfehler** zeigen die Zeilennummern **deines** Codes; der
   Knoten reicht das Bild solange unverändert durch.
 - **Editor-Komfort:** Groß-Editor und ⓘ-Referenz (Uniforms, Audio-Layout,
   Buffer) an jedem GLSL-Feld.
 
-**Import von shadertoy.com:** Im Knoten-Editor unter **Shadertoy URL / ID** eine
+**Import von shadertoy.com:** Im Knoten-Editor unter **Shadertoy-URL / -ID** eine
 Shadertoy-URL oder -ID eintragen und den Import-Knopf **⤓** drücken (Netzzugriff nur auf Knopfdruck; dafür
-ist ein Shadertoy-**API-Key** in den Einstellungen nötig — die API liefert
+ist ein Shadertoy-**API-Schlüssel** in den Einstellungen nötig — die API liefert
 nur Shader der Sichtbarkeit „public + api"). Der **Shadertoy-Browser**
 (Panel) sucht mit Stichwort und Sortierung, zeigt Thumbnails, und ein
 Doppelklick lädt den Shader als Ein-Knoten-Kette.
@@ -1753,46 +1762,46 @@ fertige Ketten unter `asset/effectchain/shadertoys/` — jeder mit einem
 ## 13. Video & Kamera als Quelle
 
 Seit Session 70 gibt es den Ketten-Knoten **„Video/Camera (Source)"**
-(Palette, Rubrik „Scopes & Sources"): er zeichnet Videobilder auf das
+(Palette, Rubrik „Scopes & Quellen"): er zeichnet Videobilder auf das
 Ketten-Bild — als Startpunkt einer Kette oder als Ebene mitten drin.
 
-**Drei Quellen** (Umschalter **Source** im Knoten):
+**Drei Quellen** (Umschalter **Quelle** im Knoten):
 
-- **File** — MP4, MKV, WebM, MOV, WMV, AVI (über das FFmpeg-Backend von
-  Qt Multimedia); Feld **Video file** bzw. Knopf **Choose video file…**.
+- **Datei** — MP4, MKV, WebM, MOV, WMV, AVI (über das FFmpeg-Backend von
+  Qt Multimedia); Feld **Videodatei** bzw. Knopf **Videodatei wählen…**.
   Der Pfad bleibt im Preset stehen; Videos werden **nicht**
   eingebettet. Relative Pfade werden beim Laden gegen den Preset-Ordner
   aufgelöst.
-- **Camera (live)** — Gerät unter **Camera** wählen. **Eine Kamera startet nie
-  von selbst:** erst der Knopf „Allow camera (this app run)" schaltet
+- **Kamera (live)** — Gerät unter **Kamera** wählen. **Eine Kamera startet nie
+  von selbst:** erst der Knopf „Kamera erlauben (dieser App-Lauf)" schaltet
   sie frei (dann fragt Windows ggf. nach der Berechtigung). Beim Laden eines
   Presets mit Kamera-Quelle fragt die App einmal per Dialog
-  („Camera source in preset"), ob sie freigeben soll — ohne Freigabe bleibt
+  („Kameraquelle im Preset"), ob sie freigeben soll — ohne Freigabe bleibt
   der Knoten schwarz.
-- **Camera Clip** — ein kurzer, aufgezeichneter Kamera-Clip aus den
+- **Kamera-Clip** — ein kurzer, aufgezeichneter Kamera-Clip aus den
   Einstellungen (s. u.), der wie eine Datei abgespielt wird: eine
   reproduzierbare Kamera-Quelle — auch dann nutzbar, wenn gerade keine
   Kamera angeschlossen ist.
 
 **Abspielverhalten:**
 
-- **Real-time streaming** (Schalter): an = die Datei streamt uhrgetrieben
+- **Echtzeit-Streaming** (Schalter): an = die Datei streamt uhrgetrieben
   (beliebig lange Videos, wenig Speicher); aus = **Frame-Schritt** — die
   Datei wird einmal komplett dekodiert und läuft dann deterministisch mit
   der Sim-Uhr (kurze Clips; zwei Läufe sind bit-identisch).
-- **Speed** (0,05–20×), **Loop** (aus = letztes Bild halten),
-  **Opacity** und **Blend** (Replace/Additive/50/50).
-- **Fit** (Einpassung): Stretch · Fit (letterbox) (Balken zeigen das
-  Ketten-Bild darunter) · Fill (crop).
+- **Tempo** (0,05–20×), **Loop** (aus = letztes Bild halten),
+  **Deckkraft** und **Mischung** (Ersetzen/Additiv/50/50).
+- **Anpassung:** Strecken · Einpassen (Letterbox) (Balken zeigen das
+  Ketten-Bild darunter) · Füllen (Beschnitt).
 - **Parameter-Skripte** `init`/`frame`/`beat` können `speed` und `opacity`
   audio-reaktiv steuern (`bass`, `mid`, `treb`, `vol`, `beat`).
 
-**Camera Clips (Settings → Camera):** Gerät wählen (**Camera**, ggf.
-**Rescan Devices**), **Duration** einstellen, **„● Record Camera Clip"** —
+**Kamera-Clips (Einstellungen → Kamera):** Gerät wählen (**Kamera**, ggf.
+**Geräte neu suchen**), **Dauer** einstellen, **„● Kamera-Clip aufnehmen"** —
 der Clip landet benutzerlokal (nicht im Projekt) und erscheint danach im
-Knoten unter Source „Camera Clip". Der Aufnahme-Klick erteilt zugleich die
-Kamera-Freigabe des App-Laufs. Die Liste **Camera clips** zeigt die
-vorhandenen Clips; **Delete Selected Clip** löscht einen, **Open Folder**
+Knoten unter Quelle „Kamera-Clip". Der Aufnahme-Klick erteilt zugleich die
+Kamera-Freigabe des App-Laufs. Die Liste **Kamera-Clips** zeigt die
+vorhandenen Clips; **Ausgewählten Clip löschen** löscht einen, **Ordner öffnen**
 öffnet den Ordner. Neue Clips heißen seit Session 84
 `camera_clip_<Datum>_<Uhrzeit>.mp4`; ältere `testaufnahme_…`-Clips bleiben
 gültig und stehen in derselben Liste.
@@ -1802,7 +1811,7 @@ gültig und stehen in derselben Liste.
 ## 14. Stilfilter (Pixel Filter)
 
 Seit Session 70 gibt es den Ketten-Knoten **„Pixel Filter (GLSL)"**
-(Palette, Rubrik „GPU Modules"): ein frei skriptbarer Stilfilter, der je
+(Palette, Rubrik „GPU-Module"): ein frei skriptbarer Stilfilter, der je
 Pixel über das Ketten-Bild läuft — und damit auf **jede** Quelle wirkt:
 Video, Kamera, Scopes, MilkDrop, Shadertoy.
 
@@ -1810,7 +1819,7 @@ Video, Kamera, Scopes, MilkDrop, Shadertoy.
   `vec4 color(vec2 uv, vec4 src)` liefert die neue Farbe (`src` =
   Quellpixel; Nachbarn über `texture(uTex, …)` — so entstehen Kantenzüge).
   Der Audio-Satz (`bass`, `mid`, `treb`, `vol`, `beat`) steht als Uniforms
-  bereit. Groß-Editor, Apply und ⓘ-Referenz wie bei Shadertoy.
+  bereit. Groß-Editor, Anwenden und ⓘ-Referenz wie bei Shadertoy.
   (*Warum „farbe"? `filter` ist in GLSL ein reserviertes Wort.*)
 - **Werks-Looks:** 12 Voreinstellungen liegen bei — **Take On Me Comic**
   (der a-ha-Rotoskopie-Look: Tusche-Konturen, Papier, beat-zitternde
@@ -1818,12 +1827,12 @@ Video, Kamera, Scopes, MilkDrop, Shadertoy.
   *CRT Monitor*, *VHS Tape*, *Kuwahara Oil Painting*, *Sepia Nostalgia*,
   *Noir Black and White*, *Thermal Image*, *Pixel Art*, *Duotone Neon*.
   Laden über die Zeile „Preset"; eigene Filter
-  speichert **„Save as…"** in dieselbe Sammlung.
+  speichert **„Speichern unter…"** in dieselbe Sammlung.
 - **Filter stapeln:** mehrere Filter = mehrere Knoten hintereinander —
   umsortieren, ein-/ausschalten und gruppieren wie jeden anderen Knoten.
   Ein Knoten ist genau EIN Render-Pass; Looks mit echtem Multipass
-  (Blur-Pyramiden) baut man im Shadertoy-Knoten mit Buffer A–D.
-- **Regler Mix:** blendet zwischen Original und Filter (per Skript
+  (Blur-Pyramiden) baut man im Shadertoy-Knoten mit Puffer A–D.
+- **Regler Anteil:** blendet zwischen Original und Filter (per Skript
   `mixamount` auch audio-gesteuert — z. B. Comic nur auf dem Beat).
 - **Klassiker-Kombi:** Video-/Kamera-Quelle (§13) + *Take On Me Comic* =
   das Musikvideo-Gefühl live; Demo: `asset/examples/pixelFilter -
@@ -1831,37 +1840,37 @@ Video, Kamera, Scopes, MilkDrop, Shadertoy.
 
 ### Filter als Datei laden und weitergeben
 
-Der Groß-Editor (⤢) hat an allen Shader-Feldern **„Import…"** und
-**„Export…"** — praktisch, um Filter zu sammeln, zu sichern oder zu teilen.
+Der Groß-Editor (⤢) hat an allen Shader-Feldern **„Importieren…"** und
+**„Exportieren…"** — praktisch, um Filter zu sammeln, zu sichern oder zu teilen.
 
-- **Export** schlägt einen sprechenden Namen vor:
+- **Exportieren** schlägt einen sprechenden Namen vor:
   `<Preset>[.<Field>].<Vertrag>.glsl`, zum Beispiel
   `MeinLook.pixelfilter.glsl` oder `Tunnel.image.shadertoy.glsl`. Existiert
   die Datei schon, zählt der Vorschlag automatisch hoch
   (`MeinLook(2).pixelfilter.glsl`). MilkDrop-Felder werden als `.hlsl`
   gespeichert — sie sind HLSL, keine GLSL.
-- **Import** ersetzt nur den Editor-Text; übernommen wird er erst mit
-  **Apply** oder **OK**. Jedes Feld merkt sich seinen **eigenen** Ordner.
+- **Importieren** ersetzt nur den Editor-Text; übernommen wird er erst mit
+  **Anwenden** oder **OK**. Jedes Feld merkt sich seinen **eigenen** Ordner.
 - **Warnung bei falschem Vertrag:** Die Shader-Sorten sind nicht
   austauschbar — ein Stilfilter erwartet `color(uv, src)`, ein Shadertoy
   `mainImage(...)`, ein Mesh-Warp `warp(uv)`. Lädst du versehentlich das
-  Falsche, sagt LumiViz das im Klartext (Dialog **„Different Shader
-  Contract"**) und nennt den zuständigen Knoten, statt dich in einen
+  Falsche, sagt LumiViz das im Klartext (Dialog **„Anderer
+  Shader-Vertrag"**) und nennt den zuständigen Knoten, statt dich in einen
   unverständlichen Shader-Fehler laufen zu lassen. Laden kannst du trotzdem
-  (**Load Anyway**) — etwa wenn du nur einzelne Hilfsfunktionen übernehmen
+  (**Trotzdem laden**) — etwa wenn du nur einzelne Hilfsfunktionen übernehmen
   willst.
 - **Fremde Shader:** Wer Filter aus dem Netz übernimmt (Shadertoy, ISF &
   Co.), sollte die **Lizenz des jeweiligen Shaders** beachten. Jeder Import
   schreibt Titel, Autor, Quelle und Lizenz in den Knoten; oben im Knoten
-  stehen sie sichtbar. Beim **Export** wandert dieselbe Angabe als
+  stehen sie sichtbar. Beim **Exportieren** wandert dieselbe Angabe als
   Kommentarblock an den Anfang der Datei — die Herkunft geht also beim
   Weitergeben nicht mehr verloren.
 
 ### Vorlagen im großen Editor
 
-Oben im Groß-Editor (⤢) jedes Shader-Feldes steht **Template:**. Die Auswahl
+Oben im Groß-Editor (⤢) jedes Shader-Feldes steht **Vorlage:**. Die Auswahl
 **ersetzt** den Editor-Inhalt — **Strg+Z** holt den alten Text zurück;
-übernommen wird wie immer erst mit **Apply** oder **OK**.
+übernommen wird wie immer erst mit **Anwenden** oder **OK**.
 
 - **Empty** gibt es immer: nur der Funktionsrumpf, den das Feld erwartet
   (`mainImage`, `warp`, `farbe`, `kraft`, ISF-`main`, MilkDrop-`shader_body`).
@@ -1870,14 +1879,14 @@ Oben im Groß-Editor (⤢) jedes Shader-Feldes steht **Template:**. Die Auswahl
   *Edges* (Pixel Filter), *Slow Fade* (MilkDrop Warp), *Bass Brightness*
   (MilkDrop Comp).
 - Die Zeile zeigt, wovon der Text stammt, wie die Preset-Zeile im Panel:
-  den **Namen der Vorlage**, solange du nichts änderst; **(unsaved) – Name**,
-  sobald du danach etwas änderst; **(none)**, wenn der Text von keiner
+  den **Namen der Vorlage**, solange du nichts änderst; **(ungespeichert) – Name**,
+  sobald du danach etwas änderst; **(keine)**, wenn der Text von keiner
   Vorlage kommt. Gleicht der Text beim Öffnen einer Vorlage, steht ihr Name
   gleich da.
-- **Save as template…** legt den Editor-Inhalt als eigene Vorlage ab
+- **Als Vorlage speichern…** legt den Editor-Inhalt als eigene Vorlage ab
   (in der Liste mit `*`); die Zeile zeigt danach diese Vorlage.
 - Die ISF-Vorlagen sind **Generatoren ohne Bildquelle**: Bildquellen und
-  Regler eines ISF-Shaders kommen über „Import ISF file…" in den
+  Regler eines ISF-Shaders kommen über „ISF-Datei importieren…" in den
   Knoten, eine Vorlage ersetzt nur den Code.
 
 Mitgelieferte Vorlagen liegen unter `asset/shadertemplates/`, eigene im
@@ -1891,7 +1900,7 @@ Regler gleich mitbringen. Die Kategorie **FX** passt genau auf den
 Stilfilter — LumiViz übersetzt sie beim Import automatisch.
 
 So geht's: im Stilfilter-Knoten den Groß-Editor (**⤢**) öffnen →
-**Import…** → eine `.fs`-Datei wählen. Danach steht der übersetzte Filter
+**Importieren…** → eine `.fs`-Datei wählen. Danach steht der übersetzte Filter
 im Editor, oben im Knoten die **Herkunft**, und darunter erscheinen die
 **Regler des Filters** als aufklappbarer Baum — mit dem richtigen
 Bedienelement je Sorte: Kästchen, Zähler, Klartext-Auswahl, Farbwähler,
@@ -1919,10 +1928,10 @@ Der **Composer** ordnet Presets über der Zeit an: mehrere **Kanäle**
 (`.avs`, `.milk`, `.lvfx`, `.lvfx2`) mit Start, Ende, Mischart und einer
 Pegelkurve für das Ein- und Ausblenden. Zusammen ergibt das eine
 **Komposition**, eine Datei mit der Endung **`.lvcomp`**. Die Karaoke-Ebene
-(*View → Karaoke*) liegt wie immer über allem.
+(*Ansicht → Karaoke*) liegt wie immer über allem.
 
-> **Stand:** Eine Komposition lässt sich ganz im Panel bauen: New, Presets aus
-> dem Effect Browser hineinziehen, verschieben, Länge, Kanal, Mischart, Ein-
+> **Stand:** Eine Komposition lässt sich ganz im Panel bauen: Neu, Presets aus
+> dem Effekt-Browser hineinziehen, verschieben, Länge, Kanal, Mischart, Ein-
 > und Ausblenden, speichern. **Noch nicht im Panel:** eine Pegelkurve mit
 > eigenen Punkten mitten im Clip — die geht vorerst nur über die Datei (siehe
 > unten). Ein Beispiel steht im Projektordner unter
@@ -1930,32 +1939,32 @@ Pegelkurve für das Ein- und Ausblenden. Zusammen ergibt das eine
 
 ### Öffnen und schließen
 
-- ***File → Open Composition...*** lädt eine `.lvcomp`, schaltet den Composer
+- ***Datei → Komposition öffnen...*** lädt eine `.lvcomp`, schaltet den Composer
   ein und spielt sie sofort ab. Fehlt eine der Preset-Dateien oder musste
   etwas gerichtet werden (etwa zwei Clips, die sich im selben Kanal
   überlappen), nennt ein Hinweisfenster die Stellen; der Rest läuft.
-- Der **Effect Browser** zeigt `.lvcomp`-Dateien mit ihrem eigenen Icon (ein
-  Fächer mit Zeitstrahl), unter den Filtern *All* und *LumiViz*. Ein
-  **Doppelklick** öffnet die Komposition genauso wie *Open Composition...*.
+- Der **Effekt-Browser** zeigt `.lvcomp`-Dateien mit ihrem eigenen Icon (ein
+  Fächer mit Zeitstrahl), unter den Filtern *Alle* und *LumiViz*. Ein
+  **Doppelklick** öffnet die Komposition genauso wie *Komposition öffnen...*.
   Eine Komposition ist kein Preset: sie lässt sich nicht in die Effektkette
   ziehen, nicht als Favorit merken und wird beim Blättern übersprungen.
-- ***File → Close Composition*** nimmt die Komposition weg — das Bild kommt
+- ***Datei → Komposition schließen*** nimmt die Komposition weg — das Bild kommt
   wieder von der Effektkette.
 
 Die Effektkette der App bleibt die ganze Zeit geladen; ist der Composer aus,
-zeigt das Panel **Effect Chain** sie wie immer.
+zeigt das Panel **Effektkette** sie wie immer.
 
-**Sync on Effect Chain** (Haken im Panel Composer) bestimmt, was Effect Chain
+**Mit Effektkette synchron** (Haken im Panel Composer) bestimmt, was die Effektkette
 zeigt, solange eine Komposition das Bild liefert:
 
 - **An:** die Kette des Clips, der im Composer angeklickt ist. Änderungen
   wirken sofort im gemischten Bild — auch bei Pause. Der Clip muss dafür
   nicht gerade laufen; zu sehen ist die Änderung, sobald seine Stelle dran ist.
-- **Aus (Standard):** Effect Chain ruht — der Kettenbaum ist leer und grau.
+- **Aus (Standard):** die Effektkette ruht — der Kettenbaum ist leer und grau.
 
-**Die Kette eines Clips speichern:** mit dem gewohnten Speichern von Effect
-Chain — *File → Save Effect Chain* (Ctrl+S), *Save Effect Chain As...* oder
-die Preset-Zeile. Solange Effect Chain an einem Clip hängt, ist das **immer
+**Die Kette eines Clips speichern:** mit dem gewohnten Speichern der
+Effektkette — *Datei → Effektkette speichern* (Ctrl+S), *Effektkette speichern unter...* oder
+die Preset-Zeile. Solange die Effektkette an einem Clip hängt, ist das **immer
 ein Speichern unter neuem Namen**: das ursprüngliche Preset bleibt, wie es
 ist (LumiViz schlägt `<Name>_comp` vor und lehnt den Namen des Originals ab).
 Der Clip zeigt danach auf die neue Datei. Benutzen weitere Clips der
@@ -1963,33 +1972,33 @@ Komposition dasselbe alte Preset, fragt eine Liste zum Ankreuzen, welche von
 ihnen ebenfalls auf das neue wechseln.
 
 Danach trägt die Komposition einen Stern: der neue Verweis steht erst in der
-`.lvcomp`, wenn du auch sie speicherst (**Save** im Panel Composer).
+`.lvcomp`, wenn du auch sie speicherst (**Speichern** im Panel Composer).
 
 > Klickst du mit ungespeicherten Änderungen an der Kette einen anderen Clip
 > an oder schaltest den Composer aus, sind sie ohne Rückfrage weg.
 
 ### Das Panel Composer
 
-*View → Panels → Composer* — ein breites, flaches Panel, das beim ersten
+*Ansicht → Panels → Composer* — ein breites, flaches Panel, das beim ersten
 Öffnen unten erscheint und sich wie jedes Panel umdocken oder ablösen lässt
 (§7).
 
 | Element | Funktion |
 |---|---|
-| **Composer on** | An: die Komposition liefert das Bild. Aus: die Effektkette liefert es — die Komposition bleibt im Panel geladen |
-| ▶ / ⏸ | Abspielen / anhalten. Ist der Composer aus, schaltet Play ihn ein |
+| **Composer an** | An: die Komposition liefert das Bild. Aus: die Effektkette liefert es — die Komposition bleibt im Panel geladen |
+| ▶ / ⏸ | Abspielen / anhalten. Ist der Composer aus, schaltet Abspielen ihn ein |
 | ⏹ | Stopp: anhalten und an den Anfang |
 | Loop-Taste | Die **ganze Komposition** wiederholen (leuchtet bei aktiv) |
-| Resume-Taste (⏩) | **Resume after restart** (leuchtet bei aktiv), siehe unten |
-| Zeit | Stelle und Länge, etwa „0:22.0 / 0:50.0". Hat die Komposition **Loop-Clips**, deren Töne noch gerechnet werden, steht hier in der Akzentfarbe „Preparing sounds… 12 / 40“ — die Uhr wartet, bis die Töne aller Loop-Clips da sind; ⏸ oder ⏹ bricht ab. Wird ein Loop, den der Composer spielt, im Panel Loop geändert, klingt er wie bisher, bis die neuen Töne fertig sind: dahinter „· updating sounds 3 / 5“. In Gelb „· some notes silent, preparing 7 / 20“ heißt: nach einem Sprung fehlen Töne, die Uhr läuft weiter, und nur diese Noten schweigen, bis sie da sind (§16, „Die Töne werden vorbereitet“) |
+| Fortsetzen-Taste (⏩) | **Nach Neustart fortsetzen** (leuchtet bei aktiv), siehe unten |
+| Zeit | Stelle und Länge, etwa „0:22.0 / 0:50.0". Hat die Komposition **Loop-Clips**, deren Töne noch gerechnet werden, steht hier in der Akzentfarbe „Töne werden vorbereitet… 12 / 40“ — die Uhr wartet, bis die Töne aller Loop-Clips da sind; ⏸ oder ⏹ bricht ab. Wird ein Loop, den der Composer spielt, im Panel Loop geändert, klingt er wie bisher, bis die neuen Töne fertig sind: dahinter „· Töne werden aktualisiert 3 / 5“. In Gelb „· einige Noten stumm, Vorbereitung 7 / 20“ heißt: nach einem Sprung fehlen Töne, die Uhr läuft weiter, und nur diese Noten schweigen, bis sie da sind (§16, „Die Töne werden vorbereitet“) |
 | Lineal | Klick oder Ziehen springt an die Stelle; die rote Linie ist die Abspielmarke |
-| Zeilen | Die Kanäle in der Reihenfolge der Datei, **CH1 oben** — im Bild liegt der erste Kanal zuunterst, jeder weitere darüber. Ein ausgeschalteter Kanal trägt „(off)" |
+| Zeilen | Die Kanäle in der Reihenfolge der Datei, **CH1 oben** — im Bild liegt der erste Kanal zuunterst, jeder weitere darüber. Ein ausgeschalteter Kanal trägt „(aus)" |
 | Blöcke | Die Clips mit dem Namen ihres Presets; die helle Linie darin ist die Pegelkurve |
 | Zeile darunter | Der angeklickte Clip: Kanal · Datei · Start – Ende · Mischart |
-| **Scroll with playhead** | Hineingezoomt folgt der Ausschnitt der laufenden Abspielmarke — siehe *Zoomen und Rollen* |
-| **Fit** | Setzt den Zoom zurück (auch **Ctrl+0**) — siehe *Zoomen und Rollen* |
+| **Mit Abspielposition rollen** | Hineingezoomt folgt der Ausschnitt der laufenden Abspielmarke — siehe *Zoomen und Rollen* |
+| **Einpassen** | Setzt den Zoom zurück (auch **Ctrl+0**) — siehe *Zoomen und Rollen* |
 
-**Geladen ist nicht an.** Nimmst du den Haken **Composer on** heraus, läuft
+**Geladen ist nicht an.** Nimmst du den Haken **Composer an** heraus, läuft
 wieder die Effektkette, die Komposition bleibt aber im Panel: die Clips
 werden blasser, die Marke gestrichelt. So lässt sich etwas vorbereiten — ein
 Klick ins Lineal merkt die Stelle, und beim Einschalten steht die Komposition
@@ -2012,7 +2021,7 @@ die Höhe der Zeilen, jede für sich oder beide zusammen.
 | **Mausrad** | Nach oben und unten rollen |
 | **Shift + Mausrad** | Nach links und rechts rollen |
 | **Mittlere Maustaste** gedrückt ziehen | Den Ausschnitt in beide Richtungen verschieben |
-| **Fit** oder **Ctrl+0** | Zurück: die ganze Länge auf der Breite, die Zeilen in Normalhöhe |
+| **Einpassen** oder **Ctrl+0** | Zurück: die ganze Länge auf der Breite, die Zeilen in Normalhöhe |
 
 **Die Zeit:** Hinein geht es, bis ein Pixel eine Millisekunde ist; weiter
 heraus als die ganze Länge geht es nicht. Das Lineal teilt sich dabei immer
@@ -2031,8 +2040,8 @@ Höhe bleibt über den Neustart und gilt für jede Komposition.
   gezeichnet. Bleib mit der Maus darauf stehen — der Tooltip nennt ihn.
 - Bei **50 % und 60 %** lassen sich die Punkte der Pegelkurve (die Griffe
   der Blenden und Stücke) nicht ziehen; sie sind dann auch nicht zu sehen.
-  Clips verschieben, an den Kanten ziehen und der Doppelklick in den Curve
-  Editor gehen in jeder Höhe.
+  Clips verschieben, an den Kanten ziehen und der Doppelklick in den Kurven-Editor
+  gehen in jeder Höhe.
 
 **Was stehen bleibt:** Beim Rollen nach unten bleibt das **Lineal** oben
 stehen, die Master-Zeilen rollen mit den Kanälen. Beim Rollen zur Seite
@@ -2040,20 +2049,20 @@ bleibt die **Spalte der Kanalnamen** links stehen. Ist der Anfang eines
 Clips hinausgerollt, steht sein Name am linken Rand. Die Rollbalken
 erscheinen nur, wenn es etwas zu rollen gibt.
 
-**Fit** steht rechts in der Zeile mit *New*, *Load...* und *Save*; sein
+**Einpassen** steht rechts in der Zeile mit *Neu*, *Laden...* und *Speichern*; sein
 Tooltip zählt die Gesten auf. Dieselbe Liste steht im Rechtsklick-Menü der
-Zeitachse unter *Zoom* — das Menü öffnet sich dafür auch ohne **Edit**.
+Zeitachse unter *Zoom* — das Menü öffnet sich dafür auch ohne **Bearbeiten**.
 **Ctrl+0** gilt, solange der Fokus im Panel Composer sitzt.
 
-**Scroll with playhead** (daneben, Standard: an): Hineingezoomt zeigt die
+**Mit Abspielposition rollen** (daneben, Standard: an): Hineingezoomt zeigt die
 Zeitachse nur einen Ausschnitt, und die Abspielmarke liefe hinaus. Mit dem
 Schalter folgt der Ausschnitt ihr, **solange die Komposition spielt** —
 ein Sprung im Stand lässt ihn, wo er ist.
 
-| Art (*Settings → Panels → Scroll with playhead*) | Verhalten |
+| Art (*Einstellungen → Panels → Mit Abspielposition rollen*) | Verhalten |
 |---|---|
-| *Smooth* (Standard) | Die Abspielmarke bleibt in der Mitte, die Clips ziehen unter ihr durch. Am Anfang und am Ende der Komposition läuft die Marke selbst |
-| *By page* | Der Ausschnitt steht, bis die Marke ihn verlässt; dann blättert er weiter, und die Marke steht an seinem linken Rand |
+| *Stetig* (Standard) | Die Abspielmarke bleibt in der Mitte, die Clips ziehen unter ihr durch. Am Anfang und am Ende der Komposition läuft die Marke selbst |
+| *Seitenweise* | Der Ausschnitt steht, bis die Marke ihn verlässt; dann blättert er weiter, und die Marke steht an seinem linken Rand |
 
 Solange du eine Maustaste in der Zeitachse gedrückt hältst oder an einem
 Rollbalken ziehst, bewegt sich der Ausschnitt nicht von selbst. Willst du
@@ -2065,7 +2074,7 @@ Haken heraus. Der Schalter bleibt über den Neustart.
 
 ### Bearbeiten
 
-Bearbeitet wird nur, wenn der Haken **Edit** im Kopf des Panels gesetzt ist.
+Bearbeitet wird nur, wenn der Haken **Bearbeiten** im Kopf des Panels gesetzt ist.
 Nach jedem Start ist er aus — ein versehentliches Ziehen ändert dann nichts.
 
 | Handgriff | Wirkung |
@@ -2074,13 +2083,13 @@ Nach jedem Start ist er aus — ein versehentliches Ziehen ändert dann nichts.
 | Linke / rechte Kante ziehen | Anfang / Ende des Clips. Ein- und Ausblendung bleiben an ihrer Kante und gleich lang |
 | **Entf** | Löscht den angeklickten Clip |
 | Klick auf eine **freie Stelle** einer Kanalzeile | Setzt dort die **Einfügemarke** — ein Strich mit Dreieck in dieser Zeile, die Zeile ist leicht hervorgehoben. Rastet ein wie ein Clip (Alt: frei). Die Zeile unten nennt Kanal und Zeit |
-| **Ctrl+C** / **Ctrl+X** | Kopiert bzw. schneidet den angeklickten Clip aus — mit Länge, Pegelkurve, Mischart und (beim Song) Einsatz. Auch im Rechtsklick-Menü: *Copy clip*, *Cut clip* |
-| **Ctrl+V** | Fügt den Clip mit seinem **Anfang an der Einfügemarke** ein. Auch: Rechtsklick auf eine freie Stelle → *Paste clip here* |
-| **Blend** (unten rechts) | Mischart des angeklickten Clips |
-| **Gain** (unten rechts, am Ton-Clip statt *Blend*) | Wie viel lauter oder leiser der angeklickte Song oder Loop spielt als seine Datei, −24 bis +24 dB. Die Pfeile und das Mausrad gehen in Schritten von 0,5 dB, eintippen lässt sich auf 0,1 genau. Ein Clip mit Gain trägt rechts eine Marke („+6.0 dB“); Rechtsklick → *Reset gain* setzt ihn auf 0 dB zurück |
-| **Match loudness...** (unten rechts, immer da) | Öffnet den Dialog, der alle Ton-Clips misst und gleich laut stellt (siehe unten); nur mit *Edit* und wenn die Komposition einen Ton-Clip hat. Ein angeklickter Ton-Clip ist im Dialog fett |
+| **Ctrl+C** / **Ctrl+X** | Kopiert bzw. schneidet den angeklickten Clip aus — mit Länge, Pegelkurve, Mischart und (beim Song) Einsatz. Auch im Rechtsklick-Menü: *Clip kopieren*, *Clip ausschneiden* |
+| **Ctrl+V** | Fügt den Clip mit seinem **Anfang an der Einfügemarke** ein. Auch: Rechtsklick auf eine freie Stelle → *Clip hier einfügen* |
+| **Mischung** (unten rechts) | Mischart des angeklickten Clips |
+| **Gain** (unten rechts, am Ton-Clip statt *Mischung*) | Wie viel lauter oder leiser der angeklickte Song oder Loop spielt als seine Datei, −24 bis +24 dB. Die Pfeile und das Mausrad gehen in Schritten von 0,5 dB, eintippen lässt sich auf 0,1 genau. Ein Clip mit Gain trägt rechts eine Marke („+6.0 dB“); Rechtsklick → *Gain zurücksetzen* setzt ihn auf 0 dB zurück |
+| **Lautheit angleichen...** (unten rechts, immer da) | Öffnet den Dialog, der alle Ton-Clips misst und gleich laut stellt (siehe unten); nur mit *Bearbeiten* und wenn die Komposition einen Ton-Clip hat. Ein angeklickter Ton-Clip ist im Dialog fett |
 | **Esc** während eines Zugs | Bricht ihn ab |
-| *Edit → Undo* / *Redo* (Ctrl+Z / Ctrl+Y) | Nimmt den letzten Schritt zurück / holt ihn wieder |
+| *Bearbeiten → Rückgängig* / *Wiederholen* (Ctrl+Z / Ctrl+Y) | Nimmt den letzten Schritt zurück / holt ihn wieder |
 
 **Kopieren und Einfügen im Einzelnen.** Die Einfügemarke ist nicht die
 Abspielmarke: sie steht still, auch wenn die Komposition läuft, und ein Klick
@@ -2090,13 +2099,13 @@ Liegt an der Marke schon ein Clip, landet der eingefügte in der nächsten
 Lücke, in die er ganz passt; gekürzt wird er nicht. Nach dem Einfügen steht
 die Marke hinter dem neuen Clip — noch einmal Ctrl+V hängt den nächsten an.
 Ohne Marke landet die Kopie hinter dem angeklickten Clip. Kopieren geht auch
-ohne **Edit**, und die Ablage gilt über das Laden einer anderen Komposition
+ohne **Bearbeiten**, und die Ablage gilt über das Laden einer anderen Komposition
 hinweg.
 
 **Die Zeit unter dem Zeiger:** Fährst du mit der Maus über das Lineal, zeigt
 ein kleines Schild die Zeit an dieser Stelle.
 
-**Ein- und Ausblenden** (auch nur mit **Edit**): Oben in jedem Clip sitzen
+**Ein- und Ausblenden** (auch nur mit **Bearbeiten**): Oben in jedem Clip sitzen
 zwei kleine weiße Quadrate — links der Griff der Einblendung, rechts der der
 Ausblendung.
 
@@ -2104,10 +2113,10 @@ Ausblendung.
   diese Strecke ein; der rechte Griff nach links ergibt die Ausblendung.
   Zurück an die Kante gezogen ist die Blende wieder weg. Die helle Linie im
   Clip zeigt den Verlauf.
-- **Form:** Rechtsklick auf den Clip → *Fade in* bzw. *Fade out* zeigt die
+- **Form:** Rechtsklick auf den Clip → *Einblenden* bzw. *Ausblenden* zeigt die
   **Blenden-Presets**: die mitgelieferten — Linear, S-curve, Ease in, Ease
   out, Exponential, Hold (Sprung am Ende) und **Bezier** — und alle, die du
-  im Curve Editor selbst gespeichert hast. Der Haken steht an dem Preset,
+  im Kurven-Editor selbst gespeichert hast. Der Haken steht an dem Preset,
   dessen Form die Blende gerade trägt; gleicht sie keinem, steht keiner. Hat
   die Blende noch keine Länge, bekommt sie bei der Wahl zwei Sekunden.
   **Die Ausblendung ist dieselbe Form, rückwärts gelesen:** eine Form, die
@@ -2121,18 +2130,18 @@ Ausblendung.
   nach Speichern und Laden. Ziehst du dagegen an einem gestauchten Griff, gilt
   ab da, was du siehst.
 
-Eine Blende, deren Form aus mehr als einem Abschnitt besteht (im Curve Editor
-gezeichnet), behält den Griff für die Länge; ihre Form änderst du im Curve
-Editor. Wählst du im Rechtsklick-Menü ein Preset, ersetzt es die gezeichnete
+Eine Blende, deren Form aus mehr als einem Abschnitt besteht (im Kurven-Editor
+gezeichnet), behält den Griff für die Länge; ihre Form änderst du im Kurven-Editor.
+Wählst du im Rechtsklick-Menü ein Preset, ersetzt es die gezeichnete
 Form.
 
-**Curve Editor — die Form einer Kurve zeichnen.** Ein eigenes Fenster, das
+**Kurven-Editor — die Form einer Kurve zeichnen.** Ein eigenes Fenster, das
 offen bleiben kann, während du im Composer weiterarbeitest. Es öffnet sich mit
 einem **Doppelklick auf eine Blende** im Clip oder über Rechtsklick auf den
-Clip → *Edit fade in curve...* / *Edit fade out curve...* (eine Blende, die es
+Clip → *Einblendkurve bearbeiten...* / *Ausblendkurve bearbeiten...* (eine Blende, die es
 noch nicht gibt, entsteht dabei mit zwei Sekunden). Das Teil, an dem das
 Fenster hängt, trägt im Clip unten einen gelben Strich. Klickst du einen
-anderen Clip an, zeigt das Fenster dessen Teil; ohne **Edit** zeigt es die
+anderen Clip an, zeigt das Fenster dessen Teil; ohne **Bearbeiten** zeigt es die
 Kurve nur an.
 
 Die Kurve im Fenster kennt **keine Zeit**: von links nach rechts läuft die
@@ -2146,58 +2155,58 @@ Kurve sagt, wenn sie gespiegelt gezeigt wird.
 |---|---|
 | Punkt ziehen | Verschiebt ihn — zwischen seinen Nachbarn. Anfang und Ende einer Blende bleiben fest |
 | Doppelklick ins Leere | Ein neuer Punkt |
-| Doppelklick auf einen Punkt, oder **Del** | Nimmt ihn weg |
-| Rechtsklick → *Segment shape* | Die Form des Abschnitts ab dem Punkt davor: Linear, S-curve, Ease in, Ease out, Exponential, Hold, Bezier |
+| Doppelklick auf einen Punkt, oder **Entf** | Nimmt ihn weg |
+| Rechtsklick → *Form des Abschnitts* | Die Form des Abschnitts ab dem Punkt davor: Linear, S-Kurve, Ease-In, Ease-Out, Exponentiell, Halten, Bezier |
 | Gelbe Punkte | Die zwei Anfasser eines Bézier-Abschnitts |
 
-Jeder Schritt wirkt sofort im Bild und lässt sich mit *Edit → Undo*
+Jeder Schritt wirkt sofort im Bild und lässt sich mit *Bearbeiten → Rückgängig*
 zurücknehmen.
 
 - **Preset** (oben): eine Liste fertiger Kurven. Eine Wahl ersetzt die Form;
-  Dauer und Lage bleiben. **Save...** legt die gezeichnete Kurve unter einem
-  Namen ab, **Delete** löscht ein eigenes Preset — die mitgelieferten bleiben.
+  Dauer und Lage bleiben. **Speichern...** legt die gezeichnete Kurve unter einem
+  Namen ab, **Löschen** löscht ein eigenes Preset — die mitgelieferten bleiben.
   Ein Blenden-Preset passt auf beide Seiten: als Ausblendung läuft es
-  rückwärts. „(custom)" heißt: die Kurve gleicht keinem Preset.
-- **Duration** (unten): die eingestellte Länge der Blende. Ist der Clip zu
-  kurz, steht daneben in Klammern, wie lang sie gerade ist — „(now 2.10 s)".
+  rückwärts. „(eigenes)" heißt: die Kurve gleicht keinem Preset.
+- **Dauer** (unten): die eingestellte Länge der Blende. Ist der Clip zu
+  kurz, steht daneben in Klammern, wie lang sie gerade ist — „(jetzt 2.10 s)".
   Trägst du dann einen neuen Wert ein, gilt für die mitgestauchten Teile ab da
   der Stand, den du siehst.
-- **Base level of the clip:** der Pegel des Clips zwischen seinen Blenden und
+- **Grundpegel:** der Pegel des Clips zwischen seinen Blenden und
   Stücken, 0 … 100 %. Die Blenden laufen von null bis dorthin.
 
-**Stücke mitten im Clip.** Rechtsklick in den Clip → *Add shape here* legt an
+**Stücke mitten im Clip.** Rechtsklick in den Clip → *Form hier hinzufügen* legt an
 der Stelle ein Stück an — zuerst eine weiche Delle, zwei Sekunden breit — und
 öffnet seine Kurve. Ein Stück senkt den Pegel vom Grundpegel in Richtung
-null: im Curve Editor ist oben der Grundpegel, unten null.
+null: im Kurven-Editor ist oben der Grundpegel, unten null.
 
 - **Griffe oben im Clip:** die kleine **Raute** über der Mitte des Stücks
   verschiebt es, die **Striche** an seinen Kanten ändern die Breite — die
   Mitte bleibt dabei, wo sie ist. Ein Stück hält an der nächsten Blende und
   am nächsten Stück an; durch Ziehen wird nichts gestaucht. Es rastet ein wie
   ein Clip, mit Alt frei.
-- **Width** und **Position** (unten im Fenster): dieselben Werte als Zahlen —
+- **Breite** und **Position** (unten im Fenster): dieselben Werte als Zahlen —
   wie breit das Stück ist und wo seine Mitte liegt, gezählt vom Anfang des
   Clips. Wird der Clip länger oder kürzer, behält das Stück seine Breite und
   seinen Anteil an der Länge.
-- **Flipped:** oben und unten tauschen — das Stück **hebt** den Pegel, vom
-  Grundpegel bis auf voll. Mit *Base level* 0 % ist der Clip damit nur in
+- **Umgekehrt:** oben und unten tauschen — das Stück **hebt** den Pegel, vom
+  Grundpegel bis auf voll. Mit *Grundpegel* 0 % ist der Clip damit nur in
   seinen Stücken zu sehen. Die Kurve im Fenster dreht sich mit: aus der Delle
   wird ein Buckel. Als Preset gespeichert ist es dieselbe Kurve, ungekippt.
-- Doppelklick auf ein Stück oder Rechtsklick → *Edit shape curve...* öffnet
-  seine Kurve, *Delete shape* nimmt es weg. Rechtsklick auf ein Stück →
-  *Shape* zeigt die **Stück-Presets** (mitgeliefert Dip Soft, Dip Sharp, Dip
+- Doppelklick auf ein Stück oder Rechtsklick → *Formkurve bearbeiten...* öffnet
+  seine Kurve, *Form löschen* nimmt es weg. Rechtsklick auf ein Stück →
+  *Form* zeigt die **Stück-Presets** (mitgeliefert Dip Soft, Dip Sharp, Dip
   Flat und Late fade in, dazu deine eigenen); eine Wahl ersetzt nur die Form
-  — Lage, Breite und *Flipped* bleiben.
+  — Lage, Breite und *Umgekehrt* bleiben.
 - **Unsichtbar einfahren, später einblenden** (Preset **Late fade in**): Soll
   ein Clip schon laufen, bevor man ihn sieht — damit sein Effekt eingefahren
-  ist, wenn er erscheint —, lege ein Stück an (Rechtsklick → *Add shape
-  here*), wähle per Rechtsklick auf das Stück → *Shape* → **Late fade in**,
+  ist, wenn er erscheint —, lege ein Stück an (Rechtsklick → *Form hier
+  hinzufügen*), wähle per Rechtsklick auf das Stück → *Form* → **Late fade in**,
   mach es **zuerst** so breit, wie das Einfahren dauern soll (die Striche an
-  den Kanten oder *Width* im Curve Editor — am Rand des Clips lässt es sich
+  den Kanten oder *Breite* im Kurven-Editor — am Rand des Clips lässt es sich
   nicht mehr verbreitern, weil die Mitte dabei stehen bleibt), und ziehe es
   **dann** mit der Raute ganz an den **Anfang des Clips**. Der Clip bleibt dann über den größten
   Teil des Stücks unsichtbar, blendet in dessen letztem Teil weich ein und
-  bleibt oben; eine Ausblendung am Ende wirkt wie gewohnt. *Flipped* bleibt
+  bleibt oben; eine Ausblendung am Ende wirkt wie gewohnt. *Umgekehrt* bleibt
   dabei aus, eine eigene Einblendung braucht der Clip nicht. Das Preset
   gehört an den Clip-Anfang: mitten im Clip spränge der Pegel an seinem
   Anfang auf null.
@@ -2208,15 +2217,15 @@ Die Presets liegen als Dateien: mitgeliefert in `asset/composer/fades`
 (`.lvfade`) und `asset/composer/shapes` (`.lvshape`), eigene im Benutzerordner
 unter `composer/fades` und `composer/shapes`.
 
-**Neues hinein** (auch nur mit **Edit**):
+**Neues hinein** (auch nur mit **Bearbeiten**):
 
-- **New** (oben rechts) beginnt eine leere Komposition mit einem Kanal. Sie
-  heißt „untitled", bis du sie mit **Save** unter einem Namen ablegst.
-  **Load...** öffnet eine vorhandene — dasselbe wie *File → Open Composition...*.
-- **Presets hineinziehen:** Zieh ein Preset aus dem **Effect Browser** — oder
+- **Neu** (oben rechts) beginnt eine leere Komposition mit einem Kanal. Sie
+  heißt „unbenannt", bis du sie mit **Speichern** unter einem Namen ablegst.
+  **Laden...** öffnet eine vorhandene — dasselbe wie *Datei → Komposition öffnen...*.
+- **Presets hineinziehen:** Zieh ein Preset aus dem **Effekt-Browser** — oder
   eine oder mehrere Dateien aus dem Explorer — in die Zeile eines Kanals.
   Jeder neue Clip ist 20 Sekunden lang (einstellbar, siehe Einstellungen:
-  *New clip length*) und läuft auf vollem Pegel; mehrere
+  *Länge neuer Clips*) und läuft auf vollem Pegel; mehrere
   Dateien liegen hintereinander. Fällt der Clip in eine Lücke, reicht er höchstens bis zum
   nächsten Clip; fällt er auf einen Clip, landet er in der nächsten Lücke.
   Ctrl, Ctrl+Shift und Alt wirken wie beim Verschieben.
@@ -2225,39 +2234,39 @@ unter `composer/fades` und `composer/shapes`.
   anderen Art (ein Preset über einer Zeile A…, ein Song über einer Zeile CH…)
   erscheint kein Schatten, und dort fällt auch nichts.
 - **Neuer Kanal:** Zieh das Preset **unter die letzte Zeile** — dort steht
-  während des Ziehens „New channel". Oder Rechtsklick → *Add channel*.
-- **Rechtsklick** auf eine Zeile: *Rename channel...*, *Channel enabled*
-  (ein ausgeschalteter Kanal trägt nichts zum Bild bei), *Delete channel*
-  (samt seinen Clips), *Add channel*; auf einem Clip zusätzlich *Delete clip*
-  und **Clip enabled** — ein ausgeschalteter Clip bleibt stehen und lässt sich
+  während des Ziehens „Neuer Kanal". Oder Rechtsklick → *Kanal hinzufügen*.
+- **Rechtsklick** auf eine Zeile: *Kanal umbenennen...*, *Kanal eingeschaltet*
+  (ein ausgeschalteter Kanal trägt nichts zum Bild bei), *Kanal löschen*
+  (samt seinen Clips), *Kanal hinzufügen*; auf einem Clip zusätzlich *Clip löschen*
+  und **Clip eingeschaltet** — ein ausgeschalteter Clip bleibt stehen und lässt sich
   bearbeiten, spielt aber nicht: kein Ton, kein Bild, er zählt nicht als
-  laufender Song, *Next* / *Previous* springen an ihm vorbei. Er trägt „(off)“
+  laufender Song, *Weiter* / *Zurück* springen an ihm vorbei. Er trägt „(aus)“
   hinter dem Namen. Liegt an der Stelle sonst kein Song, nennt ihn auch das
-  Panel **Player** so („Composer - <Titel> (off)“), der Balken läuft durch
+  Panel **Player** so („Composer - <Titel> (aus)“), der Balken läuft durch
   ihn; Tag View und Karaoke bleiben beim letzten gespielten Song. Kürzel für
-  den angeklickten Clip: **Ctrl+E** (nur mit *Edit*). Auf einem **Loop-Clip**
-  steht dazu *Open in Loop panel* — auch ohne *Edit*: der Loop kommt ins
-  Panel **Loop**; hat das Panel Ungespeichertes, fragt es wie bei *Load...*.
-  Darunter *Export audio...*: der Loop über Versatz und Länge des Clips als
+  den angeklickten Clip: **Ctrl+E** (nur mit *Bearbeiten*). Auf einem **Loop-Clip**
+  steht dazu *Im Panel Loop öffnen* — auch ohne *Bearbeiten*: der Loop kommt ins
+  Panel **Loop**; hat das Panel Ungespeichertes, fragt es wie bei *Laden...*.
+  Darunter *Audio exportieren...*: der Loop über Versatz und Länge des Clips als
   WAV-Datei, ohne Gain, Blenden und Pegelkurve (§16, „Als WAV exportieren“).
 - **Kanäle verschieben:** Zieh einen Kanal an seinem **Namen** (linke Spalte)
   nach oben oder unten — ein Strich zeigt, wo er landet; Esc bricht ab. Oder
-  Rechtsklick auf die Zeile → **Move channel up** / **Move channel down**.
+  Rechtsklick auf die Zeile → **Kanal nach oben** / **Kanal nach unten**.
   Die Reihenfolge der Bild-Kanäle ist die Reihenfolge, in der gemischt wird:
   der oberste liegt im Bild **zuunterst**, jeder weitere darüber. Einen
   Bild-Kanal zu verschieben ändert also das Bild, wie in einem Ebenen-Stapel.
   Audio-Kanäle lassen sich frei dazwischen legen; für den Ton ändert sich
   dabei nichts. Farbe, Clips und Auswahl gehen mit dem Kanal.
-- **Kanäle nach Art ordnen:** Rechtsklick in die Zeitachse → **Sort channels**
-  → *Visuals first* oder *Audio first* legt alle Kanäle der einen Art nach
+- **Kanäle nach Art ordnen:** Rechtsklick in die Zeitachse → **Kanäle sortieren**
+  → *Visuals zuerst* oder *Audio zuerst* legt alle Kanäle der einen Art nach
   oben und die der anderen nach unten. Innerhalb jeder Art bleibt die
   Reihenfolge, wie sie ist — das Bild ändert sich dadurch **nicht**. Ein
   Eintrag ist grau, wenn die Kanäle schon so liegen.
 - **Kanalfarben:** Jeder Kanal hat seine eigene Farbe — Bild-Kanäle kühle
   Töne (Blau, Violett, Grün …), Audio-Kanäle warme (Orange, Rot, Gelb …), so
   bleibt die Art an der Farbe erkennbar. Ein neuer Kanal bekommt die nächste
-  freie Farbe seiner Reihe. Rechtsklick auf die Zeile → **Channel color...**
-  wählt eine beliebige andere, **Reset channel color** gibt ihm wieder eine
+  freie Farbe seiner Reihe. Rechtsklick auf die Zeile → **Kanalfarbe...**
+  wählt eine beliebige andere, **Kanalfarbe zurücksetzen** gibt ihm wieder eine
   Farbe der Reihe. Die Farbe gehört dem Kanal und steht in der Datei: sie
   bleibt, wenn ein anderer Kanal gelöscht wird. Eine ältere Komposition ohne
   Farben bekommt sie beim Laden nach der Reihenfolge ihrer Kanäle.
@@ -2273,10 +2282,10 @@ Komposition die Musik selbst**: die Songs laufen zu ihren Zeiten, mehrere
 zugleich, wo sie sich überlagern. Der Player schweigt so lange, und die
 Playlist ruht.
 
-- **Anlegen:** Rechtsklick in die Zeitachse → *Add audio channel* (er heißt
+- **Anlegen:** Rechtsklick in die Zeitachse → *Audio-Kanal hinzufügen* (er heißt
   A1, A2 …) — oder einen Song **unter die letzte Zeile** ziehen; dort steht
-  dann „New audio channel".
-- **Songs hineinziehen:** aus dem **Audio Browser**, der **Playlist** oder dem
+  dann „Neuer Audio-Kanal".
+- **Songs hineinziehen:** aus dem **Audio-Browser**, der **Playlist** oder dem
   Explorer in die Zeile des Audio-Kanals. Der Clip ist so lang wie der Song
   und zeigt dessen **Wellenform** (sie erscheint kurz nach dem Ablegen). Songs
   fallen nur in Audio-Kanäle, Presets nur in die anderen.
@@ -2286,7 +2295,7 @@ Playlist ruht.
   Länger als der Song lässt sich der Clip nicht ziehen. Die Clip-Zeile unten
   nennt die Stelle im Song, an der er einsetzt.
 - **Loops als Clips:** auch ein Loop (`.lvloop`, §16) fällt in einen
-  Audio-Kanal — aus dem Audio Browser oder dem Explorer. Der neue Clip ist
+  Audio-Kanal — aus dem Audio-Browser oder dem Explorer. Der neue Clip ist
   **einen Durchlauf** lang und hat kein Ende: länger gezogen **wiederholt** er
   sich, bis der Clip endet. Statt einer Wellenform steht ein gestrichelter
   Strich an jeder Stelle, an der der Loop von vorn beginnt. Die linke Kante
@@ -2296,46 +2305,46 @@ Playlist ruht.
   zeigt das Panel Player einen Durchlauf. Hat das Panel Loop dieselbe Datei
   gerade offen, spielt der Clip, was dort steht — **auch Ungespeichertes** —,
   und jede Änderung dort ist sofort in der Komposition zu hören.
-- **Ein- und Ausblenden:** wie am Bild — Griffe, Formen, Curve Editor, Stücke,
+- **Ein- und Ausblenden:** wie am Bild — Griffe, Formen, Kurven-Editor, Stücke,
   dieselben Presets. Der Pegel ist hier die **Lautstärke**: voller Pegel ist
   so laut, wie der Regler im Panel Player steht; die Wellenform im Clip wird
   mit dem Pegel schmaler.
 - **Gain — einen Clip lauter oder leiser als seine Datei:** ein selbst gebauter
   Loop ist oft viel leiser als ein fertiger Song. Das Feld **Gain** unten rechts
-  (nur mit *Edit*) hebt oder senkt einen Ton-Clip um bis zu 24 dB. Es ist
+  (nur mit *Bearbeiten*) hebt oder senkt einen Ton-Clip um bis zu 24 dB. Es ist
   getrennt von der Pegelkurve: die Blenden laufen weiter von 0 bis 1, das Gain
   kommt obendrauf. Welcher Song als **laufender Song** gilt, entscheidet
   weiter die Pegelkurve, nicht das Gain.
 - **Limiter — Spitzen über 0 dB abfangen:** hebt das Gain einen Clip an, oder
   spielen mehrere Songs zugleich, kann die Summe über 0 dB steigen und am
-  Ausgang hart abschneiden. Der Haken **Limiter** (in der Zeile von *Loop
-  overlap*, hinter *Visuals overlap themselves*, nur mit *Edit*; Standard: an)
+  Ausgang hart abschneiden. Der Haken **Limiter** (in der Zeile von
+  *Loop-Überlappung*, hinter *Visuals überlappen sich selbst*, nur mit *Bearbeiten*; Standard: an)
   senkt solche Spitzen weich unter −0,1 dB; was darunter bleibt, geht
   unverändert durch. Damit er nicht knackt, schaut er rund 5 ms voraus: mit
   gesetztem Haken kommt der Ton um diese 5 ms später, beim Umschalten springt
   er um so viel. Die Visuals sehen den Ton hinter dem Limiter. Der Haken
   gehört zur Komposition und steht in ihrer Datei; er wirkt, solange der
   Composer den Ton führt.
-- **Match loudness — alle Clips gleich laut:** der Knopf **Match loudness...**
-  unten rechts (immer da, wählbar mit *Edit*) oder
-  Rechtsklick auf einen Ton-Clip → **Match loudness to this clip...** öffnet
+- **Lautheit angleichen — alle Clips gleich laut:** der Knopf **Lautheit angleichen...**
+  unten rechts (immer da, wählbar mit *Bearbeiten*) oder
+  Rechtsklick auf einen Ton-Clip → **Lautheit an diesen Clip angleichen...** öffnet
   einen Dialog. Er misst jeden Ton-Clip nach EBU R128 (LUFS) — genau den Teil,
   den der Clip spielt, ohne seine Pegelkurve; einen Loop einen Durchlauf lang,
   mit dem Nachklang des vorigen. Das läuft im Hintergrund, Zeile um Zeile;
   einen schon gemessenen Song kennt LumiViz auch nach einem Neustart
-  (*Measure again* misst neu). Oben wählt **Target**, woran angeglichen wird:
+  (*Neu messen* misst neu). Oben wählt **Ziel**, woran angeglichen wird:
   ein Clip — er behält 0 dB, jeder andere bekommt den Abstand seiner Lautheit —
-  oder **Fixed level** mit einem Wert in LUFS. Zuerst ist der lauteste Clip
-  gewählt; Fixed level merkt sich der Dialog. Je Zeile stehen **Loudness**,
-  **Peak**, das **Gain** als Schieber und **Suggested**; käme die Spitze mit
+  oder **Fester Pegel** mit einem Wert in LUFS. Zuerst ist der lauteste Clip
+  gewählt; Fester Pegel merkt sich der Dialog. Je Zeile stehen **Lautheit**,
+  **Spitze**, das **Gain** als Schieber und **Vorschlag**; käme die Spitze mit
   dem Vorschlag über 0 dB, steht er gelb mit Warnzeichen, und darunter, was der
-  Limiter daraus macht. **Use suggestions** übernimmt alle Vorschläge.
+  Limiter daraus macht. **Vorschläge übernehmen** übernimmt alle Vorschläge.
   Der Dialog sperrt den Composer nicht: was in ihm steht, **hört man sofort**,
-  während der Composer spielt. **Listen A/B** wechselt zwischen den Gains von
+  während der Composer spielt. **Zu hören: A/B** wechselt zwischen den Gains von
   vorher (A) und denen im Dialog (B); **▶** in einer Zeile springt in die Mitte
-  dieses Clips und spielt. Solange der Dialog offen ist, ist *Edit* grau.
-  **OK** übernimmt alles als **einen** Schritt („Match loudness“, mit Ctrl+Z
-  zurück), **Cancel** oder Schließen stellt die Gains von vorher wieder her.
+  dieses Clips und spielt. Solange der Dialog offen ist, ist *Bearbeiten* grau.
+  **OK** übernimmt alles als **einen** Schritt („Lautheit angleichen“, mit Ctrl+Z
+  zurück), **Abbrechen** oder Schließen stellt die Gains von vorher wieder her.
   Clips ausgeschalteter Kanäle stehen grau in der Liste und werden mitgemessen.
 - **Mehrere Audio-Kanäle — Songs überlagern und überblenden:** alle
   eingeschalteten Audio-Kanäle spielen **zugleich**, jeder Song mit seiner
@@ -2346,7 +2355,7 @@ Playlist ruht.
   **Summe** aller gerade spielenden Songs, jeder mit seinem Pegel — ein Song,
   der gerade leise eingeblendet wird, bewegt das Bild auch nur wenig.
 - **Der laufende Song:** Songtext (Karaoke-Ebene, Lyrics), Tags in
-  Text-Vorlagen, Tag View, die Markierung im Audio Browser und „bei
+  Text-Vorlagen, Tag View, die Markierung im Audio-Browser und „bei
   Songwechsel" im Host Switcher folgen **einem** Song — dem, dessen
   Pegelkurve an der Stelle am höchsten steht. In einer Überblendung wechselt
   das dort, wo sich die beiden Kurven kreuzen. Stehen zwei gleich hoch, bleibt
@@ -2357,9 +2366,9 @@ Playlist ruht.
   Komposition still weiter.
 - **Das Panel Player** zeigt dann den laufenden Song als **„Composer -
   <Titel>"**, mit Künstler, Stelle im Song und Länge:
-  - **Play / Pause** und **Stop** wirken auf die ganze Komposition — auch in
-    einer Lücke. Der Play-Knopf zeigt, ob die **Komposition** läuft.
-  - **Next / Previous** springen zum Anfang des nächsten bzw. vorigen Songs
+  - **Abspielen / Pause** und **Stopp** wirken auf die ganze Komposition — auch in
+    einer Lücke. Der Abspielen-Knopf zeigt, ob die **Komposition** läuft.
+  - **Weiter / Zurück** springen zum Anfang des nächsten bzw. vorigen Songs
     der Komposition.
   - Ein Griff in den **Fortschrittsbalken** springt im gezeigten Song; die
     Komposition springt an die Stelle, an der das zu hören ist (höchstens bis
@@ -2371,13 +2380,13 @@ Playlist ruht.
     steht im Panel Composer.
 
   Dasselbe gilt für die Kürzel und das Menü.
-- **Aus:** Mit dem letzten Audio-Kanal auf *Channel enabled* aus oder dem
+- **Aus:** Mit dem letzten Audio-Kanal auf *Kanal eingeschaltet* aus oder dem
   Composer aus endet der Ton der Komposition, und der Player gehört wieder der
   Playlist. Spielte er, als die Komposition übernahm, **spielt er von selbst
   weiter**; sonst steht er angehalten auf seinem Titel. Abschalten lässt sich
   das Weiterspielen in den Einstellungen (unten). Hat der Player gar keinen
-  Titel geladen, zeigen das Panel Player und Tag View danach **„No track
-  loaded"**, und der Songtext der Komposition verschwindet.
+  Titel geladen, zeigen das Panel Player und Tag View danach **„Kein Titel
+  geladen"**, und der Songtext der Komposition verschwindet.
 
 **Trifft der gezogene Clip auf einen Nachbarn im selben Kanal,** entscheidet
 die Taste, die du beim Ziehen hältst:
@@ -2395,14 +2404,14 @@ du frei.
 
 **Das Ende der Komposition** folgt dem letzten Clip: wird er kürzer,
 verschoben oder gelöscht, endet die Komposition entsprechend früher — Loop
-und die Einstellung *End of a Composition* greifen dort. Soll sie länger
-laufen (oder früher enden) als ihre Clips, setz bei eingeschaltetem **Edit**
-unten den Haken **Fixed end** und stell die Zeit daneben ein. Das feste Ende
+und die Einstellung *Ende einer Komposition* greifen dort. Soll sie länger
+laufen (oder früher enden) als ihre Clips, setz bei eingeschaltetem **Bearbeiten**
+unten den Haken **Festes Ende** und stell die Zeit daneben ein. Das feste Ende
 trägt im Lineal eine eigene, orange Marke; die leere Strecke zwischen dem
 letzten Clip und dem Ende ist schraffiert — dort ist das Bild schwarz.
 
-**Die Schleife mit Überlappung** (Feld **Loop overlap** unten im Panel, bei
-eingeschaltetem **Edit**): Mit **Loop** an beginnt die Komposition um diese
+**Die Schleife mit Überlappung** (Feld **Loop-Überlappung** unten im Panel, bei
+eingeschaltetem **Bearbeiten**): Mit **Loop** an beginnt die Komposition um diese
 Zeit **vor** ihrem Ende wieder von vorn — ihre letzten und ihre ersten
 Sekunden laufen zugleich, im Bild und im Ton. Die Runde wird dadurch um die
 Überlappung kürzer.
@@ -2420,30 +2429,30 @@ Sekunden laufen zugleich, im Bild und im Ton. Die Runde wird dadurch um die
   Klick ins vordere nur den Anfang.
 - Es wirkt höchstens die halbe Länge der Komposition. **0** = die Schleife
   springt wie bisher vom Ende an den Anfang.
-- **Songs overlap themselves** (Standard: an) betrifft einen Song, der in
+- **Songs überlappen sich selbst** (Standard: an) betrifft einen Song, der in
   beiden Fenstern liegt — etwa einen über die ganze Komposition. An: er
   spielt im Fenster zweimal, sein Ende klingt aus, während sein Anfang schon
   läuft. Aus: er spielt sein Ende zu Ende und springt dann im Song zurück.
-- **Visuals overlap themselves** (Standard: aus) betrifft einen **Bild-Clip**
+- **Visuals überlappen sich selbst** (Standard: aus) betrifft einen **Bild-Clip**
   in beiden Fenstern — etwa ein Preset über die ganze Komposition. Aus: er
   läuft einmal durch, ohne Neustart; im Fenster gilt der höhere seiner zwei
   Pegel. An: im Fenster läuft er zweimal — das laufende Exemplar spielt das
   Ende, ein frisch gestartetes wird für den Anfang darübergemischt, jedes mit
   seinem Pegel; hinter dem Fenster läuft das frische allein weiter. Das lädt
   das Preset kurz vor dem Umschlag ein zweites Mal und braucht für die Dauer
-  des Fensters den doppelten Grafikspeicher. Der Clip, an dem *Sync on Effect
-  Chain* gerade hängt, läuft immer nur einmal.
+  des Fensters den doppelten Grafikspeicher. Der Clip, an dem *Mit Effektkette
+  synchron* gerade hängt, läuft immer nur einmal.
 
 Beide Werte gehören zur Komposition und stehen in ihrer Datei. Auch ohne
 Überlappung beginnt eine Schleife jetzt weicher: die ersten Clips sind beim
 Umschlag schon geladen, und ein Song über die ganze Länge setzt nahtlos neu
 an.
 
-**Die ganze Komposition ein- und ausblenden** (Felder **Fade in** und **Fade
-out** daneben, bei eingeschaltetem **Edit**): Die Komposition blendet über
+**Die ganze Komposition ein- und ausblenden** (Felder **Einblenden** und **Ausblenden**
+daneben, bei eingeschaltetem **Bearbeiten**): Die Komposition blendet über
 diese Zeit am Anfang ein und vor ihrem Ende aus — Bild **und** Ton, zusätzlich
 zu den Pegelkurven der Clips. Das gilt **immer**: beim ersten Start, in jeder
-Runde einer Schleife und ohne Loop. Zusammen mit *Loop overlap* ergibt das
+Runde einer Schleife und ohne Loop. Zusammen mit *Loop-Überlappung* ergibt das
 eine fertige Überblendung von Ende und Anfang, ohne dass du die Clips einzeln
 blenden musst. Die Karaoke-Ebene wird nicht mitgeblendet. Auch diese Werte
 stehen in der Datei der Komposition; **0** = keine Blende.
@@ -2454,20 +2463,20 @@ Komposition gemischt wird, als einen Balken über ihre ganze Länge, und sie
 lässt sich bedienen **wie die Pegelkurve eines Clips**:
 
 - **Anklicken** wählt sie aus; die Zeile unter der Zeitachse nennt sie dann.
-- **Die Blenden:** oben im Balken sitzt je ein Griff für die Länge von *Fade
-  in* und *Fade out* — ziehen ändert dieselben Werte wie die zwei Felder.
-  Rechtsklick → *Fade in* / *Fade out* wählt die Form aus den Blenden-Presets,
-  *Edit fade in curve...* / *Edit fade out curve...* öffnet den **Curve
-  Editor**.
-- **Stücke:** Rechtsklick → *Add shape here* legt an dieser Stelle eine
+- **Die Blenden:** oben im Balken sitzt je ein Griff für die Länge von *Einblenden*
+  und *Ausblenden* — ziehen ändert dieselben Werte wie die zwei Felder.
+  Rechtsklick → *Einblenden* / *Ausblenden* wählt die Form aus den Blenden-Presets,
+  *Einblendkurve bearbeiten...* / *Ausblendkurve bearbeiten...* öffnet den
+  **Kurven-Editor**.
+- **Stücke:** Rechtsklick → *Form hier hinzufügen* legt an dieser Stelle eine
   Absenkung in die Kurve — etwa für eine Ansage oder einen ruhigen Übergang.
   Die Raute verschiebt sie, die Striche an den Kanten ändern die Weite; im
-  Curve Editor lässt sie sich formen und mit **Flipped** zur Anhebung machen.
-- **Grundpegel:** im Curve Editor, Feld *Base level* — der Pegel der ganzen
+  Kurven-Editor lässt sie sich formen und mit **Umgekehrt** zur Anhebung machen.
+- **Grundpegel:** im Kurven-Editor, Feld *Grundpegel* — der Pegel der ganzen
   Komposition zwischen den Teilen.
-- **Das Ende ziehen:** Ist **Fixed end** angehakt, lässt sich die rechte Kante
+- **Das Ende ziehen:** Ist **Festes Ende** angehakt, lässt sich die rechte Kante
   des Balkens ziehen — das ändert das feste Ende, wie das Zeitfeld daneben. Es
-  rastet ein wie ein Clip (mit Alt frei). Ohne *Fixed end* folgt das Ende dem
+  rastet ein wie ein Clip (mit Alt frei). Ohne *Festes Ende* folgt das Ende dem
   letzten Clip, die Kante lässt sich dann nicht ziehen.
 
 Ein Unterschied zum Clip: Ein Stück der Zeile MASTER liegt an einer **festen
@@ -2482,8 +2491,8 @@ Clips, und steht in der Datei der Komposition.
 liegen zwei weitere Zeilen derselben Art. **VISUAL** ist eine Pegelkurve nur
 für das Bild, **AUDIO** eine nur für den Ton. Beide lassen sich bedienen wie
 die Zeile MASTER: anklicken, Griffe der Blenden, Rechtsklick für Formen,
-Stücke und den Curve Editor, Grundpegel. Zwei Unterschiede: die Felder *Fade
-in* und *Fade out* unten im Panel gehören MASTER — an VISUAL und AUDIO zieht
+Stücke und den Kurven-Editor, Grundpegel. Zwei Unterschiede: die Felder *Einblenden*
+und *Ausblenden* unten im Panel gehören MASTER — an VISUAL und AUDIO zieht
 man die Blende am Griff —, und das feste Ende zieht man nur an MASTER.
 
 Die Kurven werden **malgenommen**: das Bild bekommt *Clip × MASTER × VISUAL*,
@@ -2501,14 +2510,14 @@ Musik ab, reagieren sie auch schwächer.
 **Die Zeile KARAOKE — der Songtext über der Zeit:** Die vierte Zeile ist die
 Pegelkurve der **Karaoke-Ebene**: sie bestimmt, wie stark der Songtext über
 dem Bild liegt. Bedient wird sie wie die anderen — Blenden am Griff, Stücke,
-Curve Editor. So lässt sich der Text für ein Solo ausblenden, erst mit der
+Kurven-Editor. So lässt sich der Text für ein Solo ausblenden, erst mit der
 ersten Strophe einblenden oder die ganze Komposition über halb durchsichtig
 halten. Sie steht für sich: MASTER und VISUAL blenden den Songtext **nicht**
 mit — wer Bild und Text zusammen ausblenden will, zieht beide Kurven.
 
 Die Zeile wirkt nur, wenn die Karaoke-Ebene **an** ist. Dafür sitzt oben im
-Panel der Haken **Karaoke** — derselbe Schalter wie *Karaoke on* im Panel
-Karaoke, *View → Karaoke* und Ctrl+K; wo immer man schaltet, zeigen es alle.
+Panel der Haken **Karaoke** — derselbe Schalter wie *Karaoke an* im Panel
+Karaoke, *Ansicht → Karaoke* und Ctrl+K; wo immer man schaltet, zeigen es alle.
 Die Kurve ist für Geplantes, der Haken für den Moment. Ein Teil des Songtexts
 mit der Mischart *XOR* kennt keine Stärke: er ist voll da, bis die Kurve null
 erreicht.
@@ -2517,38 +2526,38 @@ Die vier Zeilen sind niedriger als ein Kanal; ohne eingestellte Kurve zeigt
 jede einen leeren Balken und ändert nichts.
 
 **Speichern:** Ein Stern hinter dem Dateinamen zeigt ungespeicherte
-Änderungen. **Save** schreibt sie in die geladene Datei, **Save As...** fragt
-nach einem neuen Namen und arbeitet dann mit dieser Datei weiter. Vor *Open
-Composition*, *Close Composition* und dem Beenden fragt LumiViz bei
-ungespeicherten Änderungen nach (Save / Discard / Cancel).
+Änderungen. **Speichern** schreibt sie in die geladene Datei, **Speichern unter...** fragt
+nach einem neuen Namen und arbeitet dann mit dieser Datei weiter. Vor *Komposition
+öffnen*, *Komposition schließen* und dem Beenden fragt LumiViz bei
+ungespeicherten Änderungen nach (Speichern / Verwerfen / Abbrechen).
 
 Läuft die Komposition, während du sie bearbeitest, siehst du die Änderung
 sofort; die Presets der Clips laufen dabei weiter.
 
 ### Einstellungen
 
-*Settings → Panels:*
+*Einstellungen → Panels:*
 
 | Einstellung | Wahl | Wirkung |
 |---|---|---|
-| **Open Composition** | *Starts playing* (Standard) | Öffnen spielt sofort ab |
-| | *Holds at the start* | Öffnen schaltet den Composer ein und wartet am Anfang auf Play |
-| **End of a Composition** | *Hold at the end* (Standard) | Am Ende bleibt die Marke stehen, das Bild ist schwarz, der Composer bleibt an. Play beginnt von vorn |
-| | *Return to the start* | Am Ende springt die Marke an den Anfang und wartet, wie nach Stopp |
-| | *Switch the Composer off* | Am Ende kommt die Effektkette zurück; die Komposition bleibt im Panel |
-| **Composer off** | *Player resumes when the Composer hands the audio back* (Standard: an) | Spielte der Player, als eine Komposition mit Audio-Kanal übernahm, spielt er von selbst weiter, sobald der Composer den Ton wieder abgibt. Aus: er bleibt angehalten |
-| **Composer on** | *Composition continues when the Composer is switched on again* (Standard: an) | Lief die Komposition, als der Composer ausgeschaltet wurde, läuft sie beim Einschalten weiter. Aus: sie wartet an der gemerkten Stelle auf Play. Eine neu geladene Komposition folgt *Open Composition* |
-| **New clip length** | 1 bis 600 s (Standard: 20 s) | So lang wird ein Preset, das du in eine Komposition ziehst. In einer Lücke reicht es weiter höchstens bis zum nächsten Clip; Songs behalten ihre eigene Länge |
-| **Scroll with playhead** | *Smooth* (Standard) | Hineingezoomt bleibt die Abspielmarke in der Mitte der Zeitachse, die Clips ziehen unter ihr durch |
-| | *By page* | Der Ausschnitt steht, bis die Abspielmarke ihn verlässt, und blättert dann weiter |
+| **Komposition öffnen** | *Spielt sofort* (Standard) | Öffnen spielt sofort ab |
+| | *Wartet am Anfang* | Öffnen schaltet den Composer ein und wartet am Anfang auf Abspielen |
+| **Ende einer Komposition** | *Am Ende stehen bleiben* (Standard) | Am Ende bleibt die Marke stehen, das Bild ist schwarz, der Composer bleibt an. Abspielen beginnt von vorn |
+| | *Zum Anfang zurück* | Am Ende springt die Marke an den Anfang und wartet, wie nach Stopp |
+| | *Composer ausschalten* | Am Ende kommt die Effektkette zurück; die Komposition bleibt im Panel |
+| **Composer aus** | *Player spielt weiter, wenn der Composer den Ton zurückgibt* (Standard: an) | Spielte der Player, als eine Komposition mit Audio-Kanal übernahm, spielt er von selbst weiter, sobald der Composer den Ton wieder abgibt. Aus: er bleibt angehalten |
+| **Composer an** | *Komposition läuft weiter, wenn der Composer wieder eingeschaltet wird* (Standard: an) | Lief die Komposition, als der Composer ausgeschaltet wurde, läuft sie beim Einschalten weiter. Aus: sie wartet an der gemerkten Stelle auf Abspielen. Eine neu geladene Komposition folgt *Komposition öffnen* |
+| **Länge neuer Clips** | 1 bis 600 s (Standard: 20 s) | So lang wird ein Preset, das du in eine Komposition ziehst. In einer Lücke reicht es weiter höchstens bis zum nächsten Clip; Songs behalten ihre eigene Länge |
+| **Mit Abspielposition rollen** | *Stetig* (Standard) | Hineingezoomt bleibt die Abspielmarke in der Mitte der Zeitachse, die Clips ziehen unter ihr durch |
+| | *Seitenweise* | Der Ausschnitt steht, bis die Abspielmarke ihn verlässt, und blättert dann weiter |
 
-*End of a Composition* gilt nur, wenn **Loop** aus ist. *Scroll with
-playhead* gilt nur, wenn der gleichnamige Schalter im Panel Composer an ist.
+*Ende einer Komposition* gilt nur, wenn **Loop** aus ist. *Mit
+Abspielposition rollen* gilt nur, wenn der gleichnamige Schalter im Panel Composer an ist.
 
 ### Über den Neustart
 
 War beim Beenden eine Komposition geladen, liegt sie nach dem nächsten Start
-wieder im Panel. Was dann läuft, bestimmt die Taste **Resume after restart**:
+wieder im Panel. Was dann läuft, bestimmt die Taste **Nach Neustart fortsetzen**:
 
 - **Aus (Standard):** der Composer ist aus, es läuft die Effektkette mit dem
   zuletzt benutzten Preset. Die Komposition wartet im Panel.
@@ -2556,7 +2565,7 @@ wieder im Panel. Was dann läuft, bestimmt die Taste **Resume after restart**:
   aus, dieselbe Stelle, laufend oder angehalten.
 
 Festgehalten wird der Stand beim geordneten Beenden; nach einem Absturz gilt
-der vom letzten Beenden davor. Nach *Close Composition* kommt nichts zurück.
+der vom letzten Beenden davor. Nach *Komposition schließen* kommt nichts zurück.
 
 ### Eine Komposition von Hand schreiben
 
@@ -2603,11 +2612,11 @@ Eine `.lvcomp` ist eine Textdatei (JSON). Die kleinste sinnvolle Fassung:
 | `channels` | Die Kanäle, **der unterste zuerst** — spätere liegen darüber |
 | `file` | Die Preset-Datei, absolut oder **relativ zur `.lvcomp`** |
 | `start`, `end` | In Millisekunden auf der Zeitachse. Clips eines Kanals überlappen nicht |
-| `enabled` (am Clip) | Freiwillig: `false` = der Clip ist ausgeschaltet (*Clip enabled*). Ohne Angabe ist er an |
-| `blend` | Mischart mit dem, was darunter liegt: 0 Normal · 1 Additive · 2 Subtract · 3 Maximum · 4 Minimum · 5 Multiply · 6 Xor |
+| `enabled` (am Clip) | Freiwillig: `false` = der Clip ist ausgeschaltet (*Clip eingeschaltet*). Ohne Angabe ist er an |
+| `blend` | Mischart mit dem, was darunter liegt: 0 Normal · 1 Additiv · 2 Subtrahieren · 3 Maximum · 4 Minimum · 5 Multiplizieren · 6 Xor |
 | `fadeIn`, `fadeOut` | Ein- und Ausblendung, beide freiwillig: `ms` ist die eingestellte Dauer, `shape` die Form. Ohne beide läuft der Clip von Anfang bis Ende auf seinem Grundpegel |
 | `shape` | Eine Form ohne Zeit: `points` mit `x` (Anteil der Dauer, 0 … 1) und `y` (Pegel, 0 … 1). Eine Blende (`kind` `fade`) läuft von (0, 0) nach (1, 1); als `fadeOut` wird dieselbe Form rückwärts gelesen |
-| `curve` | Form des Abschnitts **bis zum nächsten Punkt**: 0 linear · 1 S-Kurve · 2 Ease in · 3 Ease out · 4 exponentiell · 5 halten (Sprung am nächsten Punkt) · 6 Bézier |
+| `curve` | Form des Abschnitts **bis zum nächsten Punkt**: 0 linear · 1 S-Kurve · 2 Ease-In · 3 Ease-Out · 4 exponentiell · 5 halten (Sprung am nächsten Punkt) · 6 Bézier |
 | `base` | Grundpegel des Clips, 0 … 1 (ohne Angabe 1): der Pegel zwischen den Teilen. Die Blenden laufen von null bis dorthin |
 | `kind` (am Kanal) | `visual` — Presets als Clips — oder `audio` — Songs als Clips. Ein Clip im Audio-Kanal hat dieselben Felder für Zeit und Pegelkurve; statt `blend` trägt er `offset` |
 | `gain` | Nur im Audio-Kanal, freiwillig: das Gain des Clips in dB, −24 … +24 (ohne Angabe 0) — zu hören ist die Datei mal Gain mal Pegelkurve |
@@ -2618,9 +2627,9 @@ Eine `.lvcomp` ist eine Textdatei (JSON). Die kleinste sinnvolle Fassung:
 | `length` | Festes Ende in Millisekunden (optional). Ohne Angabe, mit 0 oder genau am Ende des letzten Clips folgt das Ende dem letzten Clip |
 | `gridSeconds` | Das Raster beim Ziehen in Sekunden (ohne Angabe 1) |
 | `color` (am Kanal) | Die Farbe der Clips des Kanals als `"#rrggbb"`, freiwillig. Ohne Angabe vergibt LumiViz beim Laden eine Farbe seiner Reihe (kühl für Bild, warm für Ton) |
-| `loop` | Die Schleife, freiwillig: `overlap` (Millisekunden, um die der Anfang vor dem Ende beginnt — *Loop overlap*), `songsTwice` (*Songs overlap themselves*, ohne Angabe an) und `visualsTwice` (*Visuals overlap themselves*, ohne Angabe aus) |
+| `loop` | Die Schleife, freiwillig: `overlap` (Millisekunden, um die der Anfang vor dem Ende beginnt — *Loop-Überlappung*), `songsTwice` (*Songs überlappen sich selbst*, ohne Angabe an) und `visualsTwice` (*Visuals überlappen sich selbst*, ohne Angabe aus) |
 | `limiter` | Der Haken *Limiter*, freiwillig: steht nur als `false` in der Datei, wenn er aus ist; ohne Angabe an |
-| `fade` | Die Blenden der Zeile MASTER, freiwillig: `in` und `out` in Millisekunden (*Fade in*, *Fade out*), dazu wahlweise `inShape` und `outShape` mit einer Form wie bei `fadeIn` |
+| `fade` | Die Blenden der Zeile MASTER, freiwillig: `in` und `out` in Millisekunden (*Einblenden*, *Ausblenden*), dazu wahlweise `inShape` und `outShape` mit einer Form wie bei `fadeIn` |
 | `level` | Grundpegel und Stücke der Zeile MASTER, freiwillig: `base` (0 … 1, ohne Angabe 1) und `shapes` wie am Clip — nur dass ein Stück hier `at` trägt statt `pos`: seine Mitte als **feste Zeit** in Millisekunden. Wird die Komposition länger oder kürzer, bleibt es an dieser Zeit; ein Stück im Clip wandert dagegen anteilig mit |
 | `visualMaster`, `audioMaster`, `karaokeMaster` | Die Kurven der Zeilen VISUAL, AUDIO und KARAOKE, jede freiwillig und mit denselben Feldern: `in`, `out`, `inShape`, `outShape`, `base`, `shapes` (mit `at`) |
 
@@ -2655,27 +2664,27 @@ Importieren: `asset\loop\midi\band_demo.mid`.
 
 ### Das Panel Loop
 
-**View → Panels → Loop.**
+**Ansicht → Panels → Loop.**
 
 | Element | Wirkung |
 |---|---|
-| Dateiname | Der geladene Loop; ein Stern heißt: es gibt Ungespeichertes. „untitled" = noch nie gespeichert |
+| Dateiname | Der geladene Loop; ein Stern heißt: es gibt Ungespeichertes. „unbenannt" = noch nie gespeichert |
 | **Tags...** | Titel, Künstler, Album, Jahr, Genre, Nummer und Songtext des Loops — was das Panel Player zeigt, wenn der Loop als Clip im Composer läuft. Ohne Titel gilt der Dateiname |
-| **Export audio...** | Der ganze Loop als WAV-Datei, wie das Panel ihn spielt — siehe „Als WAV exportieren“ |
-| **Export MIDI...** | NEU in 1.217.0. Die Noten des ganzen Loops als MIDI-Datei (`.mid`) — siehe „Als MIDI exportieren“ |
-| **New** / **Load...** / **Save** / **Save As...** | Ein leerer Loop mit einem Kanal; eine Datei laden; speichern. **Load...** nimmt auch MIDI-Dateien (`.mid`, NEU in 1.215.0) und macht daraus einen neuen Loop — siehe „MIDI-Dateien importieren“. New, Load und das Beenden von LumiViz fragen nach, wenn Ungespeichertes verloren ginge (Save / Discard / Cancel). Der zuletzt geladene Loop steht nach dem Neustart wieder da |
-| **Play** / **Stop** | Spielt den Loop im Kreis — von vorn oder ab der grünen Marke im Lineal |
+| **Audio exportieren...** | Der ganze Loop als WAV-Datei, wie das Panel ihn spielt — siehe „Als WAV exportieren“ |
+| **MIDI exportieren...** | NEU in 1.217.0. Die Noten des ganzen Loops als MIDI-Datei (`.mid`) — siehe „Als MIDI exportieren“ |
+| **Neu** / **Laden...** / **Speichern** / **Speichern unter...** | Ein leerer Loop mit einem Kanal; eine Datei laden; speichern. **Laden...** nimmt auch MIDI-Dateien (`.mid`, NEU in 1.215.0) und macht daraus einen neuen Loop — siehe „MIDI-Dateien importieren“. Neu, Laden und das Beenden von LumiViz fragen nach, wenn Ungespeichertes verloren ginge (Speichern / Verwerfen / Abbrechen). Der zuletzt geladene Loop steht nach dem Neustart wieder da |
+| **Abspielen** / **Stopp** | Spielt den Loop im Kreis — von vorn oder ab der grünen Marke im Lineal |
 | **BPM** | Das Tempo des ganzen Loops, 20 bis 400. NEU in 1.207.0: trägt die Zeile **Tempo** Punkte, ist BPM das Tempo **bis zum ersten Punkt** — siehe „Das Tempo über die Zeit“ unten |
 | Zeile **Tempo** | NEU in 1.207.0. Unter dem Lineal, über allen Kanälen, zwei Kanalzeilen hoch: der Verlauf des Tempos über den ganzen Loop — siehe unten |
-| **Beats per bar**, **Steps per beat**, **Swing** | NEU in 1.205.0 hier (bis 1.204.0 im Drum-Editor). Das Raster des **ganzen Loops**: Schläge je Takt, Schritte je Schlag (1 bis 16) und Swing — er verzögert jeden zweiten Schritt eines Schlags, bei 100 % um einen halben Schritt, an Drum-Schritten wie an Noten. Ein Muster kann mit seinem **Swing offset** davon abweichen (Drum- und Instrument-Editor). Je ein Schritt für Ctrl+Z |
-| Zeile daneben | Tempo, Zahl der Kanäle, Takte und Dauer eines Durchlaufs; beim Spielen rechts die Stelle als *Bar · Step* |
-| **Scroll with playhead** | Standard an. Läuft eine Marke — **Play**, **Play pattern** oder der Composer —, folgen ihr die Achse und die Editoren, wenn sie hineingezoomt oder länger als das Fenster sind; stetig oder seitenweise wie für den Composer eingestellt (Settings). Während du an einem Rollbalken ziehst, rollt nichts. Spielt der Composer denselben Loop mehrfach zugleich, steht die Marke beim lautesten Clip, die übrigen sind blasser zu sehen. Liegt ein Muster im Loop zugleich in mehreren Kanälen, zeigt sein Editor jede Stelle — voll die des zuletzt begonnenen Clips |
-| **Fit** | Zeigt den ganzen Loop, die Zeilen in normaler Höhe (auch Ctrl+0) |
-| Achse | Lineal mit Taktnummern, je Kanal eine Zeile, die Clips als Blöcke; unten die Zeile *New channel* |
-| Klick oder Ziehen im **Lineal** | Spielt der Loop, springt er an die Stelle (auf den Schritt genau). Sonst setzt es die **grüne Marke**: dort beginnt **Play**. Ein Klick ganz links nimmt sie wieder an den Anfang; ein anderer Loop beginnt wieder vorn |
+| **Schläge je Takt**, **Schritte je Schlag**, **Swing** | NEU in 1.205.0 hier (bis 1.204.0 im Drum-Editor). Das Raster des **ganzen Loops**: Schläge je Takt, Schritte je Schlag (1 bis 16) und Swing — er verzögert jeden zweiten Schritt eines Schlags, bei 100 % um einen halben Schritt, an Drum-Schritten wie an Noten. Ein Muster kann mit seinem **Swing-Versatz** davon abweichen (Drum- und Instrument-Editor). Je ein Schritt für Ctrl+Z |
+| Zeile daneben | Tempo, Zahl der Kanäle, Takte und Dauer eines Durchlaufs; beim Spielen rechts die Stelle als *Takt · Schritt* |
+| **Mit Abspielposition rollen** | Standard an. Läuft eine Marke — **Abspielen**, **Muster abspielen** oder der Composer —, folgen ihr die Achse und die Editoren, wenn sie hineingezoomt oder länger als das Fenster sind; stetig oder seitenweise wie für den Composer eingestellt (Einstellungen). Während du an einem Rollbalken ziehst, rollt nichts. Spielt der Composer denselben Loop mehrfach zugleich, steht die Marke beim lautesten Clip, die übrigen sind blasser zu sehen. Liegt ein Muster im Loop zugleich in mehreren Kanälen, zeigt sein Editor jede Stelle — voll die des zuletzt begonnenen Clips |
+| **Einpassen** | Zeigt den ganzen Loop, die Zeilen in normaler Höhe (auch Ctrl+0) |
+| Achse | Lineal mit Taktnummern, je Kanal eine Zeile, die Clips als Blöcke; unten die Zeile *Neuer Kanal* |
+| Klick oder Ziehen im **Lineal** | Spielt der Loop, springt er an die Stelle (auf den Schritt genau). Sonst setzt es die **grüne Marke**: dort beginnt **Abspielen**. Ein Klick ganz links nimmt sie wieder an den Anfang; ein anderer Loop beginnt wieder vorn |
 | Clip-Zeile | Zum angeklickten Clip: Basis, Takte, Wiederholungen und wie viele Clips die Basis spielen |
-| Kanal am **Namen** ziehen | Legt den Kanal an einen anderen Platz — ein Strich zeigt, wo er landet; Esc bricht ab. Oder Rechtsklick auf den Namen → **Move channel up** / **Move channel down**. Clips und Auswahl gehen mit, der Klang bleibt; ein Schritt für Undo |
-| **Fader** rechts im Kanalkopf | Die Lautstärke des Kanals in dB, von −∞ bis +24 dB, für alle Clips darin — zum Mischen. Senkrecht **ziehen** oder das **Mausrad** stellt ihn in Schritten von 0,5 dB, mit **Shift** von 0,1 dB; **Doppelklick** öffnet ein Feld zum Tippen (auch „-6,5“ oder „-inf“); **Ctrl+Klick** setzt 0 dB. Bei 0 dB steht der Wert matt da, sonst gerahmt; über dem Feld nennt die Zeile unter der Achse die Gesten. Er wirkt nach den Effekten der Clips, wie an einem Mischpult; jeder Zug ist ein Schritt für Undo. Neben den Instrumenten liegen die Drums eines frischen Kits rund 8 dB leiser — hier gleicht man es aus |
+| Kanal am **Namen** ziehen | Legt den Kanal an einen anderen Platz — ein Strich zeigt, wo er landet; Esc bricht ab. Oder Rechtsklick auf den Namen → **Kanal nach oben** / **Kanal nach unten**. Clips und Auswahl gehen mit, der Klang bleibt; ein Schritt für Rückgängig |
+| **Fader** rechts im Kanalkopf | Die Lautstärke des Kanals in dB, von −∞ bis +24 dB, für alle Clips darin — zum Mischen. Senkrecht **ziehen** oder das **Mausrad** stellt ihn in Schritten von 0,5 dB, mit **Shift** von 0,1 dB; **Doppelklick** öffnet ein Feld zum Tippen (auch „-6,5“ oder „-inf“); **Ctrl+Klick** setzt 0 dB. Bei 0 dB steht der Wert matt da, sonst gerahmt; über dem Feld nennt die Zeile unter der Achse die Gesten. Er wirkt nach den Effekten der Clips, wie an einem Mischpult; jeder Zug ist ein Schritt für Rückgängig. Neben den Instrumenten liegen die Drums eines frischen Kits rund 8 dB leiser — hier gleicht man es aus |
 | Haken **Limiter** | Hält die Summe aller Kanäle unter 0 dB, solange das Panel den Loop spielt: Spitzen darüber — etwa von einem Fader über 0 dB — werden weich gesenkt statt abgeschnitten, alles darunter bleibt, wie es ist. Aus: die Summe geht, wie sie ist. Gehört zum Loop, Vorgabe an. Im Composer gilt stattdessen sein eigener Limiter |
 
 **Das Tempo über die Zeit: die Zeile Tempo.** NEU in 1.207.0. Ein Loop muss nicht in einem Tempo
@@ -2685,7 +2694,7 @@ spielt der Loop im Tempo des Felds **BPM**, wie bisher.
 
 | Element | Wirkung |
 |---|---|
-| Kopf der Zeile | „Tempo“, der Bereich, den die Zeile zeigt („52 – 152 BPM“), und „♩ = 120 from BPM“. Der Bereich reicht vom kleinsten bis zum größten Tempo, mit Rand, mindestens 20 BPM um das Feld BPM; zieht man darüber hinaus, wächst er mit |
+| Kopf der Zeile | „Tempo“, der Bereich, den die Zeile zeigt („52 – 152 BPM“), und „♩ = 120 aus BPM“. Der Bereich reicht vom kleinsten bis zum größten Tempo, mit Rand, mindestens 20 BPM um das Feld BPM; zieht man darüber hinaus, wächst er mit |
 | Gestrichelte Linie | Bis zum ersten Punkt gilt das Feld BPM, beschriftet „120 (BPM)“ |
 | Punkte, Linie | Violett. Zwischen zwei Punkten ändert sich das Tempo **allmählich** (eine Rampe) — gezeichnet als die Kurve, wie sie klingt. Nach dem letzten Punkt gilt sein Tempo bis zum Ende (gepunktet). An einem Punkt steht seine Zahl, wo sie sich ändert |
 | Senkrechter Strich | Ein **Sprung**: zwei Punkte an derselben Stelle — das Tempo wechselt dort sofort (ein neuer Abschnitt, *a tempo*). Eine **Fermate** ist ein Sprung auf ein langsameres Tempo und ein Sprung zurück |
@@ -2695,16 +2704,16 @@ spielt der Loop im Tempo des Felds **BPM**, wie bisher.
 | Griff eines Sprungs ziehen | Nur senkrecht: das Tempo dieser Seite des Sprungs |
 | Strich eines Sprungs ziehen | Waagrecht: beide Punkte zusammen |
 | **Doppelklick** auf einen Punkt | Ein Feld für das Tempo, auf eine Nachkommastelle |
-| **Rechtsklick** auf einen Punkt | **Delete point**; **Ramp shape** — wie die Rampe nach diesem Punkt verläuft: „1 — even over the steps“ (gleichmäßig über die Noten), „2 — even in time“ (gleichmäßig in der Zeit), „3 — as players do (default)“ (wie Spieler bremsen: zuerst wenig, gegen Ende mehr — nach Friberg & Sundberg 1999). Gesperrt, wo keine Rampe beginnt |
-| **Rechtsklick** in die freie Zeile | **Clear tempo** — alle Punkte weg |
+| **Rechtsklick** auf einen Punkt | **Punkt löschen**; **Rampenform** — wie die Rampe nach diesem Punkt verläuft: „1 — gleichmäßig über die Schritte“, „2 — gleichmäßig in der Zeit“, „3 — wie Spieler es tun (Standard)“ (wie Spieler bremsen: zuerst wenig, gegen Ende mehr — nach Friberg & Sundberg 1999). Gesperrt, wo keine Rampe beginnt |
+| **Rechtsklick** in die freie Zeile | **Tempo leeren** — alle Punkte weg |
 | **Esc** | Bricht einen Zug ab |
 
 Der Zeiger zeigt, was geht (offene Hand über einem Punkt, Doppelpfeil über dem Strich eines Sprungs,
 Kreuz in der freien Zeile), die Hinweiszeile des Panels sagt es in Worten. Jede Änderung ist ein
-Schritt für Undo. Mit dem Tempo laufen alle mit: jede Note, jede Wiederholung eines Clips spielt das
+Schritt für Rückgängig. Mit dem Tempo laufen alle mit: jede Note, jede Wiederholung eines Clips spielt das
 Tempo an ihrer Stelle; das **Echo** eines Clips ist ein Notenwert und gleitet mit (die Zeit in ms im
-Fenster Clip effects und *Repeat note* rechnen noch mit dem Feld BPM); ein **Wave-Clip** mit
-**Follow tempo** dehnt sich laufend mit (ohne Follow tempo spielt er, wie aufgenommen). Die Zeile
+Fenster Clip-Effekte und *Note wiederholen* rechnen noch mit dem Feld BPM); ein **Wave-Clip** mit
+**Tempo folgen** dehnt sich laufend mit (ohne Tempo folgen spielt er, wie aufgenommen). Die Zeile
 daneben nennt die Dauer eines Durchlaufs **mit** dem Tempoverlauf. Im **Composer** spielt ein
 Loop-Clip seinen Tempoverlauf bei jedem Durchlauf von vorn, seine Länge ist diese Dauer. Ein
 **eingefrorener** Clip friert nur neu ein, wenn sich das Tempo **in seinen Takten** ändert (oder im
@@ -2723,42 +2732,42 @@ Gain seines Clips. Die mitgelieferten Beispiele tragen zum Teil andere Werte (`e
 0,3) — deshalb klingen nicht alle gleich laut.
 
 **Wer den Ton hat.** Es spielt immer nur einer: der Composer, das Panel Loop
-oder der Player — in dieser Rangfolge. **Play** im Panel Loop hält den Player
-an; bei **Stop** spielt er weiter, wenn er vorher spielte. Solange **Play**
+oder der Player — in dieser Rangfolge. **Abspielen** im Panel Loop hält den Player
+an; bei **Stopp** spielt er weiter, wenn er vorher spielte. Solange **Abspielen**
 den ganzen Loop spielt, ist er der **laufende Song**: das Panel Player zeigt
 „Loop - <Titel>“, Text-Vorlagen, Karaoke und Tag View lesen seine **Tags**
-(ohne Titel den Dateinamen). **Play pattern** zählt nicht, und ein noch nie
-gespeicherter Loop auch nicht. Nach **Stop** gilt wieder der Titel des Players. Lautstärke und Mute
+(ohne Titel den Dateinamen). **Muster abspielen** zählt nicht, und ein noch nie
+gespeicherter Loop auch nicht. Nach **Stopp** gilt wieder der Titel des Players. Lautstärke und Mute
 des Players gelten auch für den Loop, und die Visuals reagieren auf ihn.
-Hat der **Composer** den Ton, ist Play im Panel Loop grau.
+Hat der **Composer** den Ton, ist Abspielen im Panel Loop grau.
 
 **Die Marke läuft mit.** Spielt das Panel den ganzen Loop, zeigen Drum- und
 Instrument-Editor die Marke in ihrem Muster, solange die Stelle in einem Clip
 dieses Musters liegt (sonst keine). Dasselbe gilt, wenn der **Composer** den
 Loop spielt, den das Panel offen hat: die rote Marke läuft dann durch die
-Achse des Panels, rechts steht *Bar · Step*, und die Editoren zeigen die
+Achse des Panels, rechts steht *Takt · Schritt*, und die Editoren zeigen die
 Stelle in ihrem Muster. Spielt der Composer denselben Loop in mehreren Clips
 zugleich, folgt die Marke dem gerade lautesten (nach seiner Pegelkurve).
 
 **Die Töne werden vorbereitet.** Jeder Ton eines Instruments wird einmal
 gerechnet, jedes Sample einmal gelesen — auf allen Kernen des Rechners außer
 einem, im Hintergrund. Was fertig ist, behält LumiViz im Arbeitsspeicher, bis
-zur Grenze **Loop Sound Memory** (Settings → Panels, Vorgabe 1 GB); nach einem
+zur Grenze **Speicher für Loop-Töne** (Einstellungen → Panels, Vorgabe 1 GB); nach einem
 Neustart wird neu gerechnet. Das Panel Loop, die Editoren und der Composer
 teilen diese Töne:
 
 - Beim **Öffnen** eines Loops und einer Komposition mit Loop-Clips beginnt das
   Rechnen sofort, ohne Anzeige.
-- Drückst du **Play**, bevor alles da ist, wird der Knopf gleich zu **Stop**;
-  an der Stelle von *Bar · Step* steht in der Akzentfarbe „Preparing sounds…
+- Drückst du **Abspielen**, bevor alles da ist, wird der Knopf gleich zu **Stopp**;
+  an der Stelle von *Takt · Schritt* steht in der Akzentfarbe „Töne werden vorbereitet…
   12 / 40“. Der Loop beginnt, sobald der letzte Ton fertig ist — vorn oder an
-  der grünen Marke. **Stop** bricht ab.
+  der grünen Marke. **Stopp** bricht ab.
 - Änderst du etwas, während der Loop spielt, klingt er mit den bisherigen
-  Tönen weiter; hinter *Bar · Step* steht „· updating sounds 3 / 5“, bis er
+  Tönen weiter; hinter *Takt · Schritt* steht „· Töne werden aktualisiert 3 / 5“, bis er
   umschaltet. Gerechnet werden nur die Töne, die es noch nicht gab.
-- In Drum- und Instrument-Editor sagt es die graue Zeile oben: „Preparing
-  sounds… 12 / 40“ vor **Play pattern**, „Updating sounds 3 / 5“ nach einer
-  Änderung, „Preparing sound…“, wenn eine angeklickte Taste oder Note noch
+- In Drum- und Instrument-Editor sagt es die graue Zeile oben: „Töne werden
+  vorbereitet… 12 / 40“ vor **Muster abspielen**, „Töne werden aktualisiert 3 / 5“ nach einer
+  Änderung, „Ton wird vorbereitet…“, wenn eine angeklickte Taste oder Note noch
   gerechnet wird — sie klingt, sobald sie da ist.
 - Im Composer steht dasselbe im Feld der Zeit (§15).
 
@@ -2772,154 +2781,154 @@ Die Achse wird bedient wie die Zeitachse des Composers — nur in Takten.
 
 | Geste | Wirkung |
 |---|---|
-| Rechtsklick auf eine freie Stelle im Kanal → **New drumkit clip** | Ein leerer Clip über 4 Takte mit einer neuen Basis „Pattern N". Grau, wenn dort keine 4 Takte frei sind |
-| → **New instrument clip** | Dasselbe für ein Instrument: ein leerer Clip über 4 Takte, zunächst mit dem Piano |
-| → **New wave clip...** / **Record wave clip...** | NEU in 1.206.0. Ein Clip, der eine Tondatei spielt — aus einer Datei oder gleich aufgenommen; siehe „Tondateien im Loop: Wave-Clips“ |
+| Rechtsklick auf eine freie Stelle im Kanal → **Neuer Drumkit-Clip** | Ein leerer Clip über 4 Takte mit einer neuen Basis „Pattern N". Grau, wenn dort keine 4 Takte frei sind |
+| → **Neuer Instrument-Clip** | Dasselbe für ein Instrument: ein leerer Clip über 4 Takte, zunächst mit dem Klavier |
+| → **Neuer Wave-Clip...** / **Wave-Clip aufnehmen...** | NEU in 1.206.0. Ein Clip, der eine Tondatei spielt — aus einer Datei oder gleich aufgenommen; siehe „Tondateien im Loop: Wave-Clips“ |
 | Clip anklicken | Er ist markiert (Rand in der Markierfarbe); die Clip-Zeile nennt ihn |
 | **Ctrl+Klick** auf einen Clip | Nimmt ihn zu den markierten dazu — oder wieder heraus |
-| Auf freier Fläche einen **Rahmen** ziehen | Markiert jeden Clip, den der Rahmen berührt; mit Ctrl kommen sie zu den schon markierten dazu. **Ctrl+A** (oder Rechtsklick auf eine freie Stelle → **Select all clips**) markiert alle |
+| Auf freier Fläche einen **Rahmen** ziehen | Markiert jeden Clip, den der Rahmen berührt; mit Ctrl kommen sie zu den schon markierten dazu. **Ctrl+A** (oder Rechtsklick auf eine freie Stelle → **Alle Clips auswählen**) markiert alle |
 | Clip ziehen | Verschieben in ganzen Takten — auch in einen anderen Kanal. Liegt dort schon ein Clip, rückt der gezogene an dessen Kante |
 | Einen von mehreren markierten ziehen | Alle markierten rücken zusammen, um dieselben Takte und Kanäle. Ist für einen von ihnen kein Platz, bleibt die Gruppe an der letzten Stelle stehen, an der Platz war |
 | Kante eines Clips ziehen | Länger und kürzer in **ganzen Mustern**; der Name zählt mit („Grund × 3"), ein gestrichelter Strich steht an jeder Wiederholung. Links gezogen bleibt das Ende stehen. Eine Kante gehört immer einem Clip — danach ist nur er markiert |
-| Rechtsklick auf einen Clip → **Duplicate** (auch Ctrl+D) | Eine **verbundene** Kopie dahinter: sie spielt dieselbe Basis. Bei mehreren markierten („Duplicate n clips") die ganze Gruppe, an die erste Stelle dahinter, an der alle Kopien Platz haben; markiert sind danach die Kopien |
-| → **Effects...** | Öffnet das Fenster **Clip effects** für die markierten Clips — siehe „Effekte am Clip" |
-| → **Export audio...** | Den Clip als WAV-Datei, mit Nachklang — siehe „Als WAV exportieren“ |
-| → **Freeze clip** / **Unfreeze clip** | Den Clip einmal fertig rechnen und ab dann als Wellenform spielen — oder wieder live. Bei mehreren markierten „Freeze 3 clips“ — siehe „Clips einfrieren: Freeze“ |
-| → **Export pattern...** / **Export clip...** | NEU in 1.204.0. Die Basis allein (`.lvpattern`) oder den Clip mit Wiederholungen, Effekten und Kurve (`.lvclip`) als Datei, um sie in einem anderen Loop wieder einzusetzen — siehe „Muster, Clips und Spuren als Dateien“. Bei mehreren markierten grau |
-| → **Rename base...** | Benennt die Basis um — für alle Clips, die sie spielen |
-| → **Delete** (auch Entf) | Entfernt den Clip, bei mehreren alle markierten. Spielt danach kein Clip mehr eine Basis, geht sie mit |
-| → **Edit base** (auch Doppelklick) | Öffnet den Editor für die Basis: den Drum-Editor oder, bei einem Instrument-Clip, den Instrument-Editor, bei einem Wave-Clip (NEU in 1.206.0) den Wave editor |
-| → **Bounce to wave clip** / **Bounce again** / **Revert to source** | NEU in 1.206.0. Einen Drum- oder Instrument-Clip in eine Tondatei rechnen und durch einen Wave-Clip ersetzen — und zurück; siehe „Bounce“ unter „Tondateien im Loop“ |
-| → **Make new base and edit** | Löst den Clip von seinen Kopien: er bekommt eine eigene Basis „<Name> 2" und der Editor öffnet sich dafür |
-| **Expression am Clip** | NEU in 1.197.0. Ein Verlauf der Stärke über den ganzen Clip mit allen Wiederholungen — etwa ein Crescendo über acht Takte —, malgenommen mit der Spur Expression des Musters. Ein Clip mit Kurve zeigt sie als blasse Linie über sich; ohne Kurve zeichnet er nichts (volle Stärke). Ist die Kurve über die ganze Länge 0, steht **„· silent“** hinter dem Namen (NEU in 1.208.0) — der Clip ist nicht zu hören |
-| Taste **E**, der Knopf **Expression** links oben im Kopf oder Rechtsklick auf einen Clip → **Edit expression (E)** | NEU in 1.208.0. Schaltet die **Überlagerung Expression** ein: die Clips werden grau, jede Kurve kräftig mit ihren Punkten, ein Clip ohne Kurve zeigt die gestrichelte Linie „Expression 1“. Clips lassen sich darin weder verschieben noch in der Länge ändern noch markieren. Wieder **E**, der Knopf oder **Esc** führt zurück zu den Clips. Bearbeitet wird die Kurve nur hier — ohne die Überlagerung verschiebt ein Zug am Clip immer den Clip |
+| Rechtsklick auf einen Clip → **Duplizieren** (auch Ctrl+D) | Eine **verbundene** Kopie dahinter: sie spielt dieselbe Basis. Bei mehreren markierten („n Clips duplizieren") die ganze Gruppe, an die erste Stelle dahinter, an der alle Kopien Platz haben; markiert sind danach die Kopien |
+| → **Effekte...** | Öffnet das Fenster **Clip-Effekte** für die markierten Clips — siehe „Effekte am Clip" |
+| → **Audio exportieren...** | Den Clip als WAV-Datei, mit Nachklang — siehe „Als WAV exportieren“ |
+| → **Clip einfrieren** / **Clip auftauen** | Den Clip einmal fertig rechnen und ab dann als Wellenform spielen — oder wieder live. Bei mehreren markierten „3 Clips einfrieren“ — siehe „Clips einfrieren: Freeze“ |
+| → **Muster exportieren...** / **Clip exportieren...** | NEU in 1.204.0. Die Basis allein (`.lvpattern`) oder den Clip mit Wiederholungen, Effekten und Kurve (`.lvclip`) als Datei, um sie in einem anderen Loop wieder einzusetzen — siehe „Muster, Clips und Spuren als Dateien“. Bei mehreren markierten grau |
+| → **Basis umbenennen...** | Benennt die Basis um — für alle Clips, die sie spielen |
+| → **Löschen** (auch Entf) | Entfernt den Clip, bei mehreren alle markierten. Spielt danach kein Clip mehr eine Basis, geht sie mit |
+| → **Basis bearbeiten** (auch Doppelklick) | Öffnet den Editor für die Basis: den Drum-Editor oder, bei einem Instrument-Clip, den Instrument-Editor, bei einem Wave-Clip (NEU in 1.206.0) den Wave editor |
+| → **Bounce in Wave-Clip** / **Bounce wiederholen** / **Zurück zur Quelle** | NEU in 1.206.0. Einen Drum- oder Instrument-Clip in eine Tondatei rechnen und durch einen Wave-Clip ersetzen — und zurück; siehe „Bounce“ unter „Tondateien im Loop“ |
+| → **Neue Basis anlegen und bearbeiten** | Löst den Clip von seinen Kopien: er bekommt eine eigene Basis „<Name> 2" und der Editor öffnet sich dafür |
+| **Expression am Clip** | NEU in 1.197.0. Ein Verlauf der Stärke über den ganzen Clip mit allen Wiederholungen — etwa ein Crescendo über acht Takte —, malgenommen mit der Spur Expression des Musters. Ein Clip mit Kurve zeigt sie als blasse Linie über sich; ohne Kurve zeichnet er nichts (volle Stärke). Ist die Kurve über die ganze Länge 0, steht **„· stumm“** hinter dem Namen (NEU in 1.208.0) — der Clip ist nicht zu hören |
+| Taste **E**, der Knopf **Expression** links oben im Kopf oder Rechtsklick auf einen Clip → **Expression bearbeiten (E)** | NEU in 1.208.0. Schaltet die **Überlagerung Expression** ein: die Clips werden grau, jede Kurve kräftig mit ihren Punkten, ein Clip ohne Kurve zeigt die gestrichelte Linie „Expression 1“. Clips lassen sich darin weder verschieben noch in der Länge ändern noch markieren. Wieder **E**, der Knopf oder **Esc** führt zurück zu den Clips. Bearbeitet wird die Kurve nur hier — ohne die Überlagerung verschiebt ein Zug am Clip immer den Clip |
 | In der Überlagerung: Klick in einen Clip | Setzt einen Punkt mit dem Wert unter der Maus und zieht ihn weiter, in Sechzehnteln eines Takts; mit **Alt** frei |
 | In der Überlagerung: einen Punkt ziehen, Doppelklick auf einen Punkt | Verschieben zwischen den Nachbarn; löschen (der Doppelklick öffnet hier nie den Editor). Die Zeile unter der Achse nennt den Wert in dB |
-| In der Überlagerung: Rechtsklick auf einen Clip | **Delete point** (auf einem Punkt), **Clear expression**, **Back to the clips (E)** |
-| Rechtsklick auf einen Clip → **Clear expression** | Nimmt die Kurve des Clips weg, auch ohne Überlagerung; grau, wenn er keine hat |
+| In der Überlagerung: Rechtsklick auf einen Clip | **Punkt löschen** (auf einem Punkt), **Expression leeren**, **Zurück zu den Clips (E)** |
+| Rechtsklick auf einen Clip → **Expression leeren** | Nimmt die Kurve des Clips weg, auch ohne Überlagerung; grau, wenn er keine hat |
 | Kurve und Länge | Die Punkte stehen in Takten ab dem Anfang des Clips: wird er länger, bleibt die Kurve, wo sie ist, und dahinter gilt der letzte Wert; wird er kürzer, bleiben die Punkte dahinter erhalten (blass, nicht zu hören) und kommen zurück, wenn er wieder länger wird. Wer den Clip verschiebt, nimmt die Kurve mit |
-| Rechtsklick auf eine freie Stelle → **Add channel** | Ein neuer Kanal „Channel N" |
-| Rechtsklick auf eine freie Stelle im Kanal → **Import pattern...** / **Import clip...** | NEU in 1.204.0. Setzt eine `.lvpattern` (als Clip mit einer Wiederholung) oder eine `.lvclip` ab diesem Takt ein; ist bis zum nächsten Clip kein Platz, in einem neuen Kanal |
-| Rechtsklick auf eine freie Stelle → **Import track...** | NEU in 1.204.0. Setzt eine `.lvtrack` als neuen Kanal ein, die Clips an ihren Takten |
-| Rechtsklick auf einen Kanalnamen | **Rename channel...**, **Turn channel off** / **on**, **Delete channel**, NEU in 1.204.0 **Export track...** (der Kanal mit allen Clips und ihren Basen als `.lvtrack`) |
+| Rechtsklick auf eine freie Stelle → **Kanal hinzufügen** | Ein neuer Kanal „Channel N" |
+| Rechtsklick auf eine freie Stelle im Kanal → **Muster importieren...** / **Clip importieren...** | NEU in 1.204.0. Setzt eine `.lvpattern` (als Clip mit einer Wiederholung) oder eine `.lvclip` ab diesem Takt ein; ist bis zum nächsten Clip kein Platz, in einem neuen Kanal |
+| Rechtsklick auf eine freie Stelle → **Spur importieren...** | NEU in 1.204.0. Setzt eine `.lvtrack` als neuen Kanal ein, die Clips an ihren Takten |
+| Rechtsklick auf einen Kanalnamen | **Kanal umbenennen...**, **Kanal ausschalten** / **einschalten**, **Kanal löschen**, NEU in 1.204.0 **Spur exportieren...** (der Kanal mit allen Clips und ihren Basen als `.lvtrack`) |
 | Esc beim Ziehen | Bricht den Zug ab |
 
 Clips einer Basis tragen **dieselbe Farbe** — so sind verbundene Kopien zu
-erkennen. Ein Kanal, der aus ist, steht mit „(off)" da, seine Clips sind
+erkennen. Ein Kanal, der aus ist, steht mit „(aus)" da, seine Clips sind
 grau; die Länge des Loops bleibt. Ein **Durchlauf** endet am Ende des letzten
 Clips.
 
 **Zoomen und Rollen** wie im Composer (§15): Ctrl+Mausrad zoomt die Zeit um
 den Mauszeiger, Alt+Mausrad die Höhe der Zeilen, Shift+Mausrad rollt zur
-Seite, die mittlere Maustaste verschiebt den Ausschnitt, **Fit** setzt zurück.
+Seite, die mittlere Maustaste verschiebt den Ausschnitt, **Einpassen** setzt zurück.
 Beim Spielen blättert ein vergrößerter Ausschnitt mit der Abspielmarke weiter.
 
 Jede Änderung lässt sich mit **Ctrl+Z** zurücknehmen und ist beim Spielen
 sofort zu hören.
 
 Sind mehrere Clips markiert, nennt die Clip-Zeile ihre Zahl und wie viele
-davon Effekte haben. **Edit base**, **Make new base and edit** und **Rename
-base...** sind dann grau: eine Basis gehört zu einem Clip. Ein Klick auf einen
+davon Effekte haben. **Basis bearbeiten**, **Neue Basis anlegen und bearbeiten** und **Basis
+umbenennen...** sind dann grau: eine Basis gehört zu einem Clip. Ein Klick auf einen
 der markierten lässt nur ihn markiert.
 
 ### Effekte am Clip
 
-Jeder Clip kann eigene Effekte tragen — **Filter**, **Distortion**, **Echo**,
-**Reverb** und (NEU in 1.206.0) **Sidechain**, jeden beliebig oft und in freier
+Jeder Clip kann eigene Effekte tragen — **Filter**, **Verzerrung**, **Echo**,
+**Hall** und (NEU in 1.206.0) **Sidechain**, jeden beliebig oft und in freier
 Reihenfolge, höchstens acht —, gleich ob er ein Drumkit, ein Instrument oder
 eine Tondatei spielt. Sie
 gehören zum Clip, nicht zur Basis: zwei Clips derselben Basis können
 verschieden klingen, etwa nur der letzte vor einem Wechsel mit Hall. Ein Clip
 mit einem eingeschalteten Effekt trägt rechts die Marke **fx**. Jeder Clip hat
-dazu einen **Schalter für alle seine Effekte** (Haken **Effects on** im Fenster
-Clip effects, Knopf **FX** in den Editoren): aus, klingt der Clip trocken, die
+dazu einen **Schalter für alle seine Effekte** (Haken **Effekte an** im Fenster
+Clip-Effekte, Knopf **FX** in den Editoren): aus, klingt der Clip trocken, die
 Effekte bleiben mit ihren Werten stehen, und die Marke **fx** ist matt mit
 gepunktetem Rand.
 
-Einen oder mehrere Clips markieren, Rechtsklick → **Effects...**: das Fenster
-**Clip effects** öffnet sich. Es bleibt offen und zeigt immer die Clips, die
+Einen oder mehrere Clips markieren, Rechtsklick → **Effekte...**: das Fenster
+**Clip-Effekte** öffnet sich. Es bleibt offen und zeigt immer die Clips, die
 gerade markiert sind.
 
 | Element | Wirkung |
 |---|---|
-| Kopf | Wie viele Clips, welche (Basis und Takt), rechts **Peak** — die Spitze der Summe beim Spielen, mit Effekten; über 1 steht sie rot |
-| **Effects on** | Der Schalter aller Effekte der markierten Clips. Aus: sie klingen trocken, die Reihe bleibt. Halb, wenn die Clips verschieden stehen — ein Klick schaltet alle an |
-| **Signal path** | Die Zeile zeigt den Weg des Tons durch den Clip, von links nach rechts: **Clip** (wie sein Muster ihn spielt), dann die Bausteine, der Knopf **+ Add**, zuletzt **Out** (mit der Spitze). Jeder Baustein trägt seinen wichtigsten Wert („1/8 dotted · 35 %“). **Ein Klick auf einen Baustein** zeigt darunter seinen Haken und seine Regler. Die Reihenfolge ist zu hören: eine Distortion hinter dem Echo verzerrt auch jede Wiederholung und hebt die leisen an, davor nur den Schlag |
-| **+ Add** | Holt **Filter**, **Distortion**, **Echo**, **Reverb** oder **Sidechain** hinter den gewählten Baustein, eingeschaltet. Bei acht steht „8 of 8“ |
-| **← Move**, **Move →**, **Remove** | Den gewählten Baustein einen Platz schieben oder entfernen. Dasselbe mit der Maus: einen Baustein in der Zeile **ziehen** |
+| Kopf | Wie viele Clips, welche (Basis und Takt), rechts **Spitze** — die Spitze der Summe beim Spielen, mit Effekten; über 1 steht sie rot |
+| **Effekte an** | Der Schalter aller Effekte der markierten Clips. Aus: sie klingen trocken, die Reihe bleibt. Halb, wenn die Clips verschieden stehen — ein Klick schaltet alle an |
+| **Signalweg** | Die Zeile zeigt den Weg des Tons durch den Clip, von links nach rechts: **Clip** (wie sein Muster ihn spielt), dann die Bausteine, der Knopf **+ Hinzufügen**, zuletzt **Ausgang** (mit der Spitze). Jeder Baustein trägt seinen wichtigsten Wert („1/8 punktiert · 35 %“). **Ein Klick auf einen Baustein** zeigt darunter seinen Haken und seine Regler. Die Reihenfolge ist zu hören: eine Verzerrung hinter dem Echo verzerrt auch jede Wiederholung und hebt die leisen an, davor nur den Schlag |
+| **+ Hinzufügen** | Holt **Filter**, **Verzerrung**, **Echo**, **Hall** oder **Sidechain** hinter den gewählten Baustein, eingeschaltet. Bei acht steht „8 von 8“ |
+| **← Schieben**, **Schieben →**, **Entfernen** | Den gewählten Baustein einen Platz schieben oder entfernen. Dasselbe mit der Maus: einen Baustein in der Zeile **ziehen** |
 | Der Haken am Namen des Bausteins | An: der Baustein wirkt. Aus: er bleibt mit seinen Werten in der Zeile stehen (grau geschrieben) und wird übersprungen. Zeigt er „teils an", schaltet ein Klick alle an |
-| **Filter** — **Type**, **Cutoff**, **Resonance** | **Low-pass** lässt durch, was unter Cutoff liegt, **High-pass**, was darüber liegt, **Band-pass**, was darum herum liegt. **Cutoff** steht in Hertz (40 Hz bis 18 kHz) und gilt für den ganzen Clip, gleich welche Noten er spielt — anders als der Filter im Instrument, der mit jeder Note mitgeht. **Resonance** betont die Stelle an der Grenze |
-| **Distortion** — **Drive**, **Tone**, **Mix** | Verzerrt den Clip als Ganzes: Stärke, Klangfarbe (dunkel bis hell), Anteil. Ein Akkord wird dabei rauer als mit **Drive** im Instrument, das je Ton verzerrt |
-| **Echo** — **Time**, **Feedback**, **Damping**, **Mix** | Wiederholungen im Takt: **Time** ist ein Notenwert (1/16 bis 1/2) und folgt dem BPM des Loops, daneben stehen die Millisekunden. **Feedback** bestimmt, wie viele Wiederholungen nachkommen (bis 90 %), **Damping** macht jede dunkler |
-| **Reverb** — **Size**, **Decay**, **Damping**, **Mix** | Ein Raum: seine Größe, wie lange er nachklingt (0,2 bis 8 Sekunden), wie schnell die Höhen im Nachklang verschwinden |
-| **Sidechain** — **Channel**, **Depth**, **Attack**, **Release** | NEU in 1.206.0. Der Clip wird **leiser, solange ein anderer Kanal laut ist** — etwa ein Pad, das bei jedem Schlag der Bassdrum zurückweicht („Pumpen“). **Channel** wählt den Kanal (**None** = keiner; der eigene steht nicht in der Liste). Gehört wird der Kanal **hinter den Effekten seiner Clips, vor seinem Fader und Schalter**: ein Kanal, der aus ist, steuert weiter — so kann eine stumme Spur nur den Takt vorgeben. **Depth** (0 bis 48 dB) ist, um wie viel der Clip bei vollem Pegel des Kanals sinkt; **Attack** (0,1 bis 100 ms), wie schnell er sinkt, **Release** (10 bis 2000 ms), wie schnell er zurückkommt. Der Kasten zeigt Kanal und Tiefe („Kick · -12 dB“). Nennen zwei Kanäle einander (oder ein Kanal sich selbst), wirkt keiner, und unter **Channel** steht „No signal: that channel is itself controlled by this one (a loop).“; fehlt der Kanal, „This channel is not in the loop any more — no signal.“ Umbenennen oder Verschieben des Kanals ändert nichts |
-| **Mix** | Der Anteil des bearbeiteten Tons. Bei 0 % klingt der Clip unverändert, bei 100 % ist bei Echo und Reverb nur noch der Effekt zu hören |
-| **mixed** an einem Regler oder in einem Kasten | Die markierten Clips haben dort verschiedene Werte. Wer den Regler bewegt, setzt den Wert für alle |
-| **≠** in einem bernsteinfarben getönten Kasten | Die markierten Clips sind in diesem Baustein nicht gleich — in irgendeinem Wert, auch einem, den der Kasten nicht zeigt (beim Echo etwa Feedback oder Damping). Der Kasten ist dann bernsteinfarben getönt, und vor seinem Wert steht „≠“ — auch am gewählten Kasten, dessen Rand blau bleibt. Der Tooltip nennt die Regler: „Differs between the clips: Damping“ |
-| **Showing** und der Hinweis darunter | Erscheinen, wenn die markierten Clips **verschiedene Reihen** haben (andere Bausteine oder eine andere Reihenfolge). Die Zeile zeigt dann die Reihe eines Clips — unter **Showing** wählst du, welchen. Regler, + Add, Move und Remove gelten für alle markierten Clips mit **derselben** Reihe; der Hinweis nennt, wie viele das sind („2 of 3 clips have this path“) und welche von hier aus nicht geändert werden |
-| **Use this path for all** | Setzt die gezeigte Reihe mit ihren Werten auf alle markierten Clips — deren eigene Effekte werden ersetzt. Danach lassen sie sich wieder gemeinsam stellen |
-| **Copy** / **Paste** | Merkt die Reihe des gezeigten Clips und setzt sie auf alle markierten — so überträgst du eine Einstellung auf andere Clips |
-| **Reset** | Entfernt alle Effekte der markierten Clips |
+| **Filter** — **Typ**, **Grenzfrequenz**, **Resonanz** | **Tiefpass** lässt durch, was unter der Grenzfrequenz liegt, **Hochpass**, was darüber liegt, **Bandpass**, was darum herum liegt. **Grenzfrequenz** steht in Hertz (40 Hz bis 18 kHz) und gilt für den ganzen Clip, gleich welche Noten er spielt — anders als der Filter im Instrument, der mit jeder Note mitgeht. **Resonanz** betont die Stelle an der Grenze |
+| **Verzerrung** — **Drive**, **Klangfarbe**, **Anteil** | Verzerrt den Clip als Ganzes: Stärke, Klangfarbe (dunkel bis hell), Anteil. Ein Akkord wird dabei rauer als mit **Drive** im Instrument, das je Ton verzerrt |
+| **Echo** — **Zeit**, **Feedback**, **Dämpfung**, **Anteil** | Wiederholungen im Takt: **Zeit** ist ein Notenwert (1/16 bis 1/2) und folgt dem BPM des Loops, daneben stehen die Millisekunden. **Feedback** bestimmt, wie viele Wiederholungen nachkommen (bis 90 %), **Dämpfung** macht jede dunkler |
+| **Hall** — **Größe**, **Decay**, **Dämpfung**, **Anteil** | Ein Raum: seine Größe, wie lange er nachklingt (0,2 bis 8 Sekunden), wie schnell die Höhen im Nachklang verschwinden |
+| **Sidechain** — **Kanal**, **Tiefe**, **Attack**, **Release** | NEU in 1.206.0. Der Clip wird **leiser, solange ein anderer Kanal laut ist** — etwa ein Pad, das bei jedem Schlag der Bassdrum zurückweicht („Pumpen“). **Kanal** wählt den Kanal (**Keine** = keiner; der eigene steht nicht in der Liste). Gehört wird der Kanal **hinter den Effekten seiner Clips, vor seinem Fader und Schalter**: ein Kanal, der aus ist, steuert weiter — so kann eine stumme Spur nur den Takt vorgeben. **Tiefe** (0 bis 48 dB) ist, um wie viel der Clip bei vollem Pegel des Kanals sinkt; **Attack** (0,1 bis 100 ms), wie schnell er sinkt, **Release** (10 bis 2000 ms), wie schnell er zurückkommt. Der Kasten zeigt Kanal und Tiefe („Kick · -12 dB“). Nennen zwei Kanäle einander (oder ein Kanal sich selbst), wirkt keiner, und unter **Kanal** steht „Kein Signal: jener Kanal wird selbst von diesem gesteuert (ein Kreis).“; fehlt der Kanal, „Dieser Kanal ist nicht mehr im Loop — kein Signal.“ Umbenennen oder Verschieben des Kanals ändert nichts |
+| **Anteil** | Der Anteil des bearbeiteten Tons. Bei 0 % klingt der Clip unverändert, bei 100 % ist bei Echo und Hall nur noch der Effekt zu hören |
+| **gemischt** an einem Regler oder in einem Kasten | Die markierten Clips haben dort verschiedene Werte. Wer den Regler bewegt, setzt den Wert für alle |
+| **≠** in einem bernsteinfarben getönten Kasten | Die markierten Clips sind in diesem Baustein nicht gleich — in irgendeinem Wert, auch einem, den der Kasten nicht zeigt (beim Echo etwa Feedback oder Dämpfung). Der Kasten ist dann bernsteinfarben getönt, und vor seinem Wert steht „≠“ — auch am gewählten Kasten, dessen Rand blau bleibt. Der Tooltip nennt die Regler: „Verschieden zwischen den Clips: Dämpfung“ |
+| **Angezeigt** und der Hinweis darunter | Erscheinen, wenn die markierten Clips **verschiedene Reihen** haben (andere Bausteine oder eine andere Reihenfolge). Die Zeile zeigt dann die Reihe eines Clips — unter **Angezeigt** wählst du, welchen. Regler, + Hinzufügen, Schieben und Entfernen gelten für alle markierten Clips mit **derselben** Reihe; der Hinweis nennt, wie viele das sind („2 von 3 Clips haben diesen Weg“) und welche von hier aus nicht geändert werden |
+| **Diesen Weg für alle verwenden** | Setzt die gezeigte Reihe mit ihren Werten auf alle markierten Clips — deren eigene Effekte werden ersetzt. Danach lassen sie sich wieder gemeinsam stellen |
+| **Kopieren** / **Einfügen** | Merkt die Reihe des gezeigten Clips und setzt sie auf alle markierten — so überträgst du eine Einstellung auf andere Clips |
+| **Zurücksetzen** | Entfernt alle Effekte der markierten Clips |
 
 Ein Clip aus einem älteren Loop zeigt, was er hatte, in der Reihenfolge von
-früher: Distortion, Echo, Reverb. Zwei alte Clips mit verschiedenen Effekten
-(einer nur mit Echo, einer nur mit Reverb) haben verschiedene Reihen. Echo und
-Reverb klingen über das Ende des Clips hinaus aus. Ein Schieber wirkt beim
+früher: Verzerrung, Echo, Hall. Zwei alte Clips mit verschiedenen Effekten
+(einer nur mit Echo, einer nur mit Hall) haben verschiedene Reihen. Echo und
+Hall klingen über das Ende des Clips hinaus aus. Ein Schieber wirkt beim
 Loslassen; die Änderung ist beim Spielen sofort zu hören und lässt sich mit
-**Ctrl+Z** zurücknehmen. **Duplicate** nimmt die Effekte mit; danach sind die
+**Ctrl+Z** zurücknehmen. **Duplizieren** nimmt die Effekte mit; danach sind die
 beiden Clips in den Effekten unabhängig, im Muster weiter verbunden.
 
 Gut zu wissen:
 
-- **Play pattern** in den Editoren spielt das Muster **ohne** die Effekte —
+- **Muster abspielen** in den Editoren spielt das Muster **ohne** die Effekte —
   eine Basis kann mehrere Clips mit verschiedenen Effekten haben.
 - Ein Effekt trifft den ganzen Clip. Soll im Schlagzeug nur die Snare Hall
   bekommen, leg sie in ein eigenes Muster in einem zweiten Kanal.
 - Springst du im Composer weit in einen Loop-Clip hinein, beginnt der
   Nachklang dort neu: was vor der Stelle gespielt hätte, klingt nicht nach.
-- Änderst du **Time**, **Size** oder das BPM, während ein Clip nachklingt,
+- Änderst du **Zeit**, **Größe** oder das BPM, während ein Clip nachklingt,
   bricht der Nachklang dieses Effekts ab.
 - Ein Loop wird in einem neueren Dateiformat gespeichert, als ein älteres
   LumiViz es kennt. Ein LumiViz vor Session 118 liest ihn, spielt seine Clips
-  aber ohne Effekte und meldet „File was written by a newer version".
+  aber ohne Effekte und meldet „Die Datei stammt von einer neueren Version“.
 - **Sidechain** (NEU in 1.206.0): ein LumiViz vor Session 171 lässt den
-  Baustein weg und meldet „Unknown effect 'sidechain'“. **Play pattern** und
+  Baustein weg und meldet „Unknown effect 'sidechain'“. **Muster abspielen** und
   **Freeze**: das Muster allein spielt ohne Steuersignal; Freeze rechnet den
   genannten Kanal mit — ändert sich dort etwas, gilt der eingefrorene Clip als
-  verändert, wie nach einer Änderung am Clip selbst. Wird ein Clip oder Kanal mit **Import clip...** oder **Import
-  track...** in einen anderen Loop gesetzt, verliert ein Sidechain, der einen
+  verändert, wie nach einer Änderung am Clip selbst. Wird ein Clip oder Kanal mit **Clip importieren...** oder **Spur
+  importieren...** in einen anderen Loop gesetzt, verliert ein Sidechain, der einen
   Kanal außerhalb der Datei nennt, seinen Kanal — die Meldung sagt es.
 
-Das Beispiel `asset\loop\effects_demo.lvloop` zeigt Distortion, Echo und Reverb.
+Das Beispiel `asset\loop\effects_demo.lvloop` zeigt Verzerrung, Echo und Hall.
 
 ### Der Drum-Editor
 
-**Edit base** oder ein Doppelklick auf einen Clip öffnet ein eigenes Fenster
+**Basis bearbeiten** oder ein Doppelklick auf einen Clip öffnet ein eigenes Fenster
 mit dem Schritt-Raster der Basis. Es gibt ein solches Fenster; eine andere
 Basis wechselt in ihm. (Für Instrument-Clips gibt es ein zweites Fenster,
 siehe unten.)
 
 | Element | Wirkung |
 |---|---|
-| **Base** | Die Basis und wie viele Clips sie spielen |
+| **Basis** | Die Basis und wie viele Clips sie spielen |
 | **Kit** | Das Kit des Musters — siehe „Kits" unten |
-| **Bars** | Länge des Musters, 1 bis 64 Takte (ein neues Muster hat 4). Kürzer schneidet hinten ab. Die Clips der Basis werden mit ihr länger; ein Clip dahinter rückt nach hinten |
-| **Repeat when lengthening** | Ein Haken, den LumiViz sich merkt (zuerst an; derselbe im Instrument-Editor). An: wird **Bars** größer, wiederholen die neuen Takte die bisherigen — aus einem Takt werden vier gleiche, aus drei auf vier die Takte 1, 2, 3, 1. Aus: die neuen Takte sind leer. So lässt sich ein Takt komponieren und danach auffüllen |
-| **Play pattern** / **Stop** | Spielt nur dieses Muster im Kreis; eine Marke läuft durch das Raster. Mit den Effekten eines Clips dieser Basis — siehe **FX** |
+| **Takte** | Länge des Musters, 1 bis 64 Takte (ein neues Muster hat 4). Kürzer schneidet hinten ab. Die Clips der Basis werden mit ihr länger; ein Clip dahinter rückt nach hinten |
+| **Beim Verlängern wiederholen** | Ein Haken, den LumiViz sich merkt (zuerst an; derselbe im Instrument-Editor). An: wird **Takte** größer, wiederholen die neuen Takte die bisherigen — aus einem Takt werden vier gleiche, aus drei auf vier die Takte 1, 2, 3, 1. Aus: die neuen Takte sind leer. So lässt sich ein Takt komponieren und danach auffüllen |
+| **Muster abspielen** / **Stopp** | Spielt nur dieses Muster im Kreis; eine Marke läuft durch das Raster. Mit den Effekten eines Clips dieser Basis — siehe **FX** |
 | **FX** | Die Effekte beim Abspielen an oder aus. Sie gehören dem **Bezugsclip**: dem im Panel Loop markierten Clip, wenn er diese Basis spielt, sonst ihrem ersten Clip (der Tooltip nennt ihn, etwa „Drums, bar 5"). Es ist derselbe Schalter wie im Loop: aus, klingt dieser Clip auch im ganzen Loop trocken. Grau, wenn der Clip keine Effekte hat. Ein Schritt für Ctrl+Z |
-| **Peak** | Der größte Ausschlag der Summe, solange etwas spielt. Über 1 steht er **rot**: dann übersteuert der Loop — eine Spur oder den Loop leiser stellen |
-| **Grid of the loop** | NEU in 1.205.0. Grau: das Raster des **ganzen Loops** — Schläge je Takt, Schritte je Schlag, Swing. Eingestellt wird es im Kopf des Panels Loop neben **BPM** (bis 1.204.0 stand es hier) |
-| **Swing offset** | NEU in 1.205.0. So viel swingt **dieses Muster** mehr (+) oder weniger (−) als der Loop, in Prozentpunkten; 0 = wie der Loop. Dahinter **plays**: mit welchem Swing das Muster spielt (Swing des Loops und Offset, 0 bis 100 %). Ein Solist swingt oft etwas weniger als das Schlagzeug. Ein Schritt für Ctrl+Z |
+| **Spitze** | Der größte Ausschlag der Summe, solange etwas spielt. Über 1 steht er **rot**: dann übersteuert der Loop — eine Spur oder den Loop leiser stellen |
+| **Raster des Loops** | NEU in 1.205.0. Grau: das Raster des **ganzen Loops** — Schläge je Takt, Schritte je Schlag, Swing. Eingestellt wird es im Kopf des Panels Loop neben **BPM** (bis 1.204.0 stand es hier) |
+| **Swing-Versatz** | NEU in 1.205.0. So viel swingt **dieses Muster** mehr (+) oder weniger (−) als der Loop, in Prozentpunkten; 0 = wie der Loop. Dahinter **spielt**: mit welchem Swing das Muster spielt (Swing des Loops und Versatz, 0 bis 100 %). Ein Solist swingt oft etwas weniger als das Schlagzeug. Ein Schritt für Ctrl+Z |
 | **M** | Die Spur ist stumm |
-| **Role** | Die Rolle der Spur im Kit (kick, snare, hat …) — siehe „Kits" unten |
-| **Sound** | Was die Spur spielt — siehe „Der Klang einer Spur" unten |
-| **…** | Nur an einer Spur, die ein Instrument spielt: Note, Length, Play, Browse..., Edit instrument... |
+| **Rolle** | Die Rolle der Spur im Kit (kick, snare, hat …) — siehe „Kits" unten |
+| **Klang** | Was die Spur spielt — siehe „Der Klang einer Spur" unten |
+| **…** | Nur an einer Spur, die ein Instrument spielt: Note, Länge, Abspielen, Durchsuchen..., Instrument bearbeiten... |
 | Zwei Schieber | Lautstärke und Panorama der Spur |
 | Schritte | Ein Klick schaltet einen Schritt an oder aus. Mit gedrückter Taste weitergezogen bekommen die überfahrenen Schritte denselben Zustand. Jeder zweite Schlag ist heller unterlegt |
-| **Step volume** | Die Lautstärke je Schritt der angeklickten Spur: an einem Balken ziehen. Ganz unten ist der Schritt aus |
-| **Add track** | Eine neue Spur „Track N" |
-| Rechtsklick auf eine Spur | **Edit sound...** (siehe unten), **Rename track...**, **Move track up** / **Move track down**, **Remove track** |
-| Spur am **Namen** ziehen | Legt die Spur an einen anderen Platz — ein Strich zeigt, wo sie landet; Esc bricht ab. Schritte, Klang und Regler gehen mit; ein Schritt für Undo |
+| **Lautstärke des Schritts** | Die Lautstärke je Schritt der angeklickten Spur: an einem Balken ziehen. Ganz unten ist der Schritt aus |
+| **Spur hinzufügen** | Eine neue Spur „Track N" |
+| Rechtsklick auf eine Spur | **Klang bearbeiten...** (siehe unten), **Spur umbenennen...**, **Spur nach oben** / **Spur nach unten**, **Spur entfernen** |
+| Spur am **Namen** ziehen | Legt die Spur an einen anderen Platz — ein Strich zeigt, wo sie landet; Esc bricht ab. Schritte, Klang und Regler gehen mit; ein Schritt für Rückgängig |
 
 Wird das Raster gröber gestellt (weniger Schritte je Schlag) oder ein Takt
 kürzer (weniger Schläge), gehen die Schritte verloren, für die es keine
@@ -2927,17 +2936,17 @@ Stelle mehr gibt — Ctrl+Z holt sie zurück.
 
 **Der Klang einer Spur.** Eine Spur spielt bei jedem Schlag einen Klang des
 Kits, ein eigenes Sample, eine Tondatei — oder einen Ton eines Instruments.
-Die Auswahl **Sound** bietet:
+Die Auswahl **Klang** bietet:
 
 | Eintrag | Wirkung |
 |---|---|
 | unter **Kit** | Die Klänge des mitgelieferten Kits |
-| unter **Samples** | Die mitgelieferten Samples: Stimmen, Beatbox, Drum-Maschinen, Schlagwerk (darunter `cowbell`, `cowbell_tip` und `clave`) und Instrumente mit Ton — Aufnahmen aus der OLPC-Sammlung unter CC BY 3.0, die Clave aus einer Aufnahme der Musikhochschule ESMUC unter CC0 —, dazu akustische Schlagzeug-Anschläge `drs_…` und `crocell_…` in Stereo aus zwei Kits für DrumGizmo unter CC BY 4.0. Ihre Urheber stehen in `asset\loop\samples\CREDITS.md` neben der Exe; wer die Schlagzeug-Klänge in einem Stück verwendet, nennt sie dort, wo auch andere Mitwirkende genannt werden. Wie das Kit lassen sie sich nicht überschreiben — bearbeitet (Fenster **Edit sample**) wird eine Kopie unter **My samples** |
-| unter **My samples** | Deine eigenen Samples (kopierte Dateien und Aufnahmen). Die Überschrift fehlt, solange es keine gibt |
-| unter **File** | Die Tondatei an freiem Ort, die die Spur gerade nennt |
-| **Instrument...** | Öffnet das Fenster **Instruments** für diese Spur. **Use** dort setzt das Instrument in die Spur |
-| **Sample file...** | Fragt nach einer Tondatei — und danach, ob sie zu **My samples** kopiert wird oder bleibt, wo sie ist (dieselbe Frage wie im Instrument-Creator, mit **Don't ask again**) |
-| **Record sample...** | Öffnet das Fenster **Record sample**; **Save as...** speichert die Aufnahme unter einem neuen Namen und setzt sie als Klang der Spur |
+| unter **Samples** | Die mitgelieferten Samples: Stimmen, Beatbox, Drum-Maschinen, Schlagwerk (darunter `cowbell`, `cowbell_tip` und `clave`) und Instrumente mit Ton — Aufnahmen aus der OLPC-Sammlung unter CC BY 3.0, die Clave aus einer Aufnahme der Musikhochschule ESMUC unter CC0 —, dazu akustische Schlagzeug-Anschläge `drs_…` und `crocell_…` in Stereo aus zwei Kits für DrumGizmo unter CC BY 4.0. Ihre Urheber stehen in `asset\loop\samples\CREDITS.md` neben der Exe; wer die Schlagzeug-Klänge in einem Stück verwendet, nennt sie dort, wo auch andere Mitwirkende genannt werden. Wie das Kit lassen sie sich nicht überschreiben — bearbeitet (Fenster **Sample bearbeiten**) wird eine Kopie unter **Eigene Samples** |
+| unter **Eigene Samples** | Deine eigenen Samples (kopierte Dateien und Aufnahmen). Die Überschrift fehlt, solange es keine gibt |
+| unter **Datei** | Die Tondatei an freiem Ort, die die Spur gerade nennt |
+| **Instrument...** | Öffnet das Fenster **Instrumente** für diese Spur. **Verwenden** dort setzt das Instrument in die Spur |
+| **Sample-Datei...** | Fragt nach einer Tondatei — und danach, ob sie zu **Eigene Samples** kopiert wird oder bleibt, wo sie ist (dieselbe Frage wie im Instrument-Creator, mit **Nicht mehr fragen**) |
+| **Sample aufnehmen...** | Öffnet das Fenster **Sample aufnehmen**; **Speichern unter...** speichert die Aufnahme unter einem neuen Namen und setzt sie als Klang der Spur |
 
 Spielt die Spur ein Instrument, steht sein Name in der Auswahl, und daneben
 erscheint der Knopf **…**. Er öffnet ein kleines Feld:
@@ -2945,25 +2954,25 @@ erscheint der Knopf **…**. Er öffnet ein kleines Feld:
 | Element | Wirkung |
 |---|---|
 | **Note** | Die Tonhöhe jedes Schlags, A0 bis C8 (GEÄNDERT in 1.188.0: vorher C1 bis C7). Vorbelegt nach der Art des Instruments: C2 bei Bass und Drums, sonst C4 |
-| **Length** | So lang wird jeder Schlag gehalten, in Millisekunden (1 bis 30000, vorbelegt 250); danach klingt er aus. Die Länge hängt nicht am Tempo |
-| **Play** | Spielt einen Schlag der Spur, mit ihrer Lautstärke und ihrem Panorama. Stumm, solange der Loop spielt |
-| **Browse...** | Das Fenster Instruments: ein anderes Instrument wählen. Note und Length bleiben |
-| **Edit instrument...** | Öffnet das Instrument im Instrument-Creator. Was dort gespeichert wird, spielt die Spur danach |
+| **Länge** | So lang wird jeder Schlag gehalten, in Millisekunden (1 bis 30000, vorbelegt 250); danach klingt er aus. Die Länge hängt nicht am Tempo |
+| **Abspielen** | Spielt einen Schlag der Spur, mit ihrer Lautstärke und ihrem Panorama. Stumm, solange der Loop spielt |
+| **Durchsuchen...** | Das Fenster Instrumente: ein anderes Instrument wählen. Note und Länge bleiben |
+| **Instrument bearbeiten...** | Öffnet das Instrument im Instrument-Creator. Was dort gespeichert wird, spielt die Spur danach |
 
-Ein Klick neben das Feld schließt es. Wer in **Sound** wieder einen Klang
+Ein Klick neben das Feld schließt es. Wer in **Klang** wieder einen Klang
 wählt, nimmt der Spur ihr Instrument; Ctrl+Z holt es zurück.
 
-**Zwanzig Drums** stehen im Fenster Instruments unter **Drums**. Sechs sind
+**Zwanzig Drums** stehen im Fenster Instrumente unter **Schlagzeug**. Sechs sind
 den Klängen des Kits nachgebaut: **Kick**, **Tom**, **Snare**, **Clap**,
-**Hi-Hat Closed**, **Hi-Hat Open**. Dazu gerechnet **808 Kick**, **Low Tom**,
-**High Tom**, **Shaker**, **Ride**, **Crash** und drei Besen für Jazz: **Brush
-Tap**, **Brush Slap** (der Akzent) und **Brush Sweep** (der kreisende Besen,
-ohne Anschlag). Aus mitgelieferten Samples geschichtet sind **Punch Kick**,
-**Fat Snare**, **Clap Stack**, **Hat Shake** und **Beatbox Kick**. Keine davon
+**Hi-Hat geschlossen**, **Hi-Hat offen**. Dazu gerechnet **808-Kick**, **Tiefes Tom**,
+**Hohes Tom**, **Shaker**, **Ride**, **Crash** und drei Besen für Jazz:
+**Besen-Tupfen**, **Besen-Schlag** (der Akzent) und **Besen-Wischen** (der kreisende Besen,
+ohne Anschlag). Aus mitgelieferten Samples geschichtet sind **Punch-Kick**,
+**Fette Snare**, **Clap-Stapel**, **Hat Shake** und **Beatbox-Kick**. Keine davon
 ist eine einzelne Aufnahme: jede besteht aus Schichten, die sich im
-Instrument-Creator ansehen und ändern lassen (Save legt dann deine Kopie unter
-My files ab). **Kick** und **Clap** zeigen dabei, was die Zeile Signal path
-kann: beim Kick steht Drive hinter der Envelope, der Clap hat in jeder Schicht
+Instrument-Creator ansehen und ändern lassen (Speichern legt dann deine Kopie unter
+Eigene Dateien ab). **Kick** und **Clap** zeigen dabei, was die Zeile Signalweg
+kann: beim Kick steht Drive hinter der Hüllkurve, der Clap hat in jeder Schicht
 zwei Filter hintereinander. Echte, aufgenommene Schlagzeuge spielen die Kits
 Rock'n'Roll, Hardrock und Heavy Metal (siehe „Kits" unten). Drei Dinge zu den
 sechs nachgebauten:
@@ -2976,16 +2985,16 @@ sechs nachgebauten:
 - Sie klingen nicht gleich wie das Kit: am nächsten sind Tom, Snare und die
   Hi-Hats, der Kick ist kürzer, der Clap etwas anders gefärbt.
 
-**Edit sound...** (Rechtsklick auf eine Spur) macht aus dem, was die Spur
+**Klang bearbeiten...** (Rechtsklick auf eine Spur) macht aus dem, was die Spur
 spielt, ein Instrument, das sich im Instrument-Creator bearbeiten lässt — mit
 Hüllkurve, Filter, Drive und weiteren Schichten. Aus einem Klang des Kits,
 einem eigenen Sample oder einer Tondatei wird ein neues Instrument der Art
-**Drums** mit einer Schicht **Sample**, die die Aufnahme spielt, wie sie ist.
-Der Loop ändert sich dabei noch nicht: erst **Save** im Creator legt das
-Instrument unter **My files** ab, und die Spur spielt es von da an — **Note**
-auf dem Root note der Schicht, **Length** so lang wie die Aufnahme. Das Kit
+**Schlagzeug** mit einer Schicht **Sample**, die die Aufnahme spielt, wie sie ist.
+Der Loop ändert sich dabei noch nicht: erst **Speichern** im Creator legt das
+Instrument unter **Eigene Dateien** ab, und die Spur spielt es von da an — **Note**
+auf der Grundnote der Schicht, **Länge** so lang wie die Aufnahme. Das Kit
 selbst bleibt, wie es ist. An einer Spur, die schon ein Instrument spielt,
-öffnet Edit sound... dieses Instrument.
+öffnet Klang bearbeiten... dieses Instrument.
 
 **Mehrere Schritte zugleich.** Ein Teil des Musters lässt sich markieren,
 kopieren und an anderer Stelle einfügen — auch in einer anderen Basis: das
@@ -2995,11 +3004,11 @@ viel markiert ist und was die Tasten tun.
 
 | Geste | Wirkung |
 |---|---|
-| **Ctrl+Mausrad**, **Alt+Mausrad**, **Ctrl+Alt+Mausrad** | NEU in 1.190.0. Zoomt die Zeit, die Höhe der Spuren oder beides — wie die Zeitachse des Composers. **Fit** im Kopf zeigt wieder das ganze Muster in der Breite, die Spuren in normaler Höhe |
+| **Ctrl+Mausrad**, **Alt+Mausrad**, **Ctrl+Alt+Mausrad** | NEU in 1.190.0. Zoomt die Zeit, die Höhe der Spuren oder beides — wie die Zeitachse des Composers. **Einpassen** im Kopf zeigt wieder das ganze Muster in der Breite, die Spuren in normaler Höhe |
 | **Shift+Ziehen** | Markiert einen Bereich, auch über mehrere Spuren. Der ganze Bereich zählt, auch seine leeren Schritte. Markierte Schritte tragen einen hellen Rand |
 | **Ctrl+Klick** auf einen Schritt | Nimmt ihn dazu oder heraus. So lassen sich auch einzelne, verstreute Schritte markieren |
 | **Ctrl+A**, **Esc** | Alle Schritte markieren; die Marken aufheben |
-| Klick in die Zeile mit den Taktnummern | Setzt die **Abspielstelle** (grüne Flagge und Linie): dort beginnt **Play pattern**. Spielt das Muster gerade allein, springt es dorthin |
+| Klick in die Zeile mit den Taktnummern | Setzt die **Abspielstelle** (grüne Flagge und Linie): dort beginnt **Muster abspielen**. Spielt das Muster gerade allein, springt es dorthin |
 | **Shift**+Klick in die Zeile mit den Taktnummern | Setzt die **Einfügemarke** (gestrichelte Linie mit einem kleinen Dreieck). Dort fügt Ctrl+V ein |
 | **Ctrl+C**, **Ctrl+X** | Kopieren; ausschneiden |
 | **Ctrl+V** | Fügt an der Einfügemarke ein, in der Spur, in der die kopierte Auswahl begann — und **ersetzt** dort: wo die Kopie einen Schritt hat, steht danach einer, wo sie leer ist, ist es danach leer. Die Marke rückt um die eingefügte Länge weiter, mehrmaliges Ctrl+V füllt so mehrere Takte |
@@ -3008,8 +3017,8 @@ viel markiert ist und was die Tasten tun.
 | Pfeiltasten | Verschieben die markierten Schritte: links und rechts um einen Schritt, hinauf und hinunter um eine Spur. Stößt einer an den Rand, bewegt sich nichts. Was die Auswahl unterwegs überfährt, ist danach wieder da |
 | **Alt+Pfeil links / rechts** | Dreht die markierten Schritte **im Kreis**: was hinten über das Ende des Musters geht, kommt vorn wieder herein. Mit Ctrl+A davor dreht sich das ganze Muster |
 | **Entf** | Leert die markierten Schritte |
-| Rechtsklick ins Raster | Ein Menü mit **Copy**, **Cut**, **Paste here** (an der Stelle unter der Maus), **Paste and keep existing steps**, **Duplicate**, **Clear steps** — ohne Marken **Clear this step** für den Schritt unter der Maus — und **Select all** |
-| Haken **Right-click deletes** | An: der Rechtsklick schaltet den Schritt unter der Maus sofort aus, statt das Menü zu öffnen. Die Stellung bleibt gemerkt |
+| Rechtsklick ins Raster | Ein Menü mit **Kopieren**, **Ausschneiden**, **Hier einfügen** (an der Stelle unter der Maus), **Einfügen und vorhandene Schritte behalten**, **Duplizieren**, **Schritte leeren** — ohne Marken **Diesen Schritt leeren** für den Schritt unter der Maus — und **Alles auswählen** |
+| Haken **Rechtsklick löscht** | An: der Rechtsklick schaltet den Schritt unter der Maus sofort aus, statt das Menü zu öffnen. Die Stellung bleibt gemerkt |
 
 Bei verstreuten Schritten zählen nur die markierten: was zwischen ihnen
 liegt, bleibt beim Einfügen unberührt. Passt beim Einfügen etwas nicht mehr
@@ -3027,84 +3036,84 @@ mit einem Klick wie eine 808, wie ein Rock-Schlagzeug oder wie Besen.
 Seit 1.193.0 sind die mitgelieferten Kits **gleich laut**: die Kick jedes Kits gleich laut,
 jede andere Rolle im selben Abstand zur Kick wie in den anderen Kits. Wer das Kit wechselt,
 hört einen anderen Klang, nicht einen lauteren oder leiseren Beat. Drei Klänge erreichen
-ihren Abstand auch mit voller Lautstärke nicht (Crash in Rock'n'Roll, Snare in Strange, Clap
+ihren Abstand auch mit voller Lautstärke nicht (Crash in Rock'n'Roll, Snare in Seltsam, Clap
 in Lo-fi) und klingen etwas zurückgenommen. Neben den Instrumenten liegen die Drums eines
 frischen Kits rund 8 dB leiser — beim Mischen gleicht das der Fader des Kanals aus.
 
 **Die Rollen:** kick, snare, clap, rim, hat, open hat, ride, crash, tom, perc
 und fx. Mehrere derselben Art werden nummeriert (tom 1, tom 2, crash 2 …). Das
-Etikett **Role** jeder Spur zeigt ihre Rolle; ein Klick darauf wählt eine
-andere oder **No role**. Hat eine Spur noch keine Rolle, rät LumiViz sie aus
+Etikett **Rolle** jeder Spur zeigt ihre Rolle; ein Klick darauf wählt eine
+andere oder **Keine Rolle**. Hat eine Spur noch keine Rolle, rät LumiViz sie aus
 ihrem Instrument, ihrem Klang oder ihrem Namen und zeigt sie kursiv in
 Klammern — „(kick)". Eine Spur ohne Rolle lässt ein Kitwechsel, wie sie ist.
 
 Der Knopf **Kit** im Kopf des Drum-Editors zeigt das Kit des Musters —
-„Kit: 808", nach einer Änderung von Hand „Kit: 808 (changed)". Sein Menü:
+„Kit: 808", nach einer Änderung von Hand „Kit: 808 (geändert)". Sein Menü:
 
 | Eintrag | Wirkung |
 |---|---|
-| **Built-in kits** | Die vierzehn mitgelieferten: Classic, 808, 909 House, Electro, Hand drums, Beatbox, Lo-fi, Reggae, Reggaeton, Strange — dazu aus echten Schlagzeug-Aufnahmen **Rock'n'Roll**, **Hardrock**, **Heavy Metal** (Doppelpedal, vier Toms, drei Crashes, China, Splash) und **Jazz Brushes** (gerechnete Besen). Das gewählte trägt einen Haken; die Beschreibung steht im Tooltip |
-| **My kits** | Deine eigenen |
-| **Add all roles of the kit** | Ein Haken, den LumiViz sich merkt (zuerst an): Rollen des Kits, für die es keine Spur gibt, werden neue Spuren mit leeren Schritten. Auf einem leeren Muster legt ein Kit so alle seine Spuren an |
-| **Remove empty tracks the kit doesn't have** | Ein Haken (zuerst an): eine Spur, deren Rolle das neue Kit nicht hat und in der **kein Schritt gesetzt** ist, fällt weg. Trägt sie Schritte, bleibt sie mit ihrem Klang |
-| **Save as kit...** | Speichert die Klänge der Spuren je Rolle, mit Lautstärke und Panorama, als eigenes Kit |
-| **Edit kits...** | Öffnet das Fenster **Kits** (unten) |
+| **Mitgelieferte Kits** | Die vierzehn mitgelieferten: Klassisch, 808, 909 House, Electro, Handtrommeln, Beatbox, Lo-fi, Reggae, Reggaeton, Seltsam — dazu aus echten Schlagzeug-Aufnahmen **Rock'n'Roll**, **Hardrock**, **Heavy Metal** (Doppelpedal, vier Toms, drei Crashes, China, Splash) und **Jazz-Besen** (gerechnete Besen). Das gewählte trägt einen Haken; die Beschreibung steht im Tooltip |
+| **Eigene Kits** | Deine eigenen |
+| **Alle Rollen des Kits hinzufügen** | Ein Haken, den LumiViz sich merkt (zuerst an): Rollen des Kits, für die es keine Spur gibt, werden neue Spuren mit leeren Schritten. Auf einem leeren Muster legt ein Kit so alle seine Spuren an |
+| **Leere Spuren entfernen, die das Kit nicht hat** | Ein Haken (zuerst an): eine Spur, deren Rolle das neue Kit nicht hat und in der **kein Schritt gesetzt** ist, fällt weg. Trägt sie Schritte, bleibt sie mit ihrem Klang |
+| **Als Kit speichern...** | Speichert die Klänge der Spuren je Rolle, mit Lautstärke und Panorama, als eigenes Kit |
+| **Kits bearbeiten...** | Öffnet das Fenster **Kits** (unten) |
 
 Unter dem Kopf sagt eine Zeile, was der Wechsel getan hat — wie viele Spuren
 einen Klang bekamen, welche angelegt oder entfernt wurden. Eine Spur, deren
 Rolle das Kit nicht hat, trägt im Etikett ein **\*** in Bernstein („rim \*"),
-und unter dem Raster steht: „\* not in the kit … — the track keeps its own
-sound". Ein Kitwechsel ist **ein** Schritt für Ctrl+Z.
+und unter dem Raster steht: „\* nicht im Kit … — die Spur behält ihren eigenen
+Klang". Ein Kitwechsel ist **ein** Schritt für Ctrl+Z.
 
-**Add track** bietet, solange das Kit Rollen ohne Spur hat, diese zuerst an
-(„Clap — from 808"), darunter **Empty track**.
+**Spur hinzufügen** bietet, solange das Kit Rollen ohne Spur hat, diese zuerst an
+(„Clap — aus 808"), darunter **Leere Spur**.
 
-**Das Fenster Kits** (Edit kits...):
+**Das Fenster Kits** (Kits bearbeiten...):
 
 | Element | Wirkung |
 |---|---|
-| Liste links | **Built-in kits** (mit Schloss: nur zum Ansehen) und **My kits** |
-| **Duplicate** | Macht vom gewählten Kit, wie es dasteht, eine eigene Kopie („808 copy") |
-| **Rename** | Ändert den Namen eines eigenen Kits; Loops, die es nennen, finden es weiter |
-| **Delete** | Löscht ein eigenes Kit (nach Rückfrage). Ein Loop, der es nannte, behält seine Klänge; sein Knopf Kit zeigt dann „(not found)" |
-| Tabelle | Je Rolle **Sound** (dieselbe Auswahl wie im Drum-Editor), **Volume**, **Pan** und ▶ zum Anhören |
-| **Add role ▾** | Eine Rolle dazu — je Art die nächste Nummer |
-| **Remove role** | Die gewählte Rolle weg |
-| **Play all** | Spielt jede Rolle einmal, einen Schlag nach dem anderen |
-| **Undo**, **Redo** | Ctrl+Z, Ctrl+Y — für die Änderungen am offenen Kit |
-| **Used by** | Welche Loops das Kit nennen: die mitgelieferten, die zehn zuletzt geöffneten und der offene |
-| **Save** | Schreibt das eigene Kit. Wer ein anderes Kit wählt oder schließt, wird nach ungesicherten Änderungen gefragt |
+| Liste links | **Mitgelieferte Kits** (mit Schloss: nur zum Ansehen) und **Eigene Kits** |
+| **Duplizieren** | Macht vom gewählten Kit, wie es dasteht, eine eigene Kopie („808 Kopie") |
+| **Umbenennen** | Ändert den Namen eines eigenen Kits; Loops, die es nennen, finden es weiter |
+| **Löschen** | Löscht ein eigenes Kit (nach Rückfrage). Ein Loop, der es nannte, behält seine Klänge; sein Knopf Kit zeigt dann „(nicht gefunden)" |
+| Tabelle | Je Rolle **Klang** (dieselbe Auswahl wie im Drum-Editor), **Lautstärke**, **Pan** und ▶ zum Anhören |
+| **Rolle hinzufügen ▾** | Eine Rolle dazu — je Art die nächste Nummer |
+| **Rolle entfernen** | Die gewählte Rolle weg |
+| **Alle abspielen** | Spielt jede Rolle einmal, einen Schlag nach dem anderen |
+| **Rückgängig**, **Wiederholen** | Ctrl+Z, Ctrl+Y — für die Änderungen am offenen Kit |
+| **Verwendet von** | Welche Loops das Kit nennen: die mitgelieferten, die zehn zuletzt geöffneten und der offene |
+| **Speichern** | Schreibt das eigene Kit. Wer ein anderes Kit wählt oder schließt, wird nach ungesicherten Änderungen gefragt |
 
-Ein mitgeliefertes Kit lässt sich nicht ändern — **Duplicate** macht eine
+Ein mitgeliefertes Kit lässt sich nicht ändern — **Duplizieren** macht eine
 eigene Kopie, die sich ändern lässt. Kits sind Dateien `.lvkit`; die eigenen
-liegen im Benutzerordner unter `kits` und kommen mit **Export data** mit.
+liegen im Benutzerordner unter `kits` und kommen mit **Eigene Daten exportieren** mit.
 
 ### Der Instrument-Editor
 
-**Edit base** oder ein Doppelklick auf einen **Instrument-Clip** öffnet ein
+**Basis bearbeiten** oder ein Doppelklick auf einen **Instrument-Clip** öffnet ein
 eigenes Fenster: links eine Klaviatur, rechts das Raster der Schritte. Eine
 **Note** ist ein Balken in der Zeile ihrer Tonhöhe, so lang, wie sie klingt.
 Ein Muster spielt **ein** Instrument und beliebig viele Töne zugleich.
 
 | Element | Wirkung |
 |---|---|
-| **Base**, **Bars**, **Play pattern**, **Peak** | Wie im Drum-Editor |
-| **Instrument** | Hundertdreiundvierzig mitgelieferte, nach Namen sortiert; das Fenster **Instruments** (**Browse...**) ordnet sie nach Art: **Keys** (22), **Bass** (15), **Lead** (7), **Pads** (9), **Plucked** (27), **Wind** (12), **Percussion** (20), **Drums** (23), **Unusual** (8). Sechsunddreißig davon rechnet ein Kern — siehe „Gerechnete Instrumente“ weiter unten. Gerechnet aus Schichten sind etwa Piano, Strings, Violin, Organ, die House-Klänge, Bell, Brass, Super Saw, Kalimba, Marimba und ungewöhnliche wie Cascade (jede Note spielt vier Töne nacheinander), Siren, Alien Choir, Broken Radio, Ghost, Reverse Swell (schwillt an und bricht ab). **Aus Formen** (Waveform Shape) klingen elf: Heart Pad, Rings Choir, Infinity Drone, Gear Bass, Moon Bass, Star Lead, Bolt Pluck, Flower Flute, Smiley Keys, Atom Bell, Cat. **Aus mitgelieferten Samples** fünfzehn: Female Choir, Hum Pad, Vocal Lead, Vocal Chop, Harp, Koto, Dulcimer, Thumb Piano, Shakuhachi, Alto Sax, Alto Flute, Angel Harp, Wind Voices, Cowbell, Clave. Bei gerechnetem Schlagwerk wie der Conga ist die Tonhöhe der Note die Tonhöhe des Schlags; Cowbell und Clave sind Aufnahmen und klingen auf A5 bzw. C6 so, wie sie aufgenommen sind — andere Noten machen den Schlag höher und kürzer oder tiefer und länger. Die gerechneten Klänge sind keine Aufnahmen — das Piano klingt nach E-Piano. Jedes ist eine Datei `.lvinst` unter `asset\loop\instruments` |
-| **Volume**, **Pan**, **M** | Lautstärke, Panorama und Stumm für das ganze Muster |
+| **Basis**, **Takte**, **Muster abspielen**, **Spitze** | Wie im Drum-Editor |
+| **Instrument** | Hundertdreiundvierzig mitgelieferte, nach Namen sortiert; das Fenster **Instrumente** (**Durchsuchen...**) ordnet sie nach Art: **Tasten** (22), **Bass** (15), **Lead** (7), **Pads** (9), **Gezupft** (27), **Bläser** (12), **Percussion** (20), **Schlagzeug** (23), **Ungewöhnlich** (8). Sechsunddreißig davon rechnet ein Kern — siehe „Gerechnete Instrumente“ weiter unten. Gerechnet aus Schichten sind etwa Klavier, Saiten, Violine, Orgel, die House-Klänge, Glocke, Blech, Super Saw, Kalimba, Marimba und ungewöhnliche wie Kaskade (jede Note spielt vier Töne nacheinander), Sirene, Alien-Chor, Kaputtes Radio, Geist, Rückwärts-Schweller (schwillt an und bricht ab). **Aus Formen** (Wellenform „Form“) klingen elf: Herz-Pad, Ringe-Chor, Unendlichkeits-Drone, Zahnrad-Bass, Mond-Bass, Stern-Lead, Blitz-Pluck, Blumenflöte, Smiley-Tasten, Atomglocke, Katze. **Aus mitgelieferten Samples** fünfzehn: Frauenchor, Summ-Pad, Vocal-Lead, Vocal Chop, Harfe, Koto, Hackbrett, Daumenklavier, Shakuhachi, Altsaxophon, Altflöte, Engelsharfe, Windstimmen, Kuhglocke, Clave. Bei gerechnetem Schlagwerk wie der Conga ist die Tonhöhe der Note die Tonhöhe des Schlags; Kuhglocke und Clave sind Aufnahmen und klingen auf A5 bzw. C6 so, wie sie aufgenommen sind — andere Noten machen den Schlag höher und kürzer oder tiefer und länger. Die gerechneten Klänge sind keine Aufnahmen — das Klavier klingt nach E-Piano. Jedes ist eine Datei `.lvinst` unter `asset\loop\instruments` |
+| **Lautstärke**, **Pan**, **M** | Lautstärke, Panorama und Stumm für das ganze Muster |
 | Klaviatur | Der Umfang eines Klaviers, A0 bis C8 (GEÄNDERT in 1.188.0: vorher sechs Oktaven, C1 bis C7); jedes C ist beschriftet. Ein Klick auf eine Taste spielt den Ton an, sie leuchtet dabei — nur, solange sonst nichts spielt. Spielt der Loop oder hat der Composer den Ton, bleiben die Tasten stumm; neben **M** steht dann, warum |
 | Klick auf eine freie Stelle | Setzt eine Note von einem Schritt. Mit gedrückter Taste nach rechts gezogen wird sie gleich länger |
 | Rechte Kante einer Note ziehen | Länger und kürzer, in ganzen Schritten. Der Mauszeiger wird dort zum Doppelpfeil |
 | Note ziehen | Verschiebt sie in Zeit und Tonhöhe |
 | Note anklicken und Entf | Löscht sie |
-| Rechtsklick auf eine Note | Markiert sie und öffnet ein Menü, in dem **Delete** steht. Mit dem Haken **Right-click deletes** löscht der Rechtsklick die Note sofort (so war es bisher immer); die Stellung des Hakens bleibt gemerkt |
-| Zeile **Note vol.** unten | Die Lautstärke der Note, die an dem Schritt beginnt: klicken oder ziehen. Beginnen dort mehrere, gilt es für alle — außer eine von ihnen ist angeklickt |
+| Rechtsklick auf eine Note | Markiert sie und öffnet ein Menü, in dem **Löschen** steht. Mit dem Haken **Rechtsklick löscht** löscht der Rechtsklick die Note sofort (so war es bisher immer); die Stellung des Hakens bleibt gemerkt |
+| Zeile **Notenlautst.** unten | Die Lautstärke der Note, die an dem Schritt beginnt: klicken oder ziehen. Beginnen dort mehrere, gilt es für alle — außer eine von ihnen ist angeklickt |
 | Mausrad | Rollt die Tonhöhen; mit Shift die Zeit. Dazu die Rollbalken am Rand |
-| **Ctrl+Mausrad**, **Alt+Mausrad**, **Ctrl+Alt+Mausrad** | NEU in 1.190.0. Zoomt die Zeit, die Höhe der Zeilen oder beides — wie die Zeitachse des Composers. **Fit** im Kopf zeigt wieder das ganze Muster in der Breite und die Noten in der Höhe. Der Tooltip von Fit nennt die Gesten |
+| **Ctrl+Mausrad**, **Alt+Mausrad**, **Ctrl+Alt+Mausrad** | NEU in 1.190.0. Zoomt die Zeit, die Höhe der Zeilen oder beides — wie die Zeitachse des Composers. **Einpassen** im Kopf zeigt wieder das ganze Muster in der Breite und die Noten in der Höhe. Der Tooltip von Einpassen nennt die Gesten |
 
 Das Raster (Schläge je Takt, Schritte je Schlag, Swing) gilt für den ganzen
 Loop und wird im Kopf des Panels Loop gestellt (seit 1.205.0; vorher im
 Drum-Editor). Unter der Zeile **Instrument** zeigt der Instrument-Editor es
-grau an, daneben den **Swing offset** dieses Musters — dieselbe Zeile wie im
+grau an, daneben den **Swing-Versatz** dieses Musters — dieselbe Zeile wie im
 Drum-Editor. Swing wirkt auf Noten genauso wie auf Schritte. Wird es gröber, gehen Noten verloren,
 deren Einsatz es nicht mehr gibt; die Länge einer Note bleibt dieselbe Zeit.
 Eine Note endet spätestens am Ende ihres Musters.
@@ -3119,14 +3128,14 @@ Kopierte gemerkt, wenn der Editor ein anderes Muster zeigt.
 | **Ctrl+Klick** auf eine Note | Nimmt sie dazu oder heraus |
 | **Ctrl+A**, **Esc** | Alle Noten markieren; die Marken aufheben |
 | Eine von mehreren markierten ziehen | Alle markierten gehen in Zeit und Tonhöhe mit. Ist für eine kein Platz mehr, bleibt die Gruppe an der letzten Stelle stehen, an der Platz war. Ein Klick ohne Ziehen lässt nur die angeklickte markiert |
-| Klick in die Zeile mit den Taktnummern | Setzt die **Abspielstelle** (grüne Flagge): dort beginnt **Play pattern**; spielt das Muster allein, springt es dorthin |
+| Klick in die Zeile mit den Taktnummern | Setzt die **Abspielstelle** (grüne Flagge): dort beginnt **Muster abspielen**; spielt das Muster allein, springt es dorthin |
 | **Shift**+Klick in die Zeile mit den Taktnummern | Setzt die **Einfügemarke** |
 | **Ctrl+C**, **Ctrl+X**, **Ctrl+V** | Kopieren, ausschneiden, an der Einfügemarke einfügen — in den Tonhöhen der Kopie. Mit einem **Rahmen** (Shift+Ziehen) markiert, nimmt die Kopie den ganzen Zeitraum des Rahmens mit, auch die leeren Stellen an seinen Rändern; mit **Ctrl+A** das ganze Muster. Einzeln mit Ctrl+Klick markierte Noten reichen von der ersten bis zur letzten. Die Noten kommen dazu; nur eine Note auf demselben Schritt und derselben Tonhöhe wird ersetzt. Die Marke rückt um die eingefügte Länge weiter. Die eingefügten Noten sind danach markiert und lassen sich als Gruppe an ihren Platz ziehen |
 | **Ctrl+D** | Fügt die Auswahl direkt hinter sich selbst noch einmal ein |
 | Pfeiltasten | Links und rechts um einen Schritt, hinauf und hinunter um einen Halbton, mit **Shift** um eine Oktave. Stößt eine Note an den Rand (Anfang, Ende, C1, C7), bewegt sich nichts |
 | **Alt+Pfeil links / rechts** | Dreht die markierten Noten in der Zeit **im Kreis**. Eine Note, die danach über das Ende des Musters reichte, wird dort gekürzt; zurückgedreht bekommt sie ihre Länge wieder |
 | **Entf** | Löscht alle markierten Noten |
-| Rechtsklick auf eine freie Stelle oder eine von mehreren markierten | Ein Menü mit **Copy**, **Cut**, **Paste here** (ab dem Schritt unter der Maus), **Duplicate**, **Delete** und **Select all** |
+| Rechtsklick auf eine freie Stelle oder eine von mehreren markierten | Ein Menü mit **Kopieren**, **Ausschneiden**, **Hier einfügen** (ab dem Schritt unter der Maus), **Duplizieren**, **Löschen** und **Alles auswählen** |
 
 Passt beim Einfügen etwas nicht mehr ins Muster, steht unter dem Raster, wie
 viele Noten keinen Platz hatten und wie viele am Ende gekürzt wurden.
@@ -3141,26 +3150,26 @@ Schicht, die gespielte Höhe.
 
 | Element | Wirkung |
 |---|---|
-| Zeile **Lanes** | Unter der Zeile Strum: je Spur, die das Instrument trägt, ein Haken mit ihrem Namen; rechts **Tab** (die Tab-Linien, bis 1.196.0 am Ende der Zeile Strum). Der Haken blendet die Spur ein oder aus — **nur die Ansicht**: eine ausgeblendete Spur klingt weiter. Trägt sie dann Werte, steht ein Punkt hinter ihrem Namen (*Vibrato •*, Tooltip „hidden, still playing"). Beim Öffnen eines Musters sind die Spuren mit Werten eingeblendet, die übrigen aus |
-| Haken und Zeile **Voices** | NEU in 1.219.0. Eine Stimme sagt, wozu eine Note gehört: die Hand am Flügel, eine Stimme der Partitur. Sie wirkt **nicht auf den Klang**. Der Haken **Voices** steht rechts in der Zeile Lanes und ist an, wenn das Muster beim Öffnen Stimmen trägt; dann hat jede Note (auch ihr Balken in *Note vol.*) die Farbe ihrer Stimme, Noten ohne Stimme sind grau; beginnen mehrere Stimmen am selben Schritt, teilen sie sich den Balken. Die Zeile darunter zeigt je Stimme Farbe, Nummer, Name und ein Auge, ab sieben nur die Nummer (Name im Tooltip). **Klick** auf eine Stimme: neue Noten bekommen sie (heller Rahmen), noch ein Klick wählt sie ab. **+ Voice** legt eine an, bis 16; ab der neunten wiederholen sich die Farben, mit einem Streifen links an der Note. **Rechtsklick** auf eine Stimme: *Select its notes*, *Show only this voice*, *Show all voices*, *Rename...*, *Remove voice* (die Noten bleiben, ohne Stimme). **Rechtsklick auf Noten**, Untermenü **Voice**: allen markierten eine Stimme geben, *None* oder *New voice...* |
-| Eine Stimme ausblenden (Auge) | NEU in 1.219.0. Ihre Noten stehen nur noch als gestrichelter Umriss da und lassen sich nicht anklicken, markieren oder ändern — sie **klingen weiter**. Liegt eine von ihnen im Weg, sagt die Zeile unter dem Raster „A hidden note is in the way — show its voice first“. Was ausgeblendet ist, wird nicht gespeichert |
-| Welche Spuren | Ein Instrument ohne Saiten trägt alle fünf. Ein Saiteninstrument trägt **Vibrato** immer (der Finger), **Expression** nur mit Tonabnehmer, **Pitch** nur mit Vibratohebel (*Tremolo arm* im Creator) und die **Pedale** nur, wenn eine Schicht mit *Own note* dabei ist; eine Schicht, die keine Saite ist, nimmt Expression, Vibrato und Pitch immer. Eine Spur mit Werten, die das Instrument nicht trägt (nach einem Wechsel des Instruments), bleibt in der Zeile — blass, mit dem Tooltip „This instrument does not use it" |
-| Die Spuren im Raster | Unter der Spur Strum je eingeblendeter Spur eine Leiste, links ihr Kürzel (**Sus**, **Sost**, **Expr**, **Vib**, **Pitch**; der volle Name im Tooltip). NEU in 1.207.0: jede Spur ist eine Linie durch ihre Punkte, auch die Pedale — ein Pedal kann so langsam kommen oder gehen; bis zum ersten Punkt steht ihre Vorgabe gestrichelt auf der wahren Höhe, beschriftet „1.0 (default)“ bzw. „0 (default)“, nach dem letzten Punkt gilt sein Wert gepunktet bis zum Ende. Zwei Punkte an derselben Stelle sind ein **Sprung** (ein kräftiger senkrechter Strich). Schalter (*Una corda*, die Pedale der Harfe) bleiben Stufen: ein Punkt gilt bis zum nächsten. **Pitch** zeigt den Bereich des Instruments um eine Mittellinie (die gespielte Höhe); ein Wert jenseits davon wird beim Spielen auf die Grenze gekappt und steht als roter, hohler Punkt am Rand. Eine leere Spur ist gestrichelt und sagt „Instrument default" |
-| **breath** und **lip** (Blech) | NEU in 1.208.0. Posaune, Trompete und Alphorn tragen zwei Linien ihres Kerns, in der Zeile Lanes nach **Pitch** und vor **mute**: **breath** ist der Atem 0 … 2 (Vorgabe 1) — er wirkt zusammen mit der Expression auf den Anschlag (GEÄNDERT in 1.213.0: in dB, unter 1 wie über 1 — 0,5 sind 12 dB weniger Anschlag); so führt *breath* den Atem eines Spielers, die Expression die Dynamik des Stücks. NEU in 1.210.0: über 1 bläst der Spieler über die geschriebene Dynamik hinaus — Expression × breath über 1 hebt den Anschlag um 40 · lg (Expression × breath) dB (breath 1,5 um rund 7 dB, 2 um 12 dB), höchstens bis ff; Klang, Lautstärke und der Verbrauch der Lunge folgen. Expression 0,5 mit breath 2 klingt wie ohne beide. **lip** ist die Lippe in Cent gegen ihre gestimmte Frequenz (Vorgabe 0, ±1200 um eine Mittellinie): sie zieht den Ton, der Zug der Posaune folgt ihr nicht. GEÄNDERT in 1.212.0 (neue Lippe): der Ton folgt der Lippe nur zum Teil und nach unten weiter als nach oben — auf der Posaune an B♭3 geben −100 Cent rund −26 Cent, −200 rund −68, −300 rund −134, +100 rund +51; weiter weg springt der Ton auf den nächsten Naturton (dort ab −325 und +125 Cent). In der Höhe liegen die Naturtöne dichter, der Sprung kommt früher (Posaune D♭5 ab −125, Alphorn ab dem 14. Naturton schon bei −25 bis −50). Für einen Ton auf genauer Höhe ist **Pitch** da (an der Posaune über den Zug). Das Alphorn spielt seit 1.212.0 die Naturtöne 2–18 (F♯2–G♯5); die Tasten A5–B5 (19.–21. Naturton) bleiben stumm. Feine Werte über den Doppelklick. Ohne Punkte klingt alles wie vorher |
-| **Gebundene Noten** (Blech) | NEU in 1.213.0. An Posaune, Trompete und Alphorn bindet sich eine Note an die vorige, statt neu angestoßen zu werden: Rechtsklick auf markierte Noten → **Bind to the previous note** mit **Tongued** (gestoßen), **Legato** (Taste **L**), **Soft tongue** (**T**) oder **Slide** (**S**); eines schließt das andere aus, dieselbe Taste noch einmal nimmt es weg. *Legato* wechselt den Ton ohne Zunge (die Posaune stößt leicht an, wo ihr Zug läuft), *Soft tongue* mit weichem Stoß, *Slide* gleitet in die Note — an der Posaune über den Zug (reicht er nicht, bindet sie wie *Legato*), an Trompete und Alphorn über die Lippe; am Alphorn reißt das Gleiten hinab in die Tiefe ab. Im Raster: ein **Bogen** von Note zu Note, mit Strich und „ST“ für *Soft tongue*, eine **Linie mit Pfeil** und „SL“ für *Slide*. Ein **rotes „!“** vor der Note heißt: sie bindet nicht, der Tooltip sagt warum (eine Pause ab einem Schritt, ein Atemzeichen dazwischen, ein *Fall* oder *Doit* davor, eine stumme Taste, keine Note davor). Daneben stehen an der Note **Gr** (Growl), **↘** (Fall) und **↗** (Doit) |
-| **Bound notes** im Instrument-Creator (Blech) | NEU in 1.213.0. Kasten *Core*, oben: sechs Regler dafür, wie das Instrument bindet — Tiefe und Breite des weichen Stoßes, der leichte Stoß der Posaune im *Legato*, die Zeit des *Slide* je Halbton, die Beschleunigung der Hand am Zug, die Zeit der Ventile. Was das Instrument nicht hat, steht grau („no slide“, „no valves“). **Defaults** setzt alle sechs zurück. Die übrigen Werte des Kerns sind zum Ansehen, zuerst eingeklappt |
-| Zeile **Breath** (Blech) | NEU in 1.209.0. Unter der Zeile Lanes, nur bei einem Instrument, das atmet (Posaune, Trompete, Alphorn). **Lungs**: an, hat der Spieler nur die Luft in seiner Lunge — die Note, an der sie leer wird, endet dort, die Noten danach bleiben bis zum nächsten Einatmen stumm; aus (Vorgabe) klingt jede Note so lang, wie sie geschrieben ist. Daneben der **Vorrat** in Litern (Vorgabe 4,0 l, 0,5 … 10 l). **Spread**: jedes Vorkommen einer Note bekommt einen eigenen kleinen, festen Versatz der Intonation auf der Lippe, wie bei Bläsern gemessen (Bertsch 1998) — zu hören, nicht als Spur zu sehen; zwei Kanäle mit demselben Muster klingen dann verschieden. **Breathe from notes...** setzt Atemzeichen aus den Noten: an jeder Lücke, die zum Atmen reicht, dann in Phrasen, wo die Lunge leer würde (nach der längsten Note, sobald die Hälfte der Luft verbraucht ist); vorhandene Zeichen bleiben. Es rechnet im Hintergrund (am langen Kühreihen einige Sekunden, der Knopf zeigt „Breathing...“) und ist ein Schritt für Undo; danach steht, wie viele Zeichen es gesetzt hat. Rechts die **Summe** „Lungs 4.0 l · used 2.5 l · 0 empty“: die Luft der größten Phrase und die Stellen, an denen die Lunge leer wird — rot, sobald es eine gibt; mit *Lungs* aus „off – sounds as before“ |
-| Spur **Breath** (Atemzeichen) | NEU in 1.209.0. Schmal direkt über den Noten, nur bei einem Instrument, das atmet. Ein **Atemzeichen** steht als Komma an seiner Stelle, daneben seine Dauer („0.3 s“). Die Note, die bis in den Atem klingt, endet um diese Dauer vor dem Zeichen — der abgeschnittene Teil steht gestrichelt, die Note selbst bleibt; das gilt auch mit *Lungs* aus. Ein Zeichen am Anfang des Musters gilt am Ende des Durchlaufs davor. **Klick** an eine freie Stelle legt ein Zeichen mit 0,3 s an (auf den Schritt, mit Alt frei) und zieht es weiter; ein Zeichen lässt sich **ziehen**; **Doppelklick** fragt die Dauer (0,05 … 5 s) und, NEU in 1.211.0, die **Menge**: wie viel des Vorrats der Spieler dort einatmet (5 … 100 %, Vorgabe 100 % = ganz voll; 40 % bei halb leerer Lunge heißt 90 % danach). Eine Menge unter 100 % steht neben der Dauer („0.3 s · 40 %“). **Rechtsklick** löscht es. Jeder Zug ist ein Schritt für Undo |
-| Spur **Lungs** | NEU in 1.209.0. Ganz unten unter *Note vol.*, nur bei einem Instrument, das atmet. Der Vorrat über der Zeit im ersten Durchlauf des Clips (der im Loop markierte, sonst der erste des Musters): eine Linie von 0 bis zum Vorrat (oben gestrichelt, links die Skala); sie sinkt während jeder Note — je lauter, desto schneller, und tiefe Töne brauchen mehr Luft als hohe — und füllt sich an jedem Atemzeichen um seine Menge, an einer Lücke ab 0,3 s ohne Zeichen ganz. NEU in 1.211.0: an einem Atemzeichen steigt sie als Rampe über die Dauer des Atems bis zum Zeichen, an einer Lücke ohne Zeichen springt sie am Anschlag. Wo sie leer ist, liegt sie rot auf der Null; die Note, an der das geschieht, ist rot, ihr stummer Rest gestrichelt. Der Tooltip nennt den Vorrat am Zeiger und den Fluss der Note dort in l/s. Mit *Lungs* aus ist die Spur ausgegraut. Die Zeiten rechnet die Spur mit dem Tempo des Loops; eine Tempo-Spur verschiebt sie nicht |
+| Zeile **Spuren** | Unter der Zeile Strum: je Spur, die das Instrument trägt, ein Haken mit ihrem Namen; rechts **Tab** (die Tab-Linien, bis 1.196.0 am Ende der Zeile Strum). Der Haken blendet die Spur ein oder aus — **nur die Ansicht**: eine ausgeblendete Spur klingt weiter. Trägt sie dann Werte, steht ein Punkt hinter ihrem Namen (*Vibrato •*, Tooltip „ausgeblendet, klingt weiter"). Beim Öffnen eines Musters sind die Spuren mit Werten eingeblendet, die übrigen aus |
+| Haken und Zeile **Stimmen** | NEU in 1.219.0. Eine Stimme sagt, wozu eine Note gehört: die Hand am Flügel, eine Stimme der Partitur. Sie wirkt **nicht auf den Klang**. Der Haken **Stimmen** steht rechts in der Zeile Spuren und ist an, wenn das Muster beim Öffnen Stimmen trägt; dann hat jede Note (auch ihr Balken in *Notenlautst.*) die Farbe ihrer Stimme, Noten ohne Stimme sind grau; beginnen mehrere Stimmen am selben Schritt, teilen sie sich den Balken. Die Zeile darunter zeigt je Stimme Farbe, Nummer, Name und ein Auge, ab sieben nur die Nummer (Name im Tooltip). **Klick** auf eine Stimme: neue Noten bekommen sie (heller Rahmen), noch ein Klick wählt sie ab. **+ Stimme** legt eine an, bis 16; ab der neunten wiederholen sich die Farben, mit einem Streifen links an der Note. **Rechtsklick** auf eine Stimme: *Noten der Stimme auswählen*, *Nur diese Stimme zeigen*, *Alle Stimmen zeigen*, *Umbenennen...*, *Stimme entfernen* (die Noten bleiben, ohne Stimme). **Rechtsklick auf Noten**, Untermenü **Stimme**: allen markierten eine Stimme geben, *Keine* oder *Neue Stimme...* |
+| Eine Stimme ausblenden (Auge) | NEU in 1.219.0. Ihre Noten stehen nur noch als gestrichelter Umriss da und lassen sich nicht anklicken, markieren oder ändern — sie **klingen weiter**. Liegt eine von ihnen im Weg, sagt die Zeile unter dem Raster „Eine ausgeblendete Note ist im Weg — zuerst ihre Stimme einblenden“. Was ausgeblendet ist, wird nicht gespeichert |
+| Welche Spuren | Ein Instrument ohne Saiten trägt alle fünf. Ein Saiteninstrument trägt **Vibrato** immer (der Finger), **Expression** nur mit Tonabnehmer, **Pitch** nur mit *Vibratohebel* (im Creator) und die **Pedale** nur, wenn eine Schicht mit *Eigene Note* dabei ist; eine Schicht, die keine Saite ist, nimmt Expression, Vibrato und Pitch immer. Eine Spur mit Werten, die das Instrument nicht trägt (nach einem Wechsel des Instruments), bleibt in der Zeile — blass, mit dem Tooltip „Dieses Instrument nutzt sie nicht" |
+| Die Spuren im Raster | Unter der Spur Strum je eingeblendeter Spur eine Leiste, links ihr Kürzel (**Sus**, **Sost**, **Expr**, **Vib**, **Pitch**; der volle Name im Tooltip). NEU in 1.207.0: jede Spur ist eine Linie durch ihre Punkte, auch die Pedale — ein Pedal kann so langsam kommen oder gehen; bis zum ersten Punkt steht ihre Vorgabe gestrichelt auf der wahren Höhe, beschriftet „1.0 (Standard)“ bzw. „0 (Standard)“, nach dem letzten Punkt gilt sein Wert gepunktet bis zum Ende. Zwei Punkte an derselben Stelle sind ein **Sprung** (ein kräftiger senkrechter Strich). Schalter (*Una corda*, die Pedale der Harfe) bleiben Stufen: ein Punkt gilt bis zum nächsten. **Pitch** zeigt den Bereich des Instruments um eine Mittellinie (die gespielte Höhe); ein Wert jenseits davon wird beim Spielen auf die Grenze gekappt und steht als roter, hohler Punkt am Rand. Eine leere Spur ist gestrichelt und sagt „Instrument default" |
+| **breath** und **lip** (Blech) | NEU in 1.208.0. Posaune, Trompete und Alphorn tragen zwei Linien ihres Kerns, in der Zeile Spuren nach **Pitch** und vor **mute**: **breath** ist der Atem 0 … 2 (Vorgabe 1) — er wirkt zusammen mit der Expression auf den Anschlag (GEÄNDERT in 1.213.0: in dB, unter 1 wie über 1 — 0,5 sind 12 dB weniger Anschlag); so führt *breath* den Atem eines Spielers, die Expression die Dynamik des Stücks. NEU in 1.210.0: über 1 bläst der Spieler über die geschriebene Dynamik hinaus — Expression × breath über 1 hebt den Anschlag um 40 · lg (Expression × breath) dB (breath 1,5 um rund 7 dB, 2 um 12 dB), höchstens bis ff; Klang, Lautstärke und der Verbrauch der Lunge folgen. Expression 0,5 mit breath 2 klingt wie ohne beide. **lip** ist die Lippe in Cent gegen ihre gestimmte Frequenz (Vorgabe 0, ±1200 um eine Mittellinie): sie zieht den Ton, der Zug der Posaune folgt ihr nicht. GEÄNDERT in 1.212.0 (neue Lippe): der Ton folgt der Lippe nur zum Teil und nach unten weiter als nach oben — auf der Posaune an B♭3 geben −100 Cent rund −26 Cent, −200 rund −68, −300 rund −134, +100 rund +51; weiter weg springt der Ton auf den nächsten Naturton (dort ab −325 und +125 Cent). In der Höhe liegen die Naturtöne dichter, der Sprung kommt früher (Posaune D♭5 ab −125, Alphorn ab dem 14. Naturton schon bei −25 bis −50). Für einen Ton auf genauer Höhe ist **Pitch** da (an der Posaune über den Zug). Das Alphorn spielt seit 1.212.0 die Naturtöne 2–18 (F♯2–G♯5); die Tasten A5–B5 (19.–21. Naturton) bleiben stumm. Feine Werte über den Doppelklick. Ohne Punkte klingt alles wie vorher |
+| **Gebundene Noten** (Blech) | NEU in 1.213.0. An Posaune, Trompete und Alphorn bindet sich eine Note an die vorige, statt neu angestoßen zu werden: Rechtsklick auf markierte Noten → **An die vorige Note binden** mit **Gestoßen**, **Legato** (Taste **L**), **Weiche Zunge** (**T**) oder **Slide** (**S**); eines schließt das andere aus, dieselbe Taste noch einmal nimmt es weg. *Legato* wechselt den Ton ohne Zunge (die Posaune stößt leicht an, wo ihr Zug läuft), *Weiche Zunge* mit weichem Stoß, *Slide* gleitet in die Note — an der Posaune über den Zug (reicht er nicht, bindet sie wie *Legato*), an Trompete und Alphorn über die Lippe; am Alphorn reißt das Gleiten hinab in die Tiefe ab. Im Raster: ein **Bogen** von Note zu Note, mit Strich und „ST“ für *Weiche Zunge*, eine **Linie mit Pfeil** und „SL“ für *Slide*. Ein **rotes „!“** vor der Note heißt: sie bindet nicht, der Tooltip sagt warum (eine Pause ab einem Schritt, ein Atemzeichen dazwischen, ein *Fall* oder *Doit* davor, eine stumme Taste, keine Note davor). Daneben stehen an der Note **Gr** (Growl), **↘** (Fall) und **↗** (Doit) |
+| **Gebundene Noten** im Instrument-Creator (Blech) | NEU in 1.213.0. Kasten *Kern*, oben: sechs Regler dafür, wie das Instrument bindet — Tiefe und Breite des weichen Stoßes, der leichte Stoß der Posaune im *Legato*, die Zeit des *Slide* je Halbton, die Beschleunigung der Hand am Zug, die Zeit der Ventile. Was das Instrument nicht hat, steht grau („kein Zug“, „keine Ventile“). **Vorgaben** setzt alle sechs zurück. Die übrigen Werte des Kerns sind zum Ansehen, zuerst eingeklappt |
+| Zeile **Atem** (Blech) | NEU in 1.209.0. Unter der Zeile Spuren, nur bei einem Instrument, das atmet (Posaune, Trompete, Alphorn). **Lunge**: an, hat der Spieler nur die Luft in seiner Lunge — die Note, an der sie leer wird, endet dort, die Noten danach bleiben bis zum nächsten Einatmen stumm; aus (Vorgabe) klingt jede Note so lang, wie sie geschrieben ist. Daneben der **Vorrat** in Litern (Vorgabe 4,0 l, 0,5 … 10 l). **Streuung**: jedes Vorkommen einer Note bekommt einen eigenen kleinen, festen Versatz der Intonation auf der Lippe, wie bei Bläsern gemessen (Bertsch 1998) — zu hören, nicht als Spur zu sehen; zwei Kanäle mit demselben Muster klingen dann verschieden. **Atmen nach Noten...** setzt Atemzeichen aus den Noten: an jeder Lücke, die zum Atmen reicht, dann in Phrasen, wo die Lunge leer würde (nach der längsten Note, sobald die Hälfte der Luft verbraucht ist); vorhandene Zeichen bleiben. Es rechnet im Hintergrund (am langen Kühreihen einige Sekunden, der Knopf zeigt „Atmung...“) und ist ein Schritt für Rückgängig; danach steht, wie viele Zeichen es gesetzt hat. Rechts die **Summe** „Lunge 4.0 l · verbraucht 2.5 l · 0 leer“: die Luft der größten Phrase und die Stellen, an denen die Lunge leer wird — rot, sobald es eine gibt; mit *Lunge* aus „aus – klingt wie bisher“ |
+| Spur **Atem** (Atemzeichen) | NEU in 1.209.0. Schmal direkt über den Noten, nur bei einem Instrument, das atmet. Ein **Atemzeichen** steht als Komma an seiner Stelle, daneben seine Dauer („0.3 s“). Die Note, die bis in den Atem klingt, endet um diese Dauer vor dem Zeichen — der abgeschnittene Teil steht gestrichelt, die Note selbst bleibt; das gilt auch mit *Lunge* aus. Ein Zeichen am Anfang des Musters gilt am Ende des Durchlaufs davor. **Klick** an eine freie Stelle legt ein Zeichen mit 0,3 s an (auf den Schritt, mit Alt frei) und zieht es weiter; ein Zeichen lässt sich **ziehen**; **Doppelklick** fragt die Dauer (0,05 … 5 s) und, NEU in 1.211.0, die **Menge**: wie viel des Vorrats der Spieler dort einatmet (5 … 100 %, Vorgabe 100 % = ganz voll; 40 % bei halb leerer Lunge heißt 90 % danach). Eine Menge unter 100 % steht neben der Dauer („0.3 s · 40 %“). **Rechtsklick** löscht es. Jeder Zug ist ein Schritt für Rückgängig |
+| Spur **Lunge** | NEU in 1.209.0. Ganz unten unter *Notenlautst.*, nur bei einem Instrument, das atmet. Der Vorrat über der Zeit im ersten Durchlauf des Clips (der im Loop markierte, sonst der erste des Musters): eine Linie von 0 bis zum Vorrat (oben gestrichelt, links die Skala); sie sinkt während jeder Note — je lauter, desto schneller, und tiefe Töne brauchen mehr Luft als hohe — und füllt sich an jedem Atemzeichen um seine Menge, an einer Lücke ab 0,3 s ohne Zeichen ganz. NEU in 1.211.0: an einem Atemzeichen steigt sie als Rampe über die Dauer des Atems bis zum Zeichen, an einer Lücke ohne Zeichen springt sie am Anschlag. Wo sie leer ist, liegt sie rot auf der Null; die Note, an der das geschieht, ist rot, ihr stummer Rest gestrichelt. Der Tooltip nennt den Vorrat am Zeiger und den Fluss der Note dort in l/s. Mit *Lunge* aus ist die Spur ausgegraut. Die Zeiten rechnet die Spur mit dem Tempo des Loops; eine Tempo-Spur verschiebt sie nicht |
 | Klick in eine Spur | Setzt einen Punkt auf den nächsten Schritt; weitergezogen wandert er mit. Mit **Alt** frei zwischen den Schritten. Der Zeiger wird dort zum Kreuz. NEU in 1.208.0: auch in eine Spur des Kerns ohne Punkte (*breath*, *lip*, *mute*, *wah*) — bis dahin setzte ein Klick in eine leere Schalter-Spur des Kerns keinen Punkt |
 | Einen Punkt ziehen | Verschiebt ihn in Zeit und Wert — zwischen seinen Nachbarn, nicht über sie hinaus. Der Zeiger ist über einem Punkt eine offene Hand, beim Ziehen eine geschlossene |
 | **Shift+Klick** auf einen Punkt | NEU in 1.207.0. Macht ihn zum Sprung; der zweite Griff hängt gleich an der Maus. Einen Griff zieht man nur senkrecht, den Strich waagrecht (beide Punkte zusammen, Zeiger Doppelpfeil) |
 | Doppelklick auf einen Punkt | NEU in 1.207.0 (bis 1.206.0: löschen): ein Feld für den Wert |
-| Rechtsklick | Auf einem Punkt: löscht ihn. In der freien Spur: **Clear lane** (alle Punkte der Spur) |
-| Hinweiszeile | Unter dem Raster steht die Geste unter dem Zeiger („Drag: move the point · Shift+click: make it a jump · …“) |
+| Rechtsklick | Auf einem Punkt: löscht ihn. In der freien Spur: **Spur leeren** (alle Punkte der Spur) |
+| Hinweiszeile | Unter dem Raster steht die Geste unter dem Zeiger („Ziehen: den Punkt verschieben · Umschalt+Klick: zum Sprung machen · …“) |
 | Tooltip | Der Wert des Punkts: die Pedale in Prozent, **Expression mit dem Pegel in dB** (0,5 = −12 dB, 0 = still), Vibrato in Cent, Pitch in Halbtönen |
 
-Jeder Zug ist ein Schritt für Undo. Wie die Spuren klingen: ein **Pedal** hält
+Jeder Zug ist ein Schritt für Rückgängig. Wie die Spuren klingen: ein **Pedal** hält
 eine Note über ihr Ende hinaus — **Sustain** jede, deren Ende bei gedrücktem
 Pedal liegt, **Sostenuto** nur die, die beim Treten schon klangen; ab halb
 gedrückt gilt es, am Ende des Clips ist es los. NEU in 1.221.0: an Flügel, Klavier und CP-70 (den gerechneten) wirkt
@@ -3170,16 +3179,16 @@ der Pegel ist das Quadrat (0,5 = −12 dB). GEÄNDERT in 1.213.0: an Posaune, Tr
 Mundharmonika senkt sie den Anschlag um ebenso viel — der Spieler bläst schwächer (der Balg zieht schwächer), der Ton wird nicht nur
 leiser, sondern auch dunkler, und erst unter dem leisesten Ton des Instruments nur noch leiser; an einer Saite wirkt sie direkt hinter
 dem Tonabnehmer, vor dem Drive — wie der Lautstärkeknopf einer Gitarre, ein
-leiserer Ton zerrt weniger. **Vibrato** setzt die Tiefe; Rate und Delay kommen
+leiserer Ton zerrt weniger. **Vibrato** setzt die Tiefe; Rate und Verzögerung kommen
 von der Schicht, ohne eigene Rate 5,5 Hz. **Pitch** zieht die Tonhöhe, gekappt
-auf *Pitch range* der Schicht, an der Saite auf den Vibratohebel.
+auf den *Pitch-Bereich* der Schicht, an der Saite auf den Vibratohebel.
 
 ### Eigene Instrumente: der Instrument-Creator
 
 Ein Instrument ist eine Datei `.lvinst`. Die mitgelieferten liegen unter
-`asset\loop\instruments`; ein eigenes entsteht im **Instrument-Creator**. **Save**
-und **Save as...** legen es zu deinen eigenen Dateien (im Benutzerordner unter
-`instruments`, Settings → Panels → User Data: Open Folder) — beide fragen nur nach
+`asset\loop\instruments`; ein eigenes entsteht im **Instrument-Creator**. **Speichern**
+und **Speichern unter...** legen es zu deinen eigenen Dateien (im Benutzerordner unter
+`instruments`, Einstellungen → Panels → Benutzerdaten: Ordner öffnen) — beide fragen nur nach
 einem Namen, den Ordner wählst du nicht; fehlt er, wird er angelegt. Ein
 mitgeliefertes Instrument wird nie überschrieben, und ein eigenes verdrängt es nicht,
 auch wenn beide gleich heißen: ein Loop spielt immer das Instrument, mit dem er
@@ -3187,25 +3196,25 @@ gespeichert wurde.
 
 | Im Instrument-Editor | Wirkung |
 |---|---|
-| **Browse...** | Öffnet das Fenster **Instruments** (siehe unten). Der Name des Instruments steht fett davor — bei einem eigenen „Titel (My files)", bei einer Datei „Titel (Dateiname)" |
-| **Edit instrument...** | Öffnet den Creator mit dem Instrument des Musters. Ein mitgeliefertes wird dabei zur Vorlage: es selbst bleibt, wie es ist |
-| **Load instrument...** | Nimmt eine Datei `.lvinst` von einem beliebigen Ort für dieses Muster und fragt, wo sie bleiben soll: **Copy the file to My files (recommended)** legt eine Kopie zu deinen eigenen Instrumenten — sie steht danach unter My files, geht mit einem Export und bleibt, wenn das Original verschwindet; gibt es den Namen dort schon mit anderem Inhalt, bekommt die Kopie eine Zahl. **Use it where it is** lässt die Datei, wo sie ist; das Muster nennt dann ihren Pfad. Der Dialog beginnt beim ersten Mal in deinen Dokumenten, danach im zuletzt benutzten Ordner |
+| **Durchsuchen...** | Öffnet das Fenster **Instrumente** (siehe unten). Der Name des Instruments steht fett davor — bei einem eigenen „Titel (Eigene Dateien)", bei einer Datei „Titel (Dateiname)" |
+| **Instrument bearbeiten...** | Öffnet den Creator mit dem Instrument des Musters. Ein mitgeliefertes wird dabei zur Vorlage: es selbst bleibt, wie es ist |
+| **Instrument laden...** | Nimmt eine Datei `.lvinst` von einem beliebigen Ort für dieses Muster und fragt, wo sie bleiben soll: **Die Datei in Eigene Dateien kopieren (empfohlen)** legt eine Kopie zu deinen eigenen Instrumenten — sie steht danach unter Eigene Dateien, geht mit einem Export und bleibt, wenn das Original verschwindet; gibt es den Namen dort schon mit anderem Inhalt, bekommt die Kopie eine Zahl. **Dort verwenden, wo sie liegt** lässt die Datei, wo sie ist; das Muster nennt dann ihren Pfad. Der Dialog beginnt beim ersten Mal in deinen Dokumenten, danach im zuletzt benutzten Ordner |
 
-**Das Fenster Instruments** bleibt offen, während du arbeitest, und wählt immer für
-das Muster, das der Instrument-Editor gerade zeigt („For pattern: …").
+**Das Fenster Instrumente** bleibt offen, während du arbeitest, und wählt immer für
+das Muster, das der Instrument-Editor gerade zeigt („Für Muster: …").
 
-| Im Fenster Instruments | Wirkung |
+| Im Fenster Instrumente | Wirkung |
 |---|---|
-| **Search** | Sucht in Name, Art, Genres und Beschreibung; mehrere Worte müssen alle vorkommen. Pfeil hinunter führt in die Liste, Enter verwendet das gewählte |
+| **Suche** | Sucht in Name, Art, Genres und Beschreibung; mehrere Worte müssen alle vorkommen. Pfeil hinunter führt in die Liste, Enter verwendet das gewählte |
 | **Genre** | Zeigt nur Instrumente, die dieses Genre tragen. Die Genres der mitgelieferten sind aus den Beispiel-Loops gezählt |
-| Die Liste | **★ Favorites**, **Recently used** (die letzten acht), dann die Arten Keys, Bass, Lead, Pads and strings, Plucked, Wind, Percussion, Drums, Unusual mit der Zahl dahinter, zuletzt **My files** — deine eigenen Instrumente. Was Suche oder Genre ausschließen, verschwindet samt Überschrift |
+| Die Liste | **★ Favoriten**, **Zuletzt verwendet** (die letzten acht), dann die Arten Tasten, Bass, Lead, Pads und Streicher, Gezupft, Bläser, Percussion, Schlagzeug, Ungewöhnlich mit der Zahl dahinter, zuletzt **Eigene Dateien** — deine eigenen Instrumente. Was Suche oder Genre ausschließen, verschwindet samt Überschrift |
 | Klick | Spielt einen Ton des Instruments und zeigt unten Art, Genres, einen Satz und die Zahl der Schichten |
-| **Preview note** | Die Tonhöhe des Anspielens. Sie stellt sich bei jedem Instrument auf seine Art (ein Bass spielt tief, C2; alles andere C4) und lässt sich von C1 bis C6 ändern |
-| **Play** | Spielt den Ton noch einmal |
-| **★** | Legt das gewählte unter ★ Favorites, oder nimmt es wieder heraus — derselbe Knopf wie in der Modul-Palette |
-| Doppelklick, Enter, **Use** | Setzt das Instrument ins Muster. Ohne offenes Instrument-Muster ist Use grau |
-| Ctrl+Z, Ctrl+Y | Gelten gleich im Fenster, ohne Klick ins Hauptfenster: Ctrl+Z nimmt den letzten Schritt zurück (etwa das eben gesetzte Instrument), Ctrl+Y oder Ctrl+Shift+Z stellt ihn wieder her — dasselbe wie Edit → Undo und Redo. Steht die Schreibmarke in **Search**, gehören die Tasten dem getippten Text |
-| Rechtsklick | Use, Play, Favorit; bei einem eigenen Instrument dazu **Show in folder** und **Delete** — ein gelöschtes fehlt jedem Muster, das es nennt |
+| **Vorhörnote** | Die Tonhöhe des Anspielens. Sie stellt sich bei jedem Instrument auf seine Art (ein Bass spielt tief, C2; alles andere C4) und lässt sich von C1 bis C6 ändern |
+| **Abspielen** | Spielt den Ton noch einmal |
+| **★** | Legt das gewählte unter ★ Favoriten, oder nimmt es wieder heraus — derselbe Knopf wie in der Modul-Palette |
+| Doppelklick, Enter, **Verwenden** | Setzt das Instrument ins Muster. Ohne offenes Instrument-Muster ist Verwenden grau |
+| Ctrl+Z, Ctrl+Y | Gelten gleich im Fenster, ohne Klick ins Hauptfenster: Ctrl+Z nimmt den letzten Schritt zurück (etwa das eben gesetzte Instrument), Ctrl+Y oder Ctrl+Shift+Z stellt ihn wieder her — dasselbe wie Bearbeiten → Rückgängig und Wiederholen. Steht die Schreibmarke in **Suche**, gehören die Tasten dem getippten Text |
+| Rechtsklick | Verwenden, Abspielen, Favorit; bei einem eigenen Instrument dazu **Im Ordner zeigen** und **Löschen** — ein gelöschtes fehlt jedem Muster, das es nennt |
 
 Die Tasten schweigen, solange der Composer den Ton hat oder der Loop spielt — wie
 die Klaviatur des Editors.
@@ -3213,48 +3222,48 @@ die Klaviatur des Editors.
 | Im Creator | Wirkung |
 |---|---|
 | **Name** | Der Titel des Instruments |
-| **Reset** | Zurück auf den Stand beim Öffnen oder nach dem letzten Speichern |
-| **Type**, **Genres**, **Description** | Die zweite Zeile: wo das Instrument einsortiert ist (eine von neun Arten), zu welchen Genres es gehört (mit Kommas getrennt; beim Tippen schlägt das Feld die vorhandenen vor) und ein Satz dazu |
-| **Save** | Wählbar, sobald etwas geändert ist. Bei einem eigenen Instrument schreibt es ohne Rückfrage an seinen Ort. Bei einem mitgelieferten sagt der Dialog **Save instrument**, dass Originale nicht überschrieben werden, und fragt nach einem **Namen** für deine Kopie — der vorgeschlagene lässt sich behalten oder ändern. Der Dialog zeigt, wie die Datei heißen wird, und warnt, wenn es den Namen unter deinen eigenen schon gibt. Danach spielt das Muster die Kopie |
-| **Save as...** | Derselbe Dialog, bei jedem Instrument: eine Kopie unter einem neuen Namen zu deinen eigenen Dateien; das bisherige bleibt, wie es ist, und das Muster spielt danach die Kopie. Einen Ort wählst du nicht (GEÄNDERT in 1.141.0: vorher ein Dateidialog an beliebigem Ort). Eine `.lvinst` für jemand anderen holst du aus dem Ordner oder über den Export deiner Daten |
-| **Level** (oben) | Lautstärke des ganzen Instruments gegen die anderen — seit 1.192.0 in **dB**, von −∞ (ganz links) bis **+24 dB**; 0 dB lässt es, wie es gebaut ist. Die mitgelieferten Instrumente sind so eingestellt, dass sie gleich laut klingen: Volume 1 an einem Muster heißt bei jedem dasselbe. Die mitgelieferten Loops klingen dabei wie vorher; wo ein Muster dafür lauter als 1 sein müsste, steht der Überschuss im Fader seines Kanals |
-| **Match** (oben) | NEU in 1.196.0. Stellt *Level* so, dass das Instrument so laut ist wie die anderen (gemessen wird eine Tonleiter mit Akkord nach EBU R128). Darunter steht, wie weit es gerade abweicht — gelb ab 1 dB. Weicht es beim **Save** oder **Save as...** mehr als 1 dB ab, fragt der Creator: **Match and save**, **Save as it is** oder **Cancel**. Drums folgen den Kits und werden hier nicht gemessen; ein Instrument mit Sample-Schicht erst, wenn die Aufnahme geladen ist. Im Fenster **Instruments** steht neben eigenen Instrumenten, die mehr als 1 dB abweichen, die Abweichung (etwa „+6.0 dB“) |
-| **Peak** | Der größte Ausschlag eines Tons (C4) mit diesen Einstellungen — mit allen eingeschalteten Schichten |
-| **Layers** | Die Schichten des Instruments, eine bis acht (GEÄNDERT in 1.153.0: vorher vier). Jede Schicht wird je Ton eigens gerechnet und zu den anderen addiert — mit jeder steigt **Peak**; liegt er über 1, die Level der Schichten zurücknehmen. Ein Klick wählt eine Schicht — die Regler in der Mitte gelten für sie. Der Haken schaltet sie stumm, ohne sie zu löschen. NEU in 1.161.0: der **Farbpunkt** — jede Waveform hat ihre Farbfamilie (Sine Blau, Triangle Grün, Saw Rot, Square Orange, Plucked string Ocker, Noise Grau, Sample Violett), die zweite, dritte, vierte Schicht derselben Art eine andere Abstufung; eine Shape-Schicht trägt die Farbe ihrer Kontur. Ein Klick auf den Punkt (oder ein Rechtsklick auf die Schicht): **Colour...** wählt eine eigene, **Automatic** stellt zurück |
-| **Add layer** | Eine neue Schicht: Sine, eine Stimme |
-| **Add layer from instrument...** | Nimmt die Schichten eines anderen Instruments dazu — aus der Liste der mitgelieferten oder über **From file...** aus einer `.lvinst`. Es ist eine Kopie: das andere Instrument bleibt, wie es ist |
-| **Duplicate**, **Remove**, **▲**, **▼** | Die gewählte Schicht noch einmal, entfernen, hinauf, hinunter |
-| **Signal path** | Die Zeile über den Reglern zeigt den Weg des Tons durch die gewählte Schicht, von links nach rechts: **Source** (was den Ton erzeugt), dann die Bausteine — **Filter**, **Drive**, **Envelope** —, der Knopf **+ Add**, zuletzt **Level**. Jeder Kasten trägt seinen wichtigsten Wert („High-pass ×2.3“, „40 %“, „Decay 210 ms“). **Ein Klick auf einen Kasten** zeigt darunter seine Regler — immer nur die des gewählten. Die Reihenfolge ist zu hören: ein Drive hinter der Envelope verzerrt den schon leisen Ton weniger hart und hebt ihn an (so klingt eine Kick nach), zwei Filter hintereinander lassen nur ein Band durch (ein Clap). Passt die Zeile nicht in die Breite, bricht sie um; das Fenster breiter ziehen bringt sie wieder in eine Zeile. Beim Öffnen einer Schicht ist Source gewählt |
-| **+ Add** | Ein neuer **Filter** (Low-pass, Cutoff × 4) oder **Drive** (30 %) kommt hinter den gewählten Kasten und ist danach gewählt. Filter und Drive darf es mehrfach geben, **Envelope** genau einmal — im Menü steht sie grau als „already in the path“. Höchstens acht Bausteine; dann steht auf dem Knopf „8 of 8“ |
-| **← Move**, **Move →**, **Remove** | Über den Reglern eines Bausteins: ihn einen Platz nach vorn oder hinten schieben, oder entfernen. Dasselbe geht mit der Maus: einen Baustein in der Zeile **ziehen** (der Zeiger wird zur Hand, ein Strich zeigt, wo er hinkäme). Die Envelope lässt sich schieben, aber nicht entfernen. Source und Level stehen fest |
-| **Source** | Unter diesem Kasten stehen Transpose, Start offset und die Gruppen **Oscillator** und **Vibrato** |
-| Die Überschriften **Oscillator**, **Vibrato** | Ein Klick klappt die Zeilen der Gruppe ein (der Pfeil zeigt nach rechts) und wieder aus (nach unten). Die Stellung bleibt über einen Neustart und gilt für alle Schichten und Instrumente. Eingeklappt ändert sich am Klang nichts. Das Fenster behält dabei seine Größe: passen die Regler nicht alle hinein, erscheint rechts von ihnen ein Rollbalken. Das Mausrad über einem Regler rollt die Liste und verstellt ihn nicht |
-| **Name** (Layer) | Wie die Schicht in der Liste heißt |
-| **Level** (Layer) | Lautstärke der Schicht gegen die anderen Schichten — der Regler unter dem Kasten **Level** am Ende der Zeile; der Kasten zeigt den Wert immer |
-| **Pan** (Layer) | NEU in 1.153.0. Wo die Schicht zwischen links und rechts sitzt — der zweite Regler unter dem Kasten **Level**, für jede Waveform. „C" ist die Mitte, „L 100" ganz links, „R 100" ganz rechts. Zur Seite hin wird die **andere** Seite leiser, bis sie schweigt; die eigene bleibt, wie sie ist (dasselbe Pan wie an einer Spur im Drum-Editor und am Muster im Instrument-Editor). Der Kasten nennt Pan, sobald es neben der Mitte steht („80 % · Pan L 20"). Mit zwei Schichten auf zwei Seiten wird ein Instrument breit. In einem Instrument von früher stehen alle Schichten in der Mitte |
-| **Transpose** | Die Schicht klingt so viele Halbtöne über oder unter der Note: +12 ist eine Oktave höher, +7 eine Quinte |
-| **Start offset** | Die Schicht setzt so viele Millisekunden nach dem Anschlag ein. Kein Echo — sie beginnt nur später |
-| **Waveform** | Sine, Triangle, Saw, Square, **Noise** (Rauschen, siehe unten), Plucked string (eine gezupfte Saite), **Sample** (eine Aufnahme, siehe unten) oder **Shape** (eine gezeichnete Form, siehe unten) |
-| **Voices**, **Detune** | Eine bis drei gleiche Schwingungen übereinander, leicht gegeneinander verstimmt — das macht den Klang breit |
-| **Pitch sweep** | Jede Note beginnt so viele Halbtöne neben ihrer Tonhöhe und kommt auf sie. Nach rechts beginnt sie darüber und **fällt** (der Wert zeigt „↓ 22 st") — so entsteht eine Kick oder ein Tom. Nach links beginnt sie darunter und **steigt** („↑ 12 st"). In der Mitte steht „off". Bei Sine, Triangle, Saw, Square und Sample; bei einer Aufnahme läuft sie am Anfang entsprechend schneller oder langsamer |
-| **Sweep time** | Nach dieser Zeit ist die Note auf ihrer Tonhöhe angekommen. Grau, solange Pitch sweep auf „off" steht |
-| **Harmonic 2** bis **9** | Nur bei Sine: wie stark die Obertöne mitklingen |
-| **Model** | NEU in 1.189.0. Nur bei Plucked string: wie die Saite gerechnet wird — **Classic** (die Saite von früher, mit Damping), **Extended KS** und **Waveguide** (mit den Gruppen String, Body und Pickups; siehe „Saiteninstrumente“ unten). Der Kasten Source nennt das Verfahren: „Plucked string · Waveguide“ |
-| **Damping** | Nur bei Plucked string mit Model **Classic**: weiter rechts klingt die Saite länger |
-| **Attack**, **Decay**, **Sustain**, **Release** | Unter dem Kasten **Envelope**. Die Hüllkurve: wie schnell der Ton da ist, wie schnell er auf den Haltepegel fällt, wie laut er gehalten wird, wie lange er nach dem Ende der Note ausklingt |
-| **Type** (Filter) | Unter einem Kasten **Filter**. Die Art des Filters. **Low-pass** lässt durch, was unter Cutoff liegt (dumpfer) — der Filter jedes Instruments von früher. **High-pass** lässt durch, was darüber liegt (dünner, heller): der Teppich einer Snare, eine Hi-Hat aus Rauschen. **Band-pass** lässt durch, was um Cutoff herum liegt: ein Clap |
-| **Cutoff**, **Filter envelope** | Die Grenze des Filters; sie geht mit der Tonhöhe mit. Cutoff ganz links ist „open" (der Filter tut nichts, sein Kasten ist grau geschrieben, Type und Resonance sind grau), sonst die Grenze als Vielfaches des Grundtons. Filter envelope verschiebt sie mit dem Anschlag nach oben — sie folgt der Hüllkurve der Schicht, gleich wo der Filter in der Zeile steht. Bei einer gezupften Saite wird ein Filter übersprungen; sein Kasten sagt „skipped“ |
-| **Resonance** | Betont die Stelle an der Grenze: weiter rechts klingt der Filter dort mit, bis er fast pfeift — mit Envelope zusammen der typische Klang eines Synthesizer-Basses. Beim Band-pass stellt sie die Breite: weiter rechts wird das Band schmaler. Mit mehr Resonance wird der übrige Ton leiser. Ein Low-pass mit 0 % ist genau der Filter von früher; schon bei 1 % ist er etwas heller |
+| **Zurücksetzen** | Zurück auf den Stand beim Öffnen oder nach dem letzten Speichern |
+| **Typ**, **Genres**, **Beschreibung** | Die zweite Zeile: wo das Instrument einsortiert ist (eine von neun Arten), zu welchen Genres es gehört (mit Kommas getrennt; beim Tippen schlägt das Feld die vorhandenen vor) und ein Satz dazu |
+| **Speichern** | Wählbar, sobald etwas geändert ist. Bei einem eigenen Instrument schreibt es ohne Rückfrage an seinen Ort. Bei einem mitgelieferten sagt der Dialog **Instrument speichern**, dass Originale nicht überschrieben werden, und fragt nach einem **Namen** für deine Kopie — der vorgeschlagene lässt sich behalten oder ändern. Der Dialog zeigt, wie die Datei heißen wird, und warnt, wenn es den Namen unter deinen eigenen schon gibt. Danach spielt das Muster die Kopie |
+| **Speichern unter...** | Derselbe Dialog, bei jedem Instrument: eine Kopie unter einem neuen Namen zu deinen eigenen Dateien; das bisherige bleibt, wie es ist, und das Muster spielt danach die Kopie. Einen Ort wählst du nicht (GEÄNDERT in 1.141.0: vorher ein Dateidialog an beliebigem Ort). Eine `.lvinst` für jemand anderen holst du aus dem Ordner oder über den Export deiner Daten |
+| **Pegel** (oben) | Lautstärke des ganzen Instruments gegen die anderen — seit 1.192.0 in **dB**, von −∞ (ganz links) bis **+24 dB**; 0 dB lässt es, wie es gebaut ist. Die mitgelieferten Instrumente sind so eingestellt, dass sie gleich laut klingen: Lautstärke 1 an einem Muster heißt bei jedem dasselbe. Die mitgelieferten Loops klingen dabei wie vorher; wo ein Muster dafür lauter als 1 sein müsste, steht der Überschuss im Fader seines Kanals |
+| **Angleichen** (oben) | NEU in 1.196.0. Stellt *Pegel* so, dass das Instrument so laut ist wie die anderen (gemessen wird eine Tonleiter mit Akkord nach EBU R128). Darunter steht, wie weit es gerade abweicht — gelb ab 1 dB. Weicht es beim **Speichern** oder **Speichern unter...** mehr als 1 dB ab, fragt der Creator: **Angleichen und speichern**, **Unverändert speichern** oder **Abbrechen**. Drums folgen den Kits und werden hier nicht gemessen; ein Instrument mit Sample-Schicht erst, wenn die Aufnahme geladen ist. Im Fenster **Instrumente** steht neben eigenen Instrumenten, die mehr als 1 dB abweichen, die Abweichung (etwa „+6.0 dB“) |
+| **Spitze** | Der größte Ausschlag eines Tons (C4) mit diesen Einstellungen — mit allen eingeschalteten Schichten |
+| **Schichten** | Die Schichten des Instruments, eine bis acht (GEÄNDERT in 1.153.0: vorher vier). Jede Schicht wird je Ton eigens gerechnet und zu den anderen addiert — mit jeder steigt **Spitze**; liegt sie über 1, die Pegel der Schichten zurücknehmen. Ein Klick wählt eine Schicht — die Regler in der Mitte gelten für sie. Der Haken schaltet sie stumm, ohne sie zu löschen. NEU in 1.161.0: der **Farbpunkt** — jede Wellenform hat ihre Farbfamilie (Sinus Blau, Dreieck Grün, Sägezahn Rot, Rechteck Orange, Gezupfte Saite Ocker, Rauschen Grau, Sample Violett), die zweite, dritte, vierte Schicht derselben Art eine andere Abstufung; eine Form-Schicht trägt die Farbe ihrer Kontur. Ein Klick auf den Punkt (oder ein Rechtsklick auf die Schicht): **Farbe...** wählt eine eigene, **Automatisch** stellt zurück |
+| **Schicht hinzufügen** | Eine neue Schicht: Sinus, eine Stimme |
+| **Schicht aus Instrument hinzufügen...** | Nimmt die Schichten eines anderen Instruments dazu — aus der Liste der mitgelieferten oder über **Aus Datei...** aus einer `.lvinst`. Es ist eine Kopie: das andere Instrument bleibt, wie es ist |
+| **Duplizieren**, **Entfernen**, **▲**, **▼** | Die gewählte Schicht noch einmal, entfernen, hinauf, hinunter |
+| **Signalweg** | Die Zeile über den Reglern zeigt den Weg des Tons durch die gewählte Schicht, von links nach rechts: **Quelle** (was den Ton erzeugt), dann die Bausteine — **Filter**, **Drive**, **Hüllkurve** —, der Knopf **+ Hinzufügen**, zuletzt **Pegel**. Jeder Kasten trägt seinen wichtigsten Wert („Hochpass ×2.3“, „40 %“, „Decay 210 ms“). **Ein Klick auf einen Kasten** zeigt darunter seine Regler — immer nur die des gewählten. Die Reihenfolge ist zu hören: ein Drive hinter der Hüllkurve verzerrt den schon leisen Ton weniger hart und hebt ihn an (so klingt eine Kick nach), zwei Filter hintereinander lassen nur ein Band durch (ein Clap). Passt die Zeile nicht in die Breite, bricht sie um; das Fenster breiter ziehen bringt sie wieder in eine Zeile. Beim Öffnen einer Schicht ist Quelle gewählt |
+| **+ Hinzufügen** | Ein neuer **Filter** (Tiefpass, Grenzfrequenz × 4) oder **Drive** (30 %) kommt hinter den gewählten Kasten und ist danach gewählt. Filter und Drive darf es mehrfach geben, **Hüllkurve** genau einmal — im Menü steht sie grau als „schon im Weg“. Höchstens acht Bausteine; dann steht auf dem Knopf „8 von 8“ |
+| **← Schieben**, **Schieben →**, **Entfernen** | Über den Reglern eines Bausteins: ihn einen Platz nach vorn oder hinten schieben, oder entfernen. Dasselbe geht mit der Maus: einen Baustein in der Zeile **ziehen** (der Zeiger wird zur Hand, ein Strich zeigt, wo er hinkäme). Die Hüllkurve lässt sich schieben, aber nicht entfernen. Quelle und Pegel stehen fest |
+| **Quelle** | Unter diesem Kasten stehen Transponieren, Startversatz und die Gruppen **Oszillator** und **Vibrato** |
+| Die Überschriften **Oszillator**, **Vibrato** | Ein Klick klappt die Zeilen der Gruppe ein (der Pfeil zeigt nach rechts) und wieder aus (nach unten). Die Stellung bleibt über einen Neustart und gilt für alle Schichten und Instrumente. Eingeklappt ändert sich am Klang nichts. Das Fenster behält dabei seine Größe: passen die Regler nicht alle hinein, erscheint rechts von ihnen ein Rollbalken. Das Mausrad über einem Regler rollt die Liste und verstellt ihn nicht |
+| **Name** (Schicht) | Wie die Schicht in der Liste heißt |
+| **Pegel** (Schicht) | Lautstärke der Schicht gegen die anderen Schichten — der Regler unter dem Kasten **Pegel** am Ende der Zeile; der Kasten zeigt den Wert immer |
+| **Pan** (Schicht) | NEU in 1.153.0. Wo die Schicht zwischen links und rechts sitzt — der zweite Regler unter dem Kasten **Pegel**, für jede Wellenform. „C" ist die Mitte, „L 100" ganz links, „R 100" ganz rechts. Zur Seite hin wird die **andere** Seite leiser, bis sie schweigt; die eigene bleibt, wie sie ist (dasselbe Pan wie an einer Spur im Drum-Editor und am Muster im Instrument-Editor). Der Kasten nennt Pan, sobald es neben der Mitte steht („80 % · Pan L 20"). Mit zwei Schichten auf zwei Seiten wird ein Instrument breit. In einem Instrument von früher stehen alle Schichten in der Mitte |
+| **Transponieren** | Die Schicht klingt so viele Halbtöne über oder unter der Note: +12 ist eine Oktave höher, +7 eine Quinte |
+| **Startversatz** | Die Schicht setzt so viele Millisekunden nach dem Anschlag ein. Kein Echo — sie beginnt nur später |
+| **Wellenform** | Sinus, Dreieck, Sägezahn, Rechteck, **Rauschen** (siehe unten), Gezupfte Saite, **Sample** (eine Aufnahme, siehe unten) oder **Form** (eine gezeichnete Form, siehe unten) |
+| **Stimmen**, **Verstimmung** | Eine bis drei gleiche Schwingungen übereinander, leicht gegeneinander verstimmt — das macht den Klang breit |
+| **Pitch-Sweep** | Jede Note beginnt so viele Halbtöne neben ihrer Tonhöhe und kommt auf sie. Nach rechts beginnt sie darüber und **fällt** (der Wert zeigt „↓ 22 st") — so entsteht eine Kick oder ein Tom. Nach links beginnt sie darunter und **steigt** („↑ 12 st"). In der Mitte steht „aus". Bei Sinus, Dreieck, Sägezahn, Rechteck und Sample; bei einer Aufnahme läuft sie am Anfang entsprechend schneller oder langsamer |
+| **Sweep-Zeit** | Nach dieser Zeit ist die Note auf ihrer Tonhöhe angekommen. Grau, solange Pitch-Sweep auf „aus" steht |
+| **Teilton 2** bis **9** | Nur bei Sinus: wie stark die Obertöne mitklingen |
+| **Modell** | NEU in 1.189.0. Nur bei Gezupfte Saite: wie die Saite gerechnet wird — **Klassisch** (die Saite von früher, mit Dämpfung), **Extended KS** und **Waveguide** (mit den Gruppen Saite, Korpus und Tonabnehmer; siehe „Saiteninstrumente“ unten). Der Kasten Quelle nennt das Verfahren: „Gezupfte Saite · Waveguide“ |
+| **Dämpfung** | Nur bei Gezupfte Saite mit Modell **Klassisch**: weiter rechts klingt die Saite länger |
+| **Attack**, **Decay**, **Sustain**, **Release** | Unter dem Kasten **Hüllkurve**. Die Hüllkurve: wie schnell der Ton da ist, wie schnell er auf den Haltepegel fällt, wie laut er gehalten wird, wie lange er nach dem Ende der Note ausklingt |
+| **Typ** (Filter) | Unter einem Kasten **Filter**. Die Art des Filters. **Tiefpass** lässt durch, was unter der Grenzfrequenz liegt (dumpfer) — der Filter jedes Instruments von früher. **Hochpass** lässt durch, was darüber liegt (dünner, heller): der Teppich einer Snare, eine Hi-Hat aus Rauschen. **Bandpass** lässt durch, was um die Grenzfrequenz herum liegt: ein Clap |
+| **Grenzfrequenz**, **Filter-Hüllkurve** | Die Grenze des Filters; sie geht mit der Tonhöhe mit. Die Grenzfrequenz ganz links ist „offen" (der Filter tut nichts, sein Kasten ist grau geschrieben, Typ und Resonanz sind grau), sonst die Grenze als Vielfaches des Grundtons. Die Filter-Hüllkurve verschiebt sie mit dem Anschlag nach oben — sie folgt der Hüllkurve der Schicht, gleich wo der Filter in der Zeile steht. Bei einer gezupften Saite wird ein Filter übersprungen; sein Kasten sagt „übersprungen“ |
+| **Resonanz** | Betont die Stelle an der Grenze: weiter rechts klingt der Filter dort mit, bis er fast pfeift — mit der Hüllkurve zusammen der typische Klang eines Synthesizer-Basses. Beim Bandpass stellt sie die Breite: weiter rechts wird das Band schmaler. Mit mehr Resonanz wird der übrige Ton leiser. Ein Tiefpass mit 0 % ist genau der Filter von früher; schon bei 1 % ist er etwas heller |
 | **Drive** | Unter einem Kasten **Drive**. Ein Verzerrer an dieser Stelle des Wegs: ganz links aus, weiter rechts rauer und lauter im Eindruck |
-| **Rate**, **Depth**, **Delay** (Vibrato) | Wie schnell, wie stark, und wie lange es nach dem Einsatz anwächst. Trägt das Muster eine Spur **Vibrato**, setzt sie die Tiefe; ohne eigene Rate (0) steht „off · 5.5 Hz with the Vibrato lane" — die Spur nimmt dann 5,5 Hz |
-| **Pitch range** (Vibrato) | NEU in 1.197.0. Wie weit die Spur **Pitch** diese Schicht nach oben und unten ziehen darf, in Halbtönen (Vorgabe 2, bis 24); was darüber hinaus geht, wird gekappt |
-| **Noise** (Waveform) | Rauschen hat keine Tonhöhe: jede Taste spielt dasselbe, und Voices, Detune, Pitch sweep, die Obertöne und Vibrato fehlen. Geformt wird es mit Hüllkurve, Filter und Drive — kurz und ungefiltert ist es der Klick eines Schlags, länger der Teppich einer Snare. Der Filter geht weiter mit der Note mit: mit Cutoff klingt eine tiefere Taste dumpfer. Das Bild oben heißt dann **Noise** und zeigt ein kurzes Stück |
-| **One cycle**, **Envelope of a note** | Das Bild einer Schwingung und der Hüllkurve — je Schicht eine einzelne Stimme ohne Vibrato und ohne Pitch sweep. Die Linie ist die Summe aller eingeschalteten Schichten; bei mehreren zeigt die gestrichelte die gewählte allein |
+| **Rate**, **Tiefe**, **Verzögerung** (Vibrato) | Wie schnell, wie stark, und wie lange es nach dem Einsatz anwächst. Trägt das Muster eine Spur **Vibrato**, setzt sie die Tiefe; ohne eigene Rate (0) steht „aus · 5.5 Hz mit der Spur Vibrato" — die Spur nimmt dann 5,5 Hz |
+| **Pitch-Bereich** (Vibrato) | NEU in 1.197.0. Wie weit die Spur **Pitch** diese Schicht nach oben und unten ziehen darf, in Halbtönen (Vorgabe 2, bis 24); was darüber hinaus geht, wird gekappt |
+| **Rauschen** (Wellenform) | Rauschen hat keine Tonhöhe: jede Taste spielt dasselbe, und Stimmen, Verstimmung, Pitch-Sweep, die Obertöne und Vibrato fehlen. Geformt wird es mit Hüllkurve, Filter und Drive — kurz und ungefiltert ist es der Klick eines Schlags, länger der Teppich einer Snare. Der Filter geht weiter mit der Note mit: mit Grenzfrequenz klingt eine tiefere Taste dumpfer. Das Bild oben heißt dann **Rauschen** und zeigt ein kurzes Stück |
+| **Eine Periode**, **Hüllkurve einer Note** | Das Bild einer Schwingung und der Hüllkurve — je Schicht eine einzelne Stimme ohne Vibrato und ohne Pitch-Sweep. Die Linie ist die Summe aller eingeschalteten Schichten; bei mehreren zeigt die gestrichelte die gewählte allein |
 | Klaviatur | Ein Klick spielt den Ton mit den Einstellungen, wie sie gerade stehen — auch ungespeichert. Nur, solange sonst nichts spielt |
-| **Repeat note**, **every … beats** | Mit dem Haken spielt der zuletzt angeklickte Ton immer wieder — so hörst du beim Drehen an einem Regler, was er tut. Ein Klick auf eine Taste wechselt die Tonhöhe; die Taste ist hervorgehoben, solange Repeat läuft. Die Auswahl daneben stellt den Abstand in Schlägen des Loops (1, 2, 4, 8, 16); so lang darf jeder Ton klingen — mehr Schläge wählen, um einen langen Ausklang bis zum Ende zu hören. Endet mit dem Haken oder wenn das Fenster zugeht; solange der Loop spielt, bleibt es stumm |
-| **Selected layer only** | Die Klaviatur spielt nur die gewählte Schicht — auch wenn sie in der Liste stumm ist |
+| **Note wiederholen**, **alle … Schläge** | Mit dem Haken spielt der zuletzt angeklickte Ton immer wieder — so hörst du beim Drehen an einem Regler, was er tut. Ein Klick auf eine Taste wechselt die Tonhöhe; die Taste ist hervorgehoben, solange Note wiederholen läuft. Die Auswahl daneben stellt den Abstand in Schlägen des Loops (1, 2, 4, 8, 16); so lang darf jeder Ton klingen — mehr Schläge wählen, um einen langen Ausklang bis zum Ende zu hören. Endet mit dem Haken oder wenn das Fenster zugeht; solange der Loop spielt, bleibt es stumm |
+| **Nur gewählte Schicht** | Die Klaviatur spielt nur die gewählte Schicht — auch wenn sie in der Liste stumm ist |
 
-Ein laufendes Muster klingt erst nach **Save** mit den neuen Einstellungen.
+Ein laufendes Muster klingt erst nach **Speichern** mit den neuen Einstellungen.
 Schließt du den Creator mit Ungespeichertem, fragt er nach.
 
 **Saiteninstrumente (NEU in 1.189.0).** Ein Instrument kann Saiten haben wie eine
@@ -3264,222 +3273,222 @@ Korpus und Tonabnehmern.
 
 | Im Creator | Wirkung |
 |---|---|
-| **Tuning** | Die Zeile unter Type / Genres / Description. Die Stimmung: **None** (kein Saiteninstrument — dann steht nur diese Auswahl), Guitar standard, Drop D, Bass 4, Bass 5, Ukulele, Violin. **Custom** steht da, wenn die Töne zu keiner Vorlage passen; wählen kann man es nicht |
-| **Strings** | Wie viele Saiten, 1 bis 12. Eine neue Saite kommt oben dazu, eine Quarte über der höchsten |
+| **Stimmung** | Die Zeile unter Typ / Genres / Beschreibung. Die Stimmung: **Keine** (kein Saiteninstrument — dann steht nur diese Auswahl), Gitarre Standard, Drop D, Bass 4, Bass 5, Ukulele, Violine. **Eigene** steht da, wenn die Töne zu keiner Vorlage passen; wählen kann man es nicht |
+| **Saiten** | Wie viele Saiten, 1 bis 12. Eine neue Saite kommt oben dazu, eine Quarte über der höchsten |
 | Die Felder der Saiten | Je Saite der Ton der leeren Saite, von der tiefsten an. Getippt wird ein Name (E2, C#4, Bb3) oder eine Zahl, oder mit den Pfeilen. Der Tooltip nennt die Nummer der Saite: gezählt wird wie am Instrument, die **hohe Saite ist 1** (bei der Gitarre die hohe E-Saite) |
-| **Capo** | So viele Bünde höher klingt jede leere Saite |
-| **Tremolo arm** | NEU in 1.197.0. Der Vibratohebel: mit ihm folgt die Saite der Spur **Pitch** — **↓** wie weit er sie senkt, **↑** wie weit er sie hebt, in Halbtönen (eingeschaltet 2 und 1). Ohne Hebel überhört die Saite Pitch; Vibrato (der Finger) wirkt immer |
-| **Scale** | Die Mensur in mm, die schwingende Länge vom Sattel zum Steg; die Vorlage setzt sie. Die Lage der Tonabnehmer gilt in mm vom Steg |
-| **String choice** | Wie eine Note ohne eigene Saite eine findet — die Vorgabe für neue Muster. **Per chord**: Noten, die zugleich klingen, auf verschiedenen Saiten, die Bünde nah beieinander. **Follow hand**: ebenso, aber nah an der Lage des vorigen Anschlags |
-| Gruppe **String** | Bei Extended KS und Waveguide. Zuerst das **Saitenbild**: Sattel links, Steg rechts, die Marke **pluck** und bei Waveguide die Tonabnehmer **neck** und **bridge** (ein Humbucker als zwei Striche). Die Marken lassen sich mit der Maus ziehen (der Zeiger wird zum Doppelpfeil). Darunter **Pluck position** (wo angeschlagen wird, vom Steg aus — bei einem Viertel fehlt der vierte Teilton), **Pluck** (weich wie ein Finger bis hart wie ein Plektrum), **Ring time** (bis der Grundton um 60 dB gefallen ist), **High damping** (wie viel schneller die Höhen vergehen), **Stiffness** (die Obertöne etwas höher, wie beim Klavier), **String variation** (eine tiefere Saite ist dicker: dunkler und steifer) |
-| Gruppe **Body** | **Body**: None, **Acoustic guitar (Parlor)** oder **Classical guitar** — Decke, Boden und Luft schwingen mit der Saite, mit den Werten gemessener Gitarren. **Body amount**: wie viel des Tons durch den Korpus kommt. Er wirkt auf den Ton am Steg — hinter einem Tonabnehmer nicht |
-| Zeile **Strum** | NEU in 1.190.0. Unter der Zeile Tuning: wie ein **neues** Muster dieses Instruments anschlägt („default for new patterns“). **Spread**: wie lange die Hand von einer Saite zur nächsten braucht, in ms (0 = alle zugleich; ein Akkord über sechs Saiten braucht fünfmal so lange). **Hand**: wie oft die Hand im Takt ab und auf geht — **Beat**, **1/2 beat** (Vorgabe) oder **Step**; dahinter je Stelle ein Pfeil ↓ oder ↑, ein Klick dreht ihn um. **Alternate** setzt alle Stellen zurück auf ab, auf, ab, auf. Ein Akkord nimmt die Richtung der Stelle, an der er beginnt |
-| Gruppe **Playing** | NEU in 1.190.0. Nur bei Extended KS und Waveguide; wie die Spielweisen klingen. **Up level**: wie laut die Hand nach oben anschlägt gegen nach unten (ein Up beginnt außerdem auf der anderen Seite der Saite). **Mute**: wie fest der Handballen bei *Palm mute* rund 40 mm vor dem Steg aufliegt — die Höhen gehen zuerst, der Anschlag bleibt. **Tap level**: wie laut ein getippter Ton ist, bei 220 Hz; ein tieferer getippter Ton klingt dazu lauter, ein höherer leiser, wie bei einem echten Finger (bis höchstens das Anderthalbfache). **Touch**: wie fest der Finger beim Flageolett auf dem Knoten liegt. *Let ring* braucht keinen Regler, *Classic* hat keine Gruppe Playing. NEU in 1.191.0: **Slide time** — wie lange der Finger je Halbton gleitet (der Slide endet auf dem Schritt der Zielnote, beginnt also so viel früher); **Legato level** — wie fest der Finger bei Hammer-on und Pull-off auf den Bund schlägt oder beim Loslassen zupft; die Saite klingt weiter, dazu kommt nur der neue Anschlag |
-| **Play as** | NEU in 1.190.0. Unter den Tasten: wie ein Klick auf eine Taste spielt — **Normal**, **Up stroke**, **Palm mute**, **Tapping**, **Harmonic** oder **Strum chord** (die leeren Saiten, angeschlagen, wie die Zeile Strum sagt); NEU in 1.191.0 **Hammer-on**, **Slide** und **Bend** — sie kommen auf dem angeklickten Ton an: ein Ganzton darunter angeschlagen, ein Achtel später der Ton per Hammer-on oder hinauf gleitend; Bend biegt den Ganzton darunter hinauf (ganz unten auf der Klaviatur spielt der Ton allein). Wird nicht gespeichert |
-| **In a legato** (im Kasten **Source** einer Schicht) | NEU in 1.191.0. Nur bei einem Instrument mit Tuning: was die Schicht tut, wenn Noten auf einer Saite verbunden sind (Hammer-on, Pull-off, Slide) oder eine Note gebogen wird. **Own note**: jede verbundene Note spielt die Schicht neu, ein Bend lässt sie, wie sie ist. **Follow string**: die Schicht geht als ein Ton mit der Saite — sie springt, gleitet und biegt mit. Eine Saiten-Schicht folgt immer („Follow string (always)“). In der Liste der Schichten steht dann „~“ |
-| Gruppe **Pickups** | Nur bei Waveguide. **Pickup select** Neck / Both / Bridge (grau, solange nur ein Platz einen Tonabnehmer hat); je Platz **Type** (None (acoustic), Single coil, Humbucker, Piezo) und **Position** in mm vom Steg (grau bei None und Piezo); **Cable** in pF, darunter die Resonanz, die daraus folgt — mehr pF klingt dunkler. Ein Tonabnehmer klingt so laut wie die Saite am Steg |
+| **Kapodaster** | So viele Bünde höher klingt jede leere Saite |
+| **Vibratohebel** | NEU in 1.197.0. Der Vibratohebel: mit ihm folgt die Saite der Spur **Pitch** — **↓** wie weit er sie senkt, **↑** wie weit er sie hebt, in Halbtönen (eingeschaltet 2 und 1). Ohne Hebel überhört die Saite die Spur Pitch; Vibrato (der Finger) wirkt immer |
+| **Mensur** | Die Mensur in mm, die schwingende Länge vom Sattel zum Steg; die Vorlage setzt sie. Die Lage der Tonabnehmer gilt in mm vom Steg |
+| **Saitenwahl** | Wie eine Note ohne eigene Saite eine findet — die Vorgabe für neue Muster. **Je Akkord**: Noten, die zugleich klingen, auf verschiedenen Saiten, die Bünde nah beieinander. **Der Hand folgen**: ebenso, aber nah an der Lage des vorigen Anschlags |
+| Gruppe **Saite** | Bei Extended KS und Waveguide. Zuerst das **Saitenbild**: Sattel links, Steg rechts, die Marke **zupfen** und bei Waveguide die Tonabnehmer **Hals** und **Steg** (ein Humbucker als zwei Striche). Die Marken lassen sich mit der Maus ziehen (der Zeiger wird zum Doppelpfeil). Darunter **Zupfstelle** (wo angeschlagen wird, vom Steg aus — bei einem Viertel fehlt der vierte Teilton), **Zupfen** (weich wie ein Finger bis hart wie ein Plektrum), **Ausklingzeit** (bis der Grundton um 60 dB gefallen ist), **Höhendämpfung** (wie viel schneller die Höhen vergehen), **Steifigkeit** (die Obertöne etwas höher, wie beim Klavier), **Saitenunterschied** (eine tiefere Saite ist dicker: dunkler und steifer) |
+| Gruppe **Korpus** | **Korpus**: Keine, **Akustikgitarre (Parlor)** oder **Konzertgitarre** — Decke, Boden und Luft schwingen mit der Saite, mit den Werten gemessener Gitarren. **Korpusanteil**: wie viel des Tons durch den Korpus kommt. Er wirkt auf den Ton am Steg — hinter einem Tonabnehmer nicht |
+| Zeile **Strum** | NEU in 1.190.0. Unter der Zeile Stimmung: wie ein **neues** Muster dieses Instruments anschlägt („Vorgabe für neue Muster“). **Streuung**: wie lange die Hand von einer Saite zur nächsten braucht, in ms (0 = alle zugleich; ein Akkord über sechs Saiten braucht fünfmal so lange). **Hand**: wie oft die Hand im Takt ab und auf geht — **Schlag**, **1/2 Schlag** (Vorgabe) oder **Schritt**; dahinter je Stelle ein Pfeil ↓ oder ↑, ein Klick dreht ihn um. **Abwechselnd** setzt alle Stellen zurück auf ab, auf, ab, auf. Ein Akkord nimmt die Richtung der Stelle, an der er beginnt |
+| Gruppe **Spielweise** | NEU in 1.190.0. Nur bei Extended KS und Waveguide; wie die Spielweisen klingen. **Aufschlagpegel**: wie laut die Hand nach oben anschlägt gegen nach unten (ein Aufschlag beginnt außerdem auf der anderen Seite der Saite). **Mute**: wie fest der Handballen bei *Palm Mute* rund 40 mm vor dem Steg aufliegt — die Höhen gehen zuerst, der Anschlag bleibt. **Tap-Pegel**: wie laut ein getippter Ton ist, bei 220 Hz; ein tieferer getippter Ton klingt dazu lauter, ein höherer leiser, wie bei einem echten Finger (bis höchstens das Anderthalbfache). **Berührung**: wie fest der Finger beim Flageolett auf dem Knoten liegt. *Let ring* braucht keinen Regler, *Klassisch* hat keine Gruppe Spielweise. NEU in 1.191.0: **Slide-Zeit** — wie lange der Finger je Halbton gleitet (der Slide endet auf dem Schritt der Zielnote, beginnt also so viel früher); **Legato-Pegel** — wie fest der Finger bei Hammer-on und Pull-off auf den Bund schlägt oder beim Loslassen zupft; die Saite klingt weiter, dazu kommt nur der neue Anschlag |
+| **Spielen als** | NEU in 1.190.0. Unter den Tasten: wie ein Klick auf eine Taste spielt — **Normal**, **Aufschlag**, **Palm Mute**, **Tapping**, **Flageolett** oder **Akkord-Strum** (die leeren Saiten, angeschlagen, wie die Zeile Strum sagt); NEU in 1.191.0 **Hammer-on**, **Slide** und **Bend** — sie kommen auf dem angeklickten Ton an: ein Ganzton darunter angeschlagen, ein Achtel später der Ton per Hammer-on oder hinauf gleitend; Bend biegt den Ganzton darunter hinauf (ganz unten auf der Klaviatur spielt der Ton allein). Wird nicht gespeichert |
+| **In einem Legato** (im Kasten **Quelle** einer Schicht) | NEU in 1.191.0. Nur bei einem Instrument mit Stimmung: was die Schicht tut, wenn Noten auf einer Saite verbunden sind (Hammer-on, Pull-off, Slide) oder eine Note gebogen wird. **Eigene Note**: jede verbundene Note spielt die Schicht neu, ein Bend lässt sie, wie sie ist. **Der Saite folgen**: die Schicht geht als ein Ton mit der Saite — sie springt, gleitet und biegt mit. Eine Saiten-Schicht folgt immer („Der Saite folgen (immer)“). In der Liste der Schichten steht dann „~“ |
+| Gruppe **Tonabnehmer** | Nur bei Waveguide. **Tonabnehmerwahl** Hals / Beide / Steg (grau, solange nur ein Platz einen Tonabnehmer hat); je Platz **Typ** (Keiner (akustisch), Single coil, Humbucker, Piezo) und **Position** in mm vom Steg (grau bei Keiner und Piezo); **Kabel** in pF, darunter die Resonanz, die daraus folgt — mehr pF klingt dunkler. Ein Tonabnehmer klingt so laut wie die Saite am Steg |
 
 | Im Instrument-Editor, bei einem Saiteninstrument | Wirkung |
 |---|---|
-| **String choice** | Hinter Load instrument...: die Regel dieses Musters (Undo) |
+| **Saitenwahl** | Hinter Instrument laden...: die Regel dieses Musters (Rückgängig) |
 | Die Zahl in einer Note | Die Saite, auf der sie spielt (1 = die hohe). Eine **Nadel** davor: du hast sie gesetzt |
 | Eine rot schraffierte Note mit **!** | Auf keiner freien Saite greifbar (zu tief, zu hoch oder mehr Noten zugleich als Saiten) — sie klingt trotzdem, auf der nächstbesten Saite; der Tooltip nennt sie |
-| Ein Punkt auf einer Taste | Der Ton einer leeren Saite (mit Capo) |
-| Rechtsklick auf eine Note → **String** | Für die markierten Noten: **Auto** (die Regel wählt) oder eine bestimmte Saite; was nicht greifbar ist, steht grau |
-| Zeile **Strum** | NEU in 1.190.0. Über dem Raster, dieselbe Zeile wie im Creator, aber für dieses Muster („for every chord of this pattern“), im Raster des Loops; Undo. Ein neues Muster bekommt die Vorgabe seines Instruments. Wechselst du das Instrument, folgen Strum und String choice dem neuen nur, wo das Muster noch die Vorgabe des alten trägt — was du selbst gestellt hast, bleibt |
-| Spur **Strum** | NEU in 1.190.0. Zwischen der Zeile mit den Taktnummern und den Noten: an jedem Schritt, an dem eine Note beginnt, ein Pfeil — grau, wie die Hand ihn schlägt; blau mit einer Nadel, wenn du ihn gesetzt hast. Ein Klick schaltet weiter: **Follow hand** → **Down** → **Up** → **Together** (alle Saiten zugleich); bei einer einzelnen Note ohne Together. Schlagen dort nur getippte Noten an, steht **T** statt eines Pfeils. Der Tooltip sagt, was gilt. Der Pfeil sitzt dazu auch an der Note: ein kleiner Strich zeigt, wie viel später sie im Akkord anschlägt |
-| Die Kürzel in einer Note | NEU in 1.190.0. **PM** Palm mute, **LR** Let ring, **T** Tapping, **◇** Harmonic |
+| Ein Punkt auf einer Taste | Der Ton einer leeren Saite (mit Kapodaster) |
+| Rechtsklick auf eine Note → **Saite** | Für die markierten Noten: **Auto** (die Regel wählt) oder eine bestimmte Saite; was nicht greifbar ist, steht grau |
+| Zeile **Strum** | NEU in 1.190.0. Über dem Raster, dieselbe Zeile wie im Creator, aber für dieses Muster („für jeden Akkord dieses Musters“), im Raster des Loops; Rückgängig. Ein neues Muster bekommt die Vorgabe seines Instruments. Wechselst du das Instrument, folgen Strum und Saitenwahl dem neuen nur, wo das Muster noch die Vorgabe des alten trägt — was du selbst gestellt hast, bleibt |
+| Spur **Strum** | NEU in 1.190.0. Zwischen der Zeile mit den Taktnummern und den Noten: an jedem Schritt, an dem eine Note beginnt, ein Pfeil — grau, wie die Hand ihn schlägt; blau mit einer Nadel, wenn du ihn gesetzt hast. Ein Klick schaltet weiter: **Der Hand folgen** → **Abwärts** → **Aufwärts** → **Zusammen** (alle Saiten zugleich); bei einer einzelnen Note ohne Zusammen. Schlagen dort nur getippte Noten an, steht **T** statt eines Pfeils. Der Tooltip sagt, was gilt. Der Pfeil sitzt dazu auch an der Note: ein kleiner Strich zeigt, wie viel später sie im Akkord anschlägt |
+| Die Kürzel in einer Note | NEU in 1.190.0. **PM** Palm Mute, **LR** Let ring, **T** Tapping, **◇** Flageolett |
 | Haken **Tab** (am Ende der Zeile Strum) und die **Tab-Linien** | NEU in 1.191.0. Zwischen der Spur Strum und den Noten je Saite eine Linie, oben die höchste, links ihre Nummer und der Ton der leeren Saite. An jeder Note steht der Bund (bei einem Instrument ohne Bünde der Tonname, nicht greifbar „!“), ein blasser Strich zeigt die Dauer. Ein **Klick auf eine Linie** setzt dort eine Marke; eine **getippte Zahl** setzt den Bund (zwei Ziffern kurz hintereinander: zweistellig) — liegt dort schon eine Note auf dieser Saite, bekommt sie den Bund, sonst entsteht eine Note von einem Schritt. Eine **Zahl auf eine andere Linie ziehen** legt denselben Ton auf die andere Saite. Die Linien rollen und zoomen mit der Piano-Roll. Der Haken blendet sie aus; die Stellung bleibt gemerkt |
 | Rechtsklick auf eine Note → **Legato (hammer-on / pull-off)**, **Slide** | NEU in 1.191.0. Haken für die markierten Noten; sie schließen sich aus. Die Note wird mit der vorigen Note **auf derselben Saite** verbunden: Legato ohne neuen Anschlag (höher: Hammer-on „H“, tiefer: Pull-off „P“), Slide gleitet hinüber („SL“). In der Piano-Roll ein Bogen mit h/p bzw. eine schräge Linie mit Pfeil, in den Tab-Linien ein Bogen bzw. „/“ oder „\“. Gibt es auf der Saite keine vorige Note, steht ein rotes **!** davor und die Note schlägt normal an |
-| Rechtsklick auf eine Note → Untermenü **Bend** | NEU in 1.191.0. Die Vorlagen **None**, **Bend** (hinauf und gehalten), **Bend and release**, **Pre-bend** (schon gebogen angeschlagen), **Pre-bend and release**, die Höhe **½**, **full** (ein Ganzton), **1½** oder **2** (zwei Ganztöne) und **Edit bend...** — ein Dialog mit der Kurve: waagrecht die Länge der Note, senkrecht die Biegung in Vierteltönen; Punkte ziehen, ein Doppelklick setzt oder entfernt einen. Eine Vorlage behält beim Wechsel der Höhe ihre Form. Gezeigt als Kurve in der Note bis zum erreichten Ton (gestrichelt das Ziel), in den Tab-Linien als Pfeil mit der Höhe; Kürzel „↗“ |
-| Knopf **Chords...** (Zeile Instrument) | NEU in 1.191.0. Öffnet das Fenster **Chords** — bei einem Saiteninstrument mit Griffbildern seiner Stimmung, sonst mit Voicings; siehe unten |
-| Rechtsklick auf eine Note → **Strum** | NEU in 1.190.0. Für die Akkorde der markierten Noten: **Follow hand**, **Down**, **Up**, **Together**, und **Spread...** — ein eigener Abstand der Saiten für diese Akkorde (ganz unten: wie das Muster) |
-| Rechtsklick auf eine Note → **Palm mute**, **Let ring**, **Tapping**, **Harmonic** | NEU in 1.190.0. Haken für die markierten Noten, frei kombinierbar; Undo. **Palm mute**: der Handballen dämpft am Steg. **Let ring**: die Note klingt, bis die nächste auf derselben Saite beginnt, nicht nur so lang wie ihr Balken. **Tapping**: ein Finger tippt die Note auf den Bund — weicher, ohne Richtung. **Harmonic**: ein Flageolett; die Note zeigt den Ton, der klingt. Zuerst wird ein natürliches gesucht (leere Saite, 12., 7., 5. Bund …), sonst ein künstliches (gegriffen, der Knoten zwölf Bünde darüber); geht keines, ist die Note rot mit **!** |
+| Rechtsklick auf eine Note → Untermenü **Bend** | NEU in 1.191.0. Die Vorlagen **Keine**, **Bend** (hinauf und gehalten), **Bend und zurück**, **Pre-bend** (schon gebogen angeschlagen), **Pre-bend und zurück**, die Höhe **½**, **full** (ein Ganzton), **1½** oder **2** (zwei Ganztöne) und **Bend bearbeiten...** — ein Dialog mit der Kurve: waagrecht die Länge der Note, senkrecht die Biegung in Vierteltönen; Punkte ziehen, ein Doppelklick setzt oder entfernt einen. Eine Vorlage behält beim Wechsel der Höhe ihre Form. Gezeigt als Kurve in der Note bis zum erreichten Ton (gestrichelt das Ziel), in den Tab-Linien als Pfeil mit der Höhe; Kürzel „↗“ |
+| Knopf **Akkorde...** (Zeile Instrument) | NEU in 1.191.0. Öffnet das Fenster **Akkorde** — bei einem Saiteninstrument mit Griffbildern seiner Stimmung, sonst mit Voicings; siehe unten |
+| Rechtsklick auf eine Note → **Strum** | NEU in 1.190.0. Für die Akkorde der markierten Noten: **Der Hand folgen**, **Abwärts**, **Aufwärts**, **Zusammen**, und **Abstand...** — ein eigener Abstand der Saiten für diese Akkorde (ganz unten: wie das Muster) |
+| Rechtsklick auf eine Note → **Palm Mute**, **Let ring**, **Tapping**, **Flageolett** | NEU in 1.190.0. Haken für die markierten Noten, frei kombinierbar; Rückgängig. **Palm Mute**: der Handballen dämpft am Steg. **Let ring**: die Note klingt, bis die nächste auf derselben Saite beginnt, nicht nur so lang wie ihr Balken. **Tapping**: ein Finger tippt die Note auf den Bund — weicher, ohne Richtung. **Flageolett**: ein Flageolett; die Note zeigt den Ton, der klingt. Zuerst wird ein natürliches gesucht (leere Saite, 12., 7., 5. Bund …), sonst ein künstliches (gegriffen, der Knoten zwölf Bünde darüber); geht keines, ist die Note rot mit **!** |
 | Die Zeile unter dem Raster | Nennt die Gesten; ohne Markierung auch das Zoomen |
 
 **Wo die Vorgaben herkommen.** NEU in 1.190.0. Die mitgelieferten Saiteninstrumente
 schlagen mit dem Abstand an, den ihre Bauart verlangt: eine Hand, die gleich schnell über
 die Saiten streicht, braucht bei weit auseinander liegenden Saiten länger. Gemessen ist
-das an einer Nylongitarre (8 ms je Saite); daraus gerechnet **Nylon Guitar** 8,0 ms,
-**Guitar** und **Piezo Guitar** 7,5, **Clean**, **Muted**, **Overdrive**, **Drop D** und
-**Jazz Guitar** 7,0, **Pizzicato Violin** 7,0, **Ukulele** 9,5, **Finger** und **Slap
-Bass** 12,5, **Upright Bass** 17,5 ms. Die drei Bässe dämpfen bei Palm mute leichter
+das an einer Nylongitarre (8 ms je Saite); daraus gerechnet **Nylongitarre** 8,0 ms,
+**Gitarre** und **Piezo-Gitarre** 7,5, **Clean**, **Gedämpfte**, **Overdrive**, **Drop D** und
+**Jazzgitarre** 7,0, **Pizzicato-Violine** 7,0, **Ukulele** 9,5, **Fingerbass** und
+**Slap-Bass** 12,5, **Kontrabass** 17,5 ms. Die drei Bässe dämpfen bei Palm Mute leichter
 (Mute 0,37 statt 0,6), wie an echten E-Bässen gemessen. Alles lässt sich im Creator, am
 Muster und je Akkord verstellen. Die mitgelieferten Loops tragen in ihren Saitenmustern
 das Strum ihrer Instrumente.
 
-Mitgeliefert spielen seit 1.189.0 **Guitar, Nylon Guitar, Clean Guitar, Muted Guitar,
-Overdrive Guitar, Upright Bass, Slap Bass** (mit Tuning) und **Clavinet** (ohne Tuning,
+Mitgeliefert spielen seit 1.189.0 **Gitarre, Nylongitarre, Clean-Gitarre, Gedämpfte Gitarre,
+Overdrive-Gitarre, Kontrabass, Slap-Bass** (mit Stimmung) und **Clavinet** (ohne Stimmung,
 eine Saite je Taste) auf den neuen Saiten, gleich laut wie vorher. Die Fassungen davor
-gibt es weiter als „… (old)“. Neu sind **Jazz Guitar, Finger Bass, Ukulele, Drop D
-Guitar, Pizzicato Violin** und **Piezo Guitar**.
+gibt es weiter als „… (alt)“. Neu sind **Jazzgitarre, Fingerbass, Ukulele,
+Drop-D-Gitarre, Pizzicato-Violine** und **Piezo-Gitarre**.
 
-**Eine Schicht aus einer Aufnahme (Waveform: Sample).** Statt einer gerechneten
+**Eine Schicht aus einer Aufnahme (Wellenform: Sample).** Statt einer gerechneten
 Schwingung spielt die Schicht eine Tondatei — je Note schneller oder langsamer, also höher
-oder tiefer. Bei der Note des Root note klingt sie so laut wie die Datei selbst. Sie mischt sich mit gerechneten Schichten wie jede andere; Envelope, Filter
-und Drive gelten weiter, Voices, Detune und Vibrato gibt es bei ihr nicht.
+oder tiefer. Bei der Grundnote klingt sie so laut wie die Datei selbst. Sie mischt sich mit gerechneten Schichten wie jede andere; Hüllkurve, Filter
+und Drive gelten weiter, Stimmen, Verstimmung und Vibrato gibt es bei ihr nicht.
 
-| Bei Waveform: Sample | Wirkung |
+| Bei Wellenform: Sample | Wirkung |
 |---|---|
-| **File** und **File...** | Die Aufnahme: ein mitgeliefertes Sample (unter „Samples", daneben „built-in"), eines deiner eigenen (unter „My samples") oder über „From file..." eine Tondatei (wav, flac, mp3, ogg, aiff). Daneben stehen ihr Name und ihre Länge |
-| Die Frage nach „From file..." | **Copy the file to My samples (recommended)** legt eine Kopie in deinen Benutzerordner (`samples`) — sie geht mit einem Export mit und bleibt, wenn das Original verschoben wird. **Use it where it is** lässt die Datei, wo sie ist; das Instrument nennt dann ihren Pfad. „Don't ask again" merkt die Wahl; ändern lässt sie sich unter Settings → Panels, **Chosen Sample Files** |
-| **Record...** | Öffnet das Fenster **Record sample** (siehe unten): selbst aufnehmen statt eine Datei wählen. Was du dort speicherst, ist danach die Aufnahme dieser Schicht |
-| **Edit...** | Öffnet die Aufnahme, die die Schicht gerade spielt, im selben Fenster — zum Zuschneiden (siehe unten, „Ein Sample bearbeiten“). Grau, solange die Schicht keine Aufnahme hat. Aufnahmen über 30 Sekunden öffnet es nicht |
-| **Root note** | Welcher Ton die Aufnahme ist. Bei dieser Note klingt sie, wie sie aufgenommen wurde |
-| **Detect** und **Apply** | Detect misst den Ton der Aufnahme, ab Sample start, und schreibt ihn darunter: „Detected: A3 +12 ct“. Erst **Apply** stellt Root note und Fine tune danach. Bei einem Schlag, Rauschen oder einem Akkord steht dort „No clear pitch found“ — dann stellst du nach Gehör |
-| **Fine tune** | Wie weit die Aufnahme über (+) oder unter dem Root note liegt, in Cent |
-| **Sample start** | Eine Note beginnt so weit in der Aufnahme — die rote Marke im Bild |
-| **Sustain loop**, **Loop from**, **Loop to** | Eine Aufnahme wird bei hohen Noten kürzer. Mit dem Haken wiederholt sich das Stück zwischen Loop from und Loop to, solange die Note dauert; danach läuft die Aufnahme zu Ende. Im Bild der blaue Bereich |
-| **Reference tone** | Zum Stimmen nach Gehör: mit dem Haken spielen die Tasten die gewählte Sample-Schicht allein und dazu einen reinen Ton derselben Note. Root note und Fine tune stimmen, wenn beide wie ein Ton klingen und nichts schwebt |
-| **The sample** | Das obere Bild zeigt bei einer Sample-Schicht die Aufnahme. Die rote Marke und die beiden Ränder des blauen Bereichs lassen sich mit der Maus ziehen |
+| **Datei** und **Datei...** | Die Aufnahme: ein mitgeliefertes Sample (unter „Samples", daneben „mitgeliefert"), eines deiner eigenen (unter „Eigene Samples") oder über „Aus Datei..." eine Tondatei (wav, flac, mp3, ogg, aiff). Daneben stehen ihr Name und ihre Länge |
+| Die Frage nach „Aus Datei..." | **Datei in „Eigene Samples“ kopieren (empfohlen)** legt eine Kopie in deinen Benutzerordner (`samples`) — sie geht mit einem Export mit und bleibt, wenn das Original verschoben wird. **Dort verwenden, wo sie liegt** lässt die Datei, wo sie ist; das Instrument nennt dann ihren Pfad. „Nicht mehr fragen“ merkt die Wahl; ändern lässt sie sich unter Einstellungen → Panels, **Gewählte Sample-Dateien** |
+| **Aufnehmen...** | Öffnet das Fenster **Sample aufnehmen** (siehe unten): selbst aufnehmen statt eine Datei wählen. Was du dort speicherst, ist danach die Aufnahme dieser Schicht |
+| **Bearbeiten...** | Öffnet die Aufnahme, die die Schicht gerade spielt, im selben Fenster — zum Zuschneiden (siehe unten, „Ein Sample bearbeiten“). Grau, solange die Schicht keine Aufnahme hat. Aufnahmen über 30 Sekunden öffnet es nicht |
+| **Grundnote** | Welcher Ton die Aufnahme ist. Bei dieser Note klingt sie, wie sie aufgenommen wurde |
+| **Erkennen** und **Anwenden** | Erkennen misst den Ton der Aufnahme, ab Sample-Start, und schreibt ihn darunter: „Erkannt: A3 +12 ct“. Erst **Anwenden** stellt Grundnote und Feinstimmung danach. Bei einem Schlag, Rauschen oder einem Akkord steht dort „Keine klare Tonhöhe gefunden“ — dann stellst du nach Gehör |
+| **Feinstimmung** | Wie weit die Aufnahme über (+) oder unter der Grundnote liegt, in Cent |
+| **Sample-Start** | Eine Note beginnt so weit in der Aufnahme — die rote Marke im Bild |
+| **Sustain-Loop**, **Loop von**, **Loop bis** | Eine Aufnahme wird bei hohen Noten kürzer. Mit dem Haken wiederholt sich das Stück zwischen Loop von und Loop bis, solange die Note dauert; danach läuft die Aufnahme zu Ende. Im Bild der blaue Bereich |
+| **Referenzton** | Zum Stimmen nach Gehör: mit dem Haken spielen die Tasten die gewählte Sample-Schicht allein und dazu einen reinen Ton derselben Note. Grundnote und Feinstimmung stimmen, wenn beide wie ein Ton klingen und nichts schwebt |
+| **Das Sample** | Das obere Bild zeigt bei einer Sample-Schicht die Aufnahme. Die rote Marke und die beiden Ränder des blauen Bereichs lassen sich mit der Maus ziehen |
 
-Fehlt die Datei einer Aufnahme, steht in der Zeile File „(not found)", und die Schicht
-schweigt. Eine andere Aufnahme beginnt von vorn: Sample start steht wieder auf 0, der
-Sustain loop ist aus.
+Fehlt die Datei einer Aufnahme, steht in der Zeile Datei „(nicht gefunden)", und die Schicht
+schweigt. Eine andere Aufnahme beginnt von vorn: Sample-Start steht wieder auf 0, der
+Sustain-Loop ist aus.
 
-**Eine Schicht aus einer Form (Waveform: Shape).** NEU in 1.157.0. Ein Stift
+**Eine Schicht aus einer Form (Wellenform: Form).** NEU in 1.157.0. Ein Stift
 fährt mit der Tonhöhe der Note um eine gezeichnete Kontur, und der Ton ist
 seine Bewegung: bei jeder Note einmal herum je Schwingung. Ein Kreis klingt
 wie ein Sinus, ein Quadrat hohl, eine zackige Form scharf. Die Formen sind
-dieselben Dateien (`.lvcontour`), die der Knoten **Shape** der Effect Chain
-zeichnet; sechs kommen mit. Voices, Detune, Pitch sweep, Vibrato, Envelope,
-Filter und Drive gelten wie bei Sine und Saw.
+dieselben Dateien (`.lvcontour`), die der Knoten **Shape** der Effektkette
+zeichnet; sechs kommen mit. Stimmen, Verstimmung, Pitch-Sweep, Vibrato, Hüllkurve,
+Filter und Drive gelten wie bei Sinus und Sägezahn.
 
-| Bei Waveform: Shape | Wirkung |
+| Bei Wellenform: Form | Wirkung |
 |---|---|
-| **Shape** und **Browse...** | Die Form: eine mitgelieferte, eine eigene (unter „My shapes") oder über „From file..." eine `.lvcontour` von irgendwo — die Schicht nennt dann ihren Pfad. Beim ersten Wählen von Shape steht *Heart* da. Fehlt die Datei, steht „(not found)", und die Schicht schweigt. NEU in 1.158.0: **New shape...** am Ende des Menüs öffnet das Fenster **Edit shape** leer |
-| **Edit...** | NEU in 1.158.0. Öffnet die Form der Schicht im Fenster **Edit shape** (siehe unten). Nach **Save** oder **Save as...** spielt die Schicht das Ergebnis; grau, wenn die Form nicht gefunden wird |
-| **Contour** | Was die Schicht spielt: eine Kontur der Form beim Namen, oder **All, one path** — alle Konturen mit Haken nacheinander in einem Umlauf, mit einem kurzen Sprung dazwischen |
-| **Harmonics** | Wie viele Teiltöne die Form zeichnen (1 bis 512): bei 1 ist jede Form eine Ellipse und klingt wie ein Sinus, mit mehr folgt sie der Zeichnung genauer und klingt heller. Der Regler stellt unten fein. Hohe Noten bekommen von selbst weniger |
-| **Harmonics envelope** | Die Hüllkurve der Schicht hebt Harmonics um diesen Betrag (nach rechts: die Note beginnt hell und wird runder) oder senkt sie (nach links: sie beginnt rund). Wie Filter envelope, nur am Klang der Form selbst |
-| **Angle** | Dreht die Form, bevor der Ton abgenommen wird: bei 0° ist der Ton die Bewegung des Stifts nach links und rechts, bei 90° die nach oben und unten. Dazwischen ändert sich die Klangfarbe stufenlos; 180° ist 0° mit umgekehrtem Vorzeichen |
+| **Form** und **Durchsuchen...** | Die Form: eine mitgelieferte, eine eigene (unter „Eigene Formen") oder über „Aus Datei..." eine `.lvcontour` von irgendwo — die Schicht nennt dann ihren Pfad. Beim ersten Wählen von Form steht *Herz* da. Fehlt die Datei, steht „(nicht gefunden)", und die Schicht schweigt. NEU in 1.158.0: **Neue Form...** am Ende des Menüs öffnet das Fenster **Form bearbeiten** leer |
+| **Bearbeiten...** | NEU in 1.158.0. Öffnet die Form der Schicht im Fenster **Form bearbeiten** (siehe unten). Nach **Speichern** oder **Speichern unter...** spielt die Schicht das Ergebnis; grau, wenn die Form nicht gefunden wird |
+| **Kontur** | Was die Schicht spielt: eine Kontur der Form beim Namen, oder **Alle, ein Pfad** — alle Konturen mit Haken nacheinander in einem Umlauf, mit einem kurzen Sprung dazwischen |
+| **Teiltöne** | Wie viele Teiltöne die Form zeichnen (1 bis 512): bei 1 ist jede Form eine Ellipse und klingt wie ein Sinus, mit mehr folgt sie der Zeichnung genauer und klingt heller. Der Regler stellt unten fein. Hohe Noten bekommen von selbst weniger |
+| **Teiltöne-Hüllkurve** | Die Hüllkurve der Schicht hebt Teiltöne um diesen Betrag (nach rechts: die Note beginnt hell und wird runder) oder senkt sie (nach links: sie beginnt rund). Wie Filter-Hüllkurve, nur am Klang der Form selbst |
+| **Winkel** | Dreht die Form, bevor der Ton abgenommen wird: bei 0° ist der Ton die Bewegung des Stifts nach links und rechts, bei 90° die nach oben und unten. Dazwischen ändert sich die Klangfarbe stufenlos; 180° ist 0° mit umgekehrtem Vorzeichen |
 | **Start** | Wo im Umlauf jede Note beginnt, in Prozent |
-| **Stereo XY** | Links spielt die Bewegung nach links und rechts, rechts die nach oben und unten. Ein **XY Scope** in der Effect Chain zeichnet dann die Form; Angle dreht das Bild |
-| **Reverse** | Der Stift läuft andersherum |
-| **Shape, as it plays** | Das Bild unter One cycle: gestrichelt die Zeichnung, durchgezogen die Form mit der eingestellten Zahl von Teiltönen, der Pfeil zeigt Angle |
+| **Stereo XY** | Links spielt die Bewegung nach links und rechts, rechts die nach oben und unten. Ein **XY Scope** in der Effektkette zeichnet dann die Form; Winkel dreht das Bild |
+| **Umkehren** | Der Stift läuft andersherum |
+| **Form, wie sie spielt** | Das Bild unter Eine Periode: gestrichelt die Zeichnung, durchgezogen die Form mit der eingestellten Zahl von Teiltönen, der Pfeil zeigt den Winkel |
 
-Start und Reverse ändern nur, wie der Wellenzug aussieht, nicht wie stark seine
+Start und Umkehren ändern nur, wie der Wellenzug aussieht, nicht wie stark seine
 Teiltöne sind: an einer Schicht allein hörst du sie kaum. Hörbar werden sie
 hinter einem **Drive**, neben einer zweiten Schicht mit derselben Form, und
-sichtbar im Scope. Der Pegel einer Shape-Schicht hängt von Form, Harmonics und
-Angle ab — eine runde Form ist leiser als eine eckige; der Creator zeigt den
-Peak.
+sichtbar im Scope. Der Pegel einer Form-Schicht hängt von Form, Teiltönen und
+Winkel ab — eine runde Form ist leiser als eine eckige; der Creator zeigt
+die Spitze.
 
-**Edit shape — eine Form zeichnen.** NEU in 1.158.0. Das Fenster öffnet sich
-mit **Edit...** neben Shape (die Form der Schicht) oder mit **New shape...** im
-Menü hinter **Browse...** (leer). Links die Zeichenfläche mit den Konturen in
+**Form bearbeiten — eine Form zeichnen.** NEU in 1.158.0. Das Fenster öffnet sich
+mit **Bearbeiten...** neben Form (die Form der Schicht) oder mit **Neue Form...** im
+Menü hinter **Durchsuchen...** (leer). Links die Zeichenfläche mit den Konturen in
 ihren Farben — mit Haken kräftig, ohne dünn und gestrichelt, der Startpunkt als
-Punkt —, rechts die Liste **Contours**, darunter **Preview**.
+Punkt —, rechts die Liste **Konturen**, darunter **Vorschau**.
 
 | Im Fenster | Wirkung |
 |---|---|
-| **Pen** | Zeichnet eine neue Kontur. **Ziehen** mit gedrückter Maustaste zeichnet frei Hand; beim Loslassen wird der Zug geglättet und in wenige Kurven umgerechnet. Ein **Klick** setzt einen Eckpunkt, verbunden durch eine gerade Linie. Beides lässt sich in einer Kontur mischen. **Geschlossen** wird mit einem Klick auf den ersten Punkt (der Ring um ihn), mit einem Doppelklick oder mit Enter; ein Zug frei Hand, der am ersten Punkt endet, schließt von selbst. **Esc** verwirft, was gerade entsteht |
-| **Move point** | Zeigt die Punkte jeder Kontur als kleine Quadrate; einen davon ziehen schiebt ihn, die Kurven daneben gehen mit |
-| **Contours** | Je Kontur der Haken (nur Konturen mit Haken spielen bei *All, one path* mit), die Farbe, Platz und Name und rechts ihr Anteil am Umlauf des Stifts. **Rename** (auch Doppelklick), **Remove**, **↑** und **↓** für die Reihenfolge, in der der Stift sie spielt |
-| **Preview** | Ein Umlauf des Stifts über der Zeit: **L** die Bewegung zur Seite, **R** die nach oben; ein gestrichelter Strich, wo die nächste Kontur beginnt. **Harmonics** stellt nur hier zum Ausprobieren; **Play** spielt die Form bei A3 immer wieder, links und rechts wie Stereo XY |
+| **Stift** | Zeichnet eine neue Kontur. **Ziehen** mit gedrückter Maustaste zeichnet frei Hand; beim Loslassen wird der Zug geglättet und in wenige Kurven umgerechnet. Ein **Klick** setzt einen Eckpunkt, verbunden durch eine gerade Linie. Beides lässt sich in einer Kontur mischen. **Geschlossen** wird mit einem Klick auf den ersten Punkt (der Ring um ihn), mit einem Doppelklick oder mit Enter; ein Zug frei Hand, der am ersten Punkt endet, schließt von selbst. **Esc** verwirft, was gerade entsteht |
+| **Punkt verschieben** | Zeigt die Punkte jeder Kontur als kleine Quadrate; einen davon ziehen schiebt ihn, die Kurven daneben gehen mit |
+| **Konturen** | Je Kontur der Haken (nur Konturen mit Haken spielen bei *Alle, ein Pfad* mit), die Farbe, Platz und Name und rechts ihr Anteil am Umlauf des Stifts. **Umbenennen** (auch Doppelklick), **Entfernen**, **↑** und **↓** für die Reihenfolge, in der der Stift sie spielt |
+| **Vorschau** | Ein Umlauf des Stifts über der Zeit: **L** die Bewegung zur Seite, **R** die nach oben; ein gestrichelter Strich, wo die nächste Kontur beginnt. **Teiltöne** stellt nur hier zum Ausprobieren; **Abspielen** spielt die Form bei A3 immer wieder, links und rechts wie Stereo XY |
 | **Ctrl+Z**, **Ctrl+Y** | Nimmt jeden Schritt zurück und bringt ihn wieder |
-| **Save** | Ersetzt eine eigene Form — nach einer Rückfrage, die nennt, welche deiner Instrumente sie spielen (unten links steht es schon: „Used by: …"). Eine mitgelieferte Form, eine Datei von irgendwo oder eine neue lässt Save in Ruhe |
-| **Save as...** | Legt eine neue eigene Form unter „My shapes" an (die Datei `contours/<name>.lvcontour` im Benutzerordner); einen vergebenen Namen nimmt es nicht. So wird auch eine mitgelieferte Form oder eine Datei von irgendwo zu deiner eigenen |
+| **Speichern** | Ersetzt eine eigene Form — nach einer Rückfrage, die nennt, welche deiner Instrumente sie spielen (unten links steht es schon: „Benutzt von: …"). Eine mitgelieferte Form, eine Datei von irgendwo oder eine neue lässt Speichern in Ruhe |
+| **Speichern unter...** | Legt eine neue eigene Form unter „Eigene Formen" an (die Datei `contours/<name>.lvcontour` im Benutzerordner); einen vergebenen Namen nimmt es nicht. So wird auch eine mitgelieferte Form oder eine Datei von irgendwo zu deiner eigenen |
 
-**Open SVG...** (NEU in 1.159.0) holt die Konturen einer SVG-Datei: jeder Pfad
+**SVG öffnen...** (NEU in 1.159.0) holt die Konturen einer SVG-Datei: jeder Pfad
 wird eine Kontur, ein Loch darin ebenso, eine offene Linie wird mit einer
 geraden Linie geschlossen; die Farbe ist die Füllung (ohne Füllung die Linie) —
 haben alle Konturen der Datei dieselbe Farbe (etwa alles schwarz), bekommen sie
 die Farben der Reihe wie gezeichnete, damit du sie auseinanderhalten kannst.
 Ist die Zeichnung leer, kommen die Konturen in den Maßen der Datei hinein.
-Stehen schon Konturen da, fragt das Fenster: **Replace** (die bisherigen fallen
-weg), **Add** (die neuen kommen ans Ende der Liste, eingepasst in den
-sichtbaren Ausschnitt) oder **Cancel**. Eine Zeichnung trägt höchstens 64
+Stehen schon Konturen da, fragt das Fenster: **Ersetzen** (die bisherigen fallen
+weg), **Hinzufügen** (die neuen kommen ans Ende der Liste, eingepasst in den
+sichtbaren Ausschnitt) oder **Abbrechen**. Eine Zeichnung trägt höchstens 64
 Konturen: hat das SVG mehr, bleiben die längsten, und unter der Liste steht,
 wie viele kleinere weggefallen sind. Anfangs haben alle Konturen den Haken,
 wenn es höchstens acht sind, sonst nur die längste. Was im SVG unsichtbar ist,
 kommt nicht an — auch nicht, was seine Farbe über eine CSS-Variable
 (`var(--…)`) nennt.
 
-**Open image...** (NEU in 1.160.0) findet Konturen in einem Bild (PNG, JPEG,
+**Bild öffnen...** (NEU in 1.160.0) findet Konturen in einem Bild (PNG, JPEG,
 BMP, GIF, WebP): das Bild wird in Flächen geteilt, der Rand jeder Fläche ist
 eine Kontur, ein Loch darin ebenso. Wie geteilt wird, stellst du in der Gruppe
-**From image** ein:
+**Aus Bild** ein:
 
-| From image | Wirkung |
+| Aus Bild | Wirkung |
 |---|---|
-| **Split by** | **Colour** (in so viele Farben, wie Levels sagt), **Brightness** (in so viele Helligkeitsstufen) oder **Transparency** (nach der Deckkraft — für ein freigestelltes PNG) |
-| **Levels** | 2 bis 8 Farben oder Stufen |
-| **Smooth** | das Bild vorher weichzeichnen: glattere Ränder, weniger hohe Teiltöne |
-| **Min size** | Flächen kleiner als dieser Anteil des Bilds gehen in ihrer größten Nachbarfläche auf |
+| **Teilen nach** | **Farbe** (in so viele Farben, wie Stufen sagt), **Helligkeit** (in so viele Helligkeitsstufen) oder **Transparenz** (nach der Deckkraft — für ein freigestelltes PNG) |
+| **Stufen** | 2 bis 8 Farben oder Stufen |
+| **Glätten** | das Bild vorher weichzeichnen: glattere Ränder, weniger hohe Teiltöne |
+| **Mindestgröße** | Flächen kleiner als dieser Anteil des Bilds gehen in ihrer größten Nachbarfläche auf |
 | **Detail** | wie genau der Rand nachgefahren wird: mehr Detail, mehr hohe Teiltöne |
-| **Apply live** | an: jede Änderung erkennt neu und ersetzt die Konturen aus dem Bild — gezeichnete und SVG-Konturen bleiben, Ctrl+Z holt die vorigen zurück. Aus: die Konturen stehen nur in Grau als Vorschlag da, **Take contours** übernimmt sie. Das Programm merkt sich den Haken |
+| **Live anwenden** | an: jede Änderung erkennt neu und ersetzt die Konturen aus dem Bild — gezeichnete und SVG-Konturen bleiben, Ctrl+Z holt die vorigen zurück. Aus: die Konturen stehen nur in Grau als Vorschlag da, **Konturen übernehmen** übernimmt sie. Das Programm merkt sich den Haken |
 
-Eine Kontur am Bildrand steht in der Liste mit „edge" und hat anfangs keinen
+Eine Kontur am Bildrand steht in der Liste mit „Rand" und hat anfangs keinen
 Haken; anfangs angehakt ist die größte, die nicht an den Rand stößt. Höchstens
-64 bleiben (die größten). **Show image** zeigt das Bild blass hinter den
+64 bleiben (die größten). **Bild zeigen** zeigt das Bild blass hinter den
 Konturen. Das Bild selbst wird nicht in der Form gespeichert: nach dem Speichern
 oder Wiederöffnen sind die Regler grau, bis du es neu öffnest.
 
-**Mehrere Konturen** (NEU in 1.161.0). Die Gruppe **Use as** sagt, was beim
+**Mehrere Konturen** (NEU in 1.161.0). Die Gruppe **Verwenden als** sagt, was beim
 Speichern aus dem Instrument-Creator heraus geschieht:
 
-| Use as | Wirkung |
+| Verwenden als | Wirkung |
 |---|---|
-| **Layers, one per contour** | Die Schicht, aus der heraus du Edit... gedrückt hast, spielt eine angehakte Kontur; jede weitere angehakte bekommt gleich dahinter eine **Kopie** dieser Schicht (alle Einstellungen gleich, nur Contour anders, der Name „<Schicht> · <Kontur>"). Eine Kontur, die schon eine Schicht spielt, bekommt keine zweite. Passen nicht alle hinein (acht Schichten), sagt der Creator, wie viele fehlen |
-| **One path** | Die Schicht spielt alle angehakten Konturen nacheinander in einem Umlauf (Contour: *All, one path*). Dazwischen springt der Stift; die Sprünge stehen grau gestrichelt auf der Fläche |
-| **Jumps** | Nur bei One path — wo der Stift springt: **In list order** (in der Reihenfolge der Liste, an den nächsten Punkten), **Shortest** (das Programm sucht Reihenfolge und Punkte, so dass alle Sprünge zusammen kurz sind), **Drawn by hand** (an den Brücken, die du mit **Bridge** setzt) |
+| **Schichten, eine je Kontur** | Die Schicht, aus der heraus du Bearbeiten... gedrückt hast, spielt eine angehakte Kontur; jede weitere angehakte bekommt gleich dahinter eine **Kopie** dieser Schicht (alle Einstellungen gleich, nur Kontur anders, der Name „<Schicht> · <Kontur>"). Eine Kontur, die schon eine Schicht spielt, bekommt keine zweite. Passen nicht alle hinein (acht Schichten), sagt der Creator, wie viele fehlen |
+| **Ein Pfad** | Die Schicht spielt alle angehakten Konturen nacheinander in einem Umlauf (Kontur: *Alle, ein Pfad*). Dazwischen springt der Stift; die Sprünge stehen grau gestrichelt auf der Fläche |
+| **Sprünge** | Nur bei Ein Pfad — wo der Stift springt: **In Listenfolge** (in der Reihenfolge der Liste, an den nächsten Punkten), **Kürzeste** (das Programm sucht Reihenfolge und Punkte, so dass alle Sprünge zusammen kurz sind), **Von Hand gezeichnet** (an den Brücken, die du mit **Steg** setzt) |
 
-**Bridge**: klick einen Punkt auf einer Kontur, dann einen auf einer anderen.
+**Steg**: klick einen Punkt auf einer Kontur, dann einen auf einer anderen.
 Ein Sprung, der einen Ring schlösse, wird nicht angenommen — der Hinweis unter
 der Fläche sagt es. Eine Kontur darf zwei Brücken haben: der Stift verlässt
 sie dann unterwegs und kommt an derselben Stelle zurück. Konturen, die keine
-Brücke erreicht, kommen in der Reihenfolge der Liste dazu; die Zeile unter Use
-as nennt, wie viele. Ein Klick auf die Mitte einer Brücke entfernt sie, Esc
-verwirft einen angefangenen Anfang. Wer eine Brücke setzt, stellt Use as auf
-One path und Jumps auf Drawn by hand.
+Brücke erreicht, kommen in der Reihenfolge der Liste dazu; die Zeile unter Verwenden
+als nennt, wie viele. Ein Klick auf die Mitte einer Brücke entfernt sie, Esc
+verwirft einen angefangenen Anfang. Wer eine Brücke setzt, stellt Verwenden als auf
+Ein Pfad und Sprünge auf Von Hand gezeichnet.
 
 Nach dem Speichern rechnen Loops und Instrumente, die die Form spielen, mit der
 neuen Fassung.
 
-**Record sample — ein Sample selbst aufnehmen.** Das Fenster nimmt auf, lässt dich das
+**Sample aufnehmen — ein Sample selbst aufnehmen.** Das Fenster nimmt auf, lässt dich das
 Aufgenommene zuschneiden und in Dauerschleife anhören, bis es passt, und legt es zu deinen
 eigenen Samples (`samples` im Benutzerordner).
 
-| Im Fenster Record sample | Wirkung |
+| Im Fenster Sample aufnehmen | Wirkung |
 |---|---|
-| **Input**, **Level** | Woher aufgenommen wird — ein Mikrofon oder ein anderer Eingang. Ein Eintrag mit „— what the computer plays“ nimmt auf, was der Rechner gerade ausgibt. Level zeigt beim Aufnehmen den Pegel |
-| **● Record**, **Stop** | Record beginnt eine neue Aufnahme und ersetzt die im Bild. Höchstens 30 Sekunden, dann endet sie von selbst. Daneben steht, wie viel aufgenommen ist |
+| **Eingang**, **Pegel** | Woher aufgenommen wird — ein Mikrofon oder ein anderer Eingang. Ein Eintrag mit „— was der Computer spielt“ nimmt auf, was der Rechner gerade ausgibt. Pegel zeigt beim Aufnehmen die Aussteuerung |
+| **● Aufnehmen**, **Stopp** | Aufnehmen beginnt eine neue Aufnahme und ersetzt die im Bild. Höchstens 30 Sekunden, dann endet sie von selbst. Daneben steht, wie viel aufgenommen ist |
 | Das Bild | Die Aufnahme. Die beiden roten Griffe sind Anfang und Ende dessen, was gespeichert wird — zieh sie mit der Maus; was grau überdeckt ist, fällt weg. Die blaue Linie zeigt, wo gerade gespielt wird |
-| **▶ Play**, **Repeat** | Spielt, was gespeichert würde. Mit Repeat läuft der Ausschnitt in Dauerschleife, und die Griffe lassen sich dabei ziehen |
-| **Trim silence at both ends** | Stellt die Griffe an den Anfang und das Ende des Tons. Anfangs an: nach jeder Aufnahme stehen sie schon dort. Aus: die ganze Aufnahme |
-| **Normalize level** | Hebt das gespeicherte Sample auf die Lautstärke der mitgelieferten Klänge |
-| **Save as...** | Fragt nach einem Namen, speichert den Ausschnitt als neues eigenes Sample und setzt es in die Schicht. Vorgeschlagen ist der erste freie Name („Recording“, „Recording 2“). Einen Namen, den es unter deinen Samples schon gibt, nimmt es nicht |
-| **Save** | Ersetzt ein eigenes Sample, das mit **Edit...** geöffnet wurde (siehe unten). Nach einer frischen Aufnahme ist es grau — sie hat noch keinen Namen |
+| **▶ Abspielen**, **Wiederholen** | Spielt, was gespeichert würde. Mit Wiederholen läuft der Ausschnitt in Dauerschleife, und die Griffe lassen sich dabei ziehen |
+| **Stille an beiden Enden abschneiden** | Stellt die Griffe an den Anfang und das Ende des Tons. Anfangs an: nach jeder Aufnahme stehen sie schon dort. Aus: die ganze Aufnahme |
+| **Pegel normalisieren** | Hebt das gespeicherte Sample auf die Lautstärke der mitgelieferten Klänge |
+| **Speichern unter...** | Fragt nach einem Namen, speichert den Ausschnitt als neues eigenes Sample und setzt es in die Schicht. Vorgeschlagen ist der erste freie Name („Recording“, „Recording 2“). Einen Namen, den es unter deinen Samples schon gibt, nimmt es nicht |
+| **Speichern** | Ersetzt ein eigenes Sample, das mit **Bearbeiten...** geöffnet wurde (siehe unten). Nach einer frischen Aufnahme ist es grau — sie hat noch keinen Namen |
 
-**Ein Sample bearbeiten.** **Edit...** im Instrument-Creator öffnet im selben Fenster,
-was die Schicht spielt; es heißt dann **Edit sample – <Name>**. Das ganze Sample steht im
-Bild, die Griffe an beiden Enden, Trim silence und Normalize sind aus — öffnen und speichern
-ändert nichts. Neben Record stehen die Länge und woher das Sample kommt.
+**Ein Sample bearbeiten.** **Bearbeiten...** im Instrument-Creator öffnet im selben Fenster,
+was die Schicht spielt; es heißt dann **Sample bearbeiten – <Name>**. Das ganze Sample steht im
+Bild, die Griffe an beiden Enden, Stille abschneiden und Pegel normalisieren sind aus — öffnen und speichern
+ändert nichts. Neben Aufnehmen stehen die Länge und woher das Sample kommt.
 
-| Was offen ist | Save | Save as... |
+| Was offen ist | Speichern | Speichern unter... |
 |---|---|---|
-| Ein eigenes Sample („My samples“) | Ersetzt es. Vorher fragt es nach und nennt deine Instrumente, die das Sample spielen — sie spielen danach die neue Fassung. Was weggeschnitten ist, ist weg | Legt eine Kopie unter neuem Namen daneben („table_knock 2“); das Original bleibt |
-| Ein Klang des Kits („Built-in, read-only“) | Grau — Mitgeliefertes bleibt, wie es ist | Legt den Ausschnitt als eigenes Sample ab („kick 2“) |
-| Eine Tondatei an freiem Ort („File, read-only“) | Grau — die Datei bleibt, wie sie ist | Legt den Ausschnitt als eigenes Sample ab |
+| Ein eigenes Sample („Eigene Samples“) | Ersetzt es. Vorher fragt es nach und nennt deine Instrumente, die das Sample spielen — sie spielen danach die neue Fassung. Was weggeschnitten ist, ist weg | Legt eine Kopie unter neuem Namen daneben („table_knock 2“); das Original bleibt |
+| Ein Klang des Kits („Mitgeliefert, nur lesbar“) | Grau — Mitgeliefertes bleibt, wie es ist | Legt den Ausschnitt als eigenes Sample ab („kick 2“) |
+| Eine Tondatei an freiem Ort („Datei, nur lesbar“) | Grau — die Datei bleibt, wie sie ist | Legt den Ausschnitt als eigenes Sample ab |
 
 Nach dem Speichern spielt die Schicht das Ergebnis. Hast du vorn etwas weggeschnitten,
-rücken **Sample start**, **Loop from** und **Loop to** der Schicht um dieses Stück zurück —
+rücken **Sample-Start**, **Loop von** und **Loop bis** der Schicht um dieses Stück zurück —
 die Note setzt an derselben Stelle der Aufnahme ein wie vorher. Andere Instrumente, die
-dasselbe Sample spielen, ziehen nicht mit: prüfe dort den Einsatz, oder nimm Save as....
+dasselbe Sample spielen, ziehen nicht mit: prüfe dort den Einsatz, oder nimm Speichern unter....
 
 Geblendet wird nur, wo du geschnitten hast: ein Ende, dessen Griff am Rand steht, bleibt
 wie es ist — ein Schlag behält seinen Anschlag. Gespeichert wird als WAV; ein eigenes Sample,
 das vorher eine mp3- oder flac-Datei war, ist danach eine WAV-Datei gleichen Namens.
 
-**Record** bleibt auch hier: über einem eigenen Sample neu aufgenommen, schreibt Save die
+**Aufnehmen** bleibt auch hier: über einem eigenen Sample neu aufgenommen, schreibt Speichern die
 neue Aufnahme unter demselben Namen. Über einem Klang des Kits oder einer Datei aufgenommen,
-ist das Fenster wieder Record sample.
+ist das Fenster wieder Sample aufnehmen.
 
-Im Drum-Editor gibt es **Record sample...**, aber kein Edit...: ein vorhandenes eigenes
-Sample ersetzt du über Edit... im Instrument-Creator.
+Im Drum-Editor gibt es **Sample aufnehmen...**, aber kein Bearbeiten...: ein vorhandenes eigenes
+Sample ersetzt du über Bearbeiten... im Instrument-Creator.
 
-Lässt sich ein Eingang nicht öffnen, steht es in der Zeile neben Record. Bei einem Mikrofon
+Lässt sich ein Eingang nicht öffnen, steht es in der Zeile neben Aufnehmen. Bei einem Mikrofon
 liegt das meist an Windows: Einstellungen → Datenschutz und Sicherheit → Mikrofon → „Desktop-Apps
 den Zugriff erlauben“. Spielt gerade Musik über die Lautsprecher, nimmt ein Mikrofon sie mit auf.
 
@@ -3503,86 +3512,86 @@ des Kerns stammen aus Messungen und Quellen; welche das sind, zeigt der Creator.
 
 | Klasse | Kern | Instrumente | Was der Kern liest (Spielweisen) |
 |---|---|---|---|
-| Hammer und Saite | `hammerString` | Grand Piano, Glass Grand Piano und Thin Glass Grand Piano (gedachte Flügel mit Glasboden, NEU in 1.216.0), Upright piano, Honky-tonk piano, Electric grand piano (CP-70) | **unaCorda** am Flügel (NEU in 1.216.0: der Hammer trifft eine Saite weniger), **soft** und **practice** (Moderator) am Klavier als Spuren — je nach den Pedalen des Instruments; dazu Sustain und Sostenuto |
-| Platte und Stab | `bar` | Marimba, Xylophone, Vibraphone, Glockenspiel, Tubular bells, Celesta, Kalimba, Tine electric piano, Reed electric piano (Wurlitzer) | **malletOffset** (wo der Schlägel trifft), **damperPressure** (Dämpfer), am Vibraphon **motor** (Tremolo) und **bowed** (gestrichen), Expression |
+| Hammer und Saite | `hammerString` | Flügel, Glasflügel und Dünner Glasflügel (gedachte Flügel mit Glasboden, NEU in 1.216.0), Klavier, Honky-Tonk-Klavier, E-Flügel (CP-70) | **unaCorda** am Flügel (NEU in 1.216.0: der Hammer trifft eine Saite weniger), **soft** und **practice** (Moderator) am Klavier als Spuren — je nach den Pedalen des Instruments; dazu Sustain und Sostenuto |
+| Platte und Stab | `bar` | Marimba, Xylophon, Vibraphon, Glockenspiel, Röhrenglocken, Celesta, Kalimba, Tine-E-Piano, Reed-E-Piano (Wurlitzer) | **malletOffset** (wo der Schlägel trifft), **damperPressure** (Dämpfer), am Vibraphon **motor** (Tremolo) und **bowed** (gestrichen), Expression |
 | Angeschlagene Saite | `struckString` | Clavinet modal | **damperSlider** (Dämpfer), **keyPressure** (Tastendruck), **pickupSelection** (Tonabnehmer) |
-| Membran | `membrane` | Bass drum, Snare drum, Low tom, Timpani, Conga, Bongo, Tabla | **stroke** (normal, Mitte, Rand, Randschlag, Cross-Stick, gedämpft), **roll** (Wirbel über die Länge der Note), **snaresOff** (Teppich ab), **pitch** (die Tonhöhe in Cent über die Note, an der Pauke ihr Pedal) |
-| Durchschlagende Zunge | `freeReed` | Accordion, Harmonium, Melodica, Harmonica | **bellows** (der Balg), Expression als Wind, Pitch (Bend), Vibrato |
-| Gezupfte Saite | `pluckedString` | Harpsichord, Concert harp, Classical guitar, Classical guitar (6th in D), Lute, Oud | die Spielweisen der Saiten (Strum, Palm mute, Let ring, Tapping, Harmonic, Legato, Slide, Bend), **Vibrato**, an der Harfe die **Pedale**, am Cembalo die **Register** und zwei Manuale |
-| Lippe und Rohr (Blech) | `lipReed` | Trombone, Trumpet, Alphorn | **breath** und **lip**, **mute** und **wah**, Expression als Blasdruck, Pitch, Vibrato; Fall, Doit, Growl und gebundene Noten |
+| Membran | `membrane` | Basstrommel, Kleine Trommel, Tiefes Tom, Pauken, Conga, Bongo, Tabla | **stroke** (normal, Mitte, Rand, Randschlag, Cross-Stick, gedämpft), **roll** (Wirbel über die Länge der Note), **snaresOff** (Teppich ab), **pitch** (die Tonhöhe in Cent über die Note, an der Pauke ihr Pedal) |
+| Durchschlagende Zunge | `freeReed` | Akkordeon, Harmonium, Melodica, Mundharmonika | **bellows** (der Balg), Expression als Wind, Pitch (Bend), Vibrato |
+| Gezupfte Saite | `pluckedString` | Cembalo, Konzertharfe, Konzertgitarre, Konzertgitarre (6. in D), Laute, Oud | die Spielweisen der Saiten (Strum, Palm Mute, Let ring, Tapping, Flageolett, Legato, Slide, Bend), **Vibrato**, an der Harfe die **Pedale**, am Cembalo die **Register** und zwei Manuale |
+| Lippe und Rohr (Blech) | `lipReed` | Posaune, Trompete, Alphorn | **breath** und **lip**, **mute** und **wah**, Expression als Blasdruck, Pitch, Vibrato; Fall, Doit, Growl und gebundene Noten |
 
-Im Fenster **Instruments** stehen sie unter ihrer Art wie die übrigen (Klavier, Cembalo und Akkordeon unter
-Keys, Snare und Bass drum unter Drums, Pauke und Marimba unter Percussion, das Blech unter Wind). Jedes hat einen Loop mit seinen Nuancen
-unter `asset\loop\modelled_instruments` (Name wie das Instrument, etwa `snare_drum.lvloop`:
+Im Fenster **Instrumente** stehen sie unter ihrer Art wie die übrigen (Klavier, Cembalo und Akkordeon unter
+Tasten, Kleine Trommel und Basstrommel unter Schlagzeug, Pauke und Marimba unter Percussion, das Blech unter Bläser).
+Jedes hat einen Loop mit seinen Nuancen unter `asset\loop\modelled_instruments` (Name wie das Instrument, etwa `snare_drum.lvloop`:
 jede Spielweise als eigene Spur), dazu je Klasse ein Beispiel (`keys_demo`, `bars_demo`,
 `membrane_demo`, `free_reeds_demo`, `plucked_strings_demo`, `brass_demo`, `alphorn_demo`), für das halbe Pedal
 am Flügel `half_pedal_demo` (NEU in 1.221.0) und
 `modelled_ensemble`.
 
-**Im Instrument-Creator: der Kasten Core.** Statt der Schichten zeigt der Creator den Kern:
-oben „Core · <Instrument>“, darunter der Name des Kerns und sein Umfang („keys … to …“; am
+**Im Instrument-Creator: der Kasten Kern.** Statt der Schichten zeigt der Creator den Kern:
+oben „Kern · <Instrument>“, darunter der Name des Kerns und sein Umfang („Tasten … bis …“; am
 Alphorn die Naturtöne und wie viele Tasten spielbar sind). Darunter die Werte in Gruppen
-(etwa *Heads*, *Shell*, *Stroke* an der Trommel), jede auf- und zuklappbar. Je Wert steht, woher er
-kommt: **Measured** (an einer Aufnahme gemessen), **Source** (aus einer Quelle, etwa einem Paper),
-**Computed** (aus anderen Werten gerechnet), **Open** (angenommen) oder **Set by you**. Ein Wert, der
+(etwa *Felle*, *Kessel*, *Schlag* an der Trommel), jede auf- und zuklappbar. Je Wert steht, woher er
+kommt: **Gemessen** (an einer Aufnahme gemessen), **Quelle** (aus einer Quelle, etwa einem Paper),
+**Gerechnet** (aus anderen Werten gerechnet), **Offen** (angenommen) oder **Selbst gesetzt**. Ein Wert, der
 je Taste verschieden ist, nennt die Zahl seiner Einträge. Fehlt einem Wert, der den Klang formt,
-noch die Messung, steht oben **Unmeasured** (der Tooltip sagt, welcher). Der Kasten **Body** nennt
+noch die Messung, steht oben **Nicht gemessen** (der Tooltip sagt, welcher). Der Kasten **Korpus** nennt
 den Resonanzkörper, durch den der Kern klingt (Boden des Flügels, Decke und Luft der Gitarre,
 Laute, Oud, Harfe, Boden des Cembalos), gehört an zwei Stellen darüber.
 
 **Die Werte ändern** (NEU in 1.216.0). Zahlen haben einen Regler, Schalter einen Haken, eine Auswahl eine Liste,
-Listen von Einträgen **Edit...**. Ein Klick auf eine Kurve öffnet sie rechts im **Kurveneditor**:
+Listen von Einträgen **Bearbeiten...**. Ein Klick auf eine Kurve öffnet sie rechts im **Kurveneditor**:
 
 - Einen Punkt ziehen ändert ihn (mit Shift nur den Wert), ein Doppelklick fügt einen hinzu.
 - Ein Rechtsklick auf eine Taste gibt ihr einen eigenen Wert oder nimmt ihn wieder.
-- **Reset curve** stellt den Stand her, mit dem du das Instrument geöffnet oder zuletzt gespeichert hast.
+- **Kurve zurücksetzen** stellt den Stand her, mit dem du das Instrument geöffnet oder zuletzt gespeichert hast.
 - Ctrl+Klick auf eine zweite Kurve zeichnet sie gestrichelt dahinter, auf eigener Skala.
 
-Ein geänderter Wert heißt **Set by you**. Im Kasten **Body** wählst du einen anderen Resonanzkörper oder „none“.
+Ein geänderter Wert heißt **Selbst gesetzt**. Im Kasten **Korpus** wählst du einen anderen Resonanzkörper oder „keiner“.
 Manche Werte rechnet das Programm aus den anderen. Passen sie nach einer Änderung nicht mehr, steht das über den
-Gruppen; **Retune** rechnet sie neu. Das dauert je nach Instrument Sekunden, bei Zupfinstrumenten auch über eine
-Stunde; **Cancel** bricht ab und lässt alles, wie es war. **Play at** unter der Tastatur stellt, wie stark der
+Gruppen; **Neu abgleichen** rechnet sie neu. Das dauert je nach Instrument Sekunden, bei Zupfinstrumenten auch über eine
+Stunde; **Abbrechen** bricht ab und lässt alles, wie es war. **Spielstärke** unter der Tastatur stellt, wie stark der
 angeklickte Ton angeschlagen wird (pp bis ff).
 
-**Mechanical noises** (NEU in 1.218.0): Am Flügel hörst du im Loop leise die Mechanik — das Loslassen jeder Taste und das
+**Mechanikgeräusche** (NEU in 1.218.0): Am Flügel hörst du im Loop leise die Mechanik — das Loslassen jeder Taste und das
 Treten und Loslassen des Sustain-Pedals, aufgenommen an einem Konzertflügel. An haben sie die drei Flügel mit Resonanzboden.
-Der Haken **Mechanical noises** im Instrument-Creator schaltet sie ab, oder ein an einem anderen Instrument mit
+Der Haken **Mechanikgeräusche** im Instrument-Creator schaltet sie ab, oder ein an einem anderen Instrument mit
 Sustain-Pedal. Beim Anspielen einer Taste im Creator sind sie nicht zu hören.
 
-**Deluxe** (NEU in 1.216.0) steht im Fenster **Instruments** neben Instrumenten, deren Rechnung besonders viel Zeit
+**Deluxe** (NEU in 1.216.0) steht im Fenster **Instrumente** neben Instrumenten, deren Rechnung besonders viel Zeit
 braucht (die Flügel mit Resonanzboden und die Zupfinstrumente mit Körper); der Tooltip sagt, was gerechnet wird.
 
 **Spielweisen im Instrument-Editor.** Was ein Kern über die Zeit liest, steht dort, wo die
-Instrumente ohne Kern Sustain, Expression, Vibrato und Pitch tragen: in der Zeile **Lanes** je ein
+Instrumente ohne Kern Sustain, Expression, Vibrato und Pitch tragen: in der Zeile **Spuren** je ein
 Haken, im Raster je eine Spur (siehe „Spuren über der Zeit“). Schalter wie *soft* oder *mute* sind
 Stufen (ein Punkt gilt bis zum nächsten), Werte wie *malletOffset* oder *breath* Linien. Eine Note,
-die der Kern nicht spielen kann, bleibt stumm und trägt den Hinweis „The core does not play this
-key“ (am Alphorn „plays only its natural tones“).
+die der Kern nicht spielen kann, bleibt stumm und trägt den Hinweis „Der Kern spielt diese
+Taste nicht“ (am Alphorn „spielt nur seine Naturtöne“).
 
-- **Saiten** (Gitarre, Laute, Oud, Cembalo, Harfe): die Zeile **Tuning** zeigt die Saiten des Kerns,
+- **Saiten** (Gitarre, Laute, Oud, Cembalo, Harfe): die Zeile **Stimmung** zeigt die Saiten des Kerns,
   dazu Strum, Tab-Linien und die Spielweisen im Rechtsklick auf eine Note wie bei den übrigen
-  Saiteninstrumenten; die Akkorde von Laute und Oud stehen im Fenster **Chords**.
-- **Harfe:** die Spur **Pedals** (Tooltip „Harp pedals“) trägt die sieben Pedale. Ein Klick setzt
-  dort einen Wechsel; der Dialog **Pedals from bar …** stellt je Pedal ♭, ♮ oder ♯, **Suggest from
-  notes** schlägt die Stellung vor, die die Noten bis zum nächsten Wechsel brauchen, **Remove
-  change** nimmt den Wechsel weg.
-- **Cembalo** (NEU in 1.220.0): in der Zeile **Lanes** stehen hinter einem Strich seine Züge, je einer
-  mit eigener Spur, *On* oder *Off* ab dem gesetzten Punkt: **8′ back** (von selbst an), **8′ front**,
-  **4′** (eine Oktave höher), **Coupler** (von selbst an) und **Buff stop** (der Lautenzug, er dämpft
-  *8′ back*). Das untere Manual spielt *8′ back* und *4′*, das obere *8′ front*; mit *Coupler* klingt
-  *8′ front* auch vom unteren. Neue Noten liegen unten; im Rechtsklick auf eine Note setzt **Manual**
-  *Lower* oder *Upper* für alle markierten. Eine Note auf dem oberen Manual trägt ein **U** und einen
+  Saiteninstrumenten; die Akkorde von Laute und Oud stehen im Fenster **Akkorde**.
+- **Harfe:** die Spur **Pedale** (Tooltip „Harfenpedale“) trägt die sieben Pedale. Ein Klick setzt
+  dort einen Wechsel; der Dialog **Pedale ab Takt …** stellt je Pedal ♭, ♮ oder ♯, **Aus Noten
+  vorschlagen** schlägt die Stellung vor, die die Noten bis zum nächsten Wechsel brauchen, **Wechsel
+  entfernen** nimmt den Wechsel weg.
+- **Cembalo** (NEU in 1.220.0): in der Zeile **Spuren** stehen hinter einem Strich seine Züge, je einer
+  mit eigener Spur, *an* oder *aus* ab dem gesetzten Punkt: **8′ hinten** (von selbst an), **8′ vorn**,
+  **4′** (eine Oktave höher), **Koppel** (von selbst an) und **Lautenzug** (er dämpft
+  *8′ hinten*). Das untere Manual spielt *8′ hinten* und *4′*, das obere *8′ vorn*; mit *Koppel* klingt
+  *8′ vorn* auch vom unteren. Neue Noten liegen unten; im Rechtsklick auf eine Note setzt **Manual**
+  *Unten* oder *Oben* für alle markierten. Eine Note auf dem oberen Manual trägt ein **U** und einen
   hellen Rand. Ist an einer Note kein Zug ihres Manuals an, steht sie gestrichelt und bleibt stumm;
   die Zeile unter dem Raster nennt den Grund, wenn die Maus darauf steht. Zum Hören: der Loop
   `harpsichord` unter `modelled_instruments`, Muster *Techniques*.
 - **Blech:** im Rechtsklick auf eine Note **Fall** (↘, der Ton fällt am Ende ab), **Doit** (↗, er
   steigt), **Growl** (Gr, mit der Stimme gebrummt), dazu die gebundenen Noten; die Spuren **mute**
-  (der Dämpfer, mit seinem Namen) und **wah** (die Hand am Dämpfer, 1 offen … 0 zu), die Zeile **Breath** und die
-  Spuren **Breath** und **Lungs**.
+  (der Dämpfer, mit seinem Namen) und **wah** (die Hand am Dämpfer, 1 offen … 0 zu), die Zeile **Atem** und die
+  Spuren **Atem** und **Lunge**.
 - **Trommeln** spielen im **Drum-Editor** und in **Kits**: die Spielweise (Schlag, Wirbel, Teppich,
   Tonhöhe) gehört zur Drum-Spur bzw. Kit-Rolle und steht in der Datei unter `coreTracks`
   (`{"stroke": 3}` ist der Randschlag); im Drum-Editor ist sie noch nicht einstellbar. Das Kit
-  **Modelled drums** spielt die Trommeln mit Kern.
+  **Modellierte Drums** spielt die Trommeln mit Kern.
 
 **Ganze Stücke.** Unter `asset\loop\modelled_instruments\full` liegen Stücke, die die
 gerechneten Instrumente über ihre ganze Länge spielen, mit Begleitung und mit dem Tempoverlauf
@@ -3596,43 +3605,43 @@ längsten); danach spielen sie aus dem Speicher.
 
 **Rechenzeit.** Ein Ton mit Kern wird beim Öffnen des Loops einmal gerechnet und dann gespielt wie
 ein Sample (siehe „Die Töne werden vorbereitet“). Ein Kern ist rechnerisch teurer als eine
-Schicht; Loops mit vielen langen Tönen brauchen deshalb länger, bis **Play** startet.
+Schicht; Loops mit vielen langen Tönen brauchen deshalb länger, bis **Abspielen** startet.
 
-### Akkorde: das Fenster Chords
+### Akkorde: das Fenster Akkorde
 
-NEU in 1.191.0. **Chords...** im Instrument-Editor öffnet ein eigenes Fenster mit Akkorden für das Muster, das der Editor zeigt. Ein Akkord setzt nur Noten: danach sind es gewöhnliche Noten in Piano-Roll und Tab-Linien, das Muster merkt sich nicht, woher sie kamen.
+NEU in 1.191.0. **Akkorde...** im Instrument-Editor öffnet ein eigenes Fenster mit Akkorden für das Muster, das der Editor zeigt. Ein Akkord setzt nur Noten: danach sind es gewöhnliche Noten in Piano-Roll und Tab-Linien, das Muster merkt sich nicht, woher sie kamen.
 
-Bei einem **Saiteninstrument** sind es **Griffbilder** — nur die zur Stimmung des Instruments (ein Capo zählt nicht). Für Gitarre in Standardstimmung und Ukulele stammen sie aus der Sammlung *chords-db* (D. Rubert, MIT; alle Lagen je Akkord), für Drop D, die Bässe und die Violine sind sie nach einer festen Regel gerechnet: nur Töne des Akkords, der Grundton unten, höchstens vier Bünde. Bei einem Instrument **ohne Saiten** sind es **Voicings**: die Töne über dem tiefsten, in Grundstellung, Umkehrungen, weiter Lage und Drop 2.
+Bei einem **Saiteninstrument** sind es **Griffbilder** — nur die zur Stimmung des Instruments (ein Kapodaster zählt nicht). Für Gitarre in Standardstimmung und Ukulele stammen sie aus der Sammlung *chords-db* (D. Rubert, MIT; alle Lagen je Akkord), für Drop D, die Bässe und die Violine sind sie nach einer festen Regel gerechnet: nur Töne des Akkords, der Grundton unten, höchstens vier Bünde. Bei einem Instrument **ohne Saiten** sind es **Voicings**: die Töne über dem tiefsten, in Grundstellung, Umkehrungen, weiter Lage und Drop 2.
 
 | Element | Wirkung |
 |---|---|
-| **For:** | Instrument und Muster, für die das Fenster wählt; bei Saiten die Stimmung und der Capo |
-| **Search**, **Type** | Sucht in allen Akkorden (Name, Art, Lage — etwa „Cm7“, „sus“, „C/E“, „drop 2“), gleich welcher Ordner links gewählt ist; Type zeigt nur eine Art |
-| Ordner links | **★ Favorites**, **Recently used**, die zwölf Grundtöne mit ihren Arten und Zahlen, **Your chords** |
-| Die Galerie | Je Lage ein kleines Bild unter Köpfen nach Art („C major · 4“): ein Griffbild (Saiten senkrecht, oben der Sattel oder links der erste Bund, × nicht gespielt, ○ leer) oder eine kleine Klaviatur. Darunter das Symbol (bei einer Umkehrung mit dem Bass, „C/E“) und die Lage (**open**, **fr 5**; **root**, **1st inv.**, **open**, **drop 2**). Ein **Klick** wählt und spielt an, ein **Doppelklick** setzt an die **Einfügemarke** (Shift+Klick in die Zeile mit den Taktnummern), ein Bild auf die **Tab-Linien** oder die **Piano-Roll** ziehen setzt es dort |
-| Unten das gewählte groß | Mit den Fingern; Titel, Lage und die Töne. **computed**: von einer Regel gerechnet, nicht aus der Sammlung. **unusual: … not in …**: diese Lage aus der Sammlung spielt Töne, die nicht zu ihrer Art gehören — sie steht so in der Quelle |
-| **Move −1 fret / +1 fret** | Verschiebt das Griffbild auf dem Hals; jeder gegriffene Bund wandert mit, eine leere Saite wird mitgegriffen |
-| **Lowest note**, **−8va / +8va** | Bei Voicings: wo der tiefste Ton liegt (zuerst in der Oktave 3, bei einem Bass in der Oktave 2), um eine Oktave tiefer oder höher |
-| **↓ ↑ ↓↑ =** | Bei Griffbildern: wie angespielt wird — **Down**, **Up**, **Down-up** (eine halbe Zählzeit später zurück) oder **Together**, mit dem Spread des Musters. Die Wahl bleibt für die nächsten Klicks und über einen Neustart. Am Eingefügten ändert sie nichts: die Richtung kommt aus der Spur Strum |
-| **Play** | Bei Voicings: alle Töne zugleich |
-| **★**, **Use** | Favorit (die gezeigte Lage); an der Einfügemarke einsetzen |
-| **New...**, **Edit...**, **Duplicate**, **Delete** | Eigene Akkorde (unten) |
+| **Für:** | Instrument und Muster, für die das Fenster wählt; bei Saiten die Stimmung und der Kapodaster |
+| **Suche**, **Typ** | Sucht in allen Akkorden (Name, Art, Lage — etwa „Cm7“, „sus“, „C/E“, „drop 2“), gleich welcher Ordner links gewählt ist; Typ zeigt nur eine Art |
+| Ordner links | **★ Favoriten**, **Zuletzt verwendet**, die zwölf Grundtöne mit ihren Arten und Zahlen, **Eigene Akkorde** |
+| Die Galerie | Je Lage ein kleines Bild unter Köpfen nach Art („C major · 4“): ein Griffbild (Saiten senkrecht, oben der Sattel oder links der erste Bund, × nicht gespielt, ○ leer) oder eine kleine Klaviatur. Darunter das Symbol (bei einer Umkehrung mit dem Bass, „C/E“) und die Lage (**offen**, **Bd 5**; **Grund**, **1. Umk.**, **offen**, **Drop 2**). Ein **Klick** wählt und spielt an, ein **Doppelklick** setzt an die **Einfügemarke** (Shift+Klick in die Zeile mit den Taktnummern), ein Bild auf die **Tab-Linien** oder die **Piano-Roll** ziehen setzt es dort |
+| Unten das gewählte groß | Mit den Fingern; Titel, Lage und die Töne. **gerechnet**: von einer Regel gerechnet, nicht aus der Sammlung. **ungewöhnlich: … nicht in …**: diese Lage aus der Sammlung spielt Töne, die nicht zu ihrer Art gehören — sie steht so in der Quelle |
+| **Verschieben −1 Bund / +1 Bund** | Verschiebt das Griffbild auf dem Hals; jeder gegriffene Bund wandert mit, eine leere Saite wird mitgegriffen |
+| **Tiefste Note**, **−8va / +8va** | Bei Voicings: wo der tiefste Ton liegt (zuerst in der Oktave 3, bei einem Bass in der Oktave 2), um eine Oktave tiefer oder höher |
+| **↓ ↑ ↓↑ =** | Bei Griffbildern: wie angespielt wird — **Abwärts**, **Aufwärts**, **Ab und auf** (eine halbe Zählzeit später zurück) oder **Zusammen**, mit der Streuung des Musters. Die Wahl bleibt für die nächsten Klicks und über einen Neustart. Am Eingefügten ändert sie nichts: die Richtung kommt aus der Spur Strum |
+| **Abspielen** | Bei Voicings: alle Töne zugleich |
+| **★**, **Einsetzen** | Favorit (die gezeigte Lage); an der Einfügemarke einsetzen |
+| **Neu...**, **Bearbeiten...**, **Duplizieren**, **Löschen** | Eigene Akkorde (unten) |
 
-**Wie eingesetzt wird.** Ein Griffbild setzt jede Note auf ihre Saite, einen Schritt lang wie eine getippte Zahl. Was am selben Schritt auf einer seiner Saiten liegt oder einen seiner Töne spielt, weicht; anderes bleibt. Ein Voicing liegt mit **Use** dort, wo **Lowest note** sagt; auf die Piano-Roll gezogen landet sein tiefster Ton auf der Zeile, auf der du es loslässt. Ein Schritt für Undo; Ctrl+Z und Ctrl+Y gehen auch im Fenster.
+**Wie eingesetzt wird.** Ein Griffbild setzt jede Note auf ihre Saite, einen Schritt lang wie eine getippte Zahl. Was am selben Schritt auf einer seiner Saiten liegt oder einen seiner Töne spielt, weicht; anderes bleibt. Ein Voicing liegt mit **Einsetzen** dort, wo **Tiefste Note** sagt; auf die Piano-Roll gezogen landet sein tiefster Ton auf der Zeile, auf der du es loslässt. Ein Schritt für Rückgängig; Ctrl+Z und Ctrl+Y gehen auch im Fenster.
 
-**Eigene Akkorde.** **New...** öffnet den Dialog **Edit chord** mit einem leeren Griffbild der Stimmung (bei Voicings mit einer Klaviatur), **Edit...** mit der gewählten Lage, so wie sie gerade verschoben ist. Eine Vorlage wird dabei zu einer eigenen Kopie; ein eigener Akkord wird ersetzt. **Duplicate** legt eine Kopie ohne Dialog an („c_2“), **Delete** löscht einen eigenen nach Rückfrage. Eigene Akkorde liegen im Benutzerordner unter `chords`, erscheinen unter **Your chords** und kommen mit **Export data** mit.
+**Eigene Akkorde.** **Neu...** öffnet den Dialog **Akkord bearbeiten** mit einem leeren Griffbild der Stimmung (bei Voicings mit einer Klaviatur), **Bearbeiten...** mit der gewählten Lage, so wie sie gerade verschoben ist. Eine Vorlage wird dabei zu einer eigenen Kopie; ein eigener Akkord wird ersetzt. **Duplizieren** legt eine Kopie ohne Dialog an („c_2“), **Löschen** löscht einen eigenen nach Rückfrage. Eigene Akkorde liegen im Benutzerordner unter `chords`, erscheinen unter **Eigene Akkorde** und kommen mit **Export data** mit.
 
-| Im Dialog Edit chord | Wirkung |
+| Im Dialog Akkord bearbeiten | Wirkung |
 |---|---|
 | Klick auf einen Bund | Setzt den Punkt der Saite dorthin; derselbe Bund nimmt ihn weg (die Saite spielt dann nicht) |
 | Klick über dem Sattel | ○ leer ↔ × nicht gespielt |
-| Rechtsklick auf einen Punkt | **Finger 1–4** oder **No finger** |
+| Rechtsklick auf einen Punkt | **Finger 1–4** oder **Kein Finger** |
 | Einen Punkt über andere Saiten ziehen | Ein **Barré** auf seinem Bund: jede Saite dazwischen, die tiefer liegt, leer ist oder nicht spielt, kommt darunter |
-| **First fret** ‹ › | Ab welchem Bund das Griffbrett gezeigt wird (fünf Bünde) |
-| Klick auf eine Taste | Bei Voicings: setzt den Ton oder nimmt ihn weg; **Keyboard from** ‹ › verschiebt die Klaviatur (drei Oktaven) |
-| **Title**, **Root**, **Type**, **Description** | So steht der Akkord in der Galerie; Type nach den Arten der Vorlagen oder frei |
-| **sounds like: …**, **Use name** | Wie die gesetzten Töne klingen; Use name setzt Root, Type und Title danach. Ohne passende Art kein Vorschlag |
-| **Save**, **Cancel**, Ctrl+Z / Ctrl+Y | Spielt keine Saite (kein Ton), sagt ein Hinweis, warum nicht gespeichert wird |
+| **Erster Bund** ‹ › | Ab welchem Bund das Griffbrett gezeigt wird (fünf Bünde) |
+| Klick auf eine Taste | Bei Voicings: setzt den Ton oder nimmt ihn weg; **Klaviatur ab** ‹ › verschiebt die Klaviatur (drei Oktaven) |
+| **Titel**, **Grundton**, **Typ**, **Beschreibung** | So steht der Akkord in der Galerie; Typ nach den Arten der Vorlagen oder frei |
+| **klingt wie: …**, **Name übernehmen** | Wie die gesetzten Töne klingen; Name übernehmen setzt Grundton, Typ und Titel danach. Ohne passende Art kein Vorschlag |
+| **Speichern**, **Abbrechen**, Ctrl+Z / Ctrl+Y | Spielt keine Saite (kein Ton), sagt ein Hinweis, warum nicht gespeichert wird |
 
 ### Tondateien im Loop: Wave-Clips
 
@@ -3646,12 +3655,12 @@ Tonhöhe stehen im Muster.
 
 | Eintrag | Wirkung |
 |---|---|
-| **New wave clip...** | Wählt eine Datei (WAV, MP3, FLAC, OGG). Liegt sie nicht schon unter *My samples*, fragt LumiViz: „Where should … be kept?“ — **Copy the file to My samples (recommended)** (die Kopie geht mit einem Export mit und bleibt, wenn das Original wandert) oder **Use it where it is**; mit **Don't ask again** gilt die Wahl künftig (umzustellen in Settings → Panels). Die Basis heißt nach der Datei, der Clip ist so viele Takte lang, wie die Datei beim Tempo des Loops dauert, aufgerundet. Reicht der Platz nicht, kommt er in einen neuen Kanal |
-| **Record wave clip...** | Öffnet das Fenster **Record wave clip** und nimmt direkt in einen Wave-Clip auf — siehe unten |
+| **Neuer Wave-Clip...** | Wählt eine Datei (WAV, MP3, FLAC, OGG). Liegt sie nicht schon unter *Eigene Samples*, fragt LumiViz: „Wo soll … aufbewahrt werden?“ — **Datei in „Eigene Samples“ kopieren (empfohlen)** (die Kopie geht mit einem Export mit und bleibt, wenn das Original wandert) oder **Dort verwenden, wo sie liegt**; mit **Nicht mehr fragen** gilt die Wahl künftig (umzustellen in Einstellungen → Panels). Die Basis heißt nach der Datei, der Clip ist so viele Takte lang, wie die Datei beim Tempo des Loops dauert, aufgerundet. Reicht der Platz nicht, kommt er in einen neuen Kanal |
+| **Wave-Clip aufnehmen...** | Öffnet das Fenster **Wave-Clip aufnehmen** und nimmt direkt in einen Wave-Clip auf — siehe unten |
 
 **Auf der Achse** zeigt ein Wave-Clip seine Wellenform, in jeder Wiederholung. Rechts stehen
-Marken: **~** (Follow tempo ist an), **♪** (die Spur Autotune hat Zielnoten), **source changed**
-(nach *Bounce*: das ursprüngliche Muster wurde seither geändert). **Edit base** oder ein
+Marken: **~** (Tempo folgen ist an), **♪** (die Spur Autotune hat Zielnoten), **Quelle geändert**
+(nach *Bounce*: das ursprüngliche Muster wurde seither geändert). **Basis bearbeiten** oder ein
 Doppelklick öffnen den **Wave editor**.
 
 #### Der Wave editor
@@ -3661,12 +3670,12 @@ unten:
 
 | Zeile | Elemente |
 |---|---|
-| Kopf | **Base** mit „· used by n clips“, **Fit** (das ganze Muster in der Breite), **Bars** (1 bis 512 — jede Wiederholung beginnt den Ausschnitt neu), **Play pattern** (nur dieses Muster, im Kreis; dann **Stop**), **FX** (die Effekte des Clips beim Anspielen — derselbe Schalter wie in der Achse), **Peak** |
-| **File** | Name und Angaben der Datei („3.20 s · 44100 Hz · stereo“, sonst „not found“ oder „not read“). **Browse...** wählt eine andere Datei (mit derselben Frage wie oben). **Record...** nimmt neu auf (Fenster *Record wave clip*, unten; Start am ersten Clip des Musters, Länge das Muster) — die Aufnahme ersetzt die Datei. **Edit sample...** öffnet ein eigenes Sample im Fenster *Record sample* (nur für *My samples*, bis 30 s). **Gain** (−60 bis +24 dB), **Fade in** und **Fade out** (0 bis 10 000 ms) wirken am Anfang und Ende dessen, was zu hören ist |
-| Tempo | **Reference tempo**: in welchem Tempo die Datei gespielt wurde (beim Einfügen das des Loops). **Set to loop tempo** übernimmt das jetzige Tempo des Loops. **Follow tempo** (Vorgabe aus): dehnt die Datei vom Bezugstempo auf das Tempo des Loops, **ohne die Tonhöhe zu ändern**; daneben steht, wie viel schneller sie dann spielt („plays 1.25× as fast when on“). Aus spielt die Datei, wie sie aufgenommen ist. **Pitch method**: **General** für jedes Material, **Voice** für eine einzelne Stimme — sie behält die Klangfarbe (Formanten), wenn die Tonhöhe sich ändert |
-| Raster | Grau „Grid of the loop: …“ — eingestellt im Panel Loop. Ein Wave-Muster hat keinen Swing offset |
-| Fläche | Über einem Taktlineal (ein Klick: dort beginnt *Play pattern*) die Spuren **Expression** und **Pitch**, darunter die **Welle**, unten die Spur **Autotune** |
-| Autotune-Zeile | **Key** und Skala (**Chromatic**, **Major**, **Minor**), **Detect notes**, **Strength** (0 bis 100 %), **Speed** (0 bis 500 ms), **Selected section only**, **Use Voice** |
+| Kopf | **Basis** mit „· von n Clips verwendet“, **Einpassen** (das ganze Muster in der Breite), **Takte** (1 bis 512 — jede Wiederholung beginnt den Ausschnitt neu), **Muster abspielen** (nur dieses Muster, im Kreis; dann **Stopp**), **FX** (die Effekte des Clips beim Anspielen — derselbe Schalter wie in der Achse), **Spitze** |
+| **Datei** | Name und Angaben der Datei („3.20 s · 44100 Hz · stereo“, sonst „nicht gefunden“ oder „nicht gelesen“). **Durchsuchen...** wählt eine andere Datei (mit derselben Frage wie oben). **Aufnehmen...** nimmt neu auf (Fenster *Wave-Clip aufnehmen*, unten; Start am ersten Clip des Musters, Länge das Muster) — die Aufnahme ersetzt die Datei. **Sample bearbeiten...** öffnet ein eigenes Sample im Fenster *Sample aufnehmen* (nur für *Eigene Samples*, bis 30 s). **Gain** (−60 bis +24 dB), **Einblenden** und **Ausblenden** (0 bis 10 000 ms) wirken am Anfang und Ende dessen, was zu hören ist |
+| Tempo | **Referenztempo**: in welchem Tempo die Datei gespielt wurde (beim Einfügen das des Loops). **Auf Loop-Tempo setzen** übernimmt das jetzige Tempo des Loops. **Tempo folgen** (Vorgabe aus): dehnt die Datei vom Bezugstempo auf das Tempo des Loops, **ohne die Tonhöhe zu ändern**; daneben steht, wie viel schneller sie dann spielt („spielt eingeschaltet 1.25× so schnell“). Aus spielt die Datei, wie sie aufgenommen ist. **Pitch-Verfahren**: **Allgemein** für jedes Material, **Stimme** für eine einzelne Stimme — sie behält die Klangfarbe (Formanten), wenn die Tonhöhe sich ändert |
+| Raster | Grau „Raster des Loops: …“ — eingestellt im Panel Loop. Ein Wave-Muster hat keinen Swing-Versatz |
+| Fläche | Über einem Taktlineal (ein Klick: dort beginnt *Muster abspielen*) die Spuren **Expression** und **Pitch**, darunter die **Welle**, unten die Spur **Autotune** |
+| Autotune-Zeile | **Tonart** und Skala (**Chromatisch**, **Dur**, **Moll**), **Noten erkennen**, **Stärke** (0 bis 100 %), **Tempo** (0 bis 500 ms), **Nur gewählter Abschnitt**, **Stimme verwenden** |
 
 **Die Welle:** hell ist der **Ausschnitt** der Datei, grau, was außerhalb liegt, schraffiert, was
 über das Muster hinausreicht — beides ist nicht zu hören. Die **Griffe** oben an den Kanten setzen
@@ -3677,170 +3686,170 @@ Musters reicht, wird dort abgeblendet. **Ctrl+Mausrad** zoomt.
 
 **Expression und Pitch** wie im Instrument-Editor: ein Klick setzt einen Punkt (Expression auf dem
 Schritt, Pitch in ganzen Halbtönen; **Shift**: Hundertstel, **Alt**: frei), Ziehen verschiebt,
-Doppelklick löscht, Rechtsklick → **Clear lane**. Pitch zeigt ±12 Halbtöne.
+Doppelklick löscht, Rechtsklick → **Spur leeren**. Pitch zeigt ±12 Halbtöne.
 
-**Autotune** zieht die gesungene Tonhöhe auf **Zielnoten**. Sobald die Datei gemessen ist („Measuring
-pitch...“, je Datei einmal, gemerkt), zeigt die Spur gestrichelt die gesungene Tonhöhe und orange die
+**Autotune** zieht die gesungene Tonhöhe auf **Zielnoten**. Sobald die Datei gemessen ist („Tonhöhe
+wird gemessen...“, je Datei einmal, gemerkt), zeigt die Spur gestrichelt die gesungene Tonhöhe und orange die
 korrigierte.
 
-- **Detect notes** schlägt Zielnoten vor: auf den Tönen der gewählten Tonart, aus dem, was gesungen
-  ist. Es ersetzt die Noten im Ausschnitt — mit **Selected section only** nur unter der gewählten.
-  Findet es durchgehend eine Stimme, steht „One voice found — Voice keeps its formants“, und
-  **Use Voice** stellt *Pitch method* auf *Voice*.
+- **Noten erkennen** schlägt Zielnoten vor: auf den Tönen der gewählten Tonart, aus dem, was gesungen
+  ist. Es ersetzt die Noten im Ausschnitt — mit **Nur gewählter Abschnitt** nur unter der gewählten.
+  Findet es durchgehend eine Stimme, steht „Eine Stimme gefunden — ‚Stimme‘ erhält ihre Formanten“, und
+  **Stimme verwenden** stellt *Pitch-Verfahren* auf *Stimme*.
 - Von Hand: auf freier Fläche **ziehen** legt eine Note an; eine Note ziehen verschiebt sie in Zeit
   und Halbtönen (**Shift**: in Cent), an der Kante ziehen kürzt sie, **Ctrl+Klick** teilt sie,
-  Doppelklick oder **Entf** löscht sie. Rechtsklick: **Split here**, **Join with next**, **Delete
-  note**, **Clear notes**.
-- **Strength** sagt, wie weit die Tonhöhe zur Zielnote gezogen wird, **Speed**, wie schnell sie
+  Doppelklick oder **Entf** löscht sie. Rechtsklick: **Hier teilen**, **Mit nächster verbinden**, **Note
+  löschen**, **Noten leeren**.
+- **Stärke** sagt, wie weit die Tonhöhe zur Zielnote gezogen wird, **Tempo**, wie schnell sie
   dort ankommt — 0 springt (der bekannte harte Autotune-Klang). Ist eine Note gewählt, gelten die
   Werte für sie, sonst für neue Noten.
 - Ohne Zielnote klingt die Stimme, wie sie gesungen ist. Findet die Messung nichts Gesungenes —
-  etwa bei Beatbox oder Sprache —, steht „No sung pitch in this section — Autotune needs a single
-  sung voice (not beatbox or speech)“, und *Detect notes* ersetzt nichts.
+  etwa bei Beatbox oder Sprache —, steht „Keine gesungene Tonhöhe in diesem Abschnitt — Autotune braucht
+  eine einzelne Singstimme (kein Beatboxen, keine Sprache)“, und *Noten erkennen* ersetzt nichts.
 
 Die Rechnung läuft im Hintergrund wie bei den Tönen der Instrumente: während eine neue Fassung
-gerechnet wird, spielt die bisherige; beim ersten Öffnen steht „Preparing sounds… n / m“.
+gerechnet wird, spielt die bisherige; beim ersten Öffnen steht „Töne werden vorbereitet… n / m“.
 
-#### Aufnehmen: Record wave clip
+#### Aufnehmen: Wave-Clip aufnehmen
 
-Rechtsklick auf einen freien Takt → **Record wave clip...** (oder **Record...** im Wave editor).
-Das Fenster **Record wave clip**:
+Rechtsklick auf einen freien Takt → **Wave-Clip aufnehmen...** (oder **Aufnehmen...** im Wave editor).
+Das Fenster **Wave-Clip aufnehmen**:
 
 | Element | Wirkung |
 |---|---|
-| **Input**, **Level** | Woher die Aufnahme kommt (gemerkt) und ihr Pegel. Darunter der Hinweis: ohne Kopfhörer hört das Mikrofon die Lautsprecher mit — dann **nichts** mitspielen lassen |
-| **Starts at bar** | Der Takt, an dem die Aufnahme liegt (der angeklickte) |
-| **Count-in** | **none**, **1 bar** (Vorgabe), **2 bars** |
-| **Length** | **until Stop** (Vorgabe — Stop beendet am Ende des Takts) oder eine feste Zahl Takte |
-| **Play while recording** | **Nothing — record right away** (Vorgabe): Record nimmt sofort auf wie ein Sample, nichts spielt; die Leuchte zählt still ein, die Aufnahme beginnt auf der Eins von *Starts at bar*. **Click only** und **Loop and click** (mit Kopfhörern): der Loop zählt ein, die Aufnahme sitzt genau im Takt, die Latenz wird abgezogen |
-| **Latency**, **Measure latency...** | Wie spät ein Ton ankommt, je Paar aus Ein- und Ausgang gemerkt. *Measure latency* spielt fünf Klicks und findet sie am Eingang wieder (etwa „Result: 38 ms (5 of 5 clicks found, spread 1 ms)“), **Use** übernimmt den Wert. Bei *Nothing* grau |
-| Leuchte und Streifen | Die Leuchte blinkt auf jedem Schlag, hell auf der Eins; der Streifen sagt, was gerade geschieht („counting in…“, „recording bar 3“, „ends at the end of the bar“) |
-| **● Record**, **Stop** | Bis 600 s |
-| Bild, **▶ Play**, **Repeat**, Griffe | Wie bei *Record sample*. Bei *Nothing* sind **Trim silence at both ends** (schneidet hier nur hinten, damit der Einsatz auf der Eins bleibt) und **Normalize level** zu haben |
-| **Keep take**, **Discard**, **Cancel** | *Keep take* legt die Aufnahme als eigenes Sample „Take n“ ab und setzt den Wave-Clip an *Starts at bar* (bei *Nothing* auf ganze Takte aufgerundet), mit Ctrl+Z zurückzunehmen; *Discard* verwirft sie für einen neuen Versuch |
+| **Eingang**, **Pegel** | Woher die Aufnahme kommt (gemerkt) und ihr Pegel. Darunter der Hinweis: ohne Kopfhörer hört das Mikrofon die Lautsprecher mit — dann **nichts** mitspielen lassen |
+| **Beginnt bei Takt** | Der Takt, an dem die Aufnahme liegt (der angeklickte) |
+| **Einzählen** | **keine**, **1 Takt** (Vorgabe), **2 Takte** |
+| **Länge** | **bis Stopp** (Vorgabe — Stopp beendet am Ende des Takts) oder eine feste Zahl Takte |
+| **Beim Aufnehmen abspielen** | **Nichts — sofort aufnehmen** (Vorgabe): Aufnehmen nimmt sofort auf wie ein Sample, nichts spielt; die Leuchte zählt still ein, die Aufnahme beginnt auf der Eins von *Beginnt bei Takt*. **Nur Klick** und **Loop und Klick** (mit Kopfhörern): der Loop zählt ein, die Aufnahme sitzt genau im Takt, die Latenz wird abgezogen |
+| **Latenz**, **Latenz messen...** | Wie spät ein Ton ankommt, je Paar aus Ein- und Ausgang gemerkt. *Latenz messen* spielt fünf Klicks und findet sie am Eingang wieder (etwa „Ergebnis: 38 ms (5 von 5 Klicks gefunden, Streuung 1 ms)“), **Verwenden** übernimmt den Wert. Bei *Nichts* grau |
+| Leuchte und Streifen | Die Leuchte blinkt auf jedem Schlag, hell auf der Eins; der Streifen sagt, was gerade geschieht („Einzählen…“, „Aufnahme Takt 3“, „endet am Ende des Takts“) |
+| **● Aufnehmen**, **Stopp** | Bis 600 s |
+| Bild, **▶ Abspielen**, **Wiederholen**, Griffe | Wie bei *Sample aufnehmen*. Bei *Nichts* sind **Stille an beiden Enden abschneiden** (schneidet hier nur hinten, damit der Einsatz auf der Eins bleibt) und **Pegel normalisieren** zu haben |
+| **Take behalten**, **Verwerfen**, **Abbrechen** | *Take behalten* legt die Aufnahme als eigenes Sample „Take n“ ab und setzt den Wave-Clip an *Beginnt bei Takt* (bei *Nichts* auf ganze Takte aufgerundet), mit Ctrl+Z zurückzunehmen; *Verwerfen* verwirft sie für einen neuen Versuch |
 
-Nicht ausgeglichen ist bei *Nothing* die Verzögerung des Eingangs: die Leuchte zeigt den Stand der
+Nicht ausgeglichen ist bei *Nichts* die Verzögerung des Eingangs: die Leuchte zeigt den Stand der
 Aufnahme, um so viel liegt ein Einsatz im Take etwas spät.
 
 #### Bounce: einen Clip in eine Tondatei verwandeln
 
-Rechtsklick auf einen Drum- oder Instrument-Clip → **Bounce to wave clip** (hinter *Freeze clip*):
-LumiViz rechnet den Clip wie *Export audio...* — mit allen Wiederholungen, Effekten, der Kurve am
+Rechtsklick auf einen Drum- oder Instrument-Clip → **Bounce in Wave-Clip** (hinter *Clip einfrieren*):
+LumiViz rechnet den Clip wie *Audio exportieren...* — mit allen Wiederholungen, Effekten, der Kurve am
 Clip und dem Nachklang bis unter −96 dB, aber nicht über den Anfang des nächsten Clips im Kanal
 hinaus — und legt die Datei als eigenes Sample „<Muster> bounce“ ab. Der Clip wird **an seinem
 Ort** ersetzt: ein Wave-Clip mit einer Wiederholung, ohne Effekte und Kurve (beides ist
-eingerechnet), Bezugstempo = Tempo des Loops, *Follow tempo* aus. Das ursprüngliche Muster bleibt im
-Loop. Die Zeile des Panels zeigt etwa „Bouncing Keys, bar 1 … 40 %“.
+eingerechnet), Bezugstempo = Tempo des Loops, *Tempo folgen* aus. Das ursprüngliche Muster bleibt im
+Loop. Die Zeile des Panels zeigt etwa „Bounce von Keys, Takt 1 … 40 %“.
 
 Der neue Clip merkt sich seine **Herkunft**. Ändert sich das ursprüngliche Muster, trägt er
-**source changed**; im Menü stehen dann:
+**Quelle geändert**; im Menü stehen dann:
 
-- **Bounce again** — rechnet neu, mit einer neuen Datei (Ctrl+Z holt die alte zurück);
-- **Revert to source** — setzt den ursprünglichen Clip mit Wiederholungen, Effekten und Kurve
+- **Bounce wiederholen** — rechnet neu, mit einer neuen Datei (Ctrl+Z holt die alte zurück);
+- **Zurück zur Quelle** — setzt den ursprünglichen Clip mit Wiederholungen, Effekten und Kurve
   zurück, mit dem **jetzigen** Stand des Musters.
 
 Ändert sich der Clip, während er gerechnet wird, ersetzt Bounce nichts; die Berichtzeile des Panels
-sagt „The clip changed while bouncing — nothing was replaced“.
+sagt „Der Clip wurde während des Bounce geändert — nichts wurde ersetzt“.
 
 #### Was mit Wave-Clips mitgeht
 
-- **Export audio**, **Freeze**, der Loop im **Composer**: Wave-Clips klingen dort wie im Panel.
-- **Publish** und **Export...** der eigenen Daten nehmen die Tondateien als Samples mit (eigene
-  unter *My samples*). `.lvpattern`, `.lvclip` und `.lvtrack` nennen sie nur beim Namen, wie
+- **Audio exportieren**, **Clip einfrieren**, der Loop im **Composer**: Wave-Clips klingen dort wie im Panel.
+- **Weitergeben** und **Exportieren...** der eigenen Daten nehmen die Tondateien als Samples mit (eigene
+  unter *Eigene Samples*). `.lvpattern`, `.lvclip` und `.lvtrack` nennen sie nur beim Namen, wie
   Instrumente und Kits.
 - Ein LumiViz vor Session 169 kennt Wave-Muster nicht: es lässt sie mit ihren Clips weg und sagt
   es im Bericht.
 
 ### Beispiele
 
-Unter `asset\loop` liegen Loops zum Laden über **Load** oder den Audio Browser:
+Unter `asset\loop` liegen Loops zum Laden über **Laden** oder den Audio-Browser:
 
 | Datei | Was sie zeigt |
 |---|---|
 | `drums_demo.lvloop` | Das Drumkit |
-| `instrument_demo.lvloop` | Piano, Strings, Violin, Guitar, Bass |
+| `instrument_demo.lvloop` | Klavier, Streicher, Violine, Gitarre, Bass |
 | `house_demo.lvloop` | Die sieben Instrumente für House |
-| `effects_demo.lvloop` | Dasselbe mit Effekten an fünf Clips: Hall auf dem letzten Schlagzeug-Clip und den Stabs, Echo auf Piano und Arpeggio, Distortion auf dem Acid Bass — zum Vergleich mit `house_demo` |
-| `bells_demo.lvloop` | Bell, Kalimba, Marimba, Fifth Pad |
-| `synthwave_demo.lvloop` | Super Saw, Brass, Tine Piano |
-| `rock_demo.lvloop` | Overdrive Guitar, Growl Bass, Organ, Lead |
-| `strange_demo.lvloop` | Die ungewöhnlichen: Broken Radio, Siren, Alien Choir, Cascade, Growl Bass |
-| `ambient_demo.lvloop` | Ohne Schlagzeug: Reverse Swell, Ghost, Fifth Pad, Flute, Bell, Cascade |
-| `jazz_guitar_demo.lvloop` | NEU in 1.189.0. Jazz Guitar auf Zwei und Vier, Finger Bass in Vierteln (ii-V-I) |
-| `ukulele_demo.lvloop` | NEU. Ukulele in Achteln, Piezo Guitar, Finger Bass |
-| `drop_d_demo.lvloop` | NEU. Drop D Guitar mit Powerchords auf der leeren D-Saite, Finger Bass |
-| `pizzicato_demo.lvloop` | NEU. Zwei Pizzicato Violins und Finger Bass |
-| `strum_demo.lvloop` | NEU in 1.190.0. Guitar in Achteln, ab-ab-auf-auf-ab-auf (die Ups treffen nur die oberen Saiten); im vierten Takt ein Akkord **Together** und ein langsam gebrochener Schluss (Spread 40 ms) |
-| `palm_mute_demo.lvloop` | NEU in 1.190.0. Drop D Guitar und Finger Bass in gedämpften Achteln, nur Downstrokes, die Eins offen; der Schlussakkord mit **Let ring** |
-| `harmonics_demo.lvloop` | NEU in 1.190.0. Clean Guitar mit natürlichen Flageoletts am 12., 7. und 5. Bund, darunter die Nylon Guitar mit einem Arpeggio und **Let ring** |
-| `tapping_demo.lvloop` | NEU in 1.190.0. Overdrive Guitar: derselbe Lauf auf der hohen E-Saite, zwei Takte getippt, zwei gezupft |
-| `tabs_demo.lvloop` | NEU in 1.191.0. Blues in A: Guitar mit Griffbildern aus dem Fenster Chords (A7, D7, E7), Overdrive Guitar mit **Hammer-on**, **Pull-off**, **Slide**, **Bend** und **Bend and release** — die Saiten sind gesetzt, die Tab-Linien zeigen die Bünde; Finger Bass |
-| `voicings_demo.lvloop` | NEU in 1.191.0. ii-V-I in C auf dem Tine Piano aus Voicings: Dm7, G7 in der zweiten Umkehrung, Cmaj7 und Am7 in der ersten — der tiefste Ton bleibt nah beieinander; Round Bass |
-| `lanes_demo.lvloop` | NEU in 1.197.0. „Slow Swell", die **Spuren über der Zeit**: das Piano mit kurzen Akkorden, die das **Sustain**-Pedal hält (je Takt gewechselt); das Warm Pad mit zwei Bogen **Expression** und einer **Kurve am Clip**, die über zwei Takte einblendet; der Lead mit wachsendem **Vibrato** in den langen Tönen, **Pitch** zieht den ersten an und lässt den letzten fallen; die Clean Guitar mit Volume-Swells über den Tonabnehmer; der Round Bass fällt am Ende (die Spur will fünf Halbtöne, *Pitch range* lässt zwei) |
+| `effects_demo.lvloop` | Dasselbe mit Effekten an fünf Clips: Hall auf dem letzten Schlagzeug-Clip und den Stabs, Echo auf Klavier und Arpeggio, Verzerrung auf dem Acid-Bass — zum Vergleich mit `house_demo` |
+| `bells_demo.lvloop` | Glocke, Kalimba, Marimba, Quinten-Pad |
+| `synthwave_demo.lvloop` | Super Saw, Blech, Tine-Piano |
+| `rock_demo.lvloop` | Overdrive-Gitarre, Growl-Bass, Orgel, Lead |
+| `strange_demo.lvloop` | Die ungewöhnlichen: Kaputtes Radio, Sirene, Alien-Chor, Kaskade, Growl-Bass |
+| `ambient_demo.lvloop` | Ohne Schlagzeug: Rückwärts-Schweller, Geist, Quinten-Pad, Querflöte, Glocke, Kaskade |
+| `jazz_guitar_demo.lvloop` | NEU in 1.189.0. Jazzgitarre auf Zwei und Vier, Fingerbass in Vierteln (ii-V-I) |
+| `ukulele_demo.lvloop` | NEU. Ukulele in Achteln, Piezo-Gitarre, Fingerbass |
+| `drop_d_demo.lvloop` | NEU. Drop-D-Gitarre mit Powerchords auf der leeren D-Saite, Fingerbass |
+| `pizzicato_demo.lvloop` | NEU. Zwei Pizzicato-Violinen und Fingerbass |
+| `strum_demo.lvloop` | NEU in 1.190.0. Gitarre in Achteln, ab-ab-auf-auf-ab-auf (die Ups treffen nur die oberen Saiten); im vierten Takt ein Akkord **Zusammen** und ein langsam gebrochener Schluss (Streuung 40 ms) |
+| `palm_mute_demo.lvloop` | NEU in 1.190.0. Drop-D-Gitarre und Fingerbass in gedämpften Achteln, nur Downstrokes, die Eins offen; der Schlussakkord mit **Let ring** |
+| `harmonics_demo.lvloop` | NEU in 1.190.0. Clean-Gitarre mit natürlichen Flageoletts am 12., 7. und 5. Bund, darunter die Nylongitarre mit einem Arpeggio und **Let ring** |
+| `tapping_demo.lvloop` | NEU in 1.190.0. Overdrive-Gitarre: derselbe Lauf auf der hohen E-Saite, zwei Takte getippt, zwei gezupft |
+| `tabs_demo.lvloop` | NEU in 1.191.0. Blues in A: Gitarre mit Griffbildern aus dem Fenster Akkorde (A7, D7, E7), Overdrive-Gitarre mit **Hammer-on**, **Pull-off**, **Slide**, **Bend** und **Bend und zurück** — die Saiten sind gesetzt, die Tab-Linien zeigen die Bünde; Fingerbass |
+| `voicings_demo.lvloop` | NEU in 1.191.0. ii-V-I in C auf dem Tine-Piano aus Voicings: Dm7, G7 in der zweiten Umkehrung, Cmaj7 und Am7 in der ersten — der tiefste Ton bleibt nah beieinander; Runder Bass |
+| `lanes_demo.lvloop` | NEU in 1.197.0. „Slow Swell", die **Spuren über der Zeit**: das Klavier mit kurzen Akkorden, die das **Sustain**-Pedal hält (je Takt gewechselt); das Warme Pad mit zwei Bogen **Expression** und einer **Kurve am Clip**, die über zwei Takte einblendet; der Lead mit wachsendem **Vibrato** in den langen Tönen, **Pitch** zieht den ersten an und lässt den letzten fallen; die Clean-Gitarre mit Volume-Swells über den Tonabnehmer; der Runde Bass fällt am Ende (die Spur will fünf Halbtöne, *Pitch-Bereich* lässt zwei) |
 
 Im Unterordner `asset\loop\vergleich` (NEU in 1.189.0) liegen fünf Vergleiche: Bossa,
-Funk, Disco, Rock und Guitar je zweimal hintereinander — zuerst mit den Instrumenten
-„(old)“, dann mit den neuen Saiten. Die übrigen Spuren spielen beide Male gleich.
+Funk, Disco, Rock und Gitarre je zweimal hintereinander — zuerst mit den Instrumenten
+„(alt)“, dann mit den neuen Saiten. Die übrigen Spuren spielen beide Male gleich.
 
 Im Unterordner `asset\loop\genres` liegen neunzehn Beispiele nach Genre —
 gerechnet, nicht nach Gehör eingestellt:
 
 | Datei | Titel | Genre | BPM | Was spielt |
 |---|---|---|---|---|
-| `trance_uplifting.lvloop` | Sunrise | Trance | 138 | 32 Takte mit Breakdown und Wirbel: Rolling Bass auf den Offbeats, Trance Pluck in Sechzehnteln, gegatete Super-Saw-Akkorde, Warm Pad, Trance Lead |
-| `trance_acid.lvloop` | Acid line | Acid Trance | 140 | Acid Bass in Sechzehnteln, Rolling Bass, Hoover, Siren als Steigerung |
-| `trance_psy.lvloop` | Full on | Psytrance | 145 | Bass auf den drei Sechzehnteln nach jeder Kick, phrygische Linie, Broken Radio, Alien Choir, Cascade |
-| `funk.lvloop` | Pocket | Funk | 104 | Slap Bass, Clavinet, Muted Guitar, Bläser-Einwürfe; leichter Swing |
-| `disco.lvloop` | Mirror ball | Disco | 120 | Oktav-Bass, Clean Guitar, Tine Piano, Strings, Bläser-Melodie |
-| `reggae.lvloop` | One drop | Reggae | 76 | Kick und Rim nur auf der Drei, Round Bass, Gitarre auf Zwei und Vier, Orgel dazwischen, Bläser, eine Dub-Sirene |
-| `ska.lvloop` | Rude step | Ska | 152 | Gitarre und Piano auf jedem Offbeat, laufender Kontrabass, Bläser, Sax |
-| `reggaeton.lvloop` | Dembow | Reggaeton | 94 | der Dembow-Rhythmus, 808 Bass, Nylon Guitar, Steel Drum, Warm Pad, Cowbell |
-| `hiphop.lvloop` | Boom bap | Hip-Hop | 90 | Kontrabass, Tine Piano mit Septakkorden, Vibraphone; starker Swing |
-| `trap.lvloop` | Half time | Trap | 140 | Snare nur auf der Drei, Hi-Hat-Wirbel, 808 Bass, Bell, Kalimba, Ghost |
-| `dnb.lvloop` | Roller | Drum and Bass | 174 | Breakbeat, Reese Bass, Warm Pad, Tine Piano, Vibraphone |
-| `techno.lvloop` | Warehouse | Techno | 130 | Rolling Bass, Chord Stab, Broken Radio, Hoover, Toms |
-| `bossa.lvloop` | Praia | Bossa Nova | 132 | Clave über zwei Takte, Kontrabass, Nylon Guitar, Flute |
-| `blues.lvloop` | Twelve bars | Blues | 96 | zwölf Takte in A im Dreier-Raster (drei Schritte je Schlag): Boogie auf Bass und Gitarre, Orgel, Sax |
-| `waltz.lvloop` | Three steps | Jazz Waltz | 138 | drei Schläge je Takt: Kontrabass auf der Eins, Nylon Guitar auf Zwei und Drei, Vibraphone, Flute |
-| `lofi.lvloop` | Rainy window | Lo-Fi | 78 | Tine Piano mit Septakkorden, Round Bass, Vibraphone, Kalimba; Swing |
+| `trance_uplifting.lvloop` | Sunrise | Trance | 138 | 32 Takte mit Breakdown und Wirbel: Rolling-Bass auf den Offbeats, Trance-Pluck in Sechzehnteln, gegatete Super-Saw-Akkorde, Warmes Pad, Trance-Lead |
+| `trance_acid.lvloop` | Acid line | Acid Trance | 140 | Acid-Bass in Sechzehnteln, Rolling-Bass, Hoover, Sirene als Steigerung |
+| `trance_psy.lvloop` | Full on | Psytrance | 145 | Bass auf den drei Sechzehnteln nach jeder Kick, phrygische Linie, Kaputtes Radio, Alien-Chor, Kaskade |
+| `funk.lvloop` | Pocket | Funk | 104 | Slap-Bass, Clavinet, Gedämpfte Gitarre, Bläser-Einwürfe; leichter Swing |
+| `disco.lvloop` | Mirror ball | Disco | 120 | Oktav-Bass, Clean-Gitarre, Tine-Piano, Streicher, Bläser-Melodie |
+| `reggae.lvloop` | One drop | Reggae | 76 | Kick und Rim nur auf der Drei, Runder Bass, Gitarre auf Zwei und Vier, Orgel dazwischen, Bläser, eine Dub-Sirene |
+| `ska.lvloop` | Rude step | Ska | 152 | Gitarre und Klavier auf jedem Offbeat, laufender Kontrabass, Bläser, Saxophon |
+| `reggaeton.lvloop` | Dembow | Reggaeton | 94 | der Dembow-Rhythmus, 808-Bass, Nylongitarre, Steel Drum, Warmes Pad, Kuhglocke |
+| `hiphop.lvloop` | Boom bap | Hip-Hop | 90 | Kontrabass, Tine-Piano mit Septakkorden, Vibraphon; starker Swing |
+| `trap.lvloop` | Half time | Trap | 140 | Snare nur auf der Drei, Hi-Hat-Wirbel, 808-Bass, Glocke, Kalimba, Geist |
+| `dnb.lvloop` | Roller | Drum and Bass | 174 | Breakbeat, Reese-Bass, Warmes Pad, Tine-Piano, Vibraphon |
+| `techno.lvloop` | Warehouse | Techno | 130 | Rolling-Bass, Akkord-Stab, Kaputtes Radio, Hoover, Toms |
+| `bossa.lvloop` | Praia | Bossa Nova | 132 | Clave über zwei Takte, Kontrabass, Nylongitarre, Querflöte |
+| `blues.lvloop` | Twelve bars | Blues | 96 | zwölf Takte in A im Dreier-Raster (drei Schritte je Schlag): Boogie auf Bass und Gitarre, Orgel, Saxophon |
+| `waltz.lvloop` | Three steps | Jazz Waltz | 138 | drei Schläge je Takt: Kontrabass auf der Eins, Nylongitarre auf Zwei und Drei, Vibraphon, Querflöte |
+| `lofi.lvloop` | Rainy window | Lo-Fi | 78 | Tine-Piano mit Septakkorden, Runder Bass, Vibraphon, Kalimba; Swing |
 | `synthpop.lvloop` | Neon heart | Synth-Pop | 118 | Bass in Achteln, Super Saw, Pluck-Arpeggio, Lead, Bläser-Motiv |
-| `afrobeat.lvloop` | Lagos night | Afrobeat | 108 | Cowbell und Congas als Instrumente, Round Bass, Clean Guitar, Orgel, Bläser |
-| `metal.lvloop` | Iron road | Metal | 160 | Doppel-Kick in Sechzehnteln, Overdrive Guitar, Growl Bass, Strings, Solo in harmonisch Moll |
+| `afrobeat.lvloop` | Lagos night | Afrobeat | 108 | Kuhglocke und Congas als Instrumente, Runder Bass, Clean-Gitarre, Orgel, Bläser |
+| `metal.lvloop` | Iron road | Metal | 160 | Doppel-Kick in Sechzehnteln, Overdrive-Gitarre, Growl-Bass, Streicher, Solo in harmonisch Moll |
 
-### Als WAV exportieren: Export audio
+### Als WAV exportieren: Audio exportieren
 
-Drei Wege führen zum Fenster **Export audio**:
+Drei Wege führen zum Fenster **Audio exportieren**:
 
 | Weg | Was in die Datei kommt |
 |---|---|
-| Panel Loop, Datei-Zeile → **Export audio...** | Der **ganze Loop**, wie das Panel ihn spielt: mit Fadern, Kanal-Schaltern, der Lautstärke des Loops und dem **Limiter** (wenn er an ist) |
-| Panel Loop, Rechtsklick auf **einen** Clip → **Export audio...** | Nur **dieser Clip**, über alle seine Wiederholungen, mit seinen Effekten und der Kurve am Clip und mit dem **Nachklang** dahinter (ausklingende Töne, Echo, Hall) — **ohne** den Fader seines Kanals und **ohne** die Lautstärke des Loops. Die Datei ist darum meist lauter als das, was das Panel spielt. Bei mehreren markierten ist der Eintrag grau |
-| Composer, Rechtsklick auf einen **Loop-Clip** → **Export audio...** (auch ohne *Edit*) | Der Loop über **Versatz und Länge** dieses Clips, mit den Fadern und der Lautstärke des Loops — **ohne** Gain, Blenden und Pegelkurve des Clips und ohne den Limiter der Komposition. Die Datei endet, wo der Clip endet |
+| Panel Loop, Datei-Zeile → **Audio exportieren...** | Der **ganze Loop**, wie das Panel ihn spielt: mit Fadern, Kanal-Schaltern, der Lautstärke des Loops und dem **Limiter** (wenn er an ist) |
+| Panel Loop, Rechtsklick auf **einen** Clip → **Audio exportieren...** | Nur **dieser Clip**, über alle seine Wiederholungen, mit seinen Effekten und der Kurve am Clip und mit dem **Nachklang** dahinter (ausklingende Töne, Echo, Hall) — **ohne** den Fader seines Kanals und **ohne** die Lautstärke des Loops. Die Datei ist darum meist lauter als das, was das Panel spielt. Bei mehreren markierten ist der Eintrag grau |
+| Composer, Rechtsklick auf einen **Loop-Clip** → **Audio exportieren...** (auch ohne *Bearbeiten*) | Der Loop über **Versatz und Länge** dieses Clips, mit den Fadern und der Lautstärke des Loops — **ohne** Gain, Blenden und Pegelkurve des Clips und ohne den Limiter der Komposition. Die Datei endet, wo der Clip endet |
 
 Im Fenster:
 
-- **Clip** und **Contains** sagen, was exportiert wird.
-- **File:** ein Vorschlag im zuletzt benutzten Ordner — `<Loop>_<Basis>_bar<N>.wav` für einen
-  Clip, `<Loop>.wav` für den ganzen Loop, `<Loop>_<m-ss>.wav` aus dem Composer. **Browse...**
-  wählt den Ort. Gibt es die Datei schon, steht „This file exists and will be replaced.“ da;
+- **Clip** und **Enthält** sagen, was exportiert wird.
+- **Datei:** ein Vorschlag im zuletzt benutzten Ordner — `<Loop>_<Basis>_bar<N>.wav` für einen
+  Clip, `<Loop>.wav` für den ganzen Loop, `<Loop>_<m-ss>.wav` aus dem Composer. **Durchsuchen...**
+  wählt den Ort. Gibt es die Datei schon, steht „Diese Datei ist schon da und wird ersetzt.“ da;
   fehlt die Endung, kommt `.wav` dazu.
-- **Format:** **32-bit float** (Vorgabe — behält jeden Wert, auch über 0 dB, das Beste zum
-  Weiterarbeiten), **24-bit** oder **16-bit (dither)** (wie eine CD). Bei 24 und 16 Bit wird
+- **Format:** **32 Bit Float** (Vorgabe — behält jeden Wert, auch über 0 dB, das Beste zum
+  Weiterarbeiten), **24 Bit** oder **16 Bit (Dither)** (wie eine CD). Bei 24 und 16 Bit wird
   über 0 dB abgeschnitten.
-- Nur beim ganzen Loop: **Ending** — **Seamless loop** (Vorgabe: ein Durchlauf, wie er ab dem
+- Nur beim ganzen Loop: **Ende** — **Nahtloser Loop** (Vorgabe: ein Durchlauf, wie er ab dem
   zweiten klingt, also schon mit dem Nachklang des vorigen; in einem anderen Programm wiederholt
-  er sich ohne Lücke) oder **With tail** (aus der Stille, hinten klingt es aus) — und **Passes**,
+  er sich ohne Lücke) oder **Mit Nachklang** (aus der Stille, hinten klingt es aus) — und **Durchläufe**,
   wie oft der Loop in der Datei spielt (1 bis 64).
 
-**Export** rechnet im Hintergrund: erst „Preparing sounds… n / m“ (Töne, die schon gerechnet
-sind, kommen sofort aus dem Speicher, siehe „Die Töne werden vorbereitet“), dann „Rendering… n
-%“. **Cancel** bricht ab, dann wird nichts geschrieben. Am Ende steht etwa „Exported 19.2 s (tail
-3.7 s) · 24-bit · 4.8 MB“; wurde gekappt, sagt es eine gelbe Zeile („312 values above 0 dB were
-clipped — 32-bit float keeps them“). **Show in folder** öffnet den Ordner. Format, Ordner, Ending
-und Passes merkt sich das Fenster. Die Datei hat die Abtastrate, mit der LumiViz gerade spielt.
+**Exportieren** rechnet im Hintergrund: erst „Töne werden vorbereitet… n / m“ (Töne, die schon gerechnet
+sind, kommen sofort aus dem Speicher, siehe „Die Töne werden vorbereitet“), dann „Rendern… n
+%“. **Abbrechen** bricht ab, dann wird nichts geschrieben. Am Ende steht etwa „19.2 s exportiert (Nachklang
+3.7 s) · 24 Bit · 4.8 MB“; wurde gekappt, sagt es eine gelbe Zeile („312 Werte über 0 dB wurden
+abgeschnitten — 32 Bit Float behält sie“). **Im Ordner zeigen** öffnet den Ordner. Format, Ordner, Ende
+und Durchläufe merkt sich das Fenster. Die Datei hat die Abtastrate, mit der LumiViz gerade spielt.
 
 Ein Nachklang endet, wenn eine halbe Sekunde lang alles unter −96 dB bleibt, spätestens 30 s nach
-dem Ende („The tail was cut after 30 s.“).
+dem Ende („Der Nachklang wurde nach 30 s abgeschnitten.“).
 
 ### Clips einfrieren: Freeze
 
@@ -3852,55 +3861,55 @@ und Lautstärke des Loops wirken weiter live, ein Kanal, der aus ist, schweigt.
 
 **Wo es sich lohnt:** Ein Clip, dessen Töne lange rechnen, trägt rechts (links vom „fx“) eine
 **Sanduhr** mit der Zeit, etwa „⏳ 3.2 s“; auf einem schmalen Clip nur die Sanduhr. Der Tooltip sagt
-mehr: „Computing this clip takes 3.2 s of work (about 0.5 s waiting on 7 threads) — Freeze clip to
-start it at once“. Im Menü steht dann „Freeze clip (3.2 s to compute)“. Die Zeit ist die gemessene
+mehr: „Diesen Clip zu rechnen kostet 3.2 s Arbeit (etwa 0.5 s Wartezeit auf 7 Threads) — Clip einfrieren,
+damit er sofort startet“. Im Menü steht dann „Clip einfrieren (3.2 s Rechenzeit)“. Die Zeit ist die gemessene
 Rechenzeit seiner Töne; vor dem ersten Rechnen steht keine Zahl da. Ab welcher Zeit die Sanduhr
-erscheint, stellst du in Settings → Panels → **Freeze hint** ein (Vorgabe 1 s).
+erscheint, stellst du in Einstellungen → Panels → **Hinweis zum Einfrieren** ein (Vorgabe 1 s).
 
-**Einfrieren:** Rechtsklick auf den Clip → **Freeze clip** (bei mehreren markierten „Freeze 3
-clips“). Das Rechnen beginnt gleich, im Hintergrund; die Hinweiszeile des Panels zeigt „Freezing
-clip 2 of 3 … 40 %“, solange spielt der Clip live. **Ctrl+Z** nimmt das Einfrieren zurück.
+**Einfrieren:** Rechtsklick auf den Clip → **Clip einfrieren** (bei mehreren markierten „3 Clips
+einfrieren“). Das Rechnen beginnt gleich, im Hintergrund; die Hinweiszeile des Panels zeigt „Clip 2 von 3
+wird eingefroren … 40 %“, solange spielt der Clip live. **Ctrl+Z** nimmt das Einfrieren zurück.
 
 **Die Marke** rechts auf dem Clip (an der Stelle der Sanduhr):
 
 | Marke | Bedeutung |
 |---|---|
-| **❄ frozen** (Rahmen durchgezogen) | Der Clip spielt seine Wellenform |
-| **computing… 40 %** (gepunktet) | Er wird gerade eingefroren und spielt bis dahin live |
-| **❄ frozen · changed** (gestrichelt, matter) | Seit dem Einfrieren bearbeitet — er spielt live und wird beim nächsten **Save** neu eingefroren (im Hintergrund) |
-| **❄ frozen · missing** | Die Wellenform fehlt (etwa von der Grenze geräumt) — sie wird neu gerechnet |
+| **❄ eingefroren** (Rahmen durchgezogen) | Der Clip spielt seine Wellenform |
+| **wird gerechnet… 40 %** (gepunktet) | Er wird gerade eingefroren und spielt bis dahin live |
+| **❄ eingefroren · geändert** (gestrichelt, matter) | Seit dem Einfrieren bearbeitet — er spielt live und wird beim nächsten **Speichern** neu eingefroren (im Hintergrund) |
+| **❄ eingefroren · fehlt** | Die Wellenform fehlt (etwa von der Grenze geräumt) — sie wird neu gerechnet |
 
-Auf einem schmalen Clip steht nur das Zeichen: die Flocke im Quadrat für *frozen*, die Flocke im
-**Warndreieck** für *changed* und *missing*, beim Rechnen die Prozent. Der Tooltip erklärt jede
-Marke. Ein Undo zurück auf den eingefrorenen Stand gilt sofort — die Wellenform liegt noch.
+Auf einem schmalen Clip steht nur das Zeichen: die Flocke im Quadrat für *eingefroren*, die Flocke im
+**Warndreieck** für *geändert* und *fehlt*, beim Rechnen die Prozent. Der Tooltip erklärt jede
+Marke. Ein Rückgängig auf den eingefrorenen Stand gilt sofort — die Wellenform liegt noch.
 
-**Auftauen:** Rechtsklick → **Unfreeze clip** — der Clip spielt wieder live (mit Undo). Die
+**Auftauen:** Rechtsklick → **Clip auftauen** — der Clip spielt wieder live (mit Rückgängig). Die
 Wellenform bleibt auf der Platte, bis die Grenze sie räumt.
 
 **Wo die Wellenformen liegen:** im Benutzerordner unter `frozen`, je Clip eine WAV mit 32-bit float,
 benannt nach einem Fingerabdruck des Clips (aus allem, was klingt). Gleiche Clips teilen eine Datei.
-Grenze, Belegung und **Clear frozen clips** stehen in Settings → Panels → **Frozen Clips** (§8). Sie
-sind ein Speicher, kein Werk: jederzeit neu zu rechnen, deshalb nicht in *Export...* der eigenen
+Grenze, Belegung und **Eingefrorene Clips leeren** stehen in Einstellungen → Panels → **Eingefrorene Clips** (§8). Sie
+sind ein Speicher, kein Werk: jederzeit neu zu rechnen, deshalb nicht in *Exportieren...* der eigenen
 Daten. Die `.lvloop` merkt sich am Clip nur, dass er eingefroren ist (`frozen`). Öffnest du sie auf
-einem anderen Rechner, wird die Wellenform dort neu gerechnet — außer sie kam mit **Publish** mit
-(„Weitergeben: Publish“). *Export audio...* rechnet immer live.
+einem anderen Rechner, wird die Wellenform dort neu gerechnet — außer sie kam mit **Weitergeben** mit
+(„Dinge weitergeben“). *Audio exportieren...* rechnet immer live.
 
 ### Muster, Clips und Spuren als Dateien
 
 NEU in 1.204.0. Was du in einem Loop gebaut hast, lässt sich in einem anderen wieder einsetzen —
 eine Basis, ein Clip oder eine ganze Spur. Die Dateien nennen ihr Instrument, Kit und ihre Samples
 nur beim Namen, wie die `.lvloop` selbst; um sie samt eigenen Instrumenten weiterzugeben, gibt es
-**Publish** (unten).
+**Weitergeben** (unten).
 
 | Datei | Was darin ist | Exportieren | Einsetzen |
 |---|---|---|---|
-| `.lvpattern` | eine Basis: alles, was der Drum- oder Instrument-Editor bearbeitet (Spuren, Noten, Akkord-Einträge, Strum, Spuren über der Zeit, Stimmen), dazu ihr Kit oder Instrument beim Namen | Rechtsklick auf einen Clip → **Export pattern...** | Rechtsklick auf eine freie Stelle im Kanal → **Import pattern...**: ein Clip mit einer Wiederholung ab diesem Takt |
-| `.lvclip` | ein Clip: seine Basis, die Wiederholungen, die Effekte samt Schalter *FX*, die Expression-Kurve | Rechtsklick auf einen Clip → **Export clip...** | Rechtsklick auf eine freie Stelle im Kanal → **Import clip...**: ab diesem Takt |
-| `.lvtrack` | eine Spur: der Kanal mit Name, an/aus und Fader, alle Clips an ihren Takten, alle ihre Basen | Rechtsklick auf den Kanalnamen → **Export track...** | Rechtsklick auf eine freie Stelle → **Import track...**: ein neuer Kanal, die Clips an denselben Takten wie vorher |
+| `.lvpattern` | eine Basis: alles, was der Drum- oder Instrument-Editor bearbeitet (Spuren, Noten, Akkord-Einträge, Strum, Spuren über der Zeit, Stimmen), dazu ihr Kit oder Instrument beim Namen | Rechtsklick auf einen Clip → **Muster exportieren...** | Rechtsklick auf eine freie Stelle im Kanal → **Muster importieren...**: ein Clip mit einer Wiederholung ab diesem Takt |
+| `.lvclip` | ein Clip: seine Basis, die Wiederholungen, die Effekte samt Schalter *FX*, die Expression-Kurve | Rechtsklick auf einen Clip → **Clip exportieren...** | Rechtsklick auf eine freie Stelle im Kanal → **Clip importieren...**: ab diesem Takt |
+| `.lvtrack` | eine Spur: der Kanal mit Name, an/aus und Fader, alle Clips an ihren Takten, alle ihre Basen | Rechtsklick auf den Kanalnamen → **Spur exportieren...** | Rechtsklick auf eine freie Stelle → **Spur importieren...**: ein neuer Kanal, die Clips an denselben Takten wie vorher |
 
 - **Wo:** Der Dialog schlägt deinen Benutzerordner vor — `patterns` für Basen, `tracks` für Clips
   und Spuren —, speichern und laden kannst du überall. Ohne Endung hängt LumiViz sie an.
-- **Kein Platz:** Reicht bei *Import pattern...* oder *Import clip...* der Platz bis zum nächsten
+- **Kein Platz:** Reicht bei *Muster importieren...* oder *Clip importieren...* der Platz bis zum nächsten
   Clip nicht, kommt der Clip in einen neuen Kanal. Danach ist der eingesetzte Clip markiert.
 - **Gleiche Namen:** Gibt es im Loop schon eine Basis gleichen Namens mit gleichem Inhalt, spielt
   der neue Clip sie mit. Mit anderem Inhalt heißt die eingesetzte `<Name>_2`.
@@ -3910,17 +3919,17 @@ nur beim Namen, wie die `.lvloop` selbst; um sie samt eigenen Instrumenten weite
   nächsten Schritt — fallen zwei auf einen, bleibt der lautere. Die Länge in Takten folgt aus den
   Schlägen. Eine Meldung nennt, was umgerechnet, umbenannt oder verschoben wurde und was fehlt.
 - **Rückgängig:** Ein Import lässt sich mit **Ctrl+Z** zurücknehmen.
-- Die Ordner `patterns` und `tracks` gehören zu den eigenen Daten (*Export...* in Settings, §8:
-  *Patterns*, *Tracks and clips*).
+- Die Ordner `patterns` und `tracks` gehören zu den eigenen Daten (*Exportieren...* in den Einstellungen, §8:
+  *Muster*, *Spuren und Clips*).
 
 ### MIDI-Dateien importieren
 
 NEU in 1.215.0. Aus einer MIDI-Datei (`.mid`, `.midi`, `.rmi`) wird ein Loop, den du wie jeden anderen
 bearbeitest: je Stimme der Datei ein Kanal mit einem Muster. Zwei Wege:
 
-- **Als neuer Loop:** **Load...** im Panel **Loop** und die MIDI-Datei wählen. Der Loop hat danach noch
-  keine Datei — **Save** fragt nach dem Ort.
-- **In den offenen Loop:** Rechtsklick auf eine freie Stelle der Achse → **Import MIDI tracks...**. Die
+- **Als neuer Loop:** **Laden...** im Panel **Loop** und die MIDI-Datei wählen. Der Loop hat danach noch
+  keine Datei — **Speichern** fragt nach dem Ort.
+- **In den offenen Loop:** Rechtsklick auf eine freie Stelle der Achse → **MIDI-Spuren importieren...**. Die
   Spuren kommen als neue Kanäle dazu; **Ctrl+Z** nimmt sie zusammen wieder weg. Tempo, Taktart und
   Raster des Loops bleiben.
 
@@ -3929,19 +3938,19 @@ Vor dem Import zeigt ein Fenster, was in der Datei ist und was daraus wird:
 | Element | Wirkung |
 |---|---|
 | Kopf | Dateiname, Takte, Dauer, Taktart, Tempo und wie oft es wechselt |
-| Haken je Spur | Nur angehakte Spuren kommen mit; unten steht „4 of 5 tracks“ |
+| Haken je Spur | Nur angehakte Spuren kommen mit; unten steht „4 von 5 Spuren“ |
 | **▶** | Spielt die ersten vier Takte dieser Spur mit dem gewählten Instrument, ab dem Takt, in dem sie beginnt; **■** hält an. Läuft gerade der Loop, hält er dafür an. Führt der Composer den Ton, ist der Knopf gesperrt |
-| Name, darunter klein | Was die Spur außer Noten mitbringt: *Sustain*, *Sostenuto*, *Expression*, *Pitch* — oder *channel 10*, das Schlagzeug |
-| Auswahl rechts | Das Instrument, vorgeschlagen nach dem Programm der Datei (ohne Angabe Grand Piano). **Browse...** ganz unten öffnet das Fenster **Instruments**. Am Schlagzeug wählst du ein **Kit** |
-| **As played** / **Snap to grid** | Jede Note behält ihre genaue Zeit (mit Versatz am Schritt) — oder rückt auf den nächsten Schritt |
-| **Steps per beat** | Das Raster des neuen Loops; darunter steht, wie viele Noten darauf liegen. Vorgewählt ist eines, auf dem fast alle liegen, sonst 4. Bei eingespielten Stücken sind es wenige — das ist kein Fehler. Beim Import in einen offenen Loop gilt dessen Raster |
-| **Start at bar** | Nur in einen offenen Loop: der Takt, an dem die Spuren beginnen; vorgewählt ist der, auf den du geklickt hast |
-| Zeilen mit • | Was der Import anders macht als die Datei — bevor du **Import** drückst |
+| Name, darunter klein | Was die Spur außer Noten mitbringt: *Sustain*, *Sostenuto*, *Expression*, *Pitch* — oder *Kanal 10*, das Schlagzeug |
+| Auswahl rechts | Das Instrument, vorgeschlagen nach dem Programm der Datei (ohne Angabe Flügel). **Durchsuchen...** ganz unten öffnet das Fenster **Instrumente**. Am Schlagzeug wählst du ein **Kit** |
+| **Wie gespielt** / **Am Raster ausrichten** | Jede Note behält ihre genaue Zeit (mit Versatz am Schritt) — oder rückt auf den nächsten Schritt |
+| **Schritte je Schlag** | Das Raster des neuen Loops; darunter steht, wie viele Noten darauf liegen. Vorgewählt ist eines, auf dem fast alle liegen, sonst 4. Bei eingespielten Stücken sind es wenige — das ist kein Fehler. Beim Import in einen offenen Loop gilt dessen Raster |
+| **Beginn bei Takt** | Nur in einen offenen Loop: der Takt, an dem die Spuren beginnen; vorgewählt ist der, auf den du geklickt hast |
+| Zeilen mit • | Was der Import anders macht als die Datei — bevor du **Importieren** drückst |
 
 **Was mitkommt:** Noten mit Zeit, Länge und Stärke; das Tempo mit seinen Wechseln (Zeile **Tempo**, nur
 bei einem neuen Loop); Sustain, Sostenuto, Expression und Pitch Bend auf die Spuren unter den Noten;
 *Una corda* (Soft pedal) auf die Spur *Una corda*, wenn das Instrument sie hat (der Flügel; NEU in 1.217.0);
-Volume auf den Fader, Pan auf das Muster. Hat LumiViz die Datei selbst geschrieben (**Export MIDI...**),
+Volume auf den Fader, Pan auf das Muster. Hat LumiViz die Datei selbst geschrieben (**MIDI exportieren...**),
 schlägt das Fenster dieselben Instrumente und Kits vor, die der Loop hatte. Das Schlagzeug wird ein Drum-Muster nach Rollen; seine
 Schläge stehen immer auf Schritten. Ein Stück über 64 Takte teilt LumiViz in mehrere Muster, an einem
 Taktstrich, über den möglichst wenig klingt.
@@ -3954,7 +3963,7 @@ nicht. Fehlt dem Kit ein Klang, spielt ein verwandter. Das Fenster nennt jeden d
 **Grenzen:** MIDI-Dateien im Format 2 (unabhängige Folgen) liest LumiViz nicht. Ist eine Datei
 beschädigt, kommt, was bis zum Schaden lesbar ist. Live mit einem MIDI-Keyboard spielen geht noch nicht.
 
-**Speichern:** Ein Loop aus einer MIDI-Datei hat noch keine Datei. **Save** und **Save As...** schlagen
+**Speichern:** Ein Loop aus einer MIDI-Datei hat noch keine Datei. **Speichern** und **Speichern unter...** schlagen
 ihren Namen vor — aus `song.mid` wird `song.lvloop`, im Ordner, in dem du zuletzt einen Loop geladen
 oder gespeichert hast. Trägt die Datei keinen Titel, wird ihr Name der Titel des Loops.
 
@@ -3963,12 +3972,12 @@ oder gespeichert hast. Trägt die Datei keinen Titel, wird ihr Name der Titel de
 NEU in 1.217.0. Die Umkehrung des Imports: die Noten eines Loops als MIDI-Datei (`.mid`), etwa für ein
 Notenprogramm oder einen anderen Sequencer.
 
-- **Der ganze Loop:** **Export MIDI...** in der Datei-Zeile des Panels **Loop**, neben **Export audio...**.
-- **Ein Kanal:** Rechtsklick auf den Namen des Kanals → **Export track as MIDI...** (direkt unter
-  **Export track...**).
+- **Der ganze Loop:** **MIDI exportieren...** in der Datei-Zeile des Panels **Loop**, neben **Audio exportieren...**.
+- **Ein Kanal:** Rechtsklick auf den Namen des Kanals → **Spur als MIDI exportieren...** (direkt unter
+  **Spur exportieren...**).
 
 Beide fragen gleich nach dem Ort, ohne eigenes Fenster. Vorgeschlagen wird der Name der Loop-Datei, sonst
-der Titel, sonst der Name der MIDI-Datei, aus der der Loop kam, sonst *untitled* — für einen Kanal mit
+der Titel, sonst der Name der MIDI-Datei, aus der der Loop kam, sonst *unbenannt* — für einen Kanal mit
 dessen Namen dahinter („song - Bass.mid“) — im Ordner des letzten MIDI-Exports.
 
 **Was in die Datei kommt:** je Kanal eine Spur mit seinem Namen, vorn eine mit Titel, Tempo und Taktart.
@@ -3977,7 +3986,7 @@ den Tasten nach General MIDI (Kick 36, Snare 38, Hat 42 …). Die Clips stehen m
 da, jede Note zu der Zeit, zu der LumiViz sie spielt — mit Swing und Versatz. Ändert die Tempo-Spur
 das Tempo gleitend, steht es je Schritt als eigener Wert. Dazu die Stärke jeder Note, Sustain,
 Sostenuto, *Una corda*, Expression (Spur des Musters mal Kurve am Clip), Pitch Bend mit der
-*Pitch range* des Instruments, der Fader als Volume, das Panorama als Pan und ein Programm nach
+*Pitch-Bereich* des Instruments, der Fader als Volume, das Panorama als Pan und ein Programm nach
 General MIDI. Jede Spur nennt außerdem ihr Instrument oder Kit beim Namen — liest LumiViz die Datei
 wieder ein, sind dieselben vorgewählt.
 
@@ -3986,54 +3995,54 @@ einer Saite, Vibrato und andere Spuren, die MIDI nicht kennt. Ausgeschaltete Kan
 einzelner Kanal kommt auch ausgeschaltet). Haben mehr als 15 Kanäle Noten, teilen sich einige einen
 MIDI-Kanal. Was weggelassen wurde, steht nach dem Schreiben in einer Meldung mit der Zahl.
 
-### Weitergeben: Publish
+### Dinge weitergeben
 
 Ein Loop nennt seine Instrumente, Klänge und sein Kit, ein Instrument seine
 Samples und Formen — gibst du nur die `.lvloop` weiter, fehlt dem anderen,
-was du selbst gebaut hast. **Publish...** packt ein Ding mit allem, was es
+was du selbst gebaut hast. **Weitergeben...** packt ein Ding mit allem, was es
 nennt, in **eine Datei**: `<name>.<art>.lvdata`, etwa `titan.lvloop.lvdata`.
 
-- **Wo:** als letzter Knopf neben Save im Panel **Loop**, im
-  **Instrument-Creator**, im Fenster **Kits**, in **Edit shape** und in **Record
-  sample**; dazu **File → Publish a file...** für eine Datei, die gerade nicht
+- **Wo:** als letzter Knopf neben Speichern im Panel **Loop**, im
+  **Instrument-Creator**, im Fenster **Kits**, in **Form bearbeiten** und in **Sample
+  aufnehmen**; dazu **Datei → Datei weitergeben...** für eine Datei, die gerade nicht
   offen ist — auch für `.lvpattern`, `.lvclip` und `.lvtrack` (seit 1.204.0; beim Empfänger
-  kommen sie in seine Ordner `patterns` und `tracks`). Publish nimmt die **gespeicherte** Fassung — mit ungespeicherten
+  kommen sie in seine Ordner `patterns` und `tracks`). Weitergegeben wird die **gespeicherte** Fassung — mit ungespeicherten
   Änderungen fragt es nach (das Panel Loop bietet gleich das Speichern an).
-  Mitgeliefertes hat keine eigene Datei: davon erst mit Save as... eine Kopie
+  Mitgeliefertes hat keine eigene Datei: davon erst mit Speichern unter... eine Kopie
   machen.
-- **Der Dialog Publish** zeigt, was mitgeht: das Ding selbst, darunter je Art
+- **Der Dialog Weitergeben** zeigt, was mitgeht: das Ding selbst, darunter je Art
   die Instrumente, Kits, Formen und Samples, die es über alle Stufen nennt —
-  mit ihrer Herkunft (*yours*, *next to the loop* oder der Pfad auf der Platte)
+  mit ihrer Herkunft (*eigene*, *neben der Hauptdatei* oder der Pfad auf der Platte)
   und dem Namen, den sie beim Empfänger tragen (`user:<name>`). Grau und
-  eingeklappt steht **Bundled, not included**: Mitgeliefertes wie `piano` oder
+  eingeklappt steht **Mitgeliefert, nicht im Paket**: Mitgeliefertes wie `piano` oder
   `kit:hat_closed` hat jedes LumiViz, es geht nur beim Namen mit. In Bernstein
-  steht **Not found**: was genannt ist, aber nicht mehr da — es kann nicht
-  mit, das Paket nennt es. Darunter **Save to** und die Summe.
-- **Einlesen:** **File → Import package...** (oder Settings → User data →
-  Import...). Der Dialog **Import package** zeigt, wohin jede Datei kommt:
-  Instrumente, Kits, Formen und Samples in deine eigenen (*My …*), ein Loop
-  dorthin, wo du ihn unter **Save to** ablegst. Gibt es einen Namen bei dir
-  schon mit anderem Inhalt, steht er unter **Same names** — mit ▶ für deine und
+  steht **Nicht gefunden**: was genannt ist, aber nicht mehr da — es kann nicht
+  mit, das Paket nennt es. Darunter **Speichern in** und die Summe.
+- **Einlesen:** **Datei → Paket importieren...** (oder Einstellungen → Benutzerdaten →
+  Importieren...). Der Dialog **Paket importieren** zeigt, wohin jede Datei kommt:
+  Instrumente, Kits, Formen und Samples in deine eigenen (*Eigene …*), ein Loop
+  dorthin, wo du ihn unter **Speichern in** ablegst. Gibt es einen Namen bei dir
+  schon mit anderem Inhalt, steht er unter **Gleiche Namen** — mit ▶ für deine und
   die aus dem Paket (bei Formen ein kleines Bild) und der Wahl je Zeile:
-  **Keep both** (Vorgabe: die aus dem Paket heißt dann `bass_2`, und alles im
-  Paket nennt sie so), **Replace mine** oder **Use mine** (das Paket nimmt
-  deine). **All:** stellt alle Zeilen auf einmal. Was Byte für Byte gleich ist,
-  wird nicht noch einmal geschrieben. **Notes** nennt, was dem Absender fehlte,
-  und Mitgeliefertes, das dein LumiViz nicht hat (ein älteres). Mit **Open the
-  loop after import** steht der Loop danach im Panel.
+  **Beide behalten** (Vorgabe: die aus dem Paket heißt dann `bass_2`, und alles im
+  Paket nennt sie so), **Eigene ersetzen** oder **Eigene verwenden** (das Paket nimmt
+  deine). **Alle:** stellt alle Zeilen auf einmal. Was Byte für Byte gleich ist,
+  wird nicht noch einmal geschrieben. **Hinweise** nennt, was dem Absender fehlte,
+  und Mitgeliefertes, das dein LumiViz nicht hat (ein älteres). Mit **Nach dem
+  Import öffnen (Loop)** steht der Loop danach im Panel.
 - **Eingefrorene Clips** („Clips einfrieren: Freeze“): Hat der Loop welche, steht im Dialog
-  Publish unter ihm die Gruppe **Frozen clips (n)**, je Clip eine Zeile — „ready · 10.1 MB“ oder,
-  wenn die Wellenform noch fehlt, „computing… 40 %“ (sie wird ab dem Öffnen des Dialogs
-  gerechnet). Der Haken **Include frozen clips** (Vorgabe an, gemerkt) gibt die Wellenformen mit:
+  unter ihm die Gruppe **Eingefrorene Clips (n)**, je Clip eine Zeile — „fertig · 10.1 MB“ oder,
+  wenn die Wellenform noch fehlt, „wird gerechnet… 40 %“ (sie wird ab dem Öffnen des Dialogs
+  gerechnet). Der Haken **Eingefrorene Clips mitnehmen** (Vorgabe an, gemerkt) gibt die Wellenformen mit:
   der Empfänger spielt die Clips sofort, statt zu rechnen. Sie machen das Paket größer — 32-bit
-  float, etwa 21 MB je Minute; ohne Haken bleibt es klein. Klickst du **Publish**, bevor alles
-  gerechnet ist, steht im Fuß „Freezing clip 1 of 2 … 40 %“, und Publish läuft danach von selbst
-  weiter; **Cancel** bricht ab (Gerechnetes bleibt im Ordner `frozen`). Beim **Einlesen** steht
-  in *Contents* „Frozen clips (2) → frozen clips, 16 KB“. LumiViz prüft jede Wellenform: es nimmt
+  float, etwa 21 MB je Minute; ohne Haken bleibt es klein. Klickst du **Weitergeben**, bevor alles
+  gerechnet ist, steht im Fuß „Clip 1 von 2 wird eingefroren … 40 %“, und das Weitergeben läuft danach von selbst
+  weiter; **Abbrechen** bricht ab (Gerechnetes bleibt im Ordner `frozen`). Beim **Einlesen** steht
+  in *Inhalt* „Eingefrorene Clips (2) → eingefrorene Clips, 16 KB“. LumiViz prüft jede Wellenform: es nimmt
   nur, was bei dir genauso klingt — dieselben Instrumente und Samples (auch unter neuem Namen
-  mit *Keep both*), dieselbe Abtastrate. Mit *Use mine* und einem anderen Instrument passt sie
-  nicht, dann wird der Clip bei dir gerechnet. Die Meldung danach sagt es: „Frozen clips: 2 of 3
-  ready to play — 1 will be computed here“. Eine Wellenform, die du schon hast, bleibt.
+  mit *Beide behalten*), dieselbe Abtastrate. Mit *Eigene verwenden* und einem anderen Instrument passt sie
+  nicht, dann wird der Clip bei dir gerechnet. Die Meldung danach sagt es: „Eingefrorene Clips: 2 von 3
+  spielbereit — hier zu rechnen: 1“. Eine Wellenform, die du schon hast, bleibt.
 - Songs, Videos, Kompositionen und Effektketten kommen in einer späteren
   Stufe dazu.
 
@@ -4065,49 +4074,49 @@ gestaucht, wie in den ganzen Stücken des Blechs) und `spread` (`true` / `false`
 ## 17. Dateitypen und ihre Icons
 
 LumiViz geht mit diesen Dateien um. Die Icons erscheinen **in der App** — im
-Effect Browser, im Panel Effect Chain und im Audio Browser. Im Windows-Explorer
+Effekt-Browser, im Panel Effektkette und im Audio-Browser. Im Windows-Explorer
 tragen die Dateien sie erst, wenn sie dort eingetragen sind (siehe unten).
 
 | Icon | Endung | Was es ist | Wo in LumiViz |
 |:---:|---|---|---|
-| ![lvfx](bilder/handbuch/icons/lumiviz.png) | `.lvfx` | LumiViz-Preset: eine Effektkette | Effect Browser |
-| ![lvfx2](bilder/handbuch/icons/lumiviz_lvfx2.png) | `.lvfx2` | Preset-Stapel: eine Kette mit Host-Gruppe | Effect Browser |
-| ![lvkar](bilder/handbuch/icons/lumiviz_karaoke.png) | `.lvkar` | Karaoke-Preset: der Stand der Karaoke-Ebene | Effect Browser |
-| ![lvtrail](bilder/handbuch/icons/lumiviz_trail.png) | `.lvtrail` | Trail-Preset der Karaoke-Ebene | Effect Chain, an jeder Effect List mit einem Lyrics Trail |
-| ![lvcomp](bilder/handbuch/icons/lumiviz_lvcomp.png) | `.lvcomp` | Komposition des Composers (§15) | Effect Browser (ein Doppelklick öffnet sie), Panel Composer vor dem Dateinamen |
-| ![lvloop](bilder/handbuch/icons/lumiviz_lvloop.png) | `.lvloop` | Loop (§16) | Audio Browser; Panel Loop vor dem Dateinamen |
-| ![lvkit](bilder/handbuch/icons/lumiviz_lvkit.png) | `.lvkit` | Drum-Kit für den Loop (§16, Kits) | Drum-Editor, Knopf Kit; Import data, Liste „Let me decide for each file" |
-| ![lvinst](bilder/handbuch/icons/lumiviz_lvinst.png) | `.lvinst` | Instrument für den Loop (§16) | Instrument-Editor vor dem Namen des Instruments; Import data, Liste „Let me decide for each file" |
-| ![lvchord](bilder/handbuch/icons/lumiviz_lvchord.png) | `.lvchord` | Akkord für den Loop: ein Griffbild oder ein Voicing (§16, Akkorde) | Import data, Liste „Let me decide for each file" |
+| ![lvfx](bilder/handbuch/icons/lumiviz.png) | `.lvfx` | LumiViz-Preset: eine Effektkette | Effekt-Browser |
+| ![lvfx2](bilder/handbuch/icons/lumiviz_lvfx2.png) | `.lvfx2` | Preset-Stapel: eine Kette mit Host-Gruppe | Effekt-Browser |
+| ![lvkar](bilder/handbuch/icons/lumiviz_karaoke.png) | `.lvkar` | Karaoke-Preset: der Stand der Karaoke-Ebene | Effekt-Browser |
+| ![lvtrail](bilder/handbuch/icons/lumiviz_trail.png) | `.lvtrail` | Trail-Preset der Karaoke-Ebene | Effektkette, an jeder Effect List mit einem Lyrics Trail |
+| ![lvcomp](bilder/handbuch/icons/lumiviz_lvcomp.png) | `.lvcomp` | Komposition des Composers (§15) | Effekt-Browser (ein Doppelklick öffnet sie), Panel Composer vor dem Dateinamen |
+| ![lvloop](bilder/handbuch/icons/lumiviz_lvloop.png) | `.lvloop` | Loop (§16) | Audio-Browser; Panel Loop vor dem Dateinamen |
+| ![lvkit](bilder/handbuch/icons/lumiviz_lvkit.png) | `.lvkit` | Drum-Kit für den Loop (§16, Kits) | Drum-Editor, Knopf Kit; Daten importieren, Liste „Für jede Datei einzeln entscheiden" |
+| ![lvinst](bilder/handbuch/icons/lumiviz_lvinst.png) | `.lvinst` | Instrument für den Loop (§16) | Instrument-Editor vor dem Namen des Instruments; Daten importieren, Liste „Für jede Datei einzeln entscheiden" |
+| ![lvchord](bilder/handbuch/icons/lumiviz_lvchord.png) | `.lvchord` | Akkord für den Loop: ein Griffbild oder ein Voicing (§16, Akkorde) | Daten importieren, Liste „Für jede Datei einzeln entscheiden" |
 | ![lvchords](bilder/handbuch/icons/lumiviz_lvchords.png) | `.lvchords` | die mitgelieferten Akkorde einer Stimmung in einer Datei (neben der Exe) | nur im Explorer |
-| ![lvpattern](bilder/handbuch/icons/lumiviz_lvpattern.png) | `.lvpattern` | Basis eines Loops (§16, „Muster, Clips und Spuren als Dateien“) | Publish, Import data |
-| ![lvclip](bilder/handbuch/icons/lumiviz_lvclip.png) | `.lvclip` | Clip eines Loops mit Wiederholungen und Effekten (§16, ebenda) | Publish, Import data |
-| ![lvtrack](bilder/handbuch/icons/lumiviz_lvtrack.png) | `.lvtrack` | Spur eines Loops: Kanal mit allen Clips (§16, ebenda) | Publish, Import data |
-| ![lvp](bilder/handbuch/icons/lumiviz_lvp.png) | `.lvp` | Preset eines klassischen Visualizers (Equalizer, Oscilloscope, Superscope, Waveform, Pulsing) | nur im Explorer |
+| ![lvpattern](bilder/handbuch/icons/lumiviz_lvpattern.png) | `.lvpattern` | Basis eines Loops (§16, „Muster, Clips und Spuren als Dateien“) | Weitergeben, Daten importieren |
+| ![lvclip](bilder/handbuch/icons/lumiviz_lvclip.png) | `.lvclip` | Clip eines Loops mit Wiederholungen und Effekten (§16, ebenda) | Weitergeben, Daten importieren |
+| ![lvtrack](bilder/handbuch/icons/lumiviz_lvtrack.png) | `.lvtrack` | Spur eines Loops: Kanal mit allen Clips (§16, ebenda) | Weitergeben, Daten importieren |
+| ![lvp](bilder/handbuch/icons/lumiviz_lvp.png) | `.lvp` | Preset eines klassischen Visualizers (Equalizer, Oszilloskop, Superscope, Wellenform, Pulsieren) | nur im Explorer |
 | ![lvinstbodyplan](bilder/handbuch/icons/lumiviz_lvinstbodyplan.png) | `.lvinstbodyplan` | Bauplan eines Instrumentkörpers: Umriss, Platte, Rippen und Steg eines Resonanzbodens, mitgeliefert der Steinway D | noch nirgends als Icon (im Bau, Stufe 31c) |
 | ![lvinstbody](bilder/handbuch/icons/lumiviz_lvinstbody.png) | `.lvinstbody` | aus dem Bauplan gerechneter Instrumentkörper (seine Moden) | noch nirgends als Icon (im Bau, Stufe 31c) |
-| ![lvcontour](bilder/handbuch/icons/lumiviz_lvcontour.png) | `.lvcontour` | Form aus einer oder mehreren Konturen — der Knoten **Shape** der Effect Chain zeichnet sie (§11), eine Shape-Schicht im Instrument-Creator spielt sie, das Fenster **Edit shape** legt sie an (§16) | noch nirgends als Icon |
-| ![lvfade](bilder/handbuch/icons/lumiviz_lvfade.png) | `.lvfade` | Blende des Curve Editors (§15) | Import data, Liste „Let me decide for each file" |
-| ![lvshape](bilder/handbuch/icons/lumiviz_lvshape.png) | `.lvshape` | Stück des Curve Editors (§15) | Import data, dieselbe Liste |
-| ![lvmute](bilder/handbuch/icons/lumiviz_lvmute.png) | `.lvmute` | Mute-Profil des Composers (§15) | Import data, dieselbe Liste |
-| ![lvdata](bilder/handbuch/icons/lumiviz_lvdata.png) | `.lvdata` | Export der eigenen Daten | Import data, vor dem Namen der Datei |
-| ![grad](bilder/handbuch/icons/lumiviz_grad.png) | `.grad` | Farbverlauf | Import data, dieselbe Liste — dort an jedem eigenen Verlauf |
+| ![lvcontour](bilder/handbuch/icons/lumiviz_lvcontour.png) | `.lvcontour` | Form aus einer oder mehreren Konturen — der Knoten **Shape** der Effektkette zeichnet sie (§11), eine Form-Schicht im Instrument-Creator spielt sie, das Fenster **Form bearbeiten** legt sie an (§16) | noch nirgends als Icon |
+| ![lvfade](bilder/handbuch/icons/lumiviz_lvfade.png) | `.lvfade` | Blende des Kurven-Editors (§15) | Daten importieren, Liste „Für jede Datei einzeln entscheiden" |
+| ![lvshape](bilder/handbuch/icons/lumiviz_lvshape.png) | `.lvshape` | Stück des Kurven-Editors (§15) | Daten importieren, dieselbe Liste |
+| ![lvmute](bilder/handbuch/icons/lumiviz_lvmute.png) | `.lvmute` | Mute-Profil des Composers (§15) | Daten importieren, dieselbe Liste |
+| ![lvdata](bilder/handbuch/icons/lumiviz_lvdata.png) | `.lvdata` | Export der eigenen Daten | Daten importieren, vor dem Namen der Datei |
+| ![grad](bilder/handbuch/icons/lumiviz_grad.png) | `.grad` | Farbverlauf | Daten importieren, dieselbe Liste — dort an jedem eigenen Verlauf |
 | ![app](bilder/handbuch/icons/lumiviz_app.png) | `LumiViz.exe` | die App selbst | Explorer, Taskleiste, Fenster |
-| ![avs](bilder/handbuch/icons/avs.png) | `.avs` | AVS-Preset (Winamp) | Effect Browser |
-| ![milk](bilder/handbuch/icons/milkdrop.png) | `.milk`, `.milk2` | MilkDrop-Preset | Effect Browser |
-| ![mp3](bilder/handbuch/icons/audio_mp3.png) | `.mp3` | Musik | Audio Browser |
-| ![wav](bilder/handbuch/icons/audio_wav.png) | `.wav`, `.aiff` | Musik — im Loop auch Sample oder Tondatei eines Wave-Clips (§16, „Tondateien im Loop: Wave-Clips“) | Audio Browser; Wave editor, Zeile **File** |
-| ![flac](bilder/handbuch/icons/audio_flac.png) | `.flac` u. ä. | Musik | Audio Browser |
-| ![ogg](bilder/handbuch/icons/audio_ogg.png) | `.ogg`, `.opus` | Musik | Audio Browser |
-| ![m4a](bilder/handbuch/icons/audio_m4a.png) | `.m4a`, `.aac` | Musik | Audio Browser |
-| ![audio](bilder/handbuch/icons/audio.png) | übrige Audioformate | Musik | Audio Browser |
+| ![avs](bilder/handbuch/icons/avs.png) | `.avs` | AVS-Preset (Winamp) | Effekt-Browser |
+| ![milk](bilder/handbuch/icons/milkdrop.png) | `.milk`, `.milk2` | MilkDrop-Preset | Effekt-Browser |
+| ![mp3](bilder/handbuch/icons/audio_mp3.png) | `.mp3` | Musik | Audio-Browser |
+| ![wav](bilder/handbuch/icons/audio_wav.png) | `.wav`, `.aiff` | Musik — im Loop auch Sample oder Tondatei eines Wave-Clips (§16, „Tondateien im Loop: Wave-Clips“) | Audio-Browser; Wave editor, Zeile **Datei** |
+| ![flac](bilder/handbuch/icons/audio_flac.png) | `.flac` u. ä. | Musik | Audio-Browser |
+| ![ogg](bilder/handbuch/icons/audio_ogg.png) | `.ogg`, `.opus` | Musik | Audio-Browser |
+| ![m4a](bilder/handbuch/icons/audio_m4a.png) | `.m4a`, `.aac` | Musik | Audio-Browser |
+| ![audio](bilder/handbuch/icons/audio.png) | übrige Audioformate | Musik | Audio-Browser |
 | ![lrc](bilder/handbuch/icons/lyrics_lrc.png) | `.lrc` | Songtext mit Zeiten | noch nirgends als Icon |
 
 Ohne eigenes Icon sind Playlists (`.m3u8`) und Knoten-Voreinstellungen (`.json`). Die acht Icons von
 `.lvloop` bis `.grad` gibt es seit Fassung 1.150.0; in der App stehen sie, wo
 ein Dateiname steht oder Dateien verschiedener Art untereinander (Spalte
 rechts), im Explorer erscheinen alle nach dem Eintragen. In Listen, in denen
-jede Zeile von derselben Art ist — das Fenster Instruments, die Menüs der
+jede Zeile von derselben Art ist — das Fenster Instrumente, die Menüs der
 Blenden und Mute-Profile —, steht bewusst keines.
 
 **Im Windows-Explorer:** LumiViz trägt von sich aus nichts in Windows ein. Im
@@ -4135,7 +4144,7 @@ geschieht, hängt an der Endung:
 |---|---|
 | `.avs`, `.milk`, `.lvfx`, `.lvfx2` | das Preset läuft — beim Start **statt** des zuletzt aktiven |
 | `.lvkar` | das Karaoke-Preset kommt in die Karaoke-Ebene, die Ebene geht an; das Preset der Kette bleibt |
-| `.lvcomp` | die Komposition wird geöffnet wie mit *File → Open Composition...* (§15) |
+| `.lvcomp` | die Komposition wird geöffnet wie mit *Datei → Komposition öffnen...* (§15) |
 | alles andere | wird übergangen — LumiViz startet wie ohne Datei |
 
 Es gilt die erste Angabe, die eine vorhandene Datei dieser Arten nennt. Eine
@@ -4144,7 +4153,7 @@ Musikdatei wird noch nicht angenommen.
 **Immer nur ein LumiViz.** Läuft LumiViz schon und wird es noch einmal
 gestartet, entsteht **kein zweites Fenster**: der neue Start gibt seine Datei
 an das laufende LumiViz ab und beendet sich. Das laufende LumiViz kommt nach
-vorn und lädt die Datei — wie beim Doppelklick im Effect Browser, also mit
+vorn und lädt die Datei — wie beim Doppelklick im Effekt-Browser, also mit
 der Rückfrage, wenn an der Kette, der Karaoke-Ebene oder der Komposition etwas
 ungespeichert ist. Ohne Datei gestartet, kommt nur das Fenster nach vorn.
 
@@ -4155,7 +4164,7 @@ ungespeichert ist. Ohne Datei gestartet, kommt nur das Fenster nach vorn.
   läuft von jedem Ort eines — nebeneinander.
 - Mit dem Schalter `--new-instance` startet bewusst ein weiteres LumiViz
   derselben Programmdatei: `LumiViz.exe --new-instance`, auch zusammen mit
-  einer Datei. Einen Haken dafür in den Settings gibt es absichtlich nicht.
+  einer Datei. Einen Haken dafür in den Einstellungen gibt es absichtlich nicht.
 
 Mehrere LumiViz zugleich teilen sich alles, was gespeichert wird: die
 Einstellungen, die Fensteranordnung, die laufende Karaoke-Ebene, die Playlist
@@ -4175,6 +4184,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.222.0 | 2026-12-25 | Umstellung S308, Teil C. Die Oberfläche ist deutsch oder englisch: §8 NEU „Sprache der Oberfläche“; alle genannten Menüs, Knöpfe und Felder mit ihrem deutschen Namen. |
 | 1.221.0 | 2026-12-23 | Session 306 (31f, HP7-2 a, HP7-3 a). §16 „Spuren über der Zeit“: **Sustain** an den gerechneten Klavieren stufenlos (halbes Pedal); Beispiel `half_pedal_demo`. |
 | 1.220.0 | 2026-12-22 | Session 304 (31g). §16 Gerechnete Instrumente: die Register und die zwei Manuale des Cembalos. |
 | 1.219.0 | 2026-12-22 | Session 304 (31g). §16 „Spuren über der Zeit“: Haken und Zeile **Voices**, Untermenü **Voice** an der Note, Stimmen ausblenden. |

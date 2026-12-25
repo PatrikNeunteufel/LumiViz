@@ -3,7 +3,7 @@
 > **Version:** 1.1.0  
 > **Datum:** 2026-12-23 (Session 308)  
 > **Typ:** Glossar zum [Plan](Englische_Codebasis_Plan.md), Schritt A1  
-> **Status:** §1 bis §10 freigegeben von Patrik am 2026-12-23, §11 ergänzt von der Cloud-Sitzung am 2026-12-24  
+> **Status:** §1 bis §10 freigegeben von Patrik am 2026-12-23, §11 und §12 ergänzt von der Cloud-Sitzung am 2026-12-24  
 > **Sprache:** Deutsch
 
 Ein deutscher Begriff bekommt überall dasselbe englische Wort. Die Liste deckt die häufigen Wortteile der Bezeichner und Dateinamen ab. Den
@@ -1276,3 +1276,35 @@ Namensräume: `messung` → `measure`, `papp` → `fake`, `modelltest` → `mode
 `shadervorlagen` → `shadertemplates`, `feldtabelle` → `fieldtable`, `parambaum` → `paramtree`, `suchordner` → `searchfolders`, `zufall` →
 `randomness`, `saat` → `seed`, `dynamik` → `dynamics`, `umlauf` → `roundtrip`. Skripte hängen an Namen, die sonst eine Funktion von Python
 verdeckten, einen Unterstrich an (`list_`).
+
+## 12. Fachwörter in der deutschen Oberfläche
+
+Die Einträge stehen in `projects/apps/LumiViz/language/lumiviz_de.ts`. Was in beiden Sprachen gleich lautet, führt `tools/lang/same_ok.txt` mit
+Grund.
+
+| Englisch | In der deutschen Oberfläche | Bemerkung |
+|---|---|---|
+| Loop, Clip, Take | bleibt englisch | Musiksprache |
+| Sample, Kit | bleibt englisch |  |
+| Mute, Solo, Pan, Gain, Limiter | bleibt englisch | Mischpult |
+| Pitch, Bend, Vibrato, Expression | bleibt englisch | Spielweisen und Spuren; *Pitch* einer Kamera heißt Neigung |
+| Attack, Decay, Sustain, Release | bleibt englisch | Hüllkurve; das Pedal heißt ebenfalls Sustain |
+| Drive, Feedback, Sidechain | bleibt englisch | Effekte im Clip |
+| Swing, Strum, Slide, Growl, Fall, Doit | bleibt englisch | Spielanweisungen |
+| Preset, Playlist, Player, Visualizer | bleibt englisch |  |
+| Beat | bleibt englisch | in der Bildseite; im Takt der Schlag |
+| Frame, Shader, Mesh, Warp, Blend | bleibt englisch | Bildtechnik |
+| Namen der Effekte und Module | bleibt englisch | SuperScope, Set Render Mode …; sie stehen so in AVS, MilkDrop und den Dateien |
+| Namen von Presets, Farbverläufen, Vorlagen | bleibt englisch | sie stehen in den Dateien und gelten als Eigennamen |
+| Namen eigener Dinge | bleibt, wie eingegeben |  |
+| Akkordnamen, Rollen eines Kits | bleibt englisch | Werte der Dateien (`kick`, `hat`, `m7`) |
+| Publish | Weitergeben |  |
+| Track | Spur | bei einer Audiodatei die Nummer |
+| Layer | Schicht | im Instrument; in Milkdrop die Ebene |
+| Level | Pegel |  |
+| Strength | Stärke |  |
+| Effect Chain | Effektkette |  |
+| Lyrics | Songtext |  |
+| Gradient | Verlauf |  |
+| Settings | Einstellungen |  |
+| Core | Kern | gerechnetes Instrument |

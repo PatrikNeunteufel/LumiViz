@@ -92,7 +92,7 @@ Keine öffnet einen Dialog. Eine relative Datei gilt ab dem Root des Projekts
 | `wiedergabe start\|pause\|stopp` | Transport des Composers | — |
 | `schleife an\|aus` | Loop des Composers | — |
 | `sync_kette an\|aus` | Sync on Effect Chain | — |
-| `panel_zeigen name=<Kennung oder Titel>` | Panel öffnen und nach vorn | — |
+| `panel_zeigen name=<Kennung oder Titel>` | Panel öffnen und nach vorn; der Titel gilt in der Sprache der Oberfläche, die Kennung immer | — |
 | `preset_laden datei=<pfad>` | `.avs`, `.milk`, `.lvfx`, `.lvfx2` in die Effektkette | fragt vorher |
 | `karaoke an\|aus` | Schalter Karaoke on | — |
 | `karaoke_laden datei=<pfad>` | `.lvkar` in die Karaoke-Ebene, schaltet sie ein | fragt vorher |
