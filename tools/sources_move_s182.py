@@ -49,8 +49,8 @@ def plan():
     for p in sorted((R / "dld").glob("*")):
         result.append((p, "noten/imslp" if p.name.startswith("IMSLP") else "hammer-saite", True))
     result += [(p, "noten/tabs", True) for p in sorted((R / "asset/free_Tabs").glob("*")) if p.is_file()]
-    for k, thema in FAMILY.items():
-        result += [(p, thema, False) for p in sorted((IC / "klassen" / k / "quellen").glob("*")) if p.is_file() and p.name != "SHA256SUMS"]
+    for k, topic in FAMILY.items():
+        result += [(p, topic, False) for p in sorted((IC / "klassen" / k / "quellen").glob("*")) if p.is_file() and p.name != "SHA256SUMS"]
     for p in sorted((IC / "gemeinsam/quellen").glob("*")):
         result.append((p, next(t for n, t in SHARED.items() if p.name.startswith(n)), False))
     for p in sorted((IC / "dld").glob("*")):
@@ -61,14 +61,14 @@ def plan():
 def copy():
     arrived = {}  # sha -> target
     rows = ["sha256\tziel\tquelle\tvermerk"]
-    for source, thema, _ in plan():
+    for source, topic, _ in plan():
         h = sha(source)
         if h in arrived:
             rows.append(f"{h}\t{arrived[h]}\t{source}\tdoppelt")
             continue
-        if thema is None:
+        if topic is None:
             raise SystemExit(f"no assignment and no duplicate: {source}")
-        target_path = TARGET / thema / source.name
+        target_path = TARGET / topic / source.name
         if target_path.exists() and sha(target_path) != h:
             raise SystemExit(f"Target exists with different content: {target_path}")
         target_path.parent.mkdir(parents=True, exist_ok=True)

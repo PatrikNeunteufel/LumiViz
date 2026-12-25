@@ -21,10 +21,10 @@
  *   middle and at `windMax`, the measurement chain of the test bench S190.
  * - The tuner: the melodica bit for bit equal to the file, guard for stale values; all four only with
  *   `LUMIVIZ_34J_TUNE=1`.
- * - Measurement case `LUMIVIZ_34J_MEASUREMENT=<datei.md>`: per instrument and key the target quantities of 34j-5 like the
+ * - Measurement case `LUMIVIZ_34J_MEASUREMENT=<file.md>`: per instrument and key the target quantities of 34j-5 like the
  *   test bench (`docs/modellierung/zunge/proben/2026-11-11_S190_pruefstand_ergebnisse.txt`), plus the loudness of the
  *   whole tone over the key range (finding S188) and the bend over the valve; without the variable only a message.
- * - Measurement case `LUMIVIZ_ZV12_MEASUREMENT=<datei.md>` (ZV12 a, ZV14 a, S192): the timbre over the pressure at the
+ * - Measurement case `LUMIVIZ_ZV12_MEASUREMENT=<file.md>` (ZV12 a, ZV14 a, S192): the timbre over the pressure at the
  *   target frequency and at the measured pitch, per reed and whole tone, plus variants at the lower treble of the
  * accordion. ****************************************************************************************
  */
@@ -1064,12 +1064,12 @@ Timbre timbre(const ReedPerformance& s, int note, double e, bool wholeTone)
 
 }  // namespace
 
-TEST_CASE("InstrumentModels ZV12 measurement case freeReed: timbre over the pressure (LUMIVIZ_ZV12_MEASUREMENT=<datei.md>)")
+TEST_CASE("InstrumentModels ZV12 measurement case freeReed: timbre over the pressure (LUMIVIZ_ZV12_MEASUREMENT=<file.md>)")
 {
     const char* target = std::getenv("LUMIVIZ_ZV12_MEASUREMENT");
     if (target == nullptr || *target == '\0')
     {
-        MESSAGE("LUMIVIZ_ZV12_MEASUREMENT=<datei.md> measures the timbre over the pressure at target frequency and measured pitch");
+        MESSAGE("LUMIVIZ_ZV12_MEASUREMENT=<file.md> measures the timbre over the pressure at target frequency and measured pitch");
         return;
     }
     std::ostringstream o;
@@ -1174,12 +1174,12 @@ TEST_CASE("InstrumentModels ZV12 measurement case freeReed: timbre over the pres
     MESSAGE("written: " << std::string(target));
 }
 
-TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantities of 34j-5 at the core (LUMIVIZ_34J_MEASUREMENT=<datei.md>)")
+TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantities of 34j-5 at the core (LUMIVIZ_34J_MEASUREMENT=<file.md>)")
 {
     const char* target = std::getenv("LUMIVIZ_34J_MEASUREMENT");
     if (target == nullptr || std::string(target).empty())
     {
-        MESSAGE("LUMIVIZ_34J_MEASUREMENT=<datei.md> measures per instrument and key the target quantities of 34j-5 at the tuned core");
+        MESSAGE("LUMIVIZ_34J_MEASUREMENT=<file.md> measures per instrument and key the target quantities of 34j-5 at the tuned core");
         return;
     }
     std::ostringstream o;

@@ -155,11 +155,11 @@ def sanitize(text, source, target_rel, missing):
         if z is None or (z[0] == "repo" and not (IC / filled).exists() and not filled.startswith(("rechnung", "hoertest"))):
             missing.append((source, file_path))
             return m.group(0)
-        art, place = z
-        if art == "repo":
+        kind, place = z
+        if kind == "repo":
             fresh = posixpath.relpath(place, posixpath.dirname(target_rel))
             return f"{image}[{word}]({quote(fresh)}{'#' + anchor if anchor else ''}{title})"
-        if art == "extern":
+        if kind == "extern":
             return f"{word} (`{place}`)"
         return f"{word} (*{place}*)"
     return LINK.sub(replace_tags, text)
@@ -168,7 +168,7 @@ def sanitize(text, source, target_rel, missing):
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--dry-run", action="store_true")
-    trocken = a.parse_args().trocken
+    dry_run = a.parse_args().dry_run
     files = ic_files()
     plan, missing, sanitized = [], [], 0
     for d in files_to_take(files):
@@ -188,20 +188,20 @@ def main():
         text = raw.decode("utf-8-sig")
         fresh = sanitize(text, d, z, missing)
         sanitized += sum(1 for x, y in zip(LINK.findall(text), LINK.findall(fresh)) if x != y)
-        if not trocken:
+        if not dry_run:
             target_p = R / z
             target_p.parent.mkdir(parents=True, exist_ok=True)
             target_p.write_bytes((b"\xef\xbb\xbf" if bom else b"") + fresh.encode("utf-8"))
-    je = {}
+    per = {}
     for _, z in plan:
-        je.setdefault(posixpath.dirname(z).replace(MOD + "/", ""), 0)
-        je[posixpath.dirname(z).replace(MOD + "/", "")] += 1
-    for o, n in sorted(je.items()):
+        per.setdefault(posixpath.dirname(z).replace(MOD + "/", ""), 0)
+        per[posixpath.dirname(z).replace(MOD + "/", "")] += 1
+    for o, n in sorted(per.items()):
         print(f"{n:4}  {o}")
     print(f"{len(plan)} documents, {sanitized} links changed, {len(missing)} links without target")
     for q, p in missing:
         print(f"  WITHOUT TARGET: {q} -> {p}")
-    if trocken:
+    if dry_run:
         print("(dry run — nothing written)")
 
 

@@ -278,13 +278,13 @@ def mix(kit, instrument, x, rate, channels, log):
     main_entry = None
     for microphone, channel in channels.items():
         lane = x[:, channel - 1].astype(np.float64)
-        art, side_name = MICROPHONES[kit].get(microphone, ("nah", "M"))
-        if art == "nah":
+        kind, side_name = MICROPHONES[kit].get(microphone, ("nah", "M"))
+        if kind == "nah":
             if microphone not in own:
                 continue  # another drum: only crosstalk
             if main_entry is None and microphone == own[0]:
                 main_entry = lane
-        g = 10 ** (LEVELS_DB[art] / 20)
+        g = 10 ** (LEVELS_DB[kind] / 20)
         if side_name in ("L", "M"):
             left += g * lane
         if side_name in ("R", "M"):

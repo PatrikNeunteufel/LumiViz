@@ -73,7 +73,6 @@ projects/apps/LumiViz/include/*/* comment text:\ban\|aus\b|`an` or `aus` # value
 projects/apps/LumiViz/include/*/* comment text:`(?:komposition_(?:laden|schliessen)|(?:loop|preset|karaoke|titel)_laden|loop_wiedergabe|panel_zeigen|sync_kette)\b # actions of the Sichttest control
 projects/apps/LumiViz/include/*/panels/EelScriptEditing.hpp comment words:infos # English short form
 projects/apps/LumiViz/include/UI/panels/EelScriptEditing.hpp comment text:`shaderVorlage(?:Speichern)?` # object names of the widgets
-projects/apps/LumiViz/include/loop/InstrumentEditor.hpp comment text:\bKühreihen\b # title of a work
 projects/apps/LumiViz/include/services/VideoFrameUtil.hpp comment text:testvideo\.avi # name of a test file
 projects/apps/LumiViz/include/sichttest/Connection.hpp comment text:\bSichtTest_Helper\b # name of the external project
 projects/apps/LumiViz/include/sichttest/Connection.hpp comment text:\bSichttestSteuerung1\.dll\b|\bSICHTTEST_VORHANDEN\b # library and macro of the external SichtTest_Helper
@@ -98,10 +97,8 @@ projects/apps/LumiViz/tests/* comment text:\b(?:02_zupf_saite|07_lippe_rohr|10_z
 projects/apps/LumiViz/tests/* comment text:\b(?:stab|membran|klasse1|zunge|zupf|blech)_34[a-m]\b # name of a listening list
 projects/apps/LumiViz/tests/* comment text:\bHoerTest_Helper\b|\bHoertest\.exe\b|--liste-pruefen\b|\bHoerlisteStore\.hpp|\bSichttestSteuerung1\b # the listening and sight test programs, their option and a file named after them
 projects/apps/LumiViz/tests/* comment text:\bwerte/[\w*]*|\bkoerper/\w* # folders and files of the reference values
-projects/apps/LumiViz/tests/* comment text:cmake\\hoerproben[\w\\<>|]*|\bhoertest/listen/(?:ic/)?[\w<>]*|\btools/hoertest\b|\bklaenge\b # folders of the listening lists, on disk and in the repo
 projects/apps/LumiViz/tests/* comment text:werte/[\w.<>*-]*|\bdehner_bezug_<name>|`koerper/` # test data of the repository, whose files keep their names
 projects/apps/LumiViz/tests/common/TestSupport/GrandPianoLayer.hpp comment text:`hammerSaite` # old key of the file format, gone since S175
-projects/apps/LumiViz/tests/common/TestSupport/LoopWithoutEngine.hpp comment text:\b(?:NUR|OHNE)\b # keywords of the CMake function lumi_asset
 projects/apps/LumiViz/tests/common/TestSupport/PackageInventory.hpp comment text:`frei/` # folder the helper creates
 projects/apps/LumiViz/tests/common/TestSupport/Search.hpp comment text:\bunten\|oben\b|_fest\b|\b(?:lambda|ende|iterationen)_je_taste\b|"aktiv"|\boptionen<Tab> # lines and values of the search files
 projects/apps/LumiViz/tests/integration/* comment text:memory "(?:Test-Eingaben wie im Programm|Datei-Felder[\s/]+immer schreiben)" # titles of German notes
@@ -149,3 +146,25 @@ tools/hoertest/* comment text:[\w./\\<>*-]*(?:[Hh]oertest|HoerTest|[Hh]oerliste|
 tools/hoertest/hoertest.py comment words:titel|fragen|rechts|klaenge|datei|taste|staerke|fassung|sekunden|vergleiche|kontrolle|antworten|auswertung # keys and files of the format of the makeshift
 tools/ic_docs_move_s182.py comment text:"weg"|`(?:rechnung|gemeinsam|klassen)/[^`]*` # tag in the result; folders in instruments-calculation
 tools/lang/* comment words:der|und|geladen|zuletzt|teil|zahl|saite|saitenlast # examples of German words
+
+# --- identifiers that stay ---
+projects/apps/LumiViz/*sichttest/Connection.cpp ident words:.* # interface of the Sichttest control DLL (names/places.txt), other programs share it
+*EffectChain.hpp ident words:verweis|geometrie|puffer|wechsel|fading|ausblend # fields named like their keys in the file format
+*ChainSerializer.cpp ident words:verweis|geometrie|puffer|wechsel|fading|ausblend # the same fields
+*MultiEffectPanel.cpp ident words:verweis|geometrie|puffer|wechsel|fading|ausblend # the same fields
+*FieldBindings.cpp ident words:geometrie # field named like its key in the file format
+*MultiEffectVisualizer.cpp ident words:verweis|geometrie|puffer|wechsel|fading|ausblend # the same fields
+*EffectChain.hpp comment text:`(?:v = s\*neu \+ \(1-s\)\*alt|fract\([^`]*\)|> 0,01 \? 50/50 : ersetzen)`|\(Entwurf §2\.4\) # shown as tooltips, which stay as in the reference (harvest_field_docs.py)
+asset/calibration/sichttest/sichttest_auto.py ident words:gestalt|staerke|richtung|winkel # keys of the preset file, given as keywords of dict()
+*GpuInfo.cpp ident words:kern # macOS: kern_return_t
+tools/*patched* ident words:groesse|zaehler # foreign code
+tools/MilkdropRef/src/milkdropref_main.cpp ident words:zaehler # exported by the patched ns-eel
+*test_LoopSalamanderListeningSamples.cpp ident words:hoertest # the folder hoertest/
+tools/hoertest/* filename words:hoertest # the folder hoertest/
+* testname text:<[\w.]+>|HoerTest_Helper|\b(?:IC )?test_[a-z]+\b|\bIC normiere\b|\bhammer_vorgabe\b|Stimmung\.inc|werte/\w+(?:\.\w+)?|\b(?:loop_werte|salamander_\w+)\.txt # files, tests and programs of instruments-calculation or outside that keep their names
+*test_ComposerSichttestStart.cpp testname words:aus|zeigen|laden # actions of the Sichttest control
+*test_LoopPlayer.cpp testname words:laden|wiedergabe # actions of the Sichttest control
+*test_GpuParticlesWrapper.cpp testname words:kraft # function the user writes in GLSL
+*test_PixelFilterWrapper.cpp testname words:farbe # function the user writes in GLSL
+*test_PaletteUi.cpp ident words:verweis # field of EffectChain.hpp named like its key in the file
+*test_IsfImport.cpp ident words:geometrie # field of EffectChain.hpp named like its key in the file

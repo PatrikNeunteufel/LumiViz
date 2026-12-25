@@ -379,7 +379,7 @@ TEST_CASE("Loop body 31c-7 tone through the soundboard (AW1 a; FT1 a; PG1 a)")
     toneCache().clear();
 }
 
-TEST_CASE("Loop Koerper 31c-7 Body not found (SB1 a)")
+TEST_CASE("Loop Body 31c-7 Body not found (SB1 a)")
 {
     // an instrument whose body does not exist: the tone sounds without a soundboard, the report says so once
     toneCache().clear();

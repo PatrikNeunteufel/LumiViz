@@ -33,8 +33,8 @@
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "HoerlisteStore.hpp"
-#include "HoerlisteLevel.hpp"
+#include "ListeningListStore.hpp"
+#include "ListeningListLevel.hpp"
 #include "loop/Keyboard.hpp"
 
 #include <QDir>
@@ -365,7 +365,7 @@ TEST_CASE("Loop drum 34h-6 listening samples (LUMIVIZ_34H_WAV) — list for Hoer
     // Tool (partial plan 34h-6): writes the list of the drums in the format of HoerTest_Helper (its concept §11, §12,
     // schema 1; pattern `hoertest/listen/stab_34g`) into the folder of the variable — the listening place
     // `…\cmake\hoerproben\LumiViz\membran_34h` (AU3, S182; list and fingerprints afterwards also versioned under
-    // `hoertest/listen/membran_34h`, AU3-1 a): `liste.json`, `klaenge/` (gitignored) and `sounds.sha256`. Computed as
+    // `hoertest/listen/membran_34h`, AU3-1 a): `liste.json`, `klaenge/` (gitignored) and `klaenge.sha256`. Computed as
     // in the program (renderTone from the file), held 1.5 s; every sound at a common level (at most −23 LUFS, no peak
     // above 0.89). The strengths a-18, a-9, a0 are the velocities pp, mf, ff of IC (TM1 a: tempoFf · 10^(velocity
     // level/20); tempoPp = tempoFf/8).

@@ -945,14 +945,14 @@ def counter_value(field: dict, typkey: str, all_: dict[str, dict]):
         number_value = HANDCRAFTED[filled]
         return number_value if number_value != "" else None
 
-    art = field["art"]
+    kind = field["art"]
     default_value = field["default"]
     panel = field.get("panel", "")
 
-    if art == "bool":
+    if kind == "bool":
         return not default_value
 
-    if art == "zahl":
+    if kind == "zahl":
         if panel == "farbe":
             return 0xFF00FF
         if field.get("enumWerte"):
@@ -985,7 +985,7 @@ def counter_value(field: dict, typkey: str, all_: dict[str, dict]):
             number_value = int(number_value)
         return number_value if number_value != default_value else None
 
-    if art == "liste":
+    if kind == "liste":
         # A table of FIXED length is read at all positions. Two
         # colors filled only the first two — and Dot Plane read all five
         # nevertheless (`params.colors[t]`, t up to 4). Worse: the second color hit
@@ -1016,7 +1016,7 @@ def counter_value(field: dict, typkey: str, all_: dict[str, dict]):
             parameter_table.append(next(c for c in PALETTE[i:] + PALETTE if c != old))
         return parameter_table
 
-    if art == "text":
+    if kind == "text":
         vars_ = field.get("skriptvars") or []
         if not vars_:
             return None

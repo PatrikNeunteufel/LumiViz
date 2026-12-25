@@ -1431,7 +1431,7 @@ Patrik), eigene `Include.cmake` (hängt an `Own`), in `Solution.json` nur für d
 ✅ **EG1 a** (Patrik S148): **Der Eigenlöser teilt das Fenster selbst und reicht jede Mode an einen Empfänger
 weiter**; zurück kommen nur die Frequenzen. Schnittstelle `EigenSolver` (`name()`, `solve(EigenJob)`, Liste
 `eigenSolvers()` wie `netzgeber()`): hinein K und M als `SparseMatrix`, Fenster `fromHz`/`toHz`, Toleranz, Empfänger
-`jeMode` (aufsteigend; leer = nur Frequenzen) und `advance` (Fortschritt, Abbruch); heraus Frequenzen, `inWindow`
+`perMode` (aufsteigend; leer = nur Frequenzen) und `advance` (Fortschritt, Abbruch); heraus Frequenzen, `inWindow`
 (Zahl der Eigenwerte im Fenster nach dem Trägheitssatz von Sylvester — Pflicht jeder Umsetzung, damit die
 Vollständigkeit auch am Steinway prüfbar ist), Zahl der Faktorisierungen, Sekunden, Fehler. Formen bezüglich M
 normiert, nach `PlateSystem::free` nummeriert. Grund: Shifts, Ränder der Teilfenster und doppelte Moden dort hängen
@@ -1500,7 +1500,7 @@ Bass zu Diskant gegen *Salamander* deutlich daneben findet (dann dort anpassen, 
 
 ✅ **PL31c-5 a** (Patrik S148): **31c-5 in vier Teilschritten, der statistische Teil dabei.** **31c-5a** Hörorte im
 Bauplan (`.lvinstbodyplan` Fassung 2, Liste `listeningPoints`; Fassung 1 bleibt lesbar), die Lagen nach BM6-1 a aus
-`make_steinway_d.py`. **31c-5b** Auswertung je Mode in `InstrumentBody`, während die Moden kommen (`jeMode`): der Wert
+`make_steinway_d.py`. **31c-5b** Auswertung je Mode in `InstrumentBody`, während die Moden kommen (`perMode`): der Wert
 der Form an jedem Stegpunkt (über die Ansatzfunktionen des Elements, in dem er liegt), daraus die Masse je Stegpunkt;
 die Dämpfung nach RT-0425 Gl. 1; je Hörort das Abstrahlgewicht aus dem Rayleigh-Integral über die Gauss-Punkte des
 Netzes, komplex bei der Frequenz der Mode (Betrag und Laufzeit — über die schmale Bandbreite einer Mode ändert sich das
@@ -3642,7 +3642,7 @@ wie die Struktur reicht und 1,5 s (K5 a; reicht überall über das Ziel `huelle_
 an der Struktur (`modelQuantities`); `valuesFrom` rechnet viele Auswertungen zugleich auf einem Pool (höchstens 11 Threads,
 die längsten Töne zuerst). `SearchCurves.hpp`: die neun Kurven nach der Tabelle des Auftrags, **232 Parameter** (decay,
 lateDecay, highDecay, gamma, h je 30; detune, u leise, u laut je 26 im Chor ab zwei Saiten; delta 4), Startpunkte 1 und
-2, `clamp`, `stringFrom` (Stützpunkte, keine Abweichungen, die späte Stufe nie kürzer als die frühe). `parallelJe`,
+2, `clamp`, `stringFrom` (Stützpunkte, keine Abweichungen, die späte Stufe nie kürzer als die frühe). `parallelPer`,
 `grandPianoWith` und `bensaBand` stehen jetzt dort statt in `test_LoopSalamanderProbe.cpp`. Neu `test_LoopSalamanderZiel`
 (vier Fälle und das Werkzeug `LUMIVIZ_75_NULL_PROBE`). **Lesarten (Claude S162):** (1) Eine Kurve trägt an allen 30
 gemessenen Tasten einen Stützpunkt — frei an den berechtigten, fest mit dem Wert der Vorgabe an den übrigen; sonst
@@ -3863,7 +3863,7 @@ je Größe — vier Größen, bei 18 Tests fast eine falsche Meldung zu erwarten
 noch wenige Tasten (unter rund acht) nicht getroffen sind — dann erkennt Holm selbst eine einheitliche Richtung nicht.
 
 **7.5.12 gebaut (S165, Opus 5.5; Bauauftrag `.claude/handover/auftrag_7.5.12.md`) — Probelauf an sechs Tasten: A4 macht
-es schlechter.** Gebaut unter `tests/unit/UnitTests/`, kein Rechenkern: `levenbergMarquardtJeBlock` (A2: je Taste λ,
+es schlechter.** Gebaut unter `tests/unit/UnitTests/`, kein Rechenkern: `levenbergMarquardtPerBlock` (A2: je Taste λ,
 Annahme, Ende; alle aktiven Tasten in einem Aufruf; A3: Stützpunkte unter 0,1 Toleranzen ohne Schritt, je Iteration neu),
 `SearchOptions` (A1: δ an allen Tasten frei ab 0,01 Cent; `detune` fest), Startpunkt 3 und `bestPerKey` (A5),
 `BeatingStep.hpp` (A4: 15 Rasterpunkte, Goldener Schnitt, die Mitte des letzten Intervalls; der Start bleibt, wenn er
@@ -3949,7 +3949,7 @@ Patrik S157; je Teilschritt eng unter Release-clang, am Ende 8.7 beide Compiler 
   entscheidet, ob SM4 b vor 8.5 läuft; der Bau 8.2–8.4 läuft in beiden Fällen.
 - **8.2 Instrument** `grand_piano.lvinst`: **vom Programm geschrieben, nicht von Hand** — Werkzeug in
   `test_LoopHammerString.cpp`: `LUMIVIZ_GRAND_PIANO_WRITE=1` schreibt `asset/loop/instruments/grand_piano.lvinst`
-  (vom Arbeitsordner aus, also aus dem Projekt-Root) aus `modeltest::grandPiano("lib:steinway_d")` über `alsJson`:
+  (vom Arbeitsordner aus, also aus dem Projekt-Root) aus `modeltest::grandPiano("lib:steinway_d")` über `asJson`:
   eine Schicht „Hammer string“ (`waveform` `string`, `stringModel` `modal`, `excitation` `hammer`), `hammerString`
   mit **allen** Kurven gleich der Vorgabe (`defaultHammerString()`, Datei-Felder immer schreiben), `keyboard` gleich
   `Keyboard{}` (Umfang A0–C8, `undampedFrom` 89, Pedale Una corda / Sostenuto / Sustain), Titel *Grand Piano*, Fassung
@@ -3961,7 +3961,7 @@ Patrik S157; je Teilschritt eng unter Release-clang, am Ende 8.7 beide Compiler 
   (`test_LoopHammerString.cpp`, Fall „31d-8 grand_piano trägt die Vorgabe“): die mitgelieferte Datei gelesen, ihre
   `hammerSaite` gleich `defaultHammerString()` und ihre `keyboard` gleich `Keyboard{}` — meldet er Abweichung, ist das
   Werkzeug neu zu fahren (nach 8.6 und nach 7.5.6; Meldung nennt die Variable). **Zahlen:** `test_LoopInstrument.cpp`
-  Zeile mit `alle.size() == 107` → 108, `instruments().size() == 107` → 108, `jeArt["keys"] == 9` → 10, die Namensliste
+  Zeile mit `alle.size() == 107` → 108, `instruments().size() == 107` → 108, `perKind["keys"] == 9` → 10, die Namensliste
   im selben Fall um `grand_piano`; `test_LoopInstrumentPalette.cpp` `below("Keys").size() == 9` → 10;
   `asset/loop/README.md` Abschnitt *instruments/* um einen Absatz (Herkunft: Werkzeug, nicht Skript; nach einer neuen
   Vorgabe neu schreiben). `test_LoopWerte` rechnet für das Instrument drei Töne (bei Hammer rund 2–5 s — zulässig).
@@ -4933,7 +4933,7 @@ teilen gleiche Clips unter gleichem Tempo eine Datei, ein Punkt außerhalb frier
 Spur in jeden Abdruck: jede Änderung irgendwo an der Spur fror alle Clips neu ein — gerechnet wurde dabei richtig, die
 Wellenform entsteht aus `clipVersion` mit der ganzen Spur an der Stelle des Clips). Ein Punkt genau am Ende des
 Ausschnitts zählt mit (dort kann eine Rampe enden). Der Composer (TP1-6 a) rechnete schon seit SPT-3 nach der Spur:
-Länge über `passMs` (Zeitachse des Composers, `loopAlsSong`), Durchlauf des Klangerzeugers über
+Länge über `passMs` (Zeitachse des Composers, `loopAsSong`), Durchlauf des Klangerzeugers über
 `Procedure::passFrames` aus der Tempoachse, jeder Durchlauf von vorn; SPT-4 hält das mit einem Test fest.
 **Geprüft:** `test_LoopTempo` „SPT-4 Freeze-Abdruck …“ (Clip unter festem Tempo nach einer Rampe gleich dem Clip im
 festen Loop, Punkt davor und dahinter gleich, Punkt im Clip verschieden, mit Echo der Punkt dahinter verschieden,
@@ -6583,7 +6583,7 @@ roter Test hätte drei mögliche Ursachen, und Wettläufe sind selten und schwer
 wenn 29a sehr klein ausfällt — dann gehört es an den Anfang von 29b, die Reihenfolge bleibt.
 
 ✅ **TV2 a** (Patrik S142): **Der Schlüssel ist ein Fingerabdruck der Eingaben.** Tonname + Rate +
-Hash über das Instrument, wie es in die Datei geschrieben würde (`alsJson`), dazu je Sample-Schicht
+Hash über das Instrument, wie es in die Datei geschrieben würde (`asJson`), dazu je Sample-Schicht
 Größe und Änderungszeit der Datei (der Schlüssel von `sampleData`) und je Shape-Schicht der Inhalt
 der Zeichnung. Ein geändertes Instrument bekommt neue Schlüssel, seine alten Töne fallen mit der Zeit
 über die Grenze heraus; alle anderen bleiben. `instrumentRevision()` heißt für den Speicher nur noch

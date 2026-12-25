@@ -769,9 +769,9 @@ TEST_CASE("Loop Signal path measurement: eight effect blocks on the layer and on
     // the computer has throttled and the number does not count. Only checked: that it is sustainable.
     const LayerFilter filter{FilterKind::Bandpass, 3.0, 2.0, 0.4};
     Instrument one = withChain(Oscillation::Sawtooth, {filter, LayerDrive{0.3}, LayerEnvelope{}});
-    Instrument acht = withChain(Oscillation::Sawtooth, {filter, LayerDrive{0.3}, filter, LayerDrive{0.3}, filter, LayerEnvelope{},
+    Instrument eight = withChain(Oscillation::Sawtooth, {filter, LayerDrive{0.3}, filter, LayerDrive{0.3}, filter, LayerEnvelope{},
                                                    filter, LayerDrive{0.3}});
-    for (Instrument* instrument : {&one, &acht})
+    for (Instrument* instrument : {&one, &eight})
     {
         instrument->layers[0].voices = 3;
         instrument->layers[0].releaseMs = 1000.0;
@@ -793,7 +793,7 @@ TEST_CASE("Loop Signal path measurement: eight effect blocks on the layer and on
         return best;
     };
     const double layerOne = measureTone("Schicht mit Filter, Drive, Envelope", one);
-    const double layerEight = measureTone("Schicht mit acht Bausteinen (vier Filter, drei Drive)", acht);
+    const double layerEight = measureTone("Schicht mit acht Bausteinen (vier Filter, drei Drive)", eight);
     // a tone is computed ahead, not in the audio thread: it may take time, but not forever
     CHECK(layerEight < 1000.0);
     MESSAGE("Layer: eight effect blocks cost " << layerEight / layerOne << "x the old chain");
@@ -809,9 +809,9 @@ TEST_CASE("Loop Signal path measurement: eight effect blocks on the layer and on
     }
     const ClipHall hall{true, 0.5, 1.8, 0.4, 0.25};
     const ClipEffects oldChain{{ClipDistortion{true, 0.3, 0.5, 1.0}, ClipEcho{true, EchoTime::DottedEighth, 0.4, 0.3, 0.35}, hall}};
-    const ClipEffects achtHall{{hall, hall, hall, hall, hall, hall, hall, hall}};
+    const ClipEffects eightReverbs{{hall, hall, hall, hall, hall, hall, hall, hall}};
     const ClipFilter clipFilter{true, FilterKind::LowPass, 2000.0, 0.3};
-    const ClipEffects achtFilter{{clipFilter, clipFilter, clipFilter, clipFilter, clipFilter, clipFilter, clipFilter, clipFilter}};
+    const ClipEffects eightFilters{{clipFilter, clipFilter, clipFilter, clipFilter, clipFilter, clipFilter, clipFilter, clipFilter}};
     const auto measureChain = [&](const std::string& name, const ClipEffects& effects) {
         double best = 1.0e30;
         for (int run = 1; run <= 3; ++run)
@@ -832,8 +832,8 @@ TEST_CASE("Loop Signal path measurement: eight effect blocks on the layer and on
         return best;
     };
     const double old = measureChain("Clip mit Distortion, Echo, Reverb", oldChain);
-    const double reverbs = measureChain("Clip mit acht Reverb", achtHall);
-    const double filterChain = measureChain("Clip mit acht Filtern", achtFilter);
+    const double reverbs = measureChain("Clip mit acht Reverb", eightReverbs);
+    const double filterChain = measureChain("Clip mit acht Filtern", eightFilters);
     // the chain computes in the audio thread: it must be faster than the tone plays
     CHECK(old < 1000.0);
     CHECK(reverbs < 1000.0);

@@ -102,8 +102,8 @@ def main() -> int:
     ap.add_argument("--size", default="640x480")
     a = ap.parse_args()
     probes = [
-        ("spektrum", dict(samples=128, spektrum=1, scaling="3.54480", smoothing="0.13000", k=0.4)),
-        ("wellenform", dict(samples=128, spektrum=0, scaling="1.00000", smoothing="0.00000", k=0.2)),
+        ("spektrum", dict(samples=128, spectrum=1, scaling="3.54480", smoothing="0.13000", k=0.4)),
+        ("wellenform", dict(samples=128, spectrum=0, scaling="1.00000", smoothing="0.00000", k=0.2)),
     ]
     for name, p in probes:
         milk = preset(f"Spektrum_{name}", **p)

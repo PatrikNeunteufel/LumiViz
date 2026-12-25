@@ -152,10 +152,10 @@ TEST_CASE("Shape SVG: more than 64 — the longest stay in their order; the chec
     CHECK(checked == 1);
     CHECK(seventy.parts.back().selected);
 
-    const shape::SvgContours acht = shape::svgContours(squares(8));
-    REQUIRE(acht.parts.size() == 8);
-    CHECK(acht.dropped == 0);
-    for (const shape::SvgPart& t : acht.parts) CHECK(t.selected);
+    const shape::SvgContours eighth = shape::svgContours(squares(8));
+    REQUIRE(eighth.parts.size() == 8);
+    CHECK(eighth.dropped == 0);
+    for (const shape::SvgPart& t : eighth.parts) CHECK(t.selected);
 
     const shape::SvgContours nine = shape::svgContours(squares(9));
     REQUIRE(nine.parts.size() == 9);

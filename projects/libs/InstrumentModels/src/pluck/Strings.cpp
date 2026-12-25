@@ -204,8 +204,8 @@ KeyString harpsichordFourFoot(int key)
     while (a + 2 < 5 && kFourFootShare[a + 1][0] <= key) ++a;
     const double u = std::clamp((key - kFourFootShare[a][0]) / (kFourFootShare[a + 1][0] - kFourFootShare[a][0]), 0.0, 1.0);
     const double ratio = (1 - u) * kFourFootShare[a][1] / kFourFootShare[a][2] + u * kFourFootShare[a + 1][1] / kFourFootShare[a + 1][2];
-    const KeyString acht = harpsichordString(key);
-    const double share = std::min((acht.length - acht.pluckPoint) / acht.length * ratio, 0.5);
+    const KeyString eightFoot = harpsichordString(key);
+    const double share = std::min((eightFoot.length - eightFoot.pluckPoint) / eightFoot.length * ratio, 0.5);
     KeyString s;
     s.values.mass = rho * kPi * d * d / 4;
     s.values.bendingStiffness = e * 1e9 * kPi * std::pow(d, 4) / 64;

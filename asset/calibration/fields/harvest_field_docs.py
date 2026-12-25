@@ -389,7 +389,7 @@ EXTRA_FIELDS = {
 }
 
 # Panel kind -> kind of the table (scalar fields only).
-PANEL_ART = {"int": "Integer", "double": "Decimal", "bool": "Switch",
+PANEL_KIND = {"int": "Integer", "double": "Decimal", "bool": "Switch",
              "enum": "Enumeration", "farbe": "Color"}
 FIELDBINDINGS_CPP = ROOT / "projects/apps/LumiViz/src/visualizers/FieldBindings.cpp"
 
@@ -435,16 +435,16 @@ def harvest_carriers() -> dict[str, str]:
             continue
         body = braced_block(src, m.end() - 1)
         if "runParamScript(" in body:
-            art = "ParamScript"
+            kind = "ParamScript"
         elif ("setNumber(" in body or "ScriptSlotHost" in body or "paramHost" in body
               or "fieldHostBefore(" in body):
-            art = "OwnHost"
+            kind = "OwnHost"
         else:
-            art = "None"
+            kind = "None"
         # Several run* functions per struct: the strongest statement wins.
         rank = {"ParamScript": 2, "OwnHost": 1, "None": 0}
-        if rank[art] >= rank.get(out.get(sm.group(1), "None"), 0):
-            out[sm.group(1)] = art
+        if rank[kind] >= rank.get(out.get(sm.group(1), "None"), 0):
+            out[sm.group(1)] = kind
     # The Host Switcher runs beforehand in runHostSwitchers() (without a Params argument)
     # and binds its fields to its own host there (S86).
     out["HostSwitcherParams"] = "OwnHost"
@@ -474,20 +474,20 @@ def write_fieldbindings(types_out: list[dict]) -> tuple[int, int, list[str]]:
         rows = []
         for f in sorted(t["felder"], key=lambda f: f["name"]):
             filled = f"{t['typkey']}.{f['name']}"
-            art = PANEL_ART.get(f.get("panel"))
+            kind = PANEL_KIND.get(f.get("panel"))
             extra_part = EXTRA_FIELDS.get(filled)
             if extra_part:
-                art = extra_part[0]
-            if art is None or f.get("art") not in ("zahl", "bool"):
+                kind = extra_part[0]
+            if kind is None or f.get("art") not in ("zahl", "bool"):
                 continue
             if extra_part:
                 lo, hi = extra_part[1], extra_part[2]
-            elif art == "Enumeration":
+            elif kind == "Enumeration":
                 lo = f.get("enumVersatz", 0)
                 hi = lo + max(1, f.get("enumWerte", 1)) - 1
-            elif art == "Switch":
+            elif kind == "Switch":
                 lo, hi = 0, 1
-            elif art == "Color":
+            elif kind == "Color":
                 lo = hi = None
             else:
                 lo, hi = f.get("lo"), f.get("hi")
@@ -495,7 +495,7 @@ def write_fieldbindings(types_out: list[dict]) -> tuple[int, int, list[str]]:
             rows.append(
                 f"        LV_FIELD({struct}, {f.get('feld', f['name'])}, "
                 f"{cpp_literal(f['name'])}, {cpp_literal(f['name'].lower())}, "
-                f"{cpp_literal(alias)}, {scale!r}, {art}, "
+                f"{cpp_literal(alias)}, {scale!r}, {kind}, "
                 f"{CLASSES.get(filled, 'Live')}, {number_cpp(lo)}, {number_cpp(hi)}),\n")
         if not rows:
             continue
@@ -707,7 +707,7 @@ def harvest_header() -> dict[tuple[str, str], dict]:
         body = src[sm.end():i - 1]           # <- isolate first, then search
 
         pending: list[str] = []              # `///` lines BEFORE the field
-        im_block = False                     # inside a Doxygen block comment above the field
+        in_block = False                     # inside a Doxygen block comment above the field
         for line in join_declarations(body):
             s = line.strip()
             if s.startswith("///<"):
@@ -722,21 +722,21 @@ def harvest_header() -> dict[tuple[str, str], dict]:
             # control is dead in the original). The first paragraph is taken over:
             # the rest is reasoning for the reader of the code, not a tooltip.
             if s.startswith("/**"):
-                im_block, pending = True, []
+                in_block, pending = True, []
                 s = s[3:].strip()
                 if s and not s.startswith("*/"):
                     pending.append(s)
                 continue
-            if im_block:
+            if in_block:
                 if s.startswith("*/"):
-                    im_block = False
+                    in_block = False
                     continue
                 cleaned = s.lstrip("*").strip()
                 if cleaned.startswith("@"):     # @brief/@param … does not belong in the panel
                     continue
                 if not cleaned:                 # End of paragraph — the first one is enough
                     if pending:
-                        im_block = False
+                        in_block = False
                     continue
                 pending.append(cleaned)
                 continue

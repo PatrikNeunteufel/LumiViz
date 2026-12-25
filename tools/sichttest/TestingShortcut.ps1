@@ -17,20 +17,20 @@ param(
 )
 
 try {
-    $exePfad = [System.IO.Path]::GetFullPath($Exe)
-    if (-not (Test-Path -LiteralPath $exePfad)) {
-        Write-Host "[Sichttest] Warning: $exePfad is missing - no shortcut created"
+    $exePath = [System.IO.Path]::GetFullPath($Exe)
+    if (-not (Test-Path -LiteralPath $exePath)) {
+        Write-Host "[Sichttest] Warning: $exePath is missing - no shortcut created"
         exit 0
     }
-    $ordner = Split-Path -Parent $exePfad
-    $name = (Split-Path -Leaf $exePfad) + ' - Testing.lnk'
-    $ziel = Join-Path $ordner $name
+    $folder = Split-Path -Parent $exePath
+    $name = (Split-Path -Leaf $exePath) + ' - Testing.lnk'
+    $target = Join-Path $folder $name
 
     $shell = New-Object -ComObject WScript.Shell
-    $lnk = $shell.CreateShortcut($ziel)
-    $lnk.TargetPath = $exePfad
+    $lnk = $shell.CreateShortcut($target)
+    $lnk.TargetPath = $exePath
     $lnk.Arguments = '--testing'
-    $lnk.WorkingDirectory = $ordner
+    $lnk.WorkingDirectory = $folder
     $lnk.Description = 'Start LumiViz with the Sichttest control (--testing)'
     $lnk.Save()
     Write-Host "[Sichttest] $name"

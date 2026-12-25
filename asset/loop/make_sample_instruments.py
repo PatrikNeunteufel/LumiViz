@@ -23,15 +23,15 @@ from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
 
-from make_examples import als_text, layer
+from make_examples import as_text, layer
 
 HERE = Path(__file__).resolve().parent
 SAMPLES = HERE / "samples"
 ENVELOPE = {"type": "envelope"}
 
 
-def filt(art, cutoff, envelope=0.0, resonance=0.0):
-    return {"type": "filter", "filterType": art, "cutoff": cutoff, "envelope": envelope, "resonance": resonance}
+def filt(kind, cutoff, envelope=0.0, resonance=0.0):
+    return {"type": "filter", "filterType": kind, "cutoff": cutoff, "envelope": envelope, "resonance": resonance}
 
 
 def drive(amount):
@@ -184,7 +184,7 @@ def main():
     from instrument_catalog import complete, genres_from_loops
     genres = genres_from_loops()
     for name, data in INSTRUMENTS.items():
-        (HERE / "instruments" / (name + ".lvinst")).write_text(als_text(complete(name, data, genres)),
+        (HERE / "instruments" / (name + ".lvinst")).write_text(as_text(complete(name, data, genres)),
                                                                encoding="utf-8", newline="\n")
     print(len(INSTRUMENTS), "instruments from samples")
 

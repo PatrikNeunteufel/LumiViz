@@ -75,7 +75,7 @@ def main() -> int:
     args = ap.parse_args()
 
     raster = entries_of(args.raster)
-    zweit = entries_of(args.second)
+    second = entries_of(args.second)
     args.target.mkdir(parents=True, exist_ok=True)
     built = 0
 
@@ -87,17 +87,17 @@ def main() -> int:
     # --- Full cycle per blend mode ------------------------------------------------
     for blend, bname in sorted(BLEND_NAMES.items()):
         write(f"kreis_b{blend}_{bname}",
-                 raster + bufsave_entry(0, 0) + zweit
+                 raster + bufsave_entry(0, 0) + second
                  + bufsave_entry(1, 0, blend))
 
     # --- All eight buffers: does each write to its own slot? -----------------------
     for n in range(8):
         write(f"buffer_{n}",
-                 raster + bufsave_entry(0, n) + zweit + bufsave_entry(1, n))
+                 raster + bufsave_entry(0, n) + second + bufsave_entry(1, n))
 
     # --- Cross-check: save to 0, restore from 1 — must be EMPTY --------------------
     write("kreuz_0_nach_1",
-             raster + bufsave_entry(0, 0) + zweit + bufsave_entry(1, 1))
+             raster + bufsave_entry(0, 0) + second + bufsave_entry(1, 1))
 
     # --- Unwritten buffer: what does a restore without a save deliver? -------------
     write("leer_holen", raster + bufsave_entry(1, 5))
@@ -107,7 +107,7 @@ def main() -> int:
     write("nur_sichern", raster + bufsave_entry(0, 0))
 
     # --- dir >= 2: alternates the direction on every call --------------------------
-    write("wechselnd", raster + bufsave_entry(2, 0) + zweit
+    write("wechselnd", raster + bufsave_entry(2, 0) + second
              + bufsave_entry(2, 0))
 
     print(f"{built} probes -> {args.target}")

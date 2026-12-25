@@ -35,8 +35,8 @@
 #include "loop/Recording.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "HoerlisteStore.hpp"
-#include "HoerlisteLevel.hpp"
+#include "ListeningListStore.hpp"
+#include "ListeningListLevel.hpp"
 #include "TemplateWithoutFile.hpp"
 #include "loop/Keyboard.hpp"
 

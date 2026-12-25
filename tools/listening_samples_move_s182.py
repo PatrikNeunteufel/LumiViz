@@ -50,8 +50,8 @@ def plan():
             continue
         for p in sorted(l.rglob("*")):
             if p.is_file():
-                im_repo = p.parent == l
-                result.append((p, TARGET / "LumiViz" / l.name / p.relative_to(l), not im_repo))
+                in_repo = p.parent == l
+                result.append((p, TARGET / "LumiViz" / l.name / p.relative_to(l), not in_repo))
     for o in sorted(list(HANDOVER.glob("hoerproben_*")) + [HANDOVER / "salamander_31d3", HANDOVER / "salamander_31d6"]):
         for p in sorted(o.rglob("*")):
             if p.is_file():

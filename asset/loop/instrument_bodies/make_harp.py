@@ -85,7 +85,7 @@ STRINGS_HZ = [2960, 2637, 2489, 2218, 1976, 1864, 1661, 1480, 1318, 1244, 1109, 
 NAMES = ["00", "0"] + [str(k) for k in range(1, 45)]
 # Strings (Tab. 2.1 / 2.2, read from the image, S198), string 00 ... 34: diameter mm, length m (00 ... 8 nylon, from 9 gut);
 # string 35 ... 44: diameter of the steel core mm, length m
-DARM_AB = 10
+GUT_FROM = 10
 STRINGS_MONO = [(0.52, 0.071), (0.52, 0.082), (0.56, 0.088), (0.56, 0.095), (0.61, 0.105), (0.62, 0.113), (0.65, 0.123),
                (0.69, 0.132), (0.70, 0.143), (0.69, 0.154), (0.70, 0.164), (0.73, 0.177), (0.76, 0.192), (0.80, 0.208),
                (0.85, 0.225), (0.90, 0.242), (0.95, 0.265), (1.00, 0.285), (1.06, 0.327), (1.12, 0.354), (1.18, 0.385),
@@ -105,8 +105,8 @@ def string_springs():
     """E A / L in N/m per string 00 ... 44 and the material."""
     result = []
     for i, (d, L) in enumerate(STRINGS_MONO):
-        e, art = (E_NYLON, "nylon, E 4 GPa") if i < DARM_AB else (E_DARM, "gut, E 5.5 GPa")
-        result.append((e * math.pi * (d / 2000) ** 2 / L, f"{art}, {d} mm, {L} m"))
+        e, kind = (E_NYLON, "nylon, E 4 GPa") if i < GUT_FROM else (E_DARM, "gut, E 5.5 GPa")
+        result.append((e * math.pi * (d / 2000) ** 2 / L, f"{kind}, {d} mm, {L} m"))
     for core, L in STRINGS_METAL:
         result.append((E_STEEL * math.pi * (core / 2000) ** 2 / L, f"steel core, E 200 GPa, core {core} mm, {L} m"))
     assert len(result) == len(STRINGS_HZ)

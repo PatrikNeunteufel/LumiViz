@@ -17,8 +17,8 @@
 #include <doctest.h>
 
 #include "AudioCore/Loudness.hpp"
-#include "HoerlisteStore.hpp"
-#include "HoerlisteLevel.hpp"
+#include "ListeningListStore.hpp"
+#include "ListeningListLevel.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentModels/Cores.hpp"
 #include "LoopWithoutEngine.hpp"
@@ -1283,7 +1283,7 @@ QString comparisonId(const ComparisonTone& v)
 
 }  // namespace
 
-TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (LUMIVIZ_LIP_COMPARE_SOUNDS; …_LISTE)")
+TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (LUMIVIZ_LIP_COMPARE_SOUNDS; …_LIST)")
 {
     // Tool (S293; reason: an alphorn player called algorithm version 3 "still rather synthetic", Offene_Punkte §7).
     // LUMIVIZ_LIP_COMPARE_SOUNDS=<folder> computes tones and loops with the built core and the file in the repo.
@@ -1395,7 +1395,7 @@ TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (
     MESSAGE(sounds.size() << " sounds, " << points.size() << " pairs, " << level.target << " LUFS in " << list.toStdString());
 }
 
-TEST_CASE("Loop brass 34m-10h-5 listening samples (LUMIVIZ_SLURS_LIST=<hoerort>): solo voices of the whole pieces slurred against tongued")
+TEST_CASE("Loop brass 34m-10h-5 listening samples (LUMIVIZ_SLURS_LIST=<place>): solo voices of the whole pieces slurred against tongued")
 {
     // Tool (S297): excerpts of the three solo voices from the bundled files, per pair the same notes with the slurs of the
     // score and without any slur; the positions in steps of the loop. Without accompaniment — it masks the change.
@@ -1666,7 +1666,7 @@ TEST_CASE("Loop brass 34m-10f-3: the lungs through the info of the brass instrum
     CHECK(beats == 2);
 }
 
-TEST_CASE("Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces against the report S281 (LUMIVIZ_LUNG_MEASUREMENT=<datei.md>)")
+TEST_CASE("Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces against the report S281 (LUMIVIZ_LUNG_MEASUREMENT=<file.md>)")
 {
     const QString target = qEnvironmentVariable("LUMIVIZ_LUNG_MEASUREMENT");
     if (target.isEmpty())
@@ -1952,7 +1952,7 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
     CHECK(withLip >= 14);
 }
 
-TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the played pitch; two channels (LUMIVIZ_SPREAD_MEASUREMENT=<datei.md>)")
+TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the played pitch; two channels (LUMIVIZ_SPREAD_MEASUREMENT=<file.md>)")
 {
     // Measurement case, without the variable only a message. Part A: per instrument and key the core alone (without a
     // seed, 3 s held, mf = step −9 dB and ff = 0), the line lip fixed at 0, +SD, −SD (SD by partial, `spreadCent`);
@@ -1975,7 +1975,7 @@ TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the play
     md << "# Messfall 34m-10f-5: Streuung der Intonation (ST1 a, ST1-1 a, ST1-2 a)\n\n"
           "> **Sitzung:** LumiViz S282, 2026-12-17 (Anlass: der Teilplan 34m-10f-5, dann der Entscheid ST1-2)  \n"
           "> **Rechenweg:** `LumiViz.IntegrationTests` (Release-clang), Fall „Loop Blech 34m-10f-5 Messfall“ mit\n"
-          "> `LUMIVIZ_SPREAD_MEASUREMENT=<datei.md>`; die Instrumente aus `asset/loop/instruments`, die Tonhoehe mit `tonhoeheNahe`\n"
+          "> `LUMIVIZ_SPREAD_MEASUREMENT=<file.md>`; die Instrumente aus `asset/loop/instruments`, die Tonhoehe mit `tonhoeheNahe`\n"
           "> (`InstrumentMeasure/BlechMessung`). Die Datei schreibt der Fall bei jedem Lauf neu.\n\n";
     md << "## A. Versatz auf *lip* gegen die gespielte Tonhoehe (Kern allein, ohne Saat)\n\n";
     md << "| Instrument | Taste | Teilton | SD (Cent) | Staerke | Ton bei 0 (Cent zum Ziel) | +SD | −SD | Anteil (+SD − −SD) / 2 SD "
@@ -2128,7 +2128,7 @@ TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the play
     CHECK(sdOf(dWith) > 2.0 * sdOf(dWithout));  // two channels with the same pattern measurably different
 }
 
-TEST_CASE("Loop brass 34m-10g-3 measurement case: tones of the pieces that flip off their key (LUMIVIZ_FLIPS_MEASUREMENT=<datei.md>)")
+TEST_CASE("Loop brass 34m-10g-3 measurement case: tones of the pieces that flip off their key (LUMIVIZ_FLIPS_MEASUREMENT=<file.md>)")
 {
     // Tool (S293): per brass piece, each planned tone (with spread, fluctuation, lanes) computed alone; it has flipped
     // if its fundamental is more than 60 cents off the key over 40–100 % of the duration. Lane Pitch, bend and notes below

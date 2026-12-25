@@ -153,16 +153,16 @@ TEST_CASE("Shape tone: above Harmonics and above the band limit there is nothing
 {
     const double hz = toneHz(kA2);
     const Window f = window(hz);
-    const std::vector<float> acht = tone(shapeInstrument("square", [](Layer& s) { s.harmonics = 8.0; }));
-    CHECK(strength(acht, 0, hz, 1, f) > 0.2);
-    CHECK(strength(acht, 0, hz, 7, f) > 0.002);
+    const std::vector<float> eight = tone(shapeInstrument("square", [](Layer& s) { s.harmonics = 8.0; }));
+    CHECK(strength(eight, 0, hz, 1, f) > 0.2);
+    CHECK(strength(eight, 0, hz, 7, f) > 0.002);
     for (int k = 9; k <= 40; ++k)
     {
         CAPTURE(k);
-        CHECK(strength(acht, 0, hz, k, f) < 0.002);
+        CHECK(strength(eight, 0, hz, k, f) < 0.002);
     }
     double sum = 0.0;
-    for (std::int64_t t = f.from; t < f.to; ++t) sum += acht[static_cast<std::size_t>(2 * t)];
+    for (std::int64_t t = f.from; t < f.to; ++t) sum += eight[static_cast<std::size_t>(2 * t)];
     CHECK(std::abs(sum / static_cast<double>(f.to - f.from)) < 0.001);
 
     // a high note gets fewer by itself: at C7 (2093 Hz) the rate carries nine partials

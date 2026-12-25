@@ -33,8 +33,8 @@
 
 #include "TestPaths.hpp"
 #include "AudioCore/Loudness.hpp"
-#include "HoerlisteStore.hpp"
-#include "HoerlisteLevel.hpp"
+#include "ListeningListStore.hpp"
+#include "ListeningListLevel.hpp"
 #include "InstrumentCore/Checksum.hpp"
 #include "InstrumentMeasure/BuildingBlocks.hpp"
 #include "InstrumentMeasure/ReedTuning.hpp"

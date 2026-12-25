@@ -11,8 +11,8 @@
 #include <doctest.h>
 
 #include "AudioCore/Loudness.hpp"
-#include "HoerlisteStore.hpp"
-#include "HoerlisteLevel.hpp"
+#include "ListeningListStore.hpp"
+#include "ListeningListLevel.hpp"
 #include "LoopWithoutEngine.hpp"
 #include "loop/Deluxe.hpp"
 #include "loop/Instrument.hpp"
@@ -325,13 +325,13 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
     }
     // (E) the registrations of the harpsichord from its loop, one triad each (RG1 a to RG3 a)
     {
-        Loop cembalo;
-        REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/harpsichord.lvloop"), cembalo));
-        std::erase_if(cembalo.pattern, [](const Pattern& m) { return m.name != QStringLiteral("Techniques"); });
-        REQUIRE(cembalo.pattern.size() == 1);
-        cembalo.channels = {{QStringLiteral("Techniques"), true, {{QStringLiteral("Techniques"), 0, 1}}}};
-        cembalo.sanitize();
-        const std::vector<float> all = render(cembalo, 0.0, 64.0);
+        Loop harpsichord;
+        REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/harpsichord.lvloop"), harpsichord));
+        std::erase_if(harpsichord.pattern, [](const Pattern& m) { return m.name != QStringLiteral("Techniques"); });
+        REQUIRE(harpsichord.pattern.size() == 1);
+        harpsichord.channels = {{QStringLiteral("Techniques"), true, {{QStringLiteral("Techniques"), 0, 1}}}};
+        harpsichord.sanitize();
+        const std::vector<float> all = render(harpsichord, 0.0, 64.0);
         const std::size_t half = all.size() / 8;
         const std::pair<const char*, const char*> status[] = {
             {"8_back", "8' back: klingt es nach einem Cembalo?"},

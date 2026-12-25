@@ -54,7 +54,7 @@ BARS = {
                 (6, 1, ["A4"]), (7, 1, ["C5"]), (8, 1, ["Bb4"]), (9, 1, ["A4"]), (10, 1, ["G4"]), (11, 1, ["F4"]),
                 (12, 0.5, ["E4"]), (12.5, 0.5, ["D4"]), (13, 0.5, ["C#4"]), (13.5, 0.5, ["Bb3"]),
                 (14, 0.5, ["A3"]), (14.5, 0.5, ["G3"]), (15, 0.5, ["F3"]), (15.5, 0.5, ["E3"], "s6")],
-             dyn=[], takte=4 / 3,
+             dyn=[], bars=4 / 3,
              anm="freier Lauf: 6 + 6 Sechzehntel, 8 Zweiunddreissigstel (zusammen vier Viertel im 3/4); Finger "
                  "1 2 4 2 1, ④ gestrichelt bis zum ersten Drittel; C5 der zweiten Gruppe mit ♮"),
     12: dict(o=[(0, 8, ["Bb3"], "s6 G"), (8, 4, ["A3"], "s6")], dyn=[],
@@ -317,7 +317,7 @@ BARS = {
                 (10.0, 0.6667, ["C#5"], "L"), (10.6667, 0.6667, ["C#5"]), (11.3333, 0.6667, ["B4"], "L"),
                 (12.0, 0.6667, ["B4"]), (12.6667, 0.6667, ["Bb4"], "L"), (13.3333, 0.6667, ["Bb4"]),
                 (14.0, 0.6667, ["A4"], "L"), (14.6667, 0.6667, ["A4"]), (15.3333, 0.6667, ["A5"], "s2")],
-             dyn=[], takte=1,
+             dyn=[], bars=1,
              anm="vier Sextolen: die Tonleiter von B5 abwaerts, jeder Ton zweimal, der zweite mit Bogen zum naechsten "
                  "(Abzug); C#5 → B5 mit Strich auf ② (Glissando), ②③④ gestrichelt; B4 mit ♭; „rit.“"),
     # System 7, a tempo

@@ -413,7 +413,7 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: a trill of short slurred not
     }
 }
 
-TEST_CASE("InstrumentModels 34m-10h-1 guard: the 87 pairs of the derivation S294 slur without a wrong tone and without a break (LUMIVIZ_34M10H_MEASUREMENT=<datei.md>)")
+TEST_CASE("InstrumentModels 34m-10h-1 guard: the 87 pairs of the derivation S294 slur without a wrong tone and without a break (LUMIVIZ_34M10H_MEASUREMENT=<file.md>)")
 {
     for (const std::string name : {"trombone", "trumpet", "alphorn"})
     {

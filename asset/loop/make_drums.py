@@ -47,7 +47,7 @@ sound of the kit 0.9.
 
 from pathlib import Path
 
-from make_examples import als_text, layer
+from make_examples import as_text, layer
 
 HERE = Path(__file__).resolve().parent
 
@@ -71,8 +71,8 @@ def instrument(title, level, *layers, revision=6):
 ENVELOPE = {"type": "envelope"}
 
 
-def filt(art, cutoff, resonance=0.0):
-    return {"type": "filter", "filterType": art, "cutoff": cutoff, "envelope": 0, "resonance": resonance}
+def filt(kind, cutoff, resonance=0.0):
+    return {"type": "filter", "filterType": kind, "cutoff": cutoff, "envelope": 0, "resonance": resonance}
 
 
 def drive(amount):
@@ -193,7 +193,7 @@ def main():
     from instrument_catalog import complete, genres_from_loops
     genres = genres_from_loops()
     for name, data in INSTRUMENTS.items():
-        (HERE / "instruments" / (name + ".lvinst")).write_text(als_text(complete(name, data, genres)),
+        (HERE / "instruments" / (name + ".lvinst")).write_text(as_text(complete(name, data, genres)),
                                                                encoding="utf-8", newline="\n")
     print(len(INSTRUMENTS), "drum instruments")
 

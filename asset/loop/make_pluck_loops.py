@@ -23,7 +23,7 @@ import json
 from pathlib import Path
 
 from loop_volume import loudness
-from make_examples import BAR, als_text, per_bar, loop, pattern
+from make_examples import BAR, as_text, per_bar, loop, pattern
 
 HERE = Path(__file__).resolve().parent
 
@@ -77,10 +77,10 @@ def string_pattern(name, inst, notes, volume_, pan):
     rows = []
     for n in notes:
         step, length, rise, strength, string_index = n[:5]
-        art = n[5] if len(n) > 5 else 0
+        kind = n[5] if len(n) > 5 else 0
         bend = n[6] if len(n) > 6 else None
         assert 0 <= step and step + length <= 4 * BAR and lo <= rise <= hi and 0 < strength <= 1, (name, n)
-        row = [step, length, rise, strength, string_index, art]
+        row = [step, length, rise, strength, string_index, kind]
         if bend:
             row.append(bend)
         rows.append(row)
@@ -100,7 +100,7 @@ def guitar():
 def plucked_strings_demo():
     harp = pattern("Harp", "concert_harp", per_bar(ARPEGGIO, lambda t, a: [(2 * i, 2, h, 0.8 if i == 0 else 0.6) for i, h in enumerate(a)]),
                    loudness=0.6, pan=-0.3)
-    cembalo = pattern("Harpsichord", "harpsichord",
+    harpsichord = pattern("Harpsichord", "harpsichord",
                      per_bar(range(4), lambda t, _: [(0, 4, BASS[t], 0.75)] + [(s, 4, h, 0.6) for s in (0, 8) for h in CHORDS[t]]),
                      loudness=0.45, pan=0.3)
     lute = string_pattern("Lute", "lute", LUTE, 0.75, -0.1)
@@ -109,15 +109,15 @@ def plucked_strings_demo():
     channels = [("Harp", [("Harp", 0, 2)]), ("Harpsichord", [("Harpsichord", 0, 2)]), ("Lute", [("Lute", 0, 1)]),
                ("Guitar", [("Guitar", 4, 1)]), ("Oud", [("Oud", 4, 1)])]
     return loop("Plucked strings demo", "Folk", 92, loudness("modelled_instruments/plucked_strings_demo", 0.3),  # LV1 a
-                [harp, cembalo, lute, guitar_, oud], channels)
+                [harp, harpsichord, lute, guitar_, oud], channels)
 
 
 def main():
     parts = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
-    target_path = Path(parts.parse_args().wurzel) / "modelled_instruments"
+    target_path = Path(parts.parse_args().root) / "modelled_instruments"
     target_path.mkdir(parents=True, exist_ok=True)
-    (target_path / "plucked_strings_demo.lvloop").write_text(als_text(plucked_strings_demo()), encoding="utf-8", newline="\n")
+    (target_path / "plucked_strings_demo.lvloop").write_text(as_text(plucked_strings_demo()), encoding="utf-8", newline="\n")
     print("1 loop of the plucked instruments")
 
 

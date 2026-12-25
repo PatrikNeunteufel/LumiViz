@@ -87,14 +87,14 @@ def main() -> int:
                 # Therefore additionally: how do the LUMINOUS areas
                 # differ? `amount` = relative deviation of the pixel count,
                 # `coverage` = intersection/union (0 = somewhere else entirely).
-                ref_an = ca.luma(ref) > (8.0 / 255.0)
-                lumi_an = ca.luma(lumi) > (8.0 / 255.0)
-                n_ref = int(ref_an.sum())
-                n_lumi = int(lumi_an.sum())
+                ref_on = ca.luma(ref) > (8.0 / 255.0)
+                lumi_on = ca.luma(lumi) > (8.0 / 255.0)
+                n_ref = int(ref_on.sum())
+                n_lumi = int(lumi_on.sum())
                 d["menge"] = (abs(n_ref - n_lumi) / max(n_ref, 1)
                               if max(n_ref, n_lumi) > 0 else 0.0)
-                union_count = int((ref_an | lumi_an).sum())
-                d["deckung"] = (int((ref_an & lumi_an).sum()) / union_count
+                union_count = int((ref_on | lumi_on).sum())
+                d["deckung"] = (int((ref_on & lumi_on).sum()) / union_count
                                 if union_count > 0 else 1.0)
                 ca.montage(ref, lumi, sdir / "montage" / f"{avs.stem}_{avs.parent.name}.png")
                 per_size[size] = d

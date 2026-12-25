@@ -48,7 +48,7 @@ PROBES = Path(__file__).resolve().parent
 LOOP = PROBES.parent
 sys.path.insert(0, str(LOOP))
 
-from make_examples import als_text  # noqa: E402
+from make_examples import as_text  # noqa: E402
 from make_genres import Build  # noqa: E402
 from make_string_instruments import SPREAD_MS  # noqa: E402
 
@@ -73,10 +73,10 @@ def _r(value_list):
     return [[round(z, 3), h] for z, h in value_list]
 
 
-def bend_up(b, length, target_path, ab=0.0):
+def bend_up(b, length, target_path, from_=0.0):
     """Bends from `ab` (share of the note) to `target` semitones in RISE_MS and holds."""
     f = _share(b, length, RISE_MS)
-    return _r([(ab, 0.0), (min(1.0, ab + f), target_path), (1.0, target_path)])
+    return _r([(from_, 0.0), (min(1.0, from_ + f), target_path), (1.0, target_path)])
 
 
 def bend_and_back(b, length, target_path, back=0.5):
@@ -85,21 +85,21 @@ def bend_and_back(b, length, target_path, back=0.5):
     return _r([(0.0, 0.0), (f, target_path), (back, target_path), (min(1.0, back + f), 0.0), (1.0, 0.0)])
 
 
-def release(b, length, target_path, ab=0.4):
+def release(b, length, target_path, from_=0.4):
     """Struck already bent (Pre-bend), released from `ab`."""
     f = _share(b, length, RISE_MS)
-    return _r([(0.0, target_path), (ab, target_path), (min(1.0, ab + f), 0.0), (1.0, 0.0)])
+    return _r([(0.0, target_path), (from_, target_path), (min(1.0, from_ + f), 0.0), (1.0, 0.0)])
 
 
-def vibrato(b, length, target_path=0.0, nesting=0.5, ab=0.3, oscillations=5):
+def vibrato(b, length, target_path=0.0, nesting=0.5, from_=0.3, oscillations=5):
     """Bends up (if `target`) and from `ab` on oscillates between target and target − depth (without a target: 0 and + depth)."""
     points = [(0.0, 0.0)]
     if target_path:
         points.append((_share(b, length, RISE_MS), target_path))
     rest, max_deflection = (target_path, target_path - nesting) if target_path else (0.0, nesting)
-    step = (1.0 - ab) / (2 * oscillations)
+    step = (1.0 - from_) / (2 * oscillations)
     for i in range(2 * oscillations + 1):
-        points.append((ab + i * step, rest if i % 2 == 0 else max_deflection))
+        points.append((from_ + i * step, rest if i % 2 == 0 else max_deflection))
     return _r(points)
 
 
@@ -110,13 +110,13 @@ def string_pattern(b, name, inst, notes, loudness=0.8, pan=0.0, grid="halfBeat",
     for n in notes:
         step, length, rise, strength = n[:4]
         string_index = n[4] if len(n) > 4 else AUTO
-        art = n[5] if len(n) > 5 else 0
+        kind = n[5] if len(n) > 5 else 0
         bend = n[6] if len(n) > 6 else None
         row = [step, length, rise, strength]
-        if string_index >= 0 or art or bend:
+        if string_index >= 0 or kind or bend:
             row.append(string_index)
-        if art or bend:
-            row.append(art)
+        if kind or bend:
+            row.append(kind)
         if bend:
             row.append(bend)
         rows.append(row)
@@ -127,8 +127,8 @@ def string_pattern(b, name, inst, notes, loudness=0.8, pan=0.0, grid="halfBeat",
               "mute": False, "notes": sorted(rows, key=lambda z: (z[0], z[2])), "stringChoice": "perChord",
               "strum": strum}
     if strokes:
-        pattern["strokes"] = [dict({"step": s, "stroke": art}, **({"spread": sp} if sp is not None else {}))
-                             for s, art, sp in strokes]
+        pattern["strokes"] = [dict({"step": s, "stroke": kind}, **({"spread": sp} if sp is not None else {}))
+                             for s, kind, sp in strokes]
     b.patterns.append(pattern)
     return name
 
@@ -326,8 +326,8 @@ def travis():
 def hard_rock():
     b = Build("Hard Rock Riff in A", "Rock", 124, 0.33)
 
-    def a5(t, l=2, v=0.75, art=PALM_MUTE):
-        return [(t, l, 45, v, 1, art), (t, l, 52, v, 2, art)]  # open A string, D string 2nd fret
+    def a5(t, l=2, v=0.75, kind=PALM_MUTE):
+        return [(t, l, 45, v, 1, kind), (t, l, 52, v, 2, kind)]  # open A string, D string 2nd fret
 
     riff = []
     for bar in range(4):
@@ -354,7 +354,7 @@ def hard_rock():
     for i, h in enumerate((81, 76, 72, 76, 81, 76, 72, 76)):
         lead.append((24 + i, 1, h, 0.85 if h == 81 else 0.7, E_, TAPPING if h == 81 else LEGATO))
     # Bar 4: whole-tone bend on the B string, held with vibrato
-    lead.append((56, 8, 74, 0.9, 4, 0, vibrato(b, 8, target_path=2.0, nesting=0.5, ab=0.35, oscillations=4)))
+    lead.append((56, 8, 74, 0.9, 4, 0, vibrato(b, 8, target_path=2.0, nesting=0.5, from_=0.35, oscillations=4)))
     bass = []
     reason = [(33, 36, 38), (33, 31, 33), (33, 36, 38), (33, 33, 33)]
     for bar, (a, c, d) in enumerate(reason):
@@ -403,29 +403,29 @@ def check(file_path):
         for n in notes:
             step, length, rise, loudness = n[:4]
             string_index = n[4] if len(n) > 4 else AUTO
-            art = n[5] if len(n) > 5 else 0
+            kind = n[5] if len(n) > 5 else 0
             bend = n[6] if len(n) > 6 else []
-            wo = (file_path.name, m["name"], n[:6])
+            where = (file_path.name, m["name"], n[:6])
             if not (0 <= step and length >= 1 and step + length <= end):
-                error_text.append(("ausserhalb des Musters", wo))
+                error_text.append(("ausserhalb des Musters", where))
             if not (21 <= rise <= 108 and 0 < loudness <= 1):
-                error_text.append(("Hoehe/Staerke", wo))
-            if not (AUTO <= string_index < len(open_)) or art & ~63:
-                error_text.append(("Saite/Bits", wo))
+                error_text.append(("Hoehe/Staerke", where))
+            if not (AUTO <= string_index < len(open_)) or kind & ~63:
+                error_text.append(("Saite/Bits", where))
             if string_index >= 0 and not (0 <= rise - open_[string_index] <= 24):
-                error_text.append(("nicht greifbar auf der Saite", wo))
+                error_text.append(("nicht greifbar auf der Saite", where))
             if bend:
                 times = [p[0] for p in bend]
                 if (len(bend) > 16 or times != sorted(times)
                         or any(not (0 <= z <= 1 and 0 <= h <= 3 and (h * 4) == int(h * 4)) for z, h in bend)
                         or all(h == 0 for _, h in bend)):
-                    error_text.append(("Bend", wo))
-            if art & (LEGATO | SLIDE):
+                    error_text.append(("Bend", where))
+            if kind & (LEGATO | SLIDE):
                 if string_index < 0:
-                    error_text.append(("verbunden ohne Saite", wo))
+                    error_text.append(("verbunden ohne Saite", where))
                 previous = [v for v in notes if len(v) > 4 and v[4] == string_index and v[0] + v[1] == step]
                 if not previous or any(v[2] == rise for v in previous):
-                    error_text.append(("keine Note davor auf derselben Saite", wo))
+                    error_text.append(("keine Note davor auf derselben Saite", where))
     return error_text
 
 
@@ -433,7 +433,7 @@ def main():
     all_ = []
     for name, build in PROBE_LOOPS.items():
         file_path = PROBES / (name + ".lvloop")
-        file_path.write_text(als_text(build()), encoding="utf-8", newline="\n")
+        file_path.write_text(as_text(build()), encoding="utf-8", newline="\n")
         all_ += check(file_path)
     for f in all_:
         print("ERROR", *f)

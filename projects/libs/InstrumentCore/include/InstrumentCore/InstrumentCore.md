@@ -45,7 +45,7 @@ Die Bausteine kommen je aus der reicheren Fassung von IC oder LumiViz; jede Übe
 | `Modal.hpp` | Moden als komplexe Pole, `ModalBank` mit Impulsinvarianz, `impulseResponse`, `tailFrames`, gekoppeltes Paar, `ImpulseExciter`/`applyImpulse` |
 | `EigenDecomposition.hpp` | `SmallMatrix` bis 32 × 32, `decomposeSmall` (Hessenberg, QR nach Wilkinson, Nachschärfen, links als Inverse), `smallestDistance`, `entartet`; `decomposeSymmetric` für reelle symmetrische Matrizen beliebiger Größe (Jacobi, aus IC `Beam`, ME2 a — Balken, Membran, ESPRIT) |
 | `Fft.hpp` | `Fft` (`forward`, `backward`), `fftImplementations()`, `fft()` (pocketfft `4d865cb`), `directDft()` (Prüfumsetzung, O(n²)), `powerOfTwoFrom`, `convolve` |
-| `Pool.hpp` | `parallelJe` (höchstens 11 Threads, Ausnahme beim Rufer), `poolThreads`; seit Bibliothek 0.9.0 (S222) `setPoolMax` / `poolMax` — eine Grenze für den ganzen Prozess (lange Läufe gegen die Wärme), ohne gesetzte Grenze wie vorher |
+| `Pool.hpp` | `parallelPer` (höchstens 11 Threads, Ausnahme beim Rufer), `poolThreads`; seit Bibliothek 0.9.0 (S222) `setPoolMax` / `poolMax` — eine Grenze für den ganzen Prozess (lange Läufe gegen die Wärme), ohne gesetzte Grenze wie vorher |
 | `Checksum.hpp` | `Sha256`, `sha256`, `fingerprint` (floats Little-Endian) |
 | `Resampler.hpp` | seit Bibliothek 0.11.0 (34k-7e, RU1 a): `resample` (verschränkter Ton auf eine andere Rate, Kaiser-Sinc 130 dB, ohne Laufzeit; Durchlass bis min(20 kHz, 0,907 · halbe kleinere Rate), Faktoren je Paar von Raten gemerkt), `resampledFrames` |
 

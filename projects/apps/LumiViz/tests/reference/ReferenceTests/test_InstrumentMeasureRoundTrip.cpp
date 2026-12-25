@@ -91,7 +91,7 @@ std::optional<std::pair<StringValues, double>> harp(int key)
     return std::make_pair(t->values, t->length);
 }
 
-std::pair<StringValues, double> cembalo(int key)
+std::pair<StringValues, double> harpsichord(int key)
 {
     const kz::KeyString t = kz::harpsichordString(key);
     return {t.values, t.length};
@@ -212,7 +212,7 @@ TEST_CASE("InstrumentModels 34k-7c target: the fundamental of the string from th
     const auto h60 = harp(60);
     REQUIRE(h60);
     CHECK(reason(h60->first, h60->second) == doctest::Approx(261.6256).epsilon(5e-5));
-    const auto c29 = cembalo(29);
+    const auto c29 = harpsichord(29);
     CHECK(reason(c29.first, c29.second) == doctest::Approx(43.6535).epsilon(5e-4));
     CHECK(reason(guitar(6), kGuitarScaleLength) == doctest::Approx(82.4069).epsilon(1e-3));
     CHECK(reason(guitar(1), kGuitarScaleLength) == doctest::Approx(329.6276).epsilon(1e-3));
@@ -253,7 +253,7 @@ TEST_CASE("InstrumentMeasure 34k-7c table per key at sample keys of harp and har
             L = h->second;
         }
         else
-            std::tie(s, L) = cembalo(st.key);
+            std::tie(s, L) = harpsichord(st.key);
         const auto t0 = std::chrono::steady_clock::now();
         const std::optional<mu::TableKey> t = mu::designPerKey(s, L, likeTheProbes());
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -373,12 +373,12 @@ TEST_CASE("InstrumentMeasure 34k-7c table per string tied: lute course 1.1 and o
     }
 }
 
-TEST_CASE("InstrumentMeasure 34k-7c measurement case round-trip filter (LUMIVIZ_34K7C_MEASUREMENT=<datei.md>)")
+TEST_CASE("InstrumentMeasure 34k-7c measurement case round-trip filter (LUMIVIZ_34K7C_MEASUREMENT=<file.md>)")
 {
     const char* target = std::getenv("LUMIVIZ_34K7C_MEASUREMENT");
     if (target == nullptr || std::string(target).empty())
     {
-        MESSAGE("LUMIVIZ_34K7C_MEASUREMENT=<datei.md> designs every key of harp and harpsichord and every string of guitar, lute, oud "
+        MESSAGE("LUMIVIZ_34K7C_MEASUREMENT=<file.md> designs every key of harp and harpsichord and every string of guitar, lute, oud "
                 "and measures the compute time (ZK1 a)");
         return;
     }
@@ -449,7 +449,7 @@ TEST_CASE("InstrumentMeasure 34k-7c measurement case round-trip filter (LUMIVIZ_
                 std::tie(s, L) = *h;
             }
             else
-                std::tie(s, L) = cembalo(key);
+                std::tie(s, L) = harpsichord(key);
             for (const auto& [version, options] : versions)
             {
                 const std::string row = lineName(std::to_string(key), version);

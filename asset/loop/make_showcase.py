@@ -13,7 +13,7 @@ instrument of the kind Drums (version 4: `instrument`, note C2, length 250 ms; `
 beside it for an older program).
 """
 
-from make_examples import als_text
+from make_examples import as_text
 from make_genres import HERE, Build, run_name, strike
 
 # --- Chords as MIDI tuples
@@ -300,7 +300,7 @@ LOOPS = {
 def main():
     for name, build in LOOPS.items():
         loop = build()
-        (HERE / "genres" / (name + ".lvloop")).write_text(als_text(loop), encoding="utf-8", newline="\n")
+        (HERE / "genres" / (name + ".lvloop")).write_text(as_text(loop), encoding="utf-8", newline="\n")
         bars = max(c["start"] + 4 * c["repeat"] for k in loop["channels"] for c in k["clips"])
         print(f"{name}.lvloop: {len(loop['patterns'])} patterns, {bars} bars")
     # the genres of the instruments are counted from the loops

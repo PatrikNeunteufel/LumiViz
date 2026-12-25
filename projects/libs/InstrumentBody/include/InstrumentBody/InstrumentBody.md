@@ -206,7 +206,7 @@ Gebaut 31c-4 (S148). Entschieden: BM5-1 a mit Zusatz (S147), EG1 a, EG2 a mit Zu
 K φ = λ M φ mit λ = ω² (`eigenvalueOf`, `frequencyOf`). Kein Typ von Eigen oder Spectra geht über die Schnittstelle.
 
 - **`EigenJob`:** K und M als `SparseMatrix` (symmetrisch, M positiv definit; ab `fromHz` = 0 auch K positiv
-  definit), das Fenster **[vonHz, bisHz)**, `tolerance` (relativ, auf den Eigenwert), der Empfänger `jeMode`
+  definit), das Fenster **[vonHz, bisHz)**, `tolerance` (relativ, auf den Eigenwert), der Empfänger `perMode`
   (aufsteigend; leer = nur Frequenzen) und `advance` (Fortschritt 0 … 1, false = abbrechen).
 - **`Mode`:** Frequenz und Form, bezüglich M normiert (φᵀMφ = 1), nummeriert wie K und M (die Platte: nach
   `PlateSystem::free`). Das Vorzeichen ist frei.
@@ -252,7 +252,7 @@ Spectra 1.2.0 (`SymGEigsShiftSolver`, Shift-Invert, Lanczos mit implizitem Neust
 
 ### 5.3 Auswertung je Mode — `InstrumentBody/Evaluation.hpp` (31c-5b)
 
-Was der Körper je Mode trägt (KB1 a), gerechnet, während die Moden kommen (`jeMode`): `Evaluation` bereitet einmal
+Was der Körper je Mode trägt (KB1 a), gerechnet, während die Moden kommen (`perMode`): `Evaluation` bereitet einmal
 vor, `value_list(mode)` gibt ein `ModeInBody`.
 
 - **Am Stegpunkt** der Wert φ(x) der Form (w, bezüglich M normiert, 1/√kg) über die Ansatzfunktionen des Elements, in
@@ -356,7 +356,7 @@ Reihenfolge der Werte, Luft, Dämpfung, die gerechneten Moden (`ModeInBody`) und
   Anteil plus Anteil der Luft / Güte, und der Wächter rechnet sie so nach; Fassung 2 bleibt lesbar, Anteil 0);
   **5 seit S206** (KQ35-2 a, KQ35-1 a): je Mode `bridgeAngle` = `ModeInBody::bridgeAngleDegrees`, der Winkel, um den
   die Mode den Steg gegen die Senkrechte der Decke bewegt (Grad, quer zu den Saiten; ±90 = nur parallel). `bridge`
-  (`atBridgePoint`) ist der Formwert längs dieser Richtung: `verticalAt(i)` = φ · cos, `parallelAm(i)` = φ · sin; bei
+  (`atBridgePoint`) ist der Formwert längs dieser Richtung: `verticalAt(i)` = φ · cos, `parallelAt(i)` = φ · sin; bei
   Winkel 0 ist `verticalAt` Bit für Bit `atBridgePoint`. `response`, `responseSpectrum*` und `mobility` rechnen mit dem
   senkrechten Formwert. Im statistischen Teil `bridgeAngle` (`stegWinkelGrad`: Betrag für die gezogenen Moden, `drag`
   zieht das Vorzeichen — nur mit einem Winkel, sonst bleibt die Zufallsfolge wie vorher) und `parallelFactor`

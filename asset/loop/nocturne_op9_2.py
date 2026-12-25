@@ -168,7 +168,7 @@ BARS = {
         ped=[(0, 1), (8, 0), (12, 1), (20, 0)],
         dyn=[],
         tempo=[(24, "poco rallent.")],
-        unsicher="Schlag 3–4 (chromatische Kette) aus der Vorlage nicht eindeutig; gegen die Erstausgabe (Kistner, "
+        uncertain="Schlag 3–4 (chromatische Kette) aus der Vorlage nicht eindeutig; gegen die Erstausgabe (Kistner, "
                  "Seite 6 Zeile 4) gelesen — dort klar: rechts Bb/F, B♮/F♯, B♮/E♮ (E♮ gebunden), Bb+C5, F A♮ C, "
                  "Ab/D; links Bb/D, A♮/D♯, G♯, G♮, F/C/Eb, Bb/F",
         anm="c – F7 – chromatisch ueber dem Bass Bb–A–G♯–G–F–Bb (B7, E/G♯, C7/G, F7, Bb7); rechts in Schlag 2 A♮4; "
@@ -190,7 +190,7 @@ BARS = {
         ped=[(0, 1), (8, 0)],
         dyn=[(0, "sfp")],
         tempo=[(0, "Tempo I")],
-        unsicher="rechts Schlag 1: G5 als punktierte Viertel gelesen (kein Punkt sichtbar, der Takt verlangt ihn); "
+        uncertain="rechts Schlag 1: G5 als punktierte Viertel gelesen (kein Punkt sichtbar, der Takt verlangt ihn); "
                  "links Schlag 2 D4 statt Eb4 (Hoehe knapp, Harmonie Bb7 ueber Eb)",
         anm="verzierte Wiederkehr von Takt 1/5; Vorschlaege (zweimal zwei Sechzehntel), Lauf Cb5 Bb4 C♮5 D5, "
             "Pralltriller in Schlag 4; links Bb7 ueber Eb in Schlag 2",
@@ -217,7 +217,7 @@ BARS = {
             (36, 4, ["A2"]), (40, 4, ["Gb3", "Eb4"]), (44, 4, ["C4", "Eb4", "Gb4"])],
         ped=[],
         dyn=[(0, "p")],
-        unsicher="kein Pedal gedruckt (S158 nachgesehen; zuvor wie Takt 7 angenommen); das ♮ vor F3/D4 in Schlag 1 "
+        uncertain="kein Pedal gedruckt (S158 nachgesehen; zuvor wie Takt 7 angenommen); das ♮ vor F3/D4 in Schlag 1 "
                  "hebt das Db4 aus Takt 14 auf (S158, an Takt 23 gesehen: dort ebenso nach dem Db4 aus Takt 22)",
         anm="Wiederkehr von Takt 7 (Triller mit Vorschlag e♮², VZ1 a); Akzent auf dem zweiten G5",
     ),
@@ -233,7 +233,7 @@ BARS = {
             (36, 4, ["Eb3"]), (40, 4, ["G3", "Eb4"]), (44, 4, ["Bb3", "Eb4", "G4"])],
         ped=[],
         dyn=[(18, ">")],
-        unsicher="Schlag 4: Bogen vom Eb5 (Schlag 3) zum Eb5 auf 36 — wie in Takt 8 als neu angeschlagen gelesen, "
+        uncertain="Schlag 4: Bogen vom Eb5 (Schlag 3) zum Eb5 auf 36 — wie in Takt 8 als neu angeschlagen gelesen, "
                  "nicht als Haltebogen; Schlag 4 links Bb3 Eb4 G4 (Eb4 im Bild nicht erkannt, nach Takt 8); "
                  "Gabel > ueber dem Lauf nur in der Gesamtausgabe, Lage geschaetzt",
         anm="Wiederkehr von Takt 4/8 mit Lauf: Bb4 D6 C♯6 als Achtel, dann chromatisch C♮6 B♮5 B♭5 A♮5 A♭5 und Bb7 "
@@ -286,7 +286,7 @@ BARS = {
         ped=[],
         dyn=[],
         tempo=[(24, "poco rall.")],
-        unsicher="links Schlag 2 erster Akkord: in der Gesamtausgabe F3 C4 (am Kopf gemessen, gleiche Hoehe wie das "
+        uncertain="links Schlag 2 erster Akkord: in der Gesamtausgabe F3 C4 (am Kopf gemessen, gleiche Hoehe wie das "
                  "C4 des naechsten Akkords), Kistner und Takt 12 haben F3 Eb4 — die Vorlage gilt (UF15 a)",
         anm="Wiederkehr von Takt 12 (chromatische Kette, gleiche Lesung wie dort nach Kistner); kein Pedal gedruckt",
     ),
@@ -320,7 +320,7 @@ BARS = {
             (36, 4, ["F2"]), (40, 4, ["F3", "C4"]), (44, 4, ["Ab3", "C4", "F4"])],
         ped=[],
         dyn=[(12, "<")],
-        unsicher="links Schlag 3, zweites Achtel F3 Bb3 Db4 (Takt 14: F3 Db4) — Kistner gleich; das dritte Achtel "
+        uncertain="links Schlag 3, zweites Achtel F3 Bb3 Db4 (Takt 14: F3 Db4) — Kistner gleich; das dritte Achtel "
                  "setzt Kistner anders (C4 E♮4 F4?), die Vorlage gilt",
         anm="Wiederkehr von Takt 14/6: Sechzehntel-Lauf (B♮4, E♮5 mit ♮; Db5, Db6 mit ♭) mit Akzenten wie Takt 6, "
             "Gabel < unter Schlag 2 bis 3; kein Pedal gedruckt",
@@ -336,7 +336,7 @@ BARS = {
             (36, 4, ["A2"]), (40, 4, ["Gb3", "Eb4"]), (44, 4, ["C4", "Eb4", "Gb4"])],
         ped=[],
         dyn=[],
-        unsicher="der gedruckte Nachschlag des Trillers (zwei kleine Koepfe) ist schwer zu lesen — wie Takt 7/15 als "
+        uncertain="der gedruckte Nachschlag des Trillers (zwei kleine Koepfe) ist schwer zu lesen — wie Takt 7/15 als "
                  "E♮5–F5 ausgeschrieben; links Schlag 1 oben Bb4 wie Takt 3/7/15 (Hoehe knapp zwischen A4 und Bb4)",
         anm="Wiederkehr von Takt 15; ♮ vor D4 in Schlag 1 nach dem Db4 aus Takt 22; ohne p und ohne Akzent; kein Pedal",
     ),
@@ -353,7 +353,7 @@ BARS = {
             (36, 4, ["Eb3"]), (40, 4, ["G3", "Eb4"]), (44, 4, ["Bb3", "Eb4", "G4"])],
         ped=[],
         dyn=[],
-        unsicher="die Gruppierung des Laufs aus den Balken erschlossen (Schlag 1 sechs Sechzehntel, Schlag 2 zwei "
+        uncertain="die Gruppierung des Laufs aus den Balken erschlossen (Schlag 1 sechs Sechzehntel, Schlag 2 zwei "
                  "Sechzehntel, sechs Zweiunddreissigstel, Triole „3“); Kistner bestaetigt alle Tonhoehen samt B♮4 und "
                  "die Triole, balkt Schlag 1–2 etwas anders (A♭5 im Zweiunddreissigstel-Aufgang)",
         anm="Wiederkehr von Takt 16 mit anderem Lauf: chromatisch ab D6 hinunter bis A♭5, dann chromatisch von A♮4 "
@@ -382,7 +382,7 @@ BARS = {
         ped=[(0, 1), (20, 0), (24, 1), (44, 0)],
         dyn=[(0, "pp")],
         tempo=[(24, "poco rubato")],
-        unsicher="rechts G5 auf 24 als Viertel, Eb5 auf 32 als Achtel gelesen (Haelse, kein Faehnchen sichtbar); "
+        uncertain="rechts G5 auf 24 als Viertel, Eb5 auf 32 als Achtel gelesen (Haelse, kein Faehnchen sichtbar); "
                  "die „3“ ueber Eb6 D6 C6 als Fingersatz gelesen",
         anm="Wiederholung von Takt 25 im pp, Schlag 2 als Sechzehntel Eb5–F5; links Schlag 3 G3 Bb3 Eb4; Pedal wie "
             "Takt 25",
@@ -403,7 +403,7 @@ BARS = {
         ped=[(0, 1), (20, 0), (24, 1), (32, 0), (36, 1), (44, 0)],
         dyn=[(0, "pp")],
         tempo=[(0, "sempre pp"), (36, "dolcissimo")],
-        unsicher="Vorschlag vor Ab5 als A♮5 gelesen (kleiner Kopf mit ♮, Hoehe zwischen A5 und B5); Doppelschlag-"
+        uncertain="Vorschlag vor Ab5 als A♮5 gelesen (kleiner Kopf mit ♮, Hoehe zwischen A5 und B5); Doppelschlag-"
                  "Zeichen steht ueber dem Eb5 auf 30 (nicht ueber dem F5); Schlag 4 rechts G6 als Achtel, dann vier "
                  "Sechzehntel",
         anm="Bb7 ueber Orgelpunkt Eb (Eb3 – F3 D4 – Bb3 Ab4), Schlag 4 F7/A (A♮2); sempre pp, dolcissimo auf "
@@ -453,7 +453,7 @@ BARS = {
         ped=[(24, 1), (32, 0), (36, 1), (44, 0)],
         dyn=[],
         tempo=[(0, "con forza"), (36, "stretto")],
-        unsicher="vor G6 steht eine Sechzehntelpause (Kistner deutlich; zuerst als drei Vorschlaege verlesen, S158 "
+        uncertain="vor G6 steht eine Sechzehntelpause (Kistner deutlich; zuerst als drei Vorschlaege verlesen, S158 "
                  "berichtigt) — sie gehoert zur Unterstimme, G6 auf 22; Kistner traegt in Schlag 1 ein tr, die "
                  "Gesamtausgabe nicht; links Schlag 2 Akkordfolge wie Takt 29 angenommen; "
                  "con forza ist kein Buchstabe der Tafel (N2 a) — die Stufe bleibt p aus Takt 29, nach der Hoerprobe "
@@ -473,7 +473,7 @@ BARS = {
             (36, 4, ["A2"]), (40, 4, ["F3", "C4", "Eb4"]), (44, 4, ["C4", "Eb4", "F4"])],
         ped=[(0, 1), (8, 0), (12, 1), (20, 0), (24, 1), (32, 0), (36, 1), (44, 0)],
         dyn=[],
-        unsicher="rechts Schlag 2 drittes Achtel als Oktave D gelesen (die untere Note liegt knapp zwischen D und E; "
+        uncertain="rechts Schlag 2 drittes Achtel als Oktave D gelesen (die untere Note liegt knapp zwischen D und E; "
                  "die Harmonie G7/B traegt D); links Schlag 4 F3 C4 Eb4 und C4 Eb4 F4 (F7/A)",
         anm="8va ueber dem ganzen Takt; Oktaven Cb Bb B𝄫 (wie Takt 28) Ab G D, Eb, Eb punktiert mit Akzent, F, C♮; "
             "links Bb – G7/B (B♮2) – c – F7/A (A♮2) wie Takt 15/23; Ped./✱ auf jedem Schlag",
@@ -503,12 +503,12 @@ def _cadence():
     def stretch(list_):
         return [(a * k, d * k, t) for a, d, t in list_]
     return dict(
-        takte=5,
+        bars=5,
         rh=stretch(rh), lh=stretch(lh),
         ped=[(0, 1), (round(214 * k), 0)],
         dyn=[(0, "ff"), (round(128 * k), "cresc."), (round(168 * k), ">")],
         tempo=[(0, "senza Tempo"), (round(184 * k), "rallent. smorz.")],
-        unsicher="Kadenz: die Fermate-Akkorde Cb5/Cb6 und Bb4/Cb6 (notiert) aus den hohlen Koepfen gelesen; die "
+        uncertain="Kadenz: die Fermate-Akkorde Cb5/Cb6 und Bb4/Cb6 (notiert) aus den hohlen Koepfen gelesen; die "
                  "Vierergruppe Cb Bb C♮ A♮ an allen 15 Gruppen gemessen (zwei Hoehen je Paar deutlich getrennt); "
                  "die vier Achtel am Ende Bb5 Ab5 C5 D5 (das A traegt das ♭ aus Gruppe 14); nach ff steht kein "
                  "neuer Buchstabe — der Lauf bleibt nach N2 a auf ff, cresc. und > nur als Gabel (Hoerprobe)",
@@ -536,7 +536,7 @@ BARS[34] = dict(
     lh=[(0, 12, ["Eb3", "Bb3"]), (12, 12, ["Eb4", "Bb4"]), (24, 24, ["Eb2", "Bb2", "G3"])],
     ped=[(47, 0)],
     dyn=[(0, "ppp")],
-    unsicher="links Schlag 2 Eb4/Bb4 im Violinschluessel gelesen; Schlussakkord links Eb2 Bb2 G3 (unterer Kopf "
+    uncertain="links Schlag 2 Eb4/Bb4 im Violinschluessel gelesen; Schlussakkord links Eb2 Bb2 G3 (unterer Kopf "
              "knapp zwischen Eb2 und D2)",
     anm="Schluss: punktierte Viertel G4/Eb5 und G5/Eb6 ueber Eb3/Bb3 und Eb4/Bb4, Schlussakkord Eb (rechts Eb4, "
         "links Eb2 Bb2 G3) mit Fermate, ✱ danach; die Dauer der Fermate traegt seit SPT-6b die Tempo-Spur",

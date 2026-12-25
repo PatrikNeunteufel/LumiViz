@@ -129,7 +129,7 @@ def main() -> int:
     rdata = args.raster.read_bytes()
     assert rdata.startswith(SIG), "Raster ist kein .avs"
     raster = rdata[len(SIG) + 1:]          # Strip signature + root mode byte
-    knoten = get_node(args.node)
+    node = get_node(args.node)
     args.target.mkdir(parents=True, exist_ok=True)
 
     built = []
@@ -137,14 +137,14 @@ def main() -> int:
     for bi, name in sorted(BLEND_NAMES.items()):
         file = args.target / f"blendin_{bi:02d}_{name}.avs"
         file.write_bytes(SIG + b"\x00" + raster
-                          + list_entry(blendin=bi, child_nodes=knoten))
+                          + list_entry(blendin=bi, child_nodes=node))
         built.append(file.name)
 
     # --- Adjustable over the whole scale: same mode, different strength -----------
     for val in (0, 64, 128, 192, 255):
         file = args.target / f"adjustable_{val:03d}.avs"
         file.write_bytes(SIG + b"\x00" + raster
-                          + list_entry(blendin=10, inblendval=val, child_nodes=knoten))
+                          + list_entry(blendin=10, inblendval=val, child_nodes=node))
         built.append(file.name)
 
     # --- Buffer: blendin 12 takes the mask from global buffer N -------------------
@@ -158,14 +158,14 @@ def main() -> int:
             file = args.target / f"buffer_{buf}_inv{inv}.avs"
             file.write_bytes(SIG + b"\x00" + raster
                               + list_entry(blendin=12, bufferin=buf,
-                                           ininvert=inv, child_nodes=knoten))
+                                           ininvert=inv, child_nodes=node))
             built.append(file.name)
 
     # --- Order: both arrangements in the SAME list context ------------------------
     if args.order:
         for bi in (1, 2, 4):
-            for tag, child_nodes in (("raster_dann_knoten", raster + knoten),
-                                ("knoten_dann_raster", knoten + raster)):
+            for tag, child_nodes in (("raster_dann_knoten", raster + node),
+                                ("knoten_dann_raster", node + raster)):
                 file = args.target / f"reihenfolge_{bi:02d}_{tag}.avs"
                 file.write_bytes(SIG + b"\x00" + list_entry(blendin=bi,
                                                              child_nodes=child_nodes))

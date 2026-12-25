@@ -298,7 +298,7 @@ TEST_CASE("Loop body 31c-5b First mode of the test plate")
     }
 }
 
-TEST_CASE("Loop Koerper 31c-5b Steinway D")
+TEST_CASE("Loop Body 31c-5b Steinway D")
 {
     kp::BuildPlan plan;
     REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBuildPlanExtension), plan),

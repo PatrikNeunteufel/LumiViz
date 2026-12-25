@@ -171,10 +171,10 @@ def glyph_loop(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
     breadth = 4 * z + 3 * gap
     x0, y0 = cx - breadth // 2, cy + int(r * 0.04)
     for row, (color, steps) in enumerate(((CYAN, (1, 0, 1, 1)), (MAGENTA, (0, 1, 0, 1)))):
-        for column, an in enumerate(steps):
+        for column, on in enumerate(steps):
             x, y = x0 + column * (z + gap), y0 + row * (z + gap)
             d.rounded_rectangle((x, y, x + z, y + z), radius=int(z * 0.22),
-                                fill=(*color, 255) if an else EMPTY)
+                                fill=(*color, 255) if on else EMPTY)
     rx, ry = (breadth - z) // 2, int(r * 0.42)
     yc = y0 - int(r * 0.24)               # Center of the arc; the tip ends above the grid
     d.arc((cx - rx, yc - ry, cx + rx, yc + ry), start=190, end=360, fill=(*BERNSTEIN, 255),
@@ -514,7 +514,7 @@ def composition(icon: Image.Image) -> Image.Image:
     return out
 
 
-def als_ico(image: Image.Image, name: str) -> None:
+def as_ico(image: Image.Image, name: str) -> None:
     levels = [image.resize((k, k), Image.LANCZOS) for k in SIZES]
     levels[-1].save(FOLDER / name, format="ICO", sizes=[(k, k) for k in SIZES],
                     append_images=levels[:-1])
@@ -523,40 +523,40 @@ def als_ico(image: Image.Image, name: str) -> None:
 
 def main() -> int:
     icon = source()
-    als_ico(batch(icon), "lumiviz_lvfx2.ico")
-    als_ico(marker(icon), "lumiviz_marke.ico")
-    als_ico(marker(icon, glyph_microphone), "lumiviz_karaoke.ico")
-    als_ico(marker(icon, glyph_trail), "lumiviz_trail.ico")
+    as_ico(batch(icon), "lumiviz_lvfx2.ico")
+    as_ico(marker(icon), "lumiviz_marke.ico")
+    as_ico(marker(icon, glyph_microphone), "lumiviz_karaoke.ico")
+    as_ico(marker(icon, glyph_trail), "lumiviz_trail.ico")
     # Session 120: the badge for the file kinds that had no icon yet
-    als_ico(marker(icon, glyph_loop), "lumiviz_lvloop.ico")
-    als_ico(marker(icon, glyph_keys), "lumiviz_lvinst.ico")
-    als_ico(marker(icon, glyph_contour), "lumiviz_lvcontour.ico")
-    als_ico(marker(icon, glyph_store), "lumiviz_lvdata.ico")
-    als_ico(marker(icon, glyph_fade), "lumiviz_lvfade.ico")
-    als_ico(marker(icon, glyph_piece), "lumiviz_lvshape.ico")
-    als_ico(marker(icon, glyph_muted), "lumiviz_lvmute.ico")
-    als_ico(marker(icon, glyph_gradient), "lumiviz_grad.ico")
+    as_ico(marker(icon, glyph_loop), "lumiviz_lvloop.ico")
+    as_ico(marker(icon, glyph_keys), "lumiviz_lvinst.ico")
+    as_ico(marker(icon, glyph_contour), "lumiviz_lvcontour.ico")
+    as_ico(marker(icon, glyph_store), "lumiviz_lvdata.ico")
+    as_ico(marker(icon, glyph_fade), "lumiviz_lvfade.ico")
+    as_ico(marker(icon, glyph_piece), "lumiviz_lvshape.ico")
+    as_ico(marker(icon, glyph_muted), "lumiviz_lvmute.ico")
+    as_ico(marker(icon, glyph_gradient), "lumiviz_grad.ico")
     # Session 124: Kits (.lvkit)
-    als_ico(marker(icon, glyph_drum), "lumiviz_lvkit.ico")
+    as_ico(marker(icon, glyph_drum), "lumiviz_lvkit.ico")
     # Session 137: chords (.lvchord)
-    als_ico(marker(icon, glyph_chord_diagram), "lumiviz_lvchord.ico")
+    as_ico(marker(icon, glyph_chord_diagram), "lumiviz_lvchord.ico")
     # Session 147: build plan and body of an instrument (.lvinstbodyplan, .lvinstbody)
-    als_ico(marker(icon, glyph_build_plan), "lumiviz_lvinstbodyplan.ico")
-    als_ico(marker(icon, glyph_body), "lumiviz_lvinstbody.ico")
+    as_ico(marker(icon, glyph_build_plan), "lumiviz_lvinstbodyplan.ico")
+    as_ico(marker(icon, glyph_body), "lumiviz_lvinstbody.ico")
     # Session 167: pattern, clip and track as files (.lvpattern, .lvclip, .lvtrack)
-    als_ico(marker(icon, glyph_pattern), "lumiviz_lvpattern.ico")
-    als_ico(marker(icon, glyph_clip), "lumiviz_lvclip.ico")
-    als_ico(marker(icon, glyph_lane), "lumiviz_lvtrack.ico")
+    as_ico(marker(icon, glyph_pattern), "lumiviz_lvpattern.ico")
+    as_ico(marker(icon, glyph_clip), "lumiviz_lvclip.ico")
+    as_ico(marker(icon, glyph_lane), "lumiviz_lvtrack.ico")
     # Session 167: the collections of bundled chords (.lvchords, after I1 a)
-    als_ico(marker(icon, glyph_chord_diagrams), "lumiviz_lvchords.ico")
+    as_ico(marker(icon, glyph_chord_diagrams), "lumiviz_lvchords.ico")
     # Session 167: the presets of the classic visualizers (.lvp, after I1 a)
-    als_ico(marker(icon, glyph_bars), "lumiviz_lvp.ico")
-    als_ico(fan(icon), "lumiviz_faecher.ico")
-    als_ico(composition(icon), "lumiviz_lvcomp.ico")
+    as_ico(marker(icon, glyph_bars), "lumiviz_lvp.ico")
+    as_ico(fan(icon), "lumiviz_faecher.ico")
+    as_ico(composition(icon), "lumiviz_lvcomp.ico")
     # The icon of the app (session 100): the same image as `lumiviz.ico`, placed on a
     # square and in the seven usual size steps — this is how the
     # resource compiler takes it for the exe (`projects/apps/LumiViz/main/LumiViz.rc`).
-    als_ico(square(icon, K), "lumiviz_app.ico")
+    as_ico(square(icon, K), "lumiviz_app.ico")
     return 0
 
 

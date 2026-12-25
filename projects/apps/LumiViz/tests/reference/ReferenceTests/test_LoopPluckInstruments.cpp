@@ -28,8 +28,8 @@
 #include <doctest.h>
 
 #include "AudioCore/Loudness.hpp"
-#include "HoerlisteStore.hpp"
-#include "HoerlisteLevel.hpp"
+#include "ListeningListStore.hpp"
+#include "ListeningListLevel.hpp"
 #include "InstrumentCore/ParameterTable.hpp"
 #include "InstrumentCore/Checksum.hpp"
 #include "InstrumentModels/Cores.hpp"

@@ -33,8 +33,8 @@
 #include "loop/Recording.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "HoerlisteStore.hpp"
-#include "HoerlisteLevel.hpp"
+#include "ListeningListStore.hpp"
+#include "ListeningListLevel.hpp"
 #include "TemplateWithoutFile.hpp"
 #include "loop/Keyboard.hpp"
 
@@ -259,7 +259,7 @@ TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for Ho
     // Tool (sub-plan 34i-6, pattern `Loop tone bar 34g listening samples`): writes the list in the format of
     // HoerTest_Helper (its concept §11, §12, schema 1) into the folder of the variable — the listening location
     // `…\cmake\hoerproben\LumiViz\klasse1_34i` (AU3, S182; list and fingerprints afterwards also versioned under
-    // `hoertest/listen/klasse1_34i`, AU3-1 a): `liste.json`, `klaenge/` (gitignored) and `sounds.sha256`. Computed as
+    // `hoertest/listen/klasse1_34i`, AU3-1 a): `liste.json`, `klaenge/` (gitignored) and `klaenge.sha256`. Computed as
     // in the program (renderTone from the file), held 2 s, every sound at one common level (at most −23 LUFS, without a
     // peak above 0.89). Pairs: `clavinet_modal` against `clavinet` (IK2-8 a: the better one keeps the name), the
     // upright against `grand_piano`, Practice on the upright (lane `practice`), the pickups of the clavinet (bridge

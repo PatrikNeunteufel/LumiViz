@@ -1,6 +1,6 @@
 /**
  ****************************************************************************************
- * @file   HoerlisteStore.hpp
+ * @file   ListeningListStore.hpp
  * @brief  Tests: where the listening lists are stored (S182, AU3, AU3-1 a)
  *
  * @author Patrik Neunteufel
@@ -10,7 +10,7 @@
  * Listening tests (list, fingerprints and sounds together, concept HoerTest_Helper §11/§12) are kept at the **listening
  * location**
  * `…\Visuals_Project\cmake\hoerproben\<LumiViz|IC>\<list>\`, outside the repo. The list itself
- * (`liste.json`, `sounds.sha256`) additionally stays versioned under `hoertest/listen/<list>/` (IC:
+ * (`liste.json`, `klaenge.sha256`) additionally stays versioned under `hoertest/listen/<list>/` (IC:
  * `hoertest/listen/ic/<list>/`) — it ties every answer to a commit. The case `*Listening lists AU3-1*` checks
  * that both are the same.
  *
@@ -47,7 +47,7 @@ inline QString inRepo(const QString& group, const QString& list)
     return repo().absoluteFilePath(QStringLiteral("hoertest/listen/") + (group == QLatin1String("IC") ? QStringLiteral("ic/") : QString()) + list);
 }
 
-/// After writing a list at the listening location: put `liste.json` and `sounds.sha256` into the repo (AU3-1 a). A folder
+/// After writing a list at the listening location: put `liste.json` and `klaenge.sha256` into the repo (AU3-1 a). A folder
 /// inside the repo is not a listening location (AU3: the sounds belong in `cmake\hoerproben`) — the test then fails.
 inline void storeInRepo(const QDir& place, const QString& group = QStringLiteral("LumiViz"))
 {

@@ -182,7 +182,7 @@ def instrument_and_articulation(sound):
 
 
 def entry(role, sound, volume):
-    art = kind_of(role)
+    kind = kind_of(role)
     r = {"role": role}
     if sound.startswith(("kit:", "lib:")):
         r["sound"] = sound
@@ -194,11 +194,11 @@ def entry(role, sound, volume):
         r["length"] = 250
         r["coreTracks"] = articulation  # since version 2 (stage 34h-5, TM2 a), always written
     r["volume"] = round(volume, 3)
-    if art in PAN_NUMBERED:
+    if kind in PAN_NUMBERED:
         number = int(role.split(" ")[-1])
-        r["pan"] = PAN_NUMBERED[art][(number - 1) % 4]
+        r["pan"] = PAN_NUMBERED[kind][(number - 1) % 4]
     else:
-        r["pan"] = 0.0 if is_stereo(sound) else PAN.get(art, 0.0)
+        r["pan"] = 0.0 if is_stereo(sound) else PAN.get(kind, 0.0)
     return r
 
 
@@ -342,7 +342,7 @@ def main():
         LEVELS.update(loudness_level)
         write_tables(LEVELS, DRUM_ANCHOR_LUFS)
     kits = build_kits()
-    ordner = pathlib.Path(args.folder)
+    folder = pathlib.Path(args.folder)
     for name, data in kits.items():
         for r in data["roles"]:
             if (name, r["role"]) in NOTES:
@@ -350,7 +350,7 @@ def main():
                 r["length"] = 400
             if (name, r["role"]) in LENGTHS:
                 r["length"] = LENGTHS[(name, r["role"])]
-        (ordner / f"{name}.lvkit").write_text(json.dumps(data, indent=4) + "\n", encoding="utf-8", newline="\n")
+        (folder / f"{name}.lvkit").write_text(json.dumps(data, indent=4) + "\n", encoding="utf-8", newline="\n")
     missing = sorted({k for d in kits.values() for k in (r.get("instrument") or r["sound"] for r in d["roles"])} - set(LEVELS))
     print(len(kits), "kits; anchor", DRUM_ANCHOR_LUFS, "LUFS;", "without measurement:", ", ".join(missing) if missing else "none")
     for name, role, missing_db in TRUNCATED:

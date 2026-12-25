@@ -84,7 +84,7 @@ TEST_CASE("Loop start S253: waiting time until the first tone (measurement case)
     const QByteArray target = qgetenv("LUMIVIZ_START_MEASUREMENT");
     if (target.isEmpty())
     {
-        MESSAGE("LUMIVIZ_START_MEASUREMENT=<datei.md> measures the waiting time of the example loops (compute time per sound)");
+        MESSAGE("LUMIVIZ_START_MEASUREMENT=<file.md> measures the waiting time of the example loops (compute time per sound)");
         return;
     }
     int argc = 1;

@@ -188,12 +188,12 @@ def probe_text(expression: str, norm: str, arguments) -> str:
     add("while( exec2( q1 = q1 + 1, below(q1, 5) ) );")
 
     targets = ["ob_r", "ob_g", "ob_b"]
-    for ziel, a in zip(targets, arguments):
+    for target, a in zip(targets, arguments):
         add(f"a = {a};")
         add(f"r = {expression};")
         add(f"v = {norm};")
         add("v = if(below(v,0), 0, if(above(v,1), 1, v));")
-        add(f"{ziel} = v;")
+        add(f"{target} = v;")
     return "\n".join(rows) + "\n"
 
 

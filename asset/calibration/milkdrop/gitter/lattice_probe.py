@@ -137,7 +137,7 @@ per_pixel_2=dx=dx+0.02*equal(idx,{K})*above(q1,3.5);
 def create(k: int) -> Path:
     target_path = OUT / "presets" / f"Gitter_K{k if k >= 0 else 'X'}.milk"
     target_path.parent.mkdir(parents=True, exist_ok=True)
-    target_path.write_text(TEMPLATE.format(K=k, punkte=COLUMNS * 25), encoding="latin-1")
+    target_path.write_text(TEMPLATE.format(K=k, points=COLUMNS * 25), encoding="latin-1")
     return target_path
 
 
@@ -187,7 +187,7 @@ def random_probe() -> None:
     If generator, stream and order are right, the pattern acts as in the original
     — with the previous rand() (whole numbers) it does not."""
     import os
-    text = TEMPLATE.format(K=-1, punkte=COLUMNS * 25).replace(
+    text = TEMPLATE.format(K=-1, points=COLUMNS * 25).replace(
         "per_pixel_2=dx=dx+0.02*equal(idx,-1)*above(q1,3.5);",
         "per_pixel_2=dx=dx+0.004*(rand(3)-1)*above(q1,3.5);\n"
         "per_pixel_3=dy=dy+0.004*(rand(3)-1)*above(q1,3.5);")
@@ -199,17 +199,17 @@ def random_probe() -> None:
     os.environ.pop("LUMIVIZ_MILKDROP_EEL_RAND", None)
     wb = effect(lumi(milk), lk)
     os.environ["LUMIVIZ_MILKDROP_EEL_RAND"] = "original"
-    wo = effect(lumi(milk), lk)
+    where = effect(lumi(milk), lk)
     os.environ.pop("LUMIVIZ_MILKDROP_EEL_RAND", None)
     print(f"Randomness per grid point ({FRAMES} frames) — match of the effect with the "
           f"original: LumiViz so far {equality(wr, wb):+.3f} · original rand "
-          f"{equality(wr, wo):+.3f}")
+          f"{equality(wr, where):+.3f}")
 
 
 def pattern_probe() -> None:
     """Part 3: the same push pattern WITHOUT randomness ((idx%3)-1) — checks whether the
     offset per lattice point has the same effect on both sides."""
-    text = TEMPLATE.format(K=-1, punkte=COLUMNS * 25).replace(
+    text = TEMPLATE.format(K=-1, points=COLUMNS * 25).replace(
         "per_pixel_2=dx=dx+0.02*equal(idx,-1)*above(q1,3.5);",
         "per_pixel_2=dx=dx+0.004*((idx%3)-1)*above(q1,3.5);\n"
         "per_pixel_3=dy=dy+0.004*((idx%5)-2)*above(q1,3.5);")

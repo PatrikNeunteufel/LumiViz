@@ -17,7 +17,7 @@ by analogy with VZ1 a (assumption, not sourced for this music).
 
 # The accompanying rhythm of the edition (No. 1, bars 1–5, then *simile*): above (high) a sixteenth on the second and
 # sixth sixteenth, below (low) eighths on the first, third and fourth eighth — per bar.
-RHYTHM = dict(hoch=[1, 5], tief=[0, 4, 6])
+RHYTHM = dict(high=[1, 5], low=[0, 4, 6])
 
 BARS = {
     # --- No. 1 (M.M. eighth = 160) -----------------------------------------------------------------------------------
@@ -402,7 +402,7 @@ BARS = {
     165: dict(rh=[(0, 2, ["B4"], ">"), (2, 2, ["A4"]), (4, 2, ["G4"]), (6, 2, ["A4"]), (8, 2, ["B4"]), (10, 2, ["C5"]),
                   (12, 6, ["D5"]), (18, 2, ["B4"]), (20, 6, ["C5"]), (26, 2, ["A4"]), (28, 6, ["B4"]), (34, 2, ["G4"]),
                   (36, 2, ["F#4"]), (38, 2, ["A4"]), (40, 2, ["G4"]), (42, 8, ["A4"])],
-              dyn=[], takte=25 / 4, tempo="rall. e senza tempo",
+              dyn=[], bars=25 / 4, tempo="rall. e senza tempo",
               anm="freier Schlusstakt ohne Mass: 25 Achtel wie notiert, Fermate auf dem Schluss-A4; Doppelstrich: Ende"),
 }
 

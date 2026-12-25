@@ -41,10 +41,10 @@ def read_in(file_path):
     assert not division & 0x8000, "SMPTE-Zeit nicht unterstuetzt"
     i, lane_list, bars = 14, [], []
     while i < len(data):
-        art, length = data[i:i + 4], int.from_bytes(data[i + 4:i + 8], "big")
+        kind, length = data[i:i + 4], int.from_bytes(data[i + 4:i + 8], "big")
         j, track_end = i + 8, i + 8 + length
         i = track_end
-        if art != b"MTrk":
+        if kind != b"MTrk":
             continue
         tick, status, open_, notes = 0, 0, {}, []
         while j < track_end:

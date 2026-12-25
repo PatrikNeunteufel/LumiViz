@@ -173,16 +173,16 @@ def sources_section(root_node):
     if not fs:
         return ["*(leer)*", ""]
     z = [f"**Gesamt:** {len(fs)} Dateien, {image_size(sum(p.stat().st_size for p in fs))}.", ""]
-    je = {}
+    per = {}
     for p in fs:
-        je.setdefault(p.parent, []).append(p)
-    for folder in sorted(je):
+        per.setdefault(p.parent, []).append(p)
+    for folder in sorted(per):
         z += [f"### {folder.relative_to(root_node).as_posix() or '.'}", ""]
         memo = folder / "NOTIZ.md"
         if memo.is_file():
             first = next((l.strip("# ").strip() for l in memo.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()), "")
             z += [f"> {first}", ""]
-        z += [f"- `{p.name}` ({image_size(p.stat().st_size)})" for p in sorted(je[folder]) if p.name != "NOTIZ.md"] + [""]
+        z += [f"- `{p.name}` ({image_size(p.stat().st_size)})" for p in sorted(per[folder]) if p.name != "NOTIZ.md"] + [""]
     return z
 
 

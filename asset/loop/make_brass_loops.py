@@ -25,7 +25,7 @@ import argparse
 from pathlib import Path
 
 from loop_volume import loudness
-from make_examples import BAR, als_text, loop
+from make_examples import BAR, as_text, loop
 
 HERE = Path(__file__).resolve().parent
 
@@ -47,9 +47,9 @@ COUNTER_MELODY = [62, 58, 55, 57]
 def notes(list_, articulations=True, bars=4):
     """Notes as [step, length, pitch, strength, string, articulations] (string −1: none)."""
     result = []
-    for s, l, h, w, art in list_:
+    for s, l, h, w, kind in list_:
         assert 0 <= s and s + l <= bars * BAR and 21 <= h <= 108 and 0 < w <= 1, (s, l, h, w)
-        result.append([s, l, h, w, -1, art if articulations else 0])
+        result.append([s, l, h, w, -1, kind if articulations else 0])
     return sorted(result)
 
 
@@ -123,10 +123,10 @@ def alphorn_demo():
 def main():
     parts = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
-    target_path = Path(parts.parse_args().wurzel) / "modelled_instruments"
+    target_path = Path(parts.parse_args().root) / "modelled_instruments"
     target_path.mkdir(parents=True, exist_ok=True)
-    (target_path / "brass_demo.lvloop").write_text(als_text(brass_demo()), encoding="utf-8", newline="\n")
-    (target_path / "alphorn_demo.lvloop").write_text(als_text(alphorn_demo()), encoding="utf-8", newline="\n")
+    (target_path / "brass_demo.lvloop").write_text(as_text(brass_demo()), encoding="utf-8", newline="\n")
+    (target_path / "alphorn_demo.lvloop").write_text(as_text(alphorn_demo()), encoding="utf-8", newline="\n")
     print("2 brass loops")
 
 

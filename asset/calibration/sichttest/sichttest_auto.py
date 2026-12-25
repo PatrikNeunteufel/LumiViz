@@ -138,7 +138,7 @@ class Result:
 class SpotCheck:
     id_: str
     was: str
-    check: Callable[["Stichprobe"], Result]
+    check: Callable[["SpotCheck"], Result]
     extra: dict = field(default_factory=dict)
 
 
@@ -286,9 +286,9 @@ def d3(_: SpotCheck) -> Result:
 
 def d4(_: SpotCheck) -> Result:
     # Thin lines: the image mean says little (MAE ~0.003), the peak everything.
-    an = milk_node()
-    an["debugMotionVectors"] = True
-    bv = render("D4_an", L.chain(an), 31, 15)
+    on = milk_node()
+    on["debugMotionVectors"] = True
+    bv = render("D4_an", L.chain(on), 31, 15)
     bk = render("D4_aus", L.chain(milk_node()), 31, 15)
     hv = max(float(luma(load(p)).max()) for p in bv)
     hk = max(float(luma(load(p)).max()) for p in bk)

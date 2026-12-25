@@ -29,7 +29,7 @@ Two runs give the same files. Everything is set by calculation, not by
 ear.
 """
 
-from make_examples import HERE, als_text
+from make_examples import HERE, as_text
 from make_genres import Build
 from make_string_instruments import OWN_STRUM, SPREAD_MS
 
@@ -47,16 +47,16 @@ def string_pattern(b, name, inst, notes, loudness=0.8, pan=0.0, hand=None, strok
     for n in notes:
         step, length, rise, strength = n[:4]
         string_index = n[4] if len(n) > 4 else NO_STRING
-        art = n[5] if len(n) > 5 else 0
+        kind = n[5] if len(n) > 5 else 0
         bend = n[6] if len(n) > 6 else None
         assert 0 <= step and length >= 1 and step + length <= b.steps * 4, (name, step, length)
         assert 21 <= rise <= 108 and 0 < strength <= 1, (name, rise, strength)
         assert not bend or all(0 <= z <= 1 and 0 <= h <= 4 for z, h in bend), (name, bend)
         row = [step, length, rise, strength]
-        if string_index >= 0 or art or bend:
+        if string_index >= 0 or kind or bend:
             row.append(string_index)
-        if art or bend:
-            row.append(art)
+        if kind or bend:
+            row.append(kind)
         if bend:
             row.append(bend)
         rows.append(row)
@@ -66,8 +66,8 @@ def string_pattern(b, name, inst, notes, loudness=0.8, pan=0.0, hand=None, strok
     pattern = {"name": name, "kind": "instrument", "bars": 4, "instrument": inst, "volume": loudness, "pan": pan,
               "mute": False, "notes": sorted(rows), "stringChoice": "perChord", "strum": strum}
     if strokes:
-        pattern["strokes"] = [dict({"step": s, "stroke": art}, **({"spread": sp} if sp is not None else {}))
-                             for s, art, sp in strokes]
+        pattern["strokes"] = [dict({"step": s, "stroke": kind}, **({"spread": sp} if sp is not None else {}))
+                             for s, kind, sp in strokes]
     b.patterns.append(pattern)
     return name
 
@@ -86,14 +86,14 @@ def strum():
     akk = [((43, 47, 50, 55, 59, 67), (55, 59, 67)), ((50, 57, 62, 66), (57, 62, 66)),
            ((40, 47, 52, 55, 59, 64), (55, 59, 64)), ((48, 52, 55, 60, 64), (55, 60, 64))]
     notes = []
-    for bar, (ab, is_open) in enumerate(akk):
+    for bar, (from_, is_open) in enumerate(akk):
         t = 16 * bar
         if bar < 3:
-            beats = ((0, 4, ab, 0.8), (4, 2, ab, 0.75), (6, 4, is_open, 0.6), (10, 2, is_open, 0.6), (12, 2, ab, 0.75),
+            beats = ((0, 4, from_, 0.8), (4, 2, from_, 0.75), (6, 4, is_open, 0.6), (10, 2, is_open, 0.6), (12, 2, from_, 0.75),
                         (14, 2, is_open, 0.6))
         else:
             # beat one at once (Together), then a down, an up and the slowly broken ending
-            beats = ((0, 4, ab, 0.85), (4, 2, ab, 0.7), (6, 6, is_open, 0.6), (12, 4, ab, 0.8))
+            beats = ((0, 4, from_, 0.85), (4, 2, from_, 0.7), (6, 6, is_open, 0.6), (12, 4, from_, 0.8))
         notes += [(t + s, l, h, v) for s, l, a, v in beats for h in a]
     guitar = string_pattern(b, "Guitar", "guitar", notes, 0.85, 0.15,
                             strokes=((48, "together", None), (60, "hand", 40.0)))
@@ -172,8 +172,8 @@ def tapping():
     sequence = ["Am", "F", "Am", "F"]
     notes = []
     for bar, chord in enumerate(sequence):
-        art = TAPPING if bar < 2 else 0  # two bars tapped, two plucked
-        notes += [(16 * bar + 4 * strike + i, 1, h, 0.85 if i == 0 else 0.7, HIGH_E, art)
+        kind = TAPPING if bar < 2 else 0  # two bars tapped, two plucked
+        notes += [(16 * bar + 4 * strike + i, 1, h, 0.85 if i == 0 else 0.7, HIGH_E, kind)
                   for strike in range(4) for i, h in enumerate(run_name[chord])]
     guitar = string_pattern(b, "Tapping", "overdrive_guitar", notes, 0.75, 0.0)
     bass = string_pattern(b, "Bass", "finger_bass",
@@ -193,7 +193,7 @@ assert tuple(EXAMPLES) == OWN_STRUM, "EIGENES_STRUM in make_saiten_instrumente.p
 
 def main():
     for name, build in EXAMPLES.items():
-        (HERE / (name + ".lvloop")).write_text(als_text(build()), encoding="utf-8", newline="\n")
+        (HERE / (name + ".lvloop")).write_text(as_text(build()), encoding="utf-8", newline="\n")
     print(len(EXAMPLES), "examples of the articulations")
 
 

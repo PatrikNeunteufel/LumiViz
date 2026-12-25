@@ -177,11 +177,11 @@ def pattern(name, inst, notes, loudness=0.8, pan=0.0, bars=4):
             "mute": False, "notes": [list(n) for n in sorted(notes)]}
 
 
-def per_bar(chord_list, tu):
+def per_bar(chord_list, action):
     """tu(bar, chord) -> notes with steps in the bar; one chord per bar."""
     notes = []
     for bar, chord in enumerate(chord_list):
-        for step, length, rise, strength in tu(bar, chord):
+        for step, length, rise, strength in action(bar, chord):
             notes.append((bar * BAR + step, length, rise, strength))
     return notes
 
@@ -318,7 +318,7 @@ LOOPS = {
 }
 
 
-def als_text(data):
+def as_text(data):
     """JSON with indentation; lists of numbers (steps, notes, overtones) on one line."""
     def write(number_value, indent):
         inner = " " * (indent + 4)
@@ -338,11 +338,11 @@ def als_text(data):
 def main():
     # the loops first: the genres of an instrument are counted from them
     for name, build in LOOPS.items():
-        (HERE / (name + ".lvloop")).write_text(als_text(build()), encoding="utf-8", newline="\n")
+        (HERE / (name + ".lvloop")).write_text(as_text(build()), encoding="utf-8", newline="\n")
     from instrument_catalog import complete, genres_from_loops
     genres = genres_from_loops()
     for name, data in INSTRUMENTS.items():
-        (HERE / "instruments" / (name + ".lvinst")).write_text(als_text(complete(name, data, genres)),
+        (HERE / "instruments" / (name + ".lvinst")).write_text(as_text(complete(name, data, genres)),
                                                                encoding="utf-8", newline="\n")
     print(len(INSTRUMENTS), "instruments,", len(LOOPS), "Loops")
 

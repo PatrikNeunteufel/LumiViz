@@ -357,7 +357,7 @@ Der Composer hat **eine Zeitachse** in Millisekunden ab Null.
     im Fenster werden beide gemischt — das alte unten mit dem Pegel des
     Endes, das frische darüber mit dem des Anfangs. Hinter dem Fenster
     läuft **eines** weiter: das, dessen letzte Stelle im Clip der jetzigen
-    am nächsten liegt (`Run::imClipMs`) — nach einer Runde das frische (es
+    am nächsten liegt (`Run::inClipMs`) — nach einer Runde das frische (es
     rückt nach `m_runs`), nach „Loop aus" im Fenster das alte. **Von mir
     gesetzt:** der festgehaltene Clip (Sync on Effect Chain) läuft immer
     nur einmal; beim Bearbeiten (`replaceComposition`) gehen zweite
@@ -531,7 +531,7 @@ Komposition
   Pegelkurve** — Grundpegel, Ein- und Ausblendung, Stücke, mit denselben
   Presets; der Pegel ist am Ton die Lautstärke, **voller Pegel = die
   Lautstärke des Player-Panels**. Was ein Clip ist, sagt sein Kanal
-  (`Channel::art`, eine Liste `Channel::clips` für beide). Nur am Ton: der
+  (`Channel::kind`, eine Liste `Channel::clips` für beide). Nur am Ton: der
   **Einsatz** im Song (`onsetMs`) und die **Länge des Songs** (`quellMs`).
   Beim Hineinlegen ist der Clip so lang wie der Song; die rechte Kante nach
   links schneidet ab (dahinter Stille), die linke Kante ändert den Einsatz —
@@ -697,7 +697,7 @@ in Settings (Naht N9); im Programm nicht gesehen):**
   andere Komposition beginnt oben.
   **Gebaut S102 (Schritt 2), der Zeit-Zoom:** ohne Zoom zeigt die Achse
   die ganze Länge auf der Breite („ganz", `showsWholeTime`) — gerechnet wie bis
-  S101. Hineingezoomt steht der Maßstab fest (`msJePixel`), auch wenn die
+  S101. Hineingezoomt steht der Maßstab fest (`msPerPixel`), auch wenn die
   Komposition wächst oder das Fenster breiter wird; passt dann wieder
   alles hinein, ist sie wieder ganz. **Ctrl+Rad** zoomt um den Mauszeiger
   (`zoomTime`, Faktor 1,25 je Raste, bis 1 Millisekunde je Pixel),
@@ -1070,7 +1070,7 @@ Länge und lässt sich spiegeln.
 **Gebaut S96:**
 
 - `composer/Pegelform` — `LevelShape` (Art Blende oder Stück, Punkte in
-  Anteilen), `fadeLevel`, `segmentLevel`, `formAlsJson` / `shapeFromJson`,
+  Anteilen), `fadeLevel`, `segmentLevel`, `formAsJson` / `shapeFromJson`,
   und `distribute`: der Platz von Einblendung, Stücken und Ausblendung in
   einem Clip samt Stauchen. Die Position eines Stücks ist die **Mitte** des
   Stücks als Anteil der Clip-Länge (Annahme, nicht eigens entschieden).
@@ -1594,7 +1594,7 @@ eines Kanals, dazu ein Tastenkürzel.
   einen vorbeigegangenen Song, während die Achse „(off)" zeigt), b (in jeder
   Lücke kein Song). Tests: „S130 C1 c" in `test_ComposerTonfuehrung` und
   `test_ComposerNahtTon`.
-- **Datei:** `Clip::an`, in der `.lvcomp` `"enabled": false` nur, wenn aus;
+- **Datei:** `Clip::on`, in der `.lvcomp` `"enabled": false` nur, wenn aus;
   Fassung bleibt 2.
 - **Tests:** „S126 D1 Clip aus" (`test_ComposerTonfuehrung`), „S126 D1 GL"
   (`test_ComposerWiedergabe`), Ctrl+E, Undo, Speichern im Fall „S126 G2
@@ -1645,7 +1645,7 @@ der Betrieb mit dem Render-Thread der App — alles Stoff von C1a.
 **Eigenes:** `include/composer/Mixer.hpp`, `src/composer/Mixer.cpp`
 (Klassen `Canvas` und `Mixer`, sieben Mischarten: Normal, Additive,
 Subtract, Maximum, Minimum, Multiply, XOR — jede mit Pegel:
-`mix(unten, art(unten, oben), pegel)`), `src/composer/Source.cmake`,
+`mix(unten, kind(unten, oben), pegel)`), `src/composer/Source.cmake`,
 `tests/integration/IntegrationTests/test_ComposerMixer.cpp` (Suite `ComposerMixer`,
 sieben Testfälle).
 
@@ -1942,7 +1942,7 @@ Kommt eine Naht dazu, kommt sie in diese Tabelle, bevor sie gebaut wird.
 | Überlappung in der Schleife und Blende der ganzen Komposition (S99, sieben Schritte) | keine neuen Dateien — `Composition` (Werte, `LoopPlacement`, Datei), `Clock`, `ImageSource`, `Playback` (zweite Stelle, `m_freshRuns`), `AudioRouting` (Stimmen), `Session::secondPositionMs`, `ComposerPanel` / `Timeline` (Felder, Fenster, Keile) und die Tests gehen mit den Dateien | **keine Naht.** Commits, alle Eigenes: `fb412a7` (Modell und Datei), `1a1503d` (Uhr, Bildquelle), `14edf71` (Bild) mit `a2c49f7` (clang-Fix — **dazwischen baut der Stand mit clang nicht**), `37f9d4f` (Ton), `37f48bd` (Panel, Zeitachse), `f217900` (Blende), `c361dcf` (Visuals overlap themselves) | — | vor dem Holen wie oben prüfen. In `.lvcomp`-Dateien, die damit gespeichert wurden, bleiben die Schlüssel `loop` und `fade` — ein älterer Stand überliest sie |
 | Player-Panel wird nach dem Freigeben erst eingeblendet (S100, Sichttest S99 A2) | keine neuen Dateien — die Erweiterung des Falls „Composer off ohne Titel im Player" in `test_ComposerSeamAudio.cpp` geht mit der Datei | **N5, Anzeige, sechste Stelle** — `UI/panels/PlayerPanel.cpp` / `.hpp` (`onActivate`: ohne Titel im Player und ohne führenden Composer der Ruhezustand; neue private Funktion `showIdleState`, die auch der Empfänger von Stelle 5 ruft), trägt `Composer-Naht N5, Display`. Commit: **`da5339f`** (Naht und Test in einem — ohne die Naht ist die Erweiterung des Falls rot) | — | vor dem Holen wie oben prüfen |
 | Karaoke-Panel bei laufendem Composer (S101, Befund Patrik) | keine neuen Dateien — `Session::syncKaraoke` / `isReportingBinding`, `ImageSource::setKaraokeLayer`, `Playback::setKaraokeLayer`, `composer::isReportingBinding` in `AppAnbindung` und der Fall S101 in `test_ComposerSession.cpp` gehen mit den Dateien | **N16** — `UI/panels/MultiEffectPanel.cpp` (ein Include, eine Abfrage im Empfänger von `VisualizerChangedEvent`), trägt `Composer-Naht N16`; **R2 wächst** — `visualizers/MultiEffectVisualizer.hpp` (`karaokeVersion`, ein Feld), `.cpp` (eine Zeile in `recompileKaraoke`), tragen `Composer-Naht R2`. Commit: **`7e62922`** — **dieser eine Commit enthält beide Nähte und den eigenen Code zusammen** (geplant waren drei: R2, Eigenes, N16 — jede Seite braucht die andere). Beim Rückbau den ganzen Commit zurücknehmen oder die drei Naht-Stellen von Hand herausnehmen (sie tragen `Composer-Naht N16` bzw. `R2`) | — | vor dem Holen wie oben prüfen; Pfade des Composers um `UI/panels/MultiEffectPanel.cpp` erweitert |
-| Eine `.lvcomp` als Argument beim Start (S101) | keine — `UI/StartupFile.hpp` ist kein Composer-Teil und bleibt stehen (dort steht von der Komposition nur die Endung) | **N8 wächst** — `UI/MainWindow.cpp` (im Konstruktor, im Block nach N4: eine Abfrage und ein `publish` von `composer::OpenCompositionEvent`), trägt `Composer-Naht N8`. Commit: **`12c870b`** — **er enthält auch den übrigen Schritt** (`UI/StartupFile.hpp`, die Zeilen für Presets im Hauptfenster, Test): beim Rückbau nur die Naht-Stelle von Hand herausnehmen; `startupfile::Art::Composition` kann bleiben, eine `.lvcomp` als Argument tut dann nichts. **Zweite Stelle (Schritt 2, eine Instanz):** `MainWindow::openHandedOverFile` (eine Abfrage, ein `publish`), trägt `Composer-Naht N8`; Commit: **`313423c`** — auch er trägt den übrigen Schritt (`core/EinzelInstanz`, `Application`, `main.cpp`, Test, Handbuch §17), beim Rückbau nur die Naht-Stelle herausnehmen | — | vor dem Holen wie oben prüfen |
+| Eine `.lvcomp` als Argument beim Start (S101) | keine — `UI/StartupFile.hpp` ist kein Composer-Teil und bleibt stehen (dort steht von der Komposition nur die Endung) | **N8 wächst** — `UI/MainWindow.cpp` (im Konstruktor, im Block nach N4: eine Abfrage und ein `publish` von `composer::OpenCompositionEvent`), trägt `Composer-Naht N8`. Commit: **`12c870b`** — **er enthält auch den übrigen Schritt** (`UI/StartupFile.hpp`, die Zeilen für Presets im Hauptfenster, Test): beim Rückbau nur die Naht-Stelle von Hand herausnehmen; `startupfile::Kind::Composition` kann bleiben, eine `.lvcomp` als Argument tut dann nichts. **Zweite Stelle (Schritt 2, eine Instanz):** `MainWindow::openHandedOverFile` (eine Abfrage, ein `publish`), trägt `Composer-Naht N8`; Commit: **`313423c`** — auch er trägt den übrigen Schritt (`core/EinzelInstanz`, `Application`, `main.cpp`, Test, Handbuch §17), beim Rückbau nur die Naht-Stelle herausnehmen | — | vor dem Holen wie oben prüfen |
 | Zoom und Rollen der Zeitachse (S102, sechs Schritte) | keine neuen Dateien — alles in `include/composer/ComposerPanel.hpp`, `src/composer/ComposerPanel.cpp` (`Timeline`: Rollen, Zeit-Zoom, Höhen-Zoom, Schwenken, Mitlaufen; die neue Klasse `TimelineFrame` mit den Rollbalken; im Panel der Schalter *Scroll with playhead*, der Knopf *Fit*, Ctrl+0), `Session.hpp` / `.cpp` (`followPlayheadOn`, `followPlayheadPageWise`) und acht Fälle „S102 …“ in `test_ComposerPanel.cpp` (der neunte belegt die Naht) — geht mit den Dateien. Zurück bleiben die Schlüssel `composer/rowHeightPercent`, `composer/scrollWithPlayheadOn`, `composer/scrollWithPlayhead` | Eigenes, je Schritt ein Commit: **`ed32789`** Rollen (das Lineal bleibt stehen), **`4a5882c`** Zeit-Zoom, **`02140d9`** Höhen-Zoom, **`97e67ef`** Schwenken, Fit, Ctrl+0, **`76ab153`** Mitlaufen. **Naht, eigener Commit: `640cac5`** — **N9 wächst** (`UI/panels/SettingsPanel.cpp`, 15 Zeilen: die Auswahl *Scroll with playhead*; ihr Beleg, der Fall „S102 Naht N9“, liegt in `test_ComposerPanel.cpp`). Naht und Eigenes sind hier getrennt | keine — keine neue Datei, kein Eintrag in einer `Source.cmake` | ⬜ nicht geprüft; vor dem Holen wie oben prüfen, Pfade des Composers um `UI/panels/SettingsPanel.cpp` erweitert (schon wegen N9) |
 | Master-Zeilen, Karaoke im Composer und Mute (S101) | neu: `include/composer/Mute.hpp`, `MuteButton.hpp`, `src/composer/Mute.cpp`, `MuteButton.cpp`, `tests/unit/UnitTests/test_ComposerMute.cpp`, **der Ordner `asset/composer/mutes`** (liegt außerhalb der Composer-Pfade); alles Übrige (Master-Zeilen auf 60 %, `MasterCurve` mit `visualCurve` / `audioCurve` / `karaokeCurve`, die vier Zeilen der Zeitachse, der Haken Karaoke) geht mit `Composition`, `Playback`, `AudioRouting`, `ComposerPanel`, `AppAnbindung` | **Jeder dieser Commits trägt Naht und Eigenes zusammen** — beim Rückbau die Naht-Stellen von Hand herausnehmen oder den ganzen Commit zurücknehmen. **`e1e6664`** Karaoke im Composer: **R2 wächst** — `MultiEffectVisualizer.hpp` (`overlayKaraokeLayer(pegel)`, `overlayKaraoke(pegel)`), `.cpp` (Parameter, Klemmen, ein Faktor an `uStaerke`). **`725c5cc`** Mute am Ton: **N17** — `audio/IAudioPlayer.hpp` (Block „Pegel"), `audio/AudioPlayer.hpp` / `.cpp` (Feld `loudness_level`, `loudness()` an drei Stellen, `setLevel`); **N13 wächst** — `UI/MainWindow.cpp`, zwei Stellen in `onAudioUpdate`. **`735062b`** Mute-Knopf: **N18** — `UI/panels/PlayerPanel.cpp` (ein Aufruf nach dem Lautstärke-Regler). Ohne Naht: `49d3cf6` (Master-Zeilen 60 %), `39f8443` (VISUAL und AUDIO), `219087b` (Mute-Profil, Verlauf, Dateien) | zwei Quellen und zwei Header in `src/composer/Source.cmake` (geht mit dem Verzeichnis); eine Zeile in `tests/unit/UnitTests/Source.cmake` | vor dem Holen wie oben prüfen; Pfade des Composers um `UI/panels/PlayerPanel.cpp` (schon wegen N5) und `audio/IAudioPlayer.hpp` erweitert; `asset/composer/mutes` eigens löschen. Zurück bleibt der Schlüssel `composer/muteProfile`; in `.lvcomp`-Dateien die Schlüssel `visualMaster`, `audioMaster`, `karaokeMaster` — ein älterer Stand überliest sie |
 | Vorlagen der Sichttests (S103) | `tests/unit/UnitTests/test_ComposerTemplates.cpp`; **dazu der Ordner `asset/sichttest/`** (liegt außerhalb der Composer-Pfade): elf Vorlagen `composer_A_kurz.lvcomp` bis `composer_J_einrasten.lvcomp`, `fehlt_ein_preset.lvcomp`, `presets/` (acht Kopien aus `asset/calibration/avs/matrix` unter sprechenden Namen), `audio/` (sieben Testsignale als MP3 und ein Songtext `.lrc`) | keine Naht — kein Code der App berührt | eine Zeile in `tests/unit/UnitTests/Source.cmake` | nicht nötig — nur ein Test und Dateien; `asset/sichttest/` eigens löschen. Der Hinweis auf die Beispiele im Benutzerhandbuch §15 geht mit dem Abschnitt |

@@ -296,22 +296,22 @@ def main() -> int:
     # --formats (S81): the same comparison per format, then ONE report that
     # puts the formats side by side (measurement_run.py explains the series)
     try:
-        formate = measurement_run.resolve_formats(args.formats)
+        formats = measurement_run.resolve_formats(args.formats)
     except ValueError as e:
         print(f"ERROR: {e}")
         return 2
     results = {}
     failures = 0
-    for label, image_size in formate:
+    for label, image_size in formats:
         print(f"\n=== Format {label} ({image_size})", flush=True)
         rows, f = run_name(presets, image_size, args, out / image_size)
         failures += f
         results[image_size] = {r[0]: r for r in rows}
-    format_report(presets, formate, results, out)
+    format_report(presets, formats, results, out)
     return 1 if failures else 0
 
 
-def format_report(presets: list, formate: list, results: dict,
+def format_report(presets: list, formats: list, results: dict,
                   out: Path) -> None:
     """Formats side by side: verdict + MAE per format, plus the format verdict.
     FORMATABHAENGIG = green in at least one format (MAE <= OK_MAE), a finding
@@ -322,7 +322,7 @@ def format_report(presets: list, formate: list, results: dict,
     dependent_count = 0
     for avs in presets:
         cells, maes, hints = [], [], []
-        for _label, image_size in formate:
+        for _label, image_size in formats:
             r = results.get(image_size, {}).get(avs.name)
             if r is None:
                 cells.append("–")
@@ -352,9 +352,9 @@ def format_report(presets: list, formate: list, results: dict,
                 "an Form oder Größe. Beide Seiten rendern nativ (kein "
                 "Render-Scale-Divisor). Einzelberichte je Format in den "
                 "Unterordnern.\n\n")
-        f.write("| Preset | " + " | ".join(f"{b} ({g})" for b, g in formate)
+        f.write("| Preset | " + " | ".join(f"{b} ({g})" for b, g in formats)
                 + " | Format-Urteil | Hinweise |\n")
-        f.write("|---" * (len(formate) + 3) + "|\n")
+        f.write("|---" * (len(formats) + 3) + "|\n")
         f.write("\n".join(rows_md) + "\n")
     print(f"\nFormat report: {report_text} — {dependent_count} format-dependent")
 

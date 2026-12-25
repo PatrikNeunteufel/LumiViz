@@ -19,7 +19,7 @@ No randomness: two runs give the same file.
 from pathlib import Path
 
 from loop_volume import loudness
-from make_examples import BAR, als_text, loop, pattern
+from make_examples import BAR, as_text, loop, pattern
 
 HERE = Path(__file__).resolve().parent
 KIT = HERE / "kits" / "modelled_drums.lvkit"
@@ -102,7 +102,7 @@ def membrane_demo():
 
 
 def main():
-    (HERE / "modelled_instruments" / "membrane_demo.lvloop").write_text(als_text(membrane_demo()), encoding="utf-8", newline="\n")
+    (HERE / "modelled_instruments" / "membrane_demo.lvloop").write_text(as_text(membrane_demo()), encoding="utf-8", newline="\n")
     print("1 drum loop")
 
 

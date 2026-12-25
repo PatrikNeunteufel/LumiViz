@@ -90,12 +90,12 @@ def string_in_placement(rise, open_, fret, occupied=()):
     return min(candidates)[1] if candidates else -1
 
 
-def note_with_offset(place, duration, rise, db, voice, string_index=-1, art=0, bend=None):
+def note_with_offset(place, duration, rise, db, voice, string_index=-1, kind=0, bend=None):
     """One line of version 14: fractions as step + offset of the start, length + offset of the end (N1 a);
     the strength as a factor of the velocity level (N2 a)."""
     step = math.floor(place + 1e-9)
     length = max(1, math.ceil(duration - 1e-9))
-    return [step, length, rise, round(10 ** (db / 20), 4), string_index, art, bend or [], voice,
+    return [step, length, rise, round(10 ** (db / 20), 4), string_index, kind, bend or [], voice,
             round(place - step, 6), round(duration - length, 6)]
 
 
@@ -140,7 +140,7 @@ class Piece:
         self.beginning, place = {}, 0
         for t in sorted(bars):
             self.beginning[t] = place
-            place += bars[t].get("takte", 1) * set_.bar
+            place += bars[t].get("bars", 1) * set_.bar
         self.end = place - set_.pickup_bar
         self.markers = [(self.position(t, s), z) for t in sorted(bars) for s, z in bars[t]["dyn"]]
 
@@ -149,7 +149,7 @@ class Piece:
 
     def bar_end(self, position):
         for t in sorted(self.bars):
-            end = self.position(t, 0) + self.bars[t].get("takte", 1) * self.set_.bar
+            end = self.position(t, 0) + self.bars[t].get("bars", 1) * self.set_.bar
             if end > position:
                 return end
         return self.end
@@ -240,12 +240,12 @@ class Piece:
                     # string, the note carries *Harmonic* at sounding pitch, an octave higher (GS13 a, GS-5-7)
                     flageolet = "o" in character
                     high = 12 * (octaves + (1 if "8" in character else 0) + (1 if flageolet else 0))
-                    art = (LET_RING if self.set_.let_ring else 0) | (HARMONIC if flageolet else 0)
+                    kind = (LET_RING if self.set_.let_ring else 0) | (HARMONIC if flageolet else 0)
                     for tone in tones:
                         rise = pitch(tone) + high
                         # the level per note at its key (DT2 a); without a table per key the same for all tones
                         db = min(0.0, self.velocity_level(place, rise) + (self.set_.accent_db if ">" in character else 0))
-                        notes.append(note_with_offset(place, duration, rise, db, voice, art=art))
+                        notes.append(note_with_offset(place, duration, rise, db, voice, kind=kind))
         notes.sort(key=lambda n: (n[0], n[8], n[2]))
         if self.set_.slur_at:
             self.bind(notes, self.set_.voices[self.set_.slur_at])
@@ -286,14 +286,14 @@ class Piece:
                     db = min(0.0, self.velocity_level(place) + (self.set_.accent_db if ">" in character else 0))
                     strings = [int(z[1:]) for z in character if re.fullmatch(r"s\d", z)]
                     fret = next((int(z[1:]) for z in character if re.fullmatch(r"o\d+", z)), None)
-                    art = (LEGATO if "L" in character else 0) | (SLIDE if "G" in character else 0)
+                    kind = (LEGATO if "L" in character else 0) | (SLIDE if "G" in character else 0)
                     placement = barre_at(self.bars[t].get("barre", []), beginning) if self.set_.string_from_barre else 0
                     occupied = [count - s for s in strings]
                     for k, tone in enumerate(tones):
-                        rise, string_index, tone_kind = pitch(tone), -1, art
+                        rise, string_index, tone_kind = pitch(tone), -1, kind
                         if k < len(strings):
                             string_index = count - strings[k]
-                        elif placement > 0 and not art and fret is None:
+                        elif placement > 0 and not kind and fret is None:
                             string_index = string_in_placement(rise, open_, placement, occupied)
                             if string_index >= 0:
                                 occupied.append(string_index)
@@ -302,7 +302,7 @@ class Piece:
                             rise += FLAGEOLET_FRET[fret]
                             tone_kind |= HARMONIC
                         notes.append(note_with_offset(place * fine, duration * fine, rise - lower, db, voice, string_index=string_index,
-                                                      art=tone_kind))
+                                                      kind=tone_kind))
         notes.sort(key=lambda n: (n[0], n[8], n[2]))
         return notes
 

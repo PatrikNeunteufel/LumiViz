@@ -77,7 +77,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage, optimize, spatial
 
 # --- Calibration of Fig. 2 (c) and (d) ------------------------------------------------
-PX_JE_M = 290.0
+PX_PER_M = 290.0
 X_REFERENCE_PX, X_REFERENCE_M = 276.5, 0.2
 Y_NULL_PX = 617.5
 FRAME_FIELDS = (233, 55, 623, 621)  # x0, y0, x1, y1 inside
@@ -135,12 +135,12 @@ def images(pdf, folder):
     return a, load("b-002.png", "b-003.png"), load("b-004.png", "b-005.png")
 
 
-def px_zu_m(px, py):
-    return X_REFERENCE_M + (px - X_REFERENCE_PX) / PX_JE_M, (Y_NULL_PX - py) / PX_JE_M
+def px_to_m(px, py):
+    return X_REFERENCE_M + (px - X_REFERENCE_PX) / PX_PER_M, (Y_NULL_PX - py) / PX_PER_M
 
 
-def m_zu_px(x, y):
-    return X_REFERENCE_PX + (x - X_REFERENCE_M) * PX_JE_M, Y_NULL_PX - y * PX_JE_M
+def m_to_px(x, y):
+    return X_REFERENCE_PX + (x - X_REFERENCE_M) * PX_PER_M, Y_NULL_PX - y * PX_PER_M
 
 
 def inner_frame(shape):
@@ -192,9 +192,9 @@ def simplified(points, tolerance):
     if len(points) < 3:
         return points
     a, b = np.array(points[0], float), np.array(points[-1], float)
-    ab = b - a
-    n = np.hypot(*ab)
-    point_distances = [abs(ab[0] * (p[1] - a[1]) - ab[1] * (p[0] - a[0])) / n if n > 0 else np.hypot(p[0] - a[0], p[1] - a[1])
+    from_ = b - a
+    n = np.hypot(*from_)
+    point_distances = [abs(from_[0] * (p[1] - a[1]) - from_[1] * (p[0] - a[0])) / n if n > 0 else np.hypot(p[0] - a[0], p[1] - a[1])
             for p in points[1:-1]]
     k = int(np.argmax(point_distances)) + 1
     if point_distances[k - 1] > tolerance:
@@ -218,7 +218,7 @@ def sliding_median(value_list, breadth):
 def plate_from_c(c):
     white = (c > 245).all(axis=2)
     frame = inner_frame(white.shape)
-    sx, sy = (int(round(v)) for v in m_zu_px(1.3, 1.85))
+    sx, sy = (int(round(v)) for v in m_to_px(1.3, 1.85))
     marker, _ = ndimage.label(white & frame)
     plate = frame & ~(marker == marker[sy, sx])
     plate = ndimage.binary_opening(plate, iterations=1)
@@ -275,7 +275,7 @@ def ribs_from_d(values_d, mask):
             window = is_open & (np.abs(longitudinal - t) < 6)
             v = values_d[ys[window], xs[window]]
             v = v[~np.isnan(v)]
-            points.append(px_zu_m(px, py))
+            points.append(px_to_m(px, py))
             total.append(float(np.median(v)) if len(v) else np.nan)
         rib_list.append({"punkte": points, "gesamt": sliding_median(total, 3)})
         on_all = (np.abs(qa - q) < 5) & (la > a - 30) & (la < b + 30)
@@ -314,7 +314,7 @@ def bridge_from_d(values_d, core, connected_mask):
         g = g[core[g[:, 1], g[:, 0]]]
         if len(g) < 3:
             continue  # a crossing with a rib
-        line_shape.append(px_zu_m(g[:, 0].mean(), g[:, 1].mean()))
+        line_shape.append(px_to_m(g[:, 0].mean(), g[:, 1].mean()))
         v = values_d[g[:, 1], g[:, 0]]
         v = v[~np.isnan(v)]
         total.append(float(np.median(v)) if len(v) else np.nan)
@@ -361,9 +361,9 @@ def distance_to_line(p, line_shape):
     best = np.inf
     for k in range(len(line_shape) - 1):
         a, b = np.array(line_shape[k]), np.array(line_shape[k + 1])
-        ab = b - a
-        t = np.clip(np.dot(np.array(p) - a, ab) / max(np.dot(ab, ab), 1e-12), 0.0, 1.0)
-        best = min(best, float(np.hypot(*(np.array(p) - (a + t * ab)))))
+        from_ = b - a
+        t = np.clip(np.dot(np.array(p) - a, from_) / max(np.dot(from_, from_), 1e-12), 0.0, 1.0)
+        best = min(best, float(np.hypot(*(np.array(p) - (a + t * from_)))))
     return best
 
 
@@ -372,10 +372,10 @@ def position_on_line(p, line_shape):
     best, s_best, s = np.inf, 0.0, 0.0
     for k in range(len(line_shape) - 1):
         a, b = np.array(line_shape[k]), np.array(line_shape[k + 1])
-        ab = b - a
-        l = float(np.hypot(*ab))
-        t = np.clip(np.dot(np.array(p) - a, ab) / max(l * l, 1e-12), 0.0, 1.0)
-        d = float(np.hypot(*(np.array(p) - (a + t * ab))))
+        from_ = b - a
+        l = float(np.hypot(*from_))
+        t = np.clip(np.dot(np.array(p) - a, from_) / max(l * l, 1e-12), 0.0, 1.0)
+        d = float(np.hypot(*(np.array(p) - (a + t * from_))))
         if d < best:
             best, s_best = d, s + t * l
         s += l
@@ -397,9 +397,9 @@ def value_on_line(p, line_shape, value_list):
     best, v_best = np.inf, value_list[0]
     for k in range(len(line_shape) - 1):
         a, b = np.array(line_shape[k]), np.array(line_shape[k + 1])
-        ab = b - a
-        t = float(np.clip(np.dot(np.array(p) - a, ab) / max(np.dot(ab, ab), 1e-12), 0.0, 1.0))
-        d = float(np.hypot(*(np.array(p) - (a + t * ab))))
+        from_ = b - a
+        t = float(np.clip(np.dot(np.array(p) - a, from_) / max(np.dot(from_, from_), 1e-12), 0.0, 1.0))
+        d = float(np.hypot(*(np.array(p) - (a + t * from_))))
         if d < best:
             best, v_best = d, value_list[k] + t * (value_list[k + 1] - value_list[k])
     return v_best
@@ -438,7 +438,7 @@ def build(pdf, image_path=None):
 
     print("Fig. 2 (a) placed:")
     path_c = edge_course(plate_px)
-    rim_c = np.array([px_zu_m(*p) for p in path_c[::2]])
+    rim_c = np.array([px_to_m(*p) for p in path_c[::2]])
     rim_c = rim_c[(rim_c[:, 0] > 0.08) & (rim_c[:, 0] < 1.36) & (rim_c[:, 1] > 0.04) & (rim_c[:, 1] < 1.92)]
     p_m = np.array([points[k] for k in sorted(points)])
     contour, magenta_m = outline_from_a(a, p_m, rim_c)
@@ -459,8 +459,8 @@ def build(pdf, image_path=None):
             break
         bridge.append(tuple(im.mean(axis=0)))
         bridge_total.append(bridge_total[-1])
-    bridge_px = simplified([m_zu_px(*p) for p in bridge], 0.5)
-    keep = [min(range(len(bridge)), key=lambda i: np.hypot(*(np.array(m_zu_px(*bridge[i])) - q))) for q in bridge_px]
+    bridge_px = simplified([m_to_px(*p) for p in bridge], 0.5)
+    keep = [min(range(len(bridge)), key=lambda i: np.hypot(*(np.array(m_to_px(*bridge[i])) - q))) for q in bridge_px]
     bridge = [bridge[i] for i in keep]
     bridge_total = [bridge_total[i] for i in keep]
 
@@ -472,14 +472,14 @@ def build(pdf, image_path=None):
     origin_point = (x0 + GRID_M / 2, y0 + GRID_M / 2)
     raw = np.full((ny, nx), np.nan)
     inside = np.zeros((ny, nx), bool)
-    r = GRID_M * PX_JE_M / 2
+    r = GRID_M * PX_PER_M / 2
     for j in range(ny):
         for i in range(nx):
             xm, ym = origin_point[0] + i * GRID_M, origin_point[1] + j * GRID_M
             inside[j, i] = inner(contour, (xm, ym))
             if not inside[j, i]:
                 continue
-            px, py = m_zu_px(xm, ym)
+            px, py = m_to_px(xm, ym)
             ya, yb, xa, xb = int(py - r), int(py + r) + 1, int(px - r), int(px + r) + 1
             if ya < FRAME_FIELDS[1] or xa < FRAME_FIELDS[0] or yb > FRAME_FIELDS[3] or xb > FRAME_FIELDS[2]:
                 continue
@@ -635,12 +635,12 @@ def build(pdf, image_path=None):
     if image_path:
         b = Image.fromarray(np.clip(d, 0, 255).astype(np.uint8)).convert("RGB")
         z = ImageDraw.Draw(b)
-        z.line([m_zu_px(*p) for p in contour] + [m_zu_px(*contour[0])], fill=(0, 120, 255), width=1)
-        z.line([m_zu_px(*p) for p in bridge], fill=(0, 200, 0), width=1)
+        z.line([m_to_px(*p) for p in contour] + [m_to_px(*contour[0])], fill=(0, 120, 255), width=1)
+        z.line([m_to_px(*p) for p in bridge], fill=(0, 200, 0), width=1)
         for l in ribs_r:
-            z.line([m_zu_px(*p) for p in l["line"]], fill=(0, 0, 255), width=1)
+            z.line([m_to_px(*p) for p in l["line"]], fill=(0, 0, 255), width=1)
         for p in all_:
-            px, py = m_zu_px(p["x"], p["y"])
+            px, py = m_to_px(p["x"], p["y"])
             color = (255, 0, 255) if p["source"].startswith("RT") else (0, 160, 255)
             z.ellipse([px - 2, py - 2, px + 2, py + 2], outline=color)
         b.resize((b.width * 2, b.height * 2), Image.NEAREST).save(image_path)
@@ -935,10 +935,10 @@ def check_maesstro(plan):
     w15 = np.degrees(np.arctan2(b[1] - a[1], b[0] - a[0]))
     next_ = min(plan["ribs"], key=lambda r: distance_to_line(a, [tuple(p) for p in r["line"]])
                    + distance_to_line(b, [tuple(p) for p in r["line"]]))
-    da = distance_to_line(a, [tuple(p) for p in next_["line"]])
+    present = distance_to_line(a, [tuple(p) for p in next_["line"]])
     db = distance_to_line(b, [tuple(p) for p in next_["line"]])
     print(f"Spot check Rib15 from Fig. 4 (a): angle {w15:.1f} degrees; nearest rib {next_['name']}, "
-          f"ends off by {da * 1e3:.0f} and {db * 1e3:.0f} mm")
+          f"ends off by {present * 1e3:.0f} and {db * 1e3:.0f} mm")
 
 
 def variants(rp):

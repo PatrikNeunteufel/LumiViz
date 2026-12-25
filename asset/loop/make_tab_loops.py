@@ -23,7 +23,7 @@ calculation, not by ear.
 import json
 import sys
 
-from make_examples import HERE, als_text
+from make_examples import HERE, as_text
 from make_genres import Build
 from make_articulation_loops import string_pattern
 
@@ -131,7 +131,7 @@ EXAMPLES = {"tabs_demo": tabs, "voicings_demo": voicings}
 
 def main():
     for name, build in EXAMPLES.items():
-        (HERE / (name + ".lvloop")).write_text(als_text(build()), encoding="utf-8", newline="\n")
+        (HERE / (name + ".lvloop")).write_text(as_text(build()), encoding="utf-8", newline="\n")
     print(len(EXAMPLES), "examples for tabs and chords")
 
 

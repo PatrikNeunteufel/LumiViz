@@ -53,7 +53,7 @@ außer `Unflanged` übereinstimmen; das Journal J-Einträge zu 34m-2 nennen es.)
 | `Modal.hpp` | Moden als komplexe Pole, `ModalBank`, Stoßanreger (`InstrumentCore.md:49`) | `common/Polbank.hpp`, `common/Tube.hpp`, `struckstring/StruckString.hpp`, `tonebar/ToneBar.hpp`, `drum/Drum.hpp` |
 | `EigenDecomposition.hpp` | `decomposeSmall` (bis 32×32), `decomposeSymmetric` (Jacobi) (`InstrumentCore.md:50`) | `common/Beam.cpp`, `common/Membrane.cpp`, `hammer/HammerTone.cpp`, `InstrumentBody/AirCavity.hpp`, `InstrumentMeasure` `Bausteine.cpp`, `RoundTripDesign.cpp` |
 | `Fft.hpp` | pocketfft hinter Schnittstelle, `convolve` (`InstrumentCore.md:51`) | `common/TubeLoop.cpp`, `common/RoundTrip.cpp`, `pluck/Flageolet.cpp`, `pluck/Loop.cpp`, sechs Dateien in `InstrumentMeasure`, App `Soundboard.hpp`, `PYin.cpp`, `BridgeTone.cpp` |
-| `Pool.hpp` | `parallelJe` (≤ 11 Threads), Prozessgrenze (`InstrumentCore.md:52`) | `common/ModalResonator.cpp`, `common/TubeLoop.cpp`, alle Stimmer und `Fitting.cpp` in `InstrumentMeasure` |
+| `Pool.hpp` | `parallelPer` (≤ 11 Threads), Prozessgrenze (`InstrumentCore.md:52`) | `common/ModalResonator.cpp`, `common/TubeLoop.cpp`, alle Stimmer und `Fitting.cpp` in `InstrumentMeasure` |
 | `Strike.hpp` | Anschlagstufe −40…0 dB (`InstrumentCore.md:47`) | `hammer/HammerString.cpp`, `drum/DrumCore.cpp`, App `PedalPlan.cpp`, `ComputeCore.cpp` |
 | `Bridge.hpp` | Körper am Steg: Moden, Stegpunkte, Dichte (`InstrumentCore.md:43`) | `pluck/Flageolet.hpp`, `pluck/Loop.hpp`, `pluck/Pluck.hpp`, `InstrumentBody/BodyAtBridge.hpp`, App `Soundboard.hpp` |
 | `HandPath.hpp` | Weg der greifenden Hand (Legato, Slide, Bend, Vibrato) (`InstrumentCore.md:42`) | `pluck/Loop.hpp`, App `loop/Instrument.hpp` |
@@ -123,7 +123,7 @@ mit `coreTracks` (`asset/loop/make_modelled_loops.py:69` `ROLE`), Kit `modelled_
 
 ## 3. Matrix: nächste Klassen gegen die gemeinsamen Bausteine (Vermutung nach Kopf der Vorlage)
 
-Gelesen: Kopfkommentar und `#include` je Vorlage; Zählung von `TubeCore`, `measure::`, `parallelJe`, `Curve` in den
+Gelesen: Kopfkommentar und `#include` je Vorlage; Zählung von `TubeCore`, `measure::`, `parallelPer`, `Curve` in den
 Dateien. Legende: **d** direkt nutzbar · **e** mit Erweiterung · **–** nicht gebraucht · **?** offen.
 
 | Baustein | 03 Bogen-Saite | 06 Becken/Gong | 08 Rohrblatt | 09 Luftstrahl | 11 Tonrad |
@@ -139,7 +139,7 @@ Dateien. Legende: **d** direkt nutzbar · **e** mit Erweiterung · **–** nicht
 | `gemeinsam/Avx` | **d** bei Bedarf | **d** bei Bedarf (SAV, Rang-1) | **d** | **d** | **d** |
 | Core `ToneJob`/`ChainNote` (Kette, Bindung) | **d** (Legato, Bogenwechsel ?) | **d** (Note) | **d** (Legato „Überblenden der Moden“, `Rohrblatt.hpp:4–5`) | **d** | **e** — die Vorlage rechnet die Orgel als Ganzes über einen Clip (`Orgel.hpp:3`); `ComputePath::Clip` existiert (`ToneCore.hpp:38`), aber **kein Kern und keine Stelle der App liest ihn** (Suche nach `computePath` in `apps/LumiViz/src`, `include`: nur `Instrument.cpp:2188`, dort `Chain`) |
 | Core `Bridge` + `bridgeInJob` + App `BridgeTone` | **e** (Korpus am Steg mit Rückwirkung = Wolfton, `Bogen.hpp:3–5`; wie Zupf, aber anderer Körper) | – | – | – | – |
-| Core `Modal`, `Curve`, `Fft`, `Pool`, `ParameterTable` | **d** | **d** (`parallelJe` in der Vorlage) | **d** | **d** | **d** |
+| Core `Modal`, `Curve`, `Fft`, `Pool`, `ParameterTable` | **d** | **d** (`parallelPer` in der Vorlage) | **d** | **d** | **d** |
 | `InstrumentBody` (Bauplan, Luftraum) | **e** — Geige/Cello: kein Bauplan vorhanden (Ordner `asset/loop/instrument_bodies/` nicht auf Streicher geprüft) | **?** Platte frei, dünn — `Plate` rechnet linear (ungeprüft, ob ein Kreis ohne Rand geht) | – | – | – |
 | `InstrumentMeasure`: Stimmer | **neu** (Vorlage mit `Tuning.inc`; Schelleng-Fenster je Note, `Bogen.hpp:23–24`); `StabStimmen::toneBarBowWindow` ist das nächste Vorbild (`InstrumentMeasure.md:51`) | **?** (keine `Tuning.inc`) | **neu** (`voice`, `Rohrblatt.hpp:138–140`); `BlechStimmen`/`Anblasschwelle` als Vorbild | **neu** (`Tuning.inc`); wie 08 | **?** (keine `Tuning.inc`; Räder sind Zahlen) |
 | `InstrumentMeasure`: `Bausteine` (B1–B8) | **d** (die Vorlage ruft `measure::` im Kern, 2 Stellen in `Bogen.cpp` — nach IK2-2 a in den Stimmer ziehen) | – | **d** (1 Stelle in `Rohrblatt.cpp`) | **d** (2 Stellen in `Luftstrahl.cpp`) | – (nur im Test) |

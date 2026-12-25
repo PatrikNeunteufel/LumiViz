@@ -1682,9 +1682,9 @@ TEST_CASE("InstrumentModels 34k-7d-6 pedals: played string; sympathetic resonanc
     CHECK(z.hasPedals);
     CHECK(z.pedals == harp.pedals);
     // without a mechanism (the others) a diagram has no effect
-    kz::PluckPerformance cembalo = performanceWithTable("harpsichord", inst), altered = cembalo;
+    kz::PluckPerformance harpsichord = performanceWithTable("harpsichord", inst), altered = harpsichord;
     altered.pedals = {1, 1, 1, 1, 1, 1, 1};
-    const kz::PluckNote a = kz::pluckNote(cembalo, 60, -1, 0, 1000, kFs), b = kz::pluckNote(altered, 60, -1, 0, 1000, kFs);
+    const kz::PluckNote a = kz::pluckNote(harpsichord, 60, -1, 0, 1000, kFs), b = kz::pluckNote(altered, 60, -1, 0, 1000, kFs);
     REQUIRE(a.strings.size() == 1u);
     REQUIRE(b.strings.size() == 1u);
     CHECK(a.strings.front().length == b.strings.front().length);
@@ -2891,7 +2891,7 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
     const char* target = std::getenv("LUMIVIZ_34K_MEASUREMENT");
     if (target == nullptr || *target == '\0')
     {
-        MESSAGE("LUMIVIZ_34K_MEASUREMENT=<datei.md> measures pitch, loudness, decay and compute time of the five plucked instruments");
+        MESSAGE("LUMIVIZ_34K_MEASUREMENT=<file.md> measures pitch, loudness, decay and compute time of the five plucked instruments");
         return;
     }
     if (const char* n = std::getenv("LUMIVIZ_POOL_THREADS"); n != nullptr && *n != '\0')
@@ -3209,11 +3209,11 @@ TEST_CASE("InstrumentModels RK1 measurement case: compute time per part — setu
     //   string", GZ8 a), rigid bridge;
     // - one source alone (`sourceInTick` of the first plucked string);
     // - counters: plucked and sympathetic strings, bridge points, modes of the file in the bridge.
-    // Result as a table to `<datei.md>`; `LUMIVIZ_34K_ONLY` selects instruments as in the measurement case 34k-7f.
+    // Result as a table to `<file.md>`; `LUMIVIZ_34K_ONLY` selects instruments as in the measurement case 34k-7f.
     const char* target = std::getenv("LUMIVIZ_RK1_MEASUREMENT");
     if (target == nullptr || *target == '\0')
     {
-        MESSAGE("LUMIVIZ_RK1_MEASUREMENT=<datei.md> measures the compute time of the plucked string per part");
+        MESSAGE("LUMIVIZ_RK1_MEASUREMENT=<file.md> measures the compute time of the plucked string per part");
         return;
     }
     const int round = std::getenv("LUMIVIZ_RK1_TIMES") != nullptr ? std::max(1, std::atoi(std::getenv("LUMIVIZ_RK1_TIMES"))) : 3;
@@ -4604,11 +4604,11 @@ TEST_CASE("InstrumentModels 34k-8d-6 measurement case: articulations with body; 
     // - decay: level 1–2 s against 0–0.4 s; for chains the jump 0–40 ms after the change against 10 ms before it (like
     //   S136);
     // - compute time: `beginAtBridge` (setup) and `advance` (loop), the smallest of `LUMIVIZ_8D6_TIMES` runs (default 3).
-    // Result as a table to `<datei.md>`; `LUMIVIZ_34K_ONLY` selects instruments. Without the variable only this message.
+    // Result as a table to `<file.md>`; `LUMIVIZ_34K_ONLY` selects instruments. Without the variable only this message.
     const char* target = std::getenv("LUMIVIZ_8D6_MEASUREMENT");
     if (target == nullptr || *target == '\0')
     {
-        MESSAGE("LUMIVIZ_8D6_MEASUREMENT=<datei.md> measures all articulations on guitar, lute, oud with body (loudness, decay, compute time)");
+        MESSAGE("LUMIVIZ_8D6_MEASUREMENT=<file.md> measures all articulations on guitar, lute, oud with body (loudness, decay, compute time)");
         return;
     }
     const int round = std::getenv("LUMIVIZ_8D6_TIMES") != nullptr ? std::max(1, std::atoi(std::getenv("LUMIVIZ_8D6_TIMES"))) : 3;
@@ -4927,7 +4927,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand split per string (LUMIVIZ_LI1_MEA
     const char* target = std::getenv("LUMIVIZ_LI1_MEASUREMENT");
     if (target == nullptr)
     {
-        MESSAGE("LUMIVIZ_LI1_MEASUREMENT=<datei.md> splits the left hand per string");
+        MESSAGE("LUMIVIZ_LI1_MEASUREMENT=<file.md> splits the left hand per string");
         return;
     }
     std::ofstream md(target);
@@ -5370,7 +5370,7 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
     const char* target = std::getenv("LUMIVIZ_LS3_MEASUREMENT");
     if (target == nullptr || *target == '\0')
     {
-        MESSAGE("LUMIVIZ_LS3_MEASUREMENT=<datei.md> computes the ways to the compute time of the harp (LS3 a)");
+        MESSAGE("LUMIVIZ_LS3_MEASUREMENT=<file.md> computes the ways to the compute time of the harp (LS3 a)");
         return;
     }
     // S254 (LS3-2): plus guitar, lute, oud (there the open strings vibrate along) — `LUMIVIZ_LS3_ONLY=<name,…>` selects;

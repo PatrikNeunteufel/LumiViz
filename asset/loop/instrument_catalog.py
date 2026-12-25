@@ -261,7 +261,7 @@ _HEADER = ("format", "version", "title", "category", "genres", "description", "l
 
 def genres_from_loops():
     """Name of an instrument -> sorted list of the genres of the loops in which it appears."""
-    je_instrument = {}
+    per_instrument = {}
     # S182: also the loops of the instruments with a core (modelled_instruments/, whole pieces under full/) — the loops
     # of the nuances carry no genre and therefore do not count
     files = (sorted(HERE.glob("*_demo.lvloop")) + sorted((HERE / "genres").glob("*.lvloop"))
@@ -275,17 +275,17 @@ def genres_from_loops():
         for pattern in data.get("patterns", []):
             name = pattern.get("instrument")
             if name:
-                je_instrument.setdefault(name, set()).add(genre)
-    return {name: sorted(genres) for name, genres in je_instrument.items()}
+                per_instrument.setdefault(name, set()).add(genre)
+    return {name: sorted(genres) for name, genres in per_instrument.items()}
 
 
 def complete(name, data, genres=None):
     """`data` (an `.lvinst` as a dict, version 1, 2 or 3) as version 3 with kind, genres, description."""
     if name not in CATALOG:
         raise KeyError(f"{name}: is missing in CATALOG (asset/loop/instrument_catalog.py)")
-    art, description_text = CATALOG[name]
-    if art not in KINDS:
-        raise ValueError(f"{name}: unknown kind {art!r}")
+    kind, description_text = CATALOG[name]
+    if kind not in KINDS:
+        raise ValueError(f"{name}: unknown kind {kind!r}")
     if genres is None:
         genres = genres_from_loops()
     if "layers" in data:
@@ -299,7 +299,7 @@ def complete(name, data, genres=None):
         # at least 3; a file with fields of a later version (Drums: 6) keeps its number
         "format": "lumiviz-instrument", "version": level_version(level, max(3, int(data.get("version", 1)))),
         "title": data["title"],
-        "category": art, "genres": genres.get(name, []), "description": description_text,
+        "category": kind, "genres": genres.get(name, []), "description": description_text,
         "level": level, "layers": layers,
     }
     # the strings (version 10, stage 23a) stay as they are — without this a run would silently lose them
@@ -312,7 +312,7 @@ def complete(name, data, genres=None):
 
 
 def main():
-    from make_examples import als_text
+    from make_examples import as_text
 
     genres = genres_from_loops()
     files = sorted((HERE / "instruments").glob("*.lvinst"))
@@ -324,7 +324,7 @@ def main():
         raise SystemExit("In CATALOG, but without a file: " + ", ".join(orphaned))
     for file in files:
         old = json.loads(file.read_text(encoding="utf-8"))
-        file.write_text(als_text(complete(file.stem, old, genres)), encoding="utf-8", newline="\n")
+        file.write_text(as_text(complete(file.stem, old, genres)), encoding="utf-8", newline="\n")
     without = [d.stem for d in files if not genres.get(d.stem)]
     print(len(files), "instruments;", "without genre:", ", ".join(without) if without else "none")
 

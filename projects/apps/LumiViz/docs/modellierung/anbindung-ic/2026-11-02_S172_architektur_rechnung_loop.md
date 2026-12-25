@@ -129,7 +129,7 @@ Fachlich gleich; IC hat eine zweite Umsetzung für Tests. Kein Bugfix. doctest: 
 **Was in IC anders ist (fachlich):**
 - `HammerStrike` um `tempoFactor`, `moderatorStiffness`, `moderatorExponent` erweitert (`IC\klassen\01_hammer_saite\HammerTone.hpp:53–59`).
 - Rechnung: `tempo = hammerTempo(stufe) * tempoFactor` (`IC …\HammerTone.cpp:500`); **Moderator als Feder in Reihe** mit Bisektion (60 Schritte) über die Eindrückung (`:539–556`). Mit Vorgaben (1, 0) laut Kommentar bitgleich zum Vorbild.
-- `Keyboard` um `bassSustainTo`, `softFactor`, `moderatorStiffness/-Exponent` (`IC …\HammerString.hpp:251–259`), `PedalArt::BassSustain = 6` (`:220–222`), `daempferWirkt` (`:264–268`), Grenzen dafür (`IC …\HammerString.cpp:117–120`).
+- `Keyboard` um `bassSustainTo`, `softFactor`, `moderatorStiffness/-Exponent` (`IC …\HammerString.hpp:251–259`), `PedalKind::BassSustain = 6` (`:220–222`), `daempferWirkt` (`:264–268`), Grenzen dafür (`IC …\HammerString.cpp:117–120`).
 - Neue Instrumente auf dem Kern: `buildDefaultUpright`, `tastaturUpright`, `buildDefaultHonkytonk`, `buildDefaultCp70`, `tastaturCp70` (`IC …\HammerString.hpp:273–289`, Umsetzung `VorgabenRest.cpp`).
 - Weggefallen: alle Qt-JSON-Funktionen (`hammerSaiteAlsJson`, `keyboardToJson/-AusJson`, `pedalName/-AusName`); an ihrer Stelle `hammerSaiteAusJson(const ic::JsonWert&)` nur lesend (`:182`); `Resonanzboden::koerper` `QString` → `std::string` (`:73`).
 - Die Vorgabe `buildDefaults()` (Daten) ist gleich (Diff `LV …HammerString.cpp:100–227` gegen `IC …:28–150`: nur `Limits` → `GrenzenH`, `curveFromPoints` über `ic::`).
@@ -146,7 +146,7 @@ Fachlich gleich; IC hat eine zweite Umsetzung für Tests. Kein Bugfix. doctest: 
 | `GrandPianoMeasurement.hpp` | 1215 | 1217 | 0/0 | −5/+7 | ebenso |
 | `NelderMead.hpp` | 104 | 106 | 0/0 | −2/+4 | ebenso; **in IC von niemandem eingebunden** |
 | `CurveDistance.hpp` | 159 | 161 | 0/0 | −3/+5 | ebenso; **in IC von niemandem eingebunden** |
-| `LevenbergMarquardt.hpp` | **653** | 345 | **0/+310** | −312/+4 | IC hat den Stand S163; LV kam seither dazu: `lmStep` mit `free` (`LVU\LevenbergMarquardt.hpp:145`), `LmBlock`…`levenbergMarquardtJeBlock` (`:376–451`, je Taste eigenes λ, S165) |
+| `LevenbergMarquardt.hpp` | **653** | 345 | **0/+310** | −312/+4 | IC hat den Stand S163; LV kam seither dazu: `lmStep` mit `free` (`LVU\LevenbergMarquardt.hpp:145`), `LmBlock`…`levenbergMarquardtPerBlock` (`:376–451`, je Taste eigenes λ, S165) |
 | `HearingThresholds.hpp` | 188 | 191 | (nach der Kopie) | −4/+7 | Port von LV `3fa95944` (S165), nur Namensraum/Pfade |
 | `Probe7512.hpp` → `Probe.hpp` | 236 | 239 | (nach der Kopie) | 17 Zeilen | Port, Dateiname geändert, „gilt für jede Klasse“ |
 | `ModelMeasurement.hpp`, `StringMeasurement.hpp`, `ModelTone.hpp`, `Search.hpp`, `SearchCurves.hpp`, `BeatingStep.hpp` | 145, 80, 192, 449, 390, 632 | — | Suche 6/201, Suchkurven 12/161 | — | nicht portiert (hängen an `loop/HammerSaite`, `loop/Instrument`, QString: `LVU\ModelTone.hpp:26–32`, `LVU\Search.hpp:27`) |
@@ -160,7 +160,7 @@ Nutzer LV: `test_Teiltonmessung`, `test_Kurvenabstand`, `test_LoopHammerTon`, 8 
 
 | | LumiViz | IC |
 |---|---|---|
-| Ort | Qt (`QJsonObject` usw.) in jedem Dateimodul (`HammerString.cpp`, `Instrument.cpp`, `Body.cpp` …) | eigener Leser/Schreiber `IC\gemeinsam\Json.hpp` (54) / `.cpp` (333): `JsonWert`, `leseJson`, `leseJsonDatei`, `alsJson` (`:19–52`) |
+| Ort | Qt (`QJsonObject` usw.) in jedem Dateimodul (`HammerString.cpp`, `Instrument.cpp`, `Body.cpp` …) | eigener Leser/Schreiber `IC\gemeinsam\Json.hpp` (54) / `.cpp` (333): `JsonWert`, `leseJson`, `leseJsonDatei`, `asJson` (`:19–52`) |
 | Nutzer | überall | nur `klassen/01_hammer_saite/HammerSaite.hpp` (Bezugsdatei) und `werkzeuge/Sammlung.cpp` (Hörproben-Listen) |
 
 Keine Code-Dublette, aber zwei Wege für dasselbe Format (`hammerString`-Block). **Die Klassen 2–11 haben keine Datei-Fassung** (kein `…AusJson/…AlsJson` außerhalb Klasse 1).
@@ -169,12 +169,12 @@ Keine Code-Dublette, aber zwei Wege für dasselbe Format (`hammerString`-Block).
 
 | | LumiViz | IC |
 |---|---|---|
-| Ort | `LVU\Search.hpp` (449), `LVU\SearchCurves.hpp` (390), `LVU\ModelTone.hpp` (192, mit Pool `parallelJe` `:55`), Teile von `LVU\LevenbergMarquardt.hpp` (`levenbergMarquardtJeBlock`), `LVU\Probe7512.hpp` | `IC\setzen\Fitting.hpp` (181), `IC\setzen\Fitting.cpp` (649), dazu `IC\messung\Probe.hpp` (239) |
+| Ort | `LVU\Search.hpp` (449), `LVU\SearchCurves.hpp` (390), `LVU\ModelTone.hpp` (192, mit Pool `parallelPer` `:55`), Teile von `LVU\LevenbergMarquardt.hpp` (`levenbergMarquardtPerBlock`), `LVU\Probe7512.hpp` | `IC\setzen\Fitting.hpp` (181), `IC\setzen\Fitting.cpp` (649), dazu `IC\messung\Probe.hpp` (239) |
 | Bindung | an den Flügel: `SearchSpace` über Kurven der `HammerString`, Ton über `renderTone` (`LVU\Search.hpp:27`, `ModelTone.hpp:26–30`) | **modell-agnostisch**: `using Model = std::function<std::vector<double>(std::size_t gruppe, const std::vector<double>& werte)>` (`IC\setzen\Fitting.hpp:75`), `Parameter`, `MeasuredQuantity`, `Group` (`:46–74`) |
 | Verfahren | LM gemeinsam oder je Block (S165), Dateien je Iteration, Wiederaufnahme | LM mit Grenzen je Gruppe (L8), Wirkung vorab (L9), verrauschte Spalten (L11), 1D zuerst (L12/L16), `waviness`, `smoothness`, `fitMultiStart`, `unique`, `probe` (`Fitting.hpp:3–24`, `:119–178`) |
 | Nutzer | `test_LoopSalamanderSuche`, `test_LoopSalamanderHoerproben` | `werkzeuge/glaette_ziel.cpp`, `setzen/test_setzen.cpp` |
 
-Keine Kopie, sondern ein zweiter Bau mit überlappender Aufgabe (LM je Gruppe ≈ `levenbergMarquardtJeBlock`). IC baut auf der älteren `LevenbergMarquardt.hpp` (ohne JeBlock) auf (`IC\setzen\Fitting.cpp` inkludiert `messung/LevenbergMarquardt.hpp`).
+Keine Kopie, sondern ein zweiter Bau mit überlappender Aufgabe (LM je Gruppe ≈ `levenbergMarquardtPerBlock`). IC baut auf der älteren `LevenbergMarquardt.hpp` (ohne JeBlock) auf (`IC\setzen\Fitting.cpp` inkludiert `messung/LevenbergMarquardt.hpp`).
 
 ### 2.8 Weitere Überschneidungen (keine Kopie, gleiche Aufgabe)
 
@@ -182,7 +182,7 @@ Keine Kopie, sondern ein zweiter Bau mit überlappender Aufgabe (LM je Gruppe �
 |---|---|---|
 | `IC\gemeinsam\Modal.hpp/.cpp` (387): Moden als Pole, Impulsinvarianz, `ImpulseExciter` nach Stulov/Hertz/Hunt–Crossley | Modalkern und Hammer **innerhalb** `LV\src\loop\HammerTone.cpp` | Verallgemeinerung „nach dem Vorbild HammerTon.cpp“ (`Modal.hpp:6–24`); der Flügel-Port in IC nutzt `Modal` **nicht** (er bleibt wortgleich), Klassen 1-Saite, 4, 5 nutzen es |
 | `IC\gemeinsam\Body.hpp/.cpp` (309): `ModenKoerper`, `mobility`, `bodyModes`, `koerperAntwort`, **Luftraum** | `LVB\Body.hpp` (Daten des gerechneten Körpers), `LV\include\loop\Body.hpp` (nur Datei-IO, Qt), Gitarrenkorpus `bodyImpulseResponse` (`LV\include\loop\Instrument.hpp:146`) | Gleicher Dateiname, anderer Inhalt. Der Luftraum ist ein Neubau des Gitarrenkorpus nach Wright „ohne Trapezregel wie in LumiViz“ (`IC\gemeinsam\Body.hpp:13–22`). **In IC von keiner Klasse eingebunden** (nur Koerper.cpp und Test) |
-| `IC\gemeinsam\Werkzeug.hpp/.cpp` (537): WAV, `loudness` (BS.1770-4), SHA-256-`fingerprint`, `parallelJe` | `LV\include\audio\WavFormat.hpp`, `WavFile.hpp`, `LV\include\audio\Loudness.hpp/.cpp` (272), Pool in `LVU\ModelTone.hpp:55`, Abdruck `klangfassung.txt` / QCryptographicHash | Dritte Fassung von Pool und Lautheit; K-Filter laut Kopf „aus dem Gedächtnis, offen“ (`Werkzeug.hpp:11–14`) |
+| `IC\gemeinsam\Werkzeug.hpp/.cpp` (537): WAV, `loudness` (BS.1770-4), SHA-256-`fingerprint`, `parallelPer` | `LV\include\audio\WavFormat.hpp`, `WavFile.hpp`, `LV\include\audio\Loudness.hpp/.cpp` (272), Pool in `LVU\ModelTone.hpp:55`, Abdruck `klangfassung.txt` / QCryptographicHash | Dritte Fassung von Pool und Lautheit; K-Filter laut Kopf „aus dem Gedächtnis, offen“ (`Werkzeug.hpp:11–14`) |
 | `stufeAus` (`IC\klassen\04_platte_stab\ToneBar.cpp:116–120`) | `velocityLevel` (`LV\src\loop\HammerString.cpp:511–517`) | gleiche Formel, −40 … 0 fest statt `kVelocityLevelMin`/`kVelocityStepDb` |
 
 ---
@@ -196,9 +196,9 @@ Alle haben die Form `void rechne…(const <X>Spiel&, const <X>Stroke&, std::vect
 | Klasse | Funktion (Datei:Zeile) | Spiel | Stärke | Tonhöhe | Halten | `prepare`/`voice` | Messung* | Sonst |
 |---|---|---|---|---|---|---|---|---|
 | 1 Flügel | `computeHammerTone` (`IC\klassen\01_hammer_saite\HammerTone.hpp:135`) | `HammerString` + Tastatur außerhalb | `velocity_level` int ≤ 0 (+ `tempoFactor`) | `key` + `hz` | `hold` Frames, `damped` | — | `HammerMeasurement` | `moderator*` |
-| 1 Rest | `computeStringTone` (`StruckString.hpp:144`), `computeStringClip` (`:155`) | `StringPerformance` (`ic::stringIndex`) | `velocity_level` | `note` + `hz` | `hold` Frames | — | `StringMeasurement` / Clip ohne | Clip: `StringClipNote{abS, anschlag}`; `sympatheticResonance`, `slider`, `pickupSelection` |
-| 2 | `rechneZupfTon` (`Pluck.hpp:111`), `computePluckClip` (`:105`, Rate als eigener Parameter) | `PluckPerformance` | `strength` 0…1 | `note` | `holdS` s | `voice` in der Vorgabe | `ZupfMessung` / Clip ohne | `ClipNote{abS, anschlag}`, `sympatheticResonance` |
-| 3 | `rechneStreichTon` (`Bogen.hpp:125`), `rechneEnsembleTon` (`:136`, mit `voices`) | `StreichSpiel` | `expression` 0…1 | **Kette** `ChainNote{abS, note, hz}` | `holdS` | `voice` | `StreichMessung` / Ensemble ohne | Vibrato, Pitch, Art, Lage |
+| 1 Rest | `computeStringTone` (`StruckString.hpp:144`), `computeStringClip` (`:155`) | `StringPerformance` (`ic::stringIndex`) | `velocity_level` | `note` + `hz` | `hold` Frames | — | `StringMeasurement` / Clip ohne | Clip: `StringClipNote{fromS, anschlag}`; `sympatheticResonance`, `slider`, `pickupSelection` |
+| 2 | `rechneZupfTon` (`Pluck.hpp:111`), `computePluckClip` (`:105`, Rate als eigener Parameter) | `PluckPerformance` | `strength` 0…1 | `note` | `holdS` s | `voice` in der Vorgabe | `ZupfMessung` / Clip ohne | `ClipNote{fromS, anschlag}`, `sympatheticResonance` |
+| 3 | `rechneStreichTon` (`Bogen.hpp:125`), `rechneEnsembleTon` (`:136`, mit `voices`) | `StreichSpiel` | `expression` 0…1 | **Kette** `ChainNote{fromS, note, hz}` | `holdS` | `voice` | `StreichMessung` / Ensemble ohne | Vibrato, Pitch, Art, Lage |
 | 4 | `computeToneBarTone` (`ToneBar.hpp:236`) | `ToneBarPerformance` | `velocity_level` (gestrichen: `expression`) | `note` + `hz` | `damperStart` Frames, `contactPressure`; gestrichen `holdS` | `stimmeBogen` | `ToneBarMeasurement` | Motor-Spur, `positionOffset` |
 | 5 | `computeDrumTone` (`Drum.hpp:95`) | `DrumPerformance` (mit `shared_ptr` auf gerechnete Moden, `:72`) | `strength` 0…1 | `note` (nur Pauke) | — (`rollS` s) | **`prepare(DrumPerformance&)`** (`:94`) | `DrumMeasurement` | `Strike`, `glissandoCent`, `withoutSnares` |
 | 6 | `rechneBeckenTon` (`Becken.hpp:111`, dazu `ohneDaempfung`) | `BeckenSpiel` | `strength` | — | `chokeAbS` s | **`prepare`** (`:110`) | `BeckenMessung` | `Position`, `opening` |
@@ -206,7 +206,7 @@ Alle haben die Form `void rechne…(const <X>Spiel&, const <X>Stroke&, std::vect
 | 8 | `rechneRohrblattTon` (`Rohrblatt.hpp:134`) | `RohrblattSpiel` | `expression` | Kette | `holdS` | `voice` | `RohrblattMessung` | Ansatz, Flatter |
 | 9 | `rechneStrahlTon` (`Luftstrahl.hpp:115`) | `StrahlSpiel` | `expression` | Kette | `holdS` | `voice` | `StrahlMessung` | Schneidenton |
 | 10 | `computeReedTone` (`Reed.hpp:91`), `computeOneReed` (`:94`, Ausgabe `double`) | `ReedPerformance` | `expression` (oder `pressurePa`) | `note` | `holdS` | `voice` | `ReedMeasurement` | `pitchCent`, Vibrato, `bellowsChangeS` |
-| 11 | `rechneOrgel` (`Orgel.hpp:89`) | `OrgelSpiel` | Schweller in `OrgelSpur` | `OrgelNote{abS, toS, midi, tempo}` | `toS` | — | `OrgelMessung` | **Clip**: Noten + Spur (Rotary, Register), Rate als Parameter |
+| 11 | `rechneOrgel` (`Orgel.hpp:89`) | `OrgelSpiel` | Schweller in `OrgelSpur` | `OrgelNote{fromS, toS, midi, tempo}` | `toS` | — | `OrgelMessung` | **Clip**: Noten + Spur (Rotary, Register), Rate als Parameter |
 
 16 Funktionen in 11 Klassen, 12 `Spiel`-Typen, 63 Vorgaben `buildDefaults…()` in den Köpfen (zusätzlich der Flügel über `defaultHammerString()`).
 
@@ -230,8 +230,8 @@ Alle haben die Form `void rechne…(const <X>Spiel&, const <X>Stroke&, std::vect
 | Form des Kerns | `rechne…(Spiel, Stroke, mono, frames, Measurement*)` überall wie `computeHammerTone` | Clip-Kerne (`computeStringClip`, `computePluckClip`, `rechneOrgel`) nehmen viele Noten — `renderTone` kennt nur einen Ton je Name |
 | Ausgabe | float, vorab gerechnet | IC immer Mono; LV liefert Stereo (Mono dupliziert oder über Boden gefaltet) |
 | Stärke | `velocity_level` int ≤ 0 in 1, 1-Rest, 4 ↔ `ToneSpec::velocityLevel` | `strength` 0…1 (2, 5, 6) und `expression` 0…1 **als Skalar** (3, 7, 8, 9, 10, Stab gestrichen) ↔ in LV Expression als **Kurve über die Zeit** (`patternExpression`, `clipExpression`) und Notenlaut `Note::loudness` |
-| Tonhöhe | `note`/`key` MIDI + `hz` | Kette `ChainNote{abS s, note, hz}` (4 gleiche Definitionen: `Bogen.hpp:94`, `Brass.hpp:111`, `Rohrblatt.hpp:95`, `Luftstrahl.hpp:89`) ↔ `ToneChange{ms int, hoehe, gleitet}` |
-| Zeit | Frames bei 1, 1-Rest, 4 (`hold`, `damperStart`) | Sekunden `double` bei 2, 3, 7–10 (`holdS`), `abS` in Clips; LV: `durationMs`/`endMs` int ms, Kurvenpunkte in ms |
+| Tonhöhe | `note`/`key` MIDI + `hz` | Kette `ChainNote{fromS s, note, hz}` (4 gleiche Definitionen: `Bogen.hpp:94`, `Brass.hpp:111`, `Rohrblatt.hpp:95`, `Luftstrahl.hpp:89`) ↔ `ToneChange{ms int, hoehe, gleitet}` |
+| Zeit | Frames bei 1, 1-Rest, 4 (`hold`, `damperStart`) | Sekunden `double` bei 2, 3, 7–10 (`holdS`), `fromS` in Clips; LV: `durationMs`/`endMs` int ms, Kurvenpunkte in ms |
 | Spuren | Vibrato/Pitch in Cent | IC je Ton ein Wert (`vibratoCent`, `vibratoHz`, `pitchCent`); LV Kurven (`pitch`, `vibrato` als Punktlisten) |
 | Vorbereitung | — | `prepare(Spiel&)` mutiert das Spiel (5, 6, 7), `stimme(Spiel&)` sucht am Modell (2, 3, 4, 7–10) — LV hat kein Gegenstück; dort kommt ein Instrument fertig aus der `.lvinst` |
 | Rate | `int rate` im Anschlag | `computePluckClip`, `rechneOrgel` tragen die Rate zusätzlich als Parameter |
@@ -255,7 +255,7 @@ Alle haben die Form `void rechne…(const <X>Spiel&, const <X>Stroke&, std::vect
 | Klasse 4 → Klasse 1 | `klassen/04_platte_stab/Vorgaben.cpp:20`, `:262–266`, `:386–389` | wer Klasse 4 bindet, bindet den Flügel-Port (HammerSaite, Kurve, Json) mit |
 | `__has_include` mit stillem Ersatz | `klassen/04_platte_stab/Vorgaben.cpp:29–31`, `:211–214`; gleiches Muster `IC_*_STIMMUNG` in 3, 7, 8, 9, 10 | fehlt `Tuning.inc`, rechnet die Vorgabe beim Bau `stimmeBogen` (Suche am Modell auf dem Pool) — ohne Meldung |
 | Vorgaben rechnen Töne | `normalize` je Klasse (z. B. `klassen/02_zupf_saite/Vorgaben.cpp:54–66` mit `stimme(s)`, `05_membran/Vorgaben.cpp:25–40`) | eine Vorgabe zu bauen kostet Rechenzeit (statische Initialisierung, `static const … vorgabe = buildDefaults()` in `HammerString.cpp:167`) |
-| Pool im Ton | `rechneEnsembleTon` → `parallelJe` (`klassen/03_bogen_saite/Bogen.cpp:401`) | verschachtelt im Pool des `ToneJob` (Kerne − 1) |
+| Pool im Ton | `rechneEnsembleTon` → `parallelPer` (`klassen/03_bogen_saite/Bogen.cpp:401`) | verschachtelt im Pool des `ToneJob` (Kerne − 1) |
 | pocketfft ohne `NO_MULTITHREADING`, andere Fassung | `IC\externals\pocketfft\pocketfft_hdronly.h` (3888 Zeilen) gegen LV (3853), Schalter nur in LV (`externals\pocketfft\Include.cmake:35`) | beide Header in einem Binärprogramm = zwei Fassungen derselben `inline`-Vorlagen im Namensraum `pocketfft` (ODR) |
 | Zeilenenden | IC CRLF (`file …\HammerTone.cpp`), LV LF | Diffs und Übernahmen nur mit `--strip-trailing-cr` lesbar |
 | Globaler Zustand | nur Magic Statics (`HammerString.cpp:167`, `ToneBar.cpp:39`), kein `mutable`/`thread_local`/Mutex in Kernen | von mehreren Threads rufbar |
@@ -300,7 +300,7 @@ Weitere Kopplung im Klangweg: `Instrument.hpp:431` (`HammerString hammerSaite` a
 
 8. **[Mittel] Gleitkomma-Regeln nur in IC** — `IC\CMakeLists.txt:19–23` gegen CMakeCraft `CompilerOptions.cmake` — Die Bitgleich-Wächter beider Seiten (IC `abdruck_*.txt`, LV `loop_werte.txt`/`klangfassung.txt`/`hammer_bezug_*`) gelten je unter anderen Schaltern; ein in LV gebauter IC-Kern kann andere Bits liefern als in IC. — **Refactor-Richtung:** die Schalter als Eigenschaft der Kern-Bibliothek (CMakeCraft: `compile_options` je Bibliothek, falls nicht vorhanden als CMakeCraft-Lücke melden), damit beide Builds dieselbe Regel haben. Trade-off: `-ffp-contract=off` kann den Flügel in LV messbar langsamer machen — vor dem Wechsel `*31b-3 ComputeTime*` fahren.
 
-9. **[Mittel] Messkette und Suche dreifach (LV, Vorbild-Kopie, IC) mit auseinanderlaufendem Stand** — §2.5, `LVU\LevenbergMarquardt.hpp:376–451` (nur LV), `IC\setzen\Fitting.hpp:46–178` (nur IC) — Die Messkette ist mechanisch portiert (nur Namensraum), aber LV und IC haben danach unabhängig weitergebaut: LV `levenbergMarquardtJeBlock`, IC ein modell-agnostisches `fitting` mit L8–L18. Die LV-Kette liegt als Testhilfe in `tests/unit/UnitTests/`, ist an `loop/HammerSaite`/`loop/Instrument` gebunden (`LVU\Search.hpp:27`, `ModelTone.hpp:26–30`) und nicht als Bibliothek nutzbar. — **Refactor-Richtung:** eine Messbibliothek (Qt-frei, gegen `Fft`) mit einem Setz-Werkzeug gegen eine Modell-Funktion (die Form von `IC\setzen\Fitting.hpp:75` ist dafür geeignet); der Flügel liefert seine Modell-Funktion. Trade-off: die Suche des Flügels ist in LV gerade aktiv (Plan A–D) — ein Umzug mitten im Lauf gefährdet laufende Proben.
+9. **[Mittel] Messkette und Suche dreifach (LV, Vorbild-Kopie, IC) mit auseinanderlaufendem Stand** — §2.5, `LVU\LevenbergMarquardt.hpp:376–451` (nur LV), `IC\setzen\Fitting.hpp:46–178` (nur IC) — Die Messkette ist mechanisch portiert (nur Namensraum), aber LV und IC haben danach unabhängig weitergebaut: LV `levenbergMarquardtPerBlock`, IC ein modell-agnostisches `fitting` mit L8–L18. Die LV-Kette liegt als Testhilfe in `tests/unit/UnitTests/`, ist an `loop/HammerSaite`/`loop/Instrument` gebunden (`LVU\Search.hpp:27`, `ModelTone.hpp:26–30`) und nicht als Bibliothek nutzbar. — **Refactor-Richtung:** eine Messbibliothek (Qt-frei, gegen `Fft`) mit einem Setz-Werkzeug gegen eine Modell-Funktion (die Form von `IC\setzen\Fitting.hpp:75` ist dafür geeignet); der Flügel liefert seine Modell-Funktion. Trade-off: die Suche des Flügels ist in LV gerade aktiv (Plan A–D) — ein Umzug mitten im Lauf gefährdet laufende Proben.
 
 10. **[Niedrig] Muster-Dubletten innerhalb IC** — `ChainNote` viermal (`Bogen.hpp:94`, `Brass.hpp:111`, `Rohrblatt.hpp:95`, `Luftstrahl.hpp:89`), `normalize` in zehn `Defaults.cpp` (Spitze 0,5), `stufeAus` (`ToneBar.cpp:116`) = `velocityLevel` — Bei einer gemeinsamen Schnittstelle (Befund 4) werden diese zu Abweichungen je Klasse. — **Refactor-Richtung:** Kette, Stufe und Pegelbezug einmal unter `gemeinsam/`, und *ein* Pegelbezug für beide Seiten (heute Spitze 0,5 in IC gegen Kraft/Schalldruck-Bezug plus LUFS in LV). Trade-off: gering.
 

@@ -765,7 +765,7 @@ BARS.update({
 # --- Page 8 (PDF page 12, S256) ---
 
 
-def _arp_bar(groups, acht=False, top_left=()):
+def _arp_bar(groups, octave_up=False, top_left=()):
     """Three beats of thirty-seconds: per beat (left 4 tones, right 4 tones). `acht`: right under 8va;
     `top_left`: (beat, index) of the left tones that stand in the upper staff."""
     rh, lh = [], []
@@ -773,7 +773,7 @@ def _arp_bar(groups, acht=False, top_left=()):
         for i, t in enumerate(left):
             e = (4 * s + i / 2, 1 / 2, [t], "")
             lh.append(e + ("oben",) if (s, i) in top_left else e)
-        rh += _arp32(s, 1, right, "8" if acht else "")
+        rh += _arp32(s, 1, right, "8" if octave_up else "")
     return dict(rh=rh, lh=lh)
 
 
@@ -789,9 +789,9 @@ _G135 = [(["Db4", "F4", "Bb4", "Db5"], ["F5", "Bb5", "Db6", "F6"]),
 
 BARS.update({
     # --- System 1: like bars 121 / 122, right under 8va ---
-    123: dict(**_arp_bar([(["Gb4", "Bb4", "Eb5", "Gb5"], ["Bb4", "Eb5", "Gb5", "Bb5"])] * 3, acht=True), ped=[],
+    123: dict(**_arp_bar([(["Gb4", "Bb4", "Eb5", "Gb5"], ["Bb4", "Eb5", "Gb5", "Bb5"])] * 3, octave_up=True), ped=[],
               dyn=[(0, "dim.")], anm="wie Takt 121, aber schon beat 1 Gb4 Bb4 Eb5 Gb5 / Bb4 Eb5 Gb5 Bb5"),
-    124: dict(**_arp_bar(_G122, acht=True), ped=[], dyn=[], tempo="Poco rall.", anm="wie Takt 122"),
+    124: dict(**_arp_bar(_G122, octave_up=True), ped=[], dyn=[], tempo="Poco rall.", anm="wie Takt 122"),
     # --- System 2 ---
     125: dict(rh=_arp32(0, 1, ["Bb4", "Eb5", "Gb5", "Bb5"], "8") + [(8, 4, ["Eb4"])],
               lh=_arp32(0, 0, ["Gb4", "Bb4", "Eb5", "Gb5"]) + [(8, 4, ["Eb3"])],
@@ -854,18 +854,18 @@ def _pairs16(tones, left=()):
     return dict(rh=rh, lh=lh)
 
 
-def _run8(left, right, top, acht_ab=99):
+def _run8(left, right, top, octave_down=99):
     """Thirty-second rest, then 8 tones (left, then right) from 0.5, then the top tone (eighth) from 4.5;
     right from index `acht_ab` under 8va, the top tone too."""
     lh = [(0.5 + i / 2, 1 / 2, [t]) for i, t in enumerate(left)]
-    rh = [(0.5 + (len(left) + i) / 2, 1 / 2, [t], "8" if i >= acht_ab else "") for i, t in enumerate(right)]
-    rh.append((4.5, 2, [top], "8" if acht_ab < 99 else ""))
+    rh = [(0.5 + (len(left) + i) / 2, 1 / 2, [t], "8" if i >= octave_down else "") for i, t in enumerate(right)]
+    rh.append((4.5, 2, [top], "8" if octave_down < 99 else ""))
     return lh, rh
 
 
 _l144, _r144 = _run8(["Ab3", "Bb3"], ["Eb4", "Ab4", "Bb4", "Eb5", "Ab5", "Bb5"], "Bb6")
-_l147, _r147 = _run8([], ["Cb4", "Db4", "Gb4", "Cb5", "Db5", "Gb5", "Cb5", "Db5"], "Db6", acht_ab=6)
-_l150, _r150 = _run8([], ["Eb4", "F4", "Bb4", "Eb5", "F5", "Bb5", "Eb5", "F5"], "F6", acht_ab=6)
+_l147, _r147 = _run8([], ["Cb4", "Db4", "Gb4", "Cb5", "Db5", "Gb5", "Cb5", "Db5"], "Db6", octave_down=6)
+_l150, _r150 = _run8([], ["Eb4", "F4", "Bb4", "Eb5", "F5", "Bb5", "Eb5", "F5"], "F6", octave_down=6)
 _l152, _r152 = _run8(["Gb3", "Ab3"], ["Db4", "Gb4", "Ab4", "Db5", "Gb5", "Ab5"], "Ab6")
 _RUN_REMARK = ("Zweiunddreissigstelpause, acht Zweiunddreissigstel, Spitzenton als Achtel; die Erkennung zaehlt den Takt "
              "falsch (5/8) — Lauf ab 0.5, links der gebundene Bass bis 6, dann die Sechzehntel ab beat 3")
@@ -1065,7 +1065,7 @@ BARS.update({
     186: dict(rh=_z32(2, "Ab4 Db5 F5 Db6") + _z32(6, "Ab4 Db5 F5 Db6", "8") + [(12, 4, ["F5", "F6"])],
               lh=_z32(0, "Db3 Ab3") + _z32(1, "Db4 F4", place="oben") + _z32(4, "Db4 Ab4 Db5 F5", place="oben")
               + [(8, 4, ["Db2"]), (12, 4, ["F4"], "", "oben")],
-              takte=4 / 3, ped=[], dyn=[(0, "f"), (12, "sempre f")], tempo="Molto slargando (4/4)",
+              bars=4 / 3, ped=[], dyn=[(0, "f"), (12, "sempre f")], tempo="Molto slargando (4/4)",
               anm="je Schlag acht Zweiunddreissigstel, der untere Balken links, der obere rechts; die zweite obere "
                   "Gruppe unter 8va; beat 3 Viertelpause rechts, links Db2; beat 4 F5 F6 (F6 von Hand) ueber F4"),
     187: dict(rh=[(0, 4, ["Eb5", "Eb6"]), (4, 4, ["Db5", "Db6"]), (8, 2, ["Cb5", "Cb6"]),
@@ -1073,7 +1073,7 @@ BARS.update({
               lh=[(0, 4, ["Eb4"], "", "oben"), (4, 4, ["Db4"], "", "oben"), (8, 2, ["Cb4"], "", "oben"),
                   (10, 2 + _T, ["Ab3"], ">", "oben"), (12 + _T, _T, ["Gb3"], "", "oben"),
                   (12 + 2 * _T, _T, ["Ab3"], "", "oben")],
-              takte=4 / 3, ped=[], dyn=[],
+              bars=4 / 3, ped=[], dyn=[],
               anm="alles im oberen System, das untere leer; die Unterstimme (Bogen darunter) links; die Achtel auf "
                   "beat 3.5 mit Akzent oben und unten, an die erste Achtel der Triole gebunden"),
     # --- System 5 ---
@@ -1083,7 +1083,7 @@ BARS.update({
               lh=[(0, 4, ["Gb3"], "", "oben"), (4, 4, ["Fb3"])]
               + [(5 + i / 2, 5 - i / 2, [t]) for i, t in enumerate(["Db2", "Cb3", "Fb3"])]
               + [(10, 2, ["Cb3"]), (12, 2, ["Fb3"]), (14, 2, ["Gb3"])],
-              takte=4 / 3, ped=[], dyn=[],
+              bars=4 / 3, ped=[], dyn=[],
               anm="nach beat 2 ein Arpeggio in Zweiunddreissigsteln Db2 Cb3 Fb3 Ab3 Cb4 Fb4, jeder Ton an den Akkord "
                   "auf beat 3 gebunden (nur Ab4 neu angeschlagen; Zeit des Arpeggios genaehert: endet auf beat 3, "
                   "klingt bis 10); ♭ vor F und C gelten im Takt; beat 1 links Gb3 im oberen System"),
@@ -1091,7 +1091,7 @@ BARS.update({
               + _z32(14, "Ab4 Gb5 Db5 Ab5"),
               lh=_z32(0, "Db2 Db3 Ab2 Gb3") + _z32(4, "Ab3") + _z32(4.5, "Eb4 Db4 Gb4", place="oben")
               + _z32(8, "Ab4 Eb5 Db5 Gb5", place="oben") + _z32(12, "Ab3") + _z32(12.5, "Eb4 Db4 Gb4", place="oben"),
-              takte=4 / 3, ped=[(0, "Fa♯ Do♯")], dyn=[(0, "f")],
+              bars=4 / 3, ped=[(0, "Fa♯ Do♯")], dyn=[(0, "f")],
               anm="vier Gruppen zu acht Zweiunddreissigsteln, je vier am unteren Balken (links) und vier am oberen "
                   "(rechts); die dritte untere Gruppe ganz im oberen System"),
 })
@@ -1117,7 +1117,7 @@ BARS.update({
                                 (14, 2, ["F5", "F6"])],
               lh=_A190["lh"] + [(10, 2, ["Ab4"], "", "oben"), (12, 2, ["Gb4"], "", "oben"),
                                 (14, 2, ["F4"], "", "oben")],
-              takte=4 / 3, ped=[(0, "(Fa♮) (Do♮)")], dyn=[(8, "f")],
+              bars=4 / 3, ped=[(0, "(Fa♮) (Do♮)")], dyn=[(8, "f")],
               anm="Arpeggio in Zweiunddreissigsteln (14 Toene, Db2 Ab2 Db3 doppelt gehalst) nach N8 a gleichmaessig "
                   "bis beat 3; 8va ab den letzten zwei Toenen bis zur ersten Achtel (F7); Db6 und die letzte "
                   "Arpeggio-Note von Hand (die Erkennung sah sie nicht); dann Achtel Ab Gb F ueber der Unterstimme"),
@@ -1125,7 +1125,7 @@ BARS.update({
                   (10, 2 + _T, ["Ab4", "Ab5"], ">"), (12 + _T, _T, ["Gb4", "Gb5"]), (12 + 2 * _T, _T, ["Ab4", "Ab5"])],
               lh=[(0, 2, ["Eb4"], "", "oben"), (2, 4, ["Db4"], ">", "oben"), (6, 4, ["Cb4"], ">", "oben"),
                   (10, 2 + _T, ["Ab3"], ">"), (12 + _T, _T, ["Gb3"]), (12 + 2 * _T, _T, ["Ab3"])],
-              takte=4 / 3, ped=[], dyn=[],
+              bars=4 / 3, ped=[], dyn=[],
               anm="Achtel, Viertel, Viertel, Achtel, Triole; die Unterstimme im oberen System links bis beat 3, "
                   "dann links im unteren System; die Achtel auf beat 3.5 an die erste Triolenachtel gebunden"),
     192: dict(_t192),
@@ -1134,7 +1134,7 @@ BARS.update({
               + _g32(14, "Db5 Bb5 F5 Db6"),
               lh=_g32(0, "Gb3 C4 Ab3 Eb4") + _g32(4, "Gb3 Db4 Bb3 F4") + _g32(8, "Gb3 Eb4 C4 Ab4")
               + _g32(12, "Gb3 F4 Db4 Bb4"),
-              takte=4 / 3, ped=[(0, "Do♮ Fa♮"), (12, "Do♭")], dyn=[(0, "mf")],
+              bars=4 / 3, ped=[(0, "Do♮ Fa♮"), (12, "Do♭")], dyn=[(0, "mf")],
               anm="je Schlag links Achtel mit drei Zweiunddreissigsteln und Achtelpause, rechts Achtelpause und "
                   "dasselbe; ♮ vor C4, C5, C6; links in der vierten Gruppe Violinschluessel (die Erkennung las "
                   "Bassschluessel)"),
@@ -1143,14 +1143,14 @@ BARS.update({
               + _g32(14, "Eb5 Cb6 Gb5 Eb6"),
               lh=_g32(0, "Ab3 D4 Bb3 F4") + _g32(4, "Ab3 Eb4 Cb4 Gb4") + _g32(8, "Ab3 F4 D4 Bb4")
               + _g32(12, "Ab3 Gb4 Eb4 Cb5"),
-              takte=4 / 3, ped=[(12, "Fa♭ Ré♭")], dyn=[(0, "cresc."), (14, "sempre cresc.")],
+              bars=4 / 3, ped=[(12, "Fa♭ Ré♭")], dyn=[(0, "cresc."), (14, "sempre cresc.")],
               anm="links Violinschluessel; ♮ vor D4, D5, D6 und ♭ vor C gelten im Takt"),
     # --- System 4 ---
     195: dict(rh=_g32(2, "C5 G5 E5 C6") + _g32(6, "Db5 Ab5 F5 Db6") + _g32(10, "E5 C6 G5 E6")
               + _g32(14, "F5 Db6 Ab5 F6"),
               lh=_z32(0, "Bb3 E4 C4 G4", place="oben") + _z32(4, "Bb3 F4 Db4 Ab4", place="oben")
               + _z32(8, "Bb3 G4 E4 C5", place="oben") + _z32(12, "Bb3 Ab4 F4 Db5", place="oben"),
-              takte=4 / 3, ped=[(0, "Do♮ Sol♮"), (1, "Fa♭"), (4, "(Fa♮)"), (8, "(Mi♮)")], dyn=[],
+              bars=4 / 3, ped=[(0, "Do♮ Sol♮"), (1, "Fa♭"), (4, "(Fa♮)"), (8, "(Mi♮)")], dyn=[],
               anm="alles im oberen System (das untere leer, am Ende Bassschluessel); links je vier "
                   "Zweiunddreissigstel ohne Achtel; ♮ vor E, G, C wie gedruckt (Fa♭: E♮ der ersten Gruppe auf der "
                   "F-Saite); C♮4 der ersten Gruppe von Hand (die Erkennung sah ihn nicht)"),
@@ -1160,7 +1160,7 @@ BARS.update({
               lh=[(0, 2, ["Ab3"])] + _z32(1 / 2, "F4 Db4 Ab4", place="oben") + [(4, 2, ["Gb3"])]
               + _z32(4.5, "Db4 Ab3 Ab4", place="oben") + [(8, 2, ["F3"])] + _z32(8.5, "Db4 Ab3 Ab4", place="oben")
               + [(12, 2, ["Eb3"])] + _z32(12.5, "Db4 Ab3 Gb4", place="oben"),
-              takte=4 / 3, ped=[], dyn=[],
+              bars=4 / 3, ped=[], dyn=[],
               anm="links die Achtel im unteren System, die Zweiunddreissigstel im oberen; (♭) unter Gb3 und Eb3; "
                   "Toene in den Hilfslinien nach Zahl der Hilfslinien (Db6 in Gruppe 2, F6 in Gruppe 3 und Ab3 links "
                   "in Gruppe 2 von Hand)"),
@@ -1211,7 +1211,7 @@ BARS.update({
               + _z32(14, "Ab4 Bb4 F5 Bb5"),
               lh=[(0, 4, ["D3", "Ab3", "Bb3", "F4"])] + _z32(4, "D2 Ab2 Bb2 F3 Ab3 Bb3") + _z32(8, "D3 Ab3 Bb3 F4")
               + _z32(12, "D3 Ab3 Bb3 F4"),
-              takte=4 / 3, ped=[(4, "Do♭")], dyn=[(0, "ff")],
+              bars=4 / 3, ped=[(4, "Do♭")], dyn=[(0, "ff")],
               anm="beat 1 Akkord (rechts unter 8va), dann je Schlag acht Zweiunddreissigstel aufwaerts, vier links "
                   "und vier rechts (die erste Gruppe sechs links); ♮ vor D2 und D3 (Bb7); links Akkord D3 Ab3 Bb3 F4 "
                   "von Hand (die Erkennung las ihn unvollstaendig)"),
@@ -1219,27 +1219,27 @@ BARS.update({
               + _z32(14, "Ab5 Cb6 F6 Ab6"),
               lh=_z32(0, "D4 Ab4 Bb4 F5", place="oben") + _z32(4, "Ab4 Cb5 Eb5 F5", place="oben")
               + _z32(8, "D4 Ab4 Bb4 F5", place="oben") + _z32(12, "Ab4 Cb5 Eb5 F5", place="oben"),
-              takte=4 / 3, ped=[], dyn=[],
+              bars=4 / 3, ped=[], dyn=[],
               anm="alles im oberen System, unterer Balken links; ♮ vor D4, ♭ vor C5 und C6 gelten im Takt; Bb6 auf der "
                   "fuenften Hilfslinie (Gruppen 1 und 3) von Hand gezaehlt"),
     # --- System 2 ---
     199: dict(rh=_z32(2, "Ab5 Bb5 F6 Bb6") + _z32(6, "Ab5 Cb6 F6 Ab6")
               + [(8, 4, ["D4", "Ab4", "Bb4", "F5", "Ab5", "Bb5", "F6", "Bb6"])],
               lh=_z32(0, "D4 Ab4 Bb4 F5", place="oben") + _z32(4, "Ab4 Cb5 Eb5 F5", place="oben"),
-              takte=4 / 3, ped=[(8, "Fa♯ Ré♯ Si♮")], dyn=[],
+              bars=4 / 3, ped=[(8, "Fa♯ Ré♯ Si♮")], dyn=[],
               anm="wie Takt 198 erste Haelfte, dann auf beat 3 der Akkord D4 Ab4 Bb4 F5 Ab5 Bb5 F6 Bb6 (Bb7, die "
                   "Erkennung las dazu ein A6) und Viertelpausen; die Pedale bereiten Takt 200 vor (Fa♯ = Gb, "
                   "Ré♯ = Eb, Si♮ = Cb)"),
     200: dict(rh=[(0, 4, ["Ab4", "Cb5", "Eb5", "Cb6"])] + _r200,
               lh=[(0, 4, ["Eb3", "Ab3", "Cb4", "Gb4"])] + _l200,
-              takte=4 / 3, ped=[(12, "Do♮ Si♯")], dyn=[(0, "sempre ff")],
+              bars=4 / 3, ped=[(12, "Do♮ Si♯")], dyn=[(0, "sempre ff")],
               anm="Akkord, dann 22 Akkorde in Zweiunddreissigsteln ohne Mass (N8 a gleichmaessig, genaehert bis 11), "
                   "die letzten sieben und der Schlussakkord Gb5 Ab5 Eb6 unter 8va, Viertelpause auf beat 4; links die "
                   "ersten vier Stellen im unteren System; alle C als Ces (♭ gelten im Takt, Pedal Si♮)"),
     # --- System 3 ---
     201: dict(rh=[(0, 4, ["C5", "Eb5", "Gb5", "C6"])] + _r201,
               lh=[(0, 4, ["Ab3", "C4", "Eb4", "Gb4"])] + _l201,
-              takte=4 / 3, ped=[(12, "Ré♭ Fa♮")], dyn=[],
+              bars=4 / 3, ped=[(12, "Ré♭ Fa♮")], dyn=[],
               anm="wie Takt 200 mit C statt Ces (♮ vor C4, C5, C6; Pedal Do♮ Si♯)"),
     202: dict(rh=_six(0, [("lh", "Db2"), ("lh", "Ab2"), ("lh", "F3"), ("rh", "Ab3"), ("rh", "Db4"),
                             ("rh", "Ab4")])["rh"]
@@ -1253,7 +1253,7 @@ BARS.update({
                            ("rh", "F4")])["lh"]
               + [(8, _T, ["C2", "F2", "Ab2", "C3"]), (8 + 2 * _T, _T, ["F2", "Ab2", "C3", "F3"]),
                  (12 + _T, _T, ["Ab2", "C3", "F3", "Ab3"])],
-              takte=4 / 3, ped=[], dyn=[(0, "f")],
+              bars=4 / 3, ped=[], dyn=[(0, "f")],
               anm="beats 1-2 je sechs Sechzehntel (ohne Ziffer) aufwaerts, links und rechts (die zweite rechte Gruppe "
                   "beginnt auf F3 im unteren System); beats 3-4 Achteltriolen "
                   "aus Akkorden, im Wechsel links und rechts (f-Moll); C2 F2 von Hand (die Erkennung sah nur Ab2 C3)"),
@@ -1270,12 +1270,12 @@ BARS.update({
                            ("rh", "F5")])["lh"]
               + [(8, _T, ["C3", "F3", "Ab3", "C4"]), (8 + 2 * _T, _T, ["F3", "Ab3", "C4", "F4"]),
                  (12 + _T, _T, ["Ab3", "C4", "F4", "Ab4"])],
-              takte=4 / 3, ped=[(0, "Si♭")], dyn=[],
+              bars=4 / 3, ped=[(0, "Si♭")], dyn=[],
               anm="wie Takt 202 eine Oktave hoeher; links der letzte Akkord im Violinschluessel (Ab3 C4 F4 Ab4, die "
                   "Erkennung las Bassschluessel)"),
     204: dict(rh=_g3(2, "Ab5 Db6 Ab6") + _g3(6, "F5 Db6 F6") + _g3(10, "Ab4 Db5 Ab5") + _g3(14, "F4 Db5 F5"),
               lh=_g3(0, "Ab4 Db5 F5") + _g3(4, "Bb4 Db5 Ab5") + _g3(8, "Ab3 Db4 F4") + _g3(12, "Bb3 Db4 Ab4"),
-              takte=4 / 3, ped=[], dyn=[],
+              bars=4 / 3, ped=[], dyn=[],
               anm="je Schlag links Achtel mit zwei Sechzehnteltriolen und Achtelpause, rechts Achtelpause und dasselbe; "
                   "links erst Violinschluessel (die Erkennung las Bassschluessel), ab beat 3 Bassschluessel"),
     # --- System 5 ---
@@ -1283,18 +1283,18 @@ BARS.update({
                                                                       (6 + 4 / 3, 2 / 3, ["F4"])]
               + _g3(10, "Ab3 Db4 Ab4") + _g3(14, "Db6 F6 Ab6"),
               lh=_g3(0, "Ab2 Db3 F3") + _g3(4, "Bb2 Db3 Ab3") + _g3(8, "Db2 Ab2 F3") + _g3(12, "Db5 F5 Ab5", "oben"),
-              takte=4 / 3, ped=[], dyn=[],
+              bars=4 / 3, ped=[], dyn=[],
               anm="wie Takt 204 abwaerts; die zweite rechte Gruppe beginnt auf F3 im unteren System; beat 4 im oberen "
                   "System zwei Stimmen (unten Db5 F5 Ab5 links, oben nach der Achtelpause Db6 F6 Ab6); am Ende links "
                   "Violinschluessel"),
     206: dict(rh=[(0, 4, ["F6"], "8"), (12, 4, ["F4"], ">")],
               lh=[(0, 4, ["Db5"]), (4, 4, ["Db2", "Db3"], ">"), (8, 4, ["Ab2", "Ab3"], ">"), (12, 4, ["F3"])],
-              takte=4 / 3, ped=[], dyn=[(4, "ff")],
+              bars=4 / 3, ped=[], dyn=[(4, "ff")],
               anm="rechts F6 unter 8va, Viertelpausen, F4 mit Akzent am selben Hals wie links F3; links Db5 im "
                   "Violinschluessel, dann Bassschluessel (die Erkennung las beides im Violinschluessel)"),
     207: dict(rh=[(i / 2, 16 - i / 2, [t]) for i, t in enumerate(_A207) if i >= 4],
               lh=[(i / 2, 16 - i / 2, [t]) for i, t in enumerate(_A207) if i < 4],
-              takte=4 / 3, ped=[(0, "(Do♯)")], dyn=[], tempo="FIN",
+              bars=4 / 3, ped=[(0, "(Do♯)")], dyn=[], tempo="FIN",
               anm="Arpeggio in Zweiunddreissigsteln Db2 bis Db6, jeder Ton an den ganzen Schlussakkord gebunden (nicht "
                   "neu angeschlagen); Db5 doppelt (Pedal Do♯: einmal auf der C-Saite, wie gedruckt beide als Db5); "
                   "ueber Db6 eine Klammer mit G (wohl *gauche*: Seite 4 traegt dasselbe Zeichen als Paar D / G ueber den "

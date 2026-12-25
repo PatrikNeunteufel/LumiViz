@@ -155,7 +155,7 @@ def esprit(x, k):
     return np.linalg.eigvals(np.linalg.lstsq(us[:-1], us[1:], rcond=None)[0])
 
 
-def pole_im_band(acc, fl, fh, order):
+def poles_in_band(acc, fl, fh, order):
     fc, bw = 0.5 * (fl + fh), fh - fl
     dez = max(1, int(FS // max(4.0 * bw, 200.0)))
     rate = FS / dez
@@ -212,7 +212,7 @@ def pole(hz, acc, mob, sel):
     fs_, ss_ = [], []
     for fl, fh in zip(edges, edges[1:]):
         rim = 0.08 * (fh - fl)
-        f, s = pole_im_band(acc, fl - rim, fh + rim, order=int(np.clip(6 + 0.02 * (fh - fl) * 3, 8, 40)))
+        f, s = poles_in_band(acc, fl - rim, fh + rim, order=int(np.clip(6 + 0.02 * (fh - fl) * 3, 8, 40)))
         inner = (f >= fl) & (f < fh)
         fs_.extend(f[inner])
         ss_.extend(s[inner])
@@ -247,14 +247,14 @@ def merge_pairs(hz, mob, f, s, sel, report_text):
                 ff[i], ss[i] = p[0], abs(p[1])
                 return error_text(hz, sel, mob, free(hz, mob, ff, ss, sel)[2], from_, to)
 
-            los = minimize(target_path, [0.5 * (f[i] + f[i + 1]), 0.5 * (s[i] + s[i + 1])], method="Nelder-Mead",
+            release = minimize(target_path, [0.5 * (f[i] + f[i + 1]), 0.5 * (s[i] + s[i + 1])], method="Nelder-Mead",
                            options={"xatol": 0.01, "fatol": 1e-3, "maxiter": 300})
-            accepts = los.fun <= previous + 0.2
+            accepts = release.fun <= previous + 0.2
             report_text.append({"pair": [round(float(f[i]), 2), round(float(f[i + 1]), 2)], "errorPairDb": round(previous, 2),
-                            "errorSingleDb": round(float(los.fun), 2), "merged": bool(accepts),
-                            "single": [round(float(los.x[0]), 2), round(float(np.pi * los.x[0] / abs(los.x[1])), 1)]})
+                            "errorSingleDb": round(float(release.fun), 2), "merged": bool(accepts),
+                            "single": [round(float(release.x[0]), 2), round(float(np.pi * release.x[0] / abs(release.x[1])), 1)]})
             if accepts:
-                f1[i], s1[i] = los.x[0], abs(los.x[1])
+                f1[i], s1[i] = release.x[0], abs(release.x[1])
                 f, s = f1, s1
                 continue        # check the same position again against the next pole
         i += 1
@@ -316,9 +316,9 @@ def bridge_fit(hz, mob, f, s, sel, R, rest):
             Jm[1, q, :, 3 * J + 2 * q:3 * J + 2 * q + 2] = rb.imag
         return Jm.reshape(2 * nk * n, -1)
 
-    los = least_squares(res, p0, jac=jac, method="trf", max_nfev=200, x_scale="jac")
-    k = los.x[:3 * J].reshape(3, J) * scale[:, None]
-    return k[0], k[1], k[2], list(model(los.x))
+    release = least_squares(res, p0, jac=jac, method="trf", max_nfev=200, x_scale="jac")
+    k = release.x[:3 * J].reshape(3, J) * scale[:, None]
+    return k[0], k[1], k[2], list(model(release.x))
 
 
 def shared(hz, H, mob, f, s, sel, a, b, c):
@@ -402,10 +402,10 @@ def shared(hz, H, mob, f, s, sel, a, b, c):
                     Jm[1, q, :, e * J:(e + 1) * J] = (gb * pm_h[e, h]).imag
             return np.concatenate([Js.reshape(2 * nk * n2, -1), Jm.reshape(2 * len(speed_of_sound) * n2, -1)])
 
-        los = least_squares(res, np.concatenate([k.ravel(), bridge_rest(k).ravel()]), jac=jac, method="trf", max_nfev=25,
+        release = least_squares(res, np.concatenate([k.ravel(), bridge_rest(k).ravel()]), jac=jac, method="trf", max_nfev=25,
                             x_scale="jac")
-        k = parts(los.x)[0]
-        contour.append(round(float(np.sqrt(np.mean(los.fun ** 2))), 4))
+        k = parts(release.x)[0]
+        contour.append(round(float(np.sqrt(np.mean(release.fun ** 2))), 4))
     fits = list(((k.T @ ph_h) * (k.T @ ph_s)).T @ Bm.T + bridge_rest(k) @ rest_b.T)
     k = k * scale[:, None]
     return k[0], k[1], k[2], fits, contour

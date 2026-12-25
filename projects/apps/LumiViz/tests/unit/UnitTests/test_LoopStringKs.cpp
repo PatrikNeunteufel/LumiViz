@@ -195,8 +195,8 @@ TEST_CASE("Loop string KS: Stiffness raises the overtones — the fundamental st
     const auto partialPlacement = [&](double stiffness) {
         const Sound tone = renderTone(ksString([&](Layer& s) { s.stiffness = stiffness; }), 40, 2000.0, kRate);
         const double reason = peak(tone, f0, 40.0);
-        const double acht = peak(tone, 8.0 * reason, 150.0, 0.1, 0.5);
-        return std::pair{reason, cent(acht, 8.0 * reason)};
+        const double eighth = peak(tone, 8.0 * reason, 150.0, 0.1, 0.5);
+        return std::pair{reason, cent(eighth, 8.0 * reason)};
     };
     const auto [baseWithout, without] = partialPlacement(0.0);
     const auto [baseWith, with] = partialPlacement(1.0);

@@ -13,8 +13,8 @@ list(APPEND ${TARGET_NAME}_SOURCES
 
 list(APPEND ${TARGET_NAME}_HEADERS
     "${CMAKE_CURRENT_LIST_DIR}/GrandPianoLayer.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/HoerlisteStore.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/HoerlisteLevel.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ListeningListStore.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ListeningListLevel.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/LangSnapshot.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/LoopWithoutEngine.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/ModelMeasurement.hpp"

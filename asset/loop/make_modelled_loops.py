@@ -50,7 +50,7 @@ import json
 from pathlib import Path
 
 from loop_volume import loudness
-from make_examples import BAR, als_text, loop
+from make_examples import BAR, as_text, loop
 from make_membrane_loops import kit_roles, lane, row
 
 HERE = Path(__file__).resolve().parent
@@ -308,9 +308,9 @@ def string_techniques_pattern(name):
     notes, strokes, vibrato = [], [], [(0, 0)]
     for i, (title_, sequence, high) in enumerate(articulation_count):
         beginning = i * HALF
-        for step, length, rise, strength, art, bend in sequence:
+        for step, length, rise, strength, kind, bend in sequence:
             assert 21 <= rise <= 108 and beginning + step + length <= BAR * bars, (name, title_)
-            row = [beginning + step, length, rise, strength, string_index, art]
+            row = [beginning + step, length, rise, strength, string_index, kind]
             if bend:
                 row.append(bend)
             notes.append(row)
@@ -356,9 +356,9 @@ def brass_techniques_pattern(name):
     notes, vibrato, mute, wah = [], [(0, 0)], [], []
     for i, (title_, sequence) in enumerate(articulation_count):
         beginning = i * HALF
-        for step, length, rise, strength, art in sequence:
+        for step, length, rise, strength, kind in sequence:
             assert 21 <= rise <= 108 and beginning + step + length <= BAR * bars, (name, title_)
-            notes.append([beginning + step, length, rise, strength, -1, art])
+            notes.append([beginning + step, length, rise, strength, -1, kind])
         if title_ == "Vibrato":
             vibrato += [(beginning, 0), (beginning + 1, VIBRATO_CENT), (beginning + 6, VIBRATO_CENT), (beginning + 7, 0)]
         for mute_title, velocity_level in BRASS_MUTES.get(name, []):
@@ -383,7 +383,7 @@ def brass_techniques_pattern(name):
 # Entries (title, drawn registers, upper manual)
 UPPER_MANUAL = 1024  # `Articulation` (Articulation.hpp)
 REGISTER_DEFAULTS = {"eightBack": 1, "eightFront": 0, "fourFoot": 0, "coupler": 1, "buffStop": 0}
-CEMBALO_REGISTER = [
+HARPSICHORD_REGISTER = [
     ("8' back", {}, False),
     ("8' front", {"eightBack": 0, "eightFront": 1}, False),
     ("8' + 8'", {"eightFront": 1}, False),
@@ -395,14 +395,14 @@ CEMBALO_REGISTER = [
 ]
 
 
-def cembalo_register(name):
+def harpsichord_register(name):
     """The pattern *Techniques* of the harpsichord: one triad per registration, the registers as switch lanes."""
     lo, hi = key_range(name)
     three = chord(note_of_articulations(name), lo, hi)
-    bars = (len(CEMBALO_REGISTER) * HALF + BAR - 1) // BAR
+    bars = (len(HARPSICHORD_REGISTER) * HALF + BAR - 1) // BAR
     notes, status = [], {}
     lane_list = {k: [] for k in REGISTER_DEFAULTS}
-    for i, (_, tension, top) in enumerate(CEMBALO_REGISTER):
+    for i, (_, tension, top) in enumerate(HARPSICHORD_REGISTER):
         notes += [[i * HALF, 6, h, 0.8, -1, UPPER_MANUAL if top else 0] for h in three]
         for k, default_value in REGISTER_DEFAULTS.items():
             number_value = tension.get(k, default_value)
@@ -431,7 +431,7 @@ def nuances(name, kit):
         patterns.append(string_techniques_pattern(name))
         channels.append(("Techniques", [("Techniques", first_one["bars"], 1)]))
     elif name == "harpsichord":
-        patterns.append(cembalo_register(name))
+        patterns.append(harpsichord_register(name))
         channels.append(("Techniques", [("Techniques", first_one["bars"], 1)]))
     elif name in BRASS:
         patterns.append(brass_techniques_pattern(name))
@@ -453,10 +453,10 @@ MELODY = [
 ]
 
 
-def per_chord(tu):
+def per_chord(action):
     notes = []
     for bar, a in enumerate(CHORDS):
-        for s, l, h, w in tu(bar, a):
+        for s, l, h, w in action(bar, a):
             notes.append((bar * BAR + s, l, h, w))
     return notes
 
@@ -529,13 +529,13 @@ def ensemble(kit):
 def main():
     parts = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
-    wurzel = Path(parts.parse_args().wurzel)
-    target_path = wurzel / "modelled_instruments"
+    root = Path(parts.parse_args().root)
+    target_path = root / "modelled_instruments"
     target_path.mkdir(parents=True, exist_ok=True)
     kit = kit_roles()
     for name in ALL:
-        (target_path / (name + ".lvloop")).write_text(als_text(nuances(name, kit)), encoding="utf-8", newline="\n")
-    (target_path / "modelled_ensemble.lvloop").write_text(als_text(ensemble(kit)), encoding="utf-8", newline="\n")
+        (target_path / (name + ".lvloop")).write_text(as_text(nuances(name, kit)), encoding="utf-8", newline="\n")
+    (target_path / "modelled_ensemble.lvloop").write_text(as_text(ensemble(kit)), encoding="utf-8", newline="\n")
     print(len(ALL), "loops of the nuances and the ensemble")
 
 

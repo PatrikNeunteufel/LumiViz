@@ -23,7 +23,7 @@ about the whole file. Mixed against the levels of the instruments since S139 (al
 Everything is set by calculation, not by ear.
 """
 
-from make_examples import HERE, als_text
+from make_examples import HERE, as_text
 from make_genres import Build
 from make_articulation_loops import string_pattern
 
@@ -109,7 +109,7 @@ EXAMPLES = {"lanes_demo": lanes}
 
 def main():
     for name, build in EXAMPLES.items():
-        (HERE / (name + ".lvloop")).write_text(als_text(build()), encoding="utf-8", newline="\n")
+        (HERE / (name + ".lvloop")).write_text(as_text(build()), encoding="utf-8", newline="\n")
     print(len(EXAMPLES), "example(s) for the lanes")
 
 

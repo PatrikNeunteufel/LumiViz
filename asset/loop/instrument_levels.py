@@ -235,14 +235,14 @@ def read_measurement(tsv):
 def write_levels(loudness_level, file=Path(__file__)):
     text = file.read_text(encoding="utf-8")
     rows = "".join(f"    {json.dumps(n)}: ({a!r}, {b!r}),\n" for n, (a, b) in sorted(loudness_level.items()))
-    fresh, count = re.subn(r"(# --- PEGEL: [^\n]*\nPEGEL = \{\n).*?(\}\n# --- Ende PEGEL ---)",
+    fresh, count = re.subn(r"(# --- LEVELS: [^\n]*\nLEVELS = \{\n).*?(\}\n# --- End of LEVELS ---)",
                           lambda m: m.group(1) + rows + m.group(2), text, flags=re.S)
     if count != 1:
         raise SystemExit("Marks of LEVELS not found")
     file.write_text(fresh, encoding="utf-8", newline="\n")
 
 
-def messung(tsv):
+def measurement(tsv):
     measured = read_measurement(tsv)
     loudness_level = dict(LEVELS)
     for name, (lufs, volume) in sorted(measured.items()):
@@ -261,11 +261,11 @@ def messung(tsv):
     catalog()
 
 
-def bundled_loops(wurzel):
+def bundled_loops(root):
     # the same patterns as `lumi_asset(loop …)` in asset/Asset.cmake (S182: modelled_instruments/, …/full/)
     pattern = ("genres/*.lvloop", "vergleich/*.lvloop", "modelled_instruments/*.lvloop", "modelled_instruments/full/*.lvloop",
               "*_demo.lvloop")
-    return sorted({p for m in pattern for p in wurzel.glob(m)})
+    return sorted({p for m in pattern for p in root.glob(m)})
 
 
 def bring_up_to_date(data):
@@ -301,20 +301,20 @@ def bring_up_to_date(data):
     return with_fader
 
 
-def loops(wurzel):
+def loops(root):
     sys.path.insert(0, str(HERE))
-    from make_examples import als_text
+    from make_examples import as_text
     dragged = remaining = 0
-    for file_path in bundled_loops(wurzel):
+    for file_path in bundled_loops(root):
         data = json.loads(file_path.read_text(encoding="utf-8"))
         if int(data.get("version", 1)) >= 11:
             remaining += 1
             continue
         with_fader = bring_up_to_date(data)
-        file_path.write_text(als_text(data), encoding="utf-8", newline="\n")
+        file_path.write_text(as_text(data), encoding="utf-8", newline="\n")
         dragged += 1
         if with_fader:
-            print(f"  {file_path.relative_to(wurzel).as_posix()}: {with_fader} channels with fader")
+            print(f"  {file_path.relative_to(root).as_posix()}: {with_fader} channels with fader")
     print(dragged, "loops updated,", remaining, "were already up to date")
 
 
@@ -325,7 +325,7 @@ def main():
     parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
     args = parts.parse_args()
     if args.measurement:
-        messung(args.measurement)
+        measurement(args.measurement)
     if args.loops:
         loops(Path(args.root))
 

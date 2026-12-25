@@ -1,6 +1,6 @@
 /**
  ****************************************************************************************
- * @file   test_Hoerlisten.cpp
+ * @file   test_ListeningLists.cpp
  * @brief  Listening lists (S182, AU3-1 a): the list in the repo and at the listening place are the same
  *
  * @author Patrik Neunteufel
@@ -8,7 +8,7 @@
  *
  * @details
  * Per list in the repo (`hoertest/listen/<list>/liste.json`, IC under `hoertest/listen/ic/<list>/`) the list and the
- * fingerprints at the listening place (`…\cmake\hoerproben\<LumiViz|IC>\<list>\`, HoerlisteStore.hpp) byte for byte.
+ * fingerprints at the listening place (`…\cmake\hoerproben\<LumiViz|IC>\<list>\`, ListeningListStore.hpp) byte for byte.
  * If the listening place is missing (finished and archived, or not on this computer), the case only reports that. Lists
  * in the format of the makeshift (without `liste.json`, such as `pv1`) do not count.
  *
@@ -18,7 +18,7 @@
 
 #include <doctest.h>
 
-#include "HoerlisteStore.hpp"
+#include "ListeningListStore.hpp"
 
 #include <QDir>
 #include <QFile>

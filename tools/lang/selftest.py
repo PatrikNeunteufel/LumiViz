@@ -140,6 +140,27 @@ def check_bindings() -> None:
         expect("bindings: a header of a namespace is renamed", bindings.differences(first, tree(Path(temp) / "moved", {}, after), moved), False)
         other = {**after, "projects/a.cpp": after["projects/a.cpp"].replace("n::eins() + n::zwei()", "n::eins() + n::eins()")}
         expect("bindings: a header is renamed and a call differs", bindings.differences(first, tree(Path(temp) / "other", {}, other), moved), True)
+        # A `new` expression stands for the class and for its constructor; which place is the smaller one depends on the names of the files.
+        two = {"projects/a1.hpp": "#pragma once\nclass Bild;\n",
+               "projects/b.hpp": "#pragma once\n// one line\n#define MACRO static int count();\nclass Bild { public: explicit Bild(int x); MACRO };\nclass Zahl { public: explicit Zahl(int x); MACRO };\n",
+               "projects/a.cpp": '#include "a1.hpp"\n#include "b.hpp"\nBild* f() { Bild::count(); return new Bild(1); }\nZahl* g() { return new Zahl(1); }\n'}
+        after = {f.replace("/a1.hpp", "/z.hpp"): t.replace('"a1.hpp"', '"z.hpp"').replace("// one line", "// now\n// two lines") for f, t in two.items()}
+        moved = NameMap.parse("projects/a1.hpp projects/z.hpp\n")
+        first = tree(Path(temp) / "class", {}, two)
+        expect("bindings: a name for two things, a header renamed", bindings.differences(first, tree(Path(temp) / "class2", {}, after), moved), False)
+        other = {**after, "projects/a.cpp": after["projects/a.cpp"].replace("Bild::count()", "Zahl::count()")}
+        expect("bindings: a member declared by a macro differs", bindings.differences(first, tree(Path(temp) / "class3", {}, other), moved), True)
+        other = {f: t.replace("Zahl* g() { return new Zahl(1); }", "Zahl* g() { return nullptr; }").replace("return new Bild(1);", "return reinterpret_cast<Bild*>(new Zahl(1));") for f, t in after.items()}
+        expect("bindings: another class is made", bindings.differences(first, tree(Path(temp) / "class4", {}, other), moved), True)
+        # `image.image()`: the compiler gives the first word the variable and the function; renamed apart they are two words.
+        both = {"projects/a.cpp": "struct Leinwand { int bild() const; };\nint f() { Leinwand bild; return bild.bild(); }\n"}
+        apart = {"projects/a.cpp": both["projects/a.cpp"].replace("int bild()", "int image()").replace("bild.bild()", "bild.image()")}
+        first = tree(Path(temp) / "both", {}, both)
+        expect("bindings: variable and function of one name, one renamed", bindings.differences(
+            first, tree(Path(temp) / "both2", {}, apart), NameMap.parse("bild image|bild\n")), False)
+        other = {"projects/a.cpp": apart["projects/a.cpp"].replace("int f() {", "Leinwand drueben;\nint f() {").replace("return bild.", "return ::drueben.")}
+        expect("bindings: variable and function of one name, another variable", bindings.differences(
+            first, tree(Path(temp) / "both3", {}, other), NameMap.parse("bild image|bild\n")), True)
     expect("bindings: name is a macro", bindings.macro_clashes(NameMap.parse("klein small\n"), bindings.macros()), True)
     expect("bindings: name is no macro", bindings.macro_clashes(NameMap.parse("klein tiny\n"), bindings.macros()), False)
 

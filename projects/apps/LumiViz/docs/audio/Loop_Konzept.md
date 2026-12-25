@@ -1771,7 +1771,7 @@ und verworfen: a (nur „Width" am Bandpass; meine Empfehlung, wegen der Höhe
 des Fensters). Patrik dazu: die Gruppen lassen sich ja einklappen — siehe
 unten —, und während des Baus: „tiefpass und resonanz jetzt".
 **Gebaut — 11e (S116):**
-- **Modell:** an jeder Schicht `filterArt` (Tiefpass, Hochpass, Bandpass)
+- **Modell:** an jeder Schicht `filterKind` (Tiefpass, Hochpass, Bandpass)
   und `filterResonanz` (0 bis 1).
 - **Rechnen** (`Filter` in `Instrument.cpp`, je Seite des Tons einer): ein
   Tiefpass ohne Resonanz ist der Filter bis 11d, unverändert — zwei Stufen
@@ -3434,7 +3434,7 @@ blasser. Gilt auch beim eigenen Play des ganzen Loops.
   das Panel Player zeigt „Loop - <Titel>“; bei **Stop** meldet wieder der
   Player seinen Song. **Play pattern** meldet nichts (Vorhören). Verworfen:
   auch Play pattern melden, alles lassen. ✅ **Gebaut (S127):**
-  `loop::loopAlsSong` (in `loop/Offen`, auch von der Tonführung benutzt),
+  `loop::loopAsSong` (in `loop/Offen`, auch von der Tonführung benutzt),
   `reportRunningLoop`/`runningLoop`; `LoopPanel::reportSong` im Takt —
   Songwechsel bei neuen Tags, Datei oder Länge, „läuft“, die Stelle zehnmal je
   Sekunde und nach einem Sprung, an den Renderer in jedem Takt; endet es, der
@@ -4013,7 +4013,7 @@ genannt wird, was das Muster spielt, mitgepackt wird nichts (dafür gibt es Publ
 | 33e | Datensicherung (zwei Bereiche), Publish (drei Arten), Icons | erledigt 2026-10-30 (S167, `test_PublishAustausch`, Datensicherung 15 Bereiche) |
 | 33f | Abschluss: Benutzerhandbuch §16 und §17, Doku, Sichttest-Liste; Bereich und voller Lauf unter beiden Compilern (neue Dateiarten, UF17-1 a) | erledigt 2026-10-31 (S167; voller Lauf je 1684 / 1685, rot nur `Kits 21c` wegen einer Arbeitsdatei unter `asset/loop` — nach KF1 a grün, Offene_Punkte §7) |
 
-**Wie 33a–33c gebaut sind (S167):** `loop/Exchange.hpp` — die Hülle schreibt `alsJson` des
+**Wie 33a–33c gebaut sind (S167):** `loop/Exchange.hpp` — die Hülle schreibt `asJson` des
 kleinen Loops unter `loop` (Text wie eine `.lvloop`: `loopFileText`, neu in `Loop.hpp`), das
 Lesen prüft Format, Fassung und Gestalt der Art. `convertGrid` arbeitet am kleinen Loop vor dem
 Einsetzen; eine Note fällt auf den Schritt **an oder vor** ihrem Anfang (der Versatz ist nie
@@ -4579,7 +4579,7 @@ Bauteil `loop/RasterZeile` (Objektnamen `<kennung>Grid`, `<kennung>SwingOffset`,
 Drum- (`drum`) und Instrument-Editor (`instrument`); die Felder `drumBeats`, `drumStepsPerBeat`, `drumSwing` und
 `DrumEditor::setGrid`/`setSwing` sind fort — dafür im Panel `loopBeats`, `loopStepsPerBeat`, `loopSwing`,
 `LoopPanel::setGrid`/`setSwing` (Undo „Change grid“, „Change swing“), in den Editoren
-`setSwingOffset` (Undo „Change swing offset“). Der Freeze-Abdruck geht über `alsJson` mit `version`: mit
+`setSwingOffset` (Undo „Change swing offset“). Der Freeze-Abdruck geht über `asJson` mit `version`: mit
 Fassung 15 bekommt jeder Clip einen neuen Abdruck und wird beim nächsten Speichern neu eingefroren, wie bei
 Fassung 14. Tests: `test_LoopSwingOffset` (drei Fälle), `test_LoopDrumEditor` angepasst, die Fassungs-Literale
 in zwölf Prüfungen auf 15.
@@ -4700,7 +4700,7 @@ Schaden lesbar ist (`damaged`, für die Meldung im Fenster). Geprüft: `test_Loo
 und jedes veränderte Byte einer Datei); an den 19 echten Dateien stimmen 111 423 Noten unter beiden Compilern mit einem
 zweiten, unabhängigen Leser in Python überein (`LUMIVIZ_MIDI_FOLDER`, `LUMIVIZ_MIDI_REPORT`).
 
-**Wie 35c gebaut ist (S300):** `loop/MidiLoop.hpp` — `suggestion` (Raster, Instrumente, Kit), `alsLoop` (ein neuer Loop, je Stimme
+**Wie 35c gebaut ist (S300):** `loop/MidiLoop.hpp` — `suggestion` (Raster, Instrumente, Kit), `asLoop` (ein neuer Loop, je Stimme
 ein Kanal), `insertTracks` (in einen offenen Loop, über `insertInto` der `.lvtrack`), `MidiMessages` für das Fenster.
 - **Stärke:** 40 · lg(v / 127) dB, `laut` = (v / 127)². Die SoundFont-Spezifikation 2.01 wendet auf Anschlagstärke (§8.4.1),
   Volume (§8.4.5) und Expression (§8.4.7) dieselbe Kurve an, und die Expression des Loops rechnet schon mit 40 · lg e; für
@@ -4776,7 +4776,7 @@ wenn Loops bewusst neben ihrem MIDI gesammelt werden.
   Taktart; Regler, Pitch Bend und Programme eines Kanals stehen in der Spur seiner ersten Stimme. Zu einer Zeit: Meta,
   Tempo, Note-Off, Programm, Regler, Pitch Bend, Note-On. Für eine Datei, wie der Leser sie liefert, gilt
   `readMidi(writeMidi(d)) == d` (`MidiFile::operator==` neu, `MidiVoice::texts` neu — die Texte jeder Spur).
-- `loop/MidiExport.hpp` — `alsMidi(loop, titel, onlyChannel)` gibt die `MidiFile` und die Meldungen. Die Zeit jeder Note geht
+- `loop/MidiExport.hpp` — `asMidi(loop, titel, onlyChannel)` gibt die `MidiFile` und die Meldungen. Die Zeit jeder Note geht
   über die Millisekunden des Rechenkerns (Swing und Versatz mit der Länge des Schritts an seiner Stelle, Dauer über
   `TempoMap::durationMs`) in Ticks; innerhalb eines Schritts läuft die Datei mit dem mittleren Tempo des Schritts, so stimmen
   die Zeiten an jedem Schritt. Linien (Expression, Pitch, ein halbes Pedal) werden je Achtel eines Schlags abgetastet — der
@@ -4791,7 +4791,7 @@ wenn Loops bewusst neben ihrem MIDI gesammelt werden.
   `BarRuler::askForFilePath` (vorher `QFileDialog` direkt).
 - Geprüft: `test_LoopMidiExport` (6 Fälle): eine Datei hin und zurück Byte für Byte über den Leser; ein Loop (Klavier mit
   Sustain, Expression und Una corda, Flöte mit Pitch, Drums aus `classic`, ein Tempo-Sprung, Wiederholungen, ein
-  ausgeschalteter Kanal) durch Export, Leser, `suggestion` und `alsLoop` zurück — **Zeit 0 Ticks Abweichung, Stärke höchstens
+  ausgeschalteter Kanal) durch Export, Leser, `suggestion` und `asLoop` zurück — **Zeit 0 Ticks Abweichung, Stärke höchstens
   0,37 von 127 Stufen, Expression 0,004, Pitch 0**, Fader −6 dB auf 0,02 dB, Instrumente und Kit über die Texte; Swing und
   Tempo-Rampe gegen den Rechenkern — **Schritte auf 0,0003 ms, Noten auf 0,28 ms** (ein halber Tick); Meldungen, ein Kanal
   allein, 17 Kanäle; durch das Panel (Knopf, Menü, *Save* nach ME5 a). Bilder mit `LUMIVIZ_MIDI_EXPORT_IMAGE=<datei.png>`.

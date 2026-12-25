@@ -47,7 +47,7 @@
  "test_GpuPreference.cpp": 0.1,
  "test_ManualExamples.cpp": 0.1,
  "test_HlslTranspiler.cpp": 0.1,
- "test_Hoerlisten.cpp": 0.1,
+ "test_ListeningLists.cpp": 0.1,
  "test_HostSwitcher.cpp": 10.3,
  "test_InstrumentCore.cpp": 1.5,
  "test_InstrumentMeasure.cpp": 5.9,

@@ -1863,7 +1863,7 @@ S. 117, Özaslan 2010 S. 458).
   verschoben: jeder gespielte Bund wandert, eine leere Saite wird gegriffen),
   `tonesOfVoicing`, `chordNotes` (alle am Schritt, Lautstärke 1, das Griffbild setzt die
   Saite).
-- **Datensicherung:** Bereich `chords` „Chords“ (13 Bereiche). **Publish:** `Art::Chord`
+- **Datensicherung:** Bereich `chords` „Chords“ (13 Bereiche). **Publish:** `Kind::Chord`
   (`lvchord`) — nur als Hauptding, er nennt nichts und wird nicht genannt; Ordner im Paket
   `chords`.
 - Belegt in `test_LoopAkkord` (7 Fälle, ohne Qt-Anwendung, Wegwerf-Ordner); die

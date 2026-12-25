@@ -53,7 +53,7 @@ import nihavend_pesrev
 import the_entertainer
 import touchiat_remel_maia
 from whole_piece import PieceSet, Piece, lane_list
-from make_examples import als_text
+from make_examples import as_text
 from make_grand_piano_loops import NOCTURNE_ACCENT_DB, NOCTURNE_STEPS
 
 
@@ -125,7 +125,7 @@ def touchiat_remel_maia_demo():
         bar = dict(touchiat_remel_maia.BARS[k])
         bar["8va"] = {"rh": -1}
         bars[i] = bar
-        if "takte" in bar:
+        if "bars" in bar:
             free.add(i)
     piece = Piece(bars, TOUCHIA_SET)
     notes = piece.notes()
@@ -135,9 +135,9 @@ def touchiat_remel_maia_demo():
         if i in free:
             continue
         beginning = round(piece.position(i, 0))
-        for s in touchiat_remel_maia.RHYTHM["tief"]:
+        for s in touchiat_remel_maia.RHYTHM["low"]:
             low[beginning + s] = TOUCHIA_DOUM
-        for s in touchiat_remel_maia.RHYTHM["hoch"]:
+        for s in touchiat_remel_maia.RHYTHM["high"]:
             high[beginning + s] = TOUCHIA_TEK
     loop_bars = math.ceil(steps / (4 * TOUCHIA_BEATS))
     length = loop_bars * 4 * TOUCHIA_BEATS
@@ -251,7 +251,7 @@ def capricho_arabe_demo():
     for t, v in capricho_arabe.BARS.items():
         bar = dict(v)
         if t <= 12:  # introduction in 3/4
-            bar["takte"] = bar.get("takte", 1) * 3 / 4
+            bar["bars"] = bar.get("bars", 1) * 3 / 4
         bars[t] = bar
     piece = Piece(bars, CAPRICHO_SET)
     notes = piece.notes()
@@ -592,7 +592,7 @@ def guilmant_demo():
     piano_bars, bottom = {}, False
     for t, v in sorted(guilmant_morceau_op88.PIANO.items()):
         points, bottom = piano_pedal(v.get("ped", []), bottom)
-        piano_bars[t] = {**v, "takte": guilmant_morceau_op88.BARS[t]["takte"], "ped": points}
+        piano_bars[t] = {**v, "bars": guilmant_morceau_op88.BARS[t]["bars"], "ped": points}
     f = GUILMANT_DYNAMICS
     trombone_table = {t: {z: db * f for z, db in v.items()} for t, v in STEPS_TROMBONE.items()}
     trombone = Piece(trombone_bars, PieceSet(bar=16, pickup_bar=0, levels=trombone_table[60], default_value="p", voices={"tb": 1},
@@ -698,7 +698,7 @@ def arban_demo():
     for i, t in enumerate(form, start=1):
         trumpet_bars[i] = {**data.BARS[t], "bpm": bpm[i]}
         points, bottom = piano_pedal(data.PIANO[t].get("ped", []), bottom)
-        piano_bars[i] = {**data.PIANO[t], "takte": data.BARS[t]["takte"], "ped": points}
+        piano_bars[i] = {**data.PIANO[t], "bars": data.BARS[t]["bars"], "ped": points}
     f = ARBAN_DYNAMICS
     parameter_table = {t: {z: db * f for z, db in v.items()} for t, v in STEPS_TRUMPET.items()}
     trumpet = Piece(trumpet_bars, PieceSet(bar=16, pickup_bar=0, levels=parameter_table[70], default_value="mf", voices={"tb": 1},
@@ -827,7 +827,7 @@ def main():
         target_path.parent.mkdir(parents=True, exist_ok=True)
         data = build()
         data.setdefault("tempo", [])  # the tempo lane is always written (SPT-6a); empty without `bpm` in the data
-        target_path.write_text(als_text(data), encoding="utf-8", newline="\n")
+        target_path.write_text(as_text(data), encoding="utf-8", newline="\n")
     print(len(LOOPS), "whole piece(s)")
 
 

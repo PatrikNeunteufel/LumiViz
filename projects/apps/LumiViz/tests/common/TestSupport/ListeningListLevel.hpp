@@ -1,6 +1,6 @@
 /**
  ****************************************************************************************
- * @file   HoerlisteLevel.hpp
+ * @file   ListeningListLevel.hpp
  * @brief  Tests: bring the sounds of a listening list to a common level (S186, PN1 a, PN2 a, KZ1 a)
  *
  * @author Patrik Neunteufel
@@ -302,7 +302,7 @@ inline Cleaned clean(QJsonArray& sounds, QJsonArray& measuredValues, QJsonArray&
     return b;
 }
 
-/// Writes the sounds as WAV under `place` and returns the line for `sounds.sha256` per sound. A WAV under
+/// Writes the sounds as WAV under `place` and returns the line for `klaenge.sha256` per sound. A WAV under
 /// `place/klaenge` that is no longer in the list (for instance a sound that became silent) is removed.
 inline QStringList writeSounds(const QDir& place, const std::vector<Sound>& sounds, int rate)
 {

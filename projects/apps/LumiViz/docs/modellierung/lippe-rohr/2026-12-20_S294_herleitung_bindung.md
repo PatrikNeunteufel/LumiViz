@@ -40,7 +40,7 @@
 
 ## 2. Ausgangslage im Kern
 
-`simulate` (`Brass.cpp`) nimmt `BrassStroke::kette`: ab `ChainLink::abS` gilt die Lippe der nächsten Note (`lipPerNote`,
+`simulate` (`Brass.cpp`) nimmt `BrassStroke::kette`: ab `ChainLink::fromS` gilt die Lippe der nächsten Note (`lipPerNote`,
 gestimmt), der Zug läuft mit `slideMaxM / slideMotionS` auf ihre Länge, Ventile springen. `strokeFrom` (`BrassCore.cpp`) füllt
 die Kette aus `ToneJob::notes` — `ChainNote::bindung` liest niemand, und die Planung der App bildet Ketten nur aus
 Griffen eines Saitensatzes (`Saitenplan`), am Blech also nie. Jede Note ist heute ein eigener Ton mit Zungenstoß; zwei

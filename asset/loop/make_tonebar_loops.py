@@ -19,7 +19,7 @@ runs give the same file.
 from pathlib import Path
 
 from loop_volume import loudness
-from make_examples import BAR, als_text, per_bar, loop, pattern
+from make_examples import BAR, as_text, per_bar, loop, pattern
 
 HERE = Path(__file__).resolve().parent
 
@@ -74,7 +74,7 @@ def bars_demo():
 
 
 def main():
-    (HERE / "modelled_instruments" / "bars_demo.lvloop").write_text(als_text(bars_demo()), encoding="utf-8", newline="\n")
+    (HERE / "modelled_instruments" / "bars_demo.lvloop").write_text(as_text(bars_demo()), encoding="utf-8", newline="\n")
     print("1 tone bar loop")
 
 

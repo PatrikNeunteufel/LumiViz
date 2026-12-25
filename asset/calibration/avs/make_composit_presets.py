@@ -409,9 +409,9 @@ def theme_fractal_dreams():
     for k in range(20):
         rng = random.Random(f"fraktal{k}")
         degree = grads[k % len(grads)]
-        art = k % 4
+        kind = k % 4
         child_nodes = []
-        if art == 0:      # Julia pulse with warp trail
+        if kind == 0:      # Julia pulse with warp trail
             child_nodes.append(nodes(
                 "dynamicMovement", "Trail-Sog",
                 pointCode=f"d=d*{round(rng.uniform(0.96, 0.99), 3)};"
@@ -424,13 +424,13 @@ def theme_fractal_dreams():
                 initCode="z0=1.1", beatCode="z0=1.5",
                 frameCode="z0=z0+(1.1-z0)*0.07;zoom=z0;"
                           "rot=rot+0.002+bass*0.004;"))
-        elif art == 1:    # Mandelbulb camera on the bass
+        elif kind == 1:    # Mandelbulb camera on the bass
             child_nodes.append(nodes(
                 "fractal3D", "Bulb", ftype=rng.choice([0, 0, 2, 4]),
                 power=rng.choice([6.0, 8.0, 10.0]), gradientPreset=degree,
                 frameCode="yaw=yaw+0.004;dist=3.1-bass*0.6;"
                           "pitch=0.3+0.15*sin(time*0.19);"))
-        elif art == 2:    # Endless zoom + Kleinian overlay
+        elif kind == 2:    # Endless zoom + Kleinian overlay
             child_nodes.append(nodes(
                 "fractalZoomer", "Zoom", ftype=rng.choice([0, 1]),
                 centerX=-0.743643887, centerY=0.131825904,
@@ -481,13 +481,13 @@ def theme_city_of_lights():
             colorScale=round(rng.uniform(0.8, 1.5), 2),
             gradientPreset=degree, blend=0,
             frameCode="warp=0.4+bass*0.7;")]
-        art = k % 3
-        if art == 0:
+        kind = k % 3
+        if kind == 0:
             child_nodes.append(nodes(
                 "flame", "Funkenflug", variation=rng.choice([2, 3]),
                 functions=3, points=18000, scale=0.45, blend=1,
                 gradientPreset=degree, rotationSpeed=0.05, dotSize=1.5))
-        elif art == 1:
+        elif kind == 1:
             child_nodes.append(nodes(
                 "metaballs3d", "Lichtkugeln"))
         else:
@@ -532,19 +532,19 @@ THEMES = [
 
 def main():
     total = 0
-    for folder, factory, art in THEMES:
+    for folder, factory, kind in THEMES:
         target_path = OUT / folder
         target_path.mkdir(parents=True, exist_ok=True)
         entries = factory()
         for name, data in entries:
-            if art == "avs":
+            if kind == "avs":
                 (target_path / f"{name}.avs").write_bytes(data)
             else:
                 (target_path / f"{name}.lvfx").write_text(
                     json.dumps(data, indent=4, ensure_ascii=False) + "\n",
                     encoding="utf-8")
         total += len(entries)
-        print(f"  {folder}: {len(entries)} ({art})")
+        print(f"  {folder}: {len(entries)} ({kind})")
     print(f"\n{total} composite presets -> {OUT}")
 
 

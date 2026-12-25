@@ -33,14 +33,14 @@ PAGE = Path(__file__).resolve().parent / "index.html"
 ANSWERS = "antworten.jsonl"
 
 
-def read_test(ordner: Path) -> dict:
-    return json.loads((ordner / "hoertest.json").read_text(encoding="utf-8"))
+def read_test(folder: Path) -> dict:
+    return json.loads((folder / "hoertest.json").read_text(encoding="utf-8"))
 
 
-def read_answers(ordner: Path) -> dict:
+def read_answers(folder: Path) -> dict:
     """The answers per comparison; the last line for a comparison counts."""
     responses = {}
-    file_path = ordner / ANSWERS
+    file_path = folder / ANSWERS
     if not file_path.exists():
         return responses
     for row in file_path.read_text(encoding="utf-8").splitlines():
@@ -50,14 +50,14 @@ def read_answers(ordner: Path) -> dict:
     return responses
 
 
-def handler_for(ordner: Path):
+def handler_for(folder: Path):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):  # print errors only
             pass
 
-        def send(self, content: bytes, art: str, status=HTTPStatus.OK):
+        def send(self, content: bytes, kind: str, status=HTTPStatus.OK):
             self.send_response(status)
-            self.send_header("Content-Type", art)
+            self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(content)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
@@ -68,13 +68,13 @@ def handler_for(ordner: Path):
             if file_path == "/":
                 self.send(PAGE.read_bytes(), "text/html; charset=utf-8")
             elif file_path == "/hoertest.json":
-                self.send((ordner / "hoertest.json").read_bytes(), "application/json; charset=utf-8")
+                self.send((folder / "hoertest.json").read_bytes(), "application/json; charset=utf-8")
             elif file_path == "/antworten":
-                ids = sorted(read_answers(ordner).keys())
+                ids = sorted(read_answers(folder).keys())
                 self.send(json.dumps(ids).encode("utf-8"), "application/json; charset=utf-8")
             elif file_path.startswith("/k/"):
-                file = (ordner / file_path[3:]).resolve()
-                if not file.is_relative_to(ordner) or not file.is_file() or file.suffix.lower() != ".wav":
+                file = (folder / file_path[3:]).resolve()
+                if not file.is_relative_to(folder) or not file.is_file() or file.suffix.lower() != ".wav":
                     self.send(b"nicht gefunden", "text/plain", HTTPStatus.NOT_FOUND)
                     return
                 self.send(file.read_bytes(), "audio/wav")
@@ -94,7 +94,7 @@ def handler_for(ordner: Path):
                 self.send(str(error_text).encode("utf-8"), "text/plain", HTTPStatus.BAD_REQUEST)
                 return
             entry["zeit"] = datetime.now().isoformat(timespec="seconds")
-            with (ordner / ANSWERS).open("a", encoding="utf-8") as result:
+            with (folder / ANSWERS).open("a", encoding="utf-8") as result:
                 result.write(json.dumps(entry, ensure_ascii=False) + "\n")
             print(f"Answer {entry['id']}", flush=True)
             self.send(b"ok", "text/plain")
@@ -107,12 +107,12 @@ def average(value_list):
     return f"{statistics.mean(value_list):.1f}" if value_list else "-"
 
 
-def auswertung(ordner: Path) -> str:
-    test = read_test(ordner)
+def evaluation(folder: Path) -> str:
+    test = read_test(folder)
     sounds = {k["id"]: k for k in test["klaenge"]}
     compare = {v["id"]: v for v in test["vergleiche"]}
     prompts = [f["id"] for f in test["fragen"]]
-    responses = read_answers(ordner)
+    responses = read_answers(folder)
     rows = [f"Auswertung {test.get('titel', '')}: {len(responses)} von {len(compare)} Vergleichen beantwortet",
               "Werte 1-5 je Frage (" + ", ".join(f"{f['id']} = {f['links']} .. {f['rechts']}" for f in test["fragen"]) + ")", ""]
 
@@ -164,16 +164,16 @@ def main():
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--evaluation", action="store_true", help="evaluate the answers instead of starting the server")
     args = p.parse_args()
-    ordner = args.folder.resolve()
-    if not (ordner / "hoertest.json").is_file():
-        sys.exit(f"hoertest.json is missing in {ordner}")
+    folder = args.folder.resolve()
+    if not (folder / "hoertest.json").is_file():
+        sys.exit(f"hoertest.json is missing in {folder}")
     if args.evaluation:
-        text = auswertung(ordner)
-        (ordner / "auswertung.txt").write_text(text, encoding="utf-8")
+        text = evaluation(folder)
+        (folder / "auswertung.txt").write_text(text, encoding="utf-8")
         print(text, end="")
         return
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler_for(ordner))
-    print(f"Listening test: http://127.0.0.1:{args.port}/  (folder {ordner}; quit with Ctrl+C)", flush=True)
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler_for(folder))
+    print(f"Listening test: http://127.0.0.1:{args.port}/  (folder {folder}; quit with Ctrl+C)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

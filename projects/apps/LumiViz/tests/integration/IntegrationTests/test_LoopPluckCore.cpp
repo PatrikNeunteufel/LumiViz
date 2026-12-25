@@ -22,7 +22,7 @@
  * - 34k-8f-3 (S240, sketch approved): the creator with a lute of the core: the Tuning row names the core and locks
  *   its set, Capo and String choice stay (saved and loaded again), no Tremolo arm, Frets 12; Play as
  *   Hammer-on plays two notes. `LUMIVIZ_CREATOR_CORE_VALUES_IMAGE=<datei.png>` stores an image.
- * - 34k-8g-1 (S241): measurement case `LUMIVIZ_8G_MEASUREMENT=<datei.md>`: all articulations (down, up, palm mute,
+ * - 34k-8g-1 (S241): measurement case `LUMIVIZ_8G_MEASUREMENT=<file.md>`: all articulations (down, up, palm mute,
  *   flageolet, tapping, hammer-on, pull-off, slide, bend, vibrato, strum down / up, with capo) on guitar, lute, oud
  *   through planning and compute core: loudness, peak, compute time; without the variable only a message.
  * - GS-5-1 (S258, GS12 a): the switch lanes of a pattern set the lanes of the core at the start of every note: the
@@ -589,9 +589,9 @@ TEST_CASE("Loop GS-5-4 Harmonic on the harp: the planning gives partial 2 (GS13 
     } back;
     const QJsonObject inst = plucktest::tunedInstruments();
     const Instrument harp = plucktest::pluckInstrument("concert_harp", inst, QStringLiteral("lib:concert_harp"));
-    const Instrument cembalo = plucktest::pluckInstrument("harpsichord", inst, QStringLiteral("lib:harpsichord"));
+    const Instrument harpsichord = plucktest::pluckInstrument("harpsichord", inst, QStringLiteral("lib:harpsichord"));
     REQUIRE(saveInstrument(harp, folder.filePath(QStringLiteral("kern_harfe.lvinst"))));
-    REQUIRE(saveInstrument(cembalo, folder.filePath(QStringLiteral("kern_cembalo.lvinst"))));
+    REQUIRE(saveInstrument(harpsichord, folder.filePath(QStringLiteral("kern_cembalo.lvinst"))));
     const InstrumentLookup info = instrumentInfo();
     const InstrumentInfo ah = info(QStringLiteral("user:kern_harfe")), ac = info(QStringLiteral("user:kern_cembalo"));
     REQUIRE(ah.harp.has_value());
@@ -1119,8 +1119,8 @@ TEST_CASE("Loop S304 Manual: from the note to the tone; silent without a stop (R
         ~Restore() { setOwnInstrumentFolderForTests(QString()); }
     } back;
     const QJsonObject inst = plucktest::tunedInstruments();
-    const Instrument cembalo = plucktest::pluckInstrument("harpsichord", inst, QStringLiteral("lib:harpsichord"));
-    REQUIRE(saveInstrument(cembalo, folder.filePath(QStringLiteral("kern_cembalo.lvinst"))));
+    const Instrument harpsichord = plucktest::pluckInstrument("harpsichord", inst, QStringLiteral("lib:harpsichord"));
+    REQUIRE(saveInstrument(harpsichord, folder.filePath(QStringLiteral("kern_cembalo.lvinst"))));
     const InstrumentLookup info = instrumentInfo();
     const InstrumentInfo a = info(QStringLiteral("user:kern_cembalo"));
     REQUIRE(hasManuals(a.switches));
@@ -1149,7 +1149,7 @@ TEST_CASE("Loop S304 Manual: from the note to the tone; silent without a stop (R
         ToneSpec readBack;
         REQUIRE(parseTone(name, readBack));
         CHECK(toneSound(readBack) == name);
-        const lumi::core_models::ToneJob job = jobAtBridge(cembalo, cembalo.layers.front(), 60, toneHz(60), &tones.back(), 24000, 0, 48000, 48000);
+        const lumi::core_models::ToneJob job = jobAtBridge(harpsichord, harpsichord.layers.front(), 60, toneHz(60), &tones.back(), 24000, 0, 48000, 48000);
         CHECK(job.notes.front().manual == (i % 2 == 1 ? lumi::core_models::Manual::Top : lumi::core_models::Manual::Bottom));
     }
     // the planning names each of the four tones once
@@ -1168,7 +1168,7 @@ TEST_CASE("Loop S304 Manual: from the note to the tone; silent without a stop (R
 
     const auto peak = [&](const ToneSpec& t) {
         double s = 0.0;
-        for (const float x : renderTone(cembalo, t, 48000).data) s = std::max(s, static_cast<double>(std::abs(x)));
+        for (const float x : renderTone(harpsichord, t, 48000).data) s = std::max(s, static_cast<double>(std::abs(x)));
         return s;
     };
     const double bottom = peak(tones[0]), muted = peak(tones[1]), both = peak(tones[2]), top = peak(tones[3]);
@@ -1177,7 +1177,7 @@ TEST_CASE("Loop S304 Manual: from the note to the tone; silent without a stop (R
     CHECK(bottom > 0.01);
     CHECK(top > 0.01);
     CHECK(both > bottom);
-    CHECK(renderTone(cembalo, tones[0], 48000).data != renderTone(cembalo, tones[3], 48000).data);
+    CHECK(renderTone(harpsichord, tones[0], 48000).data != renderTone(harpsichord, tones[3], 48000).data);
 }
 
 TEST_CASE("Loop S304 Instrument editor: lanes of the stops and menu Manual on the harpsichord (sketch S304)")
@@ -1563,13 +1563,13 @@ TEST_CASE("Loop 34k-8g-1 Measurement case: all articulations through the path of
     //   `.lvinst` in 34k-9), an absolute limit like LV1 a does not apply here;
     // - Compute time: the tones of the pass (`renderTone`, one thread), the smaller of two runs (the first loads body
     //   and table), against the duration of the computed tones.
-    // Only this is checked: no pass silent, no number infinite. Result as a table to `<datei.md>`; `LUMIVIZ_34K_ONLY`
+    // Only this is checked: no pass silent, no number infinite. Result as a table to `<file.md>`; `LUMIVIZ_34K_ONLY`
     // selects instruments. Without the variable only this message.
     using namespace lumi::loop;
     const char* imagePath = std::getenv("LUMIVIZ_8G_MEASUREMENT");
     if (imagePath == nullptr || *imagePath == '\0')
     {
-        MESSAGE("LUMIVIZ_8G_MEASUREMENT=<datei.md> measures all articulations on guitar, lute, oud through planning and loop core (loudness, peak, compute time)");
+        MESSAGE("LUMIVIZ_8G_MEASUREMENT=<file.md> measures all articulations on guitar, lute, oud through planning and loop core (loudness, peak, compute time)");
         return;
     }
     const std::string only = std::getenv("LUMIVIZ_34K_ONLY") != nullptr ? std::getenv("LUMIVIZ_34K_ONLY") : "";
@@ -1790,7 +1790,7 @@ TEST_CASE("Loop GS-4 Measurement case: LU per dB of velocity level on the model 
     const char* imagePath = std::getenv("LUMIVIZ_CA3_MEASUREMENT");
     if (imagePath == nullptr || *imagePath == '\0')
     {
-        MESSAGE("LUMIVIZ_CA3_MEASUREMENT=<datei.md> measures LU per dB of velocity level on classical_guitar_6d and oud (median over eight placements)");
+        MESSAGE("LUMIVIZ_CA3_MEASUREMENT=<file.md> measures LU per dB of velocity level on classical_guitar_6d and oud (median over eight placements)");
         return;
     }
     int argc = 1;

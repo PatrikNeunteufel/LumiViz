@@ -63,8 +63,8 @@ def text(known, usage):
     rows = [MARKER, "", "## Credits", "", "| Source | License | Used in |", "|---|---|---|"]
     for k in required:
         q = known[k]
-        wo = "; ".join(f"`{inst}` ({', '.join(sorted(curves))})" for inst, curves in sorted(usage[k].items()))
-        rows.append(f"| {q['credit']} | {q['license']} | {wo} |")
+        where = "; ".join(f"`{inst}` ({', '.join(sorted(curves))})" for inst, curves in sorted(usage[k].items()))
+        rows.append(f"| {q['credit']} | {q['license']} | {where} |")
     if free:
         rows += ["", "Also used, no credit required: " + ", ".join(f"{known[k]['credit']} ({known[k]['license']})" for k in free) + "."]
     return "\n".join(rows) + "\n"

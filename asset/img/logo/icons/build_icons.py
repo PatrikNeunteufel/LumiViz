@@ -66,7 +66,7 @@ def lrc_svg() -> str:
 '''
 
 
-def als_png(renderer: QSvgRenderer, edge: int) -> Image.Image:
+def as_png(renderer: QSvgRenderer, edge: int) -> Image.Image:
     img = QImage(edge, edge, QImage.Format_ARGB32)
     img.fill(Qt.transparent)
     p = QPainter(img)
@@ -91,7 +91,7 @@ def main() -> int:
         if not renderer.isValid():
             print(f"ERROR: {svg.name} cannot be read")
             return 1
-        images = [als_png(renderer, k) for k in SIZES]
+        images = [as_png(renderer, k) for k in SIZES]
         target_path = svg.with_suffix(".ico")
         images[-1].save(target_path, format="ICO", sizes=[(k, k) for k in SIZES],
                         append_images=images[:-1])

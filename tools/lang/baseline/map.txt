@@ -272,8 +272,8 @@ projects/apps/LumiViz/src/sichttest/Anbindung.cpp projects/apps/LumiViz/src/sich
 projects/apps/LumiViz/src/sichttest/AppAktionen.cpp projects/apps/LumiViz/src/sichttest/AppActions.cpp
 projects/apps/LumiViz/src/visualizers/ShaderVorlagen.cpp projects/apps/LumiViz/src/visualizers/ShaderTemplates.cpp
 projects/apps/LumiViz/tests/common/TestSupport/FluegelSchicht.hpp projects/apps/LumiViz/tests/common/TestSupport/GrandPianoLayer.hpp
-projects/apps/LumiViz/tests/common/TestSupport/HoerlisteAblage.hpp projects/apps/LumiViz/tests/common/TestSupport/HoerlisteStore.hpp
-projects/apps/LumiViz/tests/common/TestSupport/HoerlistePegel.hpp projects/apps/LumiViz/tests/common/TestSupport/HoerlisteLevel.hpp
+projects/apps/LumiViz/tests/common/TestSupport/HoerlisteAblage.hpp projects/apps/LumiViz/tests/common/TestSupport/ListeningListStore.hpp
+projects/apps/LumiViz/tests/common/TestSupport/HoerlistePegel.hpp projects/apps/LumiViz/tests/common/TestSupport/ListeningListLevel.hpp
 projects/apps/LumiViz/tests/common/TestSupport/LoopOhneEngine.hpp projects/apps/LumiViz/tests/common/TestSupport/LoopWithoutEngine.hpp
 projects/apps/LumiViz/tests/common/TestSupport/ModellMessung.hpp projects/apps/LumiViz/tests/common/TestSupport/ModelMeasurement.hpp
 projects/apps/LumiViz/tests/common/TestSupport/Modellton.hpp projects/apps/LumiViz/tests/common/TestSupport/ModelTone.hpp
@@ -415,6 +415,7 @@ projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerVorlagen.cpp projects/ap
 projects/apps/LumiViz/tests/unit/UnitTests/test_Datensicherung.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_DataBackup.cpp
 projects/apps/LumiViz/tests/unit/UnitTests/test_EigeneUniforms.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_OwnUniforms.cpp
 projects/apps/LumiViz/tests/unit/UnitTests/test_HandbuchBeispiele.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_ManualExamples.cpp
+projects/apps/LumiViz/tests/unit/UnitTests/test_Hoerlisten.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_ListeningLists.cpp
 projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentMeasureSetzen.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentMeasureFitting.cpp
 projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentModelsHammerRueckwirkung.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentModelsHammerBackReaction.cpp
 projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentQuellen.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentSources.cpp
@@ -643,6 +644,7 @@ tools/hoertest/ic_nachregeln.py tools/hoertest/ic_readjust.py
 tools/ic_doku_umzug_s182.py tools/ic_docs_move_s182.py
 tools/quellen_umzug_s182.py tools/sources_move_s182.py
 tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
+"LUMIVIZ_SALAMANDER=<Ordner> LumiViz.ReferenceTests --test-case=\"Loop Salamander 31i Hoerliste*\"\n" "LUMIVIZ_SALAMANDER=<Ordner> LumiViz.ReferenceTests --test-case=\"Loop Salamander 31i listening*\"\n"
 "nicht geprueft — schnitt.txt fehlt (LUMIVIZ_75_SCHNITT mit LUMIVIZ_75_SCHNITT_X=ergebnis_bester.txt)\n" "nicht geprueft — schnitt.txt fehlt (LUMIVIZ_75_SECTION mit LUMIVIZ_75_SECTION_X=ergebnis_bester.txt)\n"
 "LUMIVIZ_31I_ZWISCHEN" "LUMIVIZ_31I_BETWEEN"
 "LUMIVIZ_75_SUCHE2_ITERATIONEN" "LUMIVIZ_75_SEARCH2_ITERATIONS"
@@ -690,7 +692,7 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "LUMIVIZ_34M10G2C_TASTEN" "LUMIVIZ_34M10G2C_KEYS"
 "LUMIVIZ_34M10G2C_NUR" "LUMIVIZ_34M10G2C_ONLY"
 "LUMIVIZ_34M10G2C_MESSUNG" "LUMIVIZ_34M10G2C_MEASUREMENT"
-"(LUMIVIZ_34M10G2C_MESSUNG=<datei.md>)" "(LUMIVIZ_34M10G2C_MEASUREMENT=<datei.md>)"
+"(LUMIVIZ_34M10G2C_MESSUNG=<datei.md>)" "(LUMIVIZ_34M10G2C_MEASUREMENT=<file.md>)"
 "# 34m-10g-2b Messfall: Lippensaetze an der Schwelle der Analyse (LUMIVIZ_34M10G2B_SAETZE)\n\n" "# 34m-10g-2b Messfall: Lippensaetze an der Schwelle der Analyse (LUMIVIZ_34M10G2B_SETS)\n\n"
 "LUMIVIZ_34M10G2B_ZUSATZ" "LUMIVIZ_34M10G2B_ADDITION"
 "LUMIVIZ_34M10G2B_MESSUNG" "LUMIVIZ_34M10G2B_MEASUREMENT"
@@ -738,7 +740,7 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "(LUMIVIZ_EDITOR_BREATH_MARKS_BILD)" "(LUMIVIZ_EDITOR_BREATH_MARKS_IMAGE)"
 "LUMIVIZ_KIPPER_NUR" "LUMIVIZ_FLIPS_ONLY"
 "LUMIVIZ_KIPPER_MESSUNG" "LUMIVIZ_FLIPS_MEASUREMENT"
-"> `LUMIVIZ_STREUUNG_MESSUNG=<datei.md>`; die Instrumente aus `asset/loop/instruments`, die Tonhoehe mit `tonhoeheNahe`\n" "> `LUMIVIZ_SPREAD_MEASUREMENT=<datei.md>`; die Instrumente aus `asset/loop/instruments`, die Tonhoehe mit `tonhoeheNahe`\n"
+"> `LUMIVIZ_STREUUNG_MESSUNG=<datei.md>`; die Instrumente aus `asset/loop/instruments`, die Tonhoehe mit `tonhoeheNahe`\n" "> `LUMIVIZ_SPREAD_MEASUREMENT=<file.md>`; die Instrumente aus `asset/loop/instruments`, die Tonhoehe mit `tonhoeheNahe`\n"
 "LUMIVIZ_STREUUNG_MESSUNG" "LUMIVIZ_SPREAD_MEASUREMENT"
 "LUMIVIZ_LUNGE_MESSUNG" "LUMIVIZ_LUNG_MEASUREMENT"
 "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit LUMIVIZ_BOEGEN_LISTE (S297)\n" "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit LUMIVIZ_SLURS_LIST (S297)\n"
@@ -3055,7 +3057,7 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "InstrumentMeasure 34e Teiltonmessung an einem synthetischen Ton (Fall aus IC)" "InstrumentMeasure 34e Partial measurement on a synthetic tone (case from IC)"
 "InstrumentMeasure 34e Zielformat: salamander_ziel.txt und salamander_struktur.txt lesen und wieder schreiben" "InstrumentMeasure 34e Target format: read salamander_ziel.txt and salamander_struktur.txt and write them again"
 "InstrumentMeasure 34g B6 Modalfit am Modell: die Moden eines gerechneten Xylophontons wiederfinden (1 : 3 : 9)" "InstrumentMeasure 34g B6 Modal fit on the model: find the modes of a computed xylophone tone again (1 : 3 : 9)"
-"InstrumentMeasure 34k-7c Messfall Umlauf-Filter (LUMIVIZ_34K7C_MESSUNG=<datei.md>)" "InstrumentMeasure 34k-7c measurement case round-trip filter (LUMIVIZ_34K7C_MEASUREMENT=<datei.md>)"
+"InstrumentMeasure 34k-7c Messfall Umlauf-Filter (LUMIVIZ_34K7C_MESSUNG=<datei.md>)" "InstrumentMeasure 34k-7c measurement case round-trip filter (LUMIVIZ_34K7C_MEASUREMENT=<file.md>)"
 "InstrumentMeasure 34k-7c Rechenaufwand und Schalter Rangverlust (RZ2 a)" "InstrumentMeasure 34k-7c computing effort and the switch for rank loss (RZ2 a)"
 "InstrumentMeasure 34k-7c Tafel je Saite gebunden: Laute Chor 1.1, Oud Chor 5.1 (UL3-1 a)" "InstrumentMeasure 34k-7c table per string tied: lute course 1.1 and oud course 5.1 (UL3-1 a)"
 "InstrumentMeasure 34k-7c Tafel je Taste an Stichtasten von Harfe und Cembalo (UL2 a)" "InstrumentMeasure 34k-7c table per key at sample keys of harp and harpsichord (UL2 a)"
@@ -3122,7 +3124,7 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "InstrumentModels 34j-6 Kern freeReed: die Abdruecke aus werte/zunge_ic.txt Bit fuer Bit" "InstrumentModels 34j-6 core freeReed: the fingerprints from werte/zunge_ic.txt bit for bit"
 "InstrumentModels 34j-6 Kern freeReed: die Bezugsdatei neu schreiben (LUMIVIZ_ZUNGE_BEZUG_SCHREIBEN=1)" "InstrumentModels 34j-6 core freeReed: write the reference file anew (LUMIVIZ_REED_REFERENCE_WRITE=1)"
 "InstrumentModels 34j-6 Kern freeReed: die Kurven je Taste lesen an jeder Taste ihr Gesetz" "InstrumentModels 34j-6 core freeReed: the curves per key read their law at every key"
-"InstrumentModels 34j-6 Messfall freeReed: die Zielgroessen von 34j-5 am Kern (LUMIVIZ_34J_MESSUNG=<datei.md>)" "InstrumentModels 34j-6 measurement case freeReed: the target quantities of 34j-5 at the core (LUMIVIZ_34J_MEASUREMENT=<datei.md>)"
+"InstrumentModels 34j-6 Messfall freeReed: die Zielgroessen von 34j-5 am Kern (LUMIVIZ_34J_MESSUNG=<datei.md>)" "InstrumentModels 34j-6 measurement case freeReed: the target quantities of 34j-5 at the core (LUMIVIZ_34J_MEASUREMENT=<file.md>)"
 "InstrumentModels 34j-6 Stimmer freeReed: Melodica Bit fuer Bit wie die Datei, Bezug, Waechter fuer veraltete Werte" "InstrumentModels 34j-6 tuner freeReed: melodica bit for bit like the file; reference; guard for stale values"
 "InstrumentModels 34j-6 Stimmer freeReed: alle vier Bit fuer Bit wie die Datei (LUMIVIZ_34J_STIMMEN=1)" "InstrumentModels 34j-6 tuner freeReed: all four bit for bit like the file (LUMIVIZ_34J_TUNE=1)"
 "InstrumentModels 34j-6 Waechter freeReed: der Bend je Taste — monoton, Grenze, Umkehrung (ZV7 a–ZV9 a)" "InstrumentModels 34j-6 guard freeReed: the bend per key — monotonic; limit; inversion (ZV7 a–ZV9 a)"
@@ -3196,17 +3198,17 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "InstrumentModels 34m-10f-7 SB1 Messfall: Varianten des Schubs an pp, mf und f (nur Zahlen)" "InstrumentModels 34m-10f-7 SB1 measurement case: variants of the push at pp; mf and f (numbers only)"
 "InstrumentModels 34m-10f-7 SB1-1 a: der Atem ueber 1 als Schub auf der Stufe in dB, hoechstens ff" "InstrumentModels 34m-10f-7 SB1-1 a: the breath above 1 as a push on the velocity level in dB — at most ff"
 "InstrumentModels 34m-10g Kern lipReed: die zweite Schwingung der Lippe — ohne Staerke Bit fuer Bit, mit ihr spielt die Lippe unter die Resonanz" "InstrumentModels 34m-10g core lipReed: the second oscillation of the lip — without strength bit for bit; with it the lip plays below the resonance"
-"InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt gegen die Zielgroessen (LUMIVIZ_34M10G_MESSUNG=<datei.md>)" "InstrumentModels 34m-10g measurement case: the second oscillation tuned against the target quantities (LUMIVIZ_34M10G_MEASUREMENT=<datei.md>)"
+"InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt gegen die Zielgroessen (LUMIVIZ_34M10G_MESSUNG=<datei.md>)" "InstrumentModels 34m-10g measurement case: the second oscillation tuned against the target quantities (LUMIVIZ_34M10G_MEASUREMENT=<file.md>)"
 "InstrumentModels 34m-10g-2a LF1 a: die Luft des Instruments — 26,85 Grad in allen Vorlagen, waermere Luft hebt jede Resonanz um das Verhaeltnis von c" "InstrumentModels 34m-10g-2a LF1 a: the air of the instrument — 26.85 degrees in all presets; warmer air raises every resonance by the ratio of c"
 "InstrumentModels 34m-10g-2b Messfall: Lippensaetze an der Schwelle der Analyse gegen die Messung (LUMIVIZ_34M10G2B_SAETZE=<datei>)" "InstrumentModels 34m-10g-2b measurement case: lip sets at the threshold of the analysis against the measurement (LUMIVIZ_34M10G2B_SETS=<file>)"
 "InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lippe nach LW1 a — Kennlinie, Dynamik, Lautheit ueber den Umfang " "InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and ff at the lip after LW1 a — characteristic curve; dynamics; loudness over the key range "
-"InstrumentModels 34m-10g-2d Messfall: Landkarte a2 × Zuglage an der Posaune — Schwelle und ff (LUMIVIZ_34M10G2D_KARTE=<datei.md>)" "InstrumentModels 34m-10g-2d measurement case: map a2 × slide position on the trombone — threshold and ff (LUMIVIZ_34M10G2D_MAP=<datei.md>)"
+"InstrumentModels 34m-10g-2d Messfall: Landkarte a2 × Zuglage an der Posaune — Schwelle und ff (LUMIVIZ_34M10G2D_KARTE=<datei.md>)" "InstrumentModels 34m-10g-2d measurement case: map a2 × slide position on the trombone — threshold and ff (LUMIVIZ_34M10G2D_MAP=<file.md>)"
 "InstrumentModels 34m-10g-2d Schnellprobe: Gesetze fuer a2 an der Posaune — Zugwahl der Analyse, ff am Kern (LUMIVIZ_34M10G2D_GESETZE=<liste>)" "InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone — slide choice of the analysis; ff at the core (LUMIVIZ_34M10G2D_LAWS=<list>)"
 "InstrumentModels 34m-10g-2d Stimmer: a2 laeuft rund in den Hoechstwert, der Zug folgt der Regel, der Blasdruck endet am Deckel (BF2 a)" "InstrumentModels 34m-10g-2d tuner: a2 runs smoothly into the maximum; the slide follows the rule; the blowing pressure ends at the cap (BF2 a)"
 "InstrumentModels 34m-10h-1 Kern lipReed: Expression und Atem laufen ueber die Kette, ein Schub an der Kurve jeder Taste" "InstrumentModels 34m-10h-1 core lipReed: expression and breath run over the chain and a push along the curve of every key"
 "InstrumentModels 34m-10h-1 Kern lipReed: Staerke und Rest je Note einer Kette, jede wie die Note allein (KettenNote::stufe)" "InstrumentModels 34m-10h-1 core lipReed: strength and rest per note of a chain — each like the note alone (ChainNote::velocityLevel)"
 "InstrumentModels 34m-10h-1 Kern lipReed: ein Triller aus kurzen gebundenen Noten bleibt stehen, Zug und Ventile folgen" "InstrumentModels 34m-10h-1 core lipReed: a trill of short slurred notes keeps standing and slide and valves follow"
-"InstrumentModels 34m-10h-1 Waechter: die 87 Paare der Herleitung S294 binden ohne falschen Ton und ohne Abriss (LUMIVIZ_34M10H_MESSUNG=<datei.md>)" "InstrumentModels 34m-10h-1 guard: the 87 pairs of the derivation S294 slur without a wrong tone and without a break (LUMIVIZ_34M10H_MEASUREMENT=<datei.md>)"
+"InstrumentModels 34m-10h-1 Waechter: die 87 Paare der Herleitung S294 binden ohne falschen Ton und ohne Abriss (LUMIVIZ_34M10H_MESSUNG=<datei.md>)" "InstrumentModels 34m-10h-1 guard: the 87 pairs of the derivation S294 slur without a wrong tone and without a break (LUMIVIZ_34M10H_MEASUREMENT=<file.md>)"
 "InstrumentModels 34m-10h-2 Rechenzeit: eine Kette gegen den gehaltenen Ton, Anteil an der Echtzeit (nur Zahlen)" "InstrumentModels 34m-10h-2 compute time: a chain against the held tone — share of real time (numbers only)"
 "InstrumentModels 34m-10h-2 Waechter: Slide an fester Bohrung ist das Lippenglissando, der Abriss in der Tiefe mit Wert (BH3 a)" "InstrumentModels 34m-10h-2 guard: Slide on a fixed bore is the lip glissando and the break in the low range with its value (BH3 a)"
 "InstrumentModels 34m-10h-2 Waechter: Slide der Posaune gleitet ueber den Zug ohne Mulde, gestimmte Lage, Ausweichlage, sonst Legato (BH3 a)" "InstrumentModels 34m-10h-2 guard: Slide of the trombone glides over the slide without a dip; tuned position; alternate position; otherwise Legato (BH3 a)"
@@ -3239,11 +3241,11 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "InstrumentModels 34m-8 Kern lipReed: die Anschlagstufe setzt die Staerke je Taste, darunter der Rest als Pegel (BD1 a bis BD3 a)" "InstrumentModels 34m-8 core lipReed: the velocity level sets the strength per key and below it the rest as level (BD1 a to BD3 a)"
 "InstrumentModels 34m-8 Kern lipReed: ein Crescendo am gehaltenen Ton aendert Pegel und Teiltoene, Pitch zieht den Zug" "InstrumentModels 34m-8 core lipReed: a crescendo on the held tone changes level and partials and Pitch pulls the slide"
 "InstrumentModels 34m-8 Kern lipReed: eine Spur, die nicht laeuft, gibt Bit fuer Bit den festen Wert" "InstrumentModels 34m-8 core lipReed: a lane that does not run gives the fixed value bit for bit"
-"InstrumentModels 34m-8 Messfall: Anschlagstufe → Staerke am Blech (LUMIVIZ_34M8_STUFE=<datei.md>)" "InstrumentModels 34m-8 measurement case: velocity level → strength on the brass (LUMIVIZ_34M8_DYNAMIC_STEP=<datei.md>)"
+"InstrumentModels 34m-8 Messfall: Anschlagstufe → Staerke am Blech (LUMIVIZ_34M8_STUFE=<datei.md>)" "InstrumentModels 34m-8 measurement case: velocity level → strength on the brass (LUMIVIZ_34M8_DYNAMIC_STEP=<file.md>)"
 "InstrumentModels 34m-8 Messfall: Anteile je Frame der laufenden Expression (LUMIVIZ_34M8_ANTEILE=1)" "InstrumentModels 34m-8 measurement case: shares per frame of the running expression (LUMIVIZ_34M8_SHARES=1)"
-"InstrumentModels 34m-8 Messfall: Ausklang am Kern je Taste und Staerke (LUMIVIZ_34M8_NACHKLANG=<datei.md>)" "InstrumentModels 34m-8 measurement case: release tail at the core per key and strength (LUMIVIZ_34M8_DECAY=<datei.md>)"
+"InstrumentModels 34m-8 Messfall: Ausklang am Kern je Taste und Staerke (LUMIVIZ_34M8_NACHKLANG=<datei.md>)" "InstrumentModels 34m-8 measurement case: release tail at the core per key and strength (LUMIVIZ_34M8_DECAY=<file.md>)"
 "InstrumentModels 34m-8 Messfall: Pruefsummen der Toene mit laufender Expression (LUMIVIZ_34M8_PRUEFSUMME=<datei>)" "InstrumentModels 34m-8 measurement case: checksums of the tones with running expression (LUMIVIZ_34M8_CHECKSUM=<file>)"
-"InstrumentModels 34m-9 Messfall: die Stimmung bei 44,1 und 96 kHz gegen 48 kHz (LUMIVIZ_34M9_RATE=<datei.md>)" "InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kHz against 48 kHz (LUMIVIZ_34M9_RATE=<datei.md>)"
+"InstrumentModels 34m-9 Messfall: die Stimmung bei 44,1 und 96 kHz gegen 48 kHz (LUMIVIZ_34M9_RATE=<datei.md>)" "InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kHz against 48 kHz (LUMIVIZ_34M9_RATE=<file.md>)"
 "InstrumentModels 34m-K1 Waechter: der Dauerton ist periodisch, die bekannten Abweichungen mit Wert (werte/blech_periodisch.txt)" "InstrumentModels 34m-K1 guard: the sustained tone is periodic; the known deviations with their value (werte/blech_periodisch.txt)"
 "InstrumentModels GS-5-2 Diagramm aus dem Auftrag wie aus der Tafel (GS12 a)" "InstrumentModels GS-5-2 diagram from the job as from the table (GS12 a)"
 "InstrumentModels GS-5-4 Flageolett an der Harfe (GS13 a)" "InstrumentModels GS-5-4 flageolet on the harp (GS13 a)"
@@ -3262,7 +3264,7 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "InstrumentModels S306 halbes Pedal: die Stuecke des Daempfers (HP7-2 a)" "InstrumentModels S306 half pedal: the pieces of the damper (HP7-2 a)"
 "InstrumentModels S307 Una corda im Diskant: Messung (LUMIVIZ_UNA_MESSUNG)" "InstrumentModels S307 Una corda in the treble: measurement (LUMIVIZ_UNA_MEASUREMENT)"
 "InstrumentModels VL7 a Wellenzahl kausal gegen den Bezug" "InstrumentModels VL7 a wavenumber causal against the reference"
-"InstrumentModels ZV12 Messfall freeReed: Klangfarbe ueber dem Druck (LUMIVIZ_ZV12_MESSUNG=<datei.md>)" "InstrumentModels ZV12 measurement case freeReed: timbre over the pressure (LUMIVIZ_ZV12_MEASUREMENT=<datei.md>)"
+"InstrumentModels ZV12 Messfall freeReed: Klangfarbe ueber dem Druck (LUMIVIZ_ZV12_MESSUNG=<datei.md>)" "InstrumentModels ZV12 measurement case freeReed: timbre over the pressure (LUMIVIZ_ZV12_MEASUREMENT=<file.md>)"
 "Instrumente aus Formen" "instruments from shapes"
 "Instrumente aus Samples" "instruments from samples"
 "Instrumente gemessen;" "instruments measured;"
@@ -3396,28 +3398,28 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "LUMIVIZ_34H_WAV nicht gesetzt — keine Hoerproben" "LUMIVIZ_34H_WAV not set — no listening samples"
 "LUMIVIZ_34I_KLEMMEN nicht gesetzt — keine Messung" "LUMIVIZ_34I_CLAMP not set — no measurement"
 "LUMIVIZ_34I_WAV nicht gesetzt — keine Hoerproben" "LUMIVIZ_34I_WAV not set — no listening samples"
-"LUMIVIZ_34J_MESSUNG=<datei.md> misst je Instrument und Taste die Zielgroessen von 34j-5 am gestimmten Kern" "LUMIVIZ_34J_MEASUREMENT=<datei.md> measures per instrument and key the target quantities of 34j-5 at the tuned core"
+"LUMIVIZ_34J_MESSUNG=<datei.md> misst je Instrument und Taste die Zielgroessen von 34j-5 am gestimmten Kern" "LUMIVIZ_34J_MEASUREMENT=<file.md> measures per instrument and key the target quantities of 34j-5 at the tuned core"
 "LUMIVIZ_34J_STIMMEN=1 stimmt alle vier Instrumente am Modell (Melodica laeuft immer, im Fall davor)" "LUMIVIZ_34J_TUNE=1 tunes all four instruments on the model (melodica always runs, in the case before)"
 "LUMIVIZ_34J_WAV nicht gesetzt — keine Hoerproben" "LUMIVIZ_34J_WAV not set — no listening samples"
-"LUMIVIZ_34K7C_MESSUNG=<datei.md> entwirft jede Taste von Harfe und Cembalo und jede Saite von Gitarre, Laute, Oud " "LUMIVIZ_34K7C_MEASUREMENT=<datei.md> designs every key of harp and harpsichord and every string of guitar, lute, oud "
-"LUMIVIZ_34K_MESSUNG=<datei.md> misst Tonhoehe, Lautheit, Abklingen und Rechenzeit der fuenf gezupften Instrumente" "LUMIVIZ_34K_MEASUREMENT=<datei.md> measures pitch, loudness, decay and compute time of the five plucked instruments"
+"LUMIVIZ_34K7C_MESSUNG=<datei.md> entwirft jede Taste von Harfe und Cembalo und jede Saite von Gitarre, Laute, Oud " "LUMIVIZ_34K7C_MEASUREMENT=<file.md> designs every key of harp and harpsichord and every string of guitar, lute, oud "
+"LUMIVIZ_34K_MESSUNG=<datei.md> misst Tonhoehe, Lautheit, Abklingen und Rechenzeit der fuenf gezupften Instrumente" "LUMIVIZ_34K_MEASUREMENT=<file.md> measures pitch, loudness, decay and compute time of the five plucked instruments"
 "LUMIVIZ_34K_WAV nicht gesetzt — keine Hoerproben" "LUMIVIZ_34K_WAV not set — no listening samples"
 "LUMIVIZ_34M10D_TOENE=<ordner> mit LUMIVIZ_34M10D_GITTER=schwankung|rauschen|alphorn schreibt Toene fuer die Messkette" "LUMIVIZ_34M10D_NOTES=<folder> with LUMIVIZ_34M10D_GRID=schwankung|rauschen|alphorn writes tones for the measurement chain"
-"LUMIVIZ_34M10G2B_SAETZE=<datei> und LUMIVIZ_34M10G2B_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen" "LUMIVIZ_34M10G2B_SETS=<file> and LUMIVIZ_34M10G2B_MEASUREMENT=<datei.md> not set — nothing measured"
-"LUMIVIZ_34M10G2C_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M10G2C_NUR=trombone,trumpet,alphorn; " "LUMIVIZ_34M10G2C_MEASUREMENT=<datei.md> not set — nothing measured (LUMIVIZ_34M10G2C_ONLY=trombone,trumpet,alphorn; "
-"LUMIVIZ_34M10G2D_GESETZE=<bei>:<n>:<p>,… und LUMIVIZ_34M10G2D_AUS=<datei.md> nicht gesetzt — nichts gemessen " "LUMIVIZ_34M10G2D_LAWS=<at>:<n>:<p>,… and LUMIVIZ_34M10G2D_OUTPUT=<datei.md> not set — nothing measured "
-"LUMIVIZ_34M10G2D_KARTE=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M10G2D_TASTEN=46,55,… mit Register " "LUMIVIZ_34M10G2D_MAP=<datei.md> not set — nothing measured (LUMIVIZ_34M10G2D_KEYS=46,55,… with register "
-"LUMIVIZ_34M10G_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M10G_QUER=<a2>,<f2/f1>,<Q2/Q1>; " "LUMIVIZ_34M10G_MEASUREMENT=<datei.md> not set — nothing measured (LUMIVIZ_34M10G_CROSS=<a2>,<f2/f1>,<Q2/Q1>; "
-"LUMIVIZ_34M7A_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen" "LUMIVIZ_34M7A_MEASUREMENT=<datei.md> not set — nothing measured"
+"LUMIVIZ_34M10G2B_SAETZE=<datei> und LUMIVIZ_34M10G2B_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen" "LUMIVIZ_34M10G2B_SETS=<file> and LUMIVIZ_34M10G2B_MEASUREMENT=<file.md> not set — nothing measured"
+"LUMIVIZ_34M10G2C_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M10G2C_NUR=trombone,trumpet,alphorn; " "LUMIVIZ_34M10G2C_MEASUREMENT=<file.md> not set — nothing measured (LUMIVIZ_34M10G2C_ONLY=trombone,trumpet,alphorn; "
+"LUMIVIZ_34M10G2D_GESETZE=<bei>:<n>:<p>,… und LUMIVIZ_34M10G2D_AUS=<datei.md> nicht gesetzt — nichts gemessen " "LUMIVIZ_34M10G2D_LAWS=<at>:<n>:<p>,… and LUMIVIZ_34M10G2D_OUTPUT=<file.md> not set — nothing measured "
+"LUMIVIZ_34M10G2D_KARTE=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M10G2D_TASTEN=46,55,… mit Register " "LUMIVIZ_34M10G2D_MAP=<file.md> not set — nothing measured (LUMIVIZ_34M10G2D_KEYS=46,55,… with register "
+"LUMIVIZ_34M10G_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M10G_QUER=<a2>,<f2/f1>,<Q2/Q1>; " "LUMIVIZ_34M10G_MEASUREMENT=<file.md> not set — nothing measured (LUMIVIZ_34M10G_CROSS=<a2>,<f2/f1>,<Q2/Q1>; "
+"LUMIVIZ_34M7A_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen" "LUMIVIZ_34M7A_MEASUREMENT=<file.md> not set — nothing measured"
 "LUMIVIZ_34M7B_LADEZEIT=1 nicht gesetzt — nichts gemessen" "LUMIVIZ_34M7B_LOAD_TIME=1 not set — nothing measured"
-"LUMIVIZ_34M7C_ZEIT=<datei.md> nicht gesetzt — nichts gemessen" "LUMIVIZ_34M7C_TIME=<datei.md> not set — nothing measured"
-"LUMIVIZ_34M7D_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M7D_NUR=trombone,trumpet,alphorn)" "LUMIVIZ_34M7D_MEASUREMENT=<datei.md> not set — nothing measured (LUMIVIZ_34M7D_ONLY=trombone,trumpet,alphorn)"
+"LUMIVIZ_34M7C_ZEIT=<datei.md> nicht gesetzt — nichts gemessen" "LUMIVIZ_34M7C_TIME=<file.md> not set — nothing measured"
+"LUMIVIZ_34M7D_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen (LUMIVIZ_34M7D_NUR=trombone,trumpet,alphorn)" "LUMIVIZ_34M7D_MEASUREMENT=<file.md> not set — nothing measured (LUMIVIZ_34M7D_ONLY=trombone,trumpet,alphorn)"
 "LUMIVIZ_34M8_ANTEILE=1 misst spurWert, pow und die Kurven je Frame" "LUMIVIZ_34M8_SHARES=1 measures laneValue, pow and the curves per frame"
-"LUMIVIZ_34M8_NACHKLANG=<datei.md> misst den Ausklang nach dem Absetzen am Kern (jede dritte Taste, pp / mf / ff)" "LUMIVIZ_34M8_DECAY=<datei.md> measures the release tail after the release at the core (every third key, pp / mf / ff)"
+"LUMIVIZ_34M8_NACHKLANG=<datei.md> misst den Ausklang nach dem Absetzen am Kern (jede dritte Taste, pp / mf / ff)" "LUMIVIZ_34M8_DECAY=<file.md> measures the release tail after the release at the core (every third key, pp / mf / ff)"
 "LUMIVIZ_34M8_PRUEFSUMME=<datei> schreibt die Pruefsummen der Toene mit laufender Expression" "LUMIVIZ_34M8_CHECKSUM=<file> writes the checksums of the tones with running expression"
-"LUMIVIZ_34M8_STUFE=<datei.md> misst je Taste den Pegel ueber der Expression und die Abbildungen Stufe → Staerke" "LUMIVIZ_34M8_DYNAMIC_STEP=<datei.md> measures per key the level over the expression and the mappings velocity level → strength"
-"LUMIVIZ_34M9_RATE=<datei.md> misst jede Taste bei pp, mf, ff bei 44,1, 48 und 96 kHz (rund 10 min)" "LUMIVIZ_34M9_RATE=<datei.md> measures every key at pp, mf, ff at 44.1, 48 and 96 kHz (about 10 min)"
-"LUMIVIZ_34M_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen" "LUMIVIZ_34M_MEASUREMENT=<datei.md> not set — nothing measured"
+"LUMIVIZ_34M8_STUFE=<datei.md> misst je Taste den Pegel ueber der Expression und die Abbildungen Stufe → Staerke" "LUMIVIZ_34M8_DYNAMIC_STEP=<file.md> measures per key the level over the expression and the mappings velocity level → strength"
+"LUMIVIZ_34M9_RATE=<datei.md> misst jede Taste bei pp, mf, ff bei 44,1, 48 und 96 kHz (rund 10 min)" "LUMIVIZ_34M9_RATE=<file.md> measures every key at pp, mf, ff at 44.1, 48 and 96 kHz (about 10 min)"
+"LUMIVIZ_34M_MESSUNG=<datei.md> nicht gesetzt — nichts gemessen" "LUMIVIZ_34M_MEASUREMENT=<file.md> not set — nothing measured"
 "LUMIVIZ_34M_WAV nicht gesetzt — keine Hoerproben" "LUMIVIZ_34M_WAV not set — no listening samples"
 "LUMIVIZ_75_A4=1 setzt detune an Taste 60 am Ton an die Schwebung von Salamander (rund 1-2 min)" "LUMIVIZ_75_A4=1 fits detune at key 60 on the tone to the beating of Salamander (about 1-2 min)"
 "LUMIVIZ_75_G_AM=<ergebnis_*.txt> misst g je Taste am Punkt der Datei und schreibt g_am_<name>.txt daneben (rund 15 s)" "LUMIVIZ_75_G_AM=<ergebnis_*.txt> measures g per key at the point of the file and writes g_am_<name>.txt beside it (about 15 s)"
@@ -3434,23 +3436,23 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "LUMIVIZ_75_TASTE=<Ordner> sucht je Taste allein an 33, 48, 60, 66, 81, 84 (LUMIVIZ_75_TASTE_TASTEN), ab Startpunkt 1 " "LUMIVIZ_75_KEY=<folder> searches per key alone at 33, 48, 60, 66, 81, 84 (LUMIVIZ_75_KEY_KEYS), from start point 1 "
 "LUMIVIZ_75_ZEIT=<Ordner> misst die Zeit je Phase einer Auswertung und den Durchsatz je Zahl der Threads" "LUMIVIZ_75_TIME=<folder> measures the time per phase of an evaluation and the throughput per number of threads"
 "LUMIVIZ_8D6_HAND=1 misst die linke Hand je Instrument gegen S136" "LUMIVIZ_8D6_HAND=1 measures the left hand per instrument against S136"
-"LUMIVIZ_8D6_MESSUNG=<datei.md> misst alle Artikulationen an Gitarre, Laute, Oud mit Koerper (Lautheit, Abklingen, Rechenzeit)" "LUMIVIZ_8D6_MEASUREMENT=<datei.md> measures all articulations on guitar, lute, oud with body (loudness, decay, compute time)"
+"LUMIVIZ_8D6_MESSUNG=<datei.md> misst alle Artikulationen an Gitarre, Laute, Oud mit Koerper (Lautheit, Abklingen, Rechenzeit)" "LUMIVIZ_8D6_MEASUREMENT=<file.md> measures all articulations on guitar, lute, oud with body (loudness, decay, compute time)"
 "LUMIVIZ_8D6_ZEIT=1 misst die Rechenzeit des Slide je Teil" "LUMIVIZ_8D6_TIME=1 measures the compute time of the slide per part"
-"LUMIVIZ_8G_MESSUNG=<datei.md> misst alle Spielweisen an Gitarre, Laute, Oud ueber Planung und Rechenkern (Lautheit, Spitze, Rechenzeit)" "LUMIVIZ_8G_MEASUREMENT=<datei.md> measures all articulations on guitar, lute, oud through planning and loop core (loudness, peak, compute time)"
+"LUMIVIZ_8G_MESSUNG=<datei.md> misst alle Spielweisen an Gitarre, Laute, Oud ueber Planung und Rechenkern (Lautheit, Spitze, Rechenzeit)" "LUMIVIZ_8G_MEASUREMENT=<file.md> measures all articulations on guitar, lute, oud through planning and loop core (loudness, peak, compute time)"
 "LUMIVIZ_ALPHORN_START=1 misst die Vorbereitung des Alphorns" "LUMIVIZ_ALPHORN_START=1 measures the preparation of the alphorn"
 "LUMIVIZ_BELEG_SONG nicht gesetzt — nichts gemessen" "LUMIVIZ_EVIDENCE_SONG not set — nothing measured"
 "LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1 stimmt alle drei Instrumente (rund 2½ min) und schreibt werte/blech_ic.txt neu" "LUMIVIZ_BRASS_REFERENCE_WRITE=1 tunes all three instruments (about 2½ min) and writes werte/blech_ic.txt anew"
 "LUMIVIZ_BOEGEN_LISTE nicht gesetzt — keine Hoerproben" "LUMIVIZ_SLURS_LIST not set — no listening samples"
 "LUMIVIZ_CA1_GRIFFE nicht gesetzt: keine Tabelle geschrieben" "LUMIVIZ_CA1_GRIPS not set: no table written"
-"LUMIVIZ_CA3_MESSUNG=<datei.md> misst LU je dB Stufe an classical_guitar_6d und oud (Median ueber acht Lagen)" "LUMIVIZ_CA3_MEASUREMENT=<datei.md> measures LU per dB of velocity level on classical_guitar_6d and oud (median over eight placements)"
+"LUMIVIZ_CA3_MESSUNG=<datei.md> misst LU je dB Stufe an classical_guitar_6d und oud (Median ueber acht Lagen)" "LUMIVIZ_CA3_MEASUREMENT=<file.md> measures LU per dB of velocity level on classical_guitar_6d and oud (median over eight placements)"
 "LUMIVIZ_CREATOR_SPIEL_BILD nicht gesetzt — kein Bild" "LUMIVIZ_CREATOR_PLAY_IMAGE not set — no image"
 "LUMIVIZ_EIGEN_MESSUNG=<Hz> rechnet den Steinway D (Netz bis 5 kHz, k = 3) bis zu dieser Frequenz" "LUMIVIZ_EIGEN_MEASUREMENT=<Hz> computes the Steinway D (mesh up to 5 kHz, k = 3) up to this frequency"
 "LUMIVIZ_FZ_SANDUHR_MESSUNG=1 misst je Clip, ob die Sanduhr die Klaenge des Spielers findet" "LUMIVIZ_FZ_HOURGLASS_MEASUREMENT=1 measures per clip whether the hourglass finds the sounds of the loop player"
 "LUMIVIZ_HM2_MESSUNG=<ordner> schreibt die Toene der Harfe im Bass und meldet Nachklang und Rechenzeit" "LUMIVIZ_HM2_MEASUREMENT=<folder> writes the tones of the harp in the bass and reports tail and compute time"
-"LUMIVIZ_HS1_MESSUNG=<datei.md> rechnet die Saetze von Hammerwerten gegen alle Zielgroessen" "LUMIVIZ_HS1_MEASUREMENT=<datei.md> computes the sets of hammer values against all target quantities"
-"LUMIVIZ_HS2_MESSUNG=<datei.md> zerlegt die Helligkeit je Staerke an C4/C6 (Ton und Kraftpuls je Stufe)" "LUMIVIZ_HS2_MEASUREMENT=<datei.md> splits the brightness per strength at C4/C6 (tone and force pulse per velocity level)"
-"LUMIVIZ_HS2_SAL_UMFANG=<datei.md> mit LUMIVIZ_SALAMANDER=<Ordner> misst den Umfang des Tons an den Teiltoenen" "LUMIVIZ_HS2_SAL_RANGE=<datei.md> with LUMIVIZ_SALAMANDER=<folder> measures the extent of the tone at the partials"
-"LUMIVIZ_HS4_SAL_HELL=<datei.md> mit LUMIVIZ_SALAMANDER=<Ordner> prueft die Helligkeit je Staerke an Salamander nach" "LUMIVIZ_HS4_SAL_BRIGHT=<datei.md> with LUMIVIZ_SALAMANDER=<folder> rechecks the brightness per strength on Salamander"
+"LUMIVIZ_HS1_MESSUNG=<datei.md> rechnet die Saetze von Hammerwerten gegen alle Zielgroessen" "LUMIVIZ_HS1_MEASUREMENT=<file.md> computes the sets of hammer values against all target quantities"
+"LUMIVIZ_HS2_MESSUNG=<datei.md> zerlegt die Helligkeit je Staerke an C4/C6 (Ton und Kraftpuls je Stufe)" "LUMIVIZ_HS2_MEASUREMENT=<file.md> splits the brightness per strength at C4/C6 (tone and force pulse per velocity level)"
+"LUMIVIZ_HS2_SAL_UMFANG=<datei.md> mit LUMIVIZ_SALAMANDER=<Ordner> misst den Umfang des Tons an den Teiltoenen" "LUMIVIZ_HS2_SAL_RANGE=<file.md> with LUMIVIZ_SALAMANDER=<folder> measures the extent of the tone at the partials"
+"LUMIVIZ_HS4_SAL_HELL=<datei.md> mit LUMIVIZ_SALAMANDER=<Ordner> prueft die Helligkeit je Staerke an Salamander nach" "LUMIVIZ_HS4_SAL_BRIGHT=<file.md> with LUMIVIZ_SALAMANDER=<folder> rechecks the brightness per strength on Salamander"
 "LUMIVIZ_HU1_WAV=<Ordner> legt Kraft, Bodenantwort und Ton je Taste in Fassungen ab (HU1 a)" "LUMIVIZ_HU1_WAV=<folder> stores force, soundboard response and tone per key in versions (HU1 a)"
 "LUMIVIZ_INSTRUMENT_WAV nicht gesetzt — keine Hoerproben" "LUMIVIZ_INSTRUMENT_WAV not set — no listening samples"
 "LUMIVIZ_KIPPER_MESSUNG nicht gesetzt — keine Messung" "LUMIVIZ_FLIPS_MEASUREMENT not set — no measurement"
@@ -3458,32 +3460,32 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "LUMIVIZ_KOERPER_K4 nicht gesetzt — die Konvergenz wird nicht geprueft" "LUMIVIZ_BODY_K4 not set — the convergence is not checked"
 "LUMIVIZ_KORPUS_WAV=<Ordner> legt Hoerproben ab" "LUMIVIZ_CORPUS_WAV=<folder> stores listening samples"
 "LUMIVIZ_KQ32_TASTE=<midi> mit LUMIVIZ_SALAMANDER=<Ordner> (und LUMIVIZ_KQ32_AUS=<Ordner>) misst je Ebene" "LUMIVIZ_KQ32_KEY=<midi> with LUMIVIZ_SALAMANDER=<folder> (and LUMIVIZ_KQ32_OUTPUT=<folder>) measures per layer"
-"LUMIVIZ_LI1_MESSUNG=<datei.md> zerlegt die linke Hand je Saite" "LUMIVIZ_LI1_MEASUREMENT=<datei.md> splits the left hand per string"
+"LUMIVIZ_LI1_MESSUNG=<datei.md> zerlegt die linke Hand je Saite" "LUMIVIZ_LI1_MEASUREMENT=<file.md> splits the left hand per string"
 "LUMIVIZ_LIPPE_VERGLEICH_KLAENGE / …_LISTE nicht gesetzt — kein Vergleich" "LUMIVIZ_LIP_COMPARE_SOUNDS / …_LISTE not set — no comparison"
 "LUMIVIZ_LOOP_WAV nicht gesetzt — keine Hoerproben" "LUMIVIZ_LOOP_WAV not set — no listening samples"
-"LUMIVIZ_LS3_MESSUNG=<datei.md> rechnet die Wege zur Rechenzeit der Harfe (LS3 a)" "LUMIVIZ_LS3_MEASUREMENT=<datei.md> computes the ways to the compute time of the harp (LS3 a)"
+"LUMIVIZ_LS3_MESSUNG=<datei.md> rechnet die Wege zur Rechenzeit der Harfe (LS3 a)" "LUMIVIZ_LS3_MEASUREMENT=<file.md> computes the ways to the compute time of the harp (LS3 a)"
 "LUMIVIZ_LS3_ZEIT=<Laeufe je Weg> misst die Ersparnis von LS3-2 a (Harfe, Laute, Oud)" "LUMIVIZ_LS3_TIME=<runs per way> measures the saving of LS3-2 a (harp, lute, oud)"
 "LUMIVIZ_LUNGE_MESSUNG nicht gesetzt — nichts gemessen" "LUMIVIZ_LUNG_MEASUREMENT not set — nothing measured"
-"LUMIVIZ_LV6A_MESSUNG=<datei.md> misst Kontakt und Nachklang je Taste und Stufe" "LUMIVIZ_LV6A_MEASUREMENT=<datei.md> measures contact and tail per key and velocity level"
+"LUMIVIZ_LV6A_MESSUNG=<datei.md> misst Kontakt und Nachklang je Taste und Stufe" "LUMIVIZ_LV6A_MEASUREMENT=<file.md> measures contact and tail per key and velocity level"
 "LUMIVIZ_MIDI_ORDNER nicht gesetzt - nichts umgesetzt" "LUMIVIZ_MIDI_FOLDER not set - nothing converted"
 "LUMIVIZ_MIDI_ORDNER und LUMIVIZ_MIDI_BERICHT nicht gesetzt - nichts gelesen" "LUMIVIZ_MIDI_FOLDER and LUMIVIZ_MIDI_REPORT not set - nothing read"
-"LUMIVIZ_MITSCHWINGEN_MESSUNG=<datei.md> misst das Mitschwingen am nocturne_demo" "LUMIVIZ_SYMPATHETIC_MEASUREMENT=<datei.md> measures the sympathetic resonance on nocturne_demo"
+"LUMIVIZ_MITSCHWINGEN_MESSUNG=<datei.md> misst das Mitschwingen am nocturne_demo" "LUMIVIZ_SYMPATHETIC_MEASUREMENT=<file.md> measures the sympathetic resonance on nocturne_demo"
 "LUMIVIZ_MIT_KURZ=<datei.lvloop> misst kuerzere Fenster" "LUMIVIZ_WITH_SHORT=<datei.lvloop> measures shorter windows"
 "LUMIVIZ_OEFFNEN_MESSUNG nicht gesetzt — keine Messung" "LUMIVIZ_OPEN_MEASUREMENT not set — no measurement"
 "LUMIVIZ_PRUEFSTEIN_15H nicht gesetzt — der volle Pruefstein laeuft nicht" "LUMIVIZ_TOUCHSTONE_15H not set — the full benchmark does not run"
 "LUMIVIZ_PV1_WAV=<Ordner> mit LUMIVIZ_SALAMANDER=<Ordner> legt die Hoerproben PV1 a (Vorgabe und Suche ohne A4) ab" "LUMIVIZ_PV1_WAV=<folder> with LUMIVIZ_SALAMANDER=<folder> stores the listening samples PV1 a (default and search without A4)"
-"LUMIVIZ_RK1_MESSUNG=<datei.md> misst die Rechenzeit der gezupften Saite je Teil" "LUMIVIZ_RK1_MEASUREMENT=<datei.md> measures the compute time of the plucked string per part"
+"LUMIVIZ_RK1_MESSUNG=<datei.md> misst die Rechenzeit der gezupften Saite je Teil" "LUMIVIZ_RK1_MEASUREMENT=<file.md> measures the compute time of the plucked string per part"
 "LUMIVIZ_SALAMANDER=<Ordner> misst Salamander an Taste 60 gegen das eigene Ziel" "LUMIVIZ_SALAMANDER=<folder> measures Salamander at key 60 against its own target"
 "LUMIVIZ_SALAMANDER=<Ordner> misst Salamander und schreibt werte/salamander_c5.txt neu" "LUMIVIZ_SALAMANDER=<folder> measures Salamander and writes werte/salamander_c5.txt anew"
 "LUMIVIZ_SICHTTEST_PROBE nicht gesetzt — die Probe der DLL laeuft nicht" "LUMIVIZ_SICHTTEST_PROBE not set — the probe of the DLL does not run"
-"LUMIVIZ_START_MESSUNG=<datei.md> misst die Wartezeit der Beispiel-Loops (Rechenzeit je Klang)" "LUMIVIZ_START_MEASUREMENT=<datei.md> measures the waiting time of the example loops (compute time per sound)"
+"LUMIVIZ_START_MESSUNG=<datei.md> misst die Wartezeit der Beispiel-Loops (Rechenzeit je Klang)" "LUMIVIZ_START_MEASUREMENT=<file.md> measures the waiting time of the example loops (compute time per sound)"
 "LUMIVIZ_STREUUNG_MESSUNG nicht gesetzt — keine Messung" "LUMIVIZ_SPREAD_MEASUREMENT not set — no measurement"
 "LUMIVIZ_UNA_MESSUNG=1 meldet je Taste und Stufe Teiltoene und Kraftspektrum mit und ohne Una corda" "LUMIVIZ_UNA_MEASUREMENT=1 reports per key and velocity level partials and force spectrum with and without una corda"
 "LUMIVIZ_UPDATE_FIELD_INVENTORY=1 laufen lassen" "LUMIVIZ_UPDATE_FIELD_INVENTORY=1 first"
 "LUMIVIZ_VOCADITO nicht gesetzt — der Messfall an echtem Gesang laeuft nicht" "LUMIVIZ_VOCADITO not set — the measurement case on real singing does not run"
 "LUMIVIZ_ZUNGE_BEZUG_SCHREIBEN=1 stimmt alle vier Instrumente und schreibt werte/zunge_ic.txt neu" "LUMIVIZ_REED_REFERENCE_WRITE=1 tunes all four instruments and writes werte/zunge_ic.txt anew"
 "LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN=<auswahl> entwirft die Tafel des Umlauf-Filters in werte/zupf_umlauf.json: " "LUMIVIZ_PLUCK_ROUND_TRIP_WRITE=<selection> designs the table of the round-trip filter in werte/zupf_umlauf.json: "
-"LUMIVIZ_ZV12_MESSUNG=<datei.md> misst die Klangfarbe ueber dem Druck an Sollfrequenz und gemessener Tonhoehe" "LUMIVIZ_ZV12_MEASUREMENT=<datei.md> measures the timbre over the pressure at target frequency and measured pitch"
+"LUMIVIZ_ZV12_MESSUNG=<datei.md> misst die Klangfarbe ueber dem Druck an Sollfrequenz und gemessener Tonhoehe" "LUMIVIZ_ZV12_MEASUREMENT=<file.md> measures the timbre over the pressure at target frequency and measured pitch"
 "Laden: aufgeloeste Verweise tragen eindeutige IDs ungleich 0" "Load: resolved references carry unique ids other than 0"
 "Laden: relativer Verweis holt den Inhalt aus der Nachbardatei" "Load: a relative reference gets its content from the neighboring file"
 "Ladezeit Alphorn auf 1 Thread: Pole " "Loading time alphorn on 1 thread: poles "
@@ -3589,9 +3591,9 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "Loop Blech 34m-10d-1: Saat je Vorkommen — Auskunft, Planung, Name, Fassung eines Clips, Ton (SA1 a)" "Loop brass 34m-10d-1: seed per occurrence — info; planning; name; version of a clip; tone (SA1 a)"
 "Loop Blech 34m-10e: Atem und Lippe im Instrument-Editor nach der Skizze — ueber den Editor (LUMIVIZ_EDITOR_ATEM_BILD)" "Loop brass 34m-10e: breath and lip in the instrument editor after the sketch — through the editor (LUMIVIZ_EDITOR_AIR_IMAGE)"
 "Loop Blech 34m-10e: die Linien Atem und Lippe — Auskunft, Datei, Planung ueber den Ton, Name, Kern (AT3-1 a)" "Loop brass 34m-10e: the lines breath and lip — info; file; planning through the tone; name; core (AT3-1 a)"
-"Loop Blech 34m-10f-3 Messfall: die Lunge in den ganzen Stuecken gegen den Bericht S281 (LUMIVIZ_LUNGE_MESSUNG=<datei.md>)" "Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces against the report S281 (LUMIVIZ_LUNG_MEASUREMENT=<datei.md>)"
+"Loop Blech 34m-10f-3 Messfall: die Lunge in den ganzen Stuecken gegen den Bericht S281 (LUMIVIZ_LUNGE_MESSUNG=<datei.md>)" "Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces against the report S281 (LUMIVIZ_LUNG_MEASUREMENT=<file.md>)"
 "Loop Blech 34m-10f-3: die Lunge ueber die Auskunft der Blech-Instrumente — Gesetz, Atem-Linie, Planung" "Loop brass 34m-10f-3: the lungs through the info of the brass instruments — law; breath line; planning"
-"Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte Tonhoehe, zwei Kanaele (LUMIVIZ_STREUUNG_MESSUNG=<datei.md>)" "Loop brass 34m-10f-5 measurement case: offset on lip against the played pitch; two channels (LUMIVIZ_SPREAD_MEASUREMENT=<datei.md>)"
+"Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte Tonhoehe, zwei Kanaele (LUMIVIZ_STREUUNG_MESSUNG=<datei.md>)" "Loop brass 34m-10f-5 measurement case: offset on lip against the played pitch; two channels (LUMIVIZ_SPREAD_MEASUREMENT=<file.md>)"
 "Loop Blech 34m-10f-5: Spread — je Vorkommen ein fester Versatz auf lip, zwei Kanaele verschieden, aus Bit fuer Bit (ST1 a)" "Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence; two channels differ; off is bit for bit (ST1 a)"
 "Loop Blech 34m-10f-6a: die Zeile Breath im Instrument-Editor nach der Skizze AZ1-S a — ueber den Editor " "Loop brass 34m-10f-6a: the row Breath in the instrument editor after the sketch AZ1-S a — through the editor "
 "Loop Blech 34m-10f-6b: die Spur Breath marks im Instrument-Editor nach der Skizze AZ1-S a — ueber den Editor " "Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor after the sketch AZ1-S a — through the editor "
@@ -3599,15 +3601,15 @@ tools/sichttest/TestingVerknuepfung.ps1 tools/sichttest/TestingShortcut.ps1
 "Loop Blech 34m-10f-6e: die ganzen Stuecke des Blechs atmen — jede Datei wie ihr Schreiber " "Loop brass 34m-10f-6e: the whole pieces of the brass breathe — every file as its writer "
 "Loop Blech 34m-10f-7 SB1-1 a: ein Schub auf der Linie breath ueber 1 zehrt die Lunge schneller" "Loop brass 34m-10f-7 SB1-1 a: a push on the line breath above 1 drains the lungs faster"
 "Loop Blech 34m-10f-8 EA1 a: Atemzeichen mit Menge, die Fuellung als Rampe ueber die Dauer, Datei als Tripel" "Loop brass 34m-10f-8 EA1 a: breath marks with amount; the filling as a ramp over the duration; file as triples"
-"Loop Blech 34m-10g-3 Messfall: Toene der Stuecke, die von ihrer Taste kippen (LUMIVIZ_KIPPER_MESSUNG=<datei.md>)" "Loop brass 34m-10g-3 measurement case: tones of the pieces that flip off their key (LUMIVIZ_FLIPS_MEASUREMENT=<datei.md>)"
-"Loop Blech 34m-10g-3 Vergleich: alte gegen neue Lippe am Alphorn (LUMIVIZ_LIPPE_VERGLEICH_KLAENGE, …_LISTE)" "Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (LUMIVIZ_LIP_COMPARE_SOUNDS; …_LISTE)"
+"Loop Blech 34m-10g-3 Messfall: Toene der Stuecke, die von ihrer Taste kippen (LUMIVIZ_KIPPER_MESSUNG=<datei.md>)" "Loop brass 34m-10g-3 measurement case: tones of the pieces that flip off their key (LUMIVIZ_FLIPS_MEASUREMENT=<file.md>)"
+"Loop Blech 34m-10g-3 Vergleich: alte gegen neue Lippe am Alphorn (LUMIVIZ_LIPPE_VERGLEICH_KLAENGE, …_LISTE)" "Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (LUMIVIZ_LIP_COMPARE_SOUNDS; …_LIST)"
 "Loop Blech 34m-10h-3: Lunge, Atemzeichen und Streuung ueber die Kette" "Loop brass 34m-10h-3: lungs and breath marks and spread across the chain"
 "Loop Blech 34m-10h-3: der Ton der App mit einer Kette gleicht dem Kern Abtastwert fuer Abtastwert" "Loop brass 34m-10h-3: the tone of the app with a chain equals the core sample by sample"
 "Loop Blech 34m-10h-3: die Kette im Ton — Verlauf, Stufe, Growl, Name, Datei (Fassung 24), Planung wie klangNamen" "Loop brass 34m-10h-3: the chain in the tone — contour; velocity level; Growl; name; file (version 24); planning like soundNames"
 "Loop Blech 34m-10h-3: welche Noten binden — Stimme, Pause, Atemzeichen, Fall, stumme Tasten (BH1 a)" "Loop brass 34m-10h-3: which notes slur — voice; rest; breath mark; Fall; silent keys (BH1 a)"
 "Loop Blech 34m-10h-4: die Werte gebundener Noten im Creator — Regler, grau, Defaults, Ton (LUMIVIZ_CREATOR_BINDUNG_BILD)" "Loop brass 34m-10h-4: the values of slurred notes in the Creator — controls; gray; Defaults; tone (LUMIVIZ_CREATOR_BINDING_IMAGE)"
 "Loop Blech 34m-10h-4: gebundene Noten im Instrument-Editor nach der Skizze XB2 a — ueber den Editor (LUMIVIZ_EDITOR_BINDUNG_BILD)" "Loop brass 34m-10h-4: slurred notes in the instrument editor after the sketch XB2 a — through the editor (LUMIVIZ_EDITOR_BINDING_IMAGE)"
-"Loop Blech 34m-10h-5 Hoerproben (LUMIVIZ_BOEGEN_LISTE=<hoerort>): Solostimmen der ganzen Stuecke gebunden gegen gestossen" "Loop brass 34m-10h-5 listening samples (LUMIVIZ_SLURS_LIST=<hoerort>): solo voices of the whole pieces slurred against tongued"
+"Loop Blech 34m-10h-5 Hoerproben (LUMIVIZ_BOEGEN_LISTE=<hoerort>): Solostimmen der ganzen Stuecke gebunden gegen gestossen" "Loop brass 34m-10h-5 listening samples (LUMIVIZ_SLURS_LIST=<place>): solo voices of the whole pieces slurred against tongued"
 "Loop Blech 34m-8: Auskunft, Name des Tons und Planung der Schalter-Spuren ueber die Zeit (BW5 a)" "Loop brass 34m-8: info; name of the tone and planning of the switch lanes over time (BW5 a)"
 "Loop Blech 34m-8: Wah, Daempfer, Fall und Growl erreichen den Kern ueber den Ton der App" "Loop brass 34m-8: wah; mute; fall and growl reach the core through the tone of the app"
 "Loop Blech 34m-8: der Editor nach der Skizze — Spuren mute und wah, Fall, Doit, Growl (LUMIVIZ_EDITOR_BLECH_BILD)" "Loop brass 34m-8: the editor after the sketch — lanes mute and wah; Fall; Doit; Growl (LUMIVIZ_EDITOR_BRASS_IMAGE)"
@@ -21163,6 +21165,7 @@ zweit second|zweit
 "--zweit" "--second"
 "ziel" "target"
 [asset/calibration/avs/make_composit_presets.py]
+art kind
 knoten nodes!
 ordner folder!
 ziel target_path
@@ -21183,7 +21186,7 @@ ziel target
 punkte points|punkte
 muster pattern
 "FEHLER: --gitter braucht mindestens 2" "ERROR: --grid needs at least 2"
-gitter gitter|grid
+gitter gitter|grid|lattice
 "--punkte" "--points"
 "--gitter" "--grid"
 "kreuz" "cross"
@@ -21193,6 +21196,8 @@ gitter gitter|grid
 "--muster" "--pattern"
 "ziel" "target"
 [asset/calibration/avs/run_matrix.py]
+lumi_an lumi_on
+ref_an ref_on
 "FEHLER: --formate braucht mindestens zwei Formate " "ERROR: --formats needs at least two formats "
 formate formats
 "--formate" "--formats"
@@ -21202,10 +21207,16 @@ ordner folder
 [asset/calibration/fields/*]
 ziel target_path
 [asset/calibration/fields/harvest_field_docs.py]
+im_block in_block
+art kind
+PANEL_ART PANEL_KIND
 gesetzt is_set!
 muster pattern!
 traeger carrier
+[asset/calibration/fields/lint_chain_scripts.py]
+wo where
 [asset/calibration/fields/make_field_probes.py]
+art kind
 falsch wrong_button
 gegenwert counter_value
 knoten nodes!
@@ -21222,6 +21233,8 @@ verzeichnis directory
 "--verzeichnis" "--directory"
 "--stereo-spektrum" "--stereo-spectrum"
 [asset/calibration/messlauf.py]
+karte card
+kerne cores
 "alle" "all"
 faden thread!
 formate formats!
@@ -21266,6 +21279,8 @@ klassen pitch_classes
 f" px, Energieverlust " f" px, energy loss "
 seiten sides!
 [asset/calibration/milkdrop/gitter/gitter_sonde.py]
+wo where
+punkte points
 "klassisch" "classic"
 "--zufall-lumiviz" "--random-lumiviz"
 ziel target_path
@@ -21273,6 +21288,7 @@ ziel target_path
 ziel target|ziel
 "ziel" "target"
 [asset/calibration/milkdrop/spektrum_wave.py]
+spektrum spectrum
 "klassisch" "classic"
 "--zufall-lumiviz" "--random-lumiviz"
 gueltig valid!
@@ -21287,6 +21303,8 @@ lauf run
 "lauf" "run"
 summe sum_
 [asset/calibration/sichttest/sichttest_auto.py]
+an on
+"Stichprobe" "SpotCheck"
 LUMIVIZ_UI_SCHNAPPSCHUSS LUMIVIZ_UI_SNAPSHOT
 Ergebnis Result
 knoten nodes!
@@ -21299,7 +21317,11 @@ ziel target_path
 punkte points!
 [asset/img/*]
 ziel target_path
+[asset/img/logo/icons/build_icons.py]
+als_png as_png
 [asset/img/logo/icons/build_lvfx2_icons.py]
+als_ico as_ico
+an on
 boden noise_floor
 fuss foot
 nach target!
@@ -21314,21 +21336,41 @@ raster grid!
 summe sum_
 ziel target_path
 [asset/loop/arban_fantaisie_brillante.py]
+"takte" "bars"
 halte stop!
+[asset/loop/ballade_op23.py]
+takte bars
+unsicher uncertain
+[asset/loop/capricho_arabe.py]
+takte bars
+[asset/loop/chopin_preludes.py]
+unsicher uncertain
 [asset/loop/chords/make_chords.py]
+art kind
+art_name kind_name
 klingt is_playing
 ordner folder!
 spielt plays!
 tief low!
+[asset/loop/etude_op10_4.py]
+unsicher uncertain
 [asset/loop/faure_impromptu_op86.py]
+takte bars
+acht_ab octave_down
+acht octave_up
 haelfte half_size
 [asset/loop/ganzes_stueck.py]
+"takte" "bars"
+art kind
 f"Takt " f"Bar "
 gebunden slurred
 hoch high!
 takte bars!
 tiefer lower!
 weich soft!
+[asset/loop/guilmant_morceau_op88.py]
+"takte" "bars"
+takte bars
 [asset/loop/instrument_bodies/*]
 ordner folder!
 [asset/loop/instrument_bodies/maesstro_ablesen.py]
@@ -21336,6 +21378,8 @@ nach target!
 [asset/loop/instrument_bodies/make_cembalo.py]
 vier four
 [asset/loop/instrument_bodies/make_gitarre.py]
+los release
+pole_im_band poles_in_band
 abgeschnitten cut_off
 abklingen decay!
 bereiche areas!
@@ -21348,8 +21392,15 @@ soll target!
 verlauf contour!
 ziehe drag!
 [asset/loop/instrument_bodies/make_harfe.py]
+art kind
+DARM_AB GUT_FROM
 querschnitte cross_sections
 [asset/loop/instrument_bodies/make_steinway_d.py]
+da present
+ab from_
+m_zu_px m_to_px
+px_zu_m px_to_m
+PX_JE_M PX_PER_M
 hin forward!
 hoch high!
 hoerorte listening_points
@@ -21362,7 +21413,12 @@ stegpunkte bridge_points
 tief low!
 ursprung origin_point
 weiter advance!
+[asset/loop/instrument_katalog.py]
+als_text as_text
+art kind
+je_instrument per_instrument
 [asset/loop/instrument_pegel.py]
+als_text as_text
 wurzel root|wurzel
 messung measurement|messung
 "--wurzel" "--root"
@@ -21375,6 +21431,7 @@ nach to_value
 rauschen white_noise
 saat seed!
 [asset/loop/kits/make_kits.py]
+art kind
 ordner folder|ordner
 messung measurement
 "--ordner" "--folder"
@@ -21383,6 +21440,7 @@ messung measurement
 anker anchor!
 rollen roles
 [asset/loop/kuehreihen_appenzeller.py]
+"takte" "bars"
 "gut" "good"
 [asset/loop/loop_lautstaerke.py]
 wurzel root|wurzel
@@ -21390,17 +21448,29 @@ messung measurement|messung
 "--wurzel" "--root"
 "--messung" "--measurement"
 [asset/loop/make_blech_loops.py]
+art kind
+als_text as_text
 wurzel root
 "--wurzel" "--root"
 gegen counterpart
 schalter switch_control
 takte bars!
 tief low!
+[asset/loop/make_drums.py]
+art kind
+als_text as_text
 [asset/loop/make_examples.py]
+als_text as_text
+tu action
 takte bars!
 [asset/loop/make_fluegel_loops.py]
+als_text as_text
 takte bars!
 [asset/loop/make_ganze_stuecke.py]
+"hoch" "high"
+"tief" "low"
+"takte" "bars"
+als_text as_text
 hoch high!
 massstab scale_factor
 takte bars!
@@ -21409,14 +21479,26 @@ trommel drum!
 umlaeufe round_trips
 umlauf round_trip
 [asset/loop/make_genres.py]
+art kind
+tu action
+als_text as_text
 ordner folder!
 stab tone_bar
 takte bars!
 [asset/loop/make_instrument_credits.py]
+wo where
 jeWert per_value
+[asset/loop/make_klasse1_loops.py]
+als_text as_text
 [asset/loop/make_membran_loops.py]
+als_text as_text
 takte bars!
 [asset/loop/make_modelled_loops.py]
+tu action
+cembalo_register harpsichord_register
+CEMBALO_REGISTER HARPSICHORD_REGISTER
+art kind
+als_text as_text
 wurzel root|wurzel
 "--wurzel" "--root"
 erstes first_one
@@ -21424,25 +21506,48 @@ hoch high!
 stand status!
 takte bars!
 weisen articulation_count
+[asset/loop/make_saiten_instrumente.py]
+art kind
+als_text as_text
 [asset/loop/make_saiten_loops.py]
+gang walk
+als_text as_text
 ordner folder!
 takte bars!
 tief low!
 [asset/loop/make_sample_instruments.py]
+art kind
+als_text as_text
 genau precision!
 schleife loop!
+[asset/loop/make_shapes.py]
+art kind
+als_text as_text
 [asset/loop/make_showcase.py]
+als_text as_text
 takte bars!
 tief low!
 [asset/loop/make_spielweisen_loops.py]
+ab from_
+art kind
+als_text as_text
 tief low!
+[asset/loop/make_spuren_loops.py]
+als_text as_text
+[asset/loop/make_stab_loops.py]
+als_text as_text
 [asset/loop/make_tab_loops.py]
+als_text as_text
 nennung sound_ref
 tief low!
 [asset/loop/make_zungen_loops.py]
+als_text as_text
 wurzel root
 "--wurzel" "--root"
 [asset/loop/make_zupf_loops.py]
+cembalo harpsichord
+art kind
+als_text as_text
 wurzel root
 "--wurzel" "--root"
 [asset/loop/midi/make_band_demo.py]
@@ -21450,13 +21555,26 @@ Spur Lane
 hat has!
 kurz brief
 [asset/loop/midi_takte.py]
+art kind
 hoch high!
 takte bars!
 zaehler counter!
 [asset/loop/musicxml_takte.py]
 takte bars!
 wurzel root_node
+[asset/loop/nihavend_pesrev.py]
+takte bars
+[asset/loop/nocturne_cis_moll.py]
+takte bars
+unsicher uncertain
+[asset/loop/nocturne_op9_2.py]
+takte bars
+unsicher uncertain
 [asset/loop/proben/make_gitarren_proben.py]
+wo where
+art kind
+ab from_
+als_text as_text
 "FEHLER" "ERROR"
 ausschlag max_deflection
 folgen follow_action
@@ -21466,6 +21584,7 @@ tief low!
 [asset/loop/pruefbild_takte.py]
 "bis" "to"
 [asset/loop/samples/make_drumgizmo.py]
+art kind
 eigene own!
 haupt main_entry
 holen fetch_job
@@ -21476,6 +21595,10 @@ zeiger pointer
 [asset/loop/samples/make_noises.py]
 f" Dateien, " f" files, "
 schreib write_index
+[asset/loop/touchiat_remel_maia.py]
+takte bars
+tief low
+hoch high
 [projects/*]
 abgeschnitten cutOff
 akkorde chords!
@@ -24022,10 +24145,10 @@ zu isClosed!
 [projects/apps/LumiViz/src/sichttest/*]
 pfad filePath!
 [projects/apps/LumiViz/src/sichttest/Anbindung.cpp]
-Ergebnis Result|Ergebnis
+Ergebnis Ergebnis|Result
 ab from!
 aktion action!|aktion
-lade load!|lade
+lade lade|load!
 letzterFehler lastError!|letzterFehler
 neu fresh!
 schalter flags!
@@ -24466,7 +24589,7 @@ kuerzel shortcut!
 mit with!
 neu fresh!
 pfad filePath!
-rad wheel|rad
+rad rad|wheel
 rot red!
 schalter switchControl
 speichern saving
@@ -24682,6 +24805,9 @@ neu fresh!
 speichern saving
 ziel target!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopBausteine.cpp]
+achtFilter eightFilters
+achtHall eightReverbs
+acht eight
 " ms je Sekunde Ton (" " ms per second of tone ("
 " ms, danach " " ms, after "
 daten data!
@@ -24700,6 +24826,7 @@ wurzel root!
 ergebnis result!
 soll target!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopBlech.cpp]
+"--test-case=\"Loop Blech 34m-10 Hoerproben*\"\n" "--test-case=\"Loop brass 34m-10 listening*\"\n"
 " an " " at "
 " fehlt" " is missing"
 "ohne Ton (LV6-3 a): " "without tone (LV6-3 a): "
@@ -24789,6 +24916,8 @@ vorlagen templates
 zeige showState
 ziel target!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopDeluxe.cpp]
+"--test-case=\"Loop Stufe 31h Hoerproben*\"\n" "--test-case=\"Loop stage 31h*\"\n"
+cembalo harpsichord
 "; ohne Ton: " "; without tone: "
 daten data!
 fenster window!
@@ -25303,6 +25432,7 @@ daten data!
 wert value!
 wurzel root!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopZupfKern.cpp]
+cembalo harpsichord
 ", Ende " ", end "
 "Stufe " "Velocity level "
 anschlagStufe velocityLevel|velocityLevelOf
@@ -25462,6 +25592,7 @@ oeffne openInstrument
 pfad filePath!
 ziel target!
 [projects/apps/LumiViz/tests/integration/IntegrationTests/test_ShapeSvg.cpp]
+acht eighth
 fenster window!
 leer emptyDrawing
 pfad filePath!|path!
@@ -25529,6 +25660,7 @@ zwischen interpolated
 kern core_models
 messung measure!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentMeasureUmlauf.cpp]
+cembalo harpsichord
 " verworfen, " " discarded, "
 kern core_models
 messung measure!
@@ -25692,6 +25824,7 @@ vorlage templateValue
 vorlagen templates
 weg path!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsZupfBezug.cpp]
+cembalo harpsichord
 " Punkte, " " points, "
 " bis " " to "
 " dB, Spitze " " dB, peak "
@@ -25780,6 +25913,7 @@ richte sanitize!
 stab tonebar
 trommel isDrumCore
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKlasse1.cpp]
+"--test-case=\"Loop Klasse1 34i Hoerproben*\"\n" "--test-case=\"Loop family 1 34i listening*\"\n"
 ab from!
 anschlag stroke!
 anschlagStufe velocityLevel
@@ -25792,6 +25926,7 @@ stille muted!|silence!
 vorlage preset!
 vorlagen templates
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperKlang.cpp]
+"Loop Koerper 31c-7 Body not found (SB1 a)" "Loop Body 31c-7 Body not found (SB1 a)"
 ", Spitze " ", peak "
 ab from!
 anschlagStufe velocityLevel
@@ -25811,6 +25946,7 @@ schall speedOfSound
 soll target!
 zurueck back!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperLuftraum.cpp]
+acht eighth
 "Platte " "Plate "
 Leiste Rib
 klasse classIndex
@@ -25828,6 +25964,10 @@ koerper body!
 soll target!
 zahl number!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperPlatte.cpp]
+acht eighth
+"Loop Koerper 31c-3 Steinway D" "Loop Body 31c-3 Steinway D"
+"Loop Koerper 31c-3 Locking" "Loop Body 31c-3 Locking"
+"Loop Koerper 31c-3 Navier" "Loop Body 31c-3 Navier"
 ab from!
 dreh rotation!
 fak factorial
@@ -25975,6 +26115,7 @@ messung measure!
 saite stringIndex
 zahl number!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopStab.cpp]
+"--test-case=\"Loop Stab 34g Hoerproben*\"\n" "--test-case=\"Loop tone bar 34g listening*\"\n"
 anschlagStufe velocityLevel
 daempfer damper!
 kern core_models
@@ -25988,6 +26129,7 @@ vorlagen templates
 richte sanitize!
 zahl number!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopTrommel.cpp]
+"--test-case=\"Loop Trommel 34h-6 Hoerproben*\"\n" "--test-case=\"Loop drum 34h-6 listening*\"\n"
 Spur Track
 anschlagStufe velocityLevel
 kern core_models
@@ -26006,6 +26148,7 @@ zurueck back!
 " von " " of "
 genau precision!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopZunge.cpp]
+"--test-case=\"Loop Zunge 34j-9 Hoerproben*\"\n" "--test-case=\"Loop reed 34j-9 listening*\"\n"
 " an " " at "
 Spur Lane
 anschlagStufe velocityLevel
@@ -26019,6 +26162,7 @@ vorlage templateValue
 vorlagen templates
 zahl number!
 [projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopZupfInstrumente.cpp]
+"--test-case=\"Loop Zupf 34k-10 Hoerproben*\"\n" "--test-case=\"Loop pluck 34k-10 listening*\"\n"
 ab from!
 anschlagStufe velocityLevel
 kern core_models
@@ -26287,6 +26431,7 @@ wert value!
 gleich same!
 kern core_models
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopKoerperAuswertung.cpp]
+"Loop Koerper 31c-5b Steinway D" "Loop Body 31c-5b Steinway D"
 fern farPoint
 koerper body!
 werkstoffe materialCount
@@ -26371,6 +26516,7 @@ saite stringIndex
 schlaege strikes
 wert value!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_LoopSaiteKs.cpp]
+acht eighth
 ab from!
 hoehen treble!
 leer openNote
@@ -26454,6 +26600,7 @@ umlauf roundTrip
 weniger fewer
 wert value!
 [projects/apps/LumiViz/tests/unit/UnitTests/test_ShapeTon.cpp]
+acht eight
 bester best!
 daempfen damp
 fenster window!
@@ -27580,6 +27727,7 @@ kern core_models
 [projects/libs/InstrumentModels/src/zupf/Pedale.cpp]
 kern core_models
 [projects/libs/InstrumentModels/src/zupf/Saiten.cpp]
+acht eightFoot
 kern core!|core_models
 leer empty!|openNote
 zuege tensions
@@ -27663,6 +27811,7 @@ groesse size!
 saat seed!
 zufall randomness
 [tools/archiv_index.py]
+je per
 archiv archive
 "--archiv" "--archive"
 einheit unit!
@@ -27673,10 +27822,12 @@ ordner folder!
 unter below!
 zustand state!
 [tools/hoerproben_umzug_s182.py]
+im_repo in_repo
 ordner folder!
 [tools/hoertest/*]
 ziel target_path
 [tools/hoertest/hoertest.py]
+art kind
 auswertung auswertung|evaluation
 ordner folder|ordner
 "--auswertung" "--evaluation"
@@ -27686,6 +27837,8 @@ fehler error_text
 seite side_name
 zeile row!
 [tools/hoertest/ic_nachregeln.py]
+als_float32 as_float32
+ab from_
 trocken dry_run|trocken
 hoerort listening_point
 "--trocken" "--dry-run"
@@ -27704,6 +27857,8 @@ reihe series
 rumpf code_body
 ueber oversampling
 [tools/ic_doku_umzug_s182.py]
+je per
+art kind
 trocken dry_run|trocken
 "--trocken" "--dry-run"
 anker anchor!
@@ -27721,5 +27876,12 @@ LUMIVIZ_GANZE_STUECKE LUMIVIZ_WHOLE_PIECES
 "--knoten" "--node"
 "--zweit" "--second"
 [tools/quellen_umzug_s182.py]
+thema topic
 leer empty!
 ziel target_path
+
+[tools/sichttest/TestingVerknuepfung.ps1]
+ziel target
+ordner folder
+"[Sichttest] Warnung: $exePfad fehlt - keine Verknuepfung angelegt" "[Sichttest] Warning: $exePath is missing - no shortcut created"
+exePfad exePath

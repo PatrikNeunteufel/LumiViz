@@ -123,14 +123,14 @@ def cross_code():
     return point, frame, "", init
 
 
-def grid_code(gitter: int):
+def grid_code(lattice: int):
     """Point grid gitter x gitter, the color encodes the origin.
 
     `k` counts through the points of the frame (set to -1 in the frame code).
     Column/row without floor(): cx = k%g, cy = (k-cx)/g — both exact in
     integers, so that no rounding question gets in the way.
     """
-    init = f"n={gitter * gitter};g={gitter}"
+    init = f"n={lattice * lattice};g={lattice}"
     frame = "k=-1"
     point = ("k=k+1;"
              "cx=k%g;"
@@ -166,29 +166,29 @@ def main() -> int:
 
     if args.pattern == "grid":
         point, frame, beat, init = grid_code(args.grid)
-        punkte = args.grid * args.grid
+        points = args.grid * args.grid
     elif args.pattern == "gradient":
         point, frame, beat, init = gradient_code(args.grid)
-        punkte = args.grid * 2
+        points = args.grid * 2
     elif args.pattern == "wedge":
         point, frame, beat, init = wedge_code(args.grid)
-        punkte = args.grid * 2
+        points = args.grid * 2
     else:
         point, frame, beat, init = cross_code()
-        punkte = 10
+        points = 10
 
     # A measuring instrument must not run into a known error: LumiViz
     # clamps the point count at 4096, the original only at 128*1024 (finding
     # S74). Above that, one measures the cutoff instead of the effect.
-    if punkte > 4096:
-        print(f"WARNING: {punkte} points — LumiViz clamps at 4096, the "
+    if points > 4096:
+        print(f"WARNING: {points} points — LumiViz clamps at 4096, the "
               f"original only at 131072. The measuring tool then also measures "
               f"its own cutoff (S74 finding).")
     entry = superscope_entry(point, frame, beat, init,
                              drawmode=0 if args.points else 1)
     args.target.parent.mkdir(parents=True, exist_ok=True)
     args.target.write_bytes(SIG + b"\x00" + entry)
-    print(f"{args.target.name}: pattern '{args.pattern}', {punkte} points, "
+    print(f"{args.target.name}: pattern '{args.pattern}', {points} points, "
           f"{'points' if args.points else 'lines'}")
     print("CHECK before measuring with it: the grid ALONE must give ~0 "
           "against AvsRef.")

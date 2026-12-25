@@ -22,7 +22,7 @@ Everything is set by calculation, not by ear.
 import copy
 import json
 
-from make_examples import HERE, als_text
+from make_examples import HERE, as_text
 from make_genres import Build, run_name, strike
 
 CONVERTED = ("guitar", "nylon_guitar", "clean_guitar", "muted_guitar", "overdrive_guitar", "upright_bass",
@@ -66,12 +66,12 @@ def jazz():
     # ii-V-I in C with a turnaround: Dm7 G7 Cmaj7 A7; the guitar on 2 and 4, the bass walks in quarters
     b = Build("Blue Room", "Jazz", 132, 0.35, swing=0.3)
     akk = [(50, 53, 57, 60), (55, 59, 62, 65), (48, 52, 55, 59), (45, 49, 52, 55)]
-    gang = [(38, 41, 45, 48), (43, 47, 50, 41), (36, 40, 43, 45), (33, 37, 40, 43)]
+    walk = [(38, 41, 45, 48), (43, 47, 50, 41), (36, 40, 43, 45), (33, 37, 40, 43)]
     beat = b.drums("Swing", [("Kick", "kit:kick", 0.5, 0.0, "x.......x......."),
                              ("Snare", "kit:snare", 0.4, 0.1, "....x.......x..."),
                              ("Hi-Hat", "kit:hat_closed", 0.45, 0.3, "x..ox..ox..ox..o")])
     guitar = b.notes("Guitar", "jazz_guitar", b.bars(akk, lambda t, a: strike((4, 12), 3, a, 0.75) + strike((15,), 1, a[1:], 0.55)), 0.8, 0.25)
-    bass = b.notes("Bass", "finger_bass", b.bars(gang, lambda t, g: run_name((0, 4, 8, 12), 4, g, 0.85, emphasized=(0,))), 0.9, -0.1)
+    bass = b.notes("Bass", "finger_bass", b.bars(walk, lambda t, g: run_name((0, 4, 8, 12), 4, g, 0.85, emphasized=(0,))), 0.9, -0.1)
     b.channel("Drums", (beat, 0, 2))
     b.channel("Guitar", (guitar, 0, 2))
     b.channel("Bass", (bass, 0, 2))
@@ -135,9 +135,9 @@ def main():
     folder = HERE / "vergleich"
     folder.mkdir(exist_ok=True)
     for source, name in COMPARISONS.items():
-        (folder / (name + ".lvloop")).write_text(als_text(comparison(source)), encoding="utf-8", newline="\n")
+        (folder / (name + ".lvloop")).write_text(as_text(comparison(source)), encoding="utf-8", newline="\n")
     for name, build in EXAMPLES.items():
-        (HERE / (name + ".lvloop")).write_text(als_text(build()), encoding="utf-8", newline="\n")
+        (HERE / (name + ".lvloop")).write_text(as_text(build()), encoding="utf-8", newline="\n")
     print(len(COMPARISONS), "comparisons,", len(EXAMPLES), "examples")
 
 

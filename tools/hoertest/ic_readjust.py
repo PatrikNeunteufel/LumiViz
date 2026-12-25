@@ -13,7 +13,7 @@ Per list:
   finding `docs/modellierung/anbindung-ic/2026-11-10_S186_lv6_gleiche_klaenge.md` §4) is taken out.
 - **LV6-1 a:** sounds that sound the same after matching (remainder of the difference below −60 dB; two sounds of the same
   version whose axes differ only in the strength or only in the instrument) enter the list only once:
-  per group of equal strengths the middle one, otherwise the first. Like `HoerlisteLevel.hpp` (`clean`) in LumiViz.
+  per group of equal strengths the middle one, otherwise the first. Like `ListeningListLevel.hpp` (`clean`) in LumiViz.
 - **PN1 a:** every sound is readjusted — amplify, measure again, until at most 0.05 LU from the level. The level drops
   if a peak above 0.99 would result otherwise (like IC: rounded down to 0.1 LU).
 What is taken out goes with its measured value, the points that name it, and its file; the ids of the other
@@ -130,8 +130,8 @@ def loudness(value_list, rate):
     if len(square) < block:
         return None
     cumulative = np.concatenate(([0.0], np.cumsum(square)))
-    ab = np.arange(0, len(square) - block + 1, step)
-    average = (cumulative[ab + block] - cumulative[ab]) / block
+    from_ = np.arange(0, len(square) - block + 1, step)
+    average = (cumulative[from_ + block] - cumulative[from_]) / block
     mean_lufs = np.array([lufs(m) for m in average])
     oversampling = average[mean_lufs > -70.0]
     if oversampling.size == 0:
@@ -142,7 +142,7 @@ def loudness(value_list, rate):
 
 # --- per list ------------------------------------------------------------------------------------------------------
 
-def als_float32(value_list):
+def as_float32(value_list):
     return value_list.astype(np.float32).astype(np.float64)
 
 
@@ -153,7 +153,7 @@ def adjust(value_list, rate, target_path):
     for _ in range(12):
         if abs(actual - target_path) <= ACCURACY_LU:
             return result, actual
-        result = als_float32(result * 10 ** ((target_path - actual) / 20))
+        result = as_float32(result * 10 ** ((target_path - actual) / 20))
         actual = loudness(result, rate)
     raise RuntimeError("readjustment does not converge (%.2f instead of %.2f LUFS)" % (actual, target_path))
 
@@ -231,7 +231,7 @@ def same(entries):
     return extracted, representatives
 
 
-def edit(folder, trocken):
+def edit(folder, dry_run):
     list_path = folder / "liste.json"
     list_ = json.loads(list_path.read_text(encoding="utf-8"))
     loudness_level = float(list_["pegel"]["lufs"])
@@ -291,7 +291,7 @@ def edit(folder, trocken):
         print("  without tone, taken out (LV6-3 a): %s" % ", ".join(without))
     if equal:
         print("  sounding the same, taken out (LV6-1 a): %s; remaining: %s" % (", ".join(equal), ", ".join(representatives)))
-    if trocken:
+    if dry_run:
         return True
 
     # backup of the folder before the first change (like S186 PN1 a)

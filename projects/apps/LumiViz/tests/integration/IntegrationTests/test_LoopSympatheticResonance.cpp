@@ -17,7 +17,7 @@
  * - An instrument without a body (Upright) or without a core plans no windows.
  * - The sum of the window sounds equals one window over everything (MS1 a: exact despite windows), at 48 kHz.
  * - The tempo lane: the windows follow `Loop::timeline()`.
- * - Measurement case `LUMIVIZ_SYMPATHETIC_MEASUREMENT=<datei.md>` on `nocturne_demo` (numbers only): compute time per
+ * - Measurement case `LUMIVIZ_SYMPATHETIC_MEASUREMENT=<file.md>` on `nocturne_demo` (numbers only): compute time per
  *   second of sound, memory, time to the first tone, level, how many windows an edit recomputes.
  *   `LUMIVIZ_SYMPATHETIC_LOOP` takes another loop, `LUMIVIZ_SYMPATHETIC_THREADS` (default 4) the threads.
  ****************************************************************************************
@@ -464,7 +464,7 @@ TEST_SUITE("LoopSympatheticResonance")
         const QByteArray target = qgetenv("LUMIVIZ_SYMPATHETIC_MEASUREMENT");
         if (target.isEmpty())
         {
-            MESSAGE("LUMIVIZ_SYMPATHETIC_MEASUREMENT=<datei.md> measures the sympathetic resonance on nocturne_demo");
+            MESSAGE("LUMIVIZ_SYMPATHETIC_MEASUREMENT=<file.md> measures the sympathetic resonance on nocturne_demo");
             return;
         }
         WithApp app;

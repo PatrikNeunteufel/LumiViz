@@ -222,7 +222,7 @@ die auf sie zeigten, und den Titeln dessen, was sie nennt. Tests:
 
 `paket/Packen` (`pack(fund, ziel, appVersion)`) schreibt eine `.lvdata` in
 Fassung 2 (`kPackageVersion`). Jede Zugehörige liegt unter
-`data/<Folder der Art>/<name>.<endung>`; das Hauptding ebenso, wenn seine Art
+`data/<Folder der Kind>/<name>.<endung>`; das Hauptding ebenso, wenn seine Art
 einen Ordner hat, sonst (ein Loop) unter `package/<Dateiname>`. Instrument,
 Kit und Loop werden gelesen, ihre Nennungen auf `user:<name>` umgeschrieben
 und neu geschrieben; Formen und Samples gehen Byte für Byte mit. Das
@@ -258,7 +258,7 @@ Empfänger nicht gibt, steht in `bundledMissingHere` — dafür trägt das
 Manifest die Art (`bundled`: je `type`, `reference`).
 
 **Von Claude gesetzt:** gelesen wird nur, was das Manifest nennt, und nur
-unter `data/<Folder der Art>/<eigener Name>.<passende Endung>` bzw.
+unter `data/<Folder der Kind>/<eigener Name>.<passende Endung>` bzw.
 `package/<Dateiname>.lvloop`; ein anderer Pfad macht das Paket „damaged“
 und nichts wird geschrieben. Eine Datensicherung (Fassung 1) meldet: „This
 is a backup of user data, not a package“. Tests: `test_PublishImport`

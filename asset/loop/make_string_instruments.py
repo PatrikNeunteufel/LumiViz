@@ -40,7 +40,7 @@ import copy
 import json
 
 from instrument_catalog import HERE, complete, genres_from_loops
-from make_examples import als_text, instrument, layer
+from make_examples import as_text, instrument, layer
 
 INSTRUMENTS = HERE / "instruments"
 
@@ -49,8 +49,8 @@ NYLON = dict(GUITAR, scale=650)
 BASS4 = {"open": [28, 33, 38, 43], "capo": 0, "stringChoice": "perChord", "scale": 864}
 
 
-def pickup(art, mm):
-    return {"type": art, "position": mm}
+def pickup(kind, mm):
+    return {"type": kind, "position": mm}
 
 
 # Name -> (tuning or None, what every string layer gets, factor for `level`)
@@ -218,7 +218,7 @@ def read_in(file_path):
 
 
 def write(file_path, data):
-    file_path.write_text(als_text(data), encoding="utf-8", newline="\n")
+    file_path.write_text(as_text(data), encoding="utf-8", newline="\n")
 
 
 def main():

@@ -85,26 +85,26 @@ def spelling(tone):
     return ROOT_NOTES[tone].lower().replace("#", "s")
 
 
-def art_name(art):
+def kind_name(kind):
     """`7#9` -> `7s9`, `m/C#` -> `m_over_cs` — as `ownName` accepts it."""
-    parts = art.split("/")
+    parts = kind.split("/")
     name = parts[0].replace("#", "s")
     if len(parts) > 1:
         name = (name + "_" if name else "") + "over_" + spelling(root_note(parts[1]))
     return name.lower()
 
 
-def symbol(entry_key, art):
+def symbol(entry_key, kind):
     """The title: `C`, `Cm`, `C7`, `C/E` — the way chord symbols are written."""
-    if art == "major":
+    if kind == "major":
         return entry_key
-    if art == "minor":
+    if kind == "minor":
         return entry_key + "m"
-    return entry_key + art
+    return entry_key + kind
 
 
-def chord_json(title, tone, art, description_text, origin=None, strings=None, voicing=None):
-    o = {"format": "lumiviz-chord", "version": 1, "title": title, "root": ROOT_NOTES[tone], "type": art}
+def chord_json(title, tone, kind, description_text, origin=None, strings=None, voicing=None):
+    o = {"format": "lumiviz-chord", "version": 1, "title": title, "root": ROOT_NOTES[tone], "type": kind}
     if origin:
         o["origin"] = origin
     o["description"] = description_text
@@ -175,7 +175,7 @@ def from_source(source, instrument):
     count = 0
     for list_ in data["chords"].values():
         for chord in list_:
-            entry_key, art = chord["key"], chord["suffix"]
+            entry_key, kind = chord["key"], chord["suffix"]
             tone = root_note(entry_key)
             for number, placement in enumerate(chord["positions"], start=1):
                 basis = placement["baseFret"]
@@ -183,14 +183,14 @@ def from_source(source, instrument):
                 # against the source: the sounding tones in the order of the strings
                 is_playing = [empty[s] + b for s, b in enumerate(frets) if b >= 0]
                 if is_playing != placement["midi"]:
-                    sys.exit(f"{instrument} {entry_key}{art} placement {number}: {is_playing} against midi {placement['midi']}")
+                    sys.exit(f"{instrument} {entry_key}{kind} placement {number}: {is_playing} against midi {placement['midi']}")
                 barre = sorted({basis + b - 1 for b in placement.get("barres", [])})
-                name = f"{spelling(tone)}_{art_name(art)}_{number}"
+                name = f"{spelling(tone)}_{kind_name(kind)}_{number}"
                 if not name_valid(name):
                     sys.exit(f"not a valid name: {name}")
                 description_text = placement_text(number, frets)
                 strings = {"open": empty, "frets": frets, "fingers": placement["fingers"], "barres": barre}
-                collect(instrument, name, chord_json(symbol(entry_key, art), tone, art, description_text, strings=strings))
+                collect(instrument, name, chord_json(symbol(entry_key, kind), tone, kind, description_text, strings=strings))
                 count += 1
     return count
 
@@ -223,13 +223,13 @@ def fingers_for(frets):
     return finger, barre
 
 
-def computed(empty, tone, art, limit=None):
+def computed(empty, tone, kind, limit=None):
     """The placements of a chord on these strings by the rule; the best per placement, distinct. With `limit` (since
     S240) only placements whose highest fret is within this limit."""
     placement_to = PLACEMENT_TO if limit is None else limit - SPAN
-    levels = {(tone + a) % 12 for a in INTERVALS[art]}
+    levels = {(tone + a) % 12 for a in INTERVALS[kind]}
     required = set(levels)
-    if len(INTERVALS[art]) >= 4:
+    if len(INTERVALS[kind]) >= 4:
         required.discard((tone + 7) % 12)  # with four tones the fifth may be missing
     at_least = 3 if len(empty) >= 4 else len(empty)
     best = {}
@@ -284,13 +284,13 @@ def computed_chords():
     for folder, empty in COMPUTED_TUNINGS.items():
         count = 0
         for tone in range(12):
-            for art in COMPUTED_KINDS:
-                for number, (frets, finger, barre) in enumerate(computed(empty, tone, art, COMPUTED_FRETS.get(folder)), start=1):
-                    name = f"{spelling(tone)}_{art_name(art)}_{number}"
+            for kind in COMPUTED_KINDS:
+                for number, (frets, finger, barre) in enumerate(computed(empty, tone, kind, COMPUTED_FRETS.get(folder)), start=1):
+                    name = f"{spelling(tone)}_{kind_name(kind)}_{number}"
                     description_text = placement_text(number, frets) + " — computed by rule (no source for this tuning)"
                     strings = {"open": empty, "frets": frets, "fingers": finger, "barres": barre}
                     collect(folder, name,
-                           chord_json(symbol(ROOT_NOTES[tone], art), tone, art, description_text, "computed", strings))
+                           chord_json(symbol(ROOT_NOTES[tone], kind), tone, kind, description_text, "computed", strings))
                     count += 1
         numbers[folder] = count
     return numbers
@@ -298,9 +298,9 @@ def computed_chords():
 
 # --- Voicings (S-T6 a) -----------------------------------------------------------------------------
 
-def voicings_of_kind(art):
+def voicings_of_kind(kind):
     """Root position, the inversions, a wide position: (name, description, distances from the lowest)."""
-    a = INTERVALS[art]
+    a = INTERVALS[kind]
     result = [("root", "Root position", a)]
     tones = sorted(x % 12 for x in a) if max(a) < 12 else None
     if tones is not None:
@@ -321,11 +321,11 @@ def voicings_of_kind(art):
 def voicings():
     count = 0
     for tone in range(12):
-        for art in VOICING_KINDS:
-            for id_, description_text, distances in voicings_of_kind(art):
-                name = f"{spelling(tone)}_{art_name(art)}_{id_}"
+        for kind in VOICING_KINDS:
+            for id_, description_text, distances in voicings_of_kind(kind):
+                name = f"{spelling(tone)}_{kind_name(kind)}_{id_}"
                 collect("voicings", name,
-                       chord_json(symbol(ROOT_NOTES[tone], art), tone, art, description_text, voicing=distances))
+                       chord_json(symbol(ROOT_NOTES[tone], kind), tone, kind, description_text, voicing=distances))
                 count += 1
     return count
 

@@ -1503,9 +1503,9 @@ TEST_CASE("Loop body 34k-5 air cavity the bundled harp (KQ19 a; KQ21 a; KQ46 a; 
     }
     // known deviation: S(1,8) (905 Hz, 102 dB at point 4) lies 17 dB too low without strings — the treble end is
     // too stiff even with the spring at the edge (report para. 12)
-    const std::pair<double, double> acht = peakAround(905.0, 0.08);
-    CAPTURE(acht.first);
-    CAPTURE(acht.second);
-    CHECK(acht.second - 102.0 < -6.0);
-    CHECK(acht.second - 102.0 > -20.0);
+    const std::pair<double, double> eighth = peakAround(905.0, 0.08);
+    CAPTURE(eighth.first);
+    CAPTURE(eighth.second);
+    CHECK(eighth.second - 102.0 < -6.0);
+    CHECK(eighth.second - 102.0 > -20.0);
 }

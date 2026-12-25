@@ -554,7 +554,7 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
     const char* target = std::getenv("LUMIVIZ_34M7A_MEASUREMENT");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M7A_MEASUREMENT=<datei.md> not set — nothing measured");
+        MESSAGE("LUMIVIZ_34M7A_MEASUREMENT=<file.md> not set — nothing measured");
         return;
     }
     std::ofstream md(target);

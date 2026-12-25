@@ -43,7 +43,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='wie Takt 2',
-        unsicher='vor B3 auf 4 kein Kreuz gedruckt (Takt 2 mit Kreuz), als B#3 wie Takt 2 gelesen',
+        uncertain='vor B3 auf 4 kein Kreuz gedruckt (Takt 2 mit Kreuz), als B#3 wie Takt 2 gelesen',
     ),
     5: dict(
         rh=[(0, 8, ['G#5']), (8, 0.5, ['E5']), (8.5, 0.5, ['F#5']), (9, 0.5, ['F#5']), (9.5, 0.5, ['G#5']), (10, 0.5, ['F#5']), (10.5, 0.5, ['G#5']), (11, 0.5, ['F#5']), (11.5, 0.5, ['G#5']), (12, 0.5, ['F#5']), (12.5, 0.5, ['G#5']), (13, 0.5, ['F#5']), (13.5, 0.5, ['G#5']), (14, 1, ['F#5']), (15, 0.5, ['E5']), (15.5, 0.5, ['F#5'])],
@@ -65,7 +65,7 @@ BARS = {
         ped=[],
         dyn=[(8, '>')],
         anm='Bogen vom C#6 (Halbe) zur zweiten Takthaelfte',
-        unsicher='C#6 B5 A5 unter einem Balken ohne gedruckte 3, als Triole gelesen (Takt sonst 18 Schritte)',
+        uncertain='C#6 B5 A5 unter einem Balken ohne gedruckte 3, als Triole gelesen (Takt sonst 18 Schritte)',
     ),
     8: dict(
         rh=[(0, 8, ['A5'])],
@@ -86,7 +86,7 @@ BARS = {
         lh=[(0, 2, ['C#3']), (2, 2, ['G#3']), (4, 2, ['D#4']), (6, 2, ['C#4']), (8, 2, ['A2']), (10, 2, ['D#3']), (12, 2, ['C#4']), (14, 2, ['F#3'])],
         ped=[],
         dyn=[],
-        unsicher='links auf 4 D#4 nach der Erkennung (am Bild zwischen D4 und E4)',
+        uncertain='links auf 4 D#4 nach der Erkennung (am Bild zwischen D4 und E4)',
     ),
     11: dict(
         rh=[(0, 0.5, ['C#5']), (0.5, 0.5, ['D#5']), (1, 0.5, ['D#5']), (1.5, 0.5, ['E5']), (2, 0.5, ['D#5']), (2.5, 0.5, ['E5']), (3, 0.5, ['D#5']), (3.5, 0.5, ['E5']), (4, 0.5, ['D#5']), (4.5, 0.5, ['E5']), (5, 0.5, ['D#5']), (5.5, 0.5, ['E5']), (6, 0.5, ['D#5']), (6.5, 0.5, ['E5']), (7, 0.5, ['D#5']), (7.5, 0.5, ['E5']), (8, 0.5, ['D#5']), (8.5, 0.5, ['E5']), (9, 0.5, ['D#5']), (9.5, 0.5, ['E5']), (10, 0.5, ['D#5']), (10.5, 0.5, ['E5']), (11, 1, ['D#5']), (12, 2, ['D#5']), (14, 2, ['C#5'])],
@@ -94,7 +94,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='Triller auf D#5 (punktierte Halbe) mit Vorschlag, Bogen bis zum D#5 auf 12; links C#4 punktierte Viertel (Hals oben) ueber den Achteln',
-        unsicher='Vorschlag als C#5 D#5 gelesen (Erkennung E5+G5); zwei Kreuze vor dem Griff auf 12 als B#3 (G#3 aus der Vorzeichnung), Kreuz vor A#3',
+        uncertain='Vorschlag als C#5 D#5 gelesen (Erkennung E5+G5); zwei Kreuze vor dem Griff auf 12 als B#3 (G#3 aus der Vorzeichnung), Kreuz vor A#3',
     ),
     12: dict(
         rh=[(0, 8, ['D#5']), (12, 4, ['G#4'])],
@@ -109,7 +109,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='wie Takt 5, Nachschlag vier kleine Achtel',
-        unsicher='Nachschlag E5 F#5 G#5 A5 aus der Hoehe gelesen (klein, eng)',
+        uncertain='Nachschlag E5 F#5 G#5 A5 aus der Hoehe gelesen (klein, eng)',
     ),
     14: dict(
         rh=[(0, 8, ['G#5']), (8, 4, ['C#5']), (12, 4, ['C#6'])],
@@ -123,7 +123,7 @@ BARS = {
         ped=[],
         dyn=[(0, 'f'), (8, '>')],
         anm='con forza; 8va bis zum D (Schritt 9); Lauf abwaerts mit D natuerlich in jeder Oktave; Gruppen 3+3 (ein Balken), 2+3+3+3 (zwei Balken), Zeit aus der Lage gegen die Achtel links',
-        unsicher='Rhythmus des Laufs (Triolen ohne gedruckte 3)',
+        uncertain='Rhythmus des Laufs (Triolen ohne gedruckte 3)',
     ),
     16: dict(
         rh=[(0, 12, ['A4']), (14, 2, ['A4'])],
@@ -139,7 +139,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='D4 und D3 mit Aufloesungszeichen (D-Dur, Neapolitaner)',
-        unsicher='vor D5 kein Zeichen; nach der Harmonie als D5 gelesen (streng nach der Vorzeichnung D#5)',
+        uncertain='vor D5 kein Zeichen; nach der Harmonie als D5 gelesen (streng nach der Vorzeichnung D#5)',
     ),
     18: dict(
         rh=[(0, 0.5, ['B#4']), (0.5, 0.5, ['C#5']), (1, 0.5, ['B#4']), (1.5, 0.5, ['C#5']), (2, 0.5, ['B#4']), (2.5, 0.5, ['C#5']), (3, 0.5, ['B#4']), (3.5, 0.5, ['C#5']), (4, 0.5, ['B#4']), (4.5, 0.5, ['C#5']), (5, 1, ['B#4']), (6, 1, ['B4']), (7, 1, ['C5']), (8, 1, ['C#5']), (9, 1, ['D#5']), (10, 2, ['E5']), (12, 2, ['D#5']), (14, 2, ['C#5'])],
@@ -147,7 +147,7 @@ BARS = {
         ped=[],
         dyn=[(0, '>')],
         anm='Triller auf B#4 (Viertel) an das Achtel B#4 gebunden; Sechzehntel B4 C5 (Aufloesungszeichen) C#5 D#5',
-        unsicher='E5 als Achtel (Takt sonst zu lang)',
+        uncertain='E5 als Achtel (Takt sonst zu lang)',
     ),
     19: dict(
         rh=[(0, 2, ['G#4']), (4, 8, ['A4'], '>'), (12, 4, ['G#4'])],
@@ -191,7 +191,7 @@ BARS = {
         ped=[],
         dyn=[(0, '>')],
         anm='Vorschlag als Doppelgriff (Sexte, Achtel durchgestrichen) auf dem Schlag; D5 mit Aufloesungszeichen',
-        unsicher='Vorschlag E5+C#6 aus zwei kleinen Koepfen gelesen',
+        uncertain='Vorschlag E5+C#6 aus zwei kleinen Koepfen gelesen',
     ),
     25: dict(
         rh=[(0, 2, ['C#4']), (2, 1, ['D#4']), (3, 1, ['E#4']), (4, 2, ['F#4']), (6, 2, ['G#4']), (8, 1.333333, ['A4']), (9.333333, 1.333333, ['B4']), (10.666667, 1.333333, ['A4']), (12, 4, ['G#4'])],
@@ -219,7 +219,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='wie Takt 24 eine Sexte tiefer, Vorschlag als Doppelgriff',
-        unsicher='Vorschlag G#4+E5 wie Takt 24',
+        uncertain='Vorschlag G#4+E5 wie Takt 24',
     ),
     29: dict(
         rh=[(0, 0.5, ['C#5']), (0.5, 0.5, ['D#5']), (1, 0.5, ['C#5']), (1.5, 0.5, ['D#5']), (2, 0.5, ['C#5']), (2.5, 0.5, ['D#5']), (3, 1, ['C#5']), (4, 2, ['B#4']), (6, 2, ['C#5']), (8, 6, ['E5']), (14, 2, ['D#5'])],
@@ -241,7 +241,7 @@ BARS = {
         ped=[],
         dyn=[(0, '>')],
         anm='links B3 mit Aufloesungszeichen, B#3 auf 12 Viertel',
-        unsicher='G#4 A#4 G#4 ohne gedruckte 3 als Triole gelesen (Takt sonst 18 Schritte)',
+        uncertain='G#4 A#4 G#4 ohne gedruckte 3 als Triole gelesen (Takt sonst 18 Schritte)',
     ),
     32: dict(
         rh=[(0, 3, ['D#4']), (3, 1, ['C#5']), (4, 2, ['E#4']), (6, 2, ['F##4']), (8, 2, ['G#4']), (11, 1, ['G#5']), (12, 3, ['B#4']), (15, 1, ['C#5'])],
@@ -250,14 +250,14 @@ BARS = {
         dyn=[(8, 'cresc.')],
         tempo=[(12, 'Fermate ueber B#4 und B#3')],
         anm='Sechzehntelpause auf 10; links Triole G#2 D#3 G#3; danach Doppelstrich, 3/4',
-        unsicher='G#5 auf 11 und die Werte nach der Fermate (B#4 punktiertes Achtel, C#5 Sechzehntel) aus der Summe des Takts',
+        uncertain='G#5 auf 11 und die Werte nach der Fermate (B#4 punktiertes Achtel, C#5 Sechzehntel) aus der Summe des Takts',
     ),
     33: dict(
         rh=[(0, 12, ['D#5'])],
         lh=[(0, 4, ['A2']), (4, 1.333333, ['D#3']), (5.333333, 1.333333, ['F##3']), (6.666667, 1.333333, ['D#4']), (8, 4, ['C#4'])],
         ped=[],
         dyn=[(0, 'p')],
-        takte=0.75,
+        bars=0.75,
         anm='Fussnote 4); 3/4; Bogen ueber D#5 (punktierte Halbe) in Takt 34; links Viertelpause in der Oberstimme, A2 Viertel unten',
     ),
     34: dict(
@@ -265,7 +265,7 @@ BARS = {
         lh=[(0, 1.333333, ['G#2']), (1.333333, 1.333333, ['D#3']), (2.666667, 1.333333, ['G#3']), (4, 6, ['B#3'], '>'), (10, 2, ['G#3'])],
         ped=[],
         dyn=[(4, '>')],
-        takte=0.75,
+        bars=0.75,
         anm='sempre (p); rechts zwei Viertelpausen; B#3 punktierte Viertel mit Akzent',
     ),
     35: dict(
@@ -273,7 +273,7 @@ BARS = {
         lh=[(0, 4, ['D#2']), (4, 1.333333, ['D#3']), (5.333333, 1.333333, ['F##3']), (6.666667, 1.333333, ['B#3']), (8, 4, ['A#3'])],
         ped=[],
         dyn=[(0, 'p')],
-        takte=0.75,
+        bars=0.75,
         anm='rechts zwei Viertelpausen',
     ),
     36: dict(
@@ -281,7 +281,7 @@ BARS = {
         lh=[(0, 4, ['G#2']), (1.333333, 1.333333, ['D#3']), (2.666667, 1.333333, ['G#3']), (4, 6, ['B#3'], '>'), (10, 2, ['G#3'])],
         ped=[],
         dyn=[(4, '>')],
-        takte=0.75,
+        bars=0.75,
         anm='Triole links mit Achtelpause am Anfang; Bogen ueber D#5 in Takt 37',
     ),
     37: dict(
@@ -289,7 +289,7 @@ BARS = {
         lh=[(0, 4, ['A2']), (4, 1.333333, ['D#3']), (5.333333, 1.333333, ['F##3']), (6.666667, 1.333333, ['D#4']), (8, 4, ['C#4'])],
         ped=[],
         dyn=[],
-        takte=0.75,
+        bars=0.75,
         anm='wie Takt 33 links',
     ),
     38: dict(
@@ -297,7 +297,7 @@ BARS = {
         lh=[(0, 4, ['G#2']), (1.333333, 1.333333, ['D#3']), (2.666667, 1.333333, ['G#3']), (4, 6, ['B#3']), (10, 2, ['G#3'])],
         ped=[],
         dyn=[],
-        takte=0.75,
+        bars=0.75,
         anm='rechts Ganze Pause',
     ),
     39: dict(
@@ -305,16 +305,16 @@ BARS = {
         lh=[(0, 4, ['D#2']), (4, 1.333333, ['D#3']), (5.333333, 1.333333, ['F##3']), (6.666667, 1.333333, ['B##3']), (8, 4, ['A#3'])],
         ped=[],
         dyn=[],
-        takte=0.75,
+        bars=0.75,
         anm='rechts zwei Viertelpausen',
-        unsicher='Doppelkreuz vor B3 (in Takt 35 Kreuz) — so gedruckt, klingt C#4 (D#-Dur-Septakkord)',
+        uncertain='Doppelkreuz vor B3 (in Takt 35 Kreuz) — so gedruckt, klingt C#4 (D#-Dur-Septakkord)',
     ),
     40: dict(
         rh=[(0, 12, ['D#4'])],
         lh=[(0, 4, ['G#2']), (1.333333, 1.333333, ['D#3']), (2.666667, 1.333333, ['G#3']), (4, 6, ['B#3']), (10, 2, ['G#3'])],
         ped=[],
         dyn=[],
-        takte=0.75,
+        bars=0.75,
         anm='Bogen ueber D#4 in Takt 41',
     ),
     41: dict(
@@ -323,14 +323,14 @@ BARS = {
         ped=[],
         dyn=[],
         tempo=[(0, 'rallent.')],
-        takte=0.75,
+        bars=0.75,
     ),
     42: dict(
         rh=[],
         lh=[(0, 2, ['G#2']), (1.333333, 1.333333, ['D#3']), (2.666667, 1.333333, ['G#3']), (4, 6, ['B#3']), (10, 2, ['G#3'])],
         ped=[],
         dyn=[],
-        takte=0.75,
+        bars=0.75,
         anm='rechts Ganze Pause; G#2 Achtel',
     ),
     43: dict(
@@ -339,7 +339,7 @@ BARS = {
         ped=[],
         dyn=[],
         tempo=[(8, 'Fermate ueber A#3')],
-        takte=0.75,
+        bars=0.75,
         anm='rechts Ganze Pause; danach Doppelstrich, 4/4',
     ),
     44: dict(
@@ -349,7 +349,7 @@ BARS = {
         dyn=[(4, 'morendo')],
         tempo=[(0, 'Adagio')],
         anm='Arpeggio in Achteltriolen durch beide Systeme (rechts ab D#4), ein Bogen; G#1 Achtel tief',
-        unsicher='Triolen nur einmal mit 3 bezeichnet',
+        uncertain='Triolen nur einmal mit 3 bezeichnet',
     ),
     45: dict(
         rh=[(0, 8, ['G#6']), (12, 4, ['G#4'])],
@@ -407,7 +407,7 @@ BARS = {
         ped=[],
         dyn=[(0, 'f'), (12, '<')],
         anm='con forza; Lauf aufwaerts: zwei Gruppen zu drei (ein Balken), dann 5 und 6 Sechzehntel unter zwei Balken',
-        unsicher='Hoehen C#6 C##6 D#6 E6 F#6 im engen Hilfslinienbereich; Werte der Gruppen (Triolen, Quintole, Sextole) aus der Lage gegen die Achtel links',
+        uncertain='Hoehen C#6 C##6 D#6 E6 F#6 im engen Hilfslinienbereich; Werte der Gruppen (Triolen, Quintole, Sextole) aus der Lage gegen die Achtel links',
     ),
     53: dict(
         rh=[(0, 8, ['E6']), (8, 4, ['D#6']), (12, 4, ['C#6'])],
@@ -449,7 +449,7 @@ BARS = {
         ped=[],
         dyn=[(8, '<'), (12, '>')],
         anm='delicat., sempre piu piano; Gruppe zu 35; 8va vom neunten bis zum 27. Ton (geschrieben B4 bis B4), klingend durchgehend',
-        unsicher='links zweite Haelfte nach dem Muster von Takt 57 (Erkennung unvollstaendig)',
+        uncertain='links zweite Haelfte nach dem Muster von Takt 57 (Erkennung unvollstaendig)',
     ),
     59: dict(
         rh=[(0, 8, ['G#4']), (8, 0.727273, ['A4']), (8.727273, 0.727273, ['B4']), (9.454545, 0.727273, ['C#5']), (10.181818, 0.727273, ['D#5']), (10.909091, 0.727273, ['E5']), (11.636364, 0.727273, ['F#5']), (12.363636, 0.727273, ['E5']), (13.090909, 0.727273, ['D#5']), (13.818182, 0.727273, ['C#5']), (14.545455, 0.727273, ['B4']), (15.272727, 0.727273, ['A4'])],

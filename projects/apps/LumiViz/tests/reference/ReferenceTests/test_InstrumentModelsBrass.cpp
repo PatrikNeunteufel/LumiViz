@@ -910,7 +910,7 @@ TEST_CASE("InstrumentModels 34m-7c measurement case compute time (LUMIVIZ_34M7C_
     const char* target = std::getenv("LUMIVIZ_34M7C_TIME");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M7C_TIME=<datei.md> not set — nothing measured");
+        MESSAGE("LUMIVIZ_34M7C_TIME=<file.md> not set — nothing measured");
         return;
     }
     const PathReset back;
@@ -1011,7 +1011,7 @@ TEST_CASE("InstrumentModels 34m-7d measurement case tuner over the key range (LU
     const char* target = std::getenv("LUMIVIZ_34M7D_MEASUREMENT");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M7D_MEASUREMENT=<datei.md> not set — nothing measured (LUMIVIZ_34M7D_ONLY=trombone,trumpet,alphorn)");
+        MESSAGE("LUMIVIZ_34M7D_MEASUREMENT=<file.md> not set — nothing measured (LUMIVIZ_34M7D_ONLY=trombone,trumpet,alphorn)");
         return;
     }
     const char* textOnly = std::getenv("LUMIVIZ_34M7D_ONLY");
@@ -1520,7 +1520,7 @@ TEST_CASE("InstrumentModels 34m-7f measurement case target quantities from 34m-6
     const char* target = std::getenv("LUMIVIZ_34M_MEASUREMENT");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M_MEASUREMENT=<datei.md> not set — nothing measured");
+        MESSAGE("LUMIVIZ_34M_MEASUREMENT=<file.md> not set — nothing measured");
         return;
     }
     std::ofstream md(target);
@@ -2044,12 +2044,12 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: mutes; wah; fall; doit and growl
     }
 }
 
-TEST_CASE("InstrumentModels 34m-8 measurement case: release tail at the core per key and strength (LUMIVIZ_34M8_DECAY=<datei.md>)")
+TEST_CASE("InstrumentModels 34m-8 measurement case: release tail at the core per key and strength (LUMIVIZ_34M8_DECAY=<file.md>)")
 {
     const char* target = std::getenv("LUMIVIZ_34M8_DECAY");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M8_DECAY=<datei.md> measures the release tail after the release at the core (every third key, pp / mf / ff)");
+        MESSAGE("LUMIVIZ_34M8_DECAY=<file.md> measures the release tail after the release at the core (every third key, pp / mf / ff)");
         return;
     }
     std::ofstream md(target);
@@ -2178,12 +2178,12 @@ double strengthOnCurve(const std::vector<double>& rel, double target)
 
 }  // namespace
 
-TEST_CASE("InstrumentModels 34m-8 measurement case: velocity level → strength on the brass (LUMIVIZ_34M8_DYNAMIC_STEP=<datei.md>)")
+TEST_CASE("InstrumentModels 34m-8 measurement case: velocity level → strength on the brass (LUMIVIZ_34M8_DYNAMIC_STEP=<file.md>)")
 {
     const char* target = std::getenv("LUMIVIZ_34M8_DYNAMIC_STEP");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M8_DYNAMIC_STEP=<datei.md> measures per key the level over the expression and the mappings velocity level → strength");
+        MESSAGE("LUMIVIZ_34M8_DYNAMIC_STEP=<file.md> measures per key the level over the expression and the mappings velocity level → strength");
         return;
     }
     constexpr int kGrid = 21;  // Expression 0, 0,05 … 1
@@ -2465,12 +2465,12 @@ RateTone rateTone(const BrassPerformance& s, int note, std::size_t strength, int
 
 }  // namespace
 
-TEST_CASE("InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kHz against 48 kHz (LUMIVIZ_34M9_RATE=<datei.md>)")
+TEST_CASE("InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kHz against 48 kHz (LUMIVIZ_34M9_RATE=<file.md>)")
 {
     const char* target = std::getenv("LUMIVIZ_34M9_RATE");
     if (target == nullptr || *target == 0)
     {
-        MESSAGE("LUMIVIZ_34M9_RATE=<datei.md> measures every key at pp, mf, ff at 44.1, 48 and 96 kHz (about 10 min)");
+        MESSAGE("LUMIVIZ_34M9_RATE=<file.md> measures every key at pp, mf, ff at 44.1, 48 and 96 kHz (about 10 min)");
         return;
     }
     const std::array<int, 3> rates = {44100, 48000, 96000};
@@ -3719,12 +3719,12 @@ static std::string tuningProbe(BrassPerformance& s)
     return out;
 }
 
-TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tuned against the target quantities (LUMIVIZ_34M10G_MEASUREMENT=<datei.md>)")
+TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tuned against the target quantities (LUMIVIZ_34M10G_MEASUREMENT=<file.md>)")
 {
     const char* target = std::getenv("LUMIVIZ_34M10G_MEASUREMENT");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M10G_MEASUREMENT=<datei.md> not set — nothing measured (LUMIVIZ_34M10G_CROSS=<a2>,<f2/f1>,<Q2/Q1>; "
+        MESSAGE("LUMIVIZ_34M10G_MEASUREMENT=<file.md> not set — nothing measured (LUMIVIZ_34M10G_CROSS=<a2>,<f2/f1>,<Q2/Q1>; "
                 "LUMIVIZ_34M10G_ONLY=trombone,trumpet,alphorn; LUMIVIZ_34M10G_KEYS=46,58,…)");
         return;
     }
@@ -4057,7 +4057,7 @@ TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the thresho
     const char* target = std::getenv("LUMIVIZ_34M10G2B_MEASUREMENT");
     if (!file || !*file || !target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M10G2B_SETS=<file> and LUMIVIZ_34M10G2B_MEASUREMENT=<datei.md> not set — nothing measured");
+        MESSAGE("LUMIVIZ_34M10G2B_SETS=<file> and LUMIVIZ_34M10G2B_MEASUREMENT=<file.md> not set — nothing measured");
         return;
     }
     struct MeasuredPoint
@@ -4216,12 +4216,12 @@ TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the thresho
 // --- 34m-10g-2c (S290): blowing pressure for pp and ff with the lip with two oscillations (LR14 a on LW1 a) -------------------
 
 TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and ff at the lip after LW1 a — characteristic curve; dynamics; loudness over the key range "
-          "(LUMIVIZ_34M10G2C_MEASUREMENT=<datei.md>)")
+          "(LUMIVIZ_34M10G2C_MEASUREMENT=<file.md>)")
 {
     const char* target = std::getenv("LUMIVIZ_34M10G2C_MEASUREMENT");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M10G2C_MEASUREMENT=<datei.md> not set — nothing measured (LUMIVIZ_34M10G2C_ONLY=trombone,trumpet,alphorn; "
+        MESSAGE("LUMIVIZ_34M10G2C_MEASUREMENT=<file.md> not set — nothing measured (LUMIVIZ_34M10G2C_ONLY=trombone,trumpet,alphorn; "
                 "…_FAKTOREN=<pp>,<ff>; …_LIPPE=<µ>,<Q>,<at Hz>,<exponent>; …_SPALT=<H m>,<at Hz>,<exponent>; …_DECKEL=<Pa>; …_QUER=<a2>; "
                 "…_BREITE=<m>; …_VERH=<f2/f1>; …_GUETE2=<Q2/Q1>; …_QUERGESETZ=<at Hz>,<exponent>,<at most>; …_TASTEN=46,58,…)");
         return;
@@ -4596,7 +4596,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d tuner: a2 runs smoothly into the maximum;
 
 // --- 34m-10g-2d (S292): map strength of the second oscillation × slide position (readjusting LQ1 a) ------------------------------
 
-TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide position on the trombone — threshold and ff (LUMIVIZ_34M10G2D_MAP=<datei.md>)")
+TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide position on the trombone — threshold and ff (LUMIVIZ_34M10G2D_MAP=<file.md>)")
 {
     // Per key and fixed strength a2 the slide such that the peak of the register lies d cents beside the key (d < 0:
     // the tone above the peak); there the lip with the smallest threshold S whose tone lies on the key (analysis), then
@@ -4605,7 +4605,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide positio
     const char* target = std::getenv("LUMIVIZ_34M10G2D_MAP");
     if (!target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M10G2D_MAP=<datei.md> not set — nothing measured (LUMIVIZ_34M10G2D_KEYS=46,55,… with register "
+        MESSAGE("LUMIVIZ_34M10G2D_MAP=<file.md> not set — nothing measured (LUMIVIZ_34M10G2D_KEYS=46,55,… with register "
                 "<key>:<register>; LUMIVIZ_34M10G2D_A2=<list>; LUMIVIZ_34M10G2D_TIMES=<multiple of S>)");
         return;
     }
@@ -4776,7 +4776,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone 
     const char* target = std::getenv("LUMIVIZ_34M10G2D_OUTPUT");
     if (!text || !*text || !target || !*target)
     {
-        MESSAGE("LUMIVIZ_34M10G2D_LAWS=<at>:<n>:<p>,… and LUMIVIZ_34M10G2D_OUTPUT=<datei.md> not set — nothing measured "
+        MESSAGE("LUMIVIZ_34M10G2D_LAWS=<at>:<n>:<p>,… and LUMIVIZ_34M10G2D_OUTPUT=<file.md> not set — nothing measured "
                 "(LUMIVIZ_34M10G2D_KEYS=46,55,…)");
         return;
     }

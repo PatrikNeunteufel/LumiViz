@@ -1526,7 +1526,7 @@ TEST_CASE("Loop Salamander HS-2 extent at the partials (LUMIVIZ_HS2_SAL_RANGE)")
     const QString folderText = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || folderText.isEmpty())
     {
-        MESSAGE("LUMIVIZ_HS2_SAL_RANGE=<datei.md> with LUMIVIZ_SALAMANDER=<folder> measures the extent of the tone at the partials");
+        MESSAGE("LUMIVIZ_HS2_SAL_RANGE=<file.md> with LUMIVIZ_SALAMANDER=<folder> measures the extent of the tone at the partials");
         return;
     }
     const std::filesystem::path folder = folderText.toStdU16String();
@@ -1655,7 +1655,7 @@ TEST_CASE("Loop Salamander HS4-1 brightness rechecked (LUMIVIZ_HS4_SAL_BRIGHT)")
     const QString folderText = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || folderText.isEmpty())
     {
-        MESSAGE("LUMIVIZ_HS4_SAL_BRIGHT=<datei.md> with LUMIVIZ_SALAMANDER=<folder> rechecks the brightness per strength on Salamander");
+        MESSAGE("LUMIVIZ_HS4_SAL_BRIGHT=<file.md> with LUMIVIZ_SALAMANDER=<folder> rechecks the brightness per strength on Salamander");
         return;
     }
     const std::filesystem::path folder = folderText.toStdU16String();

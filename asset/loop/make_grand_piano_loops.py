@@ -37,7 +37,7 @@ from pathlib import Path
 import nocturne_op9_2
 from whole_piece import PieceSet, Piece, note_with_offset, lane_list, pitch  # noqa: F401 (names for probes)
 from loop_volume import loudness
-from make_examples import BAR, als_text, loop, pattern
+from make_examples import BAR, as_text, loop, pattern
 
 HERE = Path(__file__).resolve().parent
 
@@ -174,7 +174,7 @@ def main():
     for name, build in LOOPS.items():
         target_path = HERE / (name + ".lvloop")
         target_path.parent.mkdir(parents=True, exist_ok=True)
-        target_path.write_text(als_text(build()), encoding="utf-8", newline="\n")
+        target_path.write_text(as_text(build()), encoding="utf-8", newline="\n")
     print(len(LOOPS), "grand piano loop(s)")
 
 

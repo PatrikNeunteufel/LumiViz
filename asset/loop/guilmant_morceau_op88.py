@@ -145,7 +145,7 @@ def cadence():
 
 
 _CADENCE, CADENCE_LENGTH = cadence()
-ANDANTE[36] = dict(tb=_CADENCE, dyn=[], takte=CADENCE_LENGTH / FOUR, anm="Fermate auf B3; Cadenza ad lib.; Rall.")
+ANDANTE[36] = dict(tb=_CADENCE, dyn=[], bars=CADENCE_LENGTH / FOUR, anm="Fermate auf B3; Cadenza ad lib.; Rall.")
 ANDANTE[37] = dict(tb=[(0, 8, ["Bb2"])], dyn=[])
 ANDANTE[38] = dict(tb=[(0, 12, ["Bb1"])], dyn=[(0, "p")], anm="Fermate auf dem Ton und auf der Pause")
 
@@ -319,7 +319,7 @@ BARS = {}
 for part, length in ((ANDANTE, FOUR), (ALLEGRO, THREE), (ANDANTE_2, FOUR), (ALLEGRO_2, THREE)):
     for t, v in part.items():
         bar = dict(v)
-        bar.setdefault("takte", length / FOUR)
+        bar.setdefault("bars", length / FOUR)
         bar.setdefault("anm", "")
         bar["bogen"] = SLURS.get(t, [])
         BARS[t] = bar
@@ -711,7 +711,7 @@ PIANO = {
     112: dict(rh=[(0, 8, ['Bb3', 'Db4', 'Gb4']), (8, 8, ['G3', 'Bbb3', 'Db4', 'Gb4'])],
               lh=[(0, 8, ['Bb1', 'Bb2']), (8, 8, ['Eb1', 'Eb2'])], dyn=[],
               anm=('2. Akkord rh: G3 ohne Vorzeichen gedruckt (Gb nur vor G4) - Harmonie spraeche fuer Gb3, '
-                   'unsicher')),
+                   'uncertain')),
     113: dict(rh=[(0, 8, ['Gb3', 'Db4', 'Gb4']), (8, 8, ['Gb3', 'Ab3', 'C4', 'Gb4'])],
               rh2=[(0, 4, ['Bb3']), (4, 4, ['Ab3']), (8, 8, [])], lh=[(0, 8, ['Ab1', 'Ab2']), (8, 8, ['Eb2', 'Eb3'])],
               dyn=[(4, 'cresc.')],
@@ -946,7 +946,7 @@ def check():
     if sorted(BARS) != list(range(1, 160)):
         error_text.append("Takte nicht 1-159")
     for t, v in sorted(BARS.items()):
-        length = v["takte"] * FOUR
+        length = v["bars"] * FOUR
         notes = sorted(v["tb"])
         for (a, d, _t, *_), next_ in zip(notes, notes[1:] + [None]):
             if a < -1e-9 or a >= length - 1e-9:
@@ -965,7 +965,7 @@ def check_piano():
         error_text.append("Klavier: Takte nicht 1-159")
     carry_over = dict.fromkeys(("rh", "rh2", "lh", "lh2"), 0.0)
     for t in sorted(PIANO):
-        length = BARS[t]["takte"] * FOUR
+        length = BARS[t]["bars"] * FOUR
         for s in carry_over:
             notes = sorted(PIANO[t].get(s, []), key=lambda e: e[0])
             pos = carry_over[s] if notes else 0.0

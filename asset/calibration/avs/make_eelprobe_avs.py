@@ -109,13 +109,13 @@ PROBES = {
 }
 
 
-def probe_code(preparation: str, expression: str, norm: str, punkte: int) -> tuple:
+def probe_code(preparation: str, expression: str, norm: str, points: int) -> tuple:
     """SuperScope that samples the function across the image width.
 
     Horizontal pass (x from -1 to 1, y fixed), so that each column shows a
     different position of the domain. The color carries the value.
     """
-    init = f"n={punkte}"
+    init = f"n={points}"
     point = (f"{preparation};"
              f"r={expression};"
              f"v={norm};"

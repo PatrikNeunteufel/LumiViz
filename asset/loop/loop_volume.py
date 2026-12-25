@@ -129,7 +129,7 @@ def set_in_file(file_path, number_value):
     file_path.write_text(fresh, encoding="utf-8", newline="\n")
 
 
-def messung(tsv, wurzel):
+def measurement(tsv, root):
     measured = read_measurement(tsv)
     parameter_table = dict(VOLUMES)
     changed = 0
@@ -139,17 +139,17 @@ def messung(tsv, wurzel):
         fresh = min(VOLUME_MAX, math.floor(volume * 10 ** ((TARGET_DBFS - peak) / 20) * 10000) / 10000)
         parameter_table[name] = fresh
         if fresh != volume:
-            set_in_file(wurzel / (name + ".lvloop"), fresh)
+            set_in_file(root / (name + ".lvloop"), fresh)
             changed += 1
             print(f"  {name}: {volume} -> {fresh} ({20 * math.log10(fresh / volume):+.2f} dB, peak {peak:.2f} -> "
                   f"{peak + 20 * math.log10(fresh / volume):.2f} dBFS)")
     missing = sorted(n for n in parameter_table if n not in measured)
     if missing:
         raise SystemExit(f"in the table, but not measured: {', '.join(missing)}")
-    if wurzel == HERE:
+    if root == HERE:
         write_volumes(parameter_table)
     else:
-        duplicate = wurzel / Path(__file__).name
+        duplicate = root / Path(__file__).name
         if duplicate.exists():
             write_volumes(parameter_table, duplicate)
     print(len(parameter_table), "loops in the table,", changed, "changed")
@@ -160,7 +160,7 @@ def main():
     parts.add_argument("--measurement", required=True, metavar="TSV", help="the peaks from `Loop peak LV1 a`")
     parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
     arguments = parts.parse_args()
-    messung(arguments.messung, Path(arguments.wurzel).resolve())
+    measurement(arguments.measurement, Path(arguments.root).resolve())
 
 
 if __name__ == "__main__":

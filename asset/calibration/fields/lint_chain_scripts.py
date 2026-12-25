@@ -121,14 +121,14 @@ def lint_file(lvfx: Path, contracts) -> list[str]:
                      if isinstance(v, str) and k.endswith("Code")}
         written_all: set[str] = set()
         read_all: set[str] = set()
-        wo: dict[str, list[str]] = {}
+        where: dict[str, list[str]] = {}
         for slot in sorted(slots):
             code = node.get(slot)
             if not isinstance(code, str) or code.strip() == "":
                 continue
             w, r = written_and_read(code)
             for name in w:
-                wo.setdefault(name, []).append(slot)
+                where.setdefault(name, []).append(slot)
             written_all |= w
             read_all |= r
         muted = {name for name in written_all
@@ -137,7 +137,7 @@ def lint_file(lvfx: Path, contracts) -> list[str]:
                  and not GLOBAL_RE.match(name)}
         for name in sorted(muted):
             findings.append(f"{path} [{type_}]: '{name}' geschrieben "
-                            f"({', '.join(wo[name])}), nie gelesen")
+                            f"({', '.join(where[name])}), nie gelesen")
     return findings
 
 

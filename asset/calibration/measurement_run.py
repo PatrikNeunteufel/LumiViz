@@ -230,7 +230,7 @@ def mask_text(mask: int) -> str:
 
 
 @contextlib.contextmanager
-def kerne(name: str):
+def cores(name: str):
     """Restrict the harness (and with it all tools) to `name` for the duration
     of the block; returns the description for log and report."""
     if name not in CORES_CHOICE:
@@ -258,7 +258,7 @@ def kerne(name: str):
 
 
 @contextlib.contextmanager
-def karte(name: str, exes: list[str]):
+def card(name: str, exes: list[str]):
     """Set all `exes` to the card `name` for the duration of the run and
     restore the previous state afterwards. The Windows paths must
     match exactly (backslashes, absolute path) — the path is the entry."""

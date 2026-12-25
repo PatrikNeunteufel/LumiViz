@@ -21,10 +21,10 @@
 ## Schritte
 
 1. **Kern, Schnittstelle** (`InstrumentModels/hammer/HammerTone.hpp`): `HammerStrike` bekommt `std::vector<DamperPoint> daempfer`
-   mit `{std::int64_t abFrame; int stufe;}` (Stufe 0 … 16, aufsteigend nach `abFrame`, der erste Punkt bei `hold` oder
+   mit `{std::int64_t fromFrame; int stufe;}` (Stufe 0 … 16, aufsteigend nach `fromFrame`, der erste Punkt bei `hold` oder
    davor). Leer heißt wie heute: ab `hold` Stufe 0. Konstanten `kDamperSteps = 16`, `kDamperExponent = 2.5`,
    `kTouchS = 0.16`.
-2. **Kern, Rechnung** (`HammerTone.cpp`): aus `hold` und `damper` eine Folge von Stücken `{abFrame, g}` bilden (Berührung und
+2. **Kern, Rechnung** (`HammerTone.cpp`): aus `hold` und `damper` eine Folge von Stücken `{fromFrame, g}` bilden (Berührung und
    Nachklingen nach der Regel oben; gleiche g hintereinander zusammenlegen). Die zwei freien Schleifen (mit Längskraft,
    ohne) nehmen je Stück den Pol exp((−σ_neu + iΩ)·Δt) statt `pol` / `poleDamper`; der Pol wird je Mode beim Eintritt in ein
    Stück gerechnet. Für g = 1 muss derselbe Ausdruck wie heute stehen (`std::min(λ.real(), −σ_D)`), für g = 0 `pol`.

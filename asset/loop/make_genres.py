@@ -17,7 +17,7 @@ instrumentation follow what usually makes up the genre — whether it sounds lik
 has to be heard by a human.
 """
 
-from make_examples import HERE, als_text, instrument, layer
+from make_examples import HERE, as_text, instrument, layer
 
 # --- Instruments -------------------------------------------------------------
 
@@ -147,10 +147,10 @@ class Build:
                               "pan": pan, "mute": False, "notes": [list(n) for n in sorted(set(notes))]})
         return name
 
-    def bars(self, sequence, tu):
+    def bars(self, sequence, action):
         """tu(bar, entry) -> notes with steps in the bar; `sequence` has four entries."""
         assert len(sequence) == 4
-        return [(t * self.steps + s, l, h, v) for t, e in enumerate(sequence) for s, l, h, v in tu(t, e)]
+        return [(t * self.steps + s, l, h, v) for t, e in enumerate(sequence) for s, l, h, v in action(t, e)]
 
     def channel(self, name, *clips):
         """clips: (pattern, start bar, repeats)"""
@@ -467,12 +467,12 @@ def blues():
     # put the channels together from the three sections
     series = {}
     for name, pattern, section in b.channels:
-        art = pattern.split(" ")[0]
-        series.setdefault(art, []).append((pattern, 4 * section, 1))
+        kind = pattern.split(" ")[0]
+        series.setdefault(kind, []).append((pattern, 4 * section, 1))
     b.channels = []
     b.channel("Drums", (beat, 0, 3))
-    for art in ("Bass", "Guitar", "Organ"):
-        b.channel(art, *series[art])
+    for kind in ("Bass", "Guitar", "Organ"):
+        b.channel(kind, *series[kind])
     b.channel("Sax", (sax, 4, 2))
     return b.done()
 
@@ -590,11 +590,11 @@ def main():
     folder = HERE / "genres"
     folder.mkdir(exist_ok=True)
     for name, build in LOOPS.items():
-        (folder / (name + ".lvloop")).write_text(als_text(build()), encoding="utf-8", newline="\n")
+        (folder / (name + ".lvloop")).write_text(as_text(build()), encoding="utf-8", newline="\n")
     from instrument_catalog import complete, genres_from_loops
     genres = genres_from_loops()
     for name, data in INSTRUMENTS.items():
-        (HERE / "instruments" / (name + ".lvinst")).write_text(als_text(complete(name, data, genres)),
+        (HERE / "instruments" / (name + ".lvinst")).write_text(as_text(complete(name, data, genres)),
                                                                encoding="utf-8", newline="\n")
     print(len(INSTRUMENTS), "instruments,", len(LOOPS), "Loops")
 

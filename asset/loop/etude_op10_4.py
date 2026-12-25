@@ -41,7 +41,7 @@ BARS = {
         lh=[(0, 2, ['D#2', 'C#3']), (2, 2, ['A2', 'A3']), (4, 2, ['G#2', 'G#3']), (6, 2, ['F##2', 'F##3']), (8, 2, ['G#2', 'G#3']), (10, 2, ['C#2', 'C#3']), (12, 1, ['D#2', 'D#3']), (13, 1, ['C#3']), (14, 1, ['B2']), (15, 1, ['A2'])],
         ped=[],
         dyn=[(0, 'f'), (12, '>')],
-        unsicher='Akkord auf 2 ohne Vorzeichen gelesen (B3 D#4 A4); Schritt 2 rechts nur A4: der Klumpen darunter ist das Balkenende (S264 am Bild geprueft, wie S3.16)',
+        uncertain='Akkord auf 2 ohne Vorzeichen gelesen (B3 D#4 A4); Schritt 2 rechts nur A4: der Klumpen darunter ist das Balkenende (S264 am Bild geprueft, wie S3.16)',
     ),
     5: dict(  # Page 1
         rh=[(0, 2, ['B3', 'D#4', 'G#4', 'B4']), (4, 2, ['C#4', 'D#4', 'F##4']), (8, 2, ['B3', 'D#4', 'G#4']), (12, 2, ['C#4', 'E4', 'G#4'])],
@@ -55,7 +55,7 @@ BARS = {
         lh=[(0, 1, ['D#3']), (1, 1, ['E3']), (2, 1, ['D#3']), (3, 1, ['G#3']), (4, 1, ['C#3']), (5, 1, ['D#3']), (6, 1, ['C#3']), (7, 1, ['G#3']), (8, 1, ['B2']), (9, 1, ['C#3']), (10, 1, ['B2']), (11, 1, ['G#3']), (12, 1, ['A#2']), (13, 1, ['B2']), (14, 1, ['A#2']), (15, 1, ['F##3'])],
         ped=[],
         dyn=[],
-        unsicher='Akkord auf 12 unten zwei Koepfe im Sekundabstand (C#4 D#4)',
+        uncertain='Akkord auf 12 unten zwei Koepfe im Sekundabstand (C#4 D#4)',
     ),
     7: dict(  # Page 1
         rh=[(0, 2, ['B3', 'D#4', 'G#4', 'B4']), (4, 4, ['D#5', 'A#5', 'D#6']), (8, 2, ['D#5', 'G#5', 'B5']), (12, 4, ['D#4', 'A#4', 'D#5'])],
@@ -63,7 +63,7 @@ BARS = {
         ped=[],
         dyn=[(4, '>'), (12, '>')],
         anm='rechts 0 staccato; D#5 von 4 nach 8 uebergebunden (Haltebogen, Viertel-Akkord, dann Achtel); Keil ueber dem Akkord auf 4; Bogen vom Akkord auf 12 in den naechsten Takt (Phrasierung); links zweiter Ton je Gruppe mit Faehnchen (E3, Achtel)',
-        unsicher='Kreuz vor dem Akkord auf 4 im Scan wie zwei kleine Zeichen, als ein Kreuz vor A5 gelesen (A#5); Doppelkreuz F##2 nur in Gruppe 2 gesetzt, gilt fuer Gruppe 4; A#3 ebenso',
+        uncertain='Kreuz vor dem Akkord auf 4 im Scan wie zwei kleine Zeichen, als ein Kreuz vor A5 gelesen (A#5); Doppelkreuz F##2 nur in Gruppe 2 gesetzt, gilt fuer Gruppe 4; A#3 ebenso',
     ),
     8: dict(  # Page 1
         rh=[(0, 2, ['D#4', 'G#4', 'B4']), (2, 2, ['D#4']), (3, 1, ['F##4']), (4, 2, ['D#4']), (5, 1, ['G#4']), (6, 2, ['F##4']), (7, 1, ['A#4']), (8, 2, ['F##4']), (9, 1, ['B4']), (10, 2, ['A#4']), (11, 1, ['B#4']), (12, 2, ['G#4']), (13, 1, ['C#5']), (14, 2, ['B#4']), (15, 1, ['D#5'])],
@@ -71,7 +71,7 @@ BARS = {
         ped=[],
         dyn=[(0, 'sfp'), (3, '<'), (13, '>')],
         anm='Stimmtausch: rechts Sechzehntel paarweise, der erste Ton jedes Paars zugleich Achtel der Unterstimme (Dauer 2); links Seufzer-Achtel unter Boegen (C#4-B3, E4-D#4, F#4-E4), Bass G#2+G#3 mit staccato; Akzente > links auf 2, 6, 10, 14',
-        unsicher='B4 auf 9 ohne Vorzeichen, B#4 erst auf 11 mit Kreuz (so gedruckt); Vorzeichen-Haufen vor F##4 auf 8 unleserlich, als Wiederholung gelesen',
+        uncertain='B4 auf 9 ohne Vorzeichen, B#4 erst auf 11 mit Kreuz (so gedruckt); Vorzeichen-Haufen vor F##4 auf 8 unleserlich, als Wiederholung gelesen',
     ),
     9: dict(  # Page 1
         rh=[(0, 1, ['C#5']), (1, 1, ['D#5']), (2, 1, ['B#4']), (3, 1, ['C#5']), (4, 1, ['D#5']), (5, 1, ['E5']), (6, 1, ['C#5']), (7, 1, ['D#5']), (8, 1, ['E5']), (9, 1, ['F#5']), (10, 1, ['D#5']), (11, 1, ['E5']), (12, 1, ['F#5']), (13, 1, ['G#5']), (14, 1, ['E5']), (15, 1, ['F#5'])],
@@ -93,7 +93,7 @@ BARS = {
         ped=[],
         dyn=[(12, '>')],
         anm='Gruppen 1-2 wie Takt 3, Gruppe 3 A4 D#5 C#6 E5, Gruppe 4 G#4 C#5 B5 D5 mit Aufloesungszeichen vor B5 und D5 (verminderter Septakkord E#-G#-B-D); links 0, 4, 8 arpeggiert, 12 mit Aufloesungszeichen vor D4 und B3 und Kreuzen vor E#3, E#4',
-        unsicher='links auf 12 vier Vorzeichen vor drei sichtbaren Koepfen, der obere Klumpen als D4 und E#4 im Sekundabstand gelesen',
+        uncertain='links auf 12 vier Vorzeichen vor drei sichtbaren Koepfen, der obere Klumpen als D4 und E#4 im Sekundabstand gelesen',
     ),
     12: dict(  # Page 1
         rh=[(0, 1, ['A4']), (1, 1, ['C#5']), (2, 1, ['A5']), (3, 1, ['F#5']), (4, 1, ['A5']), (5, 1, ['C#6']), (6, 1, ['A6']), (7, 1, ['F#6']), (8, 1, ['C#6']), (9, 1, ['A5']), (10, 1, ['F#5']), (11, 1, ['C#5']), (12, 1, ['A4'], '>'), (13, 1, ['F#4']), (14, 1, ['D4']), (15, 1, ['A3'])],
@@ -101,7 +101,7 @@ BARS = {
         ped=[],
         dyn=[(0, 'ff'), (10, '>')],
         anm='rechts Fingersatz 4 ueber F#5 (3), 1 ueber A5 (4); D4 auf 14 und links D auf 2 und 12 mit Aufloesungszeichen; links staccato auf 2-10; ein Bogen ueber den ganzen Takt rechts',
-        unsicher='Reihenfolge in den Gruppen 1 und 2 wie gedruckt A-C#-A(Oktave)-F#, nicht A-C#-F#-A',
+        uncertain='Reihenfolge in den Gruppen 1 und 2 wie gedruckt A-C#-A(Oktave)-F#, nicht A-C#-F#-A',
     ),
     13: dict(  # Page 1
         rh=[(0, 4, ['G#4']), (0, 12, ['B3', 'D4']), (4, 4, ['F#4']), (8, 4, ['E#4']), (12, 4, ['A3', 'D4', 'F#4'])],
@@ -109,7 +109,7 @@ BARS = {
         ped=[],
         dyn=[(0, '<'), (12, '>')],
         anm='rechts Oberstimme Viertel G#4 F#4 E#4 unter Bogen, Strich ueber F#4; Unterstimme punktierte Halbe B3+D4 mit Aufloesungszeichen vor D4, auf 12 Viertel D4+A3 unter F#4; links ein Bogen ueber den Takt',
-        unsicher='letzte Gruppe links A2 B2 A2 B2 gelesen (beide A2 gleich hoch, ueber der Linie G2); in Takt 14 an derselben Stelle A2 B2 G#2 A2',
+        uncertain='letzte Gruppe links A2 B2 A2 B2 gelesen (beide A2 gleich hoch, ueber der Linie G2); in Takt 14 an derselben Stelle A2 B2 G#2 A2',
     ),
     14: dict(  # Page 1
         rh=[(0, 4, ['G#4']), (0, 12, ['B3', 'D4']), (4, 4, ['F#4']), (8, 4, ['E#4']), (12, 4, ['C#4', 'F#4'])],
@@ -145,7 +145,7 @@ BARS = {
         ped=[],
         dyn=[(12, '>')],
         anm='vermutlich Takt 18; kein Haltebogen von Seite 1 sichtbar; rechts je Gruppe Bogen; links Achtel-Akkorde staccato mit Achtelpause',
-        unsicher='Akkord links auf 0 als Klumpen gelesen, Koepfe nach den Vorzeichen (x auf F, # auf A) gesetzt; Akkord auf 4 nur zwei Koepfe (D#3 A#3)',
+        uncertain='Akkord links auf 0 als Klumpen gelesen, Koepfe nach den Vorzeichen (x auf F, # auf A) gesetzt; Akkord auf 4 nur zwei Koepfe (D#3 A#3)',
     ),
     19: dict(  # Page 2, S2.2
         rh=[(0, 2, ['E4', 'A#4', 'C#5']), (4, 2, ['D#4', 'G#4', 'B4']), (8, 2, ['C#4', 'F##4', 'A#4']), (12, 2, ['B3', 'D#4', 'G#4'])],
@@ -160,7 +160,7 @@ BARS = {
         ped=[],
         dyn=[(12, '>')],
         anm='rechts staccato; Eb5/Eb6 mit Be (Vorbereitung As-Dur); am Taktende Doppelstrich und Vorzeichnung 4 b',
-        unsicher='Akkord auf 4 unten B3 oder A3 (Klumpen); links Vorzeichen vor G3 als ein Be gelesen (koennte Doppel-Be sein)',
+        uncertain='Akkord auf 4 unten B3 oder A3 (Klumpen); links Vorzeichen vor G3 als ein Be gelesen (koennte Doppel-Be sein)',
     ),
     21: dict(  # Page 2, S2.4
         rh=[(0, 1, ['A4']), (1, 1, ['Bb4']), (2, 1, ['G#4']), (3, 1, ['A4']), (4, 1, ['Bb4']), (5, 1, ['C5']), (6, 1, ['A4']), (7, 1, ['Bb4']), (8, 1, ['C5']), (9, 1, ['Db5']), (10, 1, ['Bb4']), (11, 1, ['C5']), (12, 1, ['Db5']), (13, 1, ['Eb5']), (14, 1, ['C5']), (15, 1, ['Db5'])],
@@ -175,7 +175,7 @@ BARS = {
         ped=[],
         dyn=[(12, '>')],
         anm='A5 mit Aufloesungszeichen; links F-Dur mit Aufloesungszeichen vor A3',
-        unsicher='Akkord links auf 4 als Klumpen (Bb3 Db4 gelesen, Quartsext von b-Moll)',
+        uncertain='Akkord links auf 4 als Klumpen (Bb3 Db4 gelesen, Quartsext von b-Moll)',
     ),
     23: dict(  # Page 2, S2.6
         rh=[(0, 2, ['Gb4', 'C5', 'Eb5']), (4, 2, ['F4', 'Bb4', 'Db5']), (8, 2, ['Eb4', 'A4', 'C5']), (12, 2, ['Db4', 'F4', 'Bb4'])],
@@ -190,7 +190,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='D3 mit Aufloesungszeichen (gilt im Takt), C#3 mit Kreuz, E3 auf 10 mit Aufloesungszeichen; rechts D-vermindert (Cb mit Be), es-Moll; auf 12 B und E mit Aufloesungszeichen',
-        unsicher='Akkord rechts auf 12 C4 als versetzter Kopf neben B3 gelesen',
+        uncertain='Akkord rechts auf 12 C4 als versetzter Kopf neben B3 gelesen',
     ),
     25: dict(  # Page 2, S2.8
         rh=[(0, 1, ['F4']), (1, 1, ['G4']), (2, 1, ['E4']), (3, 1, ['F4']), (4, 1, ['G4']), (5, 1, ['Ab4']), (6, 1, ['F4']), (7, 1, ['G4']), (8, 1, ['G4']), (9, 1, ['Ab4']), (10, 1, ['F#4']), (11, 1, ['G4']), (12, 1, ['Ab4'], '>'), (12, 4, ['Ab5'], '>'), (13, 1, ['Bb4']), (14, 1, ['G4']), (15, 1, ['Ab4']), (0, 4, ['C4']), (4, 4, ['Db4']), (8, 4, ['Db4'])],
@@ -198,7 +198,7 @@ BARS = {
         ped=[],
         dyn=[(12, '>')],
         anm='Fingersatz 3 1 2 3 4 5 2 3 4 5 2 3 5 4 2 3; Unterstimme rechts Viertel C4 Db4 Db4 (Hals abwaerts); E4 mit Aufloesungszeichen, F#4 mit Kreuz; Ab5 als Viertel ueber der Gruppe 4 (Finger 5); letztes Ab4 mit Haltebogen in S2.9; links A3 mit Aufloesungszeichen',
-        unsicher='Akkord links auf 4 - Be-Zeichen steht vor dem unteren Kopf (F3 oder Gb3?), oberer Kopf Bb3 oder Ab3; gelesen als Bb7 (F3 Bb3); Ab5 auf 12 koennte auch nur Teil des ersten Sechzehntels sein (Dauer 1)',
+        uncertain='Akkord links auf 4 - Be-Zeichen steht vor dem unteren Kopf (F3 oder Gb3?), oberer Kopf Bb3 oder Ab3; gelesen als Bb7 (F3 Bb3); Ab5 auf 12 koennte auch nur Teil des ersten Sechzehntels sein (Dauer 1)',
     ),
     26: dict(  # Page 2, S2.9
         rh=[(0, 1, ['Ab4']), (1, 1, ['Bb4']), (2, 1, ['G4']), (3, 1, ['Ab4']), (4, 1, ['A4']), (5, 1, ['Bb4']), (6, 1, ['G#4']), (7, 1, ['A4']), (8, 1, ['A#4']), (9, 1, ['B4']), (10, 1, ['G##4']), (11, 1, ['A#4']), (12, 1, ['B4'], '>'), (12, 4, ['B5'], '>'), (13, 1, ['C5']), (14, 1, ['A#4']), (15, 1, ['B4']), (0, 4, ['Eb4']), (4, 4, ['E4']), (8, 4, ['E4'])],
@@ -206,7 +206,7 @@ BARS = {
         ped=[],
         dyn=[(12, '>')],
         anm='erstes Ab4 mit Haltebogen aus S2.8 (nicht neu anschlagen); chromatischer Anstieg der Gruppen um Ab, A, A#, B; B5 mit Aufloesungszeichen, B2 und B3 mit Aufloesungszeichen; letztes B4 mit Haltebogen in S2.10; am Taktende Doppelstrich und Vorzeichnung 4 #',
-        unsicher='Vorzeichen der Gruppen 2 und 3 im Druck verschmiert (A4 nat, G#4, A#4, B4 nat, G##4 nach der Sequenz entschieden); links Akkord auf 0 Be vor G3, auf 4 Aufloesung vor G3 und Kreuz vor C4, auf 8 Kreuz vor F3 (Klang Ab7 - A7 - F#7 - H)',
+        uncertain='Vorzeichen der Gruppen 2 und 3 im Druck verschmiert (A4 nat, G#4, A#4, B4 nat, G##4 nach der Sequenz entschieden); links Akkord auf 0 Be vor G3, auf 4 Aufloesung vor G3 und Kreuz vor C4, auf 8 Kreuz vor F3 (Klang Ab7 - A7 - F#7 - H)',
     ),
     27: dict(  # Page 2, S2.10
         rh=[(0, 1, ['B4']), (1, 1, ['C5']), (2, 1, ['A#4']), (3, 1, ['B4']), (4, 1, ['C5']), (5, 1, ['Db5']), (6, 1, ['B4']), (7, 1, ['C5']), (8, 1, ['C#5']), (9, 1, ['D5']), (10, 1, ['B#4']), (11, 1, ['C#5']), (12, 1, ['D5']), (13, 1, ['Eb5']), (14, 1, ['C#5']), (15, 1, ['D5']), (0, 4, ['F#4']), (4, 4, ['G4']), (8, 4, ['G#4']), (12, 4, ['A4'])],
@@ -214,7 +214,7 @@ BARS = {
         ped=[],
         dyn=[(8, 'cresc.')],
         anm='erstes B4 mit Haltebogen aus S2.9; Akzent ueber jeder Gruppe; Unterstimme rechts Viertel chromatisch F#4 G4 G#4 A4 (G4 und A4 mit Aufloesungszeichen); links Viertel; am Taktende Violinschluessel links',
-        unsicher='Zeichen vor D5 in Gruppe 2 als Be gelesen (Db5); D5 in Gruppe 3/4 mit Aufloesungszeichen',
+        uncertain='Zeichen vor D5 in Gruppe 2 als Be gelesen (Db5); D5 in Gruppe 3/4 mit Aufloesungszeichen',
     ),
     28: dict(  # Page 2, S2.11
         rh=[(0, 1, ['D#5']), (1, 1, ['E5']), (2, 1, ['C##5']), (3, 1, ['D#5']), (4, 1, ['E5']), (5, 1, ['F5']), (6, 1, ['D#5']), (7, 1, ['E5']), (8, 1, ['F5']), (9, 1, ['Gb5']), (10, 1, ['E5']), (11, 1, ['F5']), (12, 1, ['F#5']), (13, 1, ['G5']), (14, 1, ['F#5']), (15, 1, ['E5']), (0, 4, ['A#4']), (4, 4, ['B4']), (8, 4, ['C5']), (12, 4, ['C#5'])],
@@ -222,7 +222,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='links im Violinschluessel; Akzent ueber jeder Gruppe; F5 mit Aufloesungszeichen, Gb5 mit Be, C5 mit Aufloesungszeichen',
-        unsicher='Gruppe 4 im Druck F# G F# E (nicht F# G E# F# wie die Sequenz erwarten liesse) - so gelesen',
+        uncertain='Gruppe 4 im Druck F# G F# E (nicht F# G E# F# wie die Sequenz erwarten liesse) - so gelesen',
     ),
     29: dict(  # Page 2, S2.12
         rh=[(0, 1, ['D#5']), (1, 1, ['E5']), (2, 1, ['C##5']), (3, 1, ['D#5']), (4, 1, ['E5']), (5, 1, ['F#5']), (6, 1, ['D#5']), (7, 1, ['E5']), (8, 1, ['A5']), (9, 1, ['B5']), (10, 1, ['G#5']), (11, 1, ['A5']), (12, 1, ['D5']), (13, 1, ['E5']), (14, 1, ['C#5']), (15, 1, ['D5']), (4, 4, ['B4']), (8, 4, ['E5']), (12, 4, ['A4'])],
@@ -230,7 +230,7 @@ BARS = {
         ped=[],
         dyn=[(4, '>'), (12, '>')],
         anm='links Violinschluessel; G4 und C4 mit Aufloesungszeichen, E#4 mit Kreuz; rechts D5 auf 12 mit Aufloesungszeichen; Akzente ueber den Gruppen',
-        unsicher='letzter Ton links A3 oder B3 (Kopf unter der C4-Hilfslinie)',
+        uncertain='letzter Ton links A3 oder B3 (Kopf unter der C4-Hilfslinie)',
     ),
     30: dict(  # Page 2, S2.13
         rh=[(0, 1, ['G5']), (1, 1, ['A5']), (2, 1, ['F#5']), (3, 1, ['G5']), (4, 1, ['C5']), (5, 1, ['D5']), (6, 1, ['B4']), (7, 1, ['C5']), (8, 1, ['F#5']), (9, 1, ['G5']), (10, 1, ['E#5']), (11, 1, ['F#5']), (12, 1, ['B4']), (13, 1, ['C5']), (14, 1, ['A#4']), (15, 1, ['B4']), (0, 4, ['D5']), (4, 4, ['G4']), (8, 4, ['C5']), (12, 4, ['F#4'])],
@@ -252,7 +252,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='Fortsetzung der Dezimen; Akzente beide Haende je Schlag; D4, G4, C4, C3, G2 mit Aufloesungszeichen',
-        unsicher='letzter Ton links G2 (Audiveris A2), nach dem Muster entschieden',
+        uncertain='letzter Ton links G2 (Audiveris A2), nach dem Muster entschieden',
     ),
     33: dict(  # Page 2, S2.16
         rh=[(0, 2, ['G#3', 'B3', 'D4', 'G#4'], '>'), (4, 8, ['B3', 'G#4', 'B4']), (12, 4, ['G#4', 'B4', 'G#5'])],
@@ -260,7 +260,7 @@ BARS = {
         ped=[],
         dyn=[(4, '>'), (12, 'cresc.')],
         anm='rechts auf 4 halbe Noten mit Akzent; auf 12 Viertel mit Haltebogen in S2.17 (alle drei Toene); links Fingersatz 4 1 3 4 5 1 ...; Akzente links je Schlag; Klang Cis7 mit kleiner None ueber E#',
-        unsicher='Akkord rechts auf 0 als Klumpen, Vorzeichen (nat vor D4, Kreuze vor G#4 und G#3) ungenau lesbar; Bass E#2 mit Kreuz (koennte auch E##/anderes sein)',
+        uncertain='Akkord rechts auf 0 als Klumpen, Vorzeichen (nat vor D4, Kreuze vor G#4 und G#3) ungenau lesbar; Bass E#2 mit Kreuz (koennte auch E##/anderes sein)',
     ),
     34: dict(  # Page 2, S2.17
         rh=[(0, 4, ['G#4', 'B4', 'G#5']), (4, 4, ['B4', 'G#5', 'B5']), (8, 6, ['G#5', 'B5', 'G#6']), (14, 2, ['F#5', 'B5', 'F#6'])],
@@ -275,7 +275,7 @@ BARS = {
         ped=[],
         dyn=[(0, 'f'), (4, '>'), (8, '>'), (12, '>')],
         anm='rechts auf 0 Achtel mit Marcato, Achtelpause; links D3 mit Aufloesungszeichen, Achtelpause, dann Violinschluessel, Arpeggien E#-vermindert abwaerts; D6 mit Aufloesungszeichen',
-        unsicher='erster Ton links auf 4 G#5 oder A5 (Kopf zwischen den Stufen)',
+        uncertain='erster Ton links auf 4 G#5 oder A5 (Kopf zwischen den Stufen)',
     ),
     36: dict(  # Page 2, S2.19
         rh=[(0, 1, ['D5']), (1, 1, ['E5']), (2, 1, ['D5']), (3, 1, ['B5']), (4, 1, ['B4']), (5, 1, ['C#5']), (6, 1, ['B4']), (7, 1, ['G#5']), (8, 1, ['G#4']), (9, 1, ['A#4']), (10, 1, ['G#4']), (11, 1, ['E#5']), (12, 1, ['E#4']), (13, 1, ['F#4']), (14, 1, ['E#4']), (15, 1, ['D5'])],
@@ -290,7 +290,7 @@ BARS = {
         ped=[],
         dyn=[(4, '>'), (12, '>')],
         anm='Gegenstueck zu S2.16 einen Ganzton hoeher; halbe Noten auf 4; auf 12 Haltebogen in S2.21; Fingersatz links',
-        unsicher='Akkord auf 0 (E4 mit Aufloesungszeichen, A#4 Kreuz verschmiert); Vorzeichen vor A5 auf 12 als Kreuz gelesen; Bass F##2 (Doppelkreuz)',
+        uncertain='Akkord auf 0 (E4 mit Aufloesungszeichen, A#4 Kreuz verschmiert); Vorzeichen vor A5 auf 12 als Kreuz gelesen; Bass F##2 (Doppelkreuz)',
     ),
     38: dict(  # Page 2, S2.21
         rh=[(0, 4, ['A#4', 'C#5', 'A#5']), (4, 4, ['C#5', 'A#5', 'C#6']), (8, 6, ['A#5', 'C#6', 'A#6']), (14, 2, ['G#5', 'C#6', 'G#6'])],
@@ -305,7 +305,7 @@ BARS = {
         ped=[],
         dyn=[(4, '>'), (8, '>'), (12, '>')],
         anm='Akkord rechts mit Keil, Bogen von Seite 2 her; links nach der Pause Violinschluessel; je Gruppe Gabel >; Harmonie verminderter Septakkord A#-C#-E-G(F##)',
-        unsicher='links E3 auf Schlag 1 (klar im Zwischenraum F3-D3, harmonisch passt es); D#6 in der ersten Gruppe (Blob zwischen C6 und E6, Audiveris D6); B#5 (Kreuz leicht hoeher als der Kopf)',
+        uncertain='links E3 auf Schlag 1 (klar im Zwischenraum F3-D3, harmonisch passt es); D#6 in der ersten Gruppe (Blob zwischen C6 und E6, Audiveris D6); B#5 (Kreuz leicht hoeher als der Kopf)',
     ),
     40: dict(  # Page 3, S3.2
         rh=[(0, 1, ['E5']), (1, 1, ['F#5']), (2, 1, ['E5']), (3, 1, ['C#6']), (4, 1, ['C#5']), (5, 1, ['D#5']), (6, 1, ['C#5']), (7, 1, ['A#5']), (8, 1, ['A#4']), (9, 1, ['B#4']), (10, 1, ['A#4']), (11, 1, ['F##5']), (12, 1, ['F##4']), (13, 1, ['G#4']), (14, 1, ['F##4']), (15, 1, ['E5'])],
@@ -319,7 +319,7 @@ BARS = {
         lh=[(0, 1, ['B2']), (1, 1, ['D#3']), (2, 1, ['F##3']), (3, 1, ['G#3']), (4, 1, ['A#3']), (5, 1, ['B3']), (6, 1, ['C#4']), (7, 1, ['D#4']), (8, 1, ['E4']), (9, 1, ['A#3']), (10, 1, ['F##3']), (11, 1, ['C#3']), (12, 1, ['C#4']), (13, 1, ['F##3']), (14, 1, ['E3']), (15, 1, ['A#2'])],
         ped=[],
         dyn=[(0, 'cresc.'), (8, '>'), (12, '>')],
-        unsicher='B4 rechts und B2 links ohne Zeichen gelesen; F#4 auf 13 mit Kreuz (wie Takt 2)',
+        uncertain='B4 rechts und B2 links ohne Zeichen gelesen; F#4 auf 13 mit Kreuz (wie Takt 2)',
     ),
     42: dict(  # Page 3, S3.4
         rh=[(0, 1, ['D#4']), (1, 1, ['D#5']), (2, 1, ['E5']), (3, 1, ['D#5']), (4, 1, ['C#5']), (5, 1, ['B4']), (6, 1, ['A#4']), (7, 1, ['G#4']), (8, 1, ['G##4']), (9, 1, ['A#4']), (10, 1, ['G##4']), (11, 1, ['F#5']), (12, 1, ['F#4']), (13, 1, ['G#4']), (14, 1, ['F#4']), (15, 1, ['D#5'])],
@@ -327,7 +327,7 @@ BARS = {
         ped=[],
         dyn=[(0, 'cresc.'), (8, '>'), (12, '>')],
         anm='wie S3.3, ab Schlag 3 einen Schritt hoeher (B#-vermindert)',
-        unsicher='Zeichen vor F4 links Schlag 3 (als Kreuz gelesen, sieht wie Auflöser aus); rechts Schlag 4 Zeichen vor F4/G4 undeutlich, F#4 G#4 F#4 nach der Harmonie; F#5 auf 11 ohne Zeichen',
+        uncertain='Zeichen vor F4 links Schlag 3 (als Kreuz gelesen, sieht wie Auflöser aus); rechts Schlag 4 Zeichen vor F4/G4 undeutlich, F#4 G#4 F#4 nach der Harmonie; F#5 auf 11 ohne Zeichen',
     ),
     43: dict(  # Page 3, S3.5
         rh=[(0, 1, ['E#4']), (1, 1, ['E#5']), (2, 1, ['F#5']), (3, 1, ['E#5']), (4, 1, ['D#5']), (5, 1, ['C#5']), (6, 1, ['B#4']), (7, 1, ['A#4']), (8, 1, ['B4']), (9, 1, ['C#5']), (10, 1, ['B4']), (11, 1, ['G#5']), (12, 1, ['G#4']), (13, 1, ['A#4']), (14, 1, ['G#4']), (15, 1, ['E#5'])],
@@ -335,7 +335,7 @@ BARS = {
         ped=[],
         dyn=[(0, 'cresc.'), (8, '>'), (12, '>')],
         anm='Folge von S3.3 einen Schritt hoeher; ab Schlag 3 E#-vermindert (E# G# B D), Auflöser vor B4 rechts, vor D und B links; Fingersatz 1 ueber G#5',
-        unsicher='Zeichen links vor G#4 (Schlag 3) undeutlich; E#4 links auf 12 ohne eigenes Zeichen gelesen',
+        uncertain='Zeichen links vor G#4 (Schlag 3) undeutlich; E#4 links auf 12 ohne eigenes Zeichen gelesen',
     ),
     44: dict(  # Page 3, S3.6
         rh=[(0, 1, ['B#4']), (1, 1, ['C#5']), (2, 1, ['B#4']), (3, 1, ['A5']), (4, 1, ['G##4']), (5, 1, ['A#4']), (6, 1, ['G##4']), (7, 1, ['F#5']), (8, 1, ['C#5']), (9, 1, ['D#5']), (10, 1, ['C#5']), (11, 1, ['A#5']), (12, 1, ['A#4']), (13, 1, ['B#4']), (14, 1, ['A#4']), (15, 1, ['F##5'])],
@@ -343,7 +343,7 @@ BARS = {
         ped=[],
         dyn=[(4, 'cresc.'), (0, '>'), (4, '>'), (8, '>'), (12, '>')],
         anm='Schlag 1-2 B#-vermindert (B# D# F# A, Aufloeser vor A4 links), Schlag 3-4 A#-vermindert; am Taktende Violinschluessel links',
-        unsicher='B#4 auf 13 ohne eigenes Zeichen (aus Schlag 1); Zeichen vor A#4 links auf 8 und vor A#5 rechts auf 11 klein',
+        uncertain='B#4 auf 13 ohne eigenes Zeichen (aus Schlag 1); Zeichen vor A#4 links auf 8 und vor A#5 rechts auf 11 klein',
     ),
     45: dict(  # Page 3, S3.7
         rh=[(0, 1, ['B#4']), (1, 1, ['D#5']), (2, 1, ['F#5']), (3, 1, ['A5']), (4, 1, ['B#5']), (5, 1, ['D#6']), (6, 1, ['F#6']), (7, 1, ['A6']), (8, 1, ['B#6']), (9, 1, ['D#6']), (10, 1, ['E6']), (11, 1, ['G#6']), (12, 1, ['F#6']), (13, 1, ['B#5']), (14, 1, ['C#6']), (15, 1, ['E6'])],
@@ -351,7 +351,7 @@ BARS = {
         ped=[],
         dyn=[(0, 'ff')],
         anm='links Violinschluessel; Akkord in halben Noten (hohl), darueber A4 (Viertel, Aufloeser) mit Bogen zur Achtel G#4, dann Achtelpause, Viertelpause, Sechzehntelpause; rechts ein Bogen ueber den ganzen Takt (G#7 mit kleiner None, Aufloeser vor A5); Akzent > unter dem Akkord links',
-        unsicher='Zeichen vor B5 (4) und B6 (8) klein, als Kreuz gelesen (B#); Schlag 3-4 rechts: D#6 auf 9 und F#6 auf 12 aus Blobs gemessen (Kopfmitte zwischen zwei Lagen), Folge B#6 D#6 E6 G#6',
+        uncertain='Zeichen vor B5 (4) und B6 (8) klein, als Kreuz gelesen (B#); Schlag 3-4 rechts: D#6 auf 9 und F#6 auf 12 aus Blobs gemessen (Kopfmitte zwischen zwei Lagen), Folge B#6 D#6 E6 G#6',
     ),
     46: dict(  # Page 3, S3.8
         rh=[(0, 1, ['D#6']), (1, 1, ['F#5']), (2, 1, ['G#5']), (3, 1, ['B5']), (4, 1, ['A5']), (5, 1, ['B#4']), (6, 1, ['C#5']), (7, 1, ['E5']), (8, 1, ['D#5']), (9, 1, ['F#4']), (10, 1, ['G#4']), (11, 1, ['B4']), (12, 1, ['A4']), (13, 1, ['F#4']), (14, 1, ['D4']), (15, 1, ['C#4'])],
@@ -359,7 +359,7 @@ BARS = {
         ped=[],
         dyn=[(0, 'con forza'), (8, '<')],
         anm='links eine Oktave unter rechts (gleiche Toene); links ab Schlag 3 Bassschluessel; Aufloeser vor B5/B4 rechts und B4/B3 links (nach B#), vor D4/D3 auf 14; Bogen rechts aus S3.7 weiter',
-        unsicher='Zeichen vor B5 (3) und B4 links (3) als Aufloeser gelesen',
+        uncertain='Zeichen vor B5 (3) und B4 links (3) als Aufloeser gelesen',
     ),
     47: dict(  # Page 3, S3.9
         rh=[(0, 2, ['G#3', 'D#4', 'F#4', 'A4'], '>'), (2, 1, ['D#4']), (3, 1, ['E4']), (4, 1, ['E#4']), (5, 1, ['F#4']), (6, 1, ['E#4']), (7, 1, ['F#4']), (8, 1, ['F##4']), (9, 1, ['G#4']), (10, 1, ['F#4']), (11, 1, ['G4']), (12, 1, ['G#4']), (13, 1, ['A4']), (14, 1, ['D#4']), (15, 1, ['E4'])],
@@ -367,7 +367,7 @@ BARS = {
         ped=[],
         dyn=[(2, 'p'), (4, '<')],
         anm='Akkord rechts Achtel mit Keil, links Oktave B#1/B#2 Achtel mit Keil (Akzent darunter); links danach Achtel-, Viertel-, halbe Pause; rechts chromatische Wendung mit Bogen bis Taktende, Gabel < ueber den Takt; Zeichen: Kreuz vor E#4 (4), Doppelkreuz vor F##4 (8), Kreuz vor F#4 (10, hebt ## auf), Aufloeser vor G4 (11), Kreuz vor G#4 (12), Aufloeser vor E4 (15)',
-        unsicher='Oktave links B#1/B#2 (unterer Kopf zwischen A1 und B1 gemessen); Kopf auf 14 zwischen D4 und E4 gemessen, als D#4 gelesen',
+        uncertain='Oktave links B#1/B#2 (unterer Kopf zwischen A1 und B1 gemessen); Kopf auf 14 zwischen D4 und E4 gemessen, als D#4 gelesen',
     ),
     48: dict(  # Page 3, S3.10
         rh=[(0, 1, ['E#4'], '>'), (1, 1, ['F#4']), (2, 1, ['E#4']), (3, 1, ['F#4']), (4, 1, ['F##4']), (5, 1, ['G#4']), (6, 1, ['E#4']), (7, 1, ['F#4']), (8, 1, ['F##4']), (9, 1, ['G#4']), (10, 1, ['F#4']), (11, 1, ['G4']), (12, 1, ['G#4']), (13, 1, ['A4']), (14, 1, ['D#4']), (15, 1, ['E4'])],
@@ -375,7 +375,7 @@ BARS = {
         ped=[],
         dyn=[(0, '<')],
         anm='links Akkord arpeggiert (Schlangenlinie), Viertel, dann Viertel- und halbe Pause; rechts zwei Akzente > ueber dem Taktanfang, Bogen ueber den Takt, Gabel < weiter; Schlag 3-4 wie S3.9',
-        unsicher='Schlag 2 rechts (F##4 G#4 E#4 F#4) — Zeichen und ein fuenfter Fleck in der Gruppe nicht sicher getrennt; Zeichen vor dem ersten Kopf als Kreuz (E#4) gelesen; Akkord links: Zeichen vor F3 unklar (Kreuz oder Doppelkreuz), als F#3 gelesen',
+        uncertain='Schlag 2 rechts (F##4 G#4 E#4 F#4) — Zeichen und ein fuenfter Fleck in der Gruppe nicht sicher getrennt; Zeichen vor dem ersten Kopf als Kreuz (E#4) gelesen; Akkord links: Zeichen vor F3 unklar (Kreuz oder Doppelkreuz), als F#3 gelesen',
     ),
     49: dict(  # Page 3, S3.11
         rh=[(0, 1, ['E#4'], '>'), (1, 1, ['F#4']), (2, 1, ['E#4']), (3, 1, ['F#4']), (4, 1, ['F##4']), (5, 1, ['G#4']), (6, 1, ['E#4']), (7, 1, ['F#4']), (8, 1, ['F##4']), (9, 1, ['G#4']), (10, 1, ['F#4']), (11, 1, ['G4']), (12, 1, ['G#4']), (13, 1, ['A4']), (14, 1, ['F##4']), (15, 1, ['G#4'])],
@@ -383,7 +383,7 @@ BARS = {
         ped=[],
         dyn=[(8, 'cresc.')],
         anm='wie S3.10 bis Schlag 3; Schlag 4 G#4 A4 F##4 (Doppelkreuz) G#4 statt D#4 E4; Akzent > am Taktanfang, Bogen weiter',
-        unsicher='Zeichen in Schlag 2-3 nicht einzeln geprueft, Folge aus S3.10 uebernommen wo die Koepfe gleich liegen',
+        uncertain='Zeichen in Schlag 2-3 nicht einzeln geprueft, Folge aus S3.10 uebernommen wo die Koepfe gleich liegen',
     ),
     50: dict(  # Page 3, S3.12
         rh=[(0, 1, ['A4']), (1, 1, ['A#4']), (2, 1, ['G#4']), (3, 1, ['A4']), (4, 1, ['A4']), (5, 1, ['B4']), (6, 1, ['A#4']), (7, 1, ['A4']), (8, 1, ['B4']), (9, 1, ['C5']), (10, 1, ['A4']), (11, 1, ['B4']), (12, 1, ['B#4']), (13, 1, ['C#5']), (14, 1, ['B4']), (15, 1, ['B#4'])],
@@ -391,7 +391,7 @@ BARS = {
         ped=[],
         dyn=[(0, 'cresc.')],
         anm='links halbe Pause, Viertelpause, dann Sechzehntel abwaerts mit Bogen in den naechsten Takt; rechts chromatische Wendung weiter, Balken ab Schlag 3 unter den Koepfen; cresc. mit Strichen',
-        unsicher='GANZER TAKT RECHTS: Kopflagen gemessen (A A G A',
+        uncertain='GANZER TAKT RECHTS: Kopflagen gemessen (A A G A',
     ),
     51: dict(  # Page 3, S3.13
         rh=[(0, 1, ['C#5']), (1, 1, ['D#5']), (2, 1, ['B#4']), (3, 1, ['C#5']), (4, 1, ['D#5']), (5, 1, ['E5']), (6, 1, ['C#5']), (7, 1, ['D#5']), (8, 1, ['E5']), (9, 1, ['F#5']), (10, 1, ['D#5']), (11, 1, ['E5']), (12, 1, ['F#5']), (13, 1, ['G#5']), (14, 1, ['E5']), (15, 1, ['F#5'])],
@@ -399,7 +399,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='Reprise, wie Takt 1 (gleiche Lage rechts); links C#2 Achtel mit Staccato (keine Oktave C#3 sichtbar), Achtelpause, Violinschluessel, Achtel-Zweiklaenge mit Staccato und Achtelpausen; langer Bogen rechts',
-        unsicher='links nur C#2 (Takt 1 hatte C#2+C#3)',
+        uncertain='links nur C#2 (Takt 1 hatte C#2+C#3)',
     ),
     52: dict(  # Page 3, S3.14
         rh=[(0, 1, ['G#5']), (1, 1, ['A5']), (2, 1, ['G#5']), (3, 1, ['C#6']), (4, 1, ['F#5']), (5, 1, ['G#5']), (6, 1, ['F#5']), (7, 1, ['C#6']), (8, 1, ['E5']), (9, 1, ['F#5']), (10, 1, ['E5']), (11, 1, ['C#6']), (12, 1, ['D#5']), (13, 1, ['E5']), (14, 1, ['D#5']), (15, 1, ['C#6'])],
@@ -407,7 +407,7 @@ BARS = {
         ped=[],
         dyn=[(0, '>'), (4, '>'), (8, '>'), (12, '>')],
         anm='wie Takt 2; links Staccato an jedem Akkord, nach Schlag 1 Bassschluessel; Akzente > und Bogen je Gruppe rechts',
-        unsicher='letzter Akkord links: Koepfe auf F3, B3, D4 gemessen (Takt 2 hatte F#3+C#4+D#4); letzter Ton rechts C#6 (Takt 2: B5)',
+        uncertain='letzter Akkord links: Koepfe auf F3, B3, D4 gemessen (Takt 2 hatte F#3+C#4+D#4); letzter Ton rechts C#6 (Takt 2: B5)',
     ),
     53: dict(  # Page 3, S3.15
         rh=[(0, 1, ['C#5']), (1, 2, ['G#5']), (2, 1, ['E6']), (3, 1, ['A5']), (4, 1, ['B#4']), (5, 2, ['F#5']), (6, 1, ['D#6']), (7, 1, ['G#5']), (8, 1, ['G#4']), (9, 2, ['E5']), (10, 1, ['C#6']), (11, 1, ['F#5']), (12, 1, ['G#4']), (13, 2, ['D#5']), (14, 1, ['B#5']), (15, 1, ['E5'])],
@@ -422,7 +422,7 @@ BARS = {
         ped=[],
         dyn=[(2, 'f'), (12, '>')],
         anm='wie Takt 4; rechts Oktavspruenge in Sechzehnteln, je zwei unter einem kurzen Balken (kein Akkord auf 2 — der schwarze Block unter A4 ist der Balken); Staccato unter C#2',
-        unsicher='tiefster Kopf des Schlussakkords rechts auf B3 gemessen (Takt 4 im Entwurf: C#4); Zeichen vor A2 links auf 15 (Kreuz?) — A2 gelesen; Hinweis: Takt 4 im Entwurf hat auf 2 B3+D#4+A4, nach diesem Takt wohl nur A4; Akkord auf 12 unten C#4 statt der gemessenen B3 (Erkennung C4, wie Takt 4; S264); Bass auf 0 C#2 im Druck, Takt 4 D#2 (beide am Bild bestaetigt)',
+        uncertain='tiefster Kopf des Schlussakkords rechts auf B3 gemessen (Takt 4 im Entwurf: C#4); Zeichen vor A2 links auf 15 (Kreuz?) — A2 gelesen; Hinweis: Takt 4 im Entwurf hat auf 2 B3+D#4+A4, nach diesem Takt wohl nur A4; Akkord auf 12 unten C#4 statt der gemessenen B3 (Erkennung C4, wie Takt 4; S264); Bass auf 0 C#2 im Druck, Takt 4 D#2 (beide am Bild bestaetigt)',
     ),
     55: dict(  # Page 3, S3.17
         rh=[(0, 2, ['B3', 'D#4', 'G#4', 'B4']), (4, 2, ['C#4', 'D#4', 'F##4']), (8, 2, ['B3', 'D#4', 'G#4']), (12, 2, ['C#4', 'E4', 'G#4'])],
@@ -430,7 +430,7 @@ BARS = {
         ped=[],
         dyn=[(0, 'sfp')],
         anm='wie Takt 5; rechts Achtelakkorde mit Staccato, Achtelpausen; links Bogen ueber den Takt',
-        unsicher='Akkord auf 4 rechts: Doppelkreuz F4 sicher, darunter ein Klumpen (C#4+D#4 wie Takt 5 angenommen)',
+        uncertain='Akkord auf 4 rechts: Doppelkreuz F4 sicher, darunter ein Klumpen (C#4+D#4 wie Takt 5 angenommen)',
     ),
     56: dict(  # Page 3, S3.18
         rh=[(0, 2, ['B3', 'D#4', 'G#4']), (4, 2, ['C#4', 'E4', 'G#4']), (8, 2, ['D#4', 'G#4']), (12, 2, ['C#4', 'D#4', 'A#4'])],
@@ -438,7 +438,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='wie Takt 6; rechts Staccato, Achtelpausen; links Bogen je Gruppe',
-        unsicher='Akkord auf 12 unten ein Klumpen (C#4+D#4 wie Takt 6)',
+        uncertain='Akkord auf 12 unten ein Klumpen (C#4+D#4 wie Takt 6)',
     ),
     57: dict(  # Page 3, S3.19
         rh=[(0, 2, ['C#4', 'E4', 'G#4', 'B4']), (4, 4, ['D#5', 'A#5', 'D#6'], '>'), (8, 2, ['D#5', 'F##5', 'A#5', 'C#6']), (12, 4, ['D#4', 'A#4', 'D#5'], '>')],
@@ -446,7 +446,7 @@ BARS = {
         ped=[],
         dyn=[(4, '>'), (12, '>')],
         anm='neu gegen Takt 7: rechts Achtelakkord mit Staccato, Achtelpause, Viertelakkord mit Gabel >, Bogen/Haltebogen D#5 zum Achtelakkord auf 8, Achtelpause, Viertelakkord mit Gabel >; links Sechzehntel-Arpeggien unter einem Bogen ueber den Takt',
-        unsicher='ALLE Akkorde rechts: Kopflagen in diesem System um rund 0,4 Stufen hoch gemessen; Akkord auf 0 hat unten einen Klumpen (A3 oder B3 oder nur C#4), als C#4+E4+G#4+B4 gelesen; Akkord auf 4 ohne Kopf auf F/G5, aber zwei Zeichen davor (Kreuz/Doppelkreuz) — evtl. D#5+F##5+A#5+D#6; ob D#5 4→8 gehalten (Haltebogen) oder neu angeschlagen ist offen',
+        uncertain='ALLE Akkorde rechts: Kopflagen in diesem System um rund 0,4 Stufen hoch gemessen; Akkord auf 0 hat unten einen Klumpen (A3 oder B3 oder nur C#4), als C#4+E4+G#4+B4 gelesen; Akkord auf 4 ohne Kopf auf F/G5, aber zwei Zeichen davor (Kreuz/Doppelkreuz) — evtl. D#5+F##5+A#5+D#6; ob D#5 4→8 gehalten (Haltebogen) oder neu angeschlagen ist offen',
     ),
     58: dict(  # Page 3, S3.20
         rh=[(0, 2, ['D#4', 'G#4', 'B4']), (2, 1, ['E4']), (3, 1, ['F##4']), (4, 1, ['D#4']), (5, 1, ['G#4']), (6, 1, ['F##4']), (7, 1, ['A#4']), (8, 1, ['F#4']), (9, 1, ['B4']), (10, 1, ['A#4']), (11, 1, ['B#4']), (12, 1, ['G#4']), (13, 1, ['C#5']), (14, 1, ['B#4']), (15, 1, ['D#5'])],
@@ -454,7 +454,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='rechts Achtelakkord, dann Sechzehntel mit Hals nach oben unter einem langen Bogen; links G#2/G#3 Achtel mit Staccato, dann Achtel paarweise unter Boegen, Akzente > unter 2, 6, 10, 14',
-        unsicher='Zeichen rechts auf 8 (vor F4, zwei Zeichen — F#4 als Aufloesung des Doppelkreuzes gelesen) und 11 (Kreuz vor B4?); F#4 links auf 12 (Kopf mit Zeichen verschmolzen); Schlussakkord links (D4 und E4 im Sekundabstand gemessen)',
+        uncertain='Zeichen rechts auf 8 (vor F4, zwei Zeichen — F#4 als Aufloesung des Doppelkreuzes gelesen) und 11 (Kreuz vor B4?); F#4 links auf 12 (Kopf mit Zeichen verschmolzen); Schlussakkord links (D4 und E4 im Sekundabstand gemessen)',
     ),
     59: dict(  # Page 3, S3.21
         rh=[(0, 1, ['C#5']), (1, 1, ['D#5']), (2, 1, ['B#4']), (3, 1, ['C#5']), (4, 1, ['D#5']), (5, 1, ['E5']), (6, 1, ['C#5']), (7, 1, ['D#5']), (8, 1, ['E5']), (9, 1, ['F#5']), (10, 1, ['D#5']), (11, 1, ['E5']), (12, 1, ['F#5']), (13, 1, ['G#5']), (14, 1, ['E5']), (15, 1, ['F#5'])],
@@ -462,7 +462,7 @@ BARS = {
         ped=[],
         dyn=[(0, '<')],
         anm='wie S3.13 (Thema), langer Bogen und Gabel < unter dem Takt; links C#4+E4 im Bassschluessel (Hilfslinien), Achtelpause, Violinschluessel, Zweiklaenge mit Staccato',
-        unsicher='Lage C#4+E4 links auf 0 (Hilfslinien ueber dem Basssystem)',
+        uncertain='Lage C#4+E4 links auf 0 (Hilfslinien ueber dem Basssystem)',
     ),
     60: dict(  # Page 4, S4.1
         rh=[(0, 1, ['G#5']), (1, 1, ['A5']), (2, 1, ['G#5']), (3, 1, ['C#6']), (4, 1, ['F#5']), (5, 1, ['G#5']), (6, 1, ['F#5']), (7, 1, ['C#6']), (8, 1, ['E5']), (9, 1, ['F#5']), (10, 1, ['E5']), (11, 1, ['C#6']), (12, 1, ['D#5']), (13, 1, ['E5']), (14, 1, ['D#5']), (15, 1, ['C#6'])],
@@ -477,7 +477,7 @@ BARS = {
         ped=[],
         dyn=[(12, '>')],
         anm='wie Takt 3 bis Schlag 2, der zweite Ton jeder Gruppe mit Achtelfaehnchen (Dauer 2 wie im Entwurf); B5 und D5 mit Aufloesungszeichen (B natuerlich, D natuerlich: Cis7 mit kleiner None); links Schlaege 1-3 arpeggiert und staccato, Schlag 4 Viertel mit Akzent',
-        unsicher='Schlag 3 rechts erster Ton A4 (Takt 3 hat G#4), vor D5 ein Kreuz (Erinnerung); Akkord links auf 12: E3 mit Kreuz, B3, dazu zwei versetzte Koepfe (D4 links, rechts zwischen E4 und F4), Vorzeichen davor zwei Aufloesungszeichen und Kreuze nicht sicher zuzuordnen - gelesen E#3 B3 D4(natuerlich) E#4',
+        uncertain='Schlag 3 rechts erster Ton A4 (Takt 3 hat G#4), vor D5 ein Kreuz (Erinnerung); Akkord links auf 12: E3 mit Kreuz, B3, dazu zwei versetzte Koepfe (D4 links, rechts zwischen E4 und F4), Vorzeichen davor zwei Aufloesungszeichen und Kreuze nicht sicher zuzuordnen - gelesen E#3 B3 D4(natuerlich) E#4',
     ),
     62: dict(  # Page 4, S4.3
         rh=[(0, 1, ['A4']), (1, 1, ['C#5']), (2, 1, ['A5']), (3, 1, ['F#5']), (4, 1, ['A5']), (5, 1, ['C#6']), (6, 1, ['A6']), (7, 1, ['F#6']), (8, 1, ['C#6']), (9, 1, ['A5']), (10, 1, ['F#5']), (11, 1, ['C#5']), (12, 1, ['A4']), (13, 1, ['F#4']), (14, 1, ['D4']), (15, 1, ['A3'])],
@@ -520,7 +520,7 @@ BARS = {
         ped=[],
         dyn=[(0, '<')],
         anm='rechts Viertelakkorde unter einem Bogen; auf 12 mit B#3 links ein verminderter Septakkord (D# F# A B#)',
-        unsicher='Akkord auf 12 rechts: unter D#5 ein Stapel von B4 bis E4 ohne Luecke, aus den Kopfkanten gelesen als zwei Koepfe A4 und F#4',
+        uncertain='Akkord auf 12 rechts: unter D#5 ein Stapel von B4 bis E4 ohne Luecke, aus den Kopfkanten gelesen als zwei Koepfe A4 und F#4',
     ),
     68: dict(  # Page 4, S4.9
         rh=[(0, 4, ['E4', 'G#4', 'E5']), (4, 4, ['B#4', 'F#5']), (4, 1, ['D#4']), (5, 1, ['E4']), (6, 1, ['C#4']), (7, 1, ['D#4']), (8, 4, ['G#4', 'C#5', 'G#5']), (8, 1, ['E4']), (9, 1, ['F#4']), (10, 1, ['D#4']), (11, 1, ['E4']), (12, 4, ['C#5', 'A5']), (12, 1, ['F#4']), (13, 1, ['G#4']), (14, 1, ['E4']), (15, 1, ['F#4'])],
@@ -528,7 +528,7 @@ BARS = {
         ped=[],
         dyn=[(4, '<')],
         anm='die Sechzehntelkette geht ab Schlag 2 in die rechte Hand (Unterstimme, Haelse nach unten), links danach nichts gedruckt; Oberstimme Viertelakkorde unter Bogen, Kreuz vor B4 auf 4',
-        unsicher='untere Kette auf 8 und 12 ohne Vorzeichen gelesen als E4 (nicht E#4)',
+        uncertain='untere Kette auf 8 und 12 ohne Vorzeichen gelesen als E4 (nicht E#4)',
     ),
     69: dict(  # Page 4, S4.10
         rh=[(0, 8, ['C#5', 'E5', 'G#5']), (0, 1, ['G#4']), (1, 1, ['A4']), (2, 1, ['G#4']), (3, 1, ['F#4']), (4, 1, ['E4']), (5, 1, ['D#4']), (6, 1, ['C#4']), (7, 1, ['B3']), (8, 4, ['C#5', 'E5', 'G#5', 'C#6']), (12, 4, ['E5', 'G#5', 'C#6', 'E6'])],
@@ -543,7 +543,7 @@ BARS = {
         ped=[],
         dyn=[(0, 'fff'), (12, '>')],
         anm='rechts Viertelakkorde; Kreuze vor B4 und B3 im Akkord auf 12 (Gis7)',
-        unsicher='Akkord auf 8: neben C#6 ein nach links versetzter Kopf, gelesen als D#6 (Fis-Moll mit Sexte ueber F#); B#3 haengt unter der Hilfslinie C4',
+        uncertain='Akkord auf 8: neben C#6 ein nach links versetzter Kopf, gelesen als D#6 (Fis-Moll mit Sexte ueber F#); B#3 haengt unter der Hilfslinie C4',
     ),
     71: dict(  # Page 4, S4.12
         rh=[(0, 2, ['C#4', 'E4', 'G#4', 'C#5'], '>'), (4, 1, ['G#5'], '>'), (5, 1, ['A5']), (6, 1, ['G#5']), (7, 1, ['E6']), (8, 1, ['F##5'], '>'), (9, 1, ['G#5']), (10, 1, ['F##5']), (11, 1, ['E6']), (12, 1, ['F#5'], '>'), (13, 1, ['G#5']), (14, 1, ['F#5']), (15, 1, ['D#6'])],
@@ -558,7 +558,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='D6 mit Aufloesungszeichen (D natuerlich); E5 in Gruppe 2 mit Aufloesungszeichen; Kreuz vor D5 in Gruppe 3 (Erinnerung), Kreuz vor B5',
-        unsicher='links auf 4 G2+G3 mit Aufloesungszeichen, auf 8 und 12 G2 ohne Zeichen - nach der Regel G natuerlich gelesen (harmonisch waere G#2 denkbar)',
+        uncertain='links auf 4 G2+G3 mit Aufloesungszeichen, auf 8 und 12 G2 ohne Zeichen - nach der Regel G natuerlich gelesen (harmonisch waere G#2 denkbar)',
     ),
     73: dict(  # Page 4, S4.14
         rh=[(0, 1, ['C#5'], '>'), (1, 1, ['D#5']), (2, 1, ['C#5']), (3, 1, ['C#6']), (4, 1, ['G#5'], '>'), (5, 1, ['A5']), (6, 1, ['G#5']), (7, 1, ['E6']), (8, 1, ['F##5'], '>'), (9, 1, ['G#5']), (10, 1, ['F##5']), (11, 1, ['E6']), (12, 1, ['F#5'], '>'), (13, 1, ['G#5']), (14, 1, ['F#5']), (15, 1, ['D#6'])],
@@ -573,7 +573,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='Wiederholung von S4.13 (Koepfe und Vorzeichen an denselben Stellen erkannt)',
-        unsicher='wie S4.13 (G natuerlich links auf 8 und 12); der letzte Ton B#5 nur mit Vorzeichen erkannt, nicht einzeln vermessen',
+        uncertain='wie S4.13 (G natuerlich links auf 8 und 12); der letzte Ton B#5 nur mit Vorzeichen erkannt, nicht einzeln vermessen',
     ),
     75: dict(  # Page 4, S4.16
         rh=[(0, 1, ['C#5'], '>'), (1, 1, ['D#5']), (2, 1, ['C#5']), (3, 1, ['C#6']), (4, 1, ['G#5']), (5, 1, ['A5']), (6, 1, ['G#5']), (7, 1, ['E6']), (8, 1, ['G5']), (9, 1, ['Ab5']), (10, 1, ['G5']), (11, 1, ['E6']), (12, 1, ['F#5']), (13, 1, ['G#5']), (14, 1, ['F#5']), (15, 1, ['D#6'])],
@@ -581,7 +581,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='rechts Gruppe 3 Aufloesungszeichen vor G5 und b vor A5, Gruppe 4 Kreuz vor G5; links Achtelakkord, Achtelpause, ab Schlag 2 Sechzehntel ueber dem Bassystem (Hilfslinien) mit Akzent und Bogen je Gruppe, Doppelkreuz vor F4, Aufloesungszeichen vor G4 auf 8, Kreuz vor F4 und G3',
-        unsicher='links Gruppe 4 G4 ohne Vorzeichen - nach der Regel G natuerlich (harmonisch eher G#4)',
+        uncertain='links Gruppe 4 G4 ohne Vorzeichen - nach der Regel G natuerlich (harmonisch eher G#4)',
     ),
     76: dict(  # Page 4, S4.17
         rh=[(0, 1, ['E#5']), (1, 1, ['F#5']), (2, 1, ['E#5']), (3, 1, ['D6']), (4, 1, ['E5']), (5, 1, ['F#5']), (6, 1, ['E5']), (7, 1, ['C#6']), (8, 1, ['D#5']), (9, 1, ['E5']), (10, 1, ['D#5']), (11, 1, ['B#5']), (12, 1, ['D5']), (13, 1, ['Eb5']), (14, 1, ['D5']), (15, 1, ['B5'])],
@@ -610,7 +610,7 @@ BARS = {
         ped=[(0, 1)],
         dyn=[(2, 'fff')],
         anm='rechts Achtelakkord, dann Lauf mit Fingersatz 2 5 / 4 1 2 5 / 4 1 / ... (Wiederholung C#4 C#4 und C#5 C#5 mit Fingerwechsel); ab Schlag 4 "8" mit Punktlinie bis S4.21 Schlag 1 - klingend notiert; grosser Bogen bis S4.21; links Akkord arpeggiert mit Aufloesungszeichen vor E3 (Erinnerung), danach Achtel-, Viertel-, Halbe Pause; Ped. unter Schlag 1',
-        unsicher='letzter Ton auf 15 notiert C6 unter 8va (klingend C#7), Kopf knapp ueber der Hilfslinie C6',
+        uncertain='letzter Ton auf 15 notiert C6 unter 8va (klingend C#7), Kopf knapp ueber der Hilfslinie C6',
     ),
     80: dict(  # Page 4, S4.21
         rh=[(0, 1, ['E7']), (1, 1, ['G#6']), (2, 1, ['C#6']), (3, 1, ['C#6']), (4, 1, ['E6']), (5, 1, ['G#5']), (6, 1, ['C#5']), (7, 1, ['C#5']), (8, 1, ['E5']), (9, 1, ['G#4']), (10, 1, ['C#4']), (11, 1, ['C#4']), (12, 1, ['E4'])],
@@ -618,7 +618,7 @@ BARS = {
         ped=[],
         dyn=[],
         anm='Gruppe 1 unter 8va (klingend notiert, notiert E6 G#5 C#5 C#5), Fingersatz 5 2 1 4 / 5; absteigender Lauf, Gruppe 4 auf beide Systeme verteilt: E4 im oberen, G#3 C#3 C#3 im unteren mit Haelsen zum gemeinsamen Balken (Fingersatz 3), hier der linken Hand zugeordnet; links Akkord arpeggiert, dann Achtel-, Viertel-, Halbe Pause',
-        unsicher='C#4 auf 10 und 11 (Koepfe an der Hilfslinie C4, Mitte knapp darunter)',
+        uncertain='C#4 auf 10 und 11 (Koepfe an der Hilfslinie C4, Mitte knapp darunter)',
     ),
     81: dict(  # Page 4, S4.22
         rh=[(8, 2, ['C#5', 'E5', 'G#5', 'C#6']), (15, 1, ['C#4'])],
@@ -626,7 +626,7 @@ BARS = {
         ped=[],
         dyn=[(15, 'fff')],
         anm='rechts Halbe Pause, Achtelakkord, Achtelpause, Achtelpause, Sechzehntelpause, Sechzehntel C#4 (Hals nach oben, unter dem System); links Achtel C#2, Pausen, Akkord arpeggiert auf 8, Pausen, Sechzehntel C#1+C#2+C#3',
-        unsicher='rechter Akkord auf 8 als dichter Stapel gelesen (C#5 E5 G#5, oben C#6 an der Hilfslinie); tiefster Ton C#1 mit fuenf Hilfslinien, Kopf zwischen C1 und B0',
+        uncertain='rechter Akkord auf 8 als dichter Stapel gelesen (C#5 E5 G#5, oben C#6 an der Hilfslinie); tiefster Ton C#1 mit fuenf Hilfslinien, Kopf zwischen C1 und B0',
     ),
     82: dict(  # Page 4, S4.23
         rh=[(0, 16, ['C#4'])],
@@ -634,7 +634,7 @@ BARS = {
         ped=[(15, 0)],
         dyn=[],
         anm='Ganze mit Fermate ueber C#4 und unter dem Bass; C#1 in Klammern (wahlweise); Schlussstrich, Pedal-Stern nach dem letzten Takt; dies duerfte Takt 82 sein (Seite 4 hat 23 echte Takte; zaehlt die Erkennung auf den Seiten 1-3 zusammen 61 Abschnitte, waere es 83 - dann liegt vorher ein Scheinabschnitt, z. B. der schmale am Ende von Seite 2 System 3)',
-        unsicher='welche der unteren Ganzen in der Klammer stehen (gelesen: nur C#1)',
+        uncertain='welche der unteren Ganzen in der Klammer stehen (gelesen: nur C#1)',
     ),
 }
 

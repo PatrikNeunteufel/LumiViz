@@ -12,7 +12,7 @@
  * (Upright G7, CP-70 H6) only a pulse comes, then zero; silent bar instruments in the high range (PN2 a). Here per core
  * (hammer string: grand piano, upright, honky-tonk, CP-70; bar: every preset with a mallet) and per key and velocity level:
  * velocity, contact time, largest force, period, level of the raw tone and **tail** — the energy from the end
- * of the contact plus 1 ms against the whole, in dB. Only with `LUMIVIZ_LV6A_MEASUREMENT=<datei.md>`; writes the table there.
+ * of the contact plus 1 ms against the whole, in dB. Only with `LUMIVIZ_LV6A_MEASUREMENT=<file.md>`; writes the table there.
  ****************************************************************************************
  */
 #include <doctest.h>
@@ -96,7 +96,7 @@ TEST_CASE("Loop soft strike LV6 a (LUMIVIZ_LV6A_MEASUREMENT) — contact and tai
     const QString file = qEnvironmentVariable("LUMIVIZ_LV6A_MEASUREMENT");
     if (file.isEmpty())
     {
-        MESSAGE("LUMIVIZ_LV6A_MEASUREMENT=<datei.md> measures contact and tail per key and velocity level");
+        MESSAGE("LUMIVIZ_LV6A_MEASUREMENT=<file.md> measures contact and tail per key and velocity level");
         return;
     }
     namespace hammer = lumi::core_models::hammer;
@@ -244,7 +244,7 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MEASUREMENT) — hammer value
     const QString file = qEnvironmentVariable("LUMIVIZ_HS1_MEASUREMENT");
     if (file.isEmpty())
     {
-        MESSAGE("LUMIVIZ_HS1_MEASUREMENT=<datei.md> computes the sets of hammer values against all target quantities");
+        MESSAGE("LUMIVIZ_HS1_MEASUREMENT=<file.md> computes the sets of hammer values against all target quantities");
         return;
     }
     // Target quantities (finding modellierung/hammer-saite/2026-11-10_S186_befund_leiser_anschlag_diskant.md §5):
@@ -593,7 +593,7 @@ TEST_CASE("Loop soft strike HS-2 diagnosis (LUMIVIZ_HS2_MEASUREMENT) — brightn
     const QString file = qEnvironmentVariable("LUMIVIZ_HS2_MEASUREMENT");
     if (file.isEmpty())
     {
-        MESSAGE("LUMIVIZ_HS2_MEASUREMENT=<datei.md> splits the brightness per strength at C4/C6 (tone and force pulse per velocity level)");
+        MESSAGE("LUMIVIZ_HS2_MEASUREMENT=<file.md> splits the brightness per strength at C4/C6 (tone and force pulse per velocity level)");
         return;
     }
     // Finding S186 §5: with the sourced eps the hammer at C6 does not become brighter with the strength. Here per

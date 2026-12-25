@@ -186,20 +186,20 @@ def read_shaders(stdout: str) -> dict | None:
                   r"warp (\w+) comp (\w+)", stdout or "")
     if not m:
         return None
-    karte, mx, warp, comp = (int(m.group(i)) for i in range(1, 5))
+    card, mx, warp, comp = (int(m.group(i)) for i in range(1, 5))
     problem = []
     if max(warp, comp) > mx:
         problem.append(f"Preset {MD2_PS.get(max(warp, comp))} > genutzt {MD2_PS.get(mx)}")
-    if mx > karte:
-        problem.append(f"genutzt {MD2_PS.get(mx)} > Karte {MD2_PS.get(karte)}")
+    if mx > card:
+        problem.append(f"genutzt {MD2_PS.get(mx)} > Karte {MD2_PS.get(card)}")
     for part, ok in (("warp", m.group(5)), ("comp", m.group(6))):
         if ok != "ok" and ((warp if part == "warp" else comp) > 0):
             problem.append(f"{part}-Shader fehlt")
     if max(warp, comp) >= 4 and any(k in LAST_REF_ADAPTER for k in PS3_WITH_VS11_BLACK):
         problem.append(f"ps_3_0 mit vs_1_1 zeichnet auf '{LAST_REF_ADAPTER}' nicht "
                        "(--card 4090)")
-    return {"karte": karte, "max": mx, "warp": warp, "comp": comp,
-            "text": f"w{warp}/c{comp} ≤{mx} (Karte {karte})",
+    return {"karte": card, "max": mx, "warp": warp, "comp": comp,
+            "text": f"w{warp}/c{comp} ≤{mx} (Karte {card})",
             "problem": "; ".join(problem)}
 
 
@@ -401,20 +401,20 @@ def form_verdict(markers: list[dict]) -> tuple[str, str]:
     return "PRUEFEN", f"Frame {early['frames']}: MAE {early['mae']:.3f}{start_up}"
 
 
-def spread(images: dict, saaten: list, markers: list, idx: int) -> float:
+def spread(images: dict, seeds: list, markers: list, idx: int) -> float:
     """How much ONE side changes when only the start value changes.
 
     @param idx  0 = reference, 1 = LumiViz.
     """
     value_list = []
     for n in markers:
-        present = [images[(s, n)][idx] for s in saaten if (s, n) in images]
+        present = [images[(s, n)][idx] for s in seeds if (s, n) in images]
         for a, b in zip(present, present[1:]):
             value_list.append(float(np.abs(a - b).mean()))
     return max(value_list) if value_list else 0.0
 
 
-def total_verdict(per_seed: dict, images: dict, saaten: list,
+def total_verdict(per_seed: dict, images: dict, seeds: list,
                  markers: list) -> tuple:
     """Summarizes the seed runs — including the question of start dependence.
 
@@ -428,11 +428,11 @@ def total_verdict(per_seed: dict, images: dict, saaten: list,
     """
     if not per_seed:
         return "FEHLER", "nichts gemessen"
-    judge = [per_seed[s][0] for s in saaten if s in per_seed]
+    judge = [per_seed[s][0] for s in seeds if s in per_seed]
 
-    if len(saaten) > 1:
-        str_ref = spread(images, saaten, markers, 0)
-        str_lumi = spread(images, saaten, markers, 1)
+    if len(seeds) > 1:
+        str_ref = spread(images, seeds, markers, 0)
+        str_lumi = spread(images, seeds, markers, 1)
         difference = max(
             (w["mae"] for s in per_seed for w in per_seed[s][2]), default=0.0)
         if max(str_ref, str_lumi) > max(difference, OK_MAE):
@@ -445,10 +445,10 @@ def total_verdict(per_seed: dict, images: dict, saaten: list,
     rank = ["FEHLER", "REF-STUMM", "REF-SHADER", "BEFUND", "PRUEFEN",
             "BEIDE-STUMM", "OK"]
     worst = min(judge, key=lambda u: rank.index(u) if u in rank else 0)
-    for s in saaten:
+    for s in seeds:
         if s in per_seed and per_seed[s][0] == worst:
             reason = per_seed[s][1]
-            extra_part = f" [Saat 0x{s:X}]" if len(saaten) > 1 else ""
+            extra_part = f" [Saat 0x{s:X}]" if len(seeds) > 1 else ""
             return worst, (reason + extra_part if reason else extra_part.strip())
     return worst, ""
 
@@ -534,7 +534,7 @@ def main() -> int:
         return 2
 
     markers = [int(f) for f in str(args.frames).split(",") if f.strip()]
-    saaten = [int(s, 0) for s in str(args.seeds).split(",") if s.strip()]
+    seeds = [int(s, 0) for s in str(args.seeds).split(",") if s.strip()]
     out: Path = args.out.resolve()
 
     # Card (S81): set both exes to the same card for the run, then
@@ -547,53 +547,53 @@ def main() -> int:
         # A separate file per start — otherwise nvidia-smi overwrites the history
         # of an aborted run as soon as --resume starts
         log_file = out / f"gpu_protokoll_{time.strftime('%Y%m%d_%H%M%S')}.csv"
-        with measurement_run.karte(args.card, [REF_EXE, LUMI_EXE]) as id_, \
-                measurement_run.kerne(args.cores) as cores_text, \
+        with measurement_run.card(args.card, [REF_EXE, LUMI_EXE]) as id_, \
+                measurement_run.cores(args.cores) as cores_text, \
                 measurement_run.keep_awake(), \
                 measurement_run.gpu_log(log_file) as log:
             EXPECTED_CARD = id_
             print(f"Card: {args.card} (reference and test subject) — cores: {cores_text}"
                   + (f" — GPU log: {log_file.name}" if log else ""),
                   flush=True)
-            return compare(presets, markers, saaten, args, out)
+            return compare(presets, markers, seeds, args, out)
     except CardError as e:
         print(f"CANCELLED: {e}", flush=True)
         return 3
 
 
-def compare(presets: list, markers: list, saaten: list, args, out: Path) -> int:
+def compare(presets: list, markers: list, seeds: list, args, out: Path) -> int:
     """One format (`--size`) or several (`--formats`) — return value = exit code."""
     if not args.formats:
-        _, error_text = run_name(presets, args.size, markers, saaten, args, out)
+        _, error_text = run_name(presets, args.size, markers, seeds, args, out)
         return 1 if error_text else 0
 
     # --formats (S81): the same comparison per format, then ONE report that
     # puts the formats side by side (measurement_run.py explains the series)
     try:
-        formate = measurement_run.resolve_formats(args.formats)
+        formats = measurement_run.resolve_formats(args.formats)
     except ValueError as e:
         print(f"ERROR: {e}")
         return 2
     results = {}
     error_text = 0
-    for label, image_size in formate:
+    for label, image_size in formats:
         print(f"\n=== Format {label} ({image_size})", flush=True)
-        rows, f = run_name(presets, image_size, markers, saaten, args, out / image_size)
+        rows, f = run_name(presets, image_size, markers, seeds, args, out / image_size)
         error_text += f
         results[image_size] = {z[0]: z for z in rows}
-    format_report(presets, formate, results, saaten, out)
+    format_report(presets, formats, results, seeds, out)
     return 1 if error_text else 0
 
 
-def early_mae(per_seed: dict, saaten: list) -> float | None:
+def early_mae(per_seed: dict, seeds: list) -> float | None:
     """MAE of the earliest marker at the first start value (None = not measured)."""
-    for s in saaten:
+    for s in seeds:
         if s in per_seed and per_seed[s][2]:
             return per_seed[s][2][0]["mae"]
     return None
 
 
-def format_report(presets: list, formate: list, results: dict, saaten: list,
+def format_report(presets: list, formats: list, results: dict, seeds: list,
                   out: Path) -> None:
     """Formats side by side: verdict + earliest MAE per format, plus the
     format verdict. FORMATABHAENGIG = green in at least one format
@@ -603,18 +603,18 @@ def format_report(presets: list, formate: list, results: dict, saaten: list,
     dependent_count = 0
     for milk in presets:
         cells, maes, buffer = [], [], []
-        for _label, image_size in formate:
+        for _label, image_size in formats:
             z = results.get(image_size, {}).get(milk.stem)
             if z is None:
                 cells.append("–")
                 continue
             _stem, per_seed, verdict, _reason = z
-            mae = early_mae(per_seed, saaten)
+            mae = early_mae(per_seed, seeds)
             cells.append(f"{verdict} {mae:.3f}" if mae is not None else verdict)
             if mae is not None and verdict not in ("FEHLER", "REF-STUMM", "REF-SHADER",
                                                   "BEIDE-STUMM"):
                 maes.append(mae)
-            for s in saaten:
+            for s in seeds:
                 for w in (per_seed[s][2] if s in per_seed else []):
                     pr = w.get("puffer_ref")
                     if pr and tuple(pr) != tuple(w["puffer_lumi"]):
@@ -637,14 +637,14 @@ def format_report(presets: list, formate: list, results: dict, saaten: list,
                 f"(≤ {OK_MAE}), in einem anderen Befund (> {FINDING_MAE}): der "
                 "Fehler hängt an Form oder Größe. Einzelberichte je Format in "
                 "den Unterordnern.\n\n")
-        f.write("| Preset | " + " | ".join(f"{b} ({g})" for b, g in formate)
+        f.write("| Preset | " + " | ".join(f"{b} ({g})" for b, g in formats)
                 + " | Format-Urteil | Puffer |\n")
-        f.write("|---" * (len(formate) + 3) + "|\n")
+        f.write("|---" * (len(formats) + 3) + "|\n")
         f.write("\n".join(rows_md) + "\n")
     print(f"\nFormat report: {report_text} — {dependent_count} format-dependent")
 
 
-def run_name(presets: list, size: str, markers: list, saaten: list, args,
+def run_name(presets: list, size: str, markers: list, seeds: list, args,
          out: Path) -> tuple[list, int]:
     """ONE comparison run in ONE format; writes report.md.
 
@@ -662,7 +662,7 @@ def run_name(presets: list, size: str, markers: list, saaten: list, args,
         images = {}        # (seed, marker) -> (ref_img, lumi_img)
         verdict, reason = "FEHLER", ""
         try:
-            for seed in saaten:
+            for seed in seeds:
                 value_list = []
                 for n in markers:
                     ref_bmp, ref_muted, ref_buffer = run_ref(
@@ -709,7 +709,7 @@ def run_name(presets: list, size: str, markers: list, saaten: list, args,
                     montage(ref_img, lumi_img,
                             out / "montage" / f"{milk.stem}_s{seed:x}_f{n}.png")
                 per_seed[seed] = form_verdict(value_list) + (value_list,)
-            verdict, reason = total_verdict(per_seed, images, saaten, markers)
+            verdict, reason = total_verdict(per_seed, images, seeds, markers)
         except CardError:
             raise  # wrong card: do not go on per preset, the whole run is invalid
         except Exception as e:  # noqa: BLE001 — go on with the next preset
@@ -718,7 +718,7 @@ def run_name(presets: list, size: str, markers: list, saaten: list, args,
         rows.append((milk.stem, per_seed, verdict, reason))
         numbers = " · ".join(
             f"s{seed:x}:" + ",".join(f"{w['mae']:.3f}" for w in per_seed[seed][2])
-            for seed in saaten if seed in per_seed)
+            for seed in seeds if seed in per_seed)
         print(f"  {verdict:14s} {milk.stem}  {numbers}"
               f"{'  — ' + reason if reason else ''}")
 
@@ -728,7 +728,7 @@ def run_name(presets: list, size: str, markers: list, saaten: list, args,
                 f"Muster {args.audio_pattern}\n\n")
         f.write("Ein Prozess je Preset, Marke und Startwert (Aufgabe 1 des "
                 "Kalibrier-Plans). Urteil an der Montage, Zahlen ordnen ein.\n\n")
-        f.write("Startwerte: " + ", ".join(f"`0x{s:X}`" for s in saaten)
+        f.write("Startwerte: " + ", ".join(f"`0x{s:X}`" for s in seeds)
                 + " — auf BEIDEN Seiten gesetzt (`--seed` bzw. "
                   "`LUMIVIZ_MILKDROP_SEED`). `0x0` ist der Kaltstart des "
                   "Originals: der Kern nullt den Feedback-Puffer im ersten "
@@ -742,13 +742,13 @@ def run_name(presets: list, size: str, markers: list, saaten: list, args,
             + ". Shader-Spalte: Preset-Stufen warp/comp ≤ vom Kern genutzt "
               "(Karte kann) — 2 = ps_2_0, 3 = ps_2_x, 4 = ps_3_0. "
               "`REF-SHADER` = die Referenz zeichnet nicht das Original.\n\n")
-        header = [f"MAE 0x{s:X} f{n}" for s in saaten for n in markers]
+        header = [f"MAE 0x{s:X} f{n}" for s in seeds for n in markers]
         f.write("| Preset | " + " | ".join(header) + " | Shader Ref | Urteil | Anmerkung |\n")
         f.write("|---" * (len(header) + 4) + "|\n")
         for stem, per_seed, verdict, reason in rows:
             columns = []
             shader = "–"
-            for s in saaten:
+            for s in seeds:
                 maes = ({w["frames"]: w["mae"] for w in per_seed[s][2]}
                         if s in per_seed else {})
                 columns += [f"{maes[n]:.3f}" if n in maes else "–"

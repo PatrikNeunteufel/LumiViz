@@ -250,7 +250,7 @@ std::vector<double> testPlate(double a, double b, double h, int modes)
     return errorText;
 }
 
-TEST_CASE("Loop Koerper 31c-3 Navier")
+TEST_CASE("Loop Body 31c-3 Navier")
 {
     // 8 mm spruce, the first four modes: the error falls with the order, k = 3 hits to 0.5 %
     const auto errorText = testPlate(0.3, 0.2, 0.008, 4);
@@ -259,7 +259,7 @@ TEST_CASE("Loop Koerper 31c-3 Navier")
     CHECK(errorText[2] < 0.005);
 }
 
-TEST_CASE("Loop Koerper 31c-3 Locking")
+TEST_CASE("Loop Body 31c-3 Locking")
 {
     // EL1 a: on a thin test plate k = 3 must not lie more than about 1 % too high
     for (const double h : {0.002, 0.001})
@@ -639,7 +639,7 @@ TEST_CASE("Loop body KQ20 rim sections")
     CHECK(findingWith(wrongButton, "must leave a part of the rim held"));
 }
 
-TEST_CASE("Loop Koerper 31c-3 Steinway D")
+TEST_CASE("Loop Body 31c-3 Steinway D")
 {
     kp::BuildPlan plan;
     REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBuildPlanExtension), plan),
@@ -1026,11 +1026,11 @@ TEST_CASE("Loop body KQ46 point springs")
     kp::BuildPlan back;
     REQUIRE(fromJson(json, back));
     CHECK(back == springMounted);
-    QJsonObject acht = json;
-    acht.remove(QStringLiteral("pointSprings"));
-    acht[QStringLiteral("version")] = 8;
+    QJsonObject eighth = json;
+    eighth.remove(QStringLiteral("pointSprings"));
+    eighth[QStringLiteral("version")] = 8;
     kp::BuildPlan old;
-    REQUIRE(fromJson(acht, old));
+    REQUIRE(fromJson(eighth, old));
     CHECK(old.pointSprings.empty());
     CHECK(old == plan);
     // the fingerprint depends on the springs
