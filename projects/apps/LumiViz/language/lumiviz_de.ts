@@ -397,6 +397,179 @@ Doppelklick: in das Panel Loop laden</translation>
     </message>
 </context>
 <context>
+    <name>KaraokePanel</name>
+    <message>
+        <source>&quot;%1&quot; exists. Overwrite it?</source>
+        <translation>„%1“ besteht schon. Überschreiben?</translation>
+    </message>
+    <message>
+        <source>%1 has unsaved changes.</source>
+        <translation>%1 hat ungespeicherte Änderungen.</translation>
+    </message>
+    <message>
+        <source>(custom)</source>
+        <translation>(eigenes)</translation>
+    </message>
+    <message>
+        <source>(unsaved) – %1</source>
+        <translation>(ungespeichert) – %1</translation>
+    </message>
+    <message>
+        <source>Back to the built-in look of the karaoke layer.</source>
+        <translation>Zurück zum eingebauten Aussehen der Karaoke-Ebene.</translation>
+    </message>
+    <message>
+        <source>Could not load &quot;%1&quot;.</source>
+        <translation>„%1“ konnte nicht geladen werden.</translation>
+    </message>
+    <message>
+        <source>Could not load:
+%1
+%2</source>
+        <translation>Laden nicht möglich:
+%1
+%2</translation>
+    </message>
+    <message>
+        <source>Could not save &quot;%1&quot;.</source>
+        <translation>„%1“ konnte nicht gespeichert werden.</translation>
+    </message>
+    <message>
+        <source>Could not save:
+%1</source>
+        <translation>Speichern nicht möglich:
+%1</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>Default Karaoke Layer</source>
+        <translation>Standard-Karaoke-Ebene</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>Delete Trail Preset</source>
+        <translation>Trail-Preset löschen</translation>
+    </message>
+    <message>
+        <source>Delete your trail preset &quot;%1&quot;?</source>
+        <translation>Das eigene Trail-Preset „%1“ löschen?</translation>
+    </message>
+    <message>
+        <source>Deletes the selected trail preset. Only your own presets can be deleted.</source>
+        <translation>Löscht das ausgewählte Trail-Preset. Löschen lassen sich nur eigene Presets.</translation>
+    </message>
+    <message>
+        <source>Karaoke</source>
+        <translation>Karaoke</translation>
+    </message>
+    <message>
+        <source>Karaoke on</source>
+        <translation>Karaoke an</translation>
+    </message>
+    <message>
+        <source>Karaoke preset</source>
+        <translation>Karaoke-Preset</translation>
+    </message>
+    <message>
+        <source>Load Karaoke Preset</source>
+        <translation>Karaoke-Preset laden</translation>
+    </message>
+    <message>
+        <source>LumiViz Karaoke Preset (*.lvkar)</source>
+        <translation>LumiViz-Karaoke-Preset (*.lvkar)</translation>
+    </message>
+    <message>
+        <source>LumiViz Karaoke Preset (*.lvkar);;All Files (*)</source>
+        <translation>LumiViz-Karaoke-Preset (*.lvkar);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Lyrics</source>
+        <translation>Songtext</translation>
+    </message>
+    <message>
+        <source>Lyrics Trail</source>
+        <translation>Lyrics Trail</translation>
+    </message>
+    <message>
+        <source>My Trail</source>
+        <translation>Eigener Trail</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Name:</translation>
+    </message>
+    <message>
+        <source>Preset shows its own lyrics</source>
+        <translation>Preset zeigt eigenen Songtext</translation>
+    </message>
+    <message>
+        <source>Save As…</source>
+        <translation>Speichern unter…</translation>
+    </message>
+    <message>
+        <source>Save Karaoke Preset</source>
+        <translation>Karaoke-Preset speichern</translation>
+    </message>
+    <message>
+        <source>Save Trail Preset</source>
+        <translation>Trail-Preset speichern</translation>
+    </message>
+    <message>
+        <source>Save them before continuing?</source>
+        <translation>Vor dem Fortfahren speichern?</translation>
+    </message>
+    <message>
+        <source>Saves the trail list as your own trail preset under a name.</source>
+        <translation>Speichert die Trail-Liste unter einem Namen als eigenes Trail-Preset.</translation>
+    </message>
+    <message>
+        <source>Shows the lyrics of the playing track on top of every preset, without a Lyrics node in the chain. If the preset has its own enabled Lyrics node, the preset wins and the layer steps back.</source>
+        <translation>Zeigt den Songtext des laufenden Titels über jedem Preset, ohne Lyrics-Knoten in der Kette. Hat das Preset einen eigenen eingeschalteten Lyrics-Knoten, gilt das Preset, und die Ebene tritt zurück.</translation>
+    </message>
+    <message>
+        <source>The current trail is not saved as a trail preset. Replace it with &quot;%1&quot;?</source>
+        <translation>Der aktuelle Trail ist nicht als Trail-Preset gespeichert. Durch „%1“ ersetzen?</translation>
+    </message>
+    <message>
+        <source>The karaoke layer</source>
+        <translation>Die Karaoke-Ebene</translation>
+    </message>
+    <message>
+        <source>The line that just ended drifts away behind the running line. The list below works on the trail image only; the Lyrics Trail at its end is fixed.</source>
+        <translation>Die gerade beendete Zeile treibt hinter der laufenden Zeile davon. Die Liste darunter wirkt nur auf das Bild des Trails; der Lyrics Trail an ihrem Ende ist fest.</translation>
+    </message>
+    <message>
+        <source>The running preset has its own enabled Lyrics node. It shows the lyrics its own way, and the karaoke layer steps back while it runs.</source>
+        <translation>Das laufende Preset hat einen eigenen eingeschalteten Lyrics-Knoten. Es zeigt den Songtext auf seine Weise, und die Karaoke-Ebene tritt zurück, solange es läuft.</translation>
+    </message>
+    <message>
+        <source>This file is the running karaoke layer itself — it saves on its own. Please choose another name.</source>
+        <translation>Diese Datei ist die laufende Karaoke-Ebene selbst — sie speichert sich von allein. Bitte einen anderen Namen wählen.</translation>
+    </message>
+    <message>
+        <source>Trail on</source>
+        <translation>Trail an</translation>
+    </message>
+    <message>
+        <source>Trail preset</source>
+        <translation>Trail-Preset</translation>
+    </message>
+    <message>
+        <source>Trail preset:</source>
+        <translation>Trail-Preset:</translation>
+    </message>
+    <message>
+        <source>Trail presets: the list below as a whole, including the Lyrics Trail at its end. Choosing one replaces the trail only — font, colours and position of the line stay. Built-in presets come first, your own follow below the line.</source>
+        <translation>Trail-Presets: die Liste darunter als Ganzes, samt dem Lyrics Trail an ihrem Ende. Eine Auswahl ersetzt nur den Trail — Schrift, Farben und Position der Zeile bleiben. Mitgelieferte Presets stehen zuerst, die eigenen folgen unter dem Strich.</translation>
+    </message>
+</context>
+<context>
     <name>LyricsAlternativesDialog</name>
     <message>
         <source>%1 lines</source>
@@ -1038,6 +1211,3941 @@ Doppelklick: in das Panel Loop laden</translation>
     </message>
 </context>
 <context>
+    <name>MultiEffectPanel</name>
+    <message>
+        <source>   (missing in the chain)</source>
+        <translation>   (fehlt in der Kette)</translation>
+    </message>
+    <message>
+        <source>  Angle (°)</source>
+        <translation>  Winkel (°)</translation>
+    </message>
+    <message>
+        <source>  Centre X (0–1)</source>
+        <translation>  Mitte X (0–1)</translation>
+    </message>
+    <message>
+        <source>  Centre Y (0–1)</source>
+        <translation>  Mitte Y (0–1)</translation>
+    </message>
+    <message>
+        <source>  Direction (°)</source>
+        <translation>  Richtung (°)</translation>
+    </message>
+    <message>
+        <source>  Strength (0–1)</source>
+        <translation>  Stärke (0–1)</translation>
+    </message>
+    <message>
+        <source>  Strength (px/frame)</source>
+        <translation>  Stärke (px/Frame)</translation>
+    </message>
+    <message>
+        <source> (off)</source>
+        <translation> (aus)</translation>
+    </message>
+    <message>
+        <source> Readable and writable in per_frame code as %1 (radians).</source>
+        <translation> In per_frame-Code lesbar und schreibbar als %1 (Radiant).</translation>
+    </message>
+    <message>
+        <source> active</source>
+        <translation> aktiv</translation>
+    </message>
+    <message>
+        <source> ms</source>
+        <translation> ms</translation>
+    </message>
+    <message>
+        <source> s</source>
+        <translation> s</translation>
+    </message>
+    <message>
+        <source> · Code (per Frame)</source>
+        <translation> · Code (je Frame)</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; exists. Overwrite it?</source>
+        <translation>„%1“ gibt es schon. Überschreiben?</translation>
+    </message>
+    <message>
+        <source>%1 (not found)</source>
+        <translation>%1 (nicht gefunden)</translation>
+    </message>
+    <message>
+        <source>%1 (own)</source>
+        <translation>%1 (eigene)</translation>
+    </message>
+    <message>
+        <source>%1 by %2 — licence: %3</source>
+        <translation>%1 von %2 — Lizenz: %3</translation>
+    </message>
+    <message>
+        <source>%1 iChannel%2</source>
+        <translation>%1 iChannel%2</translation>
+    </message>
+    <message>
+        <source>(default font)</source>
+        <translation>(Standardschrift)</translation>
+    </message>
+    <message>
+        <source>(missing) %1</source>
+        <translation>(fehlt) %1</translation>
+    </message>
+    <message>
+        <source>(no favorites or recent presets yet)</source>
+        <translation>(noch keine Favoriten oder zuletzt verwendeten Presets)</translation>
+    </message>
+    <message>
+        <source>(no name)</source>
+        <translation>(ohne Namen)</translation>
+    </message>
+    <message>
+        <source>(no parameters)</source>
+        <translation>(keine Parameter)</translation>
+    </message>
+    <message>
+        <source>(none)</source>
+        <translation>(keine)</translation>
+    </message>
+    <message>
+        <source>(not connected) %1</source>
+        <translation>(nicht verbunden) %1</translation>
+    </message>
+    <message>
+        <source>(unsaved) – %1</source>
+        <translation>(ungespeichert) – %1</translation>
+    </message>
+    <message>
+        <source>(untitled)</source>
+        <translation>(ohne Titel)</translation>
+    </message>
+    <message>
+        <source>+ Input</source>
+        <translation>+ Eingang</translation>
+    </message>
+    <message>
+        <source>+ New empty effect chain</source>
+        <translation>+ Neue leere Effektkette</translation>
+    </message>
+    <message>
+        <source>+ stop</source>
+        <translation>+ Farbstopp</translation>
+    </message>
+    <message>
+        <source>0 = bottom edge, 1 = top edge.</source>
+        <translation>0 = unterer Rand, 1 = oberer Rand.</translation>
+    </message>
+    <message>
+        <source>0 = left edge, 1 = right edge.</source>
+        <translation>0 = linker Rand, 1 = rechter Rand.</translation>
+    </message>
+    <message>
+        <source>0 = outwards, 90 = counter-clockwise swirl, 180 = pull inwards, 270 = clockwise swirl; spirals in between.</source>
+        <translation>0 = nach außen, 90 = Wirbel gegen den Uhrzeigersinn, 180 = Sog nach innen, 270 = Wirbel im Uhrzeigersinn; dazwischen Spiralen.</translation>
+    </message>
+    <message>
+        <source>0 = right, 90 = up, 180 = left, 270 = down.</source>
+        <translation>0 = rechts, 90 = oben, 180 = links, 270 = unten.</translation>
+    </message>
+    <message>
+        <source>0 = sharp, 1 = full half-pixel oscillation.</source>
+        <translation>0 = scharf, 1 = volle Schwingung um ein halbes Pixel.</translation>
+    </message>
+    <message>
+        <source>0=Alpha · 1=Decal · 2=Add · 3=SrcColor · 4=Colorkey</source>
+        <translation>0=Alpha · 1=Decal · 2=Add · 3=SrcColor · 4=Colorkey</translation>
+    </message>
+    <message>
+        <source>1 px/frame = 60 px/s at 60 fps.</source>
+        <translation>1 px/Frame = 60 px/s bei 60 fps.</translation>
+    </message>
+    <message>
+        <source>50/50</source>
+        <translation>50/50</translation>
+    </message>
+    <message>
+        <source>7×7 convolution kernel (row-major). The weighted sum is divided by &apos;Scale&apos; and shifted by &apos;Bias&apos;.</source>
+        <translation>7×7-Faltungskernel (zeilenweise). Die gewichtete Summe wird durch &apos;Skalierung&apos; geteilt und um &apos;Bias&apos; verschoben.</translation>
+    </message>
+    <message>
+        <source>A host group cannot sit inside a host group (depth rule) — please select a position outside every group.</source>
+        <translation>Eine Host-Gruppe kann nicht in einer Host-Gruppe stehen (Tiefenregel) — bitte eine Stelle außerhalb jeder Gruppe wählen.</translation>
+    </message>
+    <message>
+        <source>A preset without a single field would do nothing when loaded.</source>
+        <translation>Ein Preset ohne ein einziges Feld hätte beim Laden keine Wirkung.</translation>
+    </message>
+    <message>
+        <source>AO</source>
+        <translation>AO</translation>
+    </message>
+    <message>
+        <source>API key</source>
+        <translation>API-Schlüssel</translation>
+    </message>
+    <message>
+        <source>API key missing. Create one for free: shadertoy.com → Profile → Apps, then enter it here (stays local).</source>
+        <translation>API-Schlüssel fehlt. Kostenlos anlegen: shadertoy.com → Profile → Apps, dann hier eintragen (bleibt lokal).</translation>
+    </message>
+    <message>
+        <source>AVS buffer %1</source>
+        <translation>AVS-Puffer %1</translation>
+    </message>
+    <message>
+        <source>AVS color table — cycled over time.</source>
+        <translation>AVS-Farbtabelle — wird über die Zeit durchlaufen.</translation>
+    </message>
+    <message>
+        <source>AVS color table — the dots cycle through these over time.</source>
+        <translation>AVS-Farbtabelle — die Punkte durchlaufen sie über die Zeit.</translation>
+    </message>
+    <message>
+        <source>AVS color table — the scope cycles through these over time in the Color table / blend modes (one step every &apos;Cycle frames&apos;).</source>
+        <translation>AVS-Farbtabelle — das Scope durchläuft sie über die Zeit in den Modi Farbtabelle / Mischung (ein Schritt alle &apos;Zyklus-Frames&apos;).</translation>
+    </message>
+    <message>
+        <source>AVS color table — the scope cycles through these over time.</source>
+        <translation>AVS-Farbtabelle — das Scope durchläuft sie über die Zeit.</translation>
+    </message>
+    <message>
+        <source>AVS reference value</source>
+        <translation>AVS-Referenzwert</translation>
+    </message>
+    <message>
+        <source>Absolute</source>
+        <translation>Absolut</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add another image input. The name must match the sampler in the shader.</source>
+        <translation>Einen weiteren Bildeingang hinzufügen. Der Name muss dem Sampler im Shader entsprechen.</translation>
+    </message>
+    <message>
+        <source>Add buffer</source>
+        <translation>Puffer hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add color</source>
+        <translation>Farbe hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add custom shape</source>
+        <translation>Eigene Form hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add custom wave</source>
+        <translation>Eigene Welle hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add module</source>
+        <translation>Modul hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add preset</source>
+        <translation>Preset hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add sprite…</source>
+        <translation>Sprite hinzufügen…</translation>
+    </message>
+    <message>
+        <source>Add trail preset</source>
+        <translation>Trail-Preset hinzufügen</translation>
+    </message>
+    <message>
+        <source>Additional acceleration per particle in UV/s² (on top of gravity and drag). ⓘ shows the contract and the uniforms; ⤢ opens the large editor. Empty = no additional force.</source>
+        <translation>Zusätzliche Beschleunigung je Partikel in UV/s² (zu Schwerkraft und Luftwiderstand hinzu). ⓘ zeigt den Vertrag und die Uniforms; ⤢ öffnet den großen Editor. Leer = keine zusätzliche Kraft.</translation>
+    </message>
+    <message>
+        <source>Additive</source>
+        <translation>Additiv</translation>
+    </message>
+    <message>
+        <source>Additive (both)</source>
+        <translation>Additiv (beide)</translation>
+    </message>
+    <message>
+        <source>Additive (glow)</source>
+        <translation>Additiv (Glow)</translation>
+    </message>
+    <message>
+        <source>Additive glow: downsample, separable 25-tap gaussian, add back (the &quot;Lights&quot; bloom — threshold 0 = reference). Display-only by default: the glow is mixed in at present time and never feeds back into the chain (uncheck for glow trails — accumulates in feedback chains!).</source>
+        <translation>Additives Leuchten: verkleinern, separierbarer Gauß mit 25 Abtastungen, wieder addieren (der „Lights“-Bloom — Schwellwert 0 = Referenz). Standardmäßig nur in der Anzeige: das Leuchten wird bei der Ausgabe zugemischt und fließt nie in die Kette zurück (für Leuchtspuren den Haken entfernen — summiert sich in Feedback-Ketten auf!).</translation>
+    </message>
+    <message>
+        <source>Adds the trail preset as an Effect List (output: Additive). It follows the first Lyrics node of the chain; place it before that node.</source>
+        <translation>Fügt das Trail-Preset als Effect List hinzu (Ausgabe: Additiv). Es folgt dem ersten Lyrics-Knoten der Kette; es gehört vor diesen Knoten.</translation>
+    </message>
+    <message>
+        <source>Adds this preset as a preset reference:
+%1</source>
+        <translation>Fügt dieses Preset als Preset-Referenz hinzu:
+%1</translation>
+    </message>
+    <message>
+        <source>Adjustable</source>
+        <translation>Einstellbar</translation>
+    </message>
+    <message>
+        <source>Adjustable alpha</source>
+        <translation>Einstellbares Alpha</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Alle</translation>
+    </message>
+    <message>
+        <source>All modules…</source>
+        <translation>Alle Module…</translation>
+    </message>
+    <message>
+        <source>All three tools off — like the original: the image stands still and sharp.</source>
+        <translation>Alle drei Werkzeuge aus — wie im Original: das Bild steht still und scharf.</translation>
+    </message>
+    <message>
+        <source>All ticked</source>
+        <translation>Alle angehakten</translation>
+    </message>
+    <message>
+        <source>Allow camera (this app run)</source>
+        <translation>Kamera erlauben (dieser App-Lauf)</translation>
+    </message>
+    <message>
+        <source>Alpha</source>
+        <translation>Alpha</translation>
+    </message>
+    <message>
+        <source>Alpha (mv_a)</source>
+        <translation>Alpha (mv_a)</translation>
+    </message>
+    <message>
+        <source>Alpha by volume</source>
+        <translation>Alpha nach Lautstärke</translation>
+    </message>
+    <message>
+        <source>Alternate (restore first)</source>
+        <translation>Abwechselnd (erst zurückholen)</translation>
+    </message>
+    <message>
+        <source>Alternate (save first)</source>
+        <translation>Abwechselnd (erst speichern)</translation>
+    </message>
+    <message>
+        <source>Alternatives…</source>
+        <translation>Alternativen…</translation>
+    </message>
+    <message>
+        <source>Ambient</source>
+        <translation>Umgebung</translation>
+    </message>
+    <message>
+        <source>Amount</source>
+        <translation>Menge</translation>
+    </message>
+    <message>
+        <source>Amplitude</source>
+        <translation>Amplitude</translation>
+    </message>
+    <message>
+        <source>Angle</source>
+        <translation>Winkel</translation>
+    </message>
+    <message>
+        <source>App setting</source>
+        <translation>App-Einstellung</translation>
+    </message>
+    <message>
+        <source>Apply channel</source>
+        <translation>Kanal anwenden</translation>
+    </message>
+    <message>
+        <source>Arbitrary</source>
+        <translation>Frei wählbar</translation>
+    </message>
+    <message>
+        <source>Artist – Title</source>
+        <translation>Künstler – Titel</translation>
+    </message>
+    <message>
+        <source>Artist – Title (Year)</source>
+        <translation>Künstler – Titel (Jahr)</translation>
+    </message>
+    <message>
+        <source>Asks for the image file and adds a sprite that shows it.</source>
+        <translation>Fragt nach der Bilddatei und fügt ein Sprite hinzu, das sie zeigt.</translation>
+    </message>
+    <message>
+        <source>Aspect ratio (waves)</source>
+        <translation>Seitenverhältnis (Wellen)</translation>
+    </message>
+    <message>
+        <source>Assign a .lrc or .txt file to the playing track. The file is copied to the user folder under the name of the track and replaces a file of that name there; the original stays where it is.</source>
+        <translation>Dem laufenden Titel eine .lrc- oder .txt-Datei zuordnen. Die Datei wird unter dem Namen des Titels in den Benutzerordner kopiert und ersetzt dort eine Datei dieses Namens; das Original bleibt, wo es ist.</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <source>Audio (spectrum)</source>
+        <translation>Audio (Spektrum)</translation>
+    </message>
+    <message>
+        <source>Audio (waveform)</source>
+        <translation>Audio (Wellenform)</translation>
+    </message>
+    <message>
+        <source>Audio = 512x2 texture (row 0 spectrum, row 1 waveform). A buffer reference to itself or a later buffer reads the previous frame (feedback).
+Chain input = the image this node receives — lets Shadertoy image filters run directly.
+AVS buffer 1–8 = the slots of &apos;Buffer Save&apos;, as they are when this node runs (never written = black).</source>
+        <translation>Audio = 512x2-Textur (Zeile 0 Spektrum, Zeile 1 Wellenform). Verweist ein Puffer auf sich selbst oder einen späteren Puffer, liest er den vorherigen Frame (Feedback).
+Ketteneingang = das Bild, das dieser Knoten erhält — so laufen Shadertoy-Bildfilter direkt.
+AVS-Puffer 1–8 = die Plätze von &apos;Buffer Save&apos;, wie sie beim Lauf dieses Knotens sind (nie beschrieben = schwarz).</translation>
+    </message>
+    <message>
+        <source>Audio channel (v)</source>
+        <translation>Audiokanal (v)</translation>
+    </message>
+    <message>
+        <source>Audio gain</source>
+        <translation>Audio-Gain</translation>
+    </message>
+    <message>
+        <source>Audio radius</source>
+        <translation>Audioradius</translation>
+    </message>
+    <message>
+        <source>Auto (.milk)</source>
+        <translation>Auto (.milk)</translation>
+    </message>
+    <message>
+        <source>Auto follows the PSVERSION fields of the .milk. PS2/PS3 only override the declaration (the GLSL emission is identical for both levels). Force MD1 ignores the custom shader text and renders the exact MD1 path (S64 strip bisection as a feature).</source>
+        <translation>Auto folgt den PSVERSION-Feldern der .milk. PS2/PS3 überschreiben nur die Deklaration (der erzeugte GLSL-Code ist für beide Stufen gleich). „MD1 erzwingen“ ignoriert den eigenen Shadertext und rendert exakt den MD1-Pfad (Streifen-Bisektion aus S64 als Funktion).</translation>
+    </message>
+    <message>
+        <source>Auto-levels — no parameters</source>
+        <translation>Automatische Tonwerte — keine Parameter</translation>
+    </message>
+    <message>
+        <source>Average (both)</source>
+        <translation>Mittelwert (beide)</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Hintergrund</translation>
+    </message>
+    <message>
+        <source>Balls</source>
+        <translation>Kugeln</translation>
+    </message>
+    <message>
+        <source>Band from</source>
+        <translation>Band von</translation>
+    </message>
+    <message>
+        <source>Band to (exclusive)</source>
+        <translation>Band bis (exklusiv)</translation>
+    </message>
+    <message>
+        <source>Bands</source>
+        <translation>Bänder</translation>
+    </message>
+    <message>
+        <source>Base amplitude</source>
+        <translation>Grundamplitude</translation>
+    </message>
+    <message>
+        <source>Base color for red/green/blue before the point code runs; the code may keep, modulate or override it.</source>
+        <translation>Grundfarbe für red/green/blue, bevor der Punkt-Code läuft; der Code kann sie behalten, modulieren oder überschreiben.</translation>
+    </message>
+    <message>
+        <source>Base radius</source>
+        <translation>Grundradius</translation>
+    </message>
+    <message>
+        <source>Base size</source>
+        <translation>Grundgröße</translation>
+    </message>
+    <message>
+        <source>Base waveform</source>
+        <translation>Grundwelle</translation>
+    </message>
+    <message>
+        <source>Base waveform active</source>
+        <translation>Grundwelle aktiv</translation>
+    </message>
+    <message>
+        <source>Beat</source>
+        <translation>Beat</translation>
+    </message>
+    <message>
+        <source>Beat Fader B</source>
+        <translation>Beat-Fader B</translation>
+    </message>
+    <message>
+        <source>Beat Fader G</source>
+        <translation>Beat-Fader G</translation>
+    </message>
+    <message>
+        <source>Beat Fader R</source>
+        <translation>Beat-Fader R</translation>
+    </message>
+    <message>
+        <source>Beat X</source>
+        <translation>Beat X</translation>
+    </message>
+    <message>
+        <source>Beat Y</source>
+        <translation>Beat Y</translation>
+    </message>
+    <message>
+        <source>Beat adaptive</source>
+        <translation>Beat-adaptiv</translation>
+    </message>
+    <message>
+        <source>Beat alpha</source>
+        <translation>Beat-Alpha</translation>
+    </message>
+    <message>
+        <source>Beat code</source>
+        <translation>Beat-Code</translation>
+    </message>
+    <message>
+        <source>Beat depth</source>
+        <translation>Beat-Tiefe</translation>
+    </message>
+    <message>
+        <source>Beat distance</source>
+        <translation>Beat-Abstand</translation>
+    </message>
+    <message>
+        <source>Beat duration</source>
+        <translation>Beat-Dauer</translation>
+    </message>
+    <message>
+        <source>Beat frames</source>
+        <translation>Beat-Frames</translation>
+    </message>
+    <message>
+        <source>Beat hold (frames)</source>
+        <translation>Beat-Haltezeit (Frames)</translation>
+    </message>
+    <message>
+        <source>Beat reverse</source>
+        <translation>Umkehr bei Beat</translation>
+    </message>
+    <message>
+        <source>Beat rotation/frame</source>
+        <translation>Beat-Drehung/Frame</translation>
+    </message>
+    <message>
+        <source>Beat scale</source>
+        <translation>Beat-Skalierung</translation>
+    </message>
+    <message>
+        <source>Beat speed</source>
+        <translation>Beat-Tempo</translation>
+    </message>
+    <message>
+        <source>Beat zoom jump</source>
+        <translation>Beat-Zoomsprung</translation>
+    </message>
+    <message>
+        <source>Beat zoom scale</source>
+        <translation>Beat-Zoomskalierung</translation>
+    </message>
+    <message>
+        <source>Bias</source>
+        <translation>Bias</translation>
+    </message>
+    <message>
+        <source>Bilinear filtering</source>
+        <translation>Bilineare Filterung</translation>
+    </message>
+    <message>
+        <source>Blend</source>
+        <translation>Mischung</translation>
+    </message>
+    <message>
+        <source>Blend (50/50)</source>
+        <translation>Mischung (50/50)</translation>
+    </message>
+    <message>
+        <source>Blend (alpha)</source>
+        <translation>Mischung (Alpha)</translation>
+    </message>
+    <message>
+        <source>Blend In</source>
+        <translation>Mischung Eingang</translation>
+    </message>
+    <message>
+        <source>Blend Out</source>
+        <translation>Mischung Ausgang</translation>
+    </message>
+    <message>
+        <source>Blend alpha</source>
+        <translation>Misch-Alpha</translation>
+    </message>
+    <message>
+        <source>Blend mode</source>
+        <translation>Mischart</translation>
+    </message>
+    <message>
+        <source>Blend strength (%)</source>
+        <translation>Mischstärke (%)</translation>
+    </message>
+    <message>
+        <source>Blends the image with the neighbouring pixel every frame (oscillates by ±½ pixel, so nothing is shifted). With decay=1 this acts like a slow fade-out. The original does not have this.</source>
+        <translation>Mischt das Bild in jedem Frame mit dem Nachbarpixel (schwingt um ±½ Pixel, es verschiebt sich also nichts). Mit decay=1 wirkt das wie ein langsames Ausblenden. Das Original hat das nicht.</translation>
+    </message>
+    <message>
+        <source>Blocky partial out</source>
+        <translation>Blockweise teils hinaus</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Blau</translation>
+    </message>
+    <message>
+        <source>Blue (mv_b)</source>
+        <translation>Blau (mv_b)</translation>
+    </message>
+    <message>
+        <source>Blur Pyramid</source>
+        <translation>Blur-Pyramide</translation>
+    </message>
+    <message>
+        <source>Blur1 Edge-Darken</source>
+        <translation>Blur1 Rand abdunkeln</translation>
+    </message>
+    <message>
+        <source>Blur1 Max</source>
+        <translation>Blur1 Max</translation>
+    </message>
+    <message>
+        <source>Blur1 Min</source>
+        <translation>Blur1 Min</translation>
+    </message>
+    <message>
+        <source>Blur2 Max</source>
+        <translation>Blur2 Max</translation>
+    </message>
+    <message>
+        <source>Blur2 Min</source>
+        <translation>Blur2 Min</translation>
+    </message>
+    <message>
+        <source>Blur3 Max</source>
+        <translation>Blur3 Max</translation>
+    </message>
+    <message>
+        <source>Blur3 Min</source>
+        <translation>Blur3 Min</translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation>Fett</translation>
+    </message>
+    <message>
+        <source>Bold: sets Weight to 700 (off: 400). The renderer draws bold from Weight 600 upwards.</source>
+        <translation>Fett: setzt Strichstärke auf 700 (aus: 400). Der Renderer zeichnet ab Strichstärke 600 fett.</translation>
+    </message>
+    <message>
+        <source>Border A</source>
+        <translation>Rahmen A</translation>
+    </message>
+    <message>
+        <source>Border B</source>
+        <translation>Rahmen B</translation>
+    </message>
+    <message>
+        <source>Border G</source>
+        <translation>Rahmen G</translation>
+    </message>
+    <message>
+        <source>Border R</source>
+        <translation>Rahmen R</translation>
+    </message>
+    <message>
+        <source>Borders</source>
+        <translation>Rahmen</translation>
+    </message>
+    <message>
+        <source>Both</source>
+        <translation>Beide</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Unten</translation>
+    </message>
+    <message>
+        <source>Bottom -&gt; Top</source>
+        <translation>Unten -&gt; Oben</translation>
+    </message>
+    <message>
+        <source>Brighten</source>
+        <translation>Aufhellen</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>Durchsuchen...</translation>
+    </message>
+    <message>
+        <source>Buffer</source>
+        <translation>Puffer</translation>
+    </message>
+    <message>
+        <source>Buffer A</source>
+        <translation>Puffer A</translation>
+    </message>
+    <message>
+        <source>Buffer B</source>
+        <translation>Puffer B</translation>
+    </message>
+    <message>
+        <source>Buffer C</source>
+        <translation>Puffer C</translation>
+    </message>
+    <message>
+        <source>Buffer D</source>
+        <translation>Puffer D</translation>
+    </message>
+    <message>
+        <source>Buffer on preset change</source>
+        <translation>Puffer bei Presetwechsel</translation>
+    </message>
+    <message>
+        <source>Buffer pass: writes raw into an RGBA32F target (no blend/clamp, alpha is kept). A binding to itself reads the previous frame (feedback).</source>
+        <translation>Puffer-Pass: schreibt roh in ein RGBA32F-Ziel (kein Mischen/Begrenzen, Alpha bleibt erhalten). Eine Bindung an sich selbst liest den vorherigen Frame (Feedback).</translation>
+    </message>
+    <message>
+        <source>Buffer slot</source>
+        <translation>Pufferplatz</translation>
+    </message>
+    <message>
+        <source>Builtin remap</source>
+        <translation>Eingebaute Abbildung</translation>
+    </message>
+    <message>
+        <source>Burn</source>
+        <translation>Einbrennen</translation>
+    </message>
+    <message>
+        <source>Burst spread</source>
+        <translation>Streuung des Ausbruchs</translation>
+    </message>
+    <message>
+        <source>Calibration grid</source>
+        <translation>Kalibriergitter</translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation>Kamera</translation>
+    </message>
+    <message>
+        <source>Camera (live)</source>
+        <translation>Kamera (live)</translation>
+    </message>
+    <message>
+        <source>Camera Clip</source>
+        <translation>Kamera-Clip</translation>
+    </message>
+    <message>
+        <source>Camera clip as a deterministic source — runs like a file (frame stepping, usable for probes).</source>
+        <translation>Kamera-Clip als deterministische Quelle — läuft wie eine Datei (Bild für Bild, für Probes verwendbar).</translation>
+    </message>
+    <message>
+        <source>Camera device for the source &apos;Camera&apos;. It only starts after the permission below — never when a preset is loaded.</source>
+        <translation>Kameragerät für die Quelle &apos;Kamera&apos;. Es startet erst nach der Erlaubnis unten — nie beim Laden eines Presets.</translation>
+    </message>
+    <message>
+        <source>Camera distance</source>
+        <translation>Kameraabstand</translation>
+    </message>
+    <message>
+        <source>Camera source in preset</source>
+        <translation>Kameraquelle im Preset</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Mitte</translation>
+    </message>
+    <message>
+        <source>Center X</source>
+        <translation>Mitte X</translation>
+    </message>
+    <message>
+        <source>Center Y</source>
+        <translation>Mitte Y</translation>
+    </message>
+    <message>
+        <source>Centre A</source>
+        <translation>Mitte A</translation>
+    </message>
+    <message>
+        <source>Centre B</source>
+        <translation>Mitte B</translation>
+    </message>
+    <message>
+        <source>Centre G</source>
+        <translation>Mitte G</translation>
+    </message>
+    <message>
+        <source>Centre R</source>
+        <translation>Mitte R</translation>
+    </message>
+    <message>
+        <source>Centre X (cx)</source>
+        <translation>Mitte X (cx)</translation>
+    </message>
+    <message>
+        <source>Centre Y (cy)</source>
+        <translation>Mitte Y (cy)</translation>
+    </message>
+    <message>
+        <source>Centre tap — the pixel itself</source>
+        <translation>Mittelpunkt — das Pixel selbst</translation>
+    </message>
+    <message>
+        <source>Chain image</source>
+        <translation>Kettenbild</translation>
+    </message>
+    <message>
+        <source>Chain input</source>
+        <translation>Ketteneingang</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Kanal</translation>
+    </message>
+    <message>
+        <source>Choose image</source>
+        <translation>Bild wählen</translation>
+    </message>
+    <message>
+        <source>Choose the image file</source>
+        <translation>Die Bilddatei wählen</translation>
+    </message>
+    <message>
+        <source>Choose video file</source>
+        <translation>Videodatei wählen</translation>
+    </message>
+    <message>
+        <source>Choose video file…</source>
+        <translation>Videodatei wählen…</translation>
+    </message>
+    <message>
+        <source>Choose…</source>
+        <translation>Wählen…</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Leeren</translation>
+    </message>
+    <message>
+        <source>Clear each frame</source>
+        <translation>Jeden Frame leeren</translation>
+    </message>
+    <message>
+        <source>Clone selected (with its subtree)</source>
+        <translation>Auswahl klonen (mit ihrem Teilbaum)</translation>
+    </message>
+    <message>
+        <source>Code (per_frame / per_pixel)</source>
+        <translation>Code (per_frame / per_pixel)</translation>
+    </message>
+    <message>
+        <source>Code Buffer %1</source>
+        <translation>Code-Puffer %1</translation>
+    </message>
+    <message>
+        <source>Cold-start noise seed</source>
+        <translation>Startrauschen beim Kaltstart</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Farbe</translation>
+    </message>
+    <message>
+        <source>Color %1</source>
+        <translation>Farbe %1</translation>
+    </message>
+    <message>
+        <source>Color (peak)</source>
+        <translation>Farbe (Gipfel)</translation>
+    </message>
+    <message>
+        <source>Color (valley)</source>
+        <translation>Farbe (Tal)</translation>
+    </message>
+    <message>
+        <source>Color (voice 1)</source>
+        <translation>Farbe (Stimme 1)</translation>
+    </message>
+    <message>
+        <source>Color both voices</source>
+        <translation>Farbe beide Stimmen</translation>
+    </message>
+    <message>
+        <source>Color filtering</source>
+        <translation>Farbfilterung</translation>
+    </message>
+    <message>
+        <source>Color from</source>
+        <translation>Farbe aus</translation>
+    </message>
+    <message>
+        <source>Color mode</source>
+        <translation>Farbmodus</translation>
+    </message>
+    <message>
+        <source>Color table</source>
+        <translation>Farbtabelle</translation>
+    </message>
+    <message>
+        <source>Color table (cycled)</source>
+        <translation>Farbtabelle (durchlaufend)</translation>
+    </message>
+    <message>
+        <source>Color table — the scope moves through these from frame to frame (Color from: Table).</source>
+        <translation>Farbtabelle — das Scope durchläuft sie von Frame zu Frame (Farbe aus: Tabelle).</translation>
+    </message>
+    <message>
+        <source>Color upcoming</source>
+        <translation>Farbe kommender Zeilen</translation>
+    </message>
+    <message>
+        <source>Color voice 2</source>
+        <translation>Farbe Stimme 2</translation>
+    </message>
+    <message>
+        <source>Colorkey</source>
+        <translation>Colorkey</translation>
+    </message>
+    <message>
+        <source>Colors</source>
+        <translation>Farben</translation>
+    </message>
+    <message>
+        <source>Colour at end</source>
+        <translation>Farbe am Ende</translation>
+    </message>
+    <message>
+        <source>Colour at spawn</source>
+        <translation>Farbe am Anfang</translation>
+    </message>
+    <message>
+        <source>Colour cycle</source>
+        <translation>Farbzyklus</translation>
+    </message>
+    <message>
+        <source>Colour scale</source>
+        <translation>Farbskalierung</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>Kommentar</translation>
+    </message>
+    <message>
+        <source>Comp shader</source>
+        <translation>Comp-Shader</translation>
+    </message>
+    <message>
+        <source>Comp shader (HLSL)</source>
+        <translation>Comp-Shader (HLSL)</translation>
+    </message>
+    <message>
+        <source>Conserved effect (id %1): %2</source>
+        <translation>Bewahrter Effekt (ID %1): %2</translation>
+    </message>
+    <message>
+        <source>Contour</source>
+        <translation>Kontur</translation>
+    </message>
+    <message>
+        <source>Contour %1</source>
+        <translation>Kontur %1</translation>
+    </message>
+    <message>
+        <source>Contour %1 (missing)</source>
+        <translation>Kontur %1 (fehlt)</translation>
+    </message>
+    <message>
+        <source>Could not load:
+%1</source>
+        <translation>Laden nicht möglich:
+%1</translation>
+    </message>
+    <message>
+        <source>Could not read:
+%1</source>
+        <translation>Lesen nicht möglich:
+%1</translation>
+    </message>
+    <message>
+        <source>Could not save &quot;%1&quot;.</source>
+        <translation>„%1“ ließ sich nicht speichern.</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>Anzahl</translation>
+    </message>
+    <message>
+        <source>Create new: right-click here, or &apos;Custom Shape&apos; in the dropdown + &apos;+&apos;. Remove/clone: select the shape in the tree.</source>
+        <translation>Neu anlegen: Rechtsklick hier, oder &apos;Custom Shape&apos; in der Auswahlliste + &apos;+&apos;. Entfernen/klonen: die Form im Baum wählen.</translation>
+    </message>
+    <message>
+        <source>Create new: right-click here, or &apos;Custom Wave&apos; in the dropdown + &apos;+&apos;. Remove/clone: select the wave in the tree.</source>
+        <translation>Neu anlegen: Rechtsklick hier, oder &apos;Custom Wave&apos; in der Auswahlliste + &apos;+&apos;. Entfernen/klonen: die Welle im Baum wählen.</translation>
+    </message>
+    <message>
+        <source>Create new: right-click here, or &apos;Sprite&apos; in the dropdown + &apos;+&apos;. Remove/clone: select the sprite in the tree.</source>
+        <translation>Neu anlegen: Rechtsklick hier, oder &apos;Sprite&apos; in der Auswahlliste + &apos;+&apos;. Entfernen/klonen: das Sprite im Baum wählen.</translation>
+    </message>
+    <message>
+        <source>Crossfade duration (s)</source>
+        <translation>Dauer der Überblendung (s)</translation>
+    </message>
+    <message>
+        <source>Current value with modulation</source>
+        <translation>Aktueller Wert mit Modulation</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>Eigene</translation>
+    </message>
+    <message>
+        <source>Cycle frames</source>
+        <translation>Zyklus-Frames</translation>
+    </message>
+    <message>
+        <source>D3D9 computes legacy float: 0/0 = 0, x/0 stays finite — IEEE NaN would blacken sums (S64, Rainbow Attack NEON).</source>
+        <translation>D3D9 rechnet mit Legacy-Float: 0/0 = 0, x/0 bleibt endlich — IEEE-NaN würde Summen schwärzen (S64, Rainbow Attack NEON).</translation>
+    </message>
+    <message>
+        <source>D3D9 division contract</source>
+        <translation>D3D9-Divisionsvertrag</translation>
+    </message>
+    <message>
+        <source>D3D9 truncates on 8-bit writes, GL rounds — without truncation the decay stalls at v*(1-d) &lt; 0.5/255 (S64, R211 grey floor).</source>
+        <translation>D3D9 schneidet beim Schreiben in 8 Bit ab, GL rundet — ohne Abschneiden bleibt der Decay bei v*(1-d) &lt; 0.5/255 stehen (S64, R211 Grausockel).</translation>
+    </message>
+    <message>
+        <source>DE iterations</source>
+        <translation>DE-Iterationen</translation>
+    </message>
+    <message>
+        <source>Damping</source>
+        <translation>Dämpfung</translation>
+    </message>
+    <message>
+        <source>Darken</source>
+        <translation>Abdunkeln</translation>
+    </message>
+    <message>
+        <source>Darken Center</source>
+        <translation>Mitte abdunkeln</translation>
+    </message>
+    <message>
+        <source>Decay</source>
+        <translation>Decay</translation>
+    </message>
+    <message>
+        <source>Default size (world)</source>
+        <translation>Standardgröße (Welt)</translation>
+    </message>
+    <message>
+        <source>Delay</source>
+        <translation>Verzögerung</translation>
+    </message>
+    <message>
+        <source>Delete preset</source>
+        <translation>Preset löschen</translation>
+    </message>
+    <message>
+        <source>Delete the preset &apos;%1&apos; for good?</source>
+        <translation>Das Preset &apos;%1&apos; endgültig löschen?</translation>
+    </message>
+    <message>
+        <source>Delete the selected preset (your own only)</source>
+        <translation>Das gewählte Preset löschen (nur eigene)</translation>
+    </message>
+    <message>
+        <source>Density (damping)</source>
+        <translation>Dichte (Dämpfung)</translation>
+    </message>
+    <message>
+        <source>Depth</source>
+        <translation>Tiefe</translation>
+    </message>
+    <message>
+        <source>Depth buffer (0 = frame)</source>
+        <translation>Tiefenpuffer (0 = Frame)</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Beschreibung</translation>
+    </message>
+    <message>
+        <source>Differs from the AVS reference value (%1) — this node no longer matches the original.</source>
+        <translation>Weicht vom AVS-Referenzwert (%1) ab — dieser Knoten entspricht nicht mehr dem Original.</translation>
+    </message>
+    <message>
+        <source>Diffuse A</source>
+        <translation>Diffusion A</translation>
+    </message>
+    <message>
+        <source>Diffuse B</source>
+        <translation>Diffusion B</translation>
+    </message>
+    <message>
+        <source>Direction</source>
+        <translation>Richtung</translation>
+    </message>
+    <message>
+        <source>Direction (°)</source>
+        <translation>Richtung (°)</translation>
+    </message>
+    <message>
+        <source>Discard these lyrics and block this entry?
+
+The fetched file is deleted. You can lift the block in Settings → Audio.</source>
+        <translation>Diesen Songtext verwerfen und den Eintrag sperren?
+
+Die geholte Datei wird gelöscht. Die Sperre lässt sich unter Einstellungen → Audio aufheben.</translation>
+    </message>
+    <message>
+        <source>Discards the lyrics shown: deletes the fetched file and blocks this entry, so it is not fetched again. Only for lyrics fetched online. The block list is in Settings → Audio.</source>
+        <translation>Verwirft den gezeigten Songtext: löscht die geholte Datei und sperrt diesen Eintrag, er wird also nicht nochmals geholt. Nur für online geholte Songtexte. Die Sperrliste steht unter Einstellungen → Audio.</translation>
+    </message>
+    <message>
+        <source>Display only (post)</source>
+        <translation>Nur Anzeige (Post)</translation>
+    </message>
+    <message>
+        <source>Distance</source>
+        <translation>Abstand</translation>
+    </message>
+    <message>
+        <source>Divisor (window / N)</source>
+        <translation>Teiler (Fenster / N)</translation>
+    </message>
+    <message>
+        <source>Dot size</source>
+        <translation>Punktgröße</translation>
+    </message>
+    <message>
+        <source>Dot size (world)</source>
+        <translation>Punktgröße (Welt)</translation>
+    </message>
+    <message>
+        <source>Dots</source>
+        <translation>Punkte</translation>
+    </message>
+    <message>
+        <source>Dots instead of lines</source>
+        <translation>Punkte statt Linien</translation>
+    </message>
+    <message>
+        <source>Downsample (1/2^n)</source>
+        <translation>Verkleinern (1/2^n)</translation>
+    </message>
+    <message>
+        <source>Drag (1/s)</source>
+        <translation>Luftwiderstand (1/s)</translation>
+    </message>
+    <message>
+        <source>Draw</source>
+        <translation>Zeichnen</translation>
+    </message>
+    <message>
+        <source>Draw dots</source>
+        <translation>Punkte zeichnen</translation>
+    </message>
+    <message>
+        <source>Draw mesh</source>
+        <translation>Mesh zeichnen</translation>
+    </message>
+    <message>
+        <source>Draw mode</source>
+        <translation>Zeichenart</translation>
+    </message>
+    <message>
+        <source>Drawing order — lowest first</source>
+        <translation>Zeichenreihenfolge — die niedrigste zuerst</translation>
+    </message>
+    <message>
+        <source>Draws the lyrics line that just ended once more, at this place in the chain. Put a Fadeout, Blur or Movement after it (in a list that keeps its picture) to let the line fade or drift away. Font and position come from the Lyrics node. Synced lyrics only.</source>
+        <translation>Zeichnet die gerade beendete Songtextzeile noch einmal, an dieser Stelle der Kette. Ein Fadeout, Blur oder Movement dahinter (in einer Liste, die ihr Bild behält) lässt die Zeile verblassen oder wegdriften. Schrift und Position kommen vom Lyrics-Knoten. Nur für synchrone Songtexte.</translation>
+    </message>
+    <message>
+        <source>Drift X (dx)</source>
+        <translation>Drift X (dx)</translation>
+    </message>
+    <message>
+        <source>Drift Y (dy)</source>
+        <translation>Drift Y (dy)</translation>
+    </message>
+    <message>
+        <source>Drop X</source>
+        <translation>Tropfen X</translation>
+    </message>
+    <message>
+        <source>Drop Y</source>
+        <translation>Tropfen Y</translation>
+    </message>
+    <message>
+        <source>Drop depth</source>
+        <translation>Tropfentiefe</translation>
+    </message>
+    <message>
+        <source>Drop radius</source>
+        <translation>Tropfenradius</translation>
+    </message>
+    <message>
+        <source>Drop the embedded image (the node then draws nothing)</source>
+        <translation>Das eingebettete Bild verwerfen (der Knoten zeichnet dann nichts)</translation>
+    </message>
+    <message>
+        <source>Duration (frames)</source>
+        <translation>Dauer (Frames)</translation>
+    </message>
+    <message>
+        <source>EEL expression</source>
+        <translation>EEL-Ausdruck</translation>
+    </message>
+    <message>
+        <source>Ease-In</source>
+        <translation>Ease-In</translation>
+    </message>
+    <message>
+        <source>Ease-Out</source>
+        <translation>Ease-Out</translation>
+    </message>
+    <message>
+        <source>Echo alpha</source>
+        <translation>Echo-Alpha</translation>
+    </message>
+    <message>
+        <source>Echo orientation</source>
+        <translation>Echo-Ausrichtung</translation>
+    </message>
+    <message>
+        <source>Echo zoom</source>
+        <translation>Echo-Zoom</translation>
+    </message>
+    <message>
+        <source>Edge</source>
+        <translation>Rand</translation>
+    </message>
+    <message>
+        <source>Edge A (a2)</source>
+        <translation>Rand A (a2)</translation>
+    </message>
+    <message>
+        <source>Edge B (b2)</source>
+        <translation>Rand B (b2)</translation>
+    </message>
+    <message>
+        <source>Edge G (g2)</source>
+        <translation>Rand G (g2)</translation>
+    </message>
+    <message>
+        <source>Edge R (r2)</source>
+        <translation>Rand R (r2)</translation>
+    </message>
+    <message>
+        <source>Edge width (wireframe)</source>
+        <translation>Kantenbreite (Drahtgitter)</translation>
+    </message>
+    <message>
+        <source>Effect</source>
+        <translation>Effekt</translation>
+    </message>
+    <message>
+        <source>Effect Chain</source>
+        <translation>Effektkette</translation>
+    </message>
+    <message>
+        <source>Empty = default. This is where ISF filters precompute their neighbour coordinates; isf_vertShaderInit() sets position and coordinate.</source>
+        <translation>Leer = Vorgabe. Hier berechnen ISF-Filter ihre Nachbarkoordinaten vor; isf_vertShaderInit() setzt Position und Koordinate.</translation>
+    </message>
+    <message>
+        <source>End size factor</source>
+        <translation>Faktor der Endgröße</translation>
+    </message>
+    <message>
+        <source>Escape R^2</source>
+        <translation>Abbruch-R^2</translation>
+    </message>
+    <message>
+        <source>Every N beats</source>
+        <translation>Alle N Beats</translation>
+    </message>
+    <message>
+        <source>Every point moves equally fast, the direction depends on its position relative to the centre: outwards, swirl or pull. Unlike zoom/rot, equally fast everywhere. Always draws somewhat soft. The original does not have this.</source>
+        <translation>Jeder Punkt bewegt sich gleich schnell, die Richtung hängt von seiner Lage zur Mitte ab: nach außen, Wirbel oder Sog. Anders als zoom/rot überall gleich schnell. Zeichnet immer etwas weich. Das Original hat das nicht.</translation>
+    </message>
+    <message>
+        <source>Exclude</source>
+        <translation>Ausnahme</translation>
+    </message>
+    <message>
+        <source>Exclude color</source>
+        <translation>Farbe ausnehmen</translation>
+    </message>
+    <message>
+        <source>Expand to a large, resizable editor</source>
+        <translation>Zu einem großen Editor mit veränderbarer Größe erweitern</translation>
+    </message>
+    <message>
+        <source>Explicit permission: only then does the selected camera start (Windows may ask for permission). Valid until the app is closed.</source>
+        <translation>Ausdrückliche Erlaubnis: erst dann startet die gewählte Kamera (Windows fragt eventuell nach der Berechtigung). Gilt, bis die App geschlossen wird.</translation>
+    </message>
+    <message>
+        <source>Exponential</source>
+        <translation>Exponentiell</translation>
+    </message>
+    <message>
+        <source>Extent (world)</source>
+        <translation>Ausdehnung (Welt)</translation>
+    </message>
+    <message>
+        <source>FOV</source>
+        <translation>FOV</translation>
+    </message>
+    <message>
+        <source>FOV (deg)</source>
+        <translation>FOV (Grad)</translation>
+    </message>
+    <message>
+        <source>Factor</source>
+        <translation>Faktor</translation>
+    </message>
+    <message>
+        <source>Fade length</source>
+        <translation>Blenddauer</translation>
+    </message>
+    <message>
+        <source>Fade out (over time)</source>
+        <translation>Ausblenden (über die Zeit)</translation>
+    </message>
+    <message>
+        <source>Fade out: time until the inherited image has fully disappeared (the echo is additionally damped every frame; fresh drawings of the new preset stay).</source>
+        <translation>Ausblenden: Zeit, bis das geerbte Bild ganz verschwunden ist (das Echo wird zusätzlich in jedem Frame gedämpft; frisch Gezeichnetes des neuen Presets bleibt).</translation>
+    </message>
+    <message>
+        <source>Fade-in curve</source>
+        <translation>Einblendkurve</translation>
+    </message>
+    <message>
+        <source>Fade-out curve</source>
+        <translation>Ausblendkurve</translation>
+    </message>
+    <message>
+        <source>Fade-out duration</source>
+        <translation>Ausblenddauer</translation>
+    </message>
+    <message>
+        <source>Fader B</source>
+        <translation>Fader B</translation>
+    </message>
+    <message>
+        <source>Fader G</source>
+        <translation>Fader G</translation>
+    </message>
+    <message>
+        <source>Fader R</source>
+        <translation>Fader R</translation>
+    </message>
+    <message>
+        <source>Fading (one-off mix)</source>
+        <translation>Mischen (einmalig)</translation>
+    </message>
+    <message>
+        <source>Fading inheritance (%)</source>
+        <translation>Erbe beim Mischen (%)</translation>
+    </message>
+    <message>
+        <source>Fan (°)</source>
+        <translation>Fächer (°)</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>Favoriten</translation>
+    </message>
+    <message>
+        <source>Feed</source>
+        <translation>Feed</translation>
+    </message>
+    <message>
+        <source>Feedback</source>
+        <translation>Feedback</translation>
+    </message>
+    <message>
+        <source>Fields to store — unchecked ones stay untouched when the preset is loaded (that is how a figure keeps the node&apos;s colour):</source>
+        <translation>Zu speichernde Felder — nicht angehakte bleiben beim Laden des Presets unberührt (so behält eine Figur die Farbe des Knotens):</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Datei</translation>
+    </message>
+    <message>
+        <source>File not found — the group stays empty.</source>
+        <translation>Datei nicht gefunden — die Gruppe bleibt leer.</translation>
+    </message>
+    <message>
+        <source>File not found:
+%1</source>
+        <translation>Datei nicht gefunden:
+%1</translation>
+    </message>
+    <message>
+        <source>File not readable: %1</source>
+        <translation>Datei nicht lesbar: %1</translation>
+    </message>
+    <message>
+        <source>Fill (crop)</source>
+        <translation>Füllen (Beschnitt)</translation>
+    </message>
+    <message>
+        <source>Filled (AVS)</source>
+        <translation>Gefüllt (AVS)</translation>
+    </message>
+    <message>
+        <source>Filter function (GLSL)</source>
+        <translation>Filterfunktion (GLSL)</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Anpassung</translation>
+    </message>
+    <message>
+        <source>Fit (letterbox)</source>
+        <translation>Einpassen (Letterbox)</translation>
+    </message>
+    <message>
+        <source>Flatten</source>
+        <translation>Abflachen</translation>
+    </message>
+    <message>
+        <source>Fog color</source>
+        <translation>Nebelfarbe</translation>
+    </message>
+    <message>
+        <source>Fog end</source>
+        <translation>Nebelende</translation>
+    </message>
+    <message>
+        <source>Fog start</source>
+        <translation>Nebelanfang</translation>
+    </message>
+    <message>
+        <source>Fold</source>
+        <translation>Faltung</translation>
+    </message>
+    <message>
+        <source>Follows from the number of image inputs — adding or removing inputs changes it.</source>
+        <translation>Ergibt sich aus der Zahl der Bildeingänge — Hinzufügen oder Entfernen von Eingängen ändert sie.</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Schrift</translation>
+    </message>
+    <message>
+        <source>Force MD1</source>
+        <translation>MD1 erzwingen</translation>
+    </message>
+    <message>
+        <source>Force field (GLSL, optional)</source>
+        <translation>Kraftfeld (GLSL, optional)</translation>
+    </message>
+    <message>
+        <source>Fragment (.fs)</source>
+        <translation>Fragment (.fs)</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>Frame</translation>
+    </message>
+    <message>
+        <source>Frame (light x,y)</source>
+        <translation>Frame (Licht x,y)</translation>
+    </message>
+    <message>
+        <source>Frame (per_frame)</source>
+        <translation>Frame (per_frame)</translation>
+    </message>
+    <message>
+        <source>Frame (set n)</source>
+        <translation>Frame (n setzen)</translation>
+    </message>
+    <message>
+        <source>Frame (x,y shift)</source>
+        <translation>Frame (x,y Verschiebung)</translation>
+    </message>
+    <message>
+        <source>Frame code</source>
+        <translation>Frame-Code</translation>
+    </message>
+    <message>
+        <source>Frame time (ms)</source>
+        <translation>Frame-Dauer (ms)</translation>
+    </message>
+    <message>
+        <source>Free at shadertoy.com → Profile → Apps. Stored ONLY locally (QSettings) — never in the preset or repo.</source>
+        <translation>Kostenlos auf shadertoy.com → Profile → Apps. Wird NUR lokal gespeichert (QSettings) — nie im Preset oder Repo.</translation>
+    </message>
+    <message>
+        <source>Functions</source>
+        <translation>Funktionen</translation>
+    </message>
+    <message>
+        <source>Gain</source>
+        <translation>Gain</translation>
+    </message>
+    <message>
+        <source>Gamma</source>
+        <translation>Gamma</translation>
+    </message>
+    <message>
+        <source>General / Composite</source>
+        <translation>Allgemein / Composite</translation>
+    </message>
+    <message>
+        <source>Geometry</source>
+        <translation>Geometrie</translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <translation>Verlauf</translation>
+    </message>
+    <message>
+        <source>Gradient (per point)</source>
+        <translation>Verlauf (je Punkt)</translation>
+    </message>
+    <message>
+        <source>Gradient stops</source>
+        <translation>Farbstopps</translation>
+    </message>
+    <message>
+        <source>Gradient stops: input position 0..255 and its colour. The host interpolates a 256-entry lookup table between them; the order in this list does not matter (stops are sorted when the table is built).</source>
+        <translation>Farbstopps des Verlaufs: Eingangsposition 0..255 und ihre Farbe. Der Host interpoliert dazwischen eine Tabelle mit 256 Einträgen; die Reihenfolge in dieser Liste ist gleichgültig (sortiert wird beim Aufbau der Tabelle).</translation>
+    </message>
+    <message>
+        <source>Gravity</source>
+        <translation>Schwerkraft</translation>
+    </message>
+    <message>
+        <source>Gravity X</source>
+        <translation>Schwerkraft X</translation>
+    </message>
+    <message>
+        <source>Gravity Y</source>
+        <translation>Schwerkraft Y</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Grün</translation>
+    </message>
+    <message>
+        <source>Green (mv_g)</source>
+        <translation>Grün (mv_g)</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Gitter</translation>
+    </message>
+    <message>
+        <source>Grid X</source>
+        <translation>Gitter X</translation>
+    </message>
+    <message>
+        <source>Grid X (mv_x)</source>
+        <translation>Gitter X (mv_x)</translation>
+    </message>
+    <message>
+        <source>Grid Y</source>
+        <translation>Gitter Y</translation>
+    </message>
+    <message>
+        <source>Grid Y (mv_y)</source>
+        <translation>Gitter Y (mv_y)</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <translation>Gruppen</translation>
+    </message>
+    <message>
+        <source>H mirror</source>
+        <translation>H-Spiegelung</translation>
+    </message>
+    <message>
+        <source>H-Align</source>
+        <translation>H-Ausrichtung</translation>
+    </message>
+    <message>
+        <source>HLSL shader_body (empty = MD1 path)</source>
+        <translation>HLSL shader_body (leer = MD1-Pfad)</translation>
+    </message>
+    <message>
+        <source>Halo falloff (k)</source>
+        <translation>Halo-Abfall (k)</translation>
+    </message>
+    <message>
+        <source>Halo intensity</source>
+        <translation>Halo-Intensität</translation>
+    </message>
+    <message>
+        <source>Halo scale</source>
+        <translation>Halo-Skalierung</translation>
+    </message>
+    <message>
+        <source>Harmonics</source>
+        <translation>Teiltöne</translation>
+    </message>
+    <message>
+        <source>Height (px)</source>
+        <translation>Höhe (px)</translation>
+    </message>
+    <message>
+        <source>Heightfield after the &quot;Lights&quot; recipe: procedural base, spectrum as radial rings, spring relaxation. Scripts see the height grid as megabuf(gy*res+gx); the point code colors grid dots (i, gx, gy, h given).</source>
+        <translation>Höhenfeld nach dem „Lights“-Rezept: prozedurale Grundfläche, Spektrum als radiale Ringe, Rückstellung durch Federn. Skripte sehen das Höhengitter als megabuf(gy*res+gx); der Punkt-Code färbt die Gitterpunkte (i, gx, gy, h gegeben).</translation>
+    </message>
+    <message>
+        <source>Hold (ms)</source>
+        <translation>Haltezeit (ms)</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Waagrecht</translation>
+    </message>
+    <message>
+        <source>Host group: encapsulates a complete visual (its own feedback buffer, its own Buffer Save slots and script globals). Several active groups stack via Blend Out; the crossfade (HG2) blends on switching.</source>
+        <translation>Host-Gruppe: kapselt ein vollständiges Visual (eigener Feedback-Puffer, eigene Plätze für Buffer Save und eigene globale Skriptvariablen). Mehrere aktive Gruppen stapeln sich über „Mischung Ausgang“; die Überblendung (HG2) mischt beim Umschalten.</translation>
+    </message>
+    <message>
+        <source>How custom waves map their x/y values onto the image. Original (default) = like MilkDrop: on a widescreen image the curve is stretched vertically by the aspect ratio (4:3 by 4/3, 16:9 by 16/9), y = 0.1 then lies below the image edge — this is how the authors saw their presets. Previous = x/y are fractions of the image (0 = left/bottom, 1 = right/top edge), the curve stays unstretched in the image; the look of sessions 39 to 80.</source>
+        <translation>Wie eigene Wellen ihre x/y-Werte auf das Bild abbilden. Original (Vorgabe) = wie MilkDrop: auf einem Breitbild wird die Kurve senkrecht um das Seitenverhältnis gestreckt (4:3 um 4/3, 16:9 um 16/9), y = 0,1 liegt dann unter dem Bildrand — so haben die Autoren ihre Presets gesehen. Bisher = x/y sind Bruchteile des Bildes (0 = linker/unterer, 1 = rechter/oberer Rand), die Kurve bleibt ungestreckt im Bild; das Aussehen der Sessions 39 bis 80.</translation>
+    </message>
+    <message>
+        <source>How the comp shader runs. Original (default) = like MilkDrop: the image, the blur levels and loaded pictures stand upright; rad is 0 in the middle and 1 in the corners, ang runs from 0 to 6.28; sampler_main repeats the image past its edges; matrices built in the shader (float2x2 ...) are filled row by row, so rotations turn the way the author wrote them. Previous = uv was right (since session 75), but every texture was read upside down, rad reached only about 0.6 in the corners, sampler_main followed the preset&apos;s texture wrap, and built matrices came out transposed; the look up to session 129. With a warp AND a comp shader, set both rows the same way: before, the two mirrorings cancelled each other out.</source>
+        <translation>Wie der Comp-Shader läuft. Original (Vorgabe) = wie MilkDrop: das Bild, die Blur-Stufen und geladene Bilder stehen aufrecht; rad ist 0 in der Mitte und 1 in den Ecken, ang läuft von 0 bis 6,28; sampler_main wiederholt das Bild über seine Ränder hinaus; im Shader gebaute Matrizen (float2x2 ...) werden zeilenweise gefüllt, Drehungen laufen also so, wie der Autor sie geschrieben hat. Bisher = uv stimmte (seit Session 75), aber jede Textur wurde kopfüber gelesen, rad erreichte in den Ecken nur etwa 0,6, sampler_main folgte „Textur umlaufend“ des Presets, und gebaute Matrizen kamen transponiert heraus; das Aussehen bis Session 129. Bei einem Warp- UND einem Comp-Shader beide Zeilen gleich einstellen: früher hoben sich die beiden Spiegelungen gegenseitig auf.</translation>
+    </message>
+    <message>
+        <source>How the warp shader runs. Original (default) = like MilkDrop: uv and uv_orig count y downwards and every texture read follows them; rad and ang are those of the reference mesh (rad 0 in the middle, larger towards the corners, ang counting with y upwards); sampler_main repeats the image past its edges; matrices built in the shader (float2x2 ...) are filled row by row, so rotations turn the way the author wrote them. Previous = y upwards (values from uv.y and every vertical offset came out mirrored), half as large rad, sampler_main followed the preset&apos;s texture wrap, and built matrices came out transposed (rotations turned the other way); the look up to session 129. With a warp AND a comp shader, set both rows the same way: before, the two mirrorings cancelled each other out.</source>
+        <translation>Wie der Warp-Shader läuft. Original (Vorgabe) = wie MilkDrop: uv und uv_orig zählen y nach unten, und jeder Texturzugriff folgt ihnen; rad und ang sind die des Referenz-Meshs (rad 0 in der Mitte, zu den Ecken hin größer, ang zählt mit y nach oben); sampler_main wiederholt das Bild über seine Ränder hinaus; im Shader gebaute Matrizen (float2x2 ...) werden zeilenweise gefüllt, Drehungen laufen also so, wie der Autor sie geschrieben hat. Bisher = y nach oben (Werte aus uv.y und jeder senkrechte Versatz kamen gespiegelt heraus), rad halb so groß, sampler_main folgte „Textur umlaufend“ des Presets, und gebaute Matrizen kamen transponiert heraus (Drehungen liefen andersherum); das Aussehen bis Session 129. Bei einem Warp- UND einem Comp-Shader beide Zeilen gleich einstellen: früher hoben sich die beiden Spiegelungen gegenseitig auf.</translation>
+    </message>
+    <message>
+        <source>Hue drift</source>
+        <translation>Farbtondrift</translation>
+    </message>
+    <message>
+        <source>ISF code, executed unchanged: IMG_* macros, RENDERSIZE, TIME, PASSINDEX and getosc()/getspec() are available.</source>
+        <translation>ISF-Code, unverändert ausgeführt: IMG_*-Makros, RENDERSIZE, TIME, PASSINDEX und getosc()/getspec() stehen bereit.</translation>
+    </message>
+    <message>
+        <source>ISF import</source>
+        <translation>ISF-Import</translation>
+    </message>
+    <message>
+        <source>ISF shaders (*.fs);;All files (*)</source>
+        <translation>ISF-Shader (*.fs);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Identifier under which the shader samples this input (e.g. inputImage).</source>
+        <translation>Bezeichner, unter dem der Shader diesen Eingang abtastet (z. B. inputImage).</translation>
+    </message>
+    <message>
+        <source>Identity</source>
+        <translation>Identität</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <source>Image file: a full path (button …), or a file name relative to the preset&apos;s texture folder</source>
+        <translation>Bilddatei: ein voller Pfad (Knopf …) oder ein Dateiname relativ zum Texturordner des Presets</translation>
+    </message>
+    <message>
+        <source>Image iChannel%1</source>
+        <translation>Image iChannel%1</translation>
+    </message>
+    <message>
+        <source>Images (*.bmp *.jpg *.jpeg *.png *.gif);;All files (*)</source>
+        <translation>Bilder (*.bmp *.jpg *.jpeg *.png *.gif);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Import ISF file…</source>
+        <translation>ISF-Datei importieren…</translation>
+    </message>
+    <message>
+        <source>Import ISF filter</source>
+        <translation>ISF-Filter importieren</translation>
+    </message>
+    <message>
+        <source>Import notes</source>
+        <translation>Importhinweise</translation>
+    </message>
+    <message>
+        <source>Import: loads the shader through the official API (visibility &apos;public+api&apos; only). Needs an API key (field below).</source>
+        <translation>Import: lädt den Shader über die offizielle API (nur Sichtbarkeit &apos;public+api&apos;). Braucht einen API-Schlüssel (Feld unten).</translation>
+    </message>
+    <message>
+        <source>In Alpha</source>
+        <translation>Alpha Eingang</translation>
+    </message>
+    <message>
+        <source>In Buffer</source>
+        <translation>Puffer Eingang</translation>
+    </message>
+    <message>
+        <source>In Buffer invert</source>
+        <translation>Puffer Eingang umkehren</translation>
+    </message>
+    <message>
+        <source>In beats</source>
+        <translation>In Beats</translation>
+    </message>
+    <message>
+        <source>Init</source>
+        <translation>Init</translation>
+    </message>
+    <message>
+        <source>Init (per_frame_init)</source>
+        <translation>Init (per_frame_init)</translation>
+    </message>
+    <message>
+        <source>Init code</source>
+        <translation>Init-Code</translation>
+    </message>
+    <message>
+        <source>Inner A</source>
+        <translation>Innen A</translation>
+    </message>
+    <message>
+        <source>Inner B</source>
+        <translation>Innen B</translation>
+    </message>
+    <message>
+        <source>Inner G</source>
+        <translation>Innen G</translation>
+    </message>
+    <message>
+        <source>Inner R</source>
+        <translation>Innen R</translation>
+    </message>
+    <message>
+        <source>Inner size</source>
+        <translation>Größe innen</translation>
+    </message>
+    <message>
+        <source>Input</source>
+        <translation>Eingang</translation>
+    </message>
+    <message>
+        <source>Input %1</source>
+        <translation>Eingang %1</translation>
+    </message>
+    <message>
+        <source>Input value this stop sits at (0..255)</source>
+        <translation>Eingangswert, an dem dieser Farbstopp sitzt (0..255)</translation>
+    </message>
+    <message>
+        <source>Insert blank</source>
+        <translation>Leerwort einfügen</translation>
+    </message>
+    <message>
+        <source>Insert tag</source>
+        <translation>Tag einfügen</translation>
+    </message>
+    <message>
+        <source>Inserts a tag of the playing track at the cursor.</source>
+        <translation>Fügt einen Tag des laufenden Titels an der Schreibmarke ein.</translation>
+    </message>
+    <message>
+        <source>Inside colour</source>
+        <translation>Innenfarbe</translation>
+    </message>
+    <message>
+        <source>Instances (num_inst)</source>
+        <translation>Instanzen (num_inst)</translation>
+    </message>
+    <message>
+        <source>Intensity</source>
+        <translation>Intensität</translation>
+    </message>
+    <message>
+        <source>Intermediate values when sampling — in the preset the field is called `subpixel`, the AVS dialog shows the same label. Off: the nearest pixel, hard edges. On: the four neighbours blended like AVS BLEND4, smooth transitions — visible mainly when stretching and squeezing.</source>
+        <translation>Zwischenwerte beim Abtasten — im Preset heißt das Feld `subpixel`, der AVS-Dialog zeigt dieselbe Bezeichnung. Aus: das nächste Pixel, harte Kanten. An: die vier Nachbarn gemischt wie AVS BLEND4, weiche Übergänge — sichtbar vor allem beim Strecken und Stauchen.</translation>
+    </message>
+    <message>
+        <source>Interval (ms)</source>
+        <translation>Intervall (ms)</translation>
+    </message>
+    <message>
+        <source>Invert</source>
+        <translation>Umkehren</translation>
+    </message>
+    <message>
+        <source>Italic</source>
+        <translation>Kursiv</translation>
+    </message>
+    <message>
+        <source>Iterations</source>
+        <translation>Iterationen</translation>
+    </message>
+    <message>
+        <source>Julia W</source>
+        <translation>Julia W</translation>
+    </message>
+    <message>
+        <source>Julia X</source>
+        <translation>Julia X</translation>
+    </message>
+    <message>
+        <source>Julia Y</source>
+        <translation>Julia Y</translation>
+    </message>
+    <message>
+        <source>Julia Z</source>
+        <translation>Julia Z</translation>
+    </message>
+    <message>
+        <source>Karaoke Lyrics</source>
+        <translation>Karaoke Lyrics</translation>
+    </message>
+    <message>
+        <source>Karaoke Trail</source>
+        <translation>Karaoke Trail</translation>
+    </message>
+    <message>
+        <source>Karaoke Trail Palette</source>
+        <translation>Karaoke-Trail-Palette</translation>
+    </message>
+    <message>
+        <source>Keep (original)</source>
+        <translation>Behalten (Original)</translation>
+    </message>
+    <message>
+        <source>Keep aspect</source>
+        <translation>Verhältnis halten</translation>
+    </message>
+    <message>
+        <source>Keep group state</source>
+        <translation>Zustand der Gruppe behalten</translation>
+    </message>
+    <message>
+        <source>Kernel</source>
+        <translation>Kernel</translation>
+    </message>
+    <message>
+        <source>Kill</source>
+        <translation>Kill</translation>
+    </message>
+    <message>
+        <source>Kind: %1</source>
+        <translation>Art: %1</translation>
+    </message>
+    <message>
+        <source>L/R offset (sep)</source>
+        <translation>L/R-Versatz (sep)</translation>
+    </message>
+    <message>
+        <source>Lacunarity</source>
+        <translation>Lakunarität</translation>
+    </message>
+    <message>
+        <source>Layer</source>
+        <translation>Ebene</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Links</translation>
+    </message>
+    <message>
+        <source>Left -&gt; Right</source>
+        <translation>Links -&gt; Rechts</translation>
+    </message>
+    <message>
+        <source>Left color</source>
+        <translation>Farbe links</translation>
+    </message>
+    <message>
+        <source>Legacy (faithful to original)</source>
+        <translation>Legacy (originalgetreu)</translation>
+    </message>
+    <message>
+        <source>Legacy = all D3D9 emulations ON (import default, faithful to the original). Modern = pure IEEE/GL, no legacy crutches. Custom = the individual switches count.</source>
+        <translation>Legacy = alle D3D9-Nachbildungen AN (Vorgabe beim Import, originalgetreu). Modern = reines IEEE/GL, keine Legacy-Krücken. Eigene = es gelten die einzelnen Schalter.</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Länge</translation>
+    </message>
+    <message>
+        <source>Length (mv_l)</source>
+        <translation>Länge (mv_l)</translation>
+    </message>
+    <message>
+        <source>Level</source>
+        <translation>Pegel</translation>
+    </message>
+    <message>
+        <source>Levels (bits)</source>
+        <translation>Stufen (Bits)</translation>
+    </message>
+    <message>
+        <source>Life (s)</source>
+        <translation>Lebensdauer (s)</translation>
+    </message>
+    <message>
+        <source>Lifetime (s)</source>
+        <translation>Lebensdauer (s)</translation>
+    </message>
+    <message>
+        <source>Lifetime spread</source>
+        <translation>Streuung der Lebensdauer</translation>
+    </message>
+    <message>
+        <source>Light pitch</source>
+        <translation>Lichtneigung</translation>
+    </message>
+    <message>
+        <source>Light yaw</source>
+        <translation>Lichtschwenk</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Zeile</translation>
+    </message>
+    <message>
+        <source>Line blend</source>
+        <translation>Linienmischung</translation>
+    </message>
+    <message>
+        <source>Line spacing (%)</source>
+        <translation>Zeilenabstand (%)</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>Linienbreite</translation>
+    </message>
+    <message>
+        <source>Linear</source>
+        <translation>Linear</translation>
+    </message>
+    <message>
+        <source>Linear drift</source>
+        <translation>Lineare Drift</translation>
+    </message>
+    <message>
+        <source>Linear drift 0.7071 px at 135° and Soften 1: the image drifts softly away to the upper left — the look LumiViz had up to session 80.</source>
+        <translation>Lineare Drift 0,7071 px bei 135° und Weichzeichnen 1: das Bild driftet weich nach links oben weg — das Aussehen von LumiViz bis Session 80.</translation>
+    </message>
+    <message>
+        <source>Lines</source>
+        <translation>Zeilen</translation>
+    </message>
+    <message>
+        <source>List order</source>
+        <translation>Listenfolge</translation>
+    </message>
+    <message>
+        <source>Load</source>
+        <translation>Laden</translation>
+    </message>
+    <message>
+        <source>Load preset into group</source>
+        <translation>Preset in Gruppe laden</translation>
+    </message>
+    <message>
+        <source>Load preset into this group (.avs, .milk, .lvfx)...</source>
+        <translation>Preset in diese Gruppe laden (.avs, .milk, .lvfx)...</translation>
+    </message>
+    <message>
+        <source>Loaded, with notes:
+
+%1</source>
+        <translation>Geladen, mit Hinweisen:
+
+%1</translation>
+    </message>
+    <message>
+        <source>Loads a shader in Interactive Shader Format (.fs). A .vs file of the same name is picked up automatically.</source>
+        <translation>Lädt einen Shader im Interactive Shader Format (.fs). Eine gleichnamige .vs-Datei wird automatisch übernommen.</translation>
+    </message>
+    <message>
+        <source>Loop</source>
+        <translation>Loop</translation>
+    </message>
+    <message>
+        <source>Low-poly glow orbs with two-color gradient, beat flash and halo (the &quot;Lights&quot; orbs). Point code runs PER ORB (i = orb index) and may set x,y,z, radius, sx,sy,sz, red/green/blue, red2/green2/blue2, flash.</source>
+        <translation>Leuchtkugeln in Low-Poly mit zweifarbigem Verlauf, Beat-Blitz und Halo (die „Lights“-Kugeln). Der Punkt-Code läuft JE KUGEL (i = Index der Kugel) und kann x,y,z, radius, sx,sy,sz, red/green/blue, red2/green2/blue2, flash setzen.</translation>
+    </message>
+    <message>
+        <source>LumiViz (previous)</source>
+        <translation>LumiViz (bisher)</translation>
+    </message>
+    <message>
+        <source>LumiViz shapes (*.lvcontour)</source>
+        <translation>LumiViz-Formen (*.lvcontour)</translation>
+    </message>
+    <message>
+        <source>LumiViz switch: off = the wave is not rendered. MilkDrop presets only know alpha 0.</source>
+        <translation>Schalter von LumiViz: aus = die Welle wird nicht gerendert. MilkDrop-Presets kennen nur Alpha 0.</translation>
+    </message>
+    <message>
+        <source>Lyrics</source>
+        <translation>Songtext</translation>
+    </message>
+    <message>
+        <source>Lyrics (*.lrc *.txt);;All files (*)</source>
+        <translation>Songtexte (*.lrc *.txt);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Lyrics file</source>
+        <translation>Songtextdatei</translation>
+    </message>
+    <message>
+        <source>Lyrics file for %1</source>
+        <translation>Songtextdatei für %1</translation>
+    </message>
+    <message>
+        <source>Lyrics file…</source>
+        <translation>Songtextdatei…</translation>
+    </message>
+    <message>
+        <source>Lyrics loaded</source>
+        <translation>Songtext geladen</translation>
+    </message>
+    <message>
+        <source>Lyrics node</source>
+        <translation>Lyrics-Knoten</translation>
+    </message>
+    <message>
+        <source>Makes the resting groups of this list start completely fresh the next time they are entered (picture, run time, scripts, particles). The group that is running now is not touched. Script: clearbuffers = 1.</source>
+        <translation>Lässt die ruhenden Gruppen dieser Liste beim nächsten Aufruf ganz frisch beginnen (Bild, Laufzeit, Skripte, Partikel). Die gerade laufende Gruppe bleibt unberührt. Skript: clearbuffers = 1.</translation>
+    </message>
+    <message>
+        <source>Mark unsynced lyrics</source>
+        <translation>Nicht synchronen Songtext kennzeichnen</translation>
+    </message>
+    <message>
+        <source>Max distance</source>
+        <translation>Max. Abstand</translation>
+    </message>
+    <message>
+        <source>Max iterations</source>
+        <translation>Max. Iterationen</translation>
+    </message>
+    <message>
+        <source>Max steps</source>
+        <translation>Max. Schritte</translation>
+    </message>
+    <message>
+        <source>Maximise colour</source>
+        <translation>Farbe maximieren</translation>
+    </message>
+    <message>
+        <source>Maximum</source>
+        <translation>Maximum</translation>
+    </message>
+    <message>
+        <source>Mesh X</source>
+        <translation>Mesh X</translation>
+    </message>
+    <message>
+        <source>Mesh Y</source>
+        <translation>Mesh Y</translation>
+    </message>
+    <message>
+        <source>Mesh color</source>
+        <translation>Mesh-Farbe</translation>
+    </message>
+    <message>
+        <source>MilkDrop preset &apos;%1&apos; — PS%2 · Warp: %3 · Comp: %4 · %5 sprite(s)
+Sections as children in the tree, in render order: Code → Warp → Shapes → Waves → Comp → Sprites (Parameters = frame)</source>
+        <translation>MilkDrop-Preset &apos;%1&apos; — PS%2 · Warp: %3 · Comp: %4 · %5 Sprite(s)
+Abschnitte als Kinder im Baum, in Render-Reihenfolge: Code → Warp → Formen → Wellen → Comp → Sprites (Parameter = Rahmen)</translation>
+    </message>
+    <message>
+        <source>Minimum</source>
+        <translation>Minimum</translation>
+    </message>
+    <message>
+        <source>Mix</source>
+        <translation>Anteil</translation>
+    </message>
+    <message>
+        <source>Mod alpha end</source>
+        <translation>Mod-Alpha Ende</translation>
+    </message>
+    <message>
+        <source>Mod alpha start</source>
+        <translation>Mod-Alpha Anfang</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Modus</translation>
+    </message>
+    <message>
+        <source>Modern (IEEE)</source>
+        <translation>Modern (IEEE)</translation>
+    </message>
+    <message>
+        <source>Modulate this field without a formula (audio, beat or LFO)</source>
+        <translation>Dieses Feld ohne Formel modulieren (Audio, Beat oder LFO)</translation>
+    </message>
+    <message>
+        <source>Modulation active</source>
+        <translation>Modulation aktiv</translation>
+    </message>
+    <message>
+        <source>Morph</source>
+        <translation>Morph</translation>
+    </message>
+    <message>
+        <source>Motion (warp mesh)</source>
+        <translation>Bewegung (Warp-Mesh)</translation>
+    </message>
+    <message>
+        <source>Motion Vectors</source>
+        <translation>Bewegungsvektoren</translation>
+    </message>
+    <message>
+        <source>Motion vector overlay</source>
+        <translation>Bewegungsvektoren einblenden</translation>
+    </message>
+    <message>
+        <source>Move down (at the bottom edge: out of the list, placed after it)</source>
+        <translation>Nach unten (am unteren Rand: aus der Liste heraus, dahinter)</translation>
+    </message>
+    <message>
+        <source>Move the selected group down one position (index + 1)</source>
+        <translation>Die gewählte Gruppe um einen Platz nach unten schieben (Index + 1)</translation>
+    </message>
+    <message>
+        <source>Move the selected group up one position (index - 1)</source>
+        <translation>Die gewählte Gruppe um einen Platz nach oben schieben (Index - 1)</translation>
+    </message>
+    <message>
+        <source>Move up (at the top edge: out of the list, placed before it)</source>
+        <translation>Nach oben (am oberen Rand: aus der Liste heraus, davor)</translation>
+    </message>
+    <message>
+        <source>Movement builds a STATIC table: the point code runs once per size/text change, not per frame (like AVS r_trans). A value that changes over time — a beat counter, say — cannot move the image here. Use Dynamic Movement for that: it evaluates every frame and has Init/Frame/Beat/Point in one script.</source>
+        <translation>Movement baut eine STATISCHE Tabelle: der Punkt-Code läuft einmal je Größen- oder Textänderung, nicht je Frame (wie AVS r_trans). Ein Wert, der sich über die Zeit ändert — etwa ein Beat-Zähler —, kann das Bild hier nicht bewegen. Dafür ist Dynamic Movement da: es rechnet in jedem Frame und hat Init/Frame/Beat/Punkt in einem Skript.</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>Multiplizieren</translation>
+    </message>
+    <message>
+        <source>Multiply (both)</source>
+        <translation>Multiplizieren (beide)</translation>
+    </message>
+    <message>
+        <source>My Trail</source>
+        <translation>Mein Trail</translation>
+    </message>
+    <message>
+        <source>Mystery (wave_mystery)</source>
+        <translation>Mystery (wave_mystery)</translation>
+    </message>
+    <message>
+        <source>NaN UVs → 0 (D3D9 conversion rule) and huge UVs wrapped into the tile in double precision (fixed point keeps bits — S64, 2077 look).</source>
+        <translation>NaN-UVs → 0 (Umwandlungsregel von D3D9) und riesige UVs in doppelter Genauigkeit in die Kachel gefaltet (Festkomma behält Bits — S64, 2077-Look).</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Name:</translation>
+    </message>
+    <message>
+        <source>Named parameter sets for this element type (* = your own). Loading replaces every stored field including the scripts.</source>
+        <translation>Benannte Parametersätze für diesen Elementtyp (* = eigene). Laden ersetzt jedes gespeicherte Feld samt den Skripten.</translation>
+    </message>
+    <message>
+        <source>Named parameter sets for this node type (* = your own). Loading replaces every stored field including the scripts.</source>
+        <translation>Benannte Parametersätze für diesen Knotentyp (* = eigene). Laden ersetzt jedes gespeicherte Feld samt den Skripten.</translation>
+    </message>
+    <message>
+        <source>Needs a Milkdrop node — right-click one.</source>
+        <translation>Braucht einen Milkdrop-Knoten — Rechtsklick auf einen.</translation>
+    </message>
+    <message>
+        <source>Negative = mirrored</source>
+        <translation>Negativ = gespiegelt</translation>
+    </message>
+    <message>
+        <source>Network error: %1</source>
+        <translation>Netzwerkfehler: %1</translation>
+    </message>
+    <message>
+        <source>New buffer pass (A–D): renders BEFORE the image pass into its own RGBA32F target; a self-reference reads the previous frame.</source>
+        <translation>Neuer Puffer-Pass (A–D): rendert VOR dem Bild-Pass in ein eigenes RGBA32F-Ziel; ein Verweis auf sich selbst liest den vorherigen Frame.</translation>
+    </message>
+    <message>
+        <source>Next on song change</source>
+        <translation>Nächste bei Songwechsel</translation>
+    </message>
+    <message>
+        <source>No custom shapes in the preset</source>
+        <translation>Keine eigenen Formen im Preset</translation>
+    </message>
+    <message>
+        <source>No custom waves in the preset</source>
+        <translation>Keine eigenen Wellen im Preset</translation>
+    </message>
+    <message>
+        <source>No lyrics could be taken from %1 (empty or unreadable, the track has no title, or the user folder is not writable).</source>
+        <translation>Aus %1 ließ sich kein Songtext übernehmen (leer oder nicht lesbar, der Titel hat keinen Namen, oder der Benutzerordner ist nicht beschreibbar).</translation>
+    </message>
+    <message>
+        <source>No lyrics found for the playing track.</source>
+        <translation>Kein Songtext für den laufenden Titel gefunden.</translation>
+    </message>
+    <message>
+        <source>No lyrics found — not online either.</source>
+        <translation>Kein Songtext gefunden — auch online nicht.</translation>
+    </message>
+    <message>
+        <source>No lyrics found — the online search failed.</source>
+        <translation>Kein Songtext gefunden — die Online-Suche ist fehlgeschlagen.</translation>
+    </message>
+    <message>
+        <source>No move</source>
+        <translation>Keine Bewegung</translation>
+    </message>
+    <message>
+        <source>No shader ID recognised — enter a URL in the form shadertoy.com/view/&lt;ID&gt; or the ID itself.</source>
+        <translation>Keine Shader-ID erkannt — eine URL der Form shadertoy.com/view/&lt;ID&gt; oder die ID selbst eingeben.</translation>
+    </message>
+    <message>
+        <source>No sprites in the preset</source>
+        <translation>Keine Sprites im Preset</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Keine</translation>
+    </message>
+    <message>
+        <source>Note: the crossfade duration applies to ALL host groups in sync — a change here is carried over to all of them (design rule). The curves are individual per group.</source>
+        <translation>Hinweis: die Dauer der Überblendung gilt für ALLE Host-Gruppen gemeinsam — eine Änderung hier wird auf alle übertragen (Designregel). Die Kurven sind je Gruppe eigen.</translation>
+    </message>
+    <message>
+        <source>Note: this preset has a comp shader — gamma/echo/filter/fShader are BAKED IN there and have no effect here (baked contract; empty the shader to activate them).</source>
+        <translation>Hinweis: dieses Preset hat einen Comp-Shader — Gamma/Echo/Filter/fShader sind dort EINGEBACKEN und wirken hier nicht (Baked-Vertrag; den Shader leeren, um sie zu aktivieren).</translation>
+    </message>
+    <message>
+        <source>Octaves</source>
+        <translation>Oktaven</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Off (use code)</source>
+        <translation>Aus (Code verwenden)</translation>
+    </message>
+    <message>
+        <source>Off, toggle on beat</source>
+        <translation>Aus, Wechsel bei Beat</translation>
+    </message>
+    <message>
+        <source>Off: all modulations of this node rest, every field shows its slider value. The modulations stay stored.</source>
+        <translation>Aus: alle Modulationen dieses Knotens ruhen, jedes Feld zeigt seinen Reglerwert. Die Modulationen bleiben gespeichert.</translation>
+    </message>
+    <message>
+        <source>Off: the node runs as if its script slots (Init/Frame/Beat/Point, Song) were empty. The code stays stored; shaders are not affected.</source>
+        <translation>Aus: der Knoten läuft, als wären seine Skriptfelder (Init/Frame/Beat/Punkt, Song) leer. Der Code bleibt gespeichert; Shader sind nicht betroffen.</translation>
+    </message>
+    <message>
+        <source>Offset X</source>
+        <translation>Versatz X</translation>
+    </message>
+    <message>
+        <source>Offset X (mv_dx)</source>
+        <translation>Versatz X (mv_dx)</translation>
+    </message>
+    <message>
+        <source>Offset Y</source>
+        <translation>Versatz Y</translation>
+    </message>
+    <message>
+        <source>Offset Y (mv_dy)</source>
+        <translation>Versatz Y (mv_dy)</translation>
+    </message>
+    <message>
+        <source>Offset for this track</source>
+        <translation>Versatz für diesen Titel</translation>
+    </message>
+    <message>
+        <source>Old-style x,y (0..100)</source>
+        <translation>x,y nach alter Art (0..100)</translation>
+    </message>
+    <message>
+        <source>On (scatter)</source>
+        <translation>An (Streuung)</translation>
+    </message>
+    <message>
+        <source>On = the feedback buffer starts with deterministic noise (MilkDrop behaviour; amplifier presets need it). Off = defined black start.</source>
+        <translation>An = der Feedback-Puffer beginnt mit deterministischem Rauschen (Verhalten von MilkDrop; Verstärker-Presets brauchen es). Aus = definierter schwarzer Start.</translation>
+    </message>
+    <message>
+        <source>On beat</source>
+        <translation>Bei Beat</translation>
+    </message>
+    <message>
+        <source>On beat (random)</source>
+        <translation>Bei Beat (Zufall)</translation>
+    </message>
+    <message>
+        <source>On beat only</source>
+        <translation>Nur bei Beat</translation>
+    </message>
+    <message>
+        <source>On, toggle on beat</source>
+        <translation>An, Wechsel bei Beat</translation>
+    </message>
+    <message>
+        <source>On-beat size</source>
+        <translation>Größe bei Beat</translation>
+    </message>
+    <message>
+        <source>On: the chain saves only the path; the content is read fresh from the file on every load and does not appear in the tree.
+Off: the content is a copy in the chain and freely editable.</source>
+        <translation>An: die Kette speichert nur den Pfad; der Inhalt wird bei jedem Laden frisch aus der Datei gelesen und erscheint nicht im Baum.
+Aus: der Inhalt ist eine Kopie in der Kette und frei bearbeitbar.</translation>
+    </message>
+    <message>
+        <source>OnBeat frames</source>
+        <translation>Beat-Frames</translation>
+    </message>
+    <message>
+        <source>OnBeat quality</source>
+        <translation>Qualität bei Beat</translation>
+    </message>
+    <message>
+        <source>OnBeat random</source>
+        <translation>Zufall bei Beat</translation>
+    </message>
+    <message>
+        <source>OnBeat render</source>
+        <translation>Bei Beat rendern</translation>
+    </message>
+    <message>
+        <source>Only first frame</source>
+        <translation>Nur erster Frame</translation>
+    </message>
+    <message>
+        <source>Opacity</source>
+        <translation>Deckkraft</translation>
+    </message>
+    <message>
+        <source>Open Shadertoy in the browser — this shader&apos;s page, otherwise shadertoy.com for browsing.</source>
+        <translation>Shadertoy im Browser öffnen — die Seite dieses Shaders, sonst shadertoy.com zum Stöbern.</translation>
+    </message>
+    <message>
+        <source>Open a shape file (.lvcontour) from anywhere. The node keeps the path, the file stays where it is.</source>
+        <translation>Eine Formdatei (.lvcontour) von beliebiger Stelle öffnen. Der Knoten merkt sich den Pfad, die Datei bleibt, wo sie ist.</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>Ordner öffnen</translation>
+    </message>
+    <message>
+        <source>Open in large, resizable editor</source>
+        <translation>Im großen Editor mit veränderbarer Größe öffnen</translation>
+    </message>
+    <message>
+        <source>Open shape</source>
+        <translation>Form öffnen</translation>
+    </message>
+    <message>
+        <source>Open the effect palette (search, filter, add or drag effects into the chain)</source>
+        <translation>Öffnet die Effektpalette (suchen, filtern, Effekte in die Kette einfügen oder ziehen)</translation>
+    </message>
+    <message>
+        <source>Open the palette of modules allowed in the trail (they transform or colour the trail image)</source>
+        <translation>Öffnet die Palette der im Trail erlaubten Module (sie verformen oder färben das Bild des Trails)</translation>
+    </message>
+    <message>
+        <source>Opens the folder of the lyrics file that is being shown.</source>
+        <translation>Öffnet den Ordner der Songtextdatei, die gerade gezeigt wird.</translation>
+    </message>
+    <message>
+        <source>Opens the module palette. Mark favorites there with the star.</source>
+        <translation>Öffnet die Modulpalette. Favoriten werden dort mit dem Stern markiert.</translation>
+    </message>
+    <message>
+        <source>Open…</source>
+        <translation>Öffnen…</translation>
+    </message>
+    <message>
+        <source>Orbit radius</source>
+        <translation>Bahnradius</translation>
+    </message>
+    <message>
+        <source>Orbit speed</source>
+        <translation>Bahntempo</translation>
+    </message>
+    <message>
+        <source>Orbit spread</source>
+        <translation>Bahnstreuung</translation>
+    </message>
+    <message>
+        <source>Orbs (n)</source>
+        <translation>Kugeln (n)</translation>
+    </message>
+    <message>
+        <source>Order</source>
+        <translation>Reihenfolge</translation>
+    </message>
+    <message>
+        <source>Ordered colour</source>
+        <translation>Farbe für Ordnung</translation>
+    </message>
+    <message>
+        <source>Origin</source>
+        <translation>Herkunft</translation>
+    </message>
+    <message>
+        <source>Origin of the imported content. This licence applies when passing the preset on.</source>
+        <translation>Herkunft des importierten Inhalts. Diese Lizenz gilt bei der Weitergabe des Presets.</translation>
+    </message>
+    <message>
+        <source>Original</source>
+        <translation>Original</translation>
+    </message>
+    <message>
+        <source>Original (MilkDrop)</source>
+        <translation>Original (MilkDrop)</translation>
+    </message>
+    <message>
+        <source>Original (ns-eel2)</source>
+        <translation>Original (ns-eel2)</translation>
+    </message>
+    <message>
+        <source>Out Alpha</source>
+        <translation>Alpha Ausgang</translation>
+    </message>
+    <message>
+        <source>Out Buffer</source>
+        <translation>Puffer Ausgang</translation>
+    </message>
+    <message>
+        <source>Out Buffer invert</source>
+        <translation>Puffer Ausgang umkehren</translation>
+    </message>
+    <message>
+        <source>Outer A</source>
+        <translation>Außen A</translation>
+    </message>
+    <message>
+        <source>Outer B</source>
+        <translation>Außen B</translation>
+    </message>
+    <message>
+        <source>Outer G</source>
+        <translation>Außen G</translation>
+    </message>
+    <message>
+        <source>Outer R</source>
+        <translation>Außen R</translation>
+    </message>
+    <message>
+        <source>Outer size</source>
+        <translation>Größe außen</translation>
+    </message>
+    <message>
+        <source>Outline</source>
+        <translation>Umriss</translation>
+    </message>
+    <message>
+        <source>Outline color</source>
+        <translation>Umrissfarbe</translation>
+    </message>
+    <message>
+        <source>Outline size</source>
+        <translation>Umrissgröße</translation>
+    </message>
+    <message>
+        <source>Overlay</source>
+        <translation>Überlagern</translation>
+    </message>
+    <message>
+        <source>Override blend</source>
+        <translation>Mischung überschreiben</translation>
+    </message>
+    <message>
+        <source>Own color</source>
+        <translation>Eigene Farbe</translation>
+    </message>
+    <message>
+        <source>Own view: section &apos;Waves&apos; → &apos;Base waveform&apos; in the tree.</source>
+        <translation>Eigene Ansicht: Abschnitt &apos;Wellen&apos; → &apos;Grundwelle&apos; im Baum.</translation>
+    </message>
+    <message>
+        <source>Own word color</source>
+        <translation>Eigene Wortfarbe</translation>
+    </message>
+    <message>
+        <source>PS version Comp</source>
+        <translation>PS-Version Comp</translation>
+    </message>
+    <message>
+        <source>PS version Warp</source>
+        <translation>PS-Version Warp</translation>
+    </message>
+    <message>
+        <source>PS2</source>
+        <translation>PS2</translation>
+    </message>
+    <message>
+        <source>PS3</source>
+        <translation>PS3</translation>
+    </message>
+    <message>
+        <source>Palette</source>
+        <translation>Palette</translation>
+    </message>
+    <message>
+        <source>Palette from the preset — ball i takes entry i (white if empty).</source>
+        <translation>Palette aus dem Preset — Kugel i nimmt den Eintrag i (weiß, wenn leer).</translation>
+    </message>
+    <message>
+        <source>Palette from the preset — tentacle i takes entry i (white if empty).</source>
+        <translation>Palette aus dem Preset — Tentakel i nimmt den Eintrag i (weiß, wenn leer).</translation>
+    </message>
+    <message>
+        <source>Parameters (base values)</source>
+        <translation>Parameter (Grundwerte)</translation>
+    </message>
+    <message>
+        <source>Particles</source>
+        <translation>Partikel</translation>
+    </message>
+    <message>
+        <source>Per-pixel random displacement (no parameters).</source>
+        <translation>Zufällige Verschiebung je Pixel (keine Parameter).</translation>
+    </message>
+    <message>
+        <source>Persist (frames)</source>
+        <translation>Nachwirkung (Frames)</translation>
+    </message>
+    <message>
+        <source>Phase per ball</source>
+        <translation>Phase je Kugel</translation>
+    </message>
+    <message>
+        <source>Pick an image file; it is embedded into the chain so the preset stays self-contained.</source>
+        <translation>Eine Bilddatei wählen; sie wird in die Kette eingebettet, das Preset bleibt so in sich vollständig.</translation>
+    </message>
+    <message>
+        <source>Pitch</source>
+        <translation>Neigung</translation>
+    </message>
+    <message>
+        <source>Pixel (d in/out)</source>
+        <translation>Pixel (d ein/aus)</translation>
+    </message>
+    <message>
+        <source>Point</source>
+        <translation>Punkt</translation>
+    </message>
+    <message>
+        <source>Point (per_pixel)</source>
+        <translation>Punkt (per_pixel)</translation>
+    </message>
+    <message>
+        <source>Point (x,y,sizex,sizey,rgb)</source>
+        <translation>Punkt (x,y,sizex,sizey,rgb)</translation>
+    </message>
+    <message>
+        <source>Point (x1..y3,rgb)</source>
+        <translation>Punkt (x1..y3,rgb)</translation>
+    </message>
+    <message>
+        <source>Point code</source>
+        <translation>Punkt-Code</translation>
+    </message>
+    <message>
+        <source>Point count</source>
+        <translation>Punktzahl</translation>
+    </message>
+    <message>
+        <source>Points</source>
+        <translation>Punkte</translation>
+    </message>
+    <message>
+        <source>Points (n)</source>
+        <translation>Punkte (n)</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation>Position</translation>
+    </message>
+    <message>
+        <source>Position X</source>
+        <translation>Position X</translation>
+    </message>
+    <message>
+        <source>Position Y</source>
+        <translation>Position Y</translation>
+    </message>
+    <message>
+        <source>Position Z</source>
+        <translation>Position Z</translation>
+    </message>
+    <message>
+        <source>Power</source>
+        <translation>Exponent</translation>
+    </message>
+    <message>
+        <source>Preset</source>
+        <translation>Preset</translation>
+    </message>
+    <message>
+        <source>Preset &apos;%1&apos; could not be deleted.</source>
+        <translation>Preset &apos;%1&apos; ließ sich nicht löschen.</translation>
+    </message>
+    <message>
+        <source>Preset &apos;%1&apos; could not be loaded.
+%2</source>
+        <translation>Preset &apos;%1&apos; ließ sich nicht laden.
+%2</translation>
+    </message>
+    <message>
+        <source>Preset &apos;%1&apos; could not be saved.</source>
+        <translation>Preset &apos;%1&apos; ließ sich nicht speichern.</translation>
+    </message>
+    <message>
+        <source>Preset Reference</source>
+        <translation>Preset-Referenz</translation>
+    </message>
+    <message>
+        <source>Preset as Group</source>
+        <translation>Preset als Gruppe</translation>
+    </message>
+    <message>
+        <source>Preset reference</source>
+        <translation>Preset-Referenz</translation>
+    </message>
+    <message>
+        <source>Preset reference (save the path only)</source>
+        <translation>Preset-Referenz (nur den Pfad speichern)</translation>
+    </message>
+    <message>
+        <source>Preset reference to %1 — %2 nodes, read fresh from the file on load (not saved)</source>
+        <translation>Preset-Referenz auf %1 — %2 Knoten, beim Laden frisch aus der Datei gelesen (nicht gespeichert)</translation>
+    </message>
+    <message>
+        <source>Presets (*.avs *.milk *.lvfx *.lvfx2)</source>
+        <translation>Presets (*.avs *.milk *.lvfx *.lvfx2)</translation>
+    </message>
+    <message>
+        <source>Presets (*.avs *.milk *.lvfx *.lvfx2);;AVS Presets (*.avs);;MilkDrop Presets (*.milk);;LumiViz Effect Chains (*.lvfx *.lvfx2)</source>
+        <translation>Presets (*.avs *.milk *.lvfx *.lvfx2);;AVS-Presets (*.avs);;MilkDrop-Presets (*.milk);;LumiViz-Effektketten (*.lvfx *.lvfx2)</translation>
+    </message>
+    <message>
+        <source>Preview X shift (%)</source>
+        <translation>X-Verschiebung der Vorschau (%)</translation>
+    </message>
+    <message>
+        <source>Preview Y shift (%)</source>
+        <translation>Y-Verschiebung der Vorschau (%)</translation>
+    </message>
+    <message>
+        <source>Preview lines</source>
+        <translation>Vorschauzeilen</translation>
+    </message>
+    <message>
+        <source>Preview size (%)</source>
+        <translation>Vorschaugröße (%)</translation>
+    </message>
+    <message>
+        <source>Preview weight (0 = as line)</source>
+        <translation>Strichstärke der Vorschau (0 = wie Zeile)</translation>
+    </message>
+    <message>
+        <source>Quad (faithful to ISF)</source>
+        <translation>Quad (ISF-getreu)</translation>
+    </message>
+    <message>
+        <source>Quality</source>
+        <translation>Qualität</translation>
+    </message>
+    <message>
+        <source>RGB split</source>
+        <translation>RGB-Trennung</translation>
+    </message>
+    <message>
+        <source>Radial drift</source>
+        <translation>Radiale Drift</translation>
+    </message>
+    <message>
+        <source>Radius</source>
+        <translation>Radius</translation>
+    </message>
+    <message>
+        <source>Radius (sigma px)</source>
+        <translation>Radius (Sigma px)</translation>
+    </message>
+    <message>
+        <source>Random</source>
+        <translation>Zufall</translation>
+    </message>
+    <message>
+        <source>Random drop</source>
+        <translation>Zufälliger Tropfen</translation>
+    </message>
+    <message>
+        <source>Random on beat</source>
+        <translation>Zufall bei Beat</translation>
+    </message>
+    <message>
+        <source>Random position</source>
+        <translation>Zufällige Position</translation>
+    </message>
+    <message>
+        <source>Random word</source>
+        <translation>Zufälliges Wort</translation>
+    </message>
+    <message>
+        <source>Reads %1 again and replaces the group&apos;s content.</source>
+        <translation>Liest %1 erneut und ersetzt den Inhalt der Gruppe.</translation>
+    </message>
+    <message>
+        <source>Real-time streaming</source>
+        <translation>Echtzeit-Streaming</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <translation>Zuletzt</translation>
+    </message>
+    <message>
+        <source>Recently used</source>
+        <translation>Zuletzt verwendet</translation>
+    </message>
+    <message>
+        <source>Recompute/frame</source>
+        <translation>Neu je Frame</translation>
+    </message>
+    <message>
+        <source>Rect coords</source>
+        <translation>Rechteckkoordinaten</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Rot</translation>
+    </message>
+    <message>
+        <source>Red (mv_r)</source>
+        <translation>Rot (mv_r)</translation>
+    </message>
+    <message>
+        <source>Reference to</source>
+        <translation>Referenz auf</translation>
+    </message>
+    <message>
+        <source>Reflow</source>
+        <translation>Neu umbrechen</translation>
+    </message>
+    <message>
+        <source>Refraction</source>
+        <translation>Brechung</translation>
+    </message>
+    <message>
+        <source>Relax (spring)</source>
+        <translation>Rückstellung (Feder)</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>Neu laden</translation>
+    </message>
+    <message>
+        <source>Reload from source</source>
+        <translation>Neu aus der Quelle laden</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Remove buffer (the following ones move up — adjust references if needed)</source>
+        <translation>Puffer entfernen (die folgenden rücken auf — Verweise bei Bedarf anpassen)</translation>
+    </message>
+    <message>
+        <source>Remove last color</source>
+        <translation>Letzte Farbe entfernen</translation>
+    </message>
+    <message>
+        <source>Remove selected</source>
+        <translation>Auswahl entfernen</translation>
+    </message>
+    <message>
+        <source>Remove this input</source>
+        <translation>Diesen Eingang entfernen</translation>
+    </message>
+    <message>
+        <source>Remove this stop</source>
+        <translation>Diesen Farbstopp entfernen</translation>
+    </message>
+    <message>
+        <source>Renders the whole chain at window/divisor and upscales — the classic Winamp pixel-doubling look (AVS effects use fixed pixel sizes).</source>
+        <translation>Rendert die ganze Kette mit Fenster/Teiler und skaliert hoch — der klassische Winamp-Look mit verdoppelten Pixeln (AVS-Effekte verwenden feste Pixelgrößen).</translation>
+    </message>
+    <message>
+        <source>Repeat UV (wrap)</source>
+        <translation>UV wiederholen (Wrap)</translation>
+    </message>
+    <message>
+        <source>Repeat X</source>
+        <translation>Wiederholung X</translation>
+    </message>
+    <message>
+        <source>Repeat Y</source>
+        <translation>Wiederholung Y</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Ersetzen</translation>
+    </message>
+    <message>
+        <source>Replace the group&apos;s current content? Your own changes to it will be lost.</source>
+        <translation>Den aktuellen Inhalt der Gruppe ersetzen? Eigene Änderungen daran gehen verloren.</translation>
+    </message>
+    <message>
+        <source>Replace with</source>
+        <translation>Ersetzen durch</translation>
+    </message>
+    <message>
+        <source>Reset buffers</source>
+        <translation>Puffer zurücksetzen</translation>
+    </message>
+    <message>
+        <source>Reset to the neutral kernel (centre 1, rest 0)</source>
+        <translation>Auf den neutralen Kernel zurücksetzen (Mitte 1, Rest 0)</translation>
+    </message>
+    <message>
+        <source>Resize on beat</source>
+        <translation>Größe ändern bei Beat</translation>
+    </message>
+    <message>
+        <source>Resizing</source>
+        <translation>Größenänderung</translation>
+    </message>
+    <message>
+        <source>Resolution</source>
+        <translation>Auflösung</translation>
+    </message>
+    <message>
+        <source>Resolved path</source>
+        <translation>Aufgelöster Pfad</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Zurückholen</translation>
+    </message>
+    <message>
+        <source>Reverse speed</source>
+        <translation>Umkehrtempo</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Rechts</translation>
+    </message>
+    <message>
+        <source>Right -&gt; Left</source>
+        <translation>Rechts -&gt; Links</translation>
+    </message>
+    <message>
+        <source>Right color</source>
+        <translation>Farbe rechts</translation>
+    </message>
+    <message>
+        <source>Roll (deg)</source>
+        <translation>Rollen (Grad)</translation>
+    </message>
+    <message>
+        <source>Rotate 45°</source>
+        <translation>45° drehen</translation>
+    </message>
+    <message>
+        <source>Rotation</source>
+        <translation>Drehung</translation>
+    </message>
+    <message>
+        <source>Rotation (32 = off, deg/frame +32)</source>
+        <translation>Drehung (32 = aus, Grad/Frame +32)</translation>
+    </message>
+    <message>
+        <source>Rotation (rad)</source>
+        <translation>Drehung (rad)</translation>
+    </message>
+    <message>
+        <source>Rotation (°)</source>
+        <translation>Drehung (°)</translation>
+    </message>
+    <message>
+        <source>Rotation scale</source>
+        <translation>Drehskalierung</translation>
+    </message>
+    <message>
+        <source>Rotation speed</source>
+        <translation>Drehtempo</translation>
+    </message>
+    <message>
+        <source>Rotation/frame</source>
+        <translation>Drehung/Frame</translation>
+    </message>
+    <message>
+        <source>Round up</source>
+        <translation>Aufrunden</translation>
+    </message>
+    <message>
+        <source>Rule set</source>
+        <translation>Regelwerk</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>Läuft</translation>
+    </message>
+    <message>
+        <source>Runs once per instance, every frame. `instance` counts from 0 to `num_inst` - 1.</source>
+        <translation>Läuft einmal je Instanz, in jedem Frame. `instance` zählt von 0 bis `num_inst` - 1.</translation>
+    </message>
+    <message>
+        <source>Runs per grid vertex in the vertex shader; return value = source UV to sample. ⓘ shows the contract and the uniforms; ⤢ opens the large editor.</source>
+        <translation>Läuft je Gitterpunkt im Vertex-Shader; Rückgabewert = Quell-UV zum Abtasten. ⓘ zeigt den Vertrag und die Uniforms; ⤢ öffnet den großen Editor.</translation>
+    </message>
+    <message>
+        <source>Runs per pixel in the fragment shader; src = source pixel, neighbours via texture(uTex, …). ⓘ shows the contract and the uniforms; ⤢ opens the large editor.</source>
+        <translation>Läuft je Pixel im Fragment-Shader; src = Quellpixel, Nachbarn über texture(uTex, …). ⓘ zeigt den Vertrag und die Uniforms; ⤢ öffnet den großen Editor.</translation>
+    </message>
+    <message>
+        <source>S-curve (smooth)</source>
+        <translation>S-Kurve (weich)</translation>
+    </message>
+    <message>
+        <source>Samples</source>
+        <translation>Samples</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <source>Save Trail Preset</source>
+        <translation>Trail-Preset speichern</translation>
+    </message>
+    <message>
+        <source>Save as trail preset…</source>
+        <translation>Als Trail-Preset speichern…</translation>
+    </message>
+    <message>
+        <source>Save as… — store the current parameters under a name</source>
+        <translation>Speichern unter… — die aktuellen Parameter unter einem Namen ablegen</translation>
+    </message>
+    <message>
+        <source>Save preset</source>
+        <translation>Preset speichern</translation>
+    </message>
+    <message>
+        <source>Saves this Effect List with everything in it as a trail preset for the karaoke layer (Karaoke panel, tab Lyrics Trail).</source>
+        <translation>Speichert diese Effect List mit allem darin als Trail-Preset für die Karaoke-Ebene (Panel Karaoke, Tab Lyrics Trail).</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <translation>Skalierung</translation>
+    </message>
+    <message>
+        <source>Scale (32 = off, &lt;32 in, &gt;32 out)</source>
+        <translation>Skalierung (32 = aus, &lt;32 hinein, &gt;32 hinaus)</translation>
+    </message>
+    <message>
+        <source>Scale X</source>
+        <translation>Skalierung X</translation>
+    </message>
+    <message>
+        <source>Scale Y</source>
+        <translation>Skalierung Y</translation>
+    </message>
+    <message>
+        <source>Scales the sprite-local `time`</source>
+        <translation>Skaliert die eigene `time` des Sprites</translation>
+    </message>
+    <message>
+        <source>Script active</source>
+        <translation>Skript aktiv</translation>
+    </message>
+    <message>
+        <source>Script random</source>
+        <translation>Skript-Zufall</translation>
+    </message>
+    <message>
+        <source>Scripted 3D point cloud: the point code writes x, y, z in WORLD units (y+ = up), plus size, red/green/blue, skip. Uses the active 3D camera (or the built-in default), drawn as additive soft sprites.</source>
+        <translation>3D-Punktwolke per Skript: der Punkt-Code schreibt x, y, z in WELT-Einheiten (y+ = oben), dazu size, red/green/blue, skip. Verwendet die aktive 3D-Kamera (oder die eingebaute Vorgabe), gezeichnet als additive weiche Sprites.</translation>
+    </message>
+    <message>
+        <source>Search lrclib.net for other versions of the lyrics — with your own search terms if the tags do not fit. The version shown now is replaced, not blocked.</source>
+        <translation>Sucht auf lrclib.net nach anderen Fassungen des Songtexts — mit eigenen Suchbegriffen, wenn die Tags nicht passen. Die jetzt gezeigte Fassung wird ersetzt, nicht gesperrt.</translation>
+    </message>
+    <message>
+        <source>Search order: embedded synced lyrics, &lt;song&gt;.lrc next to the song, &lt;artist&gt; - &lt;title&gt;.lrc in the user folder, embedded unsynced lyrics, &lt;song&gt;.txt next to the song, .txt in the user folder.</source>
+        <translation>Reihenfolge der Suche: eingebetteter synchroner Songtext, &lt;song&gt;.lrc neben dem Song, &lt;artist&gt; - &lt;title&gt;.lrc im Benutzerordner, eingebetteter nicht synchroner Songtext, &lt;song&gt;.txt neben dem Song, .txt im Benutzerordner.</translation>
+    </message>
+    <message>
+        <source>Seed on beat</source>
+        <translation>Startwert bei Beat</translation>
+    </message>
+    <message>
+        <source>Segments</source>
+        <translation>Segmente</translation>
+    </message>
+    <message>
+        <source>Select the &quot;Multi Effect&quot; visualizer to edit its chain.</source>
+        <translation>Visualizer „Multi Effect“ wählen, um seine Kette zu bearbeiten.</translation>
+    </message>
+    <message>
+        <source>Sequence</source>
+        <translation>Sequenz</translation>
+    </message>
+    <message>
+        <source>Sets line width + blend for the render effects that follow.</source>
+        <translation>Setzt Linienbreite und Mischung für die folgenden Render-Effekte.</translation>
+    </message>
+    <message>
+        <source>Sets the 3D camera for the following 3D modules (per-frame state, like Set Render Mode). Scripts may override px..pz, tx..tz, fov, roll, fogstart, fogend.</source>
+        <translation>Setzt die 3D-Kamera für die folgenden 3D-Module (Zustand je Frame, wie Set Render Mode). Skripte können px..pz, tx..tz, fov, roll, fogstart, fogend überschreiben.</translation>
+    </message>
+    <message>
+        <source>Sets the Video file field. The path stays in the preset — videos are not embedded.</source>
+        <translation>Setzt das Feld Videodatei. Der Pfad bleibt im Preset — Videos werden nicht eingebettet.</translation>
+    </message>
+    <message>
+        <source>Setting</source>
+        <translation>Einstellung</translation>
+    </message>
+    <message>
+        <source>Settle</source>
+        <translation>Beruhigung</translation>
+    </message>
+    <message>
+        <source>Shader &apos;%1&apos; imported.</source>
+        <translation>Shader &apos;%1&apos; importiert.</translation>
+    </message>
+    <message>
+        <source>Shader Comp (HLSL)</source>
+        <translation>Shader Comp (HLSL)</translation>
+    </message>
+    <message>
+        <source>Shader Warp (HLSL)</source>
+        <translation>Shader Warp (HLSL)</translation>
+    </message>
+    <message>
+        <source>Shader code (Image)</source>
+        <translation>Shader-Code (Image)</translation>
+    </message>
+    <message>
+        <source>Shader reference (inputs, constants, samplers, functions)</source>
+        <translation>Shader-Referenz (Eingänge, Konstanten, Sampler, Funktionen)</translation>
+    </message>
+    <message>
+        <source>Shadertoy API key (stored locally)</source>
+        <translation>Shadertoy-API-Schlüssel (lokal gespeichert)</translation>
+    </message>
+    <message>
+        <source>Shadertoy URL / ID</source>
+        <translation>Shadertoy-URL / -ID</translation>
+    </message>
+    <message>
+        <source>Shadertoy import</source>
+        <translation>Shadertoy-Import</translation>
+    </message>
+    <message>
+        <source>Shadow</source>
+        <translation>Schatten</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Form</translation>
+    </message>
+    <message>
+        <source>Shape %1</source>
+        <translation>Form %1</translation>
+    </message>
+    <message>
+        <source>Shape %1 active</source>
+        <translation>Form %1 aktiv</translation>
+    </message>
+    <message>
+        <source>Shape %1 · Frame (per instance)</source>
+        <translation>Form %1 · Frame (je Instanz)</translation>
+    </message>
+    <message>
+        <source>Shape %1 · Init</source>
+        <translation>Form %1 · Init</translation>
+    </message>
+    <message>
+        <source>Shape %1%2</source>
+        <translation>Form %1%2</translation>
+    </message>
+    <message>
+        <source>Shapes (%1 active)</source>
+        <translation>Formen (%1 aktiv)</translation>
+    </message>
+    <message>
+        <source>Share of the inherited image when fading: 0 % = like Clear, 100 % = like Keep.</source>
+        <translation>Anteil des geerbten Bildes beim Mischen: 0 % = wie Leeren, 100 % = wie Behalten.</translation>
+    </message>
+    <message>
+        <source>Show / hide this effect</source>
+        <translation>Diesen Effekt zeigen / ausblenden</translation>
+    </message>
+    <message>
+        <source>Show / hide this element</source>
+        <translation>Dieses Element zeigen / ausblenden</translation>
+    </message>
+    <message>
+        <source>Show circles</source>
+        <translation>Kreise zeigen</translation>
+    </message>
+    <message>
+        <source>Show reference (uniforms, audio, buffers)</source>
+        <translation>Referenz zeigen (Uniforms, Audio, Puffer)</translation>
+    </message>
+    <message>
+        <source>Show this module&apos;s script variables</source>
+        <translation>Die Skriptvariablen dieses Moduls zeigen</translation>
+    </message>
+    <message>
+        <source>Sides</source>
+        <translation>Seiten</translation>
+    </message>
+    <message>
+        <source>Single triangle</source>
+        <translation>Einzelnes Dreieck</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>Size (%)</source>
+        <translation>Größe (%)</translation>
+    </message>
+    <message>
+        <source>Size (px)</source>
+        <translation>Größe (px)</translation>
+    </message>
+    <message>
+        <source>Skip</source>
+        <translation>Auslassen</translation>
+    </message>
+    <message>
+        <source>Skip (2 = pentagram)</source>
+        <translation>Sprung (2 = Pentagramm)</translation>
+    </message>
+    <message>
+        <source>Skip count</source>
+        <translation>Anzahl auslassen</translation>
+    </message>
+    <message>
+        <source>Skip first N beats</source>
+        <translation>Erste N Beats auslassen</translation>
+    </message>
+    <message>
+        <source>Slight fuzzify</source>
+        <translation>Leicht unscharf</translation>
+    </message>
+    <message>
+        <source>Slow fade</source>
+        <translation>Langsam blenden</translation>
+    </message>
+    <message>
+        <source>Slower (frames/step)</source>
+        <translation>Langsamer (Frames/Schritt)</translation>
+    </message>
+    <message>
+        <source>Smooth colour</source>
+        <translation>Glatte Farbe</translation>
+    </message>
+    <message>
+        <source>Smooth transition</source>
+        <translation>Weicher Übergang</translation>
+    </message>
+    <message>
+        <source>Smoothing</source>
+        <translation>Glättung</translation>
+    </message>
+    <message>
+        <source>Soft pull ↖</source>
+        <translation>Sanfter Zug ↖</translation>
+    </message>
+    <message>
+        <source>Soften</source>
+        <translation>Weichzeichnen</translation>
+    </message>
+    <message>
+        <source>Solarize</source>
+        <translation>Solarisieren</translation>
+    </message>
+    <message>
+        <source>Song</source>
+        <translation>Song</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Quelle</translation>
+    </message>
+    <message>
+        <source>Source buffer (0 = frame)</source>
+        <translation>Quellpuffer (0 = Frame)</translation>
+    </message>
+    <message>
+        <source>Source file not found: %1</source>
+        <translation>Quelldatei nicht gefunden: %1</translation>
+    </message>
+    <message>
+        <source>Source mapped</source>
+        <translation>Quellabbildung</translation>
+    </message>
+    <message>
+        <source>Source: %1</source>
+        <translation>Quelle: %1</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>Abstand</translation>
+    </message>
+    <message>
+        <source>Spark size</source>
+        <translation>Funkengröße</translation>
+    </message>
+    <message>
+        <source>Sparks per burst</source>
+        <translation>Funken je Ausbruch</translation>
+    </message>
+    <message>
+        <source>Spawn X</source>
+        <translation>Start X</translation>
+    </message>
+    <message>
+        <source>Spawn Y</source>
+        <translation>Start Y</translation>
+    </message>
+    <message>
+        <source>Spawn spread</source>
+        <translation>Startstreuung</translation>
+    </message>
+    <message>
+        <source>Spectrum instead of waveform</source>
+        <translation>Spektrum statt Wellenform</translation>
+    </message>
+    <message>
+        <source>Spectrum rings</source>
+        <translation>Spektrumringe</translation>
+    </message>
+    <message>
+        <source>Spectrum source (v)</source>
+        <translation>Spektrumquelle (v)</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>Tempo</translation>
+    </message>
+    <message>
+        <source>Speed (UV/s)</source>
+        <translation>Tempo (UV/s)</translation>
+    </message>
+    <message>
+        <source>Speed (rounds/s)</source>
+        <translation>Tempo (Umläufe/s)</translation>
+    </message>
+    <message>
+        <source>Spin step</source>
+        <translation>Drehschritt</translation>
+    </message>
+    <message>
+        <source>Spokes</source>
+        <translation>Speichen</translation>
+    </message>
+    <message>
+        <source>Spring</source>
+        <translation>Feder</translation>
+    </message>
+    <message>
+        <source>Sprite %1</source>
+        <translation>Sprite %1</translation>
+    </message>
+    <message>
+        <source>Sprite %1 — %2</source>
+        <translation>Sprite %1 — %2</translation>
+    </message>
+    <message>
+        <source>Sprite falloff (k)</source>
+        <translation>Sprite-Abfall (k)</translation>
+    </message>
+    <message>
+        <source>Sprites (%1 active)</source>
+        <translation>Sprites (%1 aktiv)</translation>
+    </message>
+    <message>
+        <source>Stars</source>
+        <translation>Sterne</translation>
+    </message>
+    <message>
+        <source>Start group</source>
+        <translation>Startgruppe</translation>
+    </message>
+    <message>
+        <source>Start rotation</source>
+        <translation>Startdrehung</translation>
+    </message>
+    <message>
+        <source>Start values of the preset — per_frame code can override many of them every frame (zoom/rot/wave_*/…).</source>
+        <translation>Startwerte des Presets — per_frame-Code kann viele davon in jedem Frame überschreiben (zoom/rot/wave_*/…).</translation>
+    </message>
+    <message>
+        <source>Static</source>
+        <translation>Statisch</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Steps/frame</source>
+        <translation>Schritte/Frame</translation>
+    </message>
+    <message>
+        <source>Strength</source>
+        <translation>Stärke</translation>
+    </message>
+    <message>
+        <source>Stretch</source>
+        <translation>Strecken</translation>
+    </message>
+    <message>
+        <source>Stretch X (sx)</source>
+        <translation>Streckung X (sx)</translation>
+    </message>
+    <message>
+        <source>Stretch Y (sy)</source>
+        <translation>Streckung Y (sy)</translation>
+    </message>
+    <message>
+        <source>Styling (not original behaviour)</source>
+        <translation>Gestaltung (kein Verhalten des Originals)</translation>
+    </message>
+    <message>
+        <source>Subtract</source>
+        <translation>Subtrahieren</translation>
+    </message>
+    <message>
+        <source>Sway</source>
+        <translation>Schwanken</translation>
+    </message>
+    <message>
+        <source>Switch after (s)</source>
+        <translation>Umschalten nach (s)</translation>
+    </message>
+    <message>
+        <source>Switch to this group (crossfade)</source>
+        <translation>Zu dieser Gruppe umschalten (Überblendung)</translation>
+    </message>
+    <message>
+        <source>Switches between the host groups in the list — by time, on a song change or by script (`switch = n`, `nextgroup = 1`). The transition is the groups&apos; crossfade. The chain is saved as configured; switching only applies at runtime.</source>
+        <translation>Schaltet zwischen den Host-Gruppen der Liste um — nach Zeit, bei Songwechsel oder per Skript (`switch = n`, `nextgroup = 1`). Der Übergang ist die Überblendung der Gruppen. Die Kette wird gespeichert, wie sie eingestellt ist; das Umschalten wirkt nur zur Laufzeit.</translation>
+    </message>
+    <message>
+        <source>Taper (0 = even)</source>
+        <translation>Verjüngung (0 = gleichmäßig)</translation>
+    </message>
+    <message>
+        <source>Target X</source>
+        <translation>Ziel X</translation>
+    </message>
+    <message>
+        <source>Target Y</source>
+        <translation>Ziel Y</translation>
+    </message>
+    <message>
+        <source>Target Z</source>
+        <translation>Ziel Z</translation>
+    </message>
+    <message>
+        <source>Target color</source>
+        <translation>Zielfarbe</translation>
+    </message>
+    <message>
+        <source>Tentacles</source>
+        <translation>Tentakel</translation>
+    </message>
+    <message>
+        <source>Text (&apos;;&apos; separates)</source>
+        <translation>Text (&apos;;&apos; trennt)</translation>
+    </message>
+    <message>
+        <source>Texture angle</source>
+        <translation>Texturwinkel</translation>
+    </message>
+    <message>
+        <source>Texture base folder</source>
+        <translation>Basisordner für Texturen</translation>
+    </message>
+    <message>
+        <source>Texture wrap</source>
+        <translation>Textur umlaufend</translation>
+    </message>
+    <message>
+        <source>Texture zoom</source>
+        <translation>Texturzoom</translation>
+    </message>
+    <message>
+        <source>Textured (previous frame)</source>
+        <translation>Texturiert (vorheriger Frame)</translation>
+    </message>
+    <message>
+        <source>The file was copied to %1, but another source has priority and is shown: %2.</source>
+        <translation>Die Datei wurde nach %1 kopiert, aber eine andere Quelle hat Vorrang und wird gezeigt: %2.</translation>
+    </message>
+    <message>
+        <source>The group has no source file yet — load a preset first, then turn it into a reference.</source>
+        <translation>Die Gruppe hat noch keine Quelldatei — zuerst ein Preset laden, dann in eine Referenz umwandeln.</translation>
+    </message>
+    <message>
+        <source>The karaoke layer works with the &quot;Multi Effect&quot; visualizer.</source>
+        <translation>Die Karaoke-Ebene arbeitet mit dem Visualizer „Multi Effect“.</translation>
+    </message>
+    <message>
+        <source>The preset&apos;s built-in standard wave (always on in MilkDrop). Start values — per_frame code can override wave_* every frame.</source>
+        <translation>Die eingebaute Standardwelle des Presets (in MilkDrop immer an). Startwerte — per_frame-Code kann wave_* in jedem Frame überschreiben.</translation>
+    </message>
+    <message>
+        <source>The shape was not found. Nothing is drawn.</source>
+        <translation>Die Form wurde nicht gefunden. Es wird nichts gezeichnet.</translation>
+    </message>
+    <message>
+        <source>The source itself contains host groups — inside this group they run as Effect Lists (depth rule).</source>
+        <translation>Die Quelle enthält selbst Host-Gruppen — in dieser Gruppe laufen sie als Effect Lists (Tiefenregel).</translation>
+    </message>
+    <message>
+        <source>The variable-set module: declare preset-global variables (reg00…reg99, gmegabuf) in Init; other effects can read them. Re-declaring a global that another node&apos;s Init already sets is flagged red.</source>
+        <translation>Das Modul für Variablensätze: presetweite Variablen (reg00…reg99, gmegabuf) in Init deklarieren; andere Effekte können sie lesen. Wird eine Variable nochmals deklariert, die schon das Init eines anderen Knotens setzt, ist sie rot markiert.</translation>
+    </message>
+    <message>
+        <source>The whole image moves SHARPLY in one direction every frame (fractions are saved up: 0.5 px = one whole pixel every second frame). The original does not have this.</source>
+        <translation>Das ganze Bild bewegt sich in jedem Frame SCHARF in eine Richtung (Bruchteile werden angespart: 0,5 px = ein ganzes Pixel in jedem zweiten Frame). Das Original hat das nicht.</translation>
+    </message>
+    <message>
+        <source>Thick</source>
+        <translation>Dick</translation>
+    </message>
+    <message>
+        <source>Thick outline</source>
+        <translation>Dicker Umriss</translation>
+    </message>
+    <message>
+        <source>Thickness (px)</source>
+        <translation>Dicke (px)</translation>
+    </message>
+    <message>
+        <source>This node mirrors AVS line by line. A script here departs from the reference.</source>
+        <translation>Dieser Knoten bildet AVS Zeile für Zeile nach. Ein Skript weicht hier von der Referenz ab.</translation>
+    </message>
+    <message>
+        <source>This preset contains a camera source. Cameras never start automatically — allow it for this app run now?
+
+(Windows may then ask for camera permission. Without permission the video node stays black.)</source>
+        <translation>Dieses Preset enthält eine Kameraquelle. Kameras starten nie von selbst — für diesen App-Lauf jetzt erlauben?
+
+(Windows fragt danach eventuell nach der Kameraberechtigung. Ohne Berechtigung bleibt der Video-Knoten schwarz.)</translation>
+    </message>
+    <message>
+        <source>Threshold</source>
+        <translation>Schwellwert</translation>
+    </message>
+    <message>
+        <source>Timing</source>
+        <translation>Zeitmarken</translation>
+    </message>
+    <message>
+        <source>Timing offset (ms)</source>
+        <translation>Zeitversatz (ms)</translation>
+    </message>
+    <message>
+        <source>Timing offset for the playing track only: positive = the lyrics appear earlier, negative = later. It is remembered per track and adds to &quot;Timing offset (ms)&quot; below and to an [offset:] line in the lyrics file.</source>
+        <translation>Zeitversatz nur für den laufenden Titel: positiv = der Songtext erscheint früher, negativ = später. Er wird je Titel gemerkt und kommt zum „Zeitversatz (ms)“ unten und zu einer Zeile [offset:] in der Songtextdatei hinzu.</translation>
+    </message>
+    <message>
+        <source>Title; Artist; Album (one after another)</source>
+        <translation>Titel; Künstler; Album (nacheinander)</translation>
+    </message>
+    <message>
+        <source>Tone</source>
+        <translation>Ton</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Oben</translation>
+    </message>
+    <message>
+        <source>Top -&gt; Bottom</source>
+        <translation>Oben -&gt; Unten</translation>
+    </message>
+    <message>
+        <source>Trail list: an Effect List with a Lyrics Trail in it. Right-click to save it as a trail preset for the karaoke layer.</source>
+        <translation>Trail-Liste: eine Effect List mit einem Lyrics Trail darin. Rechtsklick speichert sie als Trail-Preset für die Karaoke-Ebene.</translation>
+    </message>
+    <message>
+        <source>Turn into a reference? The content is re-read from the file; your own changes to it will be lost.</source>
+        <translation>In eine Referenz umwandeln? Der Inhalt wird neu aus der Datei gelesen; eigene Änderungen daran gehen verloren.</translation>
+    </message>
+    <message>
+        <source>Two pass</source>
+        <translation>Zwei Durchgänge</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
+    </message>
+    <message>
+        <source>UNORM8 truncation</source>
+        <translation>UNORM8-Abschneiden</translation>
+    </message>
+    <message>
+        <source>UV sanitize</source>
+        <translation>UV bereinigen</translation>
+    </message>
+    <message>
+        <source>Underline</source>
+        <translation>Unterstrichen</translation>
+    </message>
+    <message>
+        <source>Uniforms: full Shadertoy set (iTime, iResolution, iChannel0-3, ...) + bass/mid/treb/vol/beat. Audio binding = 512x2 texture (row 0 spectrum, row 1 waveform); buffers render A→D before the image pass.</source>
+        <translation>Uniforms: voller Shadertoy-Satz (iTime, iResolution, iChannel0-3, ...) + bass/mid/treb/vol/beat. Audio-Bindung = 512x2-Textur (Zeile 0 Spektrum, Zeile 1 Wellenform); Puffer rendern A→D vor dem Bild-Pass.</translation>
+    </message>
+    <message>
+        <source>Unsynced: beats per line</source>
+        <translation>Nicht synchron: Beats je Zeile</translation>
+    </message>
+    <message>
+        <source>Upscale filter</source>
+        <translation>Filter beim Hochskalieren</translation>
+    </message>
+    <message>
+        <source>Use gradient</source>
+        <translation>Verlauf verwenden</translation>
+    </message>
+    <message>
+        <source>Use list code</source>
+        <translation>Listencode verwenden</translation>
+    </message>
+    <message>
+        <source>Use own color</source>
+        <translation>Eigene Farbe verwenden</translation>
+    </message>
+    <message>
+        <source>V mirror</source>
+        <translation>V-Spiegelung</translation>
+    </message>
+    <message>
+        <source>V-Align</source>
+        <translation>V-Ausrichtung</translation>
+    </message>
+    <message>
+        <source>Variation</source>
+        <translation>Variation</translation>
+    </message>
+    <message>
+        <source>Vertex (.vs) — optional</source>
+        <translation>Vertex (.vs) — optional</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Senkrecht</translation>
+    </message>
+    <message>
+        <source>Video file</source>
+        <translation>Videodatei</translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.mkv *.webm *.mov *.wmv *.avi);;All files (*)</source>
+        <translation>Videos (*.mp4 *.mkv *.webm *.mov *.wmv *.avi);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Vignette</source>
+        <translation>Vignette</translation>
+    </message>
+    <message>
+        <source>Vignette strength</source>
+        <translation>Vignettenstärke</translation>
+    </message>
+    <message>
+        <source>Warmup</source>
+        <translation>Vorlauf</translation>
+    </message>
+    <message>
+        <source>Warp</source>
+        <translation>Warp</translation>
+    </message>
+    <message>
+        <source>Warp anim speed</source>
+        <translation>Warp-Animationstempo</translation>
+    </message>
+    <message>
+        <source>Warp function (GLSL)</source>
+        <translation>Warp-Funktion (GLSL)</translation>
+    </message>
+    <message>
+        <source>Warp scale</source>
+        <translation>Warp-Skalierung</translation>
+    </message>
+    <message>
+        <source>Warp shader</source>
+        <translation>Warp-Shader</translation>
+    </message>
+    <message>
+        <source>Warp shader (HLSL)</source>
+        <translation>Warp-Shader (HLSL)</translation>
+    </message>
+    <message>
+        <source>Warp speed</source>
+        <translation>Warp-Tempo</translation>
+    </message>
+    <message>
+        <source>Water ripple — neighbour average minus the previous frame (no parameters).</source>
+        <translation>Wasserwellen — Mittel der Nachbarn minus vorheriger Frame (keine Parameter).</translation>
+    </message>
+    <message>
+        <source>Wave %1</source>
+        <translation>Welle %1</translation>
+    </message>
+    <message>
+        <source>Wave %1 active</source>
+        <translation>Welle %1 aktiv</translation>
+    </message>
+    <message>
+        <source>Wave %1 · Frame</source>
+        <translation>Welle %1 · Frame</translation>
+    </message>
+    <message>
+        <source>Wave %1 · Init</source>
+        <translation>Welle %1 · Init</translation>
+    </message>
+    <message>
+        <source>Wave %1 · Point</source>
+        <translation>Welle %1 · Punkt</translation>
+    </message>
+    <message>
+        <source>Wave %1%2</source>
+        <translation>Welle %1%2</translation>
+    </message>
+    <message>
+        <source>Wave mode (0-7)</source>
+        <translation>Wellenmodus (0-7)</translation>
+    </message>
+    <message>
+        <source>Waves</source>
+        <translation>Wellen</translation>
+    </message>
+    <message>
+        <source>Waves (%1 custom active)</source>
+        <translation>Wellen (%1 eigene aktiv)</translation>
+    </message>
+    <message>
+        <source>Waves (base + %1 custom active)</source>
+        <translation>Wellen (Grundwelle + %1 eigene aktiv)</translation>
+    </message>
+    <message>
+        <source>Weight</source>
+        <translation>Strichstärke</translation>
+    </message>
+    <message>
+        <source>What happens to the inherited image when the NEXT preset is loaded. Keep = original MilkDrop (every preset inherits the previous preset&apos;s image — chaotic feedback presets tip into different branches depending on their predecessor). Clear = fresh start as at app start (deterministic noise seed, NOT black — otherwise amplifier presets would stay dead). Fading = ONE-OFF mix of inheritance and seed at the moment of the switch (share below). Fade out = the inherited image dies away over the set time, whatever the new preset draws stays. App setting follows the default from the Settings panel.</source>
+        <translation>Was mit dem geerbten Bild geschieht, wenn das NÄCHSTE Preset geladen wird. Behalten = Original MilkDrop (jedes Preset erbt das Bild des vorigen — chaotische Feedback-Presets kippen je nach Vorgänger in andere Zweige). Leeren = frischer Beginn wie beim App-Start (deterministisches Startrauschen, NICHT schwarz — sonst blieben Verstärker-Presets tot). Mischen = EINMALIGE Mischung aus Erbe und Startrauschen im Moment des Wechsels (Anteil unten). Ausblenden = das geerbte Bild klingt über die eingestellte Zeit ab, was das neue Preset zeichnet, bleibt. App-Einstellung folgt der Vorgabe aus dem Panel Einstellungen.</translation>
+    </message>
+    <message>
+        <source>Where bass/mid/treb (and _att) and the custom waves (value1/value2) come from. Original = like MilkDrop 2: its own processing of the 8-bit waveform — FFT with envelope and equalisation, alignment of the wave to the previous one, band energies; checked against the original core (default). Previous = the app&apos;s spectrum with estimated factors (sessions 39/43), the sound up to session 80.</source>
+        <translation>Woher bass/mid/treb (und _att) und die eigenen Wellen (value1/value2) kommen. Original = wie MilkDrop 2: eigene Verarbeitung der 8-Bit-Wellenform — FFT mit Hüllkurve und Entzerrung, Ausrichtung der Welle an der vorigen, Bandenergien; gegen den Originalkern geprüft (Vorgabe). Bisher = das Spektrum der App mit geschätzten Faktoren (Sessions 39/43), der Klang bis Session 80.</translation>
+    </message>
+    <message>
+        <source>Where fetched lyrics came from — written into the file as [source:…].</source>
+        <translation>Woher ein geholter Songtext stammt — in die Datei geschrieben als [source:…].</translation>
+    </message>
+    <message>
+        <source>Without per_frame_init the original reads uninitialised heap (q = 1e-6 instead of 0) — divisions stay finite (S64, R series).</source>
+        <translation>Ohne per_frame_init liest das Original nicht initialisierten Heap (q = 1e-6 statt 0) — Divisionen bleiben endlich (S64, R-Serie).</translation>
+    </message>
+    <message>
+        <source>Word</source>
+        <translation>Wort</translation>
+    </message>
+    <message>
+        <source>Word color</source>
+        <translation>Wortfarbe</translation>
+    </message>
+    <message>
+        <source>Word flow (ms)</source>
+        <translation>Wortfluss (ms)</translation>
+    </message>
+    <message>
+        <source>Word layout</source>
+        <translation>Wortanordnung</translation>
+    </message>
+    <message>
+        <source>Word scale (%)</source>
+        <translation>Wortskalierung (%)</translation>
+    </message>
+    <message>
+        <source>Word spacing (%)</source>
+        <translation>Wortabstand (%)</translation>
+    </message>
+    <message>
+        <source>Word time (frames)</source>
+        <translation>Wortdauer (Frames)</translation>
+    </message>
+    <message>
+        <source>Words separated by &apos;;&apos;. Tags of the playing track: {title} {artist} {album} {year} {genre} {track} {file}. Square brackets make a part optional — it disappears when a tag inside is empty, e.g. [{artist} – ]{title}[ ({year})].</source>
+        <translation>Wörter getrennt durch &apos;;&apos;. Tags des laufenden Titels: {title} {artist} {album} {year} {genre} {track} {file}. Eckige Klammern machen einen Teil optional — er verschwindet, wenn ein Tag darin leer ist, z. B. [{artist} – ]{title}[ ({year})].</translation>
+    </message>
+    <message>
+        <source>Words separated by ;</source>
+        <translation>Wörter getrennt durch ;</translation>
+    </message>
+    <message>
+        <source>Wrap</source>
+        <translation>Umlaufend</translation>
+    </message>
+    <message>
+        <source>Wrap around</source>
+        <translation>Umlaufend</translation>
+    </message>
+    <message>
+        <source>Wrong lyrics</source>
+        <translation>Falscher Text</translation>
+    </message>
+    <message>
+        <source>X move</source>
+        <translation>Bewegung X</translation>
+    </message>
+    <message>
+        <source>X shift (%)</source>
+        <translation>X-Verschiebung (%)</translation>
+    </message>
+    <message>
+        <source>X spacing</source>
+        <translation>Abstand X</translation>
+    </message>
+    <message>
+        <source>X-Shift (%)</source>
+        <translation>X-Verschiebung (%)</translation>
+    </message>
+    <message>
+        <source>XOR</source>
+        <translation>XOR</translation>
+    </message>
+    <message>
+        <source>Y move</source>
+        <translation>Bewegung Y</translation>
+    </message>
+    <message>
+        <source>Y offset</source>
+        <translation>Versatz Y</translation>
+    </message>
+    <message>
+        <source>Y shift (%)</source>
+        <translation>Y-Verschiebung (%)</translation>
+    </message>
+    <message>
+        <source>Y spacing</source>
+        <translation>Abstand Y</translation>
+    </message>
+    <message>
+        <source>Y-Shift (%)</source>
+        <translation>Y-Verschiebung (%)</translation>
+    </message>
+    <message>
+        <source>Yaw</source>
+        <translation>Schwenk</translation>
+    </message>
+    <message>
+        <source>Zoom</source>
+        <translation>Zoom</translation>
+    </message>
+    <message>
+        <source>Zoom exponent</source>
+        <translation>Zoom-Exponent</translation>
+    </message>
+    <message>
+        <source>Zoom scale (31 = off)</source>
+        <translation>Zoomskalierung (31 = aus)</translation>
+    </message>
+    <message>
+        <source>Zoom speed</source>
+        <translation>Zoomtempo</translation>
+    </message>
+    <message>
+        <source>a</source>
+        <translation>a</translation>
+    </message>
+    <message>
+        <source>a max</source>
+        <translation>a max</translation>
+    </message>
+    <message>
+        <source>a min</source>
+        <translation>a min</translation>
+    </message>
+    <message>
+        <source>b</source>
+        <translation>b</translation>
+    </message>
+    <message>
+        <source>b max</source>
+        <translation>b max</translation>
+    </message>
+    <message>
+        <source>b min</source>
+        <translation>b min</translation>
+    </message>
+    <message>
+        <source>black</source>
+        <translation>schwarz</translation>
+    </message>
+    <message>
+        <source>c</source>
+        <translation>c</translation>
+    </message>
+    <message>
+        <source>d</source>
+        <translation>d</translation>
+    </message>
+    <message>
+        <source>fShader colour wash</source>
+        <translation>fShader-Farbschleier</translation>
+    </message>
+    <message>
+        <source>https://www.shadertoy.com/view/... or ID</source>
+        <translation>https://www.shadertoy.com/view/... oder ID</translation>
+    </message>
+    <message>
+        <source>mainImage in Shadertoy convention; fragCoord = pixel from bottom left. ⓘ shows uniforms, audio layout and buffer semantics; ⤢ opens the large editor.</source>
+        <translation>mainImage nach Shadertoy-Konvention; fragCoord = Pixel von unten links. ⓘ zeigt Uniforms, Audio-Aufbau und Puffersemantik; ⤢ öffnet den großen Editor.</translation>
+    </message>
+    <message>
+        <source>not synced</source>
+        <translation>nicht synchron</translation>
+    </message>
+    <message>
+        <source>p</source>
+        <translation>p</translation>
+    </message>
+    <message>
+        <source>q</source>
+        <translation>q</translation>
+    </message>
+    <message>
+        <source>q garbage epsilon</source>
+        <translation>q-Garbage-Epsilon</translation>
+    </message>
+    <message>
+        <source>rand() in scripts. Original (default) = like MilkDrop 2: decimal number in [0, x], fixed seed — presets then look as in the original. Previous = whole numbers (rand(1) is then always 0), the look up to session 80.</source>
+        <translation>rand() in Skripten. Original (Vorgabe) = wie MilkDrop 2: Dezimalzahl in [0, x], fester Startwert — Presets sehen dann aus wie im Original. Bisher = ganze Zahlen (rand(1) ist dann immer 0), das Aussehen bis Session 80.</translation>
+    </message>
+    <message>
+        <source>synced</source>
+        <translation>synchron</translation>
+    </message>
+    <message>
+        <source>unknown</source>
+        <translation>unbekannt</translation>
+    </message>
+    <message>
+        <source>v from spectrum</source>
+        <translation>v aus Spektrum</translation>
+    </message>
+    <message>
+        <source>vec2 kraft(vec2 pos, vec2 vel, float alter) { return vec2(0.0); }</source>
+        <translation>vec2 kraft(vec2 pos, vec2 vel, float alter) { return vec2(0.0); }</translation>
+    </message>
+    <message>
+        <source>vec2 warp(vec2 uv) { return uv; }</source>
+        <translation>vec2 warp(vec2 uv) { return uv; }</translation>
+    </message>
+    <message>
+        <source>vec4 farbe(vec2 uv, vec4 src) { return src; }</source>
+        <translation>vec4 farbe(vec2 uv, vec4 src) { return src; }</translation>
+    </message>
+    <message>
+        <source>void main() { gl_FragColor = IMG_THIS_PIXEL(inputImage); }</source>
+        <translation>void main() { gl_FragColor = IMG_THIS_PIXEL(inputImage); }</translation>
+    </message>
+    <message>
+        <source>void main() { isf_vertShaderInit(); }</source>
+        <translation>void main() { isf_vertShaderInit(); }</translation>
+    </message>
+    <message>
+        <source>void mainImage(out vec4 fragColor, in vec2 fragCoord) { ... }</source>
+        <translation>void mainImage(out vec4 fragColor, in vec2 fragCoord) { ... }</translation>
+    </message>
+    <message>
+        <source>—</source>
+        <translation>—</translation>
+    </message>
+    <message>
+        <source>— Buffer %1 —</source>
+        <translation>— Puffer %1 —</translation>
+    </message>
+    <message>
+        <source>— none —</source>
+        <translation>— keine —</translation>
+    </message>
+    <message>
+        <source>…downloading…</source>
+        <translation>…wird geladen…</translation>
+    </message>
+    <message>
+        <source>…downloading… (service busy, trying again)</source>
+        <translation>…wird geladen… (Dienst ausgelastet, neuer Versuch)</translation>
+    </message>
+    <message>
+        <source>⚠ Compile error:
+%1</source>
+        <translation>⚠ Kompilierfehler:
+%1</translation>
+    </message>
+    <message>
+        <source>⚠ This node mirrors AVS line by line. Its script recomputes the values every frame — the reference match no longer holds.</source>
+        <translation>⚠ Dieser Knoten bildet AVS Zeile für Zeile nach. Sein Skript berechnet die Werte in jedem Frame neu — die Übereinstimmung mit der Referenz gilt nicht mehr.</translation>
+    </message>
+    <message>
+        <source>⚠ no image</source>
+        <translation>⚠ kein Bild</translation>
+    </message>
+    <message>
+        <source>⚠ not found: %1</source>
+        <translation>⚠ nicht gefunden: %1</translation>
+    </message>
+    <message>
+        <source>✓ %1 (embedded, %2 KB)</source>
+        <translation>✓ %1 (eingebettet, %2 KB)</translation>
+    </message>
+</context>
+<context>
     <name>PlayerPanel</name>
     <message>
         <source>Composer - %1</source>
@@ -1181,6 +5289,803 @@ Doppelklick: in das Panel Loop laden</translation>
     <message>
         <source>Shuffle mode - play random next track</source>
         <translation>Zufallsmodus - als Nächstes einen zufälligen Titel spielen</translation>
+    </message>
+</context>
+<context>
+    <name>QObject</name>
+    <message>
+        <source> beats</source>
+        <translation> Beats</translation>
+    </message>
+    <message>
+        <source>%1 cannot be imported.
+%2</source>
+        <translation>%1 kann nicht importiert werden.
+%2</translation>
+    </message>
+    <message>
+        <source>%1 cannot be published.
+%2</source>
+        <translation>%1 kann nicht weitergegeben werden.
+%2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other clip(s) of this composition use &apos;%1&apos;.
+Tick the ones that should switch to the new preset as well.</source>
+        <translation>
+            <numerusform>%n anderer Clip dieser Komposition verwendet „%1“.
+Anhaken, was ebenfalls auf das neue Preset wechseln soll.</numerusform>
+            <numerusform>%n andere Clips dieser Komposition verwenden „%1“.
+Diejenigen anhaken, die ebenfalls auf das neue Preset wechseln sollen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>(none)</source>
+        <translation>(keine)</translation>
+    </message>
+    <message>
+        <source>(unsaved) – %1</source>
+        <translation>(ungespeichert) – %1</translation>
+    </message>
+    <message>
+        <source>, after Init/Frame/Beat of the same frame</source>
+        <translation>, nach Init/Frame/Beat desselben Frames</translation>
+    </message>
+    <message>
+        <source>;;Shader (*.glsl *.hlsl *.frag *.vert *.fs *.vs *.txt);;All Files (*)</source>
+        <translation>;;Shader (*.glsl *.hlsl *.frag *.vert *.fs *.vs *.txt);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;once per beat&lt;/b&gt; — in each frame with a beat, after the Frame slot</source>
+        <translation>&lt;b&gt;einmal je Beat&lt;/b&gt; — in jedem Frame mit einem Beat, nach dem Slot Frame</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;once per frame and shape instance&lt;/b&gt; (&lt;code&gt;instance&lt;/code&gt; counts up)</source>
+        <translation>&lt;b&gt;einmal je Frame und Instanz der Form&lt;/b&gt; (&lt;code&gt;instance&lt;/code&gt; zählt hoch)</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;once per frame&lt;/b&gt; for this sprite, before it is drawn</source>
+        <translation>&lt;b&gt;einmal je Frame&lt;/b&gt; für dieses Sprite, bevor es gezeichnet wird</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;once per frame&lt;/b&gt;, before the node draws</source>
+        <translation>&lt;b&gt;einmal je Frame&lt;/b&gt;, bevor der Knoten zeichnet</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;once per line change&lt;/b&gt; of the lyrics, before the Frame slot of that frame</source>
+        <translation>&lt;b&gt;einmal je Zeilenwechsel&lt;/b&gt; des Songtexts, vor dem Slot Frame dieses Frames</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;once per line that has just ended&lt;/b&gt; (when the Lyrics node it follows moves on), before the Frame slot of that frame</source>
+        <translation>&lt;b&gt;einmal je Zeile, die gerade zu Ende ist&lt;/b&gt; (wenn der Lyrics-Knoten, dem er folgt, weiterrückt), vor dem Slot Frame dieses Frames</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;once per mesh vertex&lt;/b&gt;, every frame (not per screen pixel)</source>
+        <translation>&lt;b&gt;einmal je Mesh-Vertex&lt;/b&gt;, in jedem Frame (nicht je Bildschirmpixel)</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;once per sample point&lt;/b&gt; of the wave, every frame (&lt;code&gt;sample&lt;/code&gt; runs 0..1)</source>
+        <translation>&lt;b&gt;einmal je Abtastpunkt&lt;/b&gt; der Welle, in jedem Frame (&lt;code&gt;sample&lt;/code&gt; läuft 0..1)</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;once per song change&lt;/b&gt;, before the Frame slot of that frame</source>
+        <translation>&lt;b&gt;einmal je Songwechsel&lt;/b&gt;, vor dem Slot Frame dieses Frames</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;once per word change&lt;/b&gt; of the lyrics, after Line and before the Frame slot of that frame</source>
+        <translation>&lt;b&gt;einmal je Wortwechsel&lt;/b&gt; des Songtexts, nach dem Slot Zeile und vor dem Slot Frame dieses Frames</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;once&lt;/b&gt; — when the node starts: on load, after any change to one of its scripts, and on reset</source>
+        <translation>&lt;b&gt;einmal&lt;/b&gt; — beim Start des Knotens: beim Laden, nach jeder Änderung an einem seiner Skripte und beim Zurücksetzen</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 — script variables&lt;/h2&gt;%2%3%4</source>
+        <translation>&lt;h2&gt;%1 — Skriptvariablen&lt;/h2&gt;%2%3%4</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;GPU Particles — vec2 kraft(vec2 pos, vec2 vel, float alter)&lt;/h2&gt;&lt;p&gt;RENDER module (draws onto the chain image): tens of thousands of particles via instancing — the modern answer to the searchlight class. The optional GLSL force field returns an ADDITIONAL acceleration in UV/s² (on top of gravity and drag); &lt;code&gt;pos&lt;/code&gt;/&lt;code&gt;vel&lt;/code&gt; in UV and UV/s respectively, &lt;code&gt;alter&lt;/code&gt; (age) runs 0..1 over the lifetime. Empty = gravity/drag only.&lt;/p&gt;&lt;h3&gt;Uniforms&lt;/h3&gt;%1&lt;h3&gt;Life cycle&lt;/h3&gt;&lt;p&gt;Age and respawn are HASH-based without memory: every particle has a fixed phase and lifetime (±spread); at the end of its cycle it starts fresh at the spawn point — with a new random direction from the hash of the cycle. With the sim clock the run is fully reproducible (no rand()).&lt;/p&gt;&lt;h3&gt;Controls&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Count&lt;/b&gt; rebuilds the state (fresh start). &lt;b&gt;Direction/Fan&lt;/b&gt;: 0° = right, 90° = up; fan 360° = radial. &lt;b&gt;Drag&lt;/b&gt; brakes exponentially. The parameter scripts (Init/Frame/Beat) can compute all motion controls per frame (&lt;code&gt;spawnx&lt;/code&gt;, &lt;code&gt;speed&lt;/code&gt;, &lt;code&gt;dir&lt;/code&gt;, …).&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;GPU Particles — vec2 kraft(vec2 pos, vec2 vel, float alter)&lt;/h2&gt;&lt;p&gt;RENDER-Modul (zeichnet auf das Kettenbild): Zehntausende Partikel per Instancing — die moderne Antwort auf die Searchlight-Klasse. Das optionale GLSL-Kraftfeld liefert eine ZUSÄTZLICHE Beschleunigung in UV/s² (zu Schwerkraft und Luftwiderstand hinzu); &lt;code&gt;pos&lt;/code&gt;/&lt;code&gt;vel&lt;/code&gt; in UV bzw. UV/s, &lt;code&gt;alter&lt;/code&gt; läuft über die Lebensdauer von 0..1. Leer = nur Schwerkraft/Luftwiderstand.&lt;/p&gt;&lt;h3&gt;Uniforms&lt;/h3&gt;%1&lt;h3&gt;Lebenszyklus&lt;/h3&gt;&lt;p&gt;Alter und Neustart beruhen auf einem HASH, ohne Gedächtnis: jedes Partikel hat eine feste Phase und Lebensdauer (±Streuung); am Ende seines Zyklus beginnt es neu am Startpunkt — mit einer neuen Zufallsrichtung aus dem Hash des Zyklus. Mit der Sim-Uhr ist der Ablauf vollständig reproduzierbar (kein rand()).&lt;/p&gt;&lt;h3&gt;Regler&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Anzahl&lt;/b&gt; baut den Zustand neu auf (frischer Start). &lt;b&gt;Richtung/Fächer&lt;/b&gt;: 0° = rechts, 90° = oben; Fächer 360° = radial. &lt;b&gt;Luftwiderstand&lt;/b&gt; bremst exponentiell. Die Parameter-Skripte (Init/Frame/Beat) können alle Bewegungsregler je Frame berechnen (&lt;code&gt;spawnx&lt;/code&gt;, &lt;code&gt;speed&lt;/code&gt;, &lt;code&gt;dir&lt;/code&gt;, …).&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;ISF Filter — void main()&lt;/h2&gt;&lt;p&gt;Interactive Shader Format: the code runs unchanged. Image inputs and controls are declared in the JSON header of the &lt;code&gt;.fs&lt;/code&gt; and reach the node via &lt;b&gt;Import ISF file…&lt;/b&gt; — the code here uses them by their name (&lt;code&gt;inputImage&lt;/code&gt; …). A fresh node has no image input.&lt;/p&gt;&lt;h3&gt;ISF language&lt;/h3&gt;%1&lt;h3&gt;LumiViz extras&lt;/h3&gt;%2&lt;h3&gt;Vertex (.vs)&lt;/h3&gt;&lt;p&gt;Optional. &lt;code&gt;isf_vertShaderInit()&lt;/code&gt; sets position and coordinate; after that the shader may precompute its own varyings (neighbour coordinates). Empty = default.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;ISF Filter — void main()&lt;/h2&gt;&lt;p&gt;Interactive Shader Format: der Code läuft unverändert. Bildeingänge und Regler sind im JSON-Kopf der &lt;code&gt;.fs&lt;/code&gt; deklariert und kommen über &lt;b&gt;ISF-Datei importieren…&lt;/b&gt; in den Knoten — der Code hier verwendet sie unter ihrem Namen (&lt;code&gt;inputImage&lt;/code&gt; …). Ein frischer Knoten hat keinen Bildeingang.&lt;/p&gt;&lt;h3&gt;ISF-Sprache&lt;/h3&gt;%1&lt;h3&gt;LumiViz-Extras&lt;/h3&gt;%2&lt;h3&gt;Vertex (.vs)&lt;/h3&gt;&lt;p&gt;Optional. &lt;code&gt;isf_vertShaderInit()&lt;/code&gt; setzt Position und Koordinate; danach kann der Shader eigene Varyings vorberechnen (Nachbarkoordinaten). Leer = Vorgabe.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Mesh Warp — vec2 warp(vec2 uv)&lt;/h2&gt;&lt;p&gt;GLSL function that runs per GRID VERTEX in the vertex shader (the GPU answer to the Movement class — modern rule set). &lt;code&gt;uv&lt;/code&gt; is the grid position 0..1; the return value is the SOURCE UV at which the current chain image is sampled (MilkDrop warp semantics: the grid stays, the source moves). Identity &lt;code&gt;return uv;&lt;/code&gt; = passthrough.&lt;/p&gt;&lt;h3&gt;Uniforms&lt;/h3&gt;%1&lt;h3&gt;Controls&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Grid X/Y&lt;/b&gt;: resolution of the warp grid — between the vertices values are interpolated linearly; coarse grids make the warp angular (usable as a stylistic device). &lt;b&gt;Mix&lt;/b&gt;: share of the warped image (1 = replace). &lt;b&gt;Wrap&lt;/b&gt;: repeat source UVs outside 0..1 instead of clamping.&lt;/p&gt;&lt;p style=&apos;color:#888&apos;&gt;Without Clear/Decay in the chain the warp feeds back on its own previous image (feedback) — intended for trails, otherwise put a Clear/Fadeout node in front.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;Mesh Warp — vec2 warp(vec2 uv)&lt;/h2&gt;&lt;p&gt;GLSL-Funktion, die je GITTERPUNKT im Vertex-Shader läuft (die GPU-Antwort auf die Movement-Klasse — modernes Regelwerk). &lt;code&gt;uv&lt;/code&gt; ist die Gitterposition 0..1; der Rückgabewert ist die QUELL-UV, an der das aktuelle Kettenbild abgetastet wird (Warp-Semantik von MilkDrop: das Gitter bleibt, die Quelle bewegt sich). Identität &lt;code&gt;return uv;&lt;/code&gt; = unverändert durchreichen.&lt;/p&gt;&lt;h3&gt;Uniforms&lt;/h3&gt;%1&lt;h3&gt;Regler&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Gitter X/Y&lt;/b&gt;: Auflösung des Warp-Gitters — zwischen den Gitterpunkten wird linear interpoliert; grobe Gitter machen den Warp kantig (als Stilmittel nutzbar). &lt;b&gt;Anteil&lt;/b&gt;: Anteil des verzerrten Bildes (1 = ersetzen). &lt;b&gt;Wrap&lt;/b&gt;: Quell-UVs außerhalb von 0..1 wiederholen, statt sie zu begrenzen.&lt;/p&gt;&lt;p style=&apos;color:#888&apos;&gt;Ohne Clear/Decay in der Kette wirkt der Warp auf sein eigenes voriges Bild zurück (Feedback) — für Trails beabsichtigt, sonst einen Clear-/Fadeout-Knoten davorsetzen.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Milkdrop — HLSL shader_body&lt;/h2&gt;&lt;p&gt;Write the &lt;code&gt;shader_body&lt;/code&gt; content only (HLSL ps_2/3 style); it is transpiled to GLSL. Loops, arrays, tex3D/noise volumes and &lt;code&gt;#if&lt;/code&gt; are stage C3 — presets using them fall back to the MD1 path.&lt;/p&gt;&lt;h3&gt;In / Out&lt;/h3&gt;%1&lt;h3&gt;Constants&lt;/h3&gt;%2&lt;h3&gt;Samplers&lt;/h3&gt;%3&lt;h3&gt;Functions&lt;/h3&gt;%4</source>
+        <translation>&lt;h2&gt;Milkdrop — HLSL shader_body&lt;/h2&gt;&lt;p&gt;Nur den Inhalt von &lt;code&gt;shader_body&lt;/code&gt; schreiben (HLSL im Stil von ps_2/3); er wird nach GLSL übersetzt. Schleifen, Arrays, tex3D/Rausch-Volumen und &lt;code&gt;#if&lt;/code&gt; sind Stufe C3 — Presets, die sie verwenden, fallen auf den MD1-Pfad zurück.&lt;/p&gt;&lt;h3&gt;In / Out&lt;/h3&gt;%1&lt;h3&gt;Konstanten&lt;/h3&gt;%2&lt;h3&gt;Sampler&lt;/h3&gt;%3&lt;h3&gt;Funktionen&lt;/h3&gt;%4</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Pixel Filter — vec4 farbe(vec2 uv, vec4 src)&lt;/h2&gt;&lt;p&gt;GLSL function that runs per PIXEL in the fragment shader — the scriptable style filter module (comic, posterize, halftone, CRT/VHS, Kuwahara …). &lt;code&gt;uv&lt;/code&gt; is the pixel position 0..1, &lt;code&gt;src&lt;/code&gt; the source pixel; neighbours are fetched with &lt;code&gt;texture(uTex, uv + …)&lt;/code&gt; (edge strokes!). Identity &lt;code&gt;return src;&lt;/code&gt; = passthrough. The filter acts on the WHOLE chain image below it — video, camera, scopes, MilkDrop alike. (&lt;code&gt;filter&lt;/code&gt; itself is a reserved word in GLSL — hence &lt;code&gt;farbe&lt;/code&gt;, German for colour.)&lt;/p&gt;&lt;h3&gt;Uniforms&lt;/h3&gt;%1&lt;h3&gt;Controls&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Mix&lt;/b&gt;: share of the filtered image (1 = replace); audio-reactive too via the parameter script &lt;code&gt;mixamount&lt;/code&gt;.&lt;/p&gt;&lt;p style=&apos;color:#888&apos;&gt;One node = ONE pass. Stack several filters as several nodes in the chain (reorderable); true multipass looks (blur pyramids etc.) run through the Shadertoy node with Buffer A–D.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;Pixel Filter — vec4 farbe(vec2 uv, vec4 src)&lt;/h2&gt;&lt;p&gt;GLSL-Funktion, die je PIXEL im Fragment-Shader läuft — das skriptbare Modul für Stilfilter (Comic, Posterize, Halbton, CRT/VHS, Kuwahara …). &lt;code&gt;uv&lt;/code&gt; ist die Pixelposition 0..1, &lt;code&gt;src&lt;/code&gt; das Quellpixel; Nachbarn holt &lt;code&gt;texture(uTex, uv + …)&lt;/code&gt; (Kantenstriche!). Identität &lt;code&gt;return src;&lt;/code&gt; = unverändert durchreichen. Der Filter wirkt auf das GANZE Kettenbild darunter — Video, Kamera, Scopes, MilkDrop gleichermaßen. (&lt;code&gt;filter&lt;/code&gt; selbst ist in GLSL ein reserviertes Wort — daher &lt;code&gt;farbe&lt;/code&gt;.)&lt;/p&gt;&lt;h3&gt;Uniforms&lt;/h3&gt;%1&lt;h3&gt;Regler&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Anteil&lt;/b&gt;: Anteil des gefilterten Bildes (1 = ersetzen); über das Parameter-Skript &lt;code&gt;mixamount&lt;/code&gt; auch audioreaktiv.&lt;/p&gt;&lt;p style=&apos;color:#888&apos;&gt;Ein Knoten = EIN Pass. Mehrere Filter als mehrere Knoten in der Kette stapeln (umsortierbar); echte Multipass-Looks (Blur-Pyramiden usw.) laufen über den Shadertoy-Knoten mit Puffer A–D.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Shadertoy — mainImage(out vec4, in vec2)&lt;/h2&gt;&lt;p&gt;GLSL (ES 3.0 compatible). &lt;code&gt;fragCoord&lt;/code&gt; = pixel from bottom left; &lt;code&gt;fragCoord / iResolution.xy&lt;/code&gt; = 0..1 UV. The alpha value is ignored in the image pass (the node&apos;s blend control applies); in buffer passes it is kept (RGBA32F).&lt;/p&gt;&lt;h3&gt;Uniforms&lt;/h3&gt;%1&lt;h3&gt;Audio (512×2 texture on the selected channel)&lt;/h3&gt;%2&lt;h3&gt;Buffer A–D (multipass)&lt;/h3&gt;&lt;p&gt;Buffers are the node&apos;s own render targets (RGBA32F, chain resolution), rendered every frame BEFORE the image pass in the order A→D. A channel pointing at its OWN or a LATER buffer reads the image of the PREVIOUS frame (feedback: trails, simulations, histories); a channel pointing at an EARLIER buffer reads that buffer&apos;s fresh image of this frame. Buffers that do not exist deliver black. When publishing on Shadertoy this matches the buffer tabs exactly.&lt;/p&gt;&lt;p style=&apos;color:#888&apos;&gt;LumiViz extras (bass/mid/treb/vol/beat) do NOT run on shadertoy.com — for portable shaders use only the audio texture.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;Shadertoy — mainImage(out vec4, in vec2)&lt;/h2&gt;&lt;p&gt;GLSL (kompatibel zu ES 3.0). &lt;code&gt;fragCoord&lt;/code&gt; = Pixel ab unten links; &lt;code&gt;fragCoord / iResolution.xy&lt;/code&gt; = UV 0..1. Der Alphawert wird im Bild-Pass ignoriert (es gilt der Mischregler des Knotens); in Puffer-Passes bleibt er erhalten (RGBA32F).&lt;/p&gt;&lt;h3&gt;Uniforms&lt;/h3&gt;%1&lt;h3&gt;Audio (512×2-Textur auf dem gewählten Kanal)&lt;/h3&gt;%2&lt;h3&gt;Puffer A–D (Multipass)&lt;/h3&gt;&lt;p&gt;Puffer sind eigene Renderziele des Knotens (RGBA32F, Auflösung der Kette), in jedem Frame VOR dem Bild-Pass in der Reihenfolge A→D gerendert. Ein Kanal, der auf den EIGENEN oder einen SPÄTEREN Puffer zeigt, liest das Bild des VORHERIGEN Frames (Feedback: Trails, Simulationen, Verläufe über die Zeit); ein Kanal, der auf einen FRÜHEREN Puffer zeigt, liest dessen frisches Bild dieses Frames. Puffer, die es nicht gibt, liefern Schwarz. Beim Veröffentlichen auf Shadertoy entspricht das genau den Buffer-Tabs.&lt;/p&gt;&lt;p style=&apos;color:#888&apos;&gt;LumiViz-Extras (bass/mid/treb/vol/beat) laufen NICHT auf shadertoy.com — für portable Shader nur die Audio-Textur verwenden.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h3&gt;Highlight colours&lt;/h3&gt;&lt;p&gt;&lt;span style=&apos;color:#9CDCFE&apos;&gt;read-only&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#4EC9B0&apos;&gt;input&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#DCDCAA&apos;&gt;output&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#C586C0&apos;&gt;in/out&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#4FC1FF&apos;&gt;&lt;i&gt;constant&lt;/i&gt;&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#D7BA7D&apos;&gt;custom-global&lt;/span&gt; &amp;nbsp; custom-local &amp;nbsp; &lt;span style=&apos;color:#F44747&apos;&gt;error&lt;/span&gt; (writing a read-only/constant)&lt;/p&gt;</source>
+        <translation>&lt;h3&gt;Farben der Hervorhebung&lt;/h3&gt;&lt;p&gt;&lt;span style=&apos;color:#9CDCFE&apos;&gt;nur lesbar&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#4EC9B0&apos;&gt;Eingabe&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#DCDCAA&apos;&gt;Ausgabe&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#C586C0&apos;&gt;in/out&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#4FC1FF&apos;&gt;&lt;i&gt;Konstante&lt;/i&gt;&lt;/span&gt; &amp;nbsp; &lt;span style=&apos;color:#D7BA7D&apos;&gt;eigene globale&lt;/span&gt; &amp;nbsp; eigene lokale &amp;nbsp; &lt;span style=&apos;color:#F44747&apos;&gt;Fehler&lt;/span&gt; (Schreiben auf eine nur lesbare Variable/Konstante)&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h3&gt;Math&lt;/h3&gt;%1&lt;h3&gt;Logic (EEL, → 0/1)&lt;/h3&gt;%2&lt;h3&gt;Memory&lt;/h3&gt;%3&lt;h3&gt;Control&lt;/h3&gt;%4&lt;h3&gt;Audio (all modules)&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Variables:&lt;/b&gt; &lt;code&gt;bass&lt;/code&gt; &lt;code&gt;mid&lt;/code&gt; &lt;code&gt;treb&lt;/code&gt; (≈0..1 band energy) · &lt;code&gt;vol&lt;/code&gt; (level) · &lt;code&gt;beat&lt;/code&gt; (0/1) · &lt;code&gt;time&lt;/code&gt; (seconds)&lt;/p&gt;%5&lt;h3&gt;Constants&lt;/h3&gt;&lt;p&gt;&lt;code&gt;pi&lt;/code&gt; ≈ 3.14159 · &lt;code&gt;pi2&lt;/code&gt; ≈ 6.28319 (2·pi)&lt;/p&gt;&lt;p&gt;EEL form (replaced by its number at translation time, as in AVS): &lt;code&gt;$PI&lt;/code&gt; 3.141592653589793 · &lt;code&gt;$E&lt;/code&gt; 2.71828183 · &lt;code&gt;$PHI&lt;/code&gt; 1.61803399 (golden ratio)&lt;/p&gt;&lt;p style=&apos;color:#888&apos;&gt;Older presets predate &lt;code&gt;$PI&lt;/code&gt; and define &lt;code&gt;pi&lt;/code&gt; themselves — that is allowed and wins over the preset value above.&lt;/p&gt;&lt;p style=&apos;color:#888&apos;&gt;All values are floating-point. Assignment: &lt;code&gt;x = expr;&lt;/code&gt; — statements separated by &lt;code&gt;;&lt;/code&gt;. Comments: &lt;code&gt;// …&lt;/code&gt;&lt;/p&gt;&lt;p style=&apos;color:#888&apos;&gt;Chained assignment: &lt;code&gt;r = r2 = red;&lt;/code&gt; sets both (right to left). Fine in MilkDrop code; in AVS-style scripts it runs too, but is flagged — original AVS rejects it.&lt;/p&gt;</source>
+        <translation>&lt;h3&gt;Mathematik&lt;/h3&gt;%1&lt;h3&gt;Logik (EEL, → 0/1)&lt;/h3&gt;%2&lt;h3&gt;Speicher&lt;/h3&gt;%3&lt;h3&gt;Ablaufsteuerung&lt;/h3&gt;%4&lt;h3&gt;Audio (alle Module)&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Variablen:&lt;/b&gt; &lt;code&gt;bass&lt;/code&gt; &lt;code&gt;mid&lt;/code&gt; &lt;code&gt;treb&lt;/code&gt; (≈0..1 Bandenergie) · &lt;code&gt;vol&lt;/code&gt; (Pegel) · &lt;code&gt;beat&lt;/code&gt; (0/1) · &lt;code&gt;time&lt;/code&gt; (Sekunden)&lt;/p&gt;%5&lt;h3&gt;Konstanten&lt;/h3&gt;&lt;p&gt;&lt;code&gt;pi&lt;/code&gt; ≈ 3.14159 · &lt;code&gt;pi2&lt;/code&gt; ≈ 6.28319 (2·pi)&lt;/p&gt;&lt;p&gt;EEL-Form (beim Übersetzen durch ihre Zahl ersetzt, wie in AVS): &lt;code&gt;$PI&lt;/code&gt; 3.141592653589793 · &lt;code&gt;$E&lt;/code&gt; 2.71828183 · &lt;code&gt;$PHI&lt;/code&gt; 1.61803399 (Goldener Schnitt)&lt;/p&gt;&lt;p style=&apos;color:#888&apos;&gt;Ältere Presets stammen aus der Zeit vor &lt;code&gt;$PI&lt;/code&gt; und definieren &lt;code&gt;pi&lt;/code&gt; selbst — das ist erlaubt und hat Vorrang vor dem oben genannten vorbelegten Wert.&lt;/p&gt;&lt;p style=&apos;color:#888&apos;&gt;Alle Werte sind Gleitkommazahlen. Zuweisung: &lt;code&gt;x = expr;&lt;/code&gt; — Anweisungen durch &lt;code&gt;;&lt;/code&gt; getrennt. Kommentare: &lt;code&gt;// …&lt;/code&gt;&lt;/p&gt;&lt;p style=&apos;color:#888&apos;&gt;Verkettete Zuweisung: &lt;code&gt;r = r2 = red;&lt;/code&gt; setzt beide (von rechts nach links). In MilkDrop-Code in Ordnung; in Skripten im AVS-Stil läuft sie auch, wird aber markiert — das originale AVS lehnt sie ab.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h3&gt;This slot: %1&lt;/h3&gt;&lt;p&gt;Runs %2.%3&lt;/p&gt;&lt;p&gt;&lt;small&gt;Order within a frame: Init (once) → Song → Frame → Beat → per-point slot.&lt;/small&gt;&lt;/p&gt;&lt;hr&gt;</source>
+        <translation>&lt;h3&gt;Dieser Slot: %1&lt;/h3&gt;&lt;p&gt;Läuft %2.%3&lt;/p&gt;&lt;p&gt;&lt;small&gt;Reihenfolge innerhalb eines Frames: Init (einmal) → Song → Frame → Beat → Slot je Punkt.&lt;/small&gt;&lt;/p&gt;&lt;hr&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;i&gt;MilkDrop dialect: &lt;code&gt;int()&lt;/code&gt; = floor, &lt;code&gt;rand(n)&lt;/code&gt; is integer 0..n-1; &lt;code&gt;getosc/getspec&lt;/code&gt; are AVS-only — do not use them if the preset should stay compatible with original MilkDrop.&lt;/i&gt;&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;i&gt;MilkDrop-Dialekt: &lt;code&gt;int()&lt;/code&gt; = floor, &lt;code&gt;rand(n)&lt;/code&gt; ist ganzzahlig 0..n-1; &lt;code&gt;getosc/getspec&lt;/code&gt; gibt es nur in AVS — nicht verwenden, wenn das Preset mit dem originalen MilkDrop kompatibel bleiben soll.&lt;/i&gt;&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;i&gt;This module has no script slots.&lt;/i&gt;&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;i&gt;Dieses Modul hat keine Skript-Slots.&lt;/i&gt;&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;table cellspacing=&apos;0&apos; cellpadding=&apos;4&apos; style=&apos;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;th align=&apos;left&apos;&gt;Function&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Returns&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Description&lt;/th&gt;&lt;/tr&gt;%1&lt;/table&gt;</source>
+        <translation>&lt;table cellspacing=&apos;0&apos; cellpadding=&apos;4&apos; style=&apos;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;th align=&apos;left&apos;&gt;Funktion&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Rückgabe&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Beschreibung&lt;/th&gt;&lt;/tr&gt;%1&lt;/table&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;table cellspacing=&apos;0&apos; cellpadding=&apos;4&apos; style=&apos;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;th align=&apos;left&apos;&gt;Name&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Type&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Meaning&lt;/th&gt;&lt;/tr&gt;%1&lt;/table&gt;</source>
+        <translation>&lt;table cellspacing=&apos;0&apos; cellpadding=&apos;4&apos; style=&apos;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;th align=&apos;left&apos;&gt;Name&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Typ&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Bedeutung&lt;/th&gt;&lt;/tr&gt;%1&lt;/table&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;table cellspacing=&apos;0&apos; cellpadding=&apos;4&apos; style=&apos;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;th align=&apos;left&apos;&gt;Name&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Type&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Range&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Meaning&lt;/th&gt;&lt;/tr&gt;%1&lt;/table&gt;</source>
+        <translation>&lt;table cellspacing=&apos;0&apos; cellpadding=&apos;4&apos; style=&apos;border-collapse:collapse&apos;&gt;&lt;tr&gt;&lt;th align=&apos;left&apos;&gt;Name&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Typ&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Bereich&lt;/th&gt;&lt;th align=&apos;left&apos;&gt;Bedeutung&lt;/th&gt;&lt;/tr&gt;%1&lt;/table&gt;</translation>
+    </message>
+    <message>
+        <source>AVS community plugin (APE), ported</source>
+        <translation>AVS-Community-Plugin (APE), portiert</translation>
+    </message>
+    <message>
+        <source>AVS-ported module</source>
+        <translation>Aus AVS portiertes Modul</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Aktiv</translation>
+    </message>
+    <message>
+        <source>Already assigned to &quot;%1&quot;</source>
+        <translation>Schon vergeben an „%1“</translation>
+    </message>
+    <message>
+        <source>Apply without closing — the chain recompiles, the viewport shows the result immediately.</source>
+        <translation>Anwenden, ohne zu schließen — die Kette wird neu kompiliert, das Bild zeigt das Ergebnis sofort.</translation>
+    </message>
+    <message>
+        <source>Audio sources and the beat envelope move 0..1 (one-sided); LFOs swing -1..1 around the slider value.</source>
+        <translation>Audioquellen und die Beat-Hüllkurve bewegen sich von 0..1 (einseitig); LFOs schwingen -1..1 um den Wert des Reglers.</translation>
+    </message>
+    <message>
+        <source>Bass</source>
+        <translation>Bass</translation>
+    </message>
+    <message>
+        <source>Beat envelope</source>
+        <translation>Beat-Hüllkurve</translation>
+    </message>
+    <message>
+        <source>Beat sync</source>
+        <translation>Beat-Sync</translation>
+    </message>
+    <message>
+        <source>Beautify</source>
+        <translation>Formatieren</translation>
+    </message>
+    <message>
+        <source>Blocked Lyrics</source>
+        <translation>Gesperrte Songtexte</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Blau</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <translation>Helligkeit</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Choose Colour</source>
+        <translation>Farbe wählen</translation>
+    </message>
+    <message>
+        <source>Chords</source>
+        <translation>Akkorde</translation>
+    </message>
+    <message>
+        <source>Clips</source>
+        <translation>Clips</translation>
+    </message>
+    <message>
+        <source>Close Composition</source>
+        <translation>Komposition schließen</translation>
+    </message>
+    <message>
+        <source>Close Tab</source>
+        <translation>Tab schließen</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>Farbe</translation>
+    </message>
+    <message>
+        <source>Control</source>
+        <translation>Steuerung</translation>
+    </message>
+    <message>
+        <source>Could not load the composition:
+%1</source>
+        <translation>Die Komposition konnte nicht geladen werden:
+%1</translation>
+    </message>
+    <message>
+        <source>Could not save the composition:
+%1</source>
+        <translation>Die Komposition konnte nicht gespeichert werden:
+%1</translation>
+    </message>
+    <message>
+        <source>Could not save:
+%1</source>
+        <translation>Speichern nicht möglich:
+%1</translation>
+    </message>
+    <message>
+        <source>Decay</source>
+        <translation>Decay</translation>
+    </message>
+    <message>
+        <source>Depth</source>
+        <translation>Tiefe</translation>
+    </message>
+    <message>
+        <source>Detach Group</source>
+        <translation>Gruppe lösen</translation>
+    </message>
+    <message>
+        <source>Different Shader Contract</source>
+        <translation>Anderer Shader-Vertrag</translation>
+    </message>
+    <message>
+        <source>Draws</source>
+        <translation>Zeichnet</translation>
+    </message>
+    <message>
+        <source>Edit script — %1</source>
+        <translation>Skript bearbeiten — %1</translation>
+    </message>
+    <message>
+        <source>Entries marked as wrong. They are not fetched again; remove one to allow it again.</source>
+        <translation>Als falsch markierte Einträge. Sie werden nicht wieder geholt; einen Eintrag entfernen, um ihn wieder zuzulassen.</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Exportieren</translation>
+    </message>
+    <message>
+        <source>Export Shader</source>
+        <translation>Shader exportieren</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Exportieren…</translation>
+    </message>
+    <message>
+        <source>File not readable: %1</source>
+        <translation>Datei nicht lesbar: %1</translation>
+    </message>
+    <message>
+        <source>File not writable: %1</source>
+        <translation>Datei nicht beschreibbar: %1</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Grün</translation>
+    </message>
+    <message>
+        <source>How far: 1 = the full brightness or channel range, or one full turn of the hue circle. Negative = inverted.</source>
+        <translation>Wie weit: 1 = der volle Bereich von Helligkeit oder Kanal oder eine volle Runde im Farbkreis. Negativ = umgekehrt.</translation>
+    </message>
+    <message>
+        <source>Hue</source>
+        <translation>Farbton</translation>
+    </message>
+    <message>
+        <source>Images (*.png *.jpg *.jpeg *.jfif *.bmp);;All files (*)</source>
+        <translation>Bilder (*.png *.jpg *.jpeg *.jfif *.bmp);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importieren</translation>
+    </message>
+    <message>
+        <source>Import Shader</source>
+        <translation>Shader importieren</translation>
+    </message>
+    <message>
+        <source>Import data</source>
+        <translation>Daten importieren</translation>
+    </message>
+    <message>
+        <source>Import package</source>
+        <translation>Paket importieren</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Importieren…</translation>
+    </message>
+    <message>
+        <source>Instruments</source>
+        <translation>Instrumente</translation>
+    </message>
+    <message>
+        <source>Kits</source>
+        <translation>Kits</translation>
+    </message>
+    <message>
+        <source>LFO in time with the music: one cycle lasts this many beats (4 = one bar, 0.5 = two per beat) and starts on a beat. Off: the free rate in Hz applies.</source>
+        <translation>LFO im Takt der Musik: Eine Schwingung dauert so viele Beats (4 = ein Takt, 0,5 = zwei je Beat) und beginnt auf einem Beat. Aus: Es gilt die freie Rate in Hz.</translation>
+    </message>
+    <message>
+        <source>LFO random (sample &amp; hold)</source>
+        <translation>LFO Zufall (Sample &amp; Hold)</translation>
+    </message>
+    <message>
+        <source>LFO saw</source>
+        <translation>LFO Sägezahn</translation>
+    </message>
+    <message>
+        <source>LFO sine</source>
+        <translation>LFO Sinus</translation>
+    </message>
+    <message>
+        <source>LFO speed in cycles per second (on the simulation clock).</source>
+        <translation>Tempo des LFO in Schwingungen pro Sekunde (nach der Simulationsuhr).</translation>
+    </message>
+    <message>
+        <source>LFO square</source>
+        <translation>LFO Rechteck</translation>
+    </message>
+    <message>
+        <source>LFO triangle</source>
+        <translation>LFO Dreieck</translation>
+    </message>
+    <message>
+        <source>Level</source>
+        <translation>Pegel</translation>
+    </message>
+    <message>
+        <source>List All Tabs</source>
+        <translation>Alle Tabs auflisten</translation>
+    </message>
+    <message>
+        <source>Load Anyway</source>
+        <translation>Trotzdem laden</translation>
+    </message>
+    <message>
+        <source>Load a shader file — replaces the editor content (takes effect only with Apply/OK).</source>
+        <translation>Eine Shader-Datei laden — ersetzt den Inhalt des Editors (wirkt erst mit Anwenden/OK).</translation>
+    </message>
+    <message>
+        <source>Loops</source>
+        <translation>Loops</translation>
+    </message>
+    <message>
+        <source>Loops, instruments, kits, shapes, patterns, clips, tracks (*.lvloop *.lvinst *.lvkit *.lvcontour *.lvpattern *.lvclip *.lvtrack);;Samples (%1);;All files (*)</source>
+        <translation>Loops, Instrumente, Kits, Formen, Muster, Clips, Spuren (*.lvloop *.lvinst *.lvkit *.lvcontour *.lvpattern *.lvclip *.lvtrack);;Samples (%1);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>LumiViz Composition (*.lvcomp)</source>
+        <translation>LumiViz-Komposition (*.lvcomp)</translation>
+    </message>
+    <message>
+        <source>LumiViz Composition (*.lvcomp);;All Files (*)</source>
+        <translation>LumiViz-Komposition (*.lvcomp);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>LumiViz Effect Chain (*.lvfx *.lvfx2)</source>
+        <translation>LumiViz-Effektkette (*.lvfx *.lvfx2)</translation>
+    </message>
+    <message>
+        <source>LumiViz data (*%1);;All files (*)</source>
+        <translation>LumiViz-Daten (*%1);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>LumiViz is already running. Close it and start again with --testing.</source>
+        <translation>LumiViz läuft bereits. Beenden und mit --testing neu starten.</translation>
+    </message>
+    <message>
+        <source>LumiViz package (*%1);;All files (*)</source>
+        <translation>LumiViz-Paket (*%1);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Matching Shaders (%1)</source>
+        <translation>Passende Shader (%1)</translation>
+    </message>
+    <message>
+        <source>Matching Shaders (*.%1.%2)</source>
+        <translation>Passende Shader (*.%1.%2)</translation>
+    </message>
+    <message>
+        <source>Mid</source>
+        <translation>Mitten</translation>
+    </message>
+    <message>
+        <source>MilkDrop-ported module</source>
+        <translation>Aus MilkDrop portiertes Modul</translation>
+    </message>
+    <message>
+        <source>Milkdrop — custom shape (init / per_frame)</source>
+        <translation>Milkdrop — eigene Form (init / per_frame)</translation>
+    </message>
+    <message>
+        <source>Milkdrop — custom wave (init / per_frame / per_point)</source>
+        <translation>Milkdrop — eigene Welle (init / per_frame / per_point)</translation>
+    </message>
+    <message>
+        <source>Milkdrop — per_frame / per_pixel</source>
+        <translation>Milkdrop — per_frame / per_pixel</translation>
+    </message>
+    <message>
+        <source>Milkdrop — sprite code (per frame)</source>
+        <translation>Milkdrop — Sprite-Code (je Frame)</translation>
+    </message>
+    <message>
+        <source>Minimize</source>
+        <translation>Minimieren</translation>
+    </message>
+    <message>
+        <source>Modulation — %1</source>
+        <translation>Modulation — %1</translation>
+    </message>
+    <message>
+        <source>Native LumiViz module</source>
+        <translation>Eigenes LumiViz-Modul</translation>
+    </message>
+    <message>
+        <source>Needs lyrics with word times. Reads &lt;code&gt;word&lt;/code&gt; (word being sung in the running line, 1 = first) and &lt;code&gt;wordcount&lt;/code&gt;.</source>
+        <translation>Braucht einen Songtext mit Wortzeiten. Liest &lt;code&gt;word&lt;/code&gt; (das gerade gesungene Wort der laufenden Zeile, 1 = erstes) und &lt;code&gt;wordcount&lt;/code&gt;.</translation>
+    </message>
+    <message>
+        <source>New Composition</source>
+        <translation>Neue Komposition</translation>
+    </message>
+    <message>
+        <source>Open Composition</source>
+        <translation>Komposition öffnen</translation>
+    </message>
+    <message>
+        <source>Parameter</source>
+        <translation>Parameter</translation>
+    </message>
+    <message>
+        <source>Patterns</source>
+        <translation>Muster</translation>
+    </message>
+    <message>
+        <source>Publish</source>
+        <translation>Weitergeben</translation>
+    </message>
+    <message>
+        <source>Publish %1</source>
+        <translation>%1 weitergeben</translation>
+    </message>
+    <message>
+        <source>Publish a file</source>
+        <translation>Datei weitergeben</translation>
+    </message>
+    <message>
+        <source>Publish takes the saved %1 — your latest changes aren&apos;t in it. Publish the saved one?</source>
+        <translation>Weitergegeben wird die gespeicherte Fassung (%1); die letzten Änderungen sind darin nicht enthalten. Trotzdem weitergeben?</translation>
+    </message>
+    <message>
+        <source>Publish takes the saved %1 — your latest changes aren&apos;t in it. Save them now?</source>
+        <translation>Weitergegeben wird die gespeicherte Fassung (%1); die letzten Änderungen fehlen darin. Jetzt speichern?</translation>
+    </message>
+    <message>
+        <source>Publish takes the saved %1. Save it now?</source>
+        <translation>Weitergegeben wird die gespeicherte Fassung (%1). Jetzt speichern?</translation>
+    </message>
+    <message>
+        <source>Qt reports no writable data location.</source>
+        <translation>Qt meldet keinen beschreibbaren Datenordner.</translation>
+    </message>
+    <message>
+        <source>Rate</source>
+        <translation>Rate</translation>
+    </message>
+    <message>
+        <source>Reads &lt;code&gt;line&lt;/code&gt; (number of the line that has just ended — the one this node draws) and &lt;code&gt;linecount&lt;/code&gt;. The place to send every line off differently, e.g. &lt;code&gt;xshift = rand(21) - 10;&lt;/code&gt;</source>
+        <translation>Liest &lt;code&gt;line&lt;/code&gt; (Nummer der Zeile, die gerade zu Ende ist — die, die dieser Knoten zeichnet) und &lt;code&gt;linecount&lt;/code&gt;. Der Ort, um jede Zeile anders zu verabschieden, z. B. &lt;code&gt;xshift = rand(21) - 10;&lt;/code&gt;</translation>
+    </message>
+    <message>
+        <source>Reads &lt;code&gt;line&lt;/code&gt; (running line, 0 = before the first) and &lt;code&gt;linecount&lt;/code&gt;. The place for whatever should change with the line.</source>
+        <translation>Liest &lt;code&gt;line&lt;/code&gt; (laufende Zeile, 0 = vor der ersten) und &lt;code&gt;linecount&lt;/code&gt;. Der Ort für alles, was sich mit der Zeile ändern soll.</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Rot</translation>
+    </message>
+    <message>
+        <source>Reformat the code (whitespace only — settings under Settings → Editor). Does not apply anything yet.</source>
+        <translation>Den Code neu formatieren (nur Leerraum — einstellbar unter Einstellungen → Editor). Wendet noch nichts an.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Replaces the editor content (Ctrl+Z takes it back). Empty = just the required function body; * = your own; (unsaved) = changed since the template was chosen.</source>
+        <translation>Ersetzt den Inhalt des Editors (Strg+Z nimmt es zurück). Leer = nur der nötige Funktionsrumpf; * = eigene; (ungespeichert) = geändert, seit die Vorlage gewählt wurde.</translation>
+    </message>
+    <message>
+        <source>Reserved for playback control</source>
+        <translation>Für die Wiedergabesteuerung reserviert</translation>
+    </message>
+    <message>
+        <source>Samples</source>
+        <translation>Samples</translation>
+    </message>
+    <message>
+        <source>Save Clip Preset As</source>
+        <translation>Clip-Preset speichern unter</translation>
+    </message>
+    <message>
+        <source>Save Composition</source>
+        <translation>Komposition speichern</translation>
+    </message>
+    <message>
+        <source>Save Composition As</source>
+        <translation>Komposition speichern unter</translation>
+    </message>
+    <message>
+        <source>Save as template</source>
+        <translation>Als Vorlage speichern</translation>
+    </message>
+    <message>
+        <source>Save as template…</source>
+        <translation>Als Vorlage speichern…</translation>
+    </message>
+    <message>
+        <source>Save the editor content as a file (suggested: %1).</source>
+        <translation>Den Inhalt des Editors als Datei speichern (Vorschlag: %1).</translation>
+    </message>
+    <message>
+        <source>Script reference</source>
+        <translation>Skript-Referenz</translation>
+    </message>
+    <message>
+        <source>Sets start values. Variables keep their values afterwards; the other slots continue from them.</source>
+        <translation>Setzt Startwerte. Variablen behalten danach ihre Werte; die anderen Slots rechnen damit weiter.</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>Formen</translation>
+    </message>
+    <message>
+        <source>Share of the field&apos;s range (1 = full range, negative = inverted). Fields without a known range: share of the slider value. The result stays inside the range.</source>
+        <translation>Anteil am Bereich des Felds (1 = voller Bereich, negativ = umgekehrt). Felder ohne bekannten Bereich: Anteil am Wert des Reglers. Das Ergebnis bleibt im Bereich.</translation>
+    </message>
+    <message>
+        <source>Smoothing</source>
+        <translation>Glättung</translation>
+    </message>
+    <message>
+        <source>Smooths the audio value (time constant, 0 = none).</source>
+        <translation>Glättet den Audiowert (Zeitkonstante, 0 = keine).</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Quelle</translation>
+    </message>
+    <message>
+        <source>Sprite Image</source>
+        <translation>Sprite-Bild</translation>
+    </message>
+    <message>
+        <source>Store the editor content as your own template.</source>
+        <translation>Den Inhalt des Editors als eigene Vorlage ablegen.</translation>
+    </message>
+    <message>
+        <source>Target</source>
+        <translation>Ziel</translation>
+    </message>
+    <message>
+        <source>Template &apos;%1&apos; could not be saved.</source>
+        <translation>Die Vorlage „%1“ konnte nicht gespeichert werden.</translation>
+    </message>
+    <message>
+        <source>Template name:</source>
+        <translation>Name der Vorlage:</translation>
+    </message>
+    <message>
+        <source>Template:</source>
+        <translation>Vorlage:</translation>
+    </message>
+    <message>
+        <source>The Effect Chain panel is just switching to another clip. Please try again.</source>
+        <translation>Das Panel Effektkette wechselt gerade zu einem anderen Clip. Bitte noch einmal versuchen.</translation>
+    </message>
+    <message>
+        <source>The composition &apos;%1&apos; has unsaved changes.</source>
+        <translation>Die Komposition „%1“ hat ungespeicherte Änderungen.</translation>
+    </message>
+    <message>
+        <source>The composition was loaded with remarks:
+%1</source>
+        <translation>Die Komposition wurde mit Hinweisen geladen:
+%1</translation>
+    </message>
+    <message>
+        <source>The most frequent slot — keep it short.</source>
+        <translation>Der am häufigsten laufende Slot — kurz halten.</translation>
+    </message>
+    <message>
+        <source>The preset of a clip is always saved under a new name, so the original &apos;%1&apos; stays as it is. Please choose another name.</source>
+        <translation>Das Preset eines Clips wird immer unter einem neuen Namen gespeichert, damit das Original „%1“ bleibt, wie es ist. Bitte einen anderen Namen wählen.</translation>
+    </message>
+    <message>
+        <source>This %1 has no file of its own: it is built in, or not saved yet. Built-in ones come with every LumiViz. To pass on a changed one, save a copy first (Save as...).</source>
+        <translation>Keine eigene Datei vorhanden (%1): eingebaut oder noch nicht gespeichert. Eingebautes bringt jedes LumiViz mit. Um etwas Geändertes weiterzugeben, zuerst eine Kopie speichern (Speichern unter...).</translation>
+    </message>
+    <message>
+        <source>This file is an &lt;b&gt;ISF shader&lt;/b&gt; (parameter declaration as JSON in the header).&lt;br&gt;The contract here is &lt;code&gt;%1&lt;/code&gt;.&lt;br&gt;&lt;br&gt;ISF files cannot be translated automatically yet — the code can still serve as a template. Load anyway?</source>
+        <translation>Diese Datei ist ein &lt;b&gt;ISF-Shader&lt;/b&gt; (Parameter-Deklaration als JSON im Kopf).&lt;br&gt;Hier gilt der Vertrag &lt;code&gt;%1&lt;/code&gt;.&lt;br&gt;&lt;br&gt;ISF-Dateien lassen sich noch nicht automatisch übersetzen — der Code kann trotzdem als Vorlage dienen. Trotzdem laden?</translation>
+    </message>
+    <message>
+        <source>This file looks like a &lt;b&gt;%1&lt;/b&gt; shader (&lt;code&gt;%2&lt;/code&gt;).&lt;br&gt;But &lt;code&gt;%3&lt;/code&gt; is expected here.&lt;br&gt;&lt;br&gt;The &lt;b&gt;%1&lt;/b&gt; node is responsible for it. Load anyway?</source>
+        <translation>Diese Datei sieht nach einem &lt;b&gt;%1&lt;/b&gt;-Shader aus (&lt;code&gt;%2&lt;/code&gt;).&lt;br&gt;Hier wird aber &lt;code&gt;%3&lt;/code&gt; erwartet.&lt;br&gt;&lt;br&gt;Zuständig dafür ist der Knoten &lt;b&gt;%1&lt;/b&gt;. Trotzdem laden?</translation>
+    </message>
+    <message>
+        <source>Time for the envelope to fall to about a third after a beat (0 = one frame).</source>
+        <translation>Zeit, bis die Hüllkurve nach einem Beat auf etwa ein Drittel gefallen ist (0 = ein Frame).</translation>
+    </message>
+    <message>
+        <source>Tracks</source>
+        <translation>Spuren</translation>
+    </message>
+    <message>
+        <source>Transforms</source>
+        <translation>Verformt</translation>
+    </message>
+    <message>
+        <source>Treble</source>
+        <translation>Höhen</translation>
+    </message>
+    <message>
+        <source>Unblock</source>
+        <translation>Freigeben</translation>
+    </message>
+    <message>
+        <source>Unknown action</source>
+        <translation>Unbekannte Aktion</translation>
+    </message>
+    <message>
+        <source>User Data</source>
+        <translation>Benutzerdaten</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Wert</translation>
+    </message>
+    <message>
+        <source>What moves: brightness or hue of the colour, or one channel. Hue has no effect on grey colours.</source>
+        <translation>Was sich bewegt: Helligkeit oder Farbton der Farbe oder ein einzelner Kanal. Der Farbton hat bei Grautönen keine Wirkung.</translation>
+    </message>
+    <message>
+        <source>Your template &apos;%1&apos; already exists. Overwrite it?</source>
+        <translation>Die eigene Vorlage „%1“ besteht schon. Überschreiben?</translation>
+    </message>
+    <message>
+        <source>chord</source>
+        <translation>Akkord</translation>
+    </message>
+    <message>
+        <source>clip</source>
+        <translation>Clip</translation>
+    </message>
+    <message>
+        <source>instrument</source>
+        <translation>Instrument</translation>
+    </message>
+    <message>
+        <source>kit</source>
+        <translation>Kit</translation>
+    </message>
+    <message>
+        <source>loop</source>
+        <translation>Loop</translation>
+    </message>
+    <message>
+        <source>off (use Rate)</source>
+        <translation>aus (Rate gilt)</translation>
+    </message>
+    <message>
+        <source>once per &lt;b&gt;distance value&lt;/b&gt; &lt;code&gt;d&lt;/code&gt; of the lookup table, every frame</source>
+        <translation>einmal je &lt;b&gt;Abstandswert&lt;/b&gt; &lt;code&gt;d&lt;/code&gt; der Nachschlagetabelle, in jedem Frame</translation>
+    </message>
+    <message>
+        <source>once per &lt;b&gt;grid node&lt;/b&gt;, every frame</source>
+        <translation>einmal je &lt;b&gt;Gitterknoten&lt;/b&gt;, in jedem Frame</translation>
+    </message>
+    <message>
+        <source>once per &lt;b&gt;grid point&lt;/b&gt;</source>
+        <translation>einmal je &lt;b&gt;Gitterpunkt&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>once per &lt;b&gt;grid point&lt;/b&gt;, only when the table is built (a static table — it does not change per frame)</source>
+        <translation>einmal je &lt;b&gt;Gitterpunkt&lt;/b&gt;, nur beim Aufbau der Tabelle (eine statische Tabelle — sie ändert sich nicht je Frame)</translation>
+    </message>
+    <message>
+        <source>once per &lt;b&gt;orb&lt;/b&gt; (&lt;code&gt;i&lt;/code&gt; = orb index)</source>
+        <translation>einmal je &lt;b&gt;Orb&lt;/b&gt; (&lt;code&gt;i&lt;/code&gt; = Index des Orbs)</translation>
+    </message>
+    <message>
+        <source>once per &lt;b&gt;point&lt;/b&gt;</source>
+        <translation>einmal je &lt;b&gt;Punkt&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>once per &lt;b&gt;point&lt;/b&gt; (&lt;code&gt;n&lt;/code&gt; points; &lt;code&gt;i&lt;/code&gt; runs 0..1)</source>
+        <translation>einmal je &lt;b&gt;Punkt&lt;/b&gt; (&lt;code&gt;n&lt;/code&gt; Punkte; &lt;code&gt;i&lt;/code&gt; läuft 0..1)</translation>
+    </message>
+    <message>
+        <source>once per &lt;b&gt;point&lt;/b&gt; of the line (&lt;code&gt;points&lt;/code&gt; per contour; &lt;code&gt;i&lt;/code&gt; runs 0..1)</source>
+        <translation>einmal je &lt;b&gt;Punkt&lt;/b&gt; der Linie (&lt;code&gt;points&lt;/code&gt; je Kontur; &lt;code&gt;i&lt;/code&gt; läuft 0..1)</translation>
+    </message>
+    <message>
+        <source>once per &lt;b&gt;sample&lt;/b&gt; of the block (&lt;code&gt;i&lt;/code&gt; runs 0..1)</source>
+        <translation>einmal je &lt;b&gt;Sample&lt;/b&gt; des Blocks (&lt;code&gt;i&lt;/code&gt; läuft 0..1)</translation>
+    </message>
+    <message>
+        <source>once per &lt;b&gt;sprite&lt;/b&gt; (&lt;code&gt;n&lt;/code&gt; sprites; &lt;code&gt;i&lt;/code&gt; runs 0..1)</source>
+        <translation>einmal je &lt;b&gt;Sprite&lt;/b&gt; (&lt;code&gt;n&lt;/code&gt; Sprites; &lt;code&gt;i&lt;/code&gt; läuft 0..1)</translation>
+    </message>
+    <message>
+        <source>once per &lt;b&gt;table entry&lt;/b&gt; (256 levels per channel) — when the table is built, or every frame with &lt;i&gt;Recompute&lt;/i&gt;</source>
+        <translation>einmal je &lt;b&gt;Tabelleneintrag&lt;/b&gt; (256 Stufen je Kanal) — beim Aufbau der Tabelle, oder in jedem Frame mit &lt;i&gt;Neu je Frame&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>once per &lt;b&gt;triangle&lt;/b&gt; (&lt;code&gt;n&lt;/code&gt; triangles)</source>
+        <translation>einmal je &lt;b&gt;Dreieck&lt;/b&gt; (&lt;code&gt;n&lt;/code&gt; Dreiecke)</translation>
+    </message>
+    <message>
+        <source>pattern</source>
+        <translation>Muster</translation>
+    </message>
+    <message>
+        <source>sample</source>
+        <translation>Sample</translation>
+    </message>
+    <message>
+        <source>shape</source>
+        <translation>Form</translation>
+    </message>
+    <message>
+        <source>track</source>
+        <translation>Spur</translation>
+    </message>
+    <message>
+        <source>unknown</source>
+        <translation>unbekannt</translation>
+    </message>
+    <message>
+        <source>untitled</source>
+        <translation>unbenannt</translation>
+    </message>
+    <message>
+        <source>✓ Applied — no errors.</source>
+        <translation>✓ Angewendet — keine Fehler.</translation>
     </message>
 </context>
 <context>
@@ -11651,6 +16556,39 @@ Stimme erhält die Formanten einer einzelnen Stimme, wenn sich die Tonhöhe änd
     </message>
 </context>
 <context>
+    <name>lumi::multieffect</name>
+    <message>
+        <source>document has no root node</source>
+        <translation>Dokument ohne Wurzelknoten</translation>
+    </message>
+    <message>
+        <source>modulation of &apos;%1&apos;: unknown source &apos;%2&apos; - using %3</source>
+        <translation>Modulation von &apos;%1&apos;: unbekannte Quelle &apos;%2&apos; - es gilt %3</translation>
+    </message>
+    <message>
+        <source>modulation of &apos;%1&apos;: unknown target &apos;%2&apos; - using %3</source>
+        <translation>Modulation von &apos;%1&apos;: unbekanntes Ziel &apos;%2&apos; - es gilt %3</translation>
+    </message>
+    <message>
+        <source>node without a type - loaded as passthrough</source>
+        <translation>Knoten ohne Typ - als Durchlass geladen</translation>
+    </message>
+</context>
+<context>
+    <name>lumi::multieffect::nodepresets</name>
+    <message>
+        <source>preset is for &apos;%1&apos;, node is &apos;%2&apos;</source>
+        <translation>Das Preset gilt für &apos;%1&apos;, der Knoten ist &apos;%2&apos;</translation>
+    </message>
+</context>
+<context>
+    <name>lumi::multieffect::trailpresets</name>
+    <message>
+        <source>not a trail preset (expected an Effect List)</source>
+        <translation>kein Trail-Preset (erwartet: eine Effect List)</translation>
+    </message>
+</context>
+<context>
     <name>lumi::package</name>
     <message>
         <source>Can&apos;t read the package: %1</source>
@@ -11975,6 +16913,185 @@ Eine gerade offene Liste zeigt neue Einträge, wenn sie das nächste Mal gefüll
     <message>
         <source>Tick what you want to keep. Both ticked: the imported file gets a number added to its name. Nothing ticked: yours stays.</source>
         <translation>Anhaken, was bleiben soll. Beide angehakt: Die importierte Datei bekommt eine Zahl an ihren Namen. Nichts angehakt: Die eigene bleibt.</translation>
+    </message>
+</context>
+<context>
+    <name>lumi::ui::EffectPaletteWindow</name>
+    <message>
+        <source>&lt;i&gt;Pick an effect: Add, double-click, Enter — or drag it into the chain.&lt;/i&gt;</source>
+        <translation>&lt;i&gt;Effekt wählen: Hinzufügen, Doppelklick, Eingabe — oder in die Kette ziehen.&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Hinzufügen</translation>
+    </message>
+    <message>
+        <source>Changes colours / pixels of the existing image</source>
+        <translation>Ändert Farben / Pixel des vorhandenen Bilds</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Draws new content</source>
+        <translation>Zeichnet neuen Inhalt</translation>
+    </message>
+    <message>
+        <source>Draws nothing: structure, timing, buffers, state</source>
+        <translation>Zeichnet nichts: Struktur, Zeit, Puffer, Zustand</translation>
+    </message>
+    <message>
+        <source>Effect Palette</source>
+        <translation>Effektpalette</translation>
+    </message>
+    <message>
+        <source>Favorite (shown at the top)</source>
+        <translation>Favorit (steht oben)</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>Favoriten</translation>
+    </message>
+    <message>
+        <source>Formula fields:</source>
+        <translation>Formelfelder:</translation>
+    </message>
+    <message>
+        <source>Insert into the selected list, else below the selected effect, else at the end — or drag the entry into the chain</source>
+        <translation>In die ausgewählte Liste einfügen, sonst unter dem ausgewählten Effekt, sonst am Ende — oder den Eintrag in die Kette ziehen</translation>
+    </message>
+    <message>
+        <source>MilkDrop element code</source>
+        <translation>MilkDrop-Elementcode</translation>
+    </message>
+    <message>
+        <source>Moves, warps or feeds back the existing image</source>
+        <translation>Verschiebt oder verzerrt das vorhandene Bild oder koppelt es zurück</translation>
+    </message>
+    <message>
+        <source>Recently used</source>
+        <translation>Zuletzt verwendet</translation>
+    </message>
+    <message>
+        <source>Search name, original name, description…</source>
+        <translation>Name, Originalname, Beschreibung suchen…</translation>
+    </message>
+    <message>
+        <source>Select the &quot;Multi Effect&quot; visualizer to insert.</source>
+        <translation>Zum Einfügen den Visualizer „Multi Effect“ auswählen.</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>keine</translation>
+    </message>
+    <message numerus="yes">
+        <source>yes — %n module variable(s)</source>
+        <translation>
+            <numerusform>ja — %n Modulvariable</numerusform>
+            <numerusform>ja — %n Modulvariablen</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>lumi::ui::GradientEditorDialog</name>
+    <message>
+        <source>(Custom)</source>
+        <translation>(Eigener)</translation>
+    </message>
+    <message>
+        <source>+ Add (%1/8)</source>
+        <translation>+ Hinzufügen (%1/8)</translation>
+    </message>
+    <message>
+        <source>+ Add (2/8)</source>
+        <translation>+ Hinzufügen (2/8)</translation>
+    </message>
+    <message>
+        <source>+ Add (Max 8)</source>
+        <translation>+ Hinzufügen (max. 8)</translation>
+    </message>
+    <message>
+        <source>- Remove</source>
+        <translation>- Entfernen</translation>
+    </message>
+    <message>
+        <source>Add a color stop (max 4 for GPU shader)</source>
+        <translation>Eine Farbmarke hinzufügen (höchstens 4 für den GPU-Shader)</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Change Color</source>
+        <translation>Farbe ändern</translation>
+    </message>
+    <message>
+        <source>Double-click on bar to add stop. Drag stops to move. Double-click stop to change color.</source>
+        <translation>Doppelklick auf den Balken fügt eine Farbmarke hinzu. Ziehen verschiebt sie. Doppelklick auf eine Farbmarke ändert die Farbe.</translation>
+    </message>
+    <message>
+        <source>Gradient Editor</source>
+        <translation>Verlaufs-Editor</translation>
+    </message>
+    <message>
+        <source>Midpoint</source>
+        <translation>Mittelpunkt</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Position: %1%</source>
+        <translation>Position: %1 %</translation>
+    </message>
+    <message>
+        <source>Position: --</source>
+        <translation>Position: --</translation>
+    </message>
+    <message>
+        <source>Position: 50%</source>
+        <translation>Position: 50 %</translation>
+    </message>
+    <message>
+        <source>Preset name:</source>
+        <translation>Name des Presets:</translation>
+    </message>
+    <message>
+        <source>Presets</source>
+        <translation>Presets</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Zurücksetzen</translation>
+    </message>
+    <message>
+        <source>Save Preset</source>
+        <translation>Preset speichern</translation>
+    </message>
+    <message>
+        <source>Save...</source>
+        <translation>Speichern...</translation>
+    </message>
+    <message>
+        <source>Select Color</source>
+        <translation>Farbe auswählen</translation>
+    </message>
+    <message>
+        <source>Selected Stop</source>
+        <translation>Ausgewählte Farbmarke</translation>
+    </message>
+    <message>
+        <source>Stop Limit Reached</source>
+        <translation>Höchstzahl an Farbmarken erreicht</translation>
+    </message>
+    <message>
+        <source>The GPU shader supports a maximum of 8 color stops.
+Remove an existing stop before adding a new one.</source>
+        <translation>Der GPU-Shader unterstützt höchstens 8 Farbmarken.
+Vor dem Hinzufügen einer neuen eine vorhandene entfernen.</translation>
     </message>
 </context>
 <context>
